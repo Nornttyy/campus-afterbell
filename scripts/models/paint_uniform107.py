@@ -6,6 +6,7 @@ import io
 
 import numpy as np
 from PIL import Image
+from character_paint182 import BADGES, contour_pass, student_ink, teacher_ink
 from pack_runtime93 import DIST, load, view_bytes
 
 # Base dye, shoulder height, trouser stripe centre (left/right at ankle and hip).
@@ -96,8 +97,7 @@ def student_panels(name, points, color):
         zip_width = .115
     front = step(.06,.12,z)
     seam *= 1-front*(1-step(zip_width,zip_width+.023,ax))
-    badge_x,badge_y = {"student-boy-v4":(.136,1.038),"student-girl-v4":(.099,1.063),
-                       "student-glasses-v2":(.143,1.018),"student-ponytail-v1":(.089,1.030)}[name]
+    badge_x,badge_y = BADGES[name]
     seam *= 1-front*(1-step(.034,.042,abs(x-badge_x)))*(1-step(.040,.049,abs(y-badge_y)))
 
     ankle = .165 if "glasses" in name else .20
@@ -154,6 +154,7 @@ def bake(name):
     image = doc["images"][doc["textures"][base_index]["source"]]
     raw = view_bytes(doc,data,image["bufferView"])
     original = np.array(Image.open(io.BytesIO(raw)).convert("RGB"))
+    original = contour_pass(original)
     h,w,_ = original.shape
     result = original.copy()
     pts,uv,faces = geometry(doc,data)
@@ -183,11 +184,12 @@ def bake(name):
         row += lo[1]
         col += lo[0]
         covered[row,col] = True
-        if xyz[:,3].max()<.45 or xyz[:,1].max()<.15 or xyz[:,1].min()>1.32:
+        if xyz[:,3].max()<.45 or xyz[:,1].max()<.15 or xyz[:,1].min()>1.44:
             continue
         coord = xyz[0]+u[inner,None]*(xyz[1]-xyz[0])+v[inner,None]*(xyz[2]-xyz[0])
         old = original[row,col].astype(float)
         new = teacher_panels(coord,old) if name==TEACHER else student_panels(name,coord,old)
+        new = teacher_ink(coord,new) if name==TEACHER else student_ink(name,coord,new,STUDENTS[name][0])
         pixels = np.uint8(np.rint(np.clip(new,0,255)))
         result[row,col] = pixels
         changed += np.count_nonzero(np.max(abs(new-old),axis=1)>3)
@@ -203,7 +205,7 @@ def bake(name):
             updated |= candidate
             covered |= candidate
         seeds = updated
-    output = DIST/"assets/materials"/(name+"-cloth107.webp")
+    output = DIST/"assets/materials"/(name+"-paint182.webp")
     Image.fromarray(result).save(output, "WEBP",quality=96,method=5)
     print(f"{name}: {w}x{h}, {changed:,} garment texels corrected, {output.stat().st_size:,} bytes",flush=True)
 

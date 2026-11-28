@@ -18,6 +18,42 @@ const jackets={
  boy:[1.009,'#298ef9'],girl:[1.018,'#3187fb'],
  ponytail:[.990,'#1e6cf5'],glasses:[.954,'#2d84f9']
 };
+// These small emblems cross UV cuts. Reconstruct their silhouette after texture
+// sampling on the reduced classroom mesh, using the same bind-pose anchors as
+// the full-resolution artwork. fwidth keeps the shapes stable a desk away.
+const crestCenters={boy:[.136,1.038],girl:[.099,1.063],glasses:[.143,1.018],ponytail:[.089,1.030]};
+function garmentDetailFragment(variant){
+ if(variant==='teacher')return `
+ vec2 uv=p.xy-vec2(.101,1.235);
+ if(abs(uv.x)<.080&&abs(uv.y)<.110&&p.z>0.0){
+  float pigmentCover=(1.-smoothstep(.062,.080,abs(uv.x)))*(1.-smoothstep(.094,.110,abs(uv.y)))*smoothstep(.001,.033,p.z)*cloth;
+  vec3 paint=mix(vec3(.685,.748,.620),vec3(.723,.781,.669),smoothstep(-.085,.09,uv.y));
+  // Rounded bottom, straight sides and a folded opening.
+  vec2 pocket=vec2(abs(uv.x)-.046,abs(uv.y+.002)-.052);
+  float outline=length(max(pocket,0.))+min(max(pocket.x,pocket.y),0.)-.006;
+  paint=mix(paint,vec3(.35,.415,.30),characterStroke(abs(outline)-.00145)*.80);
+  float lip=max(abs(uv.x)-.050,abs(uv.y-.051)-.00165);
+  paint=mix(paint,vec3(.35,.415,.30),characterStroke(lip)*.78);
+  float shaft=uv.x-.005-.08*(uv.y-.053);
+  float pen=max(abs(shaft)-.0043,abs(uv.y-.066)-.0225);
+  float clip=max(abs(shaft+.0045)-.0015,abs(uv.y-.046)-.013);
+  paint=mix(paint,vec3(.046,.051,.044),characterStroke(min(pen,clip)));
+  diffuseColor.rgb=mix(diffuseColor.rgb,paint,pigmentCover);
+ }`;
+ const center=crestCenters[variant];
+ if(!center)return '';
+ return `
+ vec2 uv=p.xy-vec2(${center.join(',')});
+ if(abs(uv.x)<.045&&abs(uv.y)<.043&&p.z>0.0){
+  float pigmentCover=(1.-smoothstep(.032,.045,abs(uv.x)))*(1.-smoothstep(.032,.043,abs(uv.y)))*smoothstep(.005,.032,p.z)*cloth;
+  float shield=max(abs(uv.x)-(.019-.012*(1.-smoothstep(-.020,-.009,uv.y))),max(uv.y-.021+.18*abs(uv.x),-.024+.42*abs(uv.x)-uv.y));
+  float pageY=uv.y-.005-.35*abs(uv.x);
+  float pages=max(max(abs(uv.x)-.0115,.0013-abs(uv.x)),max(pageY-.002,-.012-pageY));
+  vec3 paint=mix(vec3(.941,.938,.951),vec3(.913,.581,.063),characterStroke(shield));
+  paint=mix(paint,vec3(.034,.157,.352),characterStroke(pages));
+  diffuseColor.rgb=mix(diffuseColor.rgb,paint,pigmentCover);
+ }`;
+}
 function garmentFragment(variant){
  if(variant==='teacher')return `
  // Repair colour transferred from the arms onto the exposed shirt side.
@@ -75,6 +111,10 @@ export function createFacialEffects(model,{variant='boy'}={}){
 ${hair?'uniform vec3 hairTone;':''}
 uniform float faceClosed;uniform float faceInk;uniform vec4 faceBounds;
 uniform vec4 faceEyeL;uniform vec4 faceEyeR;uniform vec3 faceSkin;
+float characterStroke(float distanceToEdge){
+ float aa=max(fwidth(distanceToEdge)*.65,.00025);
+ return 1.-smoothstep(-aa,aa,distanceToEdge);
+}
 vec2 lidMask(vec4 eye){
  if(eye.z<.001)return vec2(0.);
  vec2 p=(faceRestPosition.xy-eye.xy)/eye.zw;
@@ -87,6 +127,7 @@ vec2 lidMask(vec4 eye){
  vec3 p=faceRestPosition,c=diffuseColor.rgb;
  float cloth=smoothstep(.58,.93,garmentWeight);
  { ${garmentFragment(variant)} }
+ { ${garmentDetailFragment(variant)} }
  ${hair?`c=diffuseColor.rgb;
  // The dark hair in the existing atlas shares a material with brows, lenses,
  // pupils and skin. Restrict the change to the cranium and side/back locks.
@@ -125,7 +166,13 @@ vec2 lidMask(vec4 eye){
  ${variant==='girl'||variant==='ponytail'?`float plane=smoothstep(-.45,.85,dot(n,normalize(vec3(.36,.83,.25))));
  hairColor*=.71+.32*plane;`:''}
  ${variant==='girl'?`float hemShade=1.-smoothstep(1.20,1.41,p.y);
- hairColor*=mix(vec3(1.),vec3(.80,.75,.84),hemShade);`:''}
+ hairColor*=mix(vec3(1.),vec3(.80,.75,.84),hemShade);
+ // Two tapered partings on the blunt fringe, drawn in the same pigment as its underside.
+ float rise=clamp((p.y-1.48)/.145,0.,1.);
+ float groove=min(abs(p.x+.087-.018*rise),abs(p.x-.061+.013*rise));
+ float width=.0062*(1.-rise),grooveAA=max(fwidth(groove),.00055);
+ float fringe=(1.-smoothstep(width-grooveAA,width+grooveAA,groove))*smoothstep(.12,.19,p.z);
+ hairColor*=1.-.36*fringe*(1.-smoothstep(.60,1.,rise));`:''}
  diffuseColor.rgb=mix(c,hairColor,hairMask);
  // Unify the clay skin midtone and keep the small folds from the original atlas.
  float complexion=smoothstep(.105,.28,c.r-c.g)*smoothstep(.045,.13,c.g-c.b)*smoothstep(.33,.65,c.r);

@@ -36,7 +36,7 @@ test('delivery models retain every mesh, skin, animation, accessor and its compl
   for(const [i,image] of (web.doc.images||[]).entries()){
    const old=source.doc.images[i],raw=view(source,old.bufferView);
    if(i===0&&/^(student-(boy-v4|girl-v4|glasses-v2|ponytail-v1)|teacher-v2)$/.test(name)){
-    assert.equal(image.uri,'../materials/'+name+'-cloth107.webp');
+    assert.equal(image.uri,'../materials/'+name+'-paint182.webp');
     assert.deepEqual(web.doc.textures[0].extensions.EXT_texture_webp,{source:0});
     const atlas=await readFile(new URL('stream93/'+image.uri,assets));
     assert.equal(atlas.toString('ascii',8,12),'WEBP');

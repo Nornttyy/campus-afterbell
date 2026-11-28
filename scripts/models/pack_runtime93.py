@@ -100,7 +100,7 @@ def encode_model(name, shared, game_materials=False):
         raw = view_bytes(doc, binary, vi)
         key = digest(raw)
         if index == 0 and name in MODELS[:5]:
-            filename = name + "-cloth107.webp"
+            filename = name + "-paint182.webp"
             if not (DIST / "assets/materials" / filename).is_file():
                 raise FileNotFoundError("Bake uniforms first: " + filename)
             image.pop("bufferView")
