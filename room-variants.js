@@ -1,6 +1,6 @@
 import {createPoolRoom} from './pool-room.js?v=campus-117&rev=180';
 import {VisibleGroup} from './visible-group158.js?v=campus-117&rev=158';
-import {mountCooler} from './field-fixtures116.js?v=campus-117&rev=180';
+import {mountCooler} from './field-fixtures116.js?v=campus-117&rev=181';
 import {mountSchoolRadio} from './radio-model93.js?v=campus-117&rev=180';
 import {createUpperFloorView} from './upper-floor-view85.js?v=campus-117&rev=180';
 import {createToiletRoom} from './toilet-room70.js?v=campus-99&rev=180';
