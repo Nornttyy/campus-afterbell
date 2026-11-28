@@ -54,6 +54,7 @@ function baseColorMaterial(source){
  if(source.userData.characterBaseColor)return source;
  let material=baseMaterials.get(source);
  if(!material){
+  if(source.map&&source.map.anisotropy<4){source.map.anisotropy=4;source.map.needsUpdate=true;}
   material=new T.MeshBasicMaterial({
    map:source.map||null,alphaMap:source.alphaMap||null,
    color:source.color||0xffffff,vertexColors:!!source.vertexColors,

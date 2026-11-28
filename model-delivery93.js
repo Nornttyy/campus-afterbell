@@ -3,7 +3,7 @@ import {inventoryPacks} from './inventory-packs160.js?v=campus-117&rev=160';
 import {BufferAttribute,Mesh} from './vendor/three.module.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 
-const manifestUrl=new URL('./assets/stream93/models.json?v=campus-107',import.meta.url);
+const manifestUrl=new URL('./assets/stream93/models.json?v=campus-182',import.meta.url);
 const cacheName='campus-afterbell-models-93';
 let manifest,storage;
 
@@ -158,7 +158,7 @@ export class CampusModelLoader extends GLTFLoader{
   const source=new URL(url,import.meta.url),file=source.pathname.split('/').pop();
   if(typeof window!=='undefined'&&source.origin===manifestUrl.origin&&
      /^(student-(boy-v4|girl-v4|glasses-v2|ponytail-v1)|teacher-v2)\.glb$/.test(file)){
-   const atlas=new URL('./assets/materials/'+file.slice(0,-4)+'-cloth107.webp',import.meta.url);
+   const atlas=new URL('./assets/materials/'+file.slice(0,-4)+'-paint182.webp',import.meta.url);
    // A separate parser keeps simultaneous raw GLB loads and hand models isolated.
    const loader=new GLTFLoader(this.manager);
    loader.register(parser=>({name:'CampusUniformAtlas',beforeRoot(){
