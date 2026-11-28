@@ -1,5 +1,5 @@
 import {startPoolStock,advancePoolStock} from './pool-stock.js?v=campus-117&rev=180';
-import {advanceLoose,dropLoose,takeLoose,takeCooler,setCoolerOpen,nextSnack,spawnLoose} from './field-items116.js?v=campus-117&rev=180';
+import {advanceLoose,dropLoose,takeLoose,takeCooler,setCoolerOpen,nextSnack,spawnLoose} from './field-items116.js?v=campus-117&rev=181';
 import {drawIngredient,makeCookingRound,aimedPot,pourPlate,takeCookedPiece,canReplacePiece} from './hotpot-rules94.js?v=campus-117&rev=180';
 import {RADIO_SONGS,radioSong,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-117&rev=180';
 import {expandTuning} from './round-tuning93.js?v=campus-117';
@@ -8,7 +8,7 @@ import {RESULT_SECONDS,nextStudentAppearance} from './class-dismissal92.js?v=cam
 import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92';
 import {freeToJump,JUMP_SPEED,jumpBounds,stepJump} from './actor-jump90.js?v=campus-117&rev=180';
 import {takeMeal,canReturnMeal,examMode,examUse,copyExam,examSnapshot,advanceExams} from './upper-floor-rules85.js?v=campus-117&rev=174';
-import {advancePoolPupil,advancePlaygroundPupil,inspectionPoints,startFieldWalkers,walkFieldBeforeClass} from './new-map-ai83.js?v=campus-117&rev=180';
+import {advancePoolPupil,advancePlaygroundPupil,inspectionPoints,startFieldWalkers,walkFieldBeforeClass} from './new-map-ai83.js?v=campus-117&rev=181';
 import {DORM_ROOMS,DORM_REST_VIEW,dormDoorPose,dormDoorSolids,dormRoomPoint} from './dorm-layout70.js?v=campus-95&rev=127';
 import {activitySnapshot,startMapActivity,releaseMapActivity,advanceMapActivities} from './map-activities77.js?v=campus-117&rev=180';
 import {TOILET_STALLS,TOILET_DOOR,toiletDoorPose,toiletDoorSolids,toiletDoorReach} from './toilet-layout70.js?v=campus-94&rev=173';

@@ -11,10 +11,10 @@ import {CAMPUS_SURFACE_SOURCES} from '../dist/surface-materials.js';
 import {CAMPUS_ARTWORK_SOURCES} from '../dist/campus-artwork.js';
 import {FURNITURE_SOURCES67} from '../dist/furniture-assets67.js';
 
-const reopened=['cafeteria','exam','toilet','dorm','pool'];
+const reopened=['cafeteria','exam','toilet','dorm'];
 const board=p=>Object.assign(p,{x:LIFT.x,z:LIFT.z,seated:false});
-test('hotpot is archived and other destinations keep their floor numbers',()=>{
- assert.deepEqual(OPEN_CAMPUS_MAPS,CAMPUS_MAPS.filter(m=>m!=='hotpot'));assert.equal(campusFloor('hotpot'),7);assert.equal(campusFloor('dorm'),8);assert.equal(playableCampusMap('hotpot'),null);assert.equal(playableCampusMap('bus'),null);
+test('hotpot and pool are archived and other destinations keep their floor numbers',()=>{
+ assert.deepEqual(OPEN_CAMPUS_MAPS,CAMPUS_MAPS.filter(m=>m!=='hotpot'&&m!=='pool'));assert.equal(campusFloor('hotpot'),7);assert.equal(campusFloor('dorm'),8);assert.equal(playableCampusMap('hotpot'),null);assert.equal(playableCampusMap('bus'),null);
  assert.equal(playableCampusMap('missing'),null);assert.equal(playableCampusMap('tiered8'),'tiered');
  for(const map of OPEN_CAMPUS_MAPS){const r=CampusRoom.forPlay({map,code:'980098'});assert.equal(r.sim.map,map);assert.equal(r.floor,campusFloor(map));}
  for(const assets of [CAMPUS_SURFACE_SOURCES,CAMPUS_ARTWORK_SOURCES,FURNITURE_SOURCES67])assert.deepEqual(assetsForOpenMaps(assets),Object.fromEntries(Object.entries(assets).filter(([key])=>!['upholstery','broth','hotpotMenus','hotpotVegetables'].includes(key))));
@@ -39,9 +39,15 @@ test('peer hosted rooms and client snapshots accept every reopened map',()=>{
  }
 });
 
-test('closed hotpot cannot be entered through a saved selection, a room request or a lift',()=>{
- assert.equal(createSoloRound({map:'hotpot'}).map,'classroom');
- assert.equal(CampusRoom.forPlay({map:'hotpot'}).map,'classroom');
+for(const map of ['hotpot','pool'])test(map+' is unavailable in saved selections, rooms and lift controls',()=>{
+ assert.equal(playableCampusMap(map),null);
+ assert.equal(createSoloRound({map}).map,'classroom');
+ const room=CampusRoom.forPlay({map,floor:campusFloor(map)});
+ assert.equal(room.map,'classroom');assert.equal(room.floor,campusFloor('classroom'));
  const solo=createSoloRound();solo.start({gathering:true});board(solo.player);
- assert.equal(solo.travelFloor('hotpot'),false);assert.equal(solo.elevator.used,false);
+ assert.equal(solo.travelFloor(map),false);assert.equal(solo.elevator.used,false);
+ const host=new PeerRoomHost({code:'981181',map,floor:campusFloor(map)},()=>{});
+ try{const join=host.request('host','/join',{});assert.equal(join.room.map,'classroom');board(host.clients.get('host').context.player);
+ assert.throws(()=>host.request('host','/api/command',{name:'travelFloor',args:[map]}),/暂未开放/);
+ }finally{host.close();}
 });

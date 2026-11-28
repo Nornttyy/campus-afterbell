@@ -1,4 +1,4 @@
-import {takeLoose} from './field-items116.js?v=campus-117&rev=180';
+import {takeLoose} from './field-items116.js?v=campus-117&rev=181';
 import {PLAYGROUND_LAYOUT} from './playground-layout70.js?v=campus-117&rev=157';
 import {DORM_ROOMS,DORM_BUNK_ROWS,dormRoomPoint} from './dorm-layout70.js?v=campus-95&rev=127';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-94&rev=154';

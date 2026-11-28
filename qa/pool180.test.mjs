@@ -38,7 +38,7 @@ test('locker and submerged stock have separate caps, item odds, timers and picku
  r.reset();assert.equal(stock('tool').length,0);
 });
 test('shared pool round broadcasts one pickup, music starts on the two-second hold',()=>{
- const room=CampusRoom.forPlay({map:'pool',code:'180180',seed:6});
+ const room=new CampusRoom({map:'pool',code:'180180',seed:6});
  const a=room.join({name:'A'}),b=room.join({name:'B'});const sim=room.sim;
  sim.stage='class';const item=Array.from(sim.groundItems.values())[0];
  for(const m of [a,b])Object.assign(m.context.player,{x:item.x,z:item.z,seated:false,id:m.context.player.id});
