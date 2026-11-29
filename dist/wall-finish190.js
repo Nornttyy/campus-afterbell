@@ -15,7 +15,7 @@ export function createWallFinish(ownedTextures,limits=null){
    if(!cache.has(finish)){
     const path=new URL('./assets/materials/wall-'+finish+'190.png',import.meta.url);
     const t=typeof Image==='undefined'?new T.Texture():new T.TextureLoader().load(path.href);
-    t.wrapS=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
+    t.wrapS=T.RepeatWrapping;t.wrapT=T.ClampToEdgeWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
     cache.set(finish,t);ownedTextures.add(t);
    }
    image.value=cache.get(finish);
@@ -28,12 +28,14 @@ export function createWallFinish(ownedTextures,limits=null){
     shader.vertexShader='varying vec3 wallFinishPosition;\n'+shader.vertexShader.replace('#include <worldpos_vertex>',
      '#include <worldpos_vertex>\nwallFinishPosition=(modelMatrix*vec4(transformed,1.)).xyz;');
     shader.fragmentShader='uniform vec4 wallFinishBounds;\nuniform sampler2D wallFinishImage;\nuniform float wallFinishActive;\nvarying vec3 wallFinishPosition;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-     if(wallFinishActive>.5 && wallFinishPosition.y<1.50 && wallFinishPosition.y>=0.0
-      && all(greaterThanEqual(wallFinishPosition.xz,wallFinishBounds.xy))
-      && all(lessThanEqual(wallFinishPosition.xz,wallFinishBounds.zw))){
-      vec2 coord=vec2((wallFinishPosition.x+wallFinishPosition.z)/0.96,wallFinishPosition.y/1.5);
+     if(wallFinishActive>.5){
+      vec2 coord=vec2((wallFinishPosition.x+wallFinishPosition.z)/0.96,clamp(wallFinishPosition.y/1.5,0.0,1.0));
       vec4 printColor=texture2D(wallFinishImage,coord);
-      diffuseColor.rgb=mix(diffuseColor.rgb,printColor.rgb,printColor.a);
+      if(wallFinishPosition.y>=0.0 && wallFinishPosition.y<1.5 &&
+         all(greaterThanEqual(wallFinishPosition.xz,wallFinishBounds.xy)) &&
+         all(lessThanEqual(wallFinishPosition.xz,wallFinishBounds.zw))){
+       diffuseColor.rgb=mix(diffuseColor.rgb,printColor.rgb,printColor.a);
+      }
      }`);
    };
    material.customProgramCacheKey=()=>key+'-wall-print190';

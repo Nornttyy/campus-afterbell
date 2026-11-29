@@ -1,16 +1,20 @@
 import * as T from './vendor/three.module.js';
-import {coolerPoint} from './field-items116.js?v=campus-117&rev=190';
-import {createDeskItem,setWasteModel} from './game-actors.js?v=campus-117&rev=186';
+import {coolerPoint,GROUND_ITEM_SCALE} from './field-items116.js?v=campus-117&rev=191';
+import {createDeskItem,setWasteModel} from './game-actors.js?v=campus-117&rev=191';
 import {restDeskItem} from './prop-assets.js?v=campus-83';
 import {setDish} from './hotpot-food94.js?v=campus-94';
 
-function stockModel(kind,dish){
+function stockModel(kind,dish,onGround=false){
  const mesh=createDeskItem(kind);
  if(kind==='foodWaste'){setWasteModel(mesh,dish);kind=dish==='banana'?'bananaPeel':mesh.userData.wasteKind;}
  if(mesh.userData.foodStyle&&dish)setDish(mesh,dish);
  if(['gum','chips','noodles'].includes(kind))mesh.rotation.x=Math.PI/2;
  else if(!['plunger','burger','lunch','hotpotPlate','hotpotBite'].includes(kind))mesh.rotation.x=-Math.PI/2;
- restDeskItem(mesh,-.075);
+ if(onGround){
+  mesh.scale.multiplyScalar(GROUND_ITEM_SCALE);
+  mesh.updateMatrixWorld(true);
+  mesh.position.y+=-.075-new T.Box3().setFromObject(mesh,true).min.y;
+ }else restDeskItem(mesh,-.075);
  mesh.updateMatrixWorld(true);
  return mesh;
 }
@@ -26,7 +30,7 @@ export function looseItemView(scene){
     const key=item.action+':'+(item.dish||'');let record=roots.get(item.id);
     if(record?.key!==key){
      record?.root.removeFromParent();
-     if(!templates.has(key))templates.set(key,stockModel(item.action,item.dish));
+     if(!templates.has(key))templates.set(key,stockModel(item.action,item.dish,true));
      const root=new T.Group();root.name='loose-'+item.action;root.add(templates.get(key).clone(true));group.add(root);
      record={root,key};roots.set(item.id,record);
     }
@@ -53,7 +57,7 @@ export function mountCooler(parent,{box,rounded,mat,bakeStatic},cart,id,sign){
  for(const x of [-.73,-.22,.22,.73])box(rim,[x,.848,0],[.035,.226,.68],null,root);
  for(const z of [-.35,.35])box(rim,[0,.91,z],[1.49,.11,.035],null,root);
  for(const x of [-.49,.49])rounded(steel,[x,.965,-.35],[.15,.055,.065],.018,null,root);
- box(mat('#fff',{map:sign}),[0,.52,.369],[1.25,.38,.008],null,root);
+ box(mat('#fff',{map:sign}),[0,.52,.369],[1.14,.38,.008],null,root);
  bakeStatic(root);
  const lid=new T.Group();lid.position.set(0,.975,-.36);root.add(lid);
  rounded(enamel,[0,.05,.36],[1.53,.10,.75],.035,null,lid);

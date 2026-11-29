@@ -51,7 +51,7 @@ export function createToiletRoom({parent,box,rounded,mat,texture,bakeStatic,batc
  const signGeo=own(new T.PlaneGeometry(.43,.134));
  const posterMap=typeof document==='undefined'||typeof Image==='undefined'?new T.Texture():new T.TextureLoader().load(new URL('./assets/toilet-notice185.webp',import.meta.url).href);
  posterMap.colorSpace=T.SRGBColorSpace;textures.add(posterMap);
- const posterMat=material('#fff',{map:posterMap,roughness:.92}),posterGeo=own(new T.PlaneGeometry(.85,1.08));
+ const posterMat=material('#fff',{map:posterMap,roughness:.92}),posterGeo=own(new T.PlaneGeometry(.85,.85*560/437));
  const seats=new Map(),cabinets=new Map(),doors=new Map();
  const seatPick=own(new T.BoxGeometry(.56,.375,.69)),tankPick=own(new T.BoxGeometry(.54,.75,.41));
  const bowlMouth=own(new T.CylinderGeometry(.245,.215,.09,16)),interactionMaterial=new T.MeshBasicMaterial({visible:false});materials.add(interactionMaterial);

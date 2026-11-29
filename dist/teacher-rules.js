@@ -1,14 +1,14 @@
 import {chalkStaminaCost,canThrowWithStamina} from './round-settings55.js?v=campus-117';
-import {createSurveillance,surveillanceSnapshot,deploySurveillance,viewSurveillance,closeSurveillance} from './surveillance54.js?v=campus-117&rev=190';
-import {ClassroomRound,chalkHit} from './classroom-rules.js?v=campus-117&rev=190';
+import {createSurveillance,surveillanceSnapshot,deploySurveillance,viewSurveillance,closeSurveillance} from './surveillance54.js?v=campus-117&rev=191';
+import {ClassroomRound,chalkHit} from './classroom-rules.js?v=campus-117&rev=191';
 import {teacherViewHeight} from './camera-height58.js?v=campus-83';
-import {DETENTION,teacherSpawnFor,TEACHER_SPAWN,BOARD,mapKind,OFFICE_CHAIR,clearWallSegment,actorFloorHeight} from './classroom-layout.js?v=campus-117&rev=190';
+import {DETENTION,teacherSpawnFor,TEACHER_SPAWN,BOARD,mapKind,OFFICE_CHAIR,clearWallSegment,actorFloorHeight} from './classroom-layout.js?v=campus-117&rev=191';
 
 // Shared with the AI teacher: a visible projectile must hit before it can stun.
-export {chalkHit,segmentBox} from './classroom-rules.js?v=campus-117&rev=190';
+export {chalkHit,segmentBox} from './classroom-rules.js?v=campus-117&rev=191';
 
 import {BOARD_SECONDS} from './board-lesson93.js?v=campus-93';
-import {castTeacherAttack} from './teacher-attacks129.js?v=campus-117&rev=190';
+import {castTeacherAttack} from './teacher-attacks129.js?v=campus-117&rev=191';
 export class TeacherRound extends ClassroomRound{
   reset(seed){
     this.surveillance=createSurveillance();
@@ -94,6 +94,7 @@ export class TeacherRound extends ClassroomRound{
   }
   releaseBoundStudent(){const s=this.releaseTarget();if(!this._classInputAllowed()||!s)return false;return this._release(s);}
   canWriteBoard(){
+    if(this._restrained())return false;
     const p=this.player,yaw=Math.atan2(Math.sin(p.yaw),Math.cos(p.yaw));
     if(this.map==='bus')return this._classInputAllowed()&&!p.seated&&!p.crouched&&!p.busDeck&&this.teacher.carriedId===null&&Math.abs(p.x-this.board.x)<1.25&&Math.abs(p.z-this.board.z)<1.25&&Math.abs(yaw)>Math.PI-.85&&Math.abs(p.pitch)<.72;
     const facing=this.board.yaw||0,depth=(p.z-this.board.z)*Math.cos(facing);

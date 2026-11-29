@@ -36,7 +36,7 @@ export function createPlaygroundLayout(options={}){
  const supplySign=Object.freeze({x:maxX-.07,z:stationZ,y:1.57,width:4.05,height:1.18,yaw:-Math.PI/2});
  const notices=[{x:cx+innerRadius-.18,z:cz-1.4,yaw:Math.PI/2},{x:cx-innerRadius+.18,z:cz+1.6,yaw:-Math.PI/2}].map((p,i)=>Object.freeze({...p,id:'playground-notice-'+i,width:5.6,height:1.16}));
  for(const [i,v] of vending.entries())notices.push(Object.freeze({
-  id:'playground-vending-notice-'+i,x:v.x+3.15,z:v.z+.62,
+  id:'playground-vending-notice-'+i,x:cx-outerRadius,z:v.z+.62,
   yaw:v.yaw,width:4.85,height:1.10
  }));
  // Share the same framed panel dimensions with the renderer and collision.
@@ -45,6 +45,7 @@ export function createPlaygroundLayout(options={}){
   const centerY=bottom+(notice.height+.12)/2;
   notices[i]=Object.freeze({...notice,bottom,centerY,postHeight:bottom+notice.height+.12});
  }
+ const speaker=Object.freeze({x:cx,z:cz-straightHalf*.50,y:1.18,poleHeight:5.1,yaw:0});
  const bars=[];
  const colliders=[
   volume(board.id,board.x-board.width/2-.05,board.x+board.width/2+.05,board.z-.06,board.z+.06,board.y-board.height/2-.05,board.y+board.height/2+.05),
@@ -52,6 +53,7 @@ export function createPlaygroundLayout(options={}){
    const x=board.x+side*(board.width/2-.28);
    return volume(board.id+'-foot-'+side,x-.08,x+.08,board.z-.27,board.z+.27,0,board.y);
   }),
+  volume('field-pa-base',speaker.x-.14,speaker.x+.14,speaker.z-.25,speaker.z+.04,0,speaker.poleHeight),
   volume('playground-west-wall',minX-.15,minX,minZ-.15,maxZ+.15),
   volume('playground-north-wall',minX,maxX+.15,minZ-.15,minZ),
   volume('playground-south-wall',minX,maxX+.15,maxZ,maxZ+.15),
@@ -70,7 +72,7 @@ export function createPlaygroundLayout(options={}){
    })
   ])
  ];
- return Object.freeze({cooler,coolers,supplySign,bounds:Object.freeze({minX,maxX,minZ,maxZ,width,length}),rearEntrance,track,steps:Object.freeze(steps),posts:Object.freeze(posts),board,bars:Object.freeze(bars),vending:Object.freeze(vending),notices:Object.freeze(notices),colliders:Object.freeze(colliders),entrance:Object.freeze({x:maxX,z:entranceZ,minZ:entranceMin,maxZ:entranceMax,width:entranceWidth,yaw:-Math.PI/2}),connector:Object.freeze({minX:maxX,maxX:maxX+.20,minZ:entranceMin,maxZ:entranceMax}),evidence:'reference-ratio reconstruction from 0300/0310/0340; exact dimensions unmeasured'});
+ return Object.freeze({cooler,coolers,supplySign,speaker,bounds:Object.freeze({minX,maxX,minZ,maxZ,width,length}),rearEntrance,track,steps:Object.freeze(steps),posts:Object.freeze(posts),board,bars:Object.freeze(bars),vending:Object.freeze(vending),notices:Object.freeze(notices),colliders:Object.freeze(colliders),entrance:Object.freeze({x:maxX,z:entranceZ,minZ:entranceMin,maxZ:entranceMax,width:entranceWidth,yaw:-Math.PI/2}),connector:Object.freeze({minX:maxX,maxX:maxX+.20,minZ:entranceMin,maxZ:entranceMax}),evidence:'reference-ratio reconstruction from 0300/0310/0340; exact dimensions unmeasured'});
 }
 // Shared points on the front of the cabinet, in metres. Picking and reach
 // checks use the same points for every orientation of the cabinet.

@@ -1,9 +1,9 @@
-import {CLASSROOM,floorHeight} from './classroom-layout.js?v=campus-117&rev=190';
+import {CLASSROOM,floorHeight} from './classroom-layout.js?v=campus-117&rev=191';
 import {DORM_ROOMS,dormPoint} from './dorm-layout70.js?v=campus-95&rev=189';
 import {POOL_HALL} from './pool-layout.js?v=campus-117&rev=180';
 import {radioBeats} from './radio-beats156.js?v=campus-117&rev=156';
 import {BUS,onBus} from './bus-layout86.js?v=campus-94&rev=154';
-import {PLAYGROUND_LAYOUT} from './playground-layout70.js?v=campus-117&rev=190';
+import {PLAYGROUND_LAYOUT} from './playground-layout70.js?v=campus-117&rev=191';
 
 export const RADIO_SONGS=Object.freeze([
  {id:'track-window',title:'雨爱（司凤版）',bpm:162,bars:32},
@@ -38,6 +38,7 @@ export function broadcastScale(beat){
 }
 // The round owns the corner index, including for players who join mid-song.
 export function radioAnchor(map,corner=0){
+ if(map==='playground')return PLAYGROUND_LAYOUT.speaker;
  const index=corner&3,east=(index&1)!==0,back=(index&2)!==0;
  if(map==='dorm'){
   const room=DORM_ROOMS[index],p=dormPoint(room,back?2.38:-2.38,9.51);
@@ -46,7 +47,7 @@ export function radioAnchor(map,corner=0){
  if(map==='bus'){
   const b=BUS.body;return {x:east?b.maxX-.18:b.minX+.18,y:BUS.low+1.84,z:back?b.maxZ-.84:b.minZ+.84,yaw:east?-Math.PI/2:Math.PI/2};
  }
- const b=map==='playground'?PLAYGROUND_LAYOUT.bounds:map==='pool'?POOL_HALL:CLASSROOM;
+ const b=map==='pool'?POOL_HALL:CLASSROOM;
  const x=east?b.maxX-.9:b.minX+.9,z=back?b.maxZ-.095:b.minZ+.095;
  return {x,z,y:floorHeight(x,z,map)+1.96,yaw:back?Math.PI:0};
 }

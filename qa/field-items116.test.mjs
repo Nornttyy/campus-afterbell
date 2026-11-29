@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ClassroomRound} from '../dist/classroom-rules.js';
-import {advanceLoose,spawnLoose,takeLoose,nextSnack} from '../dist/field-items116.js';
+import {advanceLoose,spawnLoose,takeLoose,nextSnack,GROUND_ITEM_SCALE} from '../dist/field-items116.js';
 import {PLAYGROUND_LAYOUT} from '../dist/playground-layout70.js';
 import {createThrowableProjectile} from '../dist/projectile-effects-rules.js';
 import {stepSmokeProjectile} from '../dist/smoke-physics.js';
@@ -16,13 +16,13 @@ test('loose items slide off cans and off unsupported edges, while a flat lid sup
  const drop=(action,dx=0)=>Object.assign(spawnLoose(r,p,action),{x:p.x+dx,z:p.z,y:1.2,vx:0,vy:0,vz:0});
  const settle=()=>{for(let i=0;i<210;i++)advanceLoose(r,1/60);};
  const base=drop('lunch');settle();const gum=drop('gum');settle();
- assert.equal(gum.supportId,base.id);assert.ok(Math.abs(gum.y-base.y-.054)<.001);
+ assert.equal(gum.supportId,base.id);assert.ok(Math.abs(gum.y-base.y-.054*GROUND_ITEM_SCALE)<.001);
  assert.ok(takeLoose(r,base.id));settle();
  assert.equal(gum.supportId,undefined);assert.ok(Math.abs(gum.y-base.y)<.001);
  const can=drop('drink',1);settle();const next=drop('drink',1);settle();
  assert.ok(next.settled&&Math.hypot(next.x-can.x,next.z-can.z)>.08);
  assert.ok(Math.abs(next.y-can.y)<.001);
- const lunch=drop('lunch',-1);settle();const edge=drop('gum',-.89);settle();
+ const lunch=drop('lunch',-1);settle();const edge=drop('gum',-1+.11*GROUND_ITEM_SCALE);settle();
  assert.ok(edge.settled&&Math.abs(edge.y-lunch.y)<.001);
 });
 test('repeated drops at the same spot spread on the ground instead of building a tower',()=>{
@@ -34,7 +34,7 @@ test('repeated drops at the same spot spread on the ground instead of building a
  for(let i=0;i<300;i++)advanceLoose(r,1/60);
  assert.equal(r.groundItems.size,22);assert.ok(items.every(i=>i.settled));
  const floor=Math.min(...items.map(i=>i.y));
- assert.ok(items.every(i=>i.y-floor<.06));
+ assert.ok(items.every(i=>i.y-floor<.06*GROUND_ITEM_SCALE));
 });
 test('two seconds on the vending switch always dispenses a new collectible, even beyond thirty on the floor',()=>{
  const r=field(),v=PLAYGROUND_LAYOUT.vending[0];Object.assign(r.player,{x:v.x+1.16,z:v.z});
@@ -63,7 +63,7 @@ test('cans dropped against the field wall and into its corner settle on the grou
   for(const can of round.groundItems.values()){
    assert.ok(can.settled&&Math.abs(can.y-.075)<.001);
    const c=Math.abs(Math.cos(can.yaw)),s=Math.abs(Math.sin(can.yaw));
-   assert.ok(can.x<=PLAYGROUND_LAYOUT.bounds.maxX-(.044*c+.066*s)+.0001&&can.z<=PLAYGROUND_LAYOUT.bounds.maxZ-(.044*s+.066*c)+.0001);
+   assert.ok(can.x<=PLAYGROUND_LAYOUT.bounds.maxX-GROUND_ITEM_SCALE*(.044*c+.066*s)+.0001&&can.z<=PLAYGROUND_LAYOUT.bounds.maxZ-GROUND_ITEM_SCALE*(.044*s+.066*c)+.0001);
   }
  }
 });

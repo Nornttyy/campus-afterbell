@@ -1,7 +1,7 @@
 import {hotpotFood,setDish} from './hotpot-food94.js?v=campus-94';
 import * as T from './vendor/three.module.js';
 
-import {CORRIDOR} from './classroom-layout.js?v=campus-117&rev=190';
+import {CORRIDOR} from './classroom-layout.js?v=campus-117&rev=191';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-94&rev=154';
 export {HOTPOT_TABLE_SIZE,HOTPOT_TABLE_HEIGHT,HOTPOT_TABLES,HOTPOT_SEATS,HOTPOT_SCREENS,HOTPOT_SOLIDS} from './hotpot-layout70.js?v=campus-94&rev=154';
 
@@ -85,7 +85,7 @@ export function createHotpotRoom({parent,box,rounded,mat,texture,bakeStatic,fini
    const frame=new T.Group();frame.name='hotpot-corridor-menu-'+i;frame.position.set(CORRIDOR.maxX-.056,2.15,z);frame.rotation.y=-Math.PI/2;hall.add(frame);
    box(rebate,[0,0,0],[1.04,1.57,.046],null,frame);
    box(silver,[0,0,.025],[.979,1.51,.012],null,frame);
-   const g=ownGeometry(new T.PlaneGeometry(.945,1.477));
+   const g=ownGeometry(new T.PlaneGeometry(.945,.945*1.5));
    const print=material('#fff',{map:menus[i],roughness:.86});
    render(g,print,[0,0,.034],frame);
   }

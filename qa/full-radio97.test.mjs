@@ -67,13 +67,13 @@ test('all maps directly play the same two complete recordings on a fresh client'
  }
 });
 
-test('each round has a single wall speaker whose scale follows the same beat as the players',async()=>{
+test('indoor rooms have a single wall speaker whose scale follows the same beat as the players',async()=>{
  const T=await import('../dist/vendor/three.module.js');
  const {mountSchoolRadio}=await import('../dist/radio-model93.js');
  const {hotpotHelpers}=await import('./hotpot70-helpers.mjs');
  const root=new T.Group(),helpers=hotpotHelpers(root),radio=mountSchoolRadio(root,helpers);
  try{
-  for(const map of ['classroom','night','computer','tiered','toilet','exam','cafeteria','bus','playground','dorm','pool','hotpot']){
+  for(const map of ['classroom','night','computer','tiered','toilet','exam','cafeteria','bus','dorm','pool','hotpot']){
    const positions=new Set();
    for(let corner=0;corner<4;corner++){
     for(const time of [10,10.5,10.8]){
@@ -88,4 +88,25 @@ test('each round has a single wall speaker whose scale follows the same beat as 
    assert.equal(positions.size,4);
   }
  }finally{radio.dispose();helpers.dispose();}
+});
+
+test('the field retains its central pole horn and accessible switch in every round',async()=>{
+ const T=await import('../dist/vendor/three.module.js');
+ const {mountFieldRadio,mountSchoolRadio}=await import('../dist/radio-model93.js');
+ const {hotpotHelpers}=await import('./hotpot70-helpers.mjs');
+ const root=new T.Group(),helpers=hotpotHelpers(root),wall=mountSchoolRadio(root,helpers);
+ try{
+  const target=mountFieldRadio(root,{...helpers,bakeStatic:()=>{}});
+  for(let corner=0;corner<4;corner++){
+   const a=radioAnchor('playground',corner);
+   assert.deepEqual(a,radioAnchor('playground',0));
+   wall.update({...state(station),radioCorner:corner},'playground');
+   assert.equal(wall.target.visible,false);
+   assert.equal(target.name,'pa-button');
+   assert.deepEqual(target.parent.position.toArray(),[a.x,a.y,a.z]);
+   assert.ok(a.poleHeight>5&&a.y<1.3);
+   const bounds=new T.Box3().setFromObject(target.parent);
+   assert.ok(bounds.max.y>=a.poleHeight-.1);
+  }
+ }finally{wall.dispose();helpers.dispose();}
 });

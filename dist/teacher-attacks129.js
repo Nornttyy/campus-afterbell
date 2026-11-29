@@ -1,5 +1,5 @@
 import {teacherViewHeight} from './camera-height58.js?v=campus-83';
-import {actorFloorHeight,actorBodyVolume,clearWallSegment} from './classroom-layout.js?v=campus-117&rev=190';
+import {actorFloorHeight,actorBodyVolume,clearWallSegment} from './classroom-layout.js?v=campus-117&rev=191';
 
 export const attacks=Object.freeze({
   horizontal:{cooldown:2.2,duration:2.2,windup:.78,fade:.75,speed:7,range:2.6,width:1.05,height:.55},
@@ -48,7 +48,7 @@ export function advanceWave(round,c,dt){
     distance=near;next.x=c.x+dx*near;next.z=c.z+dz*near;
   }
   for(const s of round.students){
-    if(s.id===c.throwerId||s.visible===false||s.caught||s.captivity!=='free'||c.hitIds.includes(s.id))continue;
+    if(s.id===c.throwerId||s.visible===false||(s.captivity!=='bound'&&(s.caught||s.captivity!=='free'))||c.hitIds.includes(s.id))continue;
     if(round.map==='bus'&&(s.busDeck||0)!==c.busDeck)continue;
     const x=s.x-c.x,z=s.z-c.z,forward=x*dx+z*dz;
     if(forward<-.23||forward>distance+.23||Math.abs(x*dz-z*dx)>spec.width+.22)continue;
@@ -70,7 +70,7 @@ export function eraserImpact(round,c,hit){
  // protects the far side without masking students on the thrower's side.
  const origin={x:c.x-c.vx/speed*.003,z:c.z-c.vz/speed*.003,busDeck:c.busDeck};
  for(const s of round.students){
-  if(s.visible===false||s.caught||s.captivity!=='free'||s.id===c.throwerId)continue;
+  if(s.visible===false||(s.captivity!=='bound'&&(s.caught||s.captivity!=='free'))||s.id===c.throwerId)continue;
   if(round.map==='bus'&&(s.busDeck||0)!==c.busDeck)continue;
   if(hit.kind==='student'&&s.id===hit.id){round._stun(s);continue;}
   const box=actorBodyVolume(s,round.map);

@@ -33,6 +33,7 @@ function fixture({map='classroom',teacher=false,drawerPitch=null}={}){
 test('opening a desk eases the actual gaze down; closing restores it unless the player has looked elsewhere',()=>{
  const f=fixture({drawerPitch:1.12});
  try{
+  f.round.books[f.round.player.seatId].raised=true;
   f.round.setLook(.25,.12);f.target(null);f.key('KeyE');f.advance(.10);
   const first=f.round.player.pitch;assert.ok(first>.12&&first<1.12);
   f.advance(.25);assert.ok(Math.abs(f.round.player.pitch-1.12)<.001);
@@ -84,7 +85,7 @@ test('teacher production left click requires but does not consume stamina and ke
 
 
 test('production mouse release clears a partly eaten meal, raised head pauses, and low head resumes only while held',()=>{
- const f=fixture();try{f.take('burger');f.round.setLook(0,0);f.mouse(true);f.advance(1);assert.equal(f.rendered.actionProgress,0);assert.equal(f.rendered.player.eating,false);f.round.setLook(0,1.20);f.advance(1);assert.ok(f.rendered.actionProgress>.30);f.round.setLook(0,.1);const before=f.round.snapshot().actionProgress;f.advance(.5);assert.equal(f.rendered.actionProgress,before);f.mouse(false);assert.equal(f.round.snapshot().actionProgress,0);f.round.setLook(0,1.20);f.mouse(true);f.advance(3);checkFoodScore(f.round.score,'burger');f.mouse(false);assert.equal(f.sounds.filter(([kind])=>kind==='food-complete').length,1);assert.equal(f.worldEffects.filter(e=>e.type==='food-complete').length,1);}finally{f.close();}
+ const f=fixture();try{f.take('burger');f.round.setLook(0,0);f.mouse(true);f.advance(1);assert.equal(f.rendered.actionProgress,0);assert.equal(f.rendered.player.eating,false);f.round.setLook(0,1.20);f.advance(1);assert.ok(f.rendered.actionProgress>.30);f.round.setLook(0,.1);const before=f.round.snapshot().actionProgress;f.advance(.5);assert.equal(f.rendered.actionProgress,before);f.mouse(false);assert.equal(f.round.snapshot().actionProgress,0);f.round.setLook(0,1.20);f.mouse(true);f.advance(3);checkFoodScore(f.round.score,'burger');f.mouse(false);assert.equal(f.sounds.filter(([kind])=>kind==='food-complete').length,1);assert.equal(f.worldEffects.filter(e=>e.type==='food-complete').length,0);}finally{f.close();}
 });
 test('WASD, Enter and the touch stick operate a focused monitor without moving the player',()=>{
  const f=fixture({map:'computer'});try{
@@ -99,7 +100,7 @@ test('WASD, Enter and the touch stick operate a focused monitor without moving t
  }finally{f.close();}
 });
 test('production audio dispatch keeps private chewing local and world sound markers public only',()=>{
- const f=fixture();try{const id=f.round.player.id;f.round._events.push({type:'use-crunch',studentId:id,recipientId:id},{type:'use-gulp',studentId:id+1,recipientId:id+1},{type:'gum-inflate',studentId:id,recipientId:id},{type:'food-complete',studentId:id+1,x:f.round.player.x,y:1.4,z:f.round.player.z},{type:'chalk-hit',x:1,y:1,z:1});f.advance(.1);assert.equal(f.sounds.filter(([kind])=>kind==='use-crunch').length,1);assert.equal(f.sounds.filter(([kind])=>kind==='use-gulp').length,0);assert.equal(f.sounds.filter(([kind])=>kind==='gum-inflate').length,1);assert.deepEqual(f.worldEffects.map(e=>e.type),['food-complete','chalk-hit']);}finally{f.close();}
+ const f=fixture();try{const id=f.round.player.id;f.round._events.push({type:'use-crunch',studentId:id,recipientId:id},{type:'use-gulp',studentId:id+1,recipientId:id+1},{type:'gum-inflate',studentId:id,recipientId:id},{type:'food-complete',studentId:id+1,x:f.round.player.x,y:1.4,z:f.round.player.z},{type:'chalk-hit',x:1,y:1,z:1});f.advance(.1);assert.equal(f.sounds.filter(([kind])=>kind==='use-crunch').length,1);assert.equal(f.sounds.filter(([kind])=>kind==='use-gulp').length,0);assert.equal(f.sounds.filter(([kind])=>kind==='gum-inflate').length,1);assert.deepEqual(f.worldEffects.map(e=>e.type),['chalk-hit']);}finally{f.close();}
 });
 
 

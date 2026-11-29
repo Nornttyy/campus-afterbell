@@ -46,13 +46,14 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,liftPane
   B(stationFloor||plaster,9.82,-.08,1.02,5.24,.16,15.85);B(plaster,9.82,3.63,1.02,5.34,.13,15.97);
   groundPrint(texture(384,1024,stationSunlight),9.82,.010,.95,5.19,15.65);
   const meadow=texture(768,160,(c,w,h)=>{c.fillStyle='#f3ca42';c.fillRect(0,0,w,h);c.fillStyle='#80aa3c';c.beginPath();c.moveTo(0,h);for(let i=0;i<=w;i+=4)c.lineTo(i,124+11*Math.sin(i*Math.PI/128)+5*Math.sin(i*Math.PI/48));c.lineTo(w,h);c.fill();for(let i=0;i<22;i++){const x=(i*101)%w,y=141+Math.sin(i*2)*8;c.fillStyle='#fffcda';for(let j=0;j<5;j++){c.beginPath();c.arc(x+3*Math.cos(j*1.26),y+3*Math.sin(j*1.26),2,0,7);c.fill();}c.fillStyle='#eeb337';c.fillRect(x-1,y-1,2,2);}});
+  meadow.wrapS=T.RepeatWrapping;meadow.repeat.x=(3.13/.75)/(768/160);
   const flower=C('#ffffff',.81,{map:meadow});
   const glazing=C('#fff',.46,{map:texture(384,256,stationFrost),emissive:'#d1e0de',emissiveIntensity:.13});
   const frame=C('#536f70',.43),edgeLight=C('#91a2a0',.47),floorG=label('Ⓖ',null,'#375a79',211);
   const posters=['trip190.webp','journal190.webp'].map(file=>C('#fff',.85,{map:art(file)}));
   function excursionPoster(side,x,z,which){
    B(cream,x,2.05,z,.036,1.29,.704);
-   sign(posters[which],x+side*.022,2.05,z,.654,1.21,side*Math.PI/2);
+   sign(posters[which],x+side*.022,2.05,z,.654,.654*1.5,side*Math.PI/2);
   }
   for(const [side,x]of [[1,7.18],[-1,12.45]]){
    B(plaster,x,.54,.95,.14,1.08,15.82);B(plaster,x,3.37,.95,.14,.45,15.82);
@@ -69,7 +70,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,liftPane
   }
   const mural=art('bus-excursion86.webp');
   for(const [xa,xb]of [[7.16,BUS.gate[0]],[BUS.gate[1],12.5]])B(plaster,(xa+xb)/2,1.79,-6.91,xb-xa,3.58,.12);
-  sign(C('#fff',.9,{map:mural}),10.98,1.56,-6.835,2.94,2.97);sign(label('秋游出发站',null,'#211f18',106),10.98,2.38,-6.817,2.83,.94);
+  sign(C('#fff',.9,{map:mural}),10.98,1.19,-6.835,2.94,2.94*683/1024);sign(label('秋游出发站',null,'#211f18',106),10.98,2.38,-6.817,2.83,.94);
   for(const x of BUS.gate)B(lip,x,1.24,-6.85,.085,2.48,.16);B(lip,8.61,2.50,-6.85,1.79,.11,.16);B(plaster,8.61,3.07,-6.91,1.75,1.03,.12);
   const doorX=BUS.gate[0]-.011,doorZ=-7.61;B(cream,doorX,.68,doorZ,.076,1.34,1.5);B(cream,doorX,2.30,doorZ,.076,.29,1.50);
   for(const k of [-.70,.70])B(cream,doorX,1.76,doorZ+k,.076,.96,.10);

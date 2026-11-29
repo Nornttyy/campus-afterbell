@@ -48,17 +48,10 @@ test('opening the illustrated menu performs no 3D imports or classroom construct
   assert.match(html,/class="menu-illustration"[\s\S]*assets\/menu-reference-33\.jpg/);
 });
 
-test('sound cue preference survives reload and reaches the scene loaded afterwards',async()=>{
-  const f=fixture({soundCues:false});assert.equal(f.el('#sound-cues-toggle').checked,false);
-  const toggle=f.el('#sound-cues-toggle');
-  toggle.checked=true;toggle.dispatchEvent(new Event('change'));assert.equal(f.calls.saved.at(-1).soundCues,true);
-  toggle.checked=false;toggle.dispatchEvent(new Event('change'));assert.equal(f.calls.saved.at(-1).soundCues,false);
-  const reloaded=fixture(f.calls.saved.at(-1));assert.equal(reloaded.el('#sound-cues-toggle').checked,false);
-  reloaded.click('#enter-solo');await flush();reloaded.pending[0].resolve();await flush();
-  assert.equal(reloaded.calls.soundCues.at(-1),false);
-  const live=reloaded.el('#sound-cues-toggle');live.checked=true;live.dispatchEvent(new Event('change'));
-  assert.equal(reloaded.calls.soundCues.at(-1),true);assert.equal(reloaded.calls.saved.at(-1).soundCues,true);
-  reloaded.game.exit();
+test('sound cue preference is retired even with an old stored preference',async()=>{
+  assert.doesNotMatch(html,/sound-cues-toggle/);
+  const f=fixture({soundCues:true});f.click('#enter-solo');await flush();
+  f.pending[0].resolve();await flush();assert.deepEqual(f.calls.soundCues,[]);f.game.exit();
 });
 
 test('single-player entry loads once and starts without connecting to any room server',async()=>{

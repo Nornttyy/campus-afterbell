@@ -1,34 +1,34 @@
 import {startPoolStock,advancePoolStock} from './pool-stock.js?v=campus-117&rev=180';
-import {advanceLoose,dropLoose,takeLoose,takeCooler,setCoolerOpen,nextSnack,spawnLoose} from './field-items116.js?v=campus-117&rev=190';
-import {drawIngredient,makeCookingRound,aimedPot,pourPlate,takeCookedPiece,canReplacePiece} from './hotpot-rules94.js?v=campus-117&rev=190';
-import {RADIO_SONGS,radioSong,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-117&rev=190';
+import {GROUND_ITEM_SCALE,putPlungerBack,advanceLoose,dropLoose,takeLoose,takeCooler,setCoolerOpen,nextSnack,spawnLoose} from './field-items116.js?v=campus-117&rev=191';
+import {drawIngredient,makeCookingRound,aimedPot,pourPlate,takeCookedPiece,canReplacePiece} from './hotpot-rules94.js?v=campus-117&rev=191';
+import {RADIO_SONGS,radioSong,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-117&rev=191';
 import {expandTuning} from './round-tuning93.js?v=campus-117';
 import {SOCIAL_ACTIONS,canEmote,actorEmote} from './social-actions93.js?v=campus-93';
 import {RESULT_SECONDS,nextStudentAppearance} from './class-dismissal92.js?v=campus-102';
 import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=185';
-import {freeToJump,JUMP_SPEED,jumpBounds,stepJump} from './actor-jump90.js?v=campus-117&rev=190';
-import {takeMeal,canReturnMeal,examMode,examUse,copyExam,examSnapshot,advanceExams} from './upper-floor-rules85.js?v=campus-117&rev=174';
-import {advancePoolPupil,advancePlaygroundPupil,inspectionPoints,startFieldWalkers,walkFieldBeforeClass} from './new-map-ai83.js?v=campus-117&rev=190';
+import {freeToJump,JUMP_SPEED,jumpBounds,stepJump} from './actor-jump90.js?v=campus-117&rev=191';
+import {takeMeal,canReturnMeal,examMode,examUse,copyExam,examSnapshot,advanceExams,cancelExamAction} from './upper-floor-rules85.js?v=campus-117&rev=191';
+import {advancePoolPupil,advancePlaygroundPupil,inspectionPoints,startFieldWalkers,walkFieldBeforeClass} from './new-map-ai83.js?v=campus-117&rev=191';
 import {DORM_ROOMS,DORM_REST_VIEW,dormDoorPose,dormDoorSolids,dormRoomPoint} from './dorm-layout70.js?v=campus-95&rev=189';
-import {activitySnapshot,startMapActivity,releaseMapActivity,advanceMapActivities} from './map-activities77.js?v=campus-117&rev=190';
+import {activitySnapshot,startMapActivity,releaseMapActivity,advanceMapActivities} from './map-activities77.js?v=campus-117&rev=191';
 import {toiletPlanForSeats,stallPoint,TOILET_DOOR,toiletDoorPose,toiletDoorReach} from './toilet-layout70.js?v=campus-94&rev=187';
-import {playgroundForPlayers,PLAYGROUND_LAYOUT,vendingPoint,canReachVending,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-117&rev=190';
+import {playgroundForPlayers,PLAYGROUND_LAYOUT,vendingPoint,canReachVending,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-117&rev=191';
 import {floatingBubblePosition,bubbleTouchesHead} from './bubble-flight69.js?v=campus-83';
-import {syncDrawerCollisions} from './drawer-collision58.js?v=campus-117&rev=190';
+import {syncDrawerCollisions} from './drawer-collision58.js?v=campus-117&rev=191';
 import {ordinaryStudyState} from './npc-study58.js?v=campus-117&rev=189';
-import {movementScale,spendTeacherMovement,NORMAL_WALK_SPEEDS,normalWalkSpeed} from './movement55.js?v=campus-117&rev=190';
-import {reachesSchoolDoor} from './door-interaction54.js?v=campus-117&rev=190';
+import {movementScale,spendTeacherMovement,NORMAL_WALK_SPEEDS,normalWalkSpeed} from './movement55.js?v=campus-117&rev=191';
+import {reachesSchoolDoor} from './door-interaction54.js?v=campus-117&rev=191';
 import {INTERACTION_SECONDS,ITEM50_TUNING,COMPUTER_DRAWER_FOODS,createSnake,turnSnake,stepSnake,snakeSnapshot} from './item-rules50.js?v=campus-117';
 import {validRoundSettings,chalkStaminaCost,canThrowWithStamina} from './round-settings55.js?v=campus-117';
 import {advanceBoard} from './board-lesson93.js?v=campus-93';
 import {createArcade,advanceArcade,arcadeInput,arcadeSnapshot} from './classroom-arcade93.js?v=campus-93';
 import {COMPUTER_APPS,COMPUTER_GAMES,nextComputerApp,canonicalComputerApp,withinComputerReach,reportComputerPlayback,resetComputerPlayback,advanceComputerPlayback} from './computer-rules55.js?v=campus-96';
-import {smokeEnvelope} from './smoke-physics.js?v=campus-117&rev=190';
+import {smokeEnvelope} from './smoke-physics.js?v=campus-117&rev=191';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
-import {createThrowableProjectile,stepThrowableProjectile,effectEye,flashExposure,inkExposure,PROJECTILE_EFFECT_TUNING} from './projectile-effects-rules.js?v=campus-117&rev=190';
+import {createThrowableProjectile,stepThrowableProjectile,effectEye,flashExposure,inkExposure,PROJECTILE_EFFECT_TUNING} from './projectile-effects-rules.js?v=campus-117&rev=191';
 import {BUS} from './bus-layout86.js?v=campus-94&rev=154';
 import {coachDistanceAt,COACH_BRAKE_SECONDS} from './excursion-journey91.js?v=campus-93';
-import { ROOM, CORRIDOR, SEATS, createSeatLayout, createLayoutContext, updateLayoutDoors, queueLayoutDoors, advanceLayoutDoors, layoutDoorSnapshot, mapKind, OFFICE_DESK, OFFICE_CHAIR, OFFICE_DESKS, OFFICE_CHAIRS, LIFT, STUDENT_ENTRY, START_BELL_POSITION, PLAYER_SEAT, FRIEND_SEATS, COVERED_SEATS, AISLES, lecternForMap, turnedClass, BOARD, DETENTION, TEACHER_SPAWN, moveInRoom, walkRoute, blocked, chairExit, clearWallSegment, isCampusMap, teacherSpawnFor, TEACHER_EYE_HEIGHT, enclosureVolumes, LECTERN, OFFICE_SOLIDS, floorTiles, floorHeight, actorFloorHeight, actorEyeHeight, actorEyePosition, actorBodyVolume, boardForMap, detentionForMap, orientedVolume, updateSpecialFurnitureCollisions } from './classroom-layout.js?v=campus-117&rev=190';
+import { ROOM, CORRIDOR, SEATS, createSeatLayout, createLayoutContext, updateLayoutDoors, queueLayoutDoors, advanceLayoutDoors, layoutDoorSnapshot, mapKind, OFFICE_DESK, OFFICE_CHAIR, OFFICE_DESKS, OFFICE_CHAIRS, LIFT, STUDENT_ENTRY, START_BELL_POSITION, PLAYER_SEAT, FRIEND_SEATS, COVERED_SEATS, AISLES, lecternForMap, turnedClass, BOARD, DETENTION, TEACHER_SPAWN, moveInRoom, walkRoute, blocked, chairExit, clearWallSegment, isCampusMap, teacherSpawnFor, TEACHER_EYE_HEIGHT, enclosureVolumes, LECTERN, OFFICE_SOLIDS, floorTiles, floorHeight, actorFloorHeight, actorEyeHeight, actorEyePosition, actorBodyVolume, boardForMap, detentionForMap, orientedVolume, updateSpecialFurnitureCollisions } from './classroom-layout.js?v=campus-117&rev=191';
 
 /** 120 is the goal visible in the supplied video; remaining values are local prototype tuning. */
 export const DEVELOPMENT_TUNING = Object.freeze({ target:120, fov:110, viewRange:9, evidenceRate:38, evidenceDecay:.45, chalkWindup:.7, smokeDuration:7, smokeRadius:1.9, walkSpeed:NORMAL_WALK_SPEEDS.student, teacherWalkSpeed:NORMAL_WALK_SPEEDS.teacher, crouchSpeed:CRAWL_TUNING.speed, teammateRestMin:3, teammateRestMax:7, drawerRefill:3 });
@@ -40,7 +40,7 @@ export const RESCUE_DURATION=INTERACTION_SECONDS;
 // belong to another pupil, so this action awards no points without more evidence.
 export const BUBBLE_TUNING=Object.freeze({duration:6,cycle:ITEM50_TUNING.gumCycleSeconds,cooldown:10,pointsPerSecond:0,maxPoints:10,lifetime:6});
 export const FOOD_ACTIONS=Object.freeze(['snack','noodles','chips','drink','burger','banana','lunch','hotpotBite']);
-import {DRAWER_LOOK_PITCH} from './drawer-hand-target58.js?v=campus-117&rev=190';
+import {DRAWER_LOOK_PITCH} from './drawer-hand-target58.js?v=campus-117&rev=191';
 export const EATING_PITCH=Object.freeze({enter:DRAWER_LOOK_PITCH,leave:DRAWER_LOOK_PITCH-.035});
 export const START_BELL=START_BELL_POSITION;
 export const CLASS_START_TIMING=Object.freeze({seating:30,classDuration:600,firstArrival:.15,arrivalSpacing:.36});
@@ -149,7 +149,7 @@ export function chalkHit(a,b,students,books,map,layout=null,throwerId=null){
     if(computer||(books[s.id]?.amount??0)>.5)test(seatPropVolume(s,base,computer),'desk',s.id);
   }
   for(const s of students){
-    if(s.id===throwerId||s.visible===false||s.caught||s.captivity==='carried')continue;
+    if(s.id===throwerId||s.visible===false||(s.caught&&s.captivity!=='bound')||s.captivity==='carried')continue;
     const base=actorFloorHeight(s,map),onBed=kind==='dorm'&&s.seated&&!s._officeChair&&!s.officeChair,crawling=s.crouched&&!s.seated;
     if(onBed){test(actorBodyVolume(s,map),'student',s.id);continue;}
     test({minX:s.x-.24,maxX:s.x+.24,minY:base+(crawling?CRAWL_TUNING.bodyMinY:onBed?.18:s.seated?.82:.65),maxY:base+(crawling?CRAWL_TUNING.bodyMaxY:onBed?1.15:s.seated?1.64:1.88),minZ:s.z-.23,maxZ:s.z+.23},'student',s.id);
@@ -157,7 +157,7 @@ export function chalkHit(a,b,students,books,map,layout=null,throwerId=null){
   return nearest;
 }
 
-import {attacks,castTeacherAttack,advanceWave,eraserImpact} from './teacher-attacks129.js?v=campus-117&rev=190';
+import {attacks,castTeacherAttack,advanceWave,eraserImpact} from './teacher-attacks129.js?v=campus-117&rev=191';
 export class ClassroomRound{
   constructor({seed=73,duration=600,target=DEVELOPMENT_TUNING.target,map='classroom',chalkStamina=false,tuning}={}){
     this.tuning=expandTuning(tuning);this.customTuning=tuning?{...tuning}:null;
@@ -659,6 +659,7 @@ export class ClassroomRound{
     this._sanitizeActorItems(this.player);
     if(value&&(this.stage!=='class'||this.player.mapActivity))return false;
     const p=this.player;
+    if(value&&this._isStunned(p))return false;
     if(value&&this._classInputAllowed()&&!this._restrained(p)&&p._burpUntil>this.elapsed)return this.burp();
     if(!value){p._bubbleHolding=false;if(p.action==='gum'&&p.captivity!=='bound')this._cancelBubble(p,true);}
     if(value&&this._inputAllowed()&&p.captivity==='bound'&&this._team.has(p.id)){
@@ -679,7 +680,7 @@ export class ClassroomRound{
   // Release pops the held bubble. Thrown items leave the hand on press.
   releaseUse(){
     const p=this.player,slot=p._slots[p._selectedSlot];
-    if(this._classInputAllowed()&&p.captivity==='bound'&&this._team.has(p.id)&&p._bubbleHolding)return this._releaseBubble(p);
+    if(!this._isStunned(p)&&this._classInputAllowed()&&p.captivity==='bound'&&this._team.has(p.id)&&p._bubbleHolding)return this._releaseBubble(p);
     if(this._classInputAllowed()&&!this._restrained(p)&&this.holding&&slot?.action==='gum'&&p._drawnSlot===p._selectedSlot){if(p._bubbleElapsed>0){this._touchMouthBubble(p);this._events.push({type:'gum-pop',studentId:p.id,x:p.x,y:this._bubbleHeadHeight(p),z:p.z});this._completeAction(p,slot);return true;}}
     if(this._classInputAllowed()&&!this._restrained(p)&&this.holding&&CLASSROOM_ACTIONS[slot?.action]?.releaseToUse&&p._drawnSlot===p._selectedSlot){
       this._completeAction(p,slot);return true;
@@ -857,7 +858,7 @@ export class ClassroomRound{
     this._events.push({type:effect.kind==='flash'?'flash-burst':'ink-splash',id:p.id,ownerId:p.ownerId,x:effect.x,y:effect.y,z:effect.z,affected,hitActorId:effect.hitActorId??null});
   }
   _bubbleSnapshot(actor){
-    const eligible=(actor.captivity==='bound'&&this._team.has(actor.id))||actor._drawnSlot!==null&&actor.action==='gum',cooldown=Math.max(0,(actor._bubbleCooldownUntil||0)-this.elapsed);
+    const eligible=!this._isStunned(actor)&&((actor.captivity==='bound'&&this._team.has(actor.id))||actor._drawnSlot!=null&&actor.action==='gum'),cooldown=Math.max(0,(actor._bubbleCooldownUntil||0)-this.elapsed);
     return{kind:actor.captivity==='bound'?'orange':'pink',cycles:eligible?clean((actor._bubbleElapsed||0)/BUBBLE_TUNING.cycle):0,radius:eligible?this._mouthBubbleGeometry(actor).radius:0,available:eligible&&this._classInputAllowed()&&cooldown<=EPS,progress:eligible?Math.min(1,clean((actor._bubbleElapsed||0)/(actor.captivity==='bound'?BUBBLE_TUNING.duration:ITEM50_TUNING.gumSeconds))):0,cooldown:clean(cooldown),blowing:eligible&&Boolean(actor._bubbleHolding||actor.holding&&actor.action==='gum')&&this._classInputAllowed()};
   }
   _cancelBubble(actor,clear=false){
@@ -919,7 +920,7 @@ export class ClassroomRound{
     this._endMouthBubble(actor);this._events.push({type:'bubble-release',studentId:actor.id,charge,attached,x:actor.x,y:center.y,z:actor.z});return true;
   }
   _advanceBoundBubble(actor,dt){
-    if(!this._team.has(actor.id))return;
+    if(this._isStunned(actor)||!this._team.has(actor.id))return;
     if(!actor.isPlayer&&!actor.networkHuman&&!actor._bubbleHolding&&actor._decisionAt!==Infinity&&this.elapsed+EPS>=actor._bubbleNextAt&&this.elapsed+EPS>=actor._bubbleCooldownUntil)actor._bubbleHolding=true;
     if(!actor._bubbleHolding)return;
     const previous=Math.floor((actor._bubbleElapsed+EPS)/BUBBLE_TUNING.cycle);actor.mood='bubblegum';actor._bubbleElapsed=Math.min(BUBBLE_TUNING.duration,actor._bubbleElapsed+dt);
@@ -959,17 +960,24 @@ export class ClassroomRound{
     p._burpUntil=0;this.holding=p.holding=false;this.burps.push({id:this._novelId++,ownerId:p.id,...(this.map==='bus'?{busDeck:p.busDeck||0}:{}),x:p.x+Math.sin(p.yaw)*.45,y:this._bubbleHeadHeight(p),z:p.z+Math.cos(p.yaw)*.45,yaw:p.yaw,age:0,lifetime:ITEM50_TUNING.burpLifetime});this._events.push({type:'burp',studentId:p.id,x:p.x,y:this._bubbleHeadHeight(p),z:p.z});return true;
   }
   _stunAny(actor,seconds=4,source='item'){
-    if((actor.id??-1)===-1){this.teacher._chalkUntil=Math.max(this.teacher._chalkUntil||0,this.elapsed+seconds);this.teacher.captivity='stunned';this.teacher.phase='stunned';this._cast=null;if(this.teacher.carriedId!==null)this._release(this.students[this.teacher.carriedId]);if(this.player.id===-1){this.player.captivity='stunned';this.player._chalkUntil=this.teacher._chalkUntil;this._movement={x:0,z:0};}this._events.push({type:'stunned',studentId:-1,source});return true;}
-    if(!this._stun(actor))return false;actor._chalkUntil=this.elapsed+seconds;actor._restUntil=actor._chalkUntil;this._events.push({type:'item-stun',studentId:actor.id,source});return true;
+    if((actor.id??-1)===-1){
+      const teacherPlayer=this.player.id===-1?this.player:this.room?.teacherActor;
+      if(teacherPlayer){this._stopActor(teacherPlayer);teacherPlayer.captivity='stunned';teacherPlayer._chalkUntil=this.elapsed+seconds;}
+      this.closeSurveillance?.();this.setWriting?.(false);this._writeTime=0;
+      this.teacher._emote=null;this.teacher.markingBoard=false;this.teacher.sprinting=false;
+      this.teacher.castProgress=0;this.teacher.attackKind=null;
+      this.chalks=this.chalks.filter(c=>!(c.windup>0&&c.throwerId===(actor.id??-1)));
+      this.teacher._chalkUntil=Math.max(this.teacher._chalkUntil||0,this.elapsed+seconds);this.teacher.captivity='stunned';this.teacher.phase='stunned';this._cast=null;if(this.teacher.carriedId!==null)this._release(this.students[this.teacher.carriedId]);if(this.player.id===-1){this.player.captivity='stunned';this.player._chalkUntil=this.teacher._chalkUntil;this._movement={x:0,z:0};}this._events.push({type:'stunned',studentId:-1,source});return true;}
+    if(!this._stun(actor,seconds))return false;this._events.push({type:'item-stun',studentId:actor.id,source});return true;
   }
   _advanceNovelItems(dt){
     const actors=[...this.students,this.teacher];
     for(const peel of this.peels){
       if(!peel.armed){stepThrowableProjectile(peel,dt,[],this.layout);if(peel.settled){peel.armed=true;peel.age=0;}}
-      else{peel.age+=dt;const hit=actors.find(a=>Math.hypot(a.x-peel.x,a.z-peel.z)<.42&&Math.abs((peel.y??floorHeight(peel.x,peel.z,this.map,peel.busDeck))-actorFloorHeight(a,this.map))<.45&&!this._restrained(a));if(hit){this._stunAny(hit,this.tuning.peelSeconds,'bananaPeel');peel.dead=true;this._events.push({type:'peel-slip',id:peel.id,actorId:hit.id??-1});}}
+      else{peel.age+=dt;const hit=actors.find(a=>Math.hypot(a.x-peel.x,a.z-peel.z)<.18+.24*GROUND_ITEM_SCALE&&Math.abs((peel.y??floorHeight(peel.x,peel.z,this.map,peel.busDeck))-actorFloorHeight(a,this.map))<.45&&(!this._restrained(a)||a.captivity==='bound'&&!this._isStunned(a)));if(hit){this._stunAny(hit,this.tuning.peelSeconds,'bananaPeel');peel.dead=true;this._events.push({type:'peel-slip',id:peel.id,actorId:hit.id??-1});}}
     }
     this.peels=this.peels.filter(p=>!p.dead&&p.age<p.lifetime);
-    for(const cloud of this.burps){const before={x:cloud.x,z:cloud.z,busDeck:cloud.busDeck};cloud.age+=dt;cloud.x+=Math.sin(cloud.yaw)*ITEM50_TUNING.burpSpeed*dt;cloud.z+=Math.cos(cloud.yaw)*ITEM50_TUNING.burpSpeed*dt;if(!this._clearWallSegment(before,cloud)){cloud.dead=true;continue;}const hit=actors.find(a=>(a.id??-1)!==cloud.ownerId&&Math.hypot(a.x-cloud.x,a.z-cloud.z)<.55&&!this._restrained(a));if(hit){this._stunAny(hit,ITEM50_TUNING.burpStun);cloud.dead=true;}}
+    for(const cloud of this.burps){const before={x:cloud.x,z:cloud.z,busDeck:cloud.busDeck};cloud.age+=dt;cloud.x+=Math.sin(cloud.yaw)*ITEM50_TUNING.burpSpeed*dt;cloud.z+=Math.cos(cloud.yaw)*ITEM50_TUNING.burpSpeed*dt;if(!this._clearWallSegment(before,cloud)){cloud.dead=true;continue;}const hit=actors.find(a=>(a.id??-1)!==cloud.ownerId&&Math.hypot(a.x-cloud.x,a.z-cloud.z)<.55&&(!this._restrained(a)||a.captivity==='bound'&&!this._isStunned(a)));if(hit){this._stunAny(hit,ITEM50_TUNING.burpStun);cloud.dead=true;}}
     this.burps=this.burps.filter(p=>!p.dead&&p.age<p.lifetime);
   }
   _switchDeskStock(actor,office,deskId=office?OFFICE_DESK.id:actor.seatId){
@@ -1147,7 +1155,7 @@ export class ClassroomRound{
   _advanceStudents(dt){
     advanceExams(this,dt);if(this.status!=='playing')return;
     for(const s of this.students){
-      if(this._restrained(s)){s.holding=false;s.mood=s.captivity;if(s.captivity==='bound')this._advanceBoundBubble(s,dt);if(this.status!=='playing')return;continue;}
+      if(this._restrained(s)){s.holding=false;s.mood=this._isStunned(s)?'stunned':s.captivity;if(s.captivity==='bound')this._advanceBoundBubble(s,dt);if(this.status!=='playing')return;continue;}
       if(this._seatingRoutes.has(s.id)){s.holding=false;continue;}
       if(this.map==='pool'&&advancePoolPupil(this,s,dt))continue;
       if(advancePlaygroundPupil(this,s,dt))continue;
@@ -1403,9 +1411,9 @@ export class ClassroomRound{
   _advanceBreakChalk(dt){
     // Lesson time is stopped here. Keep stun deadlines relative to it so
     // the remaining duration carries over when the bell starts the clock.
-    for(const s of this.students)if(s.captivity==='stunned'){
+    for(const s of this.students)if(s.captivity==='stunned'||s.captivity==='bound'&&this._isStunned(s)){
       s._chalkUntil-=dt;s._restUntil=s._chalkUntil;
-      if(s._chalkUntil<=this.elapsed+EPS)this._recoverStunnedStudent(s);
+      if(s._chalkUntil<=this.elapsed+EPS){if(s.captivity==='bound')s.mood='bound';else this._recoverStunnedStudent(s);}
     }
     this._advanceChalk(dt);
   }
@@ -1448,20 +1456,30 @@ export class ClassroomRound{
   }
   _stopActor(actor){
     releaseMapActivity(this,actor);
-    this._cancelBubble(actor,actor.action==='gum'&&actor.captivity!=='bound');
-    const held=actor._slots[actor._drawnSlot];if(held&&(held.heldBy===undefined||held.heldBy===actor.id)){if(held.heldBy===actor.id)delete held.heldBy;if(FOOD_ACTIONS.includes(held.action)||CLASSROOM_ACTIONS[held.action]?.releaseToUse)held.progress=0;}actor._eating=false;
+    this._cancelBubble(actor,true);
+    this._endJump(actor);
+    this.fixtureUses.delete(actor);cancelExamAction(actor);
+    actor._emote=null;actor._rescueTarget=null;actor._rescueRoute=null;actor._helpProgress=0;
+    actor._useElapsed=0;actor._nextUseSound=0;actor.sprinting=false;
+    if(actor.seated&&!actor._officeChair)poseDeskBook(this.books[actor.seatId],false);
+    actor.studyBookHeld=false;
+    if(actor===this.player){this._doorUse=false;this._doorProgress=0;}
+    const held=actor._slots[actor._drawnSlot];if(held&&(held.heldBy===undefined||held.heldBy===actor.id)){if(held.heldBy===actor.id)delete held.heldBy;held.progress=0;}actor._eating=false;
     // The pen belongs to the desktop. A forced release returns it there;
     // leaving its temporary inventory entry stranded made it unrecoverable.
     const pen=actor._slots.findIndex(slot=>slot.temporary&&slot.action==='pen');
     if(pen>=0&&actor._penTaken){actor._slots.splice(pen,1);this.penOwners.delete(actor._penSeatId);actor._penSeatId=null;actor._penTaken=false;actor._penMode=null;actor._selectedSlot=0;actor.action=actor._slots[0]?.action||'snack';if(actor.isPlayer)this.selected=actor.action;}
     if(actor._computerActive)this._leaveComputer(actor);else resetComputerPlayback(actor);
     actor.holding=false;actor._drawerOpen=false;actor._drawnSlot=null;actor.progress=0;this._finishHeldItem(actor);
-    if(actor.isPlayer){this.holding=false;this._movement={x:0,z:0};this.setRescue(null);}
+    if(actor===this.player){this.holding=false;this._movement={x:0,z:0};this.setRescue(null);}
   }
-  _stun(actor){
-    if(!actor||this._restrained(actor))return false;
+  _isStunned(actor){return (actor._chalkUntil||0)>this.elapsed+EPS;}
+  _stun(actor,seconds=this.tuning.chalkStun){
+    if(!actor||(actor.captivity!=='bound'&&this._restrained(actor)))return false;
+    if(actor._heldSource?.toolHome)putPlungerBack(this,actor);
+    const bound=actor.captivity==='bound';
     if(actor.seated&&!actor.isPlayer&&!actor.networkHuman&&!actor._officeChair)actor._stunSeat=actor.seatId;
-    const supported=this._onBed(actor)||mapKind(this.map)==='toilet'&&actor.seated;this._stopActor(actor);if(!supported){actor.seated=false;actor.seatId=null;actor.bedId=null;actor.lying=false;}actor.captivity='stunned';actor.crouched=false;actor._chalkUntil=this.elapsed+this.tuning.chalkStun;actor._restUntil=actor._chalkUntil;actor.mood='stunned';
+    const supported=this._onBed(actor)||mapKind(this.map)==='toilet'&&actor.seated;this._stopActor(actor);if(!supported){actor.seated=false;actor.seatId=null;actor.bedId=null;actor.lying=false;}actor.captivity=bound?'bound':'stunned';actor.crouched=false;actor._chalkUntil=Math.max(actor._chalkUntil||0,this.elapsed+seconds);actor._restUntil=actor._chalkUntil;actor.mood='stunned';
     this._events.push({type:'stunned',studentId:actor.id});return true;
   }
   _grab(actor){
@@ -1492,7 +1510,10 @@ export class ClassroomRound{
   _release(actor,rescuer=null){
     if(!actor)return false;
     this._cancelBubble(actor,true);this._pendingAllCaught=false;
-    actor.captivity='free';actor.caught=false;actor.postId=null;actor._chalkUntil=0;actor._restUntil=this.elapsed+2;actor.mood='walking';
+    const stunned=actor.captivity==='bound'&&this._isStunned(actor);
+    actor.captivity=stunned?'stunned':'free';actor.caught=false;actor.postId=null;
+    if(!stunned)actor._chalkUntil=0;
+    actor._restUntil=stunned?actor._chalkUntil:this.elapsed+2;actor.mood=stunned?'stunned':'walking';
     if(this.teacher.carriedId===actor.id)this.teacher.carriedId=null;
     this._memory.delete(actor.id);this._plan.until=0;this._thinkAt=0;
     // Releasing a carried pupil also invalidates the old pursuit. A stunned
@@ -1585,7 +1606,7 @@ export class ClassroomRound{
     if(!target||target.captivity!=='bound'){s._rescueTarget=null;s._rescueRoute=null;s._helpProgress=0;target=null;}
     if(!target&&s.isTeammate&&s._decisionAt!==Infinity){
       target=this.students.find(a=>a.captivity==='bound'&&this._team.has(a.id)&&this.elapsed-a._boundAt>3&&distance(this.teacher,a)>2.8&&!this.students.some(b=>b!==s&&b._rescueTarget===a.id));
-      if(target){s._rescueTarget=target.id;this._stopActor(s);s.seated=false;s.seatId=null;s._rescueRoute=this._walkRoute(s,{x:target.x,z:target.z+(this.map==='bus'||turnedClass(this.map)?.7:-.7),busDeck:target.busDeck});}
+      if(target){this._stopActor(s);s._rescueTarget=target.id;s.seated=false;s.seatId=null;s._rescueRoute=this._walkRoute(s,{x:target.x,z:target.z+(this.map==='bus'||turnedClass(this.map)?.7:-.7),busDeck:target.busDeck});}
     }
     if(!target)return false;
     s.mood='walking';s.holding=false;

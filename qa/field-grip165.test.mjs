@@ -50,16 +50,21 @@ test('hotpot food and plates touch the original thumb and index finger',async()=
  }
 });
 
-test('ordinary playground pupils enter the track, sustain a run and follow the oval',()=>{
+test('ordinary playground pupils run in the lanes, walk on the grass and take independent breaks',()=>{
  const round=createSoloRound({map:'playground',seed:765});round.start();
  const npc=round.students.find(a=>!a.isPlayer&&!a.networkHuman&&!a.isTeammate);
- let samples=0,fast=0;
+ let samples=0,fast=0,grassSteps=0,rests=0;
  for(let i=0;i<600;i++){
   const {x,z}=npc;round.step(.1);
-  if(i<200||!onRunningTrack(x,z))continue;
+  if(!onRunningTrack(x,z)){
+   if(npc._outdoorGoal?.grass&&Math.hypot(npc.x-x,npc.z-z)>.07)grassSteps++;
+   if(npc.mood==='standing'&&npc._outdoorAt>round.elapsed)rests++;
+   continue;
+  }
+  if(!npc._outdoorGoal?.track)continue;
   samples++;if(Math.hypot(npc.x-x,npc.z-z)>.26)fast++;
  }
- assert.ok(samples>330,'left the track repeatedly: '+samples);
+ assert.ok(samples>50&&grassSteps>20&&rests>5,JSON.stringify({samples,grassSteps,rests}));
  assert.ok(fast/samples>.9,'failed to run at track pace: '+fast+'/'+samples);
 });
 
