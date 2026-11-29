@@ -1,5 +1,5 @@
 import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=185';
-import {radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-117&rev=191';
+import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-117&rev=192';
 // A key resolves to ONE explicit action. In particular, returning a pen must
 // never fall through to opening the drawer underneath the crosshair.
 const intent=(method,args,label,hold=false)=>({method,args,label,hold});
@@ -7,7 +7,7 @@ export function interactionIntent(s,target,key){
  const p=s.player,d=s.drawer||{},carrying=d.drawnSlot!=null,teacher=s.role==='teacher',doorId=target?.doorId||target?.id||'rear';
  const storageDoor=['dorm','toilet'].includes(s.map)&&!p.officeChair;
  if(s.paused||s.status!=='playing'||s.elevator?.phase==='travel')return null;
- if(target?.kind==='radio'&&s.stage==='class'&&reachesRadio(s.map,p,s.radioCorner)){
+ if(target?.kind==='radio'&&radioAvailable(s.map,s.stage)&&reachesRadio(s.map,p,s.radioCorner)){
   const power=radioPowerFor(s.role,s.radio);
   if(power===true&&key==='E')return intent('setFixtureUse',['radio'],'换歌',true);
   if(power===false&&(key==='E'||key==='Q'&&s.teacher?.carriedId==null))return intent('changeRadio',[false],'关闭播音器');

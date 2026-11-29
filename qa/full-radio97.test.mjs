@@ -14,7 +14,7 @@ function fixture(){
  doc.createElement=tag=>{assert.equal(tag,'audio');return audio;};
  return {audio,ui:createRadioUI(doc,()=>muted),mute(v){muted=v;doc.dispatchEvent(new Event('campus-audio-settings'));}};
 }
-test('public tracks are bundled AAC recordings with a silent default',async()=>{
+test('the change button offers only the two bundled music tracks',async()=>{
  for(const song of RADIO_SONGS){
   const data=await readFile(new URL('../dist/assets/audio/'+song.id+'.m4a',import.meta.url));
   assert.ok(data.length>300000);assert.ok(data.subarray(0,40).includes(Buffer.from('ftyp')));
@@ -24,14 +24,16 @@ test('public tracks are bundled AAC recordings with a silent default',async()=>{
  assert.equal(interactionIntent({...s,radio:station},target,'E'),null);
  assert.equal(interactionIntent({...s,role:'teacher',radio:station},target,'Q').method,'changeRadio');
 });
-test('late joins, local mute, silencing and the shared beat follow the room clock',()=>{
+test('late joins, local mute, restoring the march and the shared beat follow the room clock',()=>{
  const a=fixture(),b=fixture();
  for(const f of [a,b]){
-  f.ui.update({...state(),stage:'seating',fieldMarchAt:3});assert.equal(f.audio.paused,true);assert.equal(f.audio.volume,.38);
-  f.ui.update(state());assert.equal(f.audio.src,undefined);
+  f.ui.update({...state(),stage:'gathering'});assert.equal(f.audio.src,undefined);
+  f.ui.update({...state(),stage:'seating',fieldMarchAt:3});assert.equal(f.audio.paused,false);assert.equal(f.audio.volume,.38);
+  const march=f.audio.src;assert.ok(new URL(march).pathname.endsWith('/field-march.m4a'));assert.equal(f.audio.currentTime,16);
+  f.ui.update({...state(null,36),fieldMarchAt:3});assert.equal(f.audio.src,march);assert.equal(f.audio.currentTime,33);
   f.ui.update(state(station,19));assert.ok(new URL(f.audio.src).pathname.endsWith(station.track+'.m4a'));assert.equal(f.audio.currentTime,9);
   f.mute(true);assert.equal(f.audio.paused,true);f.ui.update(state(station,42));f.mute(false);assert.equal(f.audio.currentTime,32);
-  f.ui.update(state(null));assert.equal(f.audio.src,undefined);
+  f.ui.update({...state(null,46),fieldMarchAt:3});assert.equal(f.audio.src,march);assert.equal(f.audio.currentTime,43);
   f.ui.update({...state(),map:'bus'});assert.equal(f.audio.src,undefined);f.ui.dispose();
  }
  assert.equal(broadcastLift(state()),0);assert.equal(broadcastLift(state(station,10)),0);for(const track of RADIO_SONGS){
@@ -55,6 +57,11 @@ test('all maps directly play the same two complete recordings on a fresh client'
  assert.doesNotMatch(settings,/radio-import|radio-library118/);
  for(const map of ['playground','bus','dorm','classroom','computer','tiered','night','exam','cafeteria','toilet','hotpot','pool']){
   const f=fixture();
+  for(const stage of ['gathering','seating','class','dismissal']){
+   f.ui.update({...state(null,36),fieldMarchAt:3,map,stage});
+   if(map==='playground'&&(stage==='seating'||stage==='class'))assert.match(f.audio.src,/field-march\.m4a/);
+   else assert.equal(f.audio.src,undefined,map+' '+stage);
+  }
   for(const song of RADIO_SONGS){
    f.ui.update({...state({...station,track:song.id}),map});
    const src=new URL(f.audio.src);
@@ -109,4 +116,24 @@ test('the field retains its central pole horn and accessible switch in every rou
    assert.ok(bounds.max.y>=a.poleHeight-.1);
   }
  }finally{wall.dispose();helpers.dispose();}
+});
+
+test('the bell starts the field march and only two uninterrupted seconds at the pole replace it',async()=>{
+ const {createSoloRound}=await import('../dist/solo-round.js');
+ const round=createSoloRound({map:'playground',seed:765}),f=fixture();
+ try{
+  round.start({gathering:true});round.step(2);f.ui.update(round.snapshot());assert.equal(f.audio.src,undefined);
+  assert.ok(round.startBell());f.ui.update(round.snapshot());const march=f.audio.src;
+  assert.match(march,/field-march\.m4a/);assert.equal(f.audio.currentTime,0);assert.equal(f.audio.paused,false);
+  const a=radioAnchor('playground');Object.assign(round.player,{x:a.x,z:a.z+.9});
+  assert.equal(interactionIntent(round.snapshot(),{kind:'radio'},'E').hold,true);
+  assert.ok(round.setFixtureUse('radio'));round.step(1.90);round.setFixtureUse(null);round.step(.25);
+  f.ui.update(round.snapshot());assert.equal(f.audio.src,march);assert.equal(round.radio,null);
+  assert.ok(round.setFixtureUse('radio'));round.step(1.95);assert.equal(round.radio,null);
+  round.step(.05);f.ui.update(round.snapshot());
+  assert.ok(RADIO_SONGS.some(song=>song.id===round.radio?.track));
+  assert.ok(new URL(f.audio.src).pathname.endsWith('/'+round.radio.track+'.m4a'));
+  assert.equal(round.score,0);
+  round._finish('lost','test');f.ui.update(round.snapshot());assert.equal(f.audio.src,undefined);
+ }finally{f.ui.dispose();}
 });

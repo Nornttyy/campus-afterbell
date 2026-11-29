@@ -15,7 +15,7 @@ import {setDish} from './hotpot-food94.js?v=campus-94';
 import {CampusModelLoader} from './model-delivery93.js?v=campus-111&rev=182';
 import {createSocialPose} from './social-pose93.js?v=campus-93';
 import {looseItemView} from './field-fixtures116.js?v=campus-117&rev=191';
-import {broadcastBeat,broadcastLift,broadcastScale,reachesRadio} from './campus-radio93.js?v=campus-117&rev=191';
+import {broadcastBeat,broadcastLift,broadcastScale,radioAvailable,reachesRadio} from './campus-radio93.js?v=campus-117&rev=192';
 import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=185';
 
 import {toiletDoorReach} from './toilet-layout70.js?v=campus-94&rev=187';
@@ -41,7 +41,7 @@ import {createBubbleEffects} from './bubble-effects.js?v=campus-111';
 import {CAMPUS_ARTWORK_SOURCES,loadCampusArtwork,prepareEntryArtwork} from './campus-artwork.js?v=campus-93&rev=190';
 import {buildReferenceCampus} from './reference-campus.js?v=campus-117&rev=191';
 import {TEACHER_EYE_HEIGHT} from './classroom-layout.js?v=campus-117&rev=191';
-import {createRoomVariants} from './room-variants.js?v=campus-117&rev=191';
+import {createRoomVariants} from './room-variants.js?v=campus-117&rev=192';
 import {COMPUTER_GAMES,withinComputerReach} from './computer-rules55.js?v=campus-96';
 import {createComputerScreenContent,desktopAppAtUV} from './computer-screen55.js?v=campus-96&rev=153';
 import * as THREE from './vendor/three.module.js';
@@ -910,7 +910,7 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
       if(mapVariant==='playground')(gameplay.coolerLids||[gameplay.coolerOpen]).forEach((_,id)=>add(variants.coolerLid(id),{kind:'cooler-lid',id},2.5));
       if(mapVariant==='playground')gameplay.coolerSlots?.forEach((action,i)=>{if(action&&(gameplay.coolerLids?.[Math.floor(i/3)]??gameplay.coolerOpen))add(variants.coolerTarget(i),{kind:'cooler-item',id:i},2.5);});
     }
-    if(!preClass&&reachesRadio(mapVariant,player,gameplay.radioCorner))add(variants.radioTarget(mapVariant),{kind:'radio'},2.46);
+    if(radioAvailable(mapVariant,gameplay.stage)&&reachesRadio(mapVariant,player,gameplay.radioCorner))add(variants.radioTarget(mapVariant),{kind:'radio'},2.46);
     const activeLift=campus.liftPanel;
     if(gameplay.stage==='gathering'&&gameplay.startBellAvailable)add(startBellModel,{kind:'bell'});
     if(gameplay.elevator?.disabled===false&&gameplay.stage==='gathering'&&!player.seated&&player.x>LIFT.minX&&player.x<LIFT.maxX&&player.z>LIFT.minZ&&player.z<LIFT.maxZ){activeLift.updateWorldMatrix(true,true);const hit=itemRay.intersectObject(activeLift,true).find(h=>h.object.userData.floorMap&&h.distance<2.5);if(hit)candidates.push({object:hit.object,hit,result:{kind:'lift',map:hit.object.userData.floorMap,floor:hit.object.userData.floor,current:hit.object.userData.floorMap===mapVariant}});}
