@@ -9,8 +9,8 @@ import {DEFAULT_ROUND_SETTINGS,validRoundSettings} from './round-settings55.js?v
 import {movementScale,groundMoveSpeed} from './movement55.js?v=campus-117&rev=194';
 const randomToken=()=>Array.from(globalThis.crypto.getRandomValues(new Uint8Array(24)),n=>n.toString(16).padStart(2,'0')).join('');
 const newMemberId=()=>globalThis.crypto.randomUUID?.()??randomToken();
-import {ClassroomRound,CLASSROOM_ACTIONS,AI_WALK_SPEEDS,RESCUE_DURATION} from './classroom-rules.js?v=campus-117&rev=194';
-import {TeacherRound} from './teacher-rules.js?v=campus-117&rev=194';
+import {ClassroomRound,CLASSROOM_ACTIONS,AI_WALK_SPEEDS,RESCUE_DURATION} from './classroom-rules.js?v=campus-117&rev=195';
+import {TeacherRound} from './teacher-rules.js?v=campus-117&rev=195';
 import * as Layout from './classroom-layout.js?v=campus-117&rev=191';
 import {playableCampusMap} from './campus-destinations.js?v=campus-117&rev=191';
 import {createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-117&rev=194';
