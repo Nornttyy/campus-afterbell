@@ -1,12 +1,13 @@
-import {radioAvailable,radioSong,setRadioClock} from './campus-radio93.js?v=campus-117&rev=192';
+import {radioAvailable,radioSong,setRadioClock} from './campus-radio93.js?v=campus-117&rev=193';
 const fieldMarch={id:'field-march'};
 export function createRadioUI(doc,muted){
  const audio=doc.createElement('audio');audio.preload='none';audio.loop=true;audio.volume=.38;
  let key='',song=null,age=0,active=false,pending=false,blocked=false,epoch=0;
- function select(id){
+ function select(track){
   audio.pause();pending=blocked=false;
-  const src=new URL('./assets/audio/'+id+'.m4a',import.meta.url);
-  src.searchParams.set('audio',id===fieldMarch.id?'165':'155');
+  const src=new URL('./assets/audio/'+track.id+'.m4a',import.meta.url);
+  src.searchParams.set('audio',track.id===fieldMarch.id?'165':'155');
+  audio.volume=.38*(track.gain??1);
   audio.src=src.href;play();
  }
  function play(){
@@ -28,6 +29,6 @@ export function createRadioUI(doc,muted){
   const id=next.id+'-'+(r?.activation||0);
   const startedAt=r?.startedAt??s.fieldMarchAt??0;
   age=Math.max(0,s.sceneElapsed-startedAt);active=!s.paused||!!s.network;
-  if(key!==id){epoch++;key=id;song=next;select(song.id);setRadioClock(audio,song.id,startedAt);}else play();
+  if(key!==id){epoch++;key=id;song=next;select(song);setRadioClock(audio,song.id,startedAt);}else play();
  },reset,dispose(){doc.removeEventListener('pointerdown',retry);doc.removeEventListener('keydown',retry);doc.removeEventListener('campus-audio-settings',retry);audio.removeEventListener('loadedmetadata',play);reset();}};
 }

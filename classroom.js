@@ -15,7 +15,7 @@ import {setDish} from './hotpot-food94.js?v=campus-94';
 import {CampusModelLoader} from './model-delivery93.js?v=campus-111&rev=182';
 import {createSocialPose} from './social-pose93.js?v=campus-93';
 import {looseItemView} from './field-fixtures116.js?v=campus-117&rev=191';
-import {broadcastBeat,broadcastLift,broadcastScale,radioAvailable,reachesRadio} from './campus-radio93.js?v=campus-117&rev=192';
+import {broadcastBeat,broadcastLift,broadcastScale,radioAvailable,reachesRadio} from './campus-radio93.js?v=campus-117&rev=193';
 import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=185';
 
 import {toiletDoorReach} from './toilet-layout70.js?v=campus-94&rev=187';
@@ -41,7 +41,7 @@ import {createBubbleEffects} from './bubble-effects.js?v=campus-111';
 import {CAMPUS_ARTWORK_SOURCES,loadCampusArtwork,prepareEntryArtwork} from './campus-artwork.js?v=campus-93&rev=190';
 import {buildReferenceCampus} from './reference-campus.js?v=campus-117&rev=191';
 import {TEACHER_EYE_HEIGHT} from './classroom-layout.js?v=campus-117&rev=191';
-import {createRoomVariants} from './room-variants.js?v=campus-117&rev=192';
+import {createRoomVariants} from './room-variants.js?v=campus-117&rev=193';
 import {COMPUTER_GAMES,withinComputerReach} from './computer-rules55.js?v=campus-96';
 import {createComputerScreenContent,desktopAppAtUV} from './computer-screen55.js?v=campus-96&rev=153';
 import * as THREE from './vendor/three.module.js';
