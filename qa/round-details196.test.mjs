@@ -63,6 +63,11 @@ for(const [variant,{file}] of Object.entries(STUDENT_ASSETS))test(variant+' obse
   const right=['RightArm','RightForeArm','RightHand','RightHandThumb2'].map(name=>actor.bones[name]);
   const baseline=right.map(b=>b.matrixWorld.clone()),left=actor.getHand('left'),base=left.position.clone();
   const prop=left.children.find(c=>c.visible&&c!==left);assert.ok(prop,'a snack must be held');
+  assert.equal(prop.userData.printedAsset,'chips');
+  const box=new T.Box3().setFromObject(prop,true),tip=new T.Vector3();
+  actor.bones.LeftHandIndex3.getWorldPosition(tip);
+  assert.ok(box.distanceToPoint(tip)<.045,'index finger must reach the held pouch');
+  assert.ok(prop.position.y>.12,'leave the printed pouch exposed above the grip');
   const rel=prop.position.clone();let peaks=0,rising=false,last=base.y,highest=last;
   actor.setMood('chips');
   for(let i=0;i<=120;i++){
