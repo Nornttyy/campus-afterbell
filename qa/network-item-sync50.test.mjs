@@ -27,7 +27,10 @@ test('public carrying and use poses synchronize without exposing private drawer 
 test('office chair is exclusive across roles and opening its drawer is visible to every peer',()=>{
  const {room,teacher,a,b}=activeRoom();const {x,z,yaw}=OFFICE_CHAIR;Object.assign(teacher.context.player,{x,z,yaw});Object.assign(a.context.player,{x,z,yaw});
  assert.equal(room.command(teacher,'interact',['office-chair']),'seated');assert.equal(room.command(teacher,'openOfficeDrawer'),true);
- assert.equal(room.snapshot(b).officeDeskOpen,true);assert.equal(room.snapshot(b).teacher.officeChair,true);assert.equal(room.command(a,'interact',['office-chair']),false);
+ assert.equal(room.snapshot(b).officeDeskOpen,true);assert.equal(room.snapshot(b).teacher.officeChair,true);
+ room.command(teacher,'setLook',[yaw+.8,.45]);
+ for(const member of [teacher,b]){const seated=room.snapshot(member).teacher;assert.equal(seated.seated,true);assert.equal(seated.seatYaw,yaw);}
+ assert.equal(room.command(a,'interact',['office-chair']),false);
  assert.equal(room.command(teacher,'interact'),'stood');assert.equal(room.command(a,'interact',['office-chair']),'seated');assert.equal(room.command(a,'openOfficeDrawer'),true);assert.equal(room.command(a,'takeSlot',[0]),true);assert.equal(room.snapshot(a).selected,'lunch');assert.equal(room.snapshot(b).students.find(s=>s.id===a.studentId).heldAction,'lunch');
  room.command(a,'setLook',[0,1.20]);room.command(a,'hold',[true]);advance(room,3.1);assert.ok(room.snapshot(a).score>0);assert.equal(room.snapshot(b).officeDeskOpen,true);
 });

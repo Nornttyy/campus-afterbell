@@ -9,8 +9,8 @@ import {DEFAULT_ROUND_SETTINGS,validRoundSettings} from './round-settings55.js?v
 import {movementScale,normalWalkSpeed} from './movement55.js?v=campus-117&rev=187';
 const randomToken=()=>Array.from(globalThis.crypto.getRandomValues(new Uint8Array(24)),n=>n.toString(16).padStart(2,'0')).join('');
 const newMemberId=()=>globalThis.crypto.randomUUID?.()??randomToken();
-import {ClassroomRound,DEVELOPMENT_TUNING,CLASSROOM_ACTIONS,AI_WALK_SPEEDS,RESCUE_DURATION} from './classroom-rules.js?v=campus-117&rev=187';
-import {TeacherRound} from './teacher-rules.js?v=campus-117&rev=187';
+import {ClassroomRound,DEVELOPMENT_TUNING,CLASSROOM_ACTIONS,AI_WALK_SPEEDS,RESCUE_DURATION} from './classroom-rules.js?v=campus-117&rev=188';
+import {TeacherRound} from './teacher-rules.js?v=campus-117&rev=188';
 import * as Layout from './classroom-layout.js?v=campus-117&rev=187';
 import {playableCampusMap} from './campus-destinations.js?v=campus-117&rev=187';
 import {createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-117&rev=187';
@@ -301,7 +301,7 @@ export class CampusRoom{
   state.students=state.students.map(p=>{const actor=this.sim.students[p.id],carrying=actor._drawnSlot!=null&&!this.sim._restrained(actor),heldAction=carrying?actor._slots[actor._drawnSlot]?.action||actor.action:null;return{...p,previewTeacherVariant:state.stage==='gathering'?[...this.members.values()].find(m=>m.studentId===p.id)?.teacherVariant:null,previewRole:state.stage==='gathering'?[...this.members.values()].find(m=>m.studentId===p.id)?.rolePreference:null,carrying,heldAction,drawerOpen:Boolean(actor._drawerOpen&&!actor._usingOfficeStock),penTaken:Boolean(actor._penTaken||actor._examMode==='paper'),isPlayer:p.id===selfId,isTeammate:this.sim._team.has(p.id)&&p.id!==selfId,networkHuman:Boolean(actor.networkHuman),character:actor.character||actor.variant};});
   if(this.teacherActor._emote)state.teacher.emote=actorEmote(this.teacherActor,state.stage);
   state.teacher.networkHuman=Boolean(this.teacherMember);state.teacher.name=this.teacherMember?.name||'老师';
-  state.teacher.seated=Boolean(this.teacherActor.seated);state.teacher.officeChair=Boolean(this.teacherActor._officeChair);state.teacher.officeDeskId=this.teacherActor._officeDeskId||null;
+  state.teacher.seated=Boolean(this.teacherActor.seated);state.teacher.seatYaw=this.teacherActor.seatYaw;state.teacher.officeChair=Boolean(this.teacherActor._officeChair);state.teacher.officeDeskId=this.teacherActor._officeDeskId||null;
   for(const drawer of state.officeDrawers||[])if(this.teacherActor._officeDeskId===drawer.id&&this.teacherActor.seated&&this.teacherActor._drawerOpen)drawer.open=true;
   state.officeDeskOpen=state.officeDeskOpen||Boolean(this.teacherActor._usingOfficeStock&&this.teacherActor._drawerOpen);
   state.startBellAvailable=this.elevator.phase!=='travel'&&member.id===this.hostId&&state.stage==='gathering'&&state.room.members.filter(m=>m.connected).length>=2;
