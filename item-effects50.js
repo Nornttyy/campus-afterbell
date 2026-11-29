@@ -1,3 +1,4 @@
+import {GROUND_ITEM_SCALE} from './ground-item-size191.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
 
 // A small, stable set of readable meshes; simulation snapshots own every clock.
@@ -48,7 +49,7 @@ export function createItemEffects50(scene,{floorAt=()=>0,getActor=()=>null,camer
  function update(state){
   for(const pool of Object.values(pools))for(const entry of pool.values())entry.visible=false;
   if(!state)return;const time=Number.isFinite(state.elapsed)?state.elapsed:0;
-  for(const p of state.peels||[]){const mesh=acquire(pools.peels,p.id,makePeel);mesh.position.set(p.x,p.y+(p.armed?-.06:0),p.z);mesh.rotation.set(p.armed?0:p.spinX||0,p.id*.74,p.armed?0:p.spinZ||0);}
+  for(const p of state.peels||[]){const mesh=acquire(pools.peels,p.id,makePeel);mesh.scale.setScalar(p.armed?GROUND_ITEM_SCALE:1);mesh.position.set(p.x,p.y+(p.armed?-.06:0),p.z);mesh.rotation.set(p.armed?0:p.spinX||0,p.id*.74,p.armed?0:p.spinZ||0);}
   for(const b of state.burps||[]){const group=acquire(pools.burps,b.id,makeBurp);group.position.set(b.x,b.y,b.z);group.rotation.y=b.yaw||0;const fade=Math.min(1,b.age/.12,Math.max(0,(b.lifetime-b.age)/.45));group.userData.material.uniforms.opacity.value=fade;group.children.forEach((p,i)=>{const growth=.10+.11*Math.min(1,b.age/.4),phase=b.age*2+i*2.1;p.scale.set(growth*(1+i*.12),growth*.72,growth*1.25);p.position.set(Math.sin(phase)*.035,Math.cos(phase)*.025,-i*.13);});}
   const actors=[...(state.students||[]),{...state.teacher,id:-1}];
   for(const s of actors){if(s.visible===false||!Number.isFinite(s.x)||!Number.isFinite(s.z))continue;const local=s.id===state.player?.id;

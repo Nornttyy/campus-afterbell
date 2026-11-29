@@ -1,4 +1,4 @@
-import {createWallFinish} from './wall-finish190.js?v=campus-117&rev=190';
+import {createWallFinish} from './wall-finish190.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
 import {DORM_BUNKS,DORM_BEDS,DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_PILLOW,DORM_CABINET,DORM_ROOM_BOUNDS,DORM_ROOMS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,DORM_HALL_CABINETS,DORM_TABLES,dormDoorPose,dormDoorSolids,dormPoint,dormCabinetDoorPose,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-95&rev=189';
 export * from './dorm-layout70.js?v=campus-95&rev=189';
@@ -45,7 +45,7 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
  for(const [index,key] of ['dormclean','dormday'].entries()){
   const map=typeof Image==='undefined'?new T.Texture():new T.TextureLoader().load(new URL('./assets/posters/'+key+'190.webp',import.meta.url).href);
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;textures.add(map);
-  render(own(new T.PlaneGeometry(.55,.86)),material('#fff',{map,roughness:.96}),[7.408,1.98,noticeZ+(index-.5)*.65],fixed,[0,Math.PI/2,0]).name='dorm-hall-print-'+index;
+  render(own(new T.PlaneGeometry(.55,.55*1.5)),material('#fff',{map,roughness:.96}),[7.408,1.98,noticeZ+(index-.5)*.65],fixed,[0,Math.PI/2,0]).name='dorm-hall-print-'+index;
  }
  for(const cab of DORM_HALL_CABINETS){
   const x=(cab.minX+cab.maxX)/2,z=(cab.minZ+cab.maxZ)/2,w=cab.maxX-cab.minX,d=cab.maxZ-cab.minZ,side=x<10?1:-1;

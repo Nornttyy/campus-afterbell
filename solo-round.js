@@ -1,8 +1,8 @@
-import {ClassroomRound} from './classroom-rules.js?v=campus-117&rev=190';
-import {TeacherRound} from './teacher-rules.js?v=campus-117&rev=190';
-import {playableCampusMap} from './campus-destinations.js?v=campus-117&rev=190';
-import {updateLayoutDoors,campusFloor} from './classroom-layout.js?v=campus-117&rev=190';
-import {createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-117&rev=190';
+import {ClassroomRound} from './classroom-rules.js?v=campus-117&rev=191';
+import {TeacherRound} from './teacher-rules.js?v=campus-117&rev=191';
+import {playableCampusMap} from './campus-destinations.js?v=campus-117&rev=191';
+import {updateLayoutDoors,campusFloor} from './classroom-layout.js?v=campus-117&rev=191';
+import {createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-117&rev=191';
 
 const elevatorRound=Base=>class extends Base{
  reset(seed){this.elevator=createElevator();super.reset(seed);this._soloStudents();this.teacher.variant='male';return this.snapshot();}

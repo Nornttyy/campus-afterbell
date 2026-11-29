@@ -18,6 +18,7 @@ function hints(p,now){
  return (p._examHints||[]).filter(h=>h.until>now&&!((p._examAnswers||0)&(1<<h.question)));
 }
 function resetUse(p){p._examUse=null;p._examCopy=null;p._examElapsed=0;}
+export function cancelExamAction(p){p._examMode=null;resetUse(p);}
 function copyQuestion(round,p,id){
  const other=round.students[id];
  if(!atExam(round,p)||p._examMode==='card'||(p._examCopies||0)>=2||!other||other===p||!other.seated||other._officeChair||other.visible===false)return null;

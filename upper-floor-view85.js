@@ -1,7 +1,7 @@
-import {DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-117&rev=190';
+import {DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
-import {createDeskItem} from './game-actors.js?v=campus-117&rev=186';
-import {CORRIDOR} from './classroom-layout.js?v=campus-117&rev=190';
+import {createDeskItem} from './game-actors.js?v=campus-117&rev=191';
+import {CORRIDOR} from './classroom-layout.js?v=campus-117&rev=191';
 import {restDeskItem} from './prop-assets.js?v=campus-83';
 import {SERVING_BELTS,MEAL_COUNT,mealPortion,EXAM_QUESTIONS} from './upper-floors85.js?v=campus-92&rev=174';
 
@@ -60,7 +60,7 @@ export function createUpperFloorView({scene,box,mat,texture,bakeStatic,drawerRec
    for(let z=b.minZ+.56;z<b.maxZ;z+=1.65)for(const side of [-1,1])box(steel,[b.x+side*(b.width/2-.034),b.top*.46,z],[.012,b.top*.73,.012],null,fixed);
   }
   const label=printedMap('canteen');
-  face(fixed,mat('#fff',{map:label}),CORRIDOR.maxX-.075,2.12,CORRIDOR.minZ+7.8,4.98,2.34,-Math.PI/2);
+  face(fixed,mat('#fff',{map:label}),CORRIDOR.maxX-.075,2.12,CORRIDOR.minZ+7.8,2.34*1080/515,2.34,-Math.PI/2);
   const cutlery=texture(640,240,(c,w,h)=>{
    c.fillStyle='#fff7de';c.strokeStyle=c.fillStyle;c.lineWidth=9;c.lineCap='round';
    c.beginPath();c.arc(w*.50,h*.51,h*.44,0,2*Math.PI);c.fill();
@@ -115,7 +115,8 @@ export function createUpperFloorView({scene,box,mat,texture,bakeStatic,drawerRec
   }
   plane.computeVertexNormals();
   const banner=printedMap('exam');
-  banner.repeat.y=.55;banner.offset.y=.225;
+  // Extend the plain red margins while keeping the lettering at its printed aspect.
+  banner.repeat.set(3.47/.34/(1080/378)*.55,.55);banner.offset.set((1-banner.repeat.x)/2,.225);
   face(group,mat('#fff',{map:banner}),0,3.64,8.696,3.47,.34,Math.PI);
   const print=texture(1200,760,drawSheet);liveSheet=mat('#fff',{map:print});paperPrint.set('blank',clean);
   const cardBack=mat('#faf2da',{side:T.DoubleSide});

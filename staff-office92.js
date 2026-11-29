@@ -108,7 +108,7 @@ export function fitOfficeInterior({certificate=null,parent,B,rounded,mat,mesh,te
  put(wood,xWall,2.25,zCab,.118,1.62,3.68);
  put(blackboard,xWall-.074,2.25,zCab,.04,1.52,3.56);
  put(wood,xWall-.14,1.45,zCab,.26,.047,3.74);
- const ink=mat('#fff',{map:certificate,roughness:.86}),paperGeo=new T.PlaneGeometry(.32,.425);assets.add(paperGeo);
+ const ink=mat('#fff',{map:certificate,roughness:.86}),paperGeo=new T.PlaneGeometry(.425*.75,.425);assets.add(paperGeo);
  for(let i=0;i<3;i++){
   const z=zCab+(i-1)*.98;put(darkFrame,xWall,3.53,z,.055,.49,.385);
   mesh(paperGeo,ink,[xWall-.031,3.53,z],[1,1,1],[0,-Math.PI/2,0],parent);

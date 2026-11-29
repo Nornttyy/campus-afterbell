@@ -1,17 +1,18 @@
-import {createWallFinish} from './wall-finish190.js?v=campus-117&rev=190';
+import {createWallFinish} from './wall-finish190.js?v=campus-117&rev=191';
 import {DORM_CORRIDOR_SOLIDS} from './dorm-layout70.js?v=campus-95&rev=189';
 import {createBoardInk} from './board-ink93.js?v=campus-93';
-import {makeOfficeFloor,fitOfficeInterior,staffroomFinish} from './staff-office92.js?v=campus-101&rev=190';
+import {makeOfficeFloor,fitOfficeInterior,staffroomFinish} from './staff-office92.js?v=campus-101&rev=191';
 import {cloneFurniture67,placeFurniture67} from './furniture-assets67.js?v=campus-99';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSnapshot} from './school-door-motion65.js?v=campus-92&rev=185';
+import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
-import {createCampusWallProps} from './campus-wall-props54.js?v=campus-117&rev=190';
-import {buildDesktop55} from './computer-hardware55.js?v=campus-117&rev=190';
+import {createCampusWallProps} from './campus-wall-props54.js?v=campus-117&rev=191';
+import {buildDesktop55} from './computer-hardware55.js?v=campus-117&rev=191';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-108';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-117&rev=190';
-import {CLASS_TURN,turnedClass,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,floorHeight} from './classroom-layout.js?v=campus-117&rev=190';
-import {OPEN_CAMPUS_MAPS} from './campus-destinations.js?v=campus-117&rev=190';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-117&rev=191';
+import {CLASS_TURN,turnedClass,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,floorHeight} from './classroom-layout.js?v=campus-117&rev=191';
+import {OPEN_CAMPUS_MAPS} from './campus-destinations.js?v=campus-117&rev=191';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=189';
 const [OFFICE_DESK]=OFFICE_DESKS,[OFFICE_CHAIR]=OFFICE_CHAIRS;
 // Editable architecture based on the observed classroom/corridor, not a flat photo.
@@ -252,13 +253,14 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  const mottoGeometry=new T.PlaneGeometry(5.55,.54);assets.add(mottoGeometry);
  mesh(mottoGeometry,lettering,[0,3.73,8.748],[1,1,1],[0,Math.PI,0],teachingFixtures).name='front-wall-school-motto';
  const rearDisplays=new T.Group();rearDisplays.name='classroom-rear-display-group';
- rearDisplays.scale.set(.96,.94,1);rearDisplays.position.set(.16,.02,0);rearFixtures.add(rearDisplays);
+ rearDisplays.scale.set(.95,.95,1);rearDisplays.position.set(.16,.02,0);rearFixtures.add(rearDisplays);
  const poster=artwork.chalkNewspaper||texture(1024,512,(c,w,h)=>{drawBoardSurface(c,w,h,surfaces?.board);c.fillStyle='#eee6ba';c.textAlign='center';c.font='bold 66px "Kaiti SC",serif';c.fillText('迎接新世纪',w/2,105);c.strokeStyle='#c9d4b8';c.lineWidth=3;for(const x of [45,355,665]){c.strokeRect(x,160,280,300);c.font='30px "Kaiti SC",serif';c.fillText(['团结友爱','认真学习','文明班级'][(x-45)/310],x+140,220);for(let j=0;j<7;j++){c.fillStyle='#b5c7b3';c.fillRect(x+25,255+j*22,230-j%3*32,3);}}});
  // Recessed chalk surface, real corner joints and a hollow lower tray. Keep
  // the original wall position/extent; the detail does not alter navigation.
  B(frameGroove,[0,2.5,-9.958],[5.50,2.4,.046],rearDisplays);
  const newspaperMaterial=mat('#fff',{map:poster,roughness:.96});
- B(newspaperMaterial,[0,2.5,-9.925],[5.38,2.28,.012],rearDisplays);
+ const newspaper=B(newspaperMaterial,[0,2.5,-9.925],[5.38,2.28,.012],rearDisplays);
+ const newspaperScale=newspaper.scale.x;
  for(const x of[-2.735,2.735])rounded(edge,[x,2.5,-9.898],[.055,2.40,.07],.009,null,rearDisplays);
  for(const y of[1.32,3.68])rounded(edge,[0,y,-9.898],[5.43,.04,.07],.007,null,rearDisplays);
  B(frameGroove,[0,1.286,-9.82],[5.51,.018,.18],rearDisplays);
@@ -275,11 +277,14 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  B(mat('#458e78',{roughness:1}),[-4.46,2.64,-9.92],[3.18,2.16,.022],rearDisplays);
  for(const x of[-6.09,-2.83])rounded(edge,[x,2.64,-9.898],[.045,2.28,.06],.006,null,rearDisplays);
  for(const y of[1.52,3.76])rounded(edge,[-4.46,y,-9.898],[3.22,.04,.06],.006,null,rearDisplays);
+ const printAspects={duty:4/3,schedule:1.5,charter:307/384,notice:384/307,hours:1,library:.75,rota:230/384,activities:1.5,lost:2,
+  daily:461/768,study:461/768,nospar:.75,thanks:.75,antibully:.75};
  const pinMaterial=mat('#c2ac78',{metalness:.24,roughness:.38});
  function pinNotices(parent,boardWidth,boardHeight){
   for(const [i,[x,y,w,h,key]] of notices.entries()){
    if(!artwork[key])continue;
-   const geo=new T.PlaneGeometry(w/960*boardWidth,h/640*boardHeight,3,5);
+   const [width,height]=fitPrint(w/960*boardWidth,h/640*boardHeight,printAspects[key]);
+   const geo=new T.PlaneGeometry(width,height,3,5);
    const p=geo.attributes.position,uv=geo.attributes.uv;
    for(let j=0;j<p.count;j++){
     const u=uv.getX(j),v=uv.getY(j);
@@ -289,7 +294,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    const px=((x+w/2)/960-.5)*boardWidth,py=(.5-(y+h/2)/640)*boardHeight;
    const sheet=mesh(geo,mat('#fff',{map:artwork[key],roughness:.95}),[px,py,0],[1,1,1],null,parent);
    sheet.name='notice-paper-'+key;
-   cylinder(pinMaterial,[px,py+h/640*boardHeight/2-.018,.004],[.011,.012,.010],[Math.PI/2,0,0],parent);
+   cylinder(pinMaterial,[px,py+height/2-.018,.004],[.011,.012,.010],[Math.PI/2,0,0],parent);
   }
  }
  const rearPapers=new T.Group();rearPapers.position.set(-4.46,2.64,-9.898);rearDisplays.add(rearPapers);
@@ -310,7 +315,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  const paperFace=new T.Group();paperFace.position.z=.031;frontPapers.add(paperFace);pinNotices(paperFace,2.18,1.72);
  function wallPrint(name,key,w,h,position,yaw,parent){
   if(!artwork[key])return;
-  const g=new T.PlaneGeometry(w,h);assets.add(g);
+  const g=new T.PlaneGeometry(...fitPrint(w,h,printAspects[key]));assets.add(g);
   mesh(g,mat('#fff',{map:artwork[key],roughness:.96}),position,[1,1,1],[0,yaw,0],parent).name=name;
  }
  wallPrint('classroom-pillar-notice','daily',.71,1.16,[7.185,2.44,bellZ],-Math.PI/2,posterBay);
@@ -662,7 +667,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  upperColumn(classMidX,-10.10,classWidth,.20);upperColumn(classMidX,8.91,classWidth,.22);
  // The three slabs meet at shared boundaries. The former office slab began
  // at 8.80 while both school slabs ended at 9.01, causing coplanar flicker.
- B(ceilingMaterial,[classMidX,4.59,-.59],[classWidth+.40,.16,19.22],ceilingRig).name='campus-ceiling-classroom';B(ceilingMaterial,[corridorMidX+.1,4.59,corridorMidZ+.01],[corridorWidth+.20,.16,corridorLength+.42],enclosure).name='campus-ceiling-corridor';B(officeCeiling,[officeMidX,OFFICE.height+.08,(9.02+officeEnd)/2],[officeWidth+.4,.16,officeEnd-9.02],office).name='campus-ceiling-office';
+ B(ceilingMaterial,[classMidX,4.59,(CLASSROOM.minZ+CLASSROOM.maxZ)/2],[classWidth+.20,.16,CLASSROOM.maxZ-CLASSROOM.minZ+.20],ceilingRig).name='campus-ceiling-classroom';B(ceilingMaterial,[corridorMidX+.05,4.59,corridorMidZ+.01],[corridorWidth+.30,.16,corridorLength+.42],enclosure).name='campus-ceiling-corridor';B(officeCeiling,[officeMidX,OFFICE.height+.08,(9.02+officeEnd)/2],[officeWidth+.4,.16,officeEnd-9.02],office).name='campus-ceiling-office';
  const lamp=mat('#f3f1db',{emissive:'#fff6d6',emissiveIntensity:.48,roughness:.3});
  function fluorescent(x,z,parent){for(const xx of [x-.45,x+.45])B(edge,[xx,4.35,z],[.012,.30,.012],parent);rounded(edge,[x,4.19,z],[1.36,.055,.27],.008,null,parent);B(seal,[x,4.158,z],[1.22,.012,.20],parent);for(const zz of [z-.065,z+.065])cylinder(lamp,[x,4.142,zz],[.018,1.17,.018],[0,0,Math.PI/2],parent);}
  // The observed classroom has a plain plaster ceiling. The old dense tile
@@ -843,6 +848,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   setMap(map){
    showFloor(campusFloor(map));finish.set(mapKind(map));lettering.visible=mapKind(map)!=='exam';
    newspaperMaterial.map=['toilet','exam'].includes(mapKind(map))&&artwork.dayChalkboard?artwork.dayChalkboard:poster;
+   newspaper.scale.x=newspaperScale*fitPrint(5.38,2.28,newspaperMaterial.map===artwork.dayChalkboard?1060/450:1881/836)[0]/5.38;
    const turn=turnedClass(map);
    for(const group of [teachingFixtures,rearFixtures]){
     group.rotation.y=turn?Math.PI:0;

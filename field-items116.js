@@ -1,6 +1,6 @@
-import {createSmokeProjectile,stepSmokeProjectile} from './smoke-physics.js?v=campus-117&rev=190';
-import {actorEyePosition} from './classroom-layout.js?v=campus-117&rev=190';
-import {PLAYGROUND_LAYOUT,vendingPoint} from './playground-layout70.js?v=campus-117&rev=190';
+import {createSmokeProjectile,stepSmokeProjectile} from './smoke-physics.js?v=campus-117&rev=191';
+import {actorEyePosition} from './classroom-layout.js?v=campus-117&rev=191';
+import {PLAYGROUND_LAYOUT,vendingPoint} from './playground-layout70.js?v=campus-117&rev=191';
 
 const foods=['snack','drink','burger','noodles','chips','gum'];
 export const COOLER=PLAYGROUND_LAYOUT.cooler;
@@ -16,6 +16,8 @@ export function nextSnack(round){
  return foods[Math.min(foods.length-1,Math.floor((r-.14)/.86*foods.length))];
 }
 // Resting extents of the game meshes, measured in their ground orientation (mm).
+import {GROUND_ITEM_SCALE} from './ground-item-size191.js?v=campus-117&rev=191';
+export {GROUND_ITEM_SCALE};
 const footprints={
  snack:[119,25,209],chips:[126,72,174],noodles:[124,41,169],drink:[88,88,132],
  burger:[155,141,155],banana:[130,55,121],garlic:[61,60,68],gum:[130,17,55],
@@ -25,6 +27,10 @@ const footprints={
 };
 const wasteFootprints={snack:[119,25,163],chips:[126,72,138],noodles:[124,41,134],drink:[88,88,121],
  burger:[155,20,155],banana:footprints.bananaPeel,lunch:[220,19,160],hotpotBite:footprints.hotpotPlate};
+// Cache scaled millimetre measurements once, outside the collision loop.
+for(const shape of new Set([...Object.values(footprints),...Object.values(wasteFootprints)])){
+ for(let axis=0;axis<3;axis++)shape[axis]*=GROUND_ITEM_SCALE;
+}
 function extent(item){return item.action==='foodWaste'?(wasteFootprints[item.dish]||wasteFootprints.chips):(footprints[item.action]||footprints.snack);}
 function overlap(a,b){
  const [aw,,ad]=extent(a),[bw,,bd]=extent(b),ay=a.yaw||0,by=b.yaw||0;
@@ -83,7 +89,14 @@ function slideOff(item,base){
 export function canPick(round,p,point){
  if(!point||round.status!=='playing'||round.paused||p.id<0||p._drawnSlot!=null||round._restrained(p)||p.mapActivity)return false;
  const eye=actorEyePosition(p,round.map);
- return Math.hypot(eye.x-point.x,eye.y-point.y,eye.z-point.z)<2.50&&round._clearWallSegment(p,point);
+ let dx=eye.x-point.x,dy=eye.y-point.y,dz=eye.z-point.z;
+ if(point.action){
+  const [w,h,d]=extent(point),angle=point.yaw||0,c=Math.cos(angle),s=Math.sin(angle);
+  const x=Math.abs(dx*c-dz*s),z=Math.abs(dx*s+dz*c);
+  dx=Math.max(0,x-w/2000);dz=Math.max(0,z-d/2000);
+  dy=Math.max(0,Math.abs(dy+.075-h/2000)-h/2000);
+ }
+ return Math.hypot(dx,dy,dz)<2.50&&round._clearWallSegment(p,point);
 }
 function equip(round,p,action,dish){
  p._slots=[{id:0,action,dish,readyAt:Infinity,progress:0,temporary:true,heldBy:p.id}];
