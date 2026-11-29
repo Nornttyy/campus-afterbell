@@ -1,11 +1,11 @@
 import {chalkStaminaCost,canThrowWithStamina} from './round-settings55.js?v=campus-117';
 import {createSurveillance,surveillanceSnapshot,deploySurveillance,viewSurveillance,closeSurveillance} from './surveillance54.js?v=campus-117&rev=187';
-import {ClassroomRound,chalkHit} from './classroom-rules.js?v=campus-117&rev=187';
+import {ClassroomRound,chalkHit} from './classroom-rules.js?v=campus-117&rev=188';
 import {teacherViewHeight} from './camera-height58.js?v=campus-83';
 import {DETENTION,teacherSpawnFor,TEACHER_SPAWN,BOARD,mapKind,OFFICE_CHAIR,clearWallSegment,actorFloorHeight} from './classroom-layout.js?v=campus-117&rev=187';
 
 // Shared with the AI teacher: a visible projectile must hit before it can stun.
-export {chalkHit,segmentBox} from './classroom-rules.js?v=campus-117&rev=187';
+export {chalkHit,segmentBox} from './classroom-rules.js?v=campus-117&rev=188';
 
 import {BOARD_SECONDS} from './board-lesson93.js?v=campus-93';
 import {castTeacherAttack} from './teacher-attacks129.js?v=campus-117&rev=187';
@@ -32,6 +32,7 @@ export class TeacherRound extends ClassroomRound{
   snapshot(){
     const s=super.snapshot();s.surveillance=surveillanceSnapshot(this);
     if(this.player.id!==-1)return s; // Base reset calls snapshot before teacher initialization.
+    s.teacher.seated=s.player.seated;s.teacher.seatYaw=s.player.seatYaw;
     s.role='teacher';if(s.player.emote)s.teacher.emote=s.player.emote;const aim=this.aimedStudent();s.teacherAim=aim?{id:aim.id,grabReady:!this.player.seated&&Math.hypot(aim.x-this.player.x,aim.z-this.player.z)<1.55&&aim.captivity==='stunned'}:null;s.bindPost=this.bindTarget()?.id??null;s.chalks=this.chalks.map(c=>({...c}));s.throwAge=this._sessionElapsed-this._lastThrow;
     s.wrongGrabs=this.wrongGrabs;s.writeBoardAvailable=this.canWriteBoard();s.releaseStudent=this.releaseTarget()?.id??null;
     s.students=s.students.map(p=>({...p,chalked:this.elapsed<(this.students[p.id]._chalkUntil||0)}));
