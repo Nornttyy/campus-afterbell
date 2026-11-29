@@ -1,0 +1,58 @@
+import {AnimationClip,Quaternion,Vector3} from './vendor/three.module.js';
+import {createFingerRig} from './hand-motion.js?v=campus-117';
+
+// Additional knuckle flexion on top of each rig's relaxed animation.
+// The middle and little fingers tuck further than the index.
+const flexByStudent={
+  boy:     [.61,.70,.75,.79],
+  girl:    [.36,.49,.55,.61],
+  glasses: [.49,.63,.68,.73],
+  ponytail:[.50,.62,.69,.76]
+};
+const shapedClips=new WeakMap();
+
+export function fitRestingHands(clips,group,bones,variant){
+  let fitted=shapedClips.get(clips);
+  if(!fitted){fitted=new Map();shapedClips.set(clips,fitted);}
+  if(fitted.has(variant))return fitted.get(variant);
+  const flex=flexByStudent[variant],offsets=new Map();
+  for(const side of ['Left','Right']){
+    const {digits}=createFingerRig(group,bones,side);
+    for(const {finger,n,bone,axis} of digits){
+      const index=['Index','Middle','Ring','Pinky'].indexOf(finger);
+      const angle=finger==='Thumb'?[.10,.23,.15][n-1]:flex[index]*[.48,1,.76][n-1];
+      const delta=new Quaternion().setFromAxisAngle(axis,angle);
+      if(finger==='Thumb'&&n===1){
+        // Fold the thumb diagonally across the side of the index finger.
+        const tip=bones[side+'HandThumb3'],indexPad=bones[side+'HandIndex2'];
+        const localPoint=joint=>bone.worldToLocal(joint.getWorldPosition(new Vector3())).normalize();
+        const across=new Quaternion().setFromUnitVectors(localPoint(tip),localPoint(indexPad));
+        delta.premultiply(new Quaternion().slerp(across,variant==='boy'?.57:.33));
+        // This rig has a longer thumb metacarpal. Aim its pad at the
+        // curled index in the posed hand, measured separately on each side.
+        if(variant==='boy'){
+          const padTurn=side==='Left'?[.1237,.0131,.1775,.9762]:[-.1776,-.0105,-.0950,.9795];
+          delta.multiply(new Quaternion().fromArray(padTurn).normalize());
+        }
+      }
+      offsets.set(bone.name+'.quaternion',{side,delta});
+    }
+  }
+  const q=new Quaternion();
+  const result=clips.map(clip=>{
+    if(!['Idle','Walk','Carry','WalkCarry'].includes(clip.name))return clip;
+    const carry=clip.name.endsWith('Carry');
+    // Only copy the changed tracks; all actors using this rig share the result.
+    const tracks=clip.tracks.map(track=>{
+      const entry=offsets.get(track.name);
+      if(!entry||(carry&&entry.side==='Left'))return track;
+      const fitted=track.clone();
+      for(let i=0;i<fitted.values.length;i+=4)
+        q.fromArray(track.values,i).multiply(entry.delta).normalize().toArray(fitted.values,i);
+      return fitted;
+    });
+    return new AnimationClip(clip.name,clip.duration,tracks,clip.blendMode);
+  });
+  fitted.set(variant,result);
+  return result;
+}
