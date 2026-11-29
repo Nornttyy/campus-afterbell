@@ -1,4 +1,4 @@
-import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92';
+import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=185';
 import {radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-117&rev=180';
 // A key resolves to ONE explicit action. In particular, returning a pen must
 // never fall through to opening the drawer underneath the crosshair.
@@ -19,7 +19,7 @@ export function interactionIntent(s,target,key){
  }
  if(key==='Q'){
   if(s.exam?.mode)return intent('setExamMode',['close'],s.exam.mode==='card'?'放回答案卡':'放下红笔');
-  if(p.mapActivity)return intent('releaseMapActivity',[],p.mapActivity.kind==='hang'?'松手':'放回搋子');
+  if(p.mapActivity)return intent('releaseMapActivity',[],p.mapActivity.kind==='hang'?'松手':'停止疏通');
   if(s.surveillance?.viewing!=null)return intent('closeSurveillance',[],'关闭监控');
   if(p.computerActive||target?.kind==='computer')return null;
   if(p.caught||['stunned','carried','bound'].includes(p.captivity))return null;
@@ -27,12 +27,12 @@ export function interactionIntent(s,target,key){
   if(carrying)return d.canReturn===false||!p.seated?intent('dropItem',[],'放下物品'):intent('returnItem',[],s.selected==='pen'?'放回笔':'放回物品');
   if(teacher&&s.teacher.writing)return intent('setWriting',[false],'停止写字');
   if(target?.kind==='dorm-door')return s.stage!=='gathering'&&s.stage!=='dismissal'&&target.open?intent('toggleDormDoor',[target.id],'关门'):null;
-  if(target?.kind==='toilet-door')return s.stage!=='gathering'&&s.stage!=='dismissal'&&target.open?intent('toggleToiletDoor',[target.id],'关门'):null;
+  if(target?.kind==='toilet-door'&&(!p.seated||target.open))return s.stage!=='gathering'&&s.stage!=='dismissal'&&target.open?intent('toggleToiletDoor',[target.id],'关门'):null;
   if(target?.kind==='rear-door')return null;
   if(target?.kind==='book')return p.bookRaised?intent('setBookRaised',[false],'放下书本'):null;
   if(['desk','office-desk'].includes(target?.kind)){
    if(d.open)return intent(p.officeChair?'setOfficeDrawerOpen':'setDrawerOpen',[false],storageDoor?'关闭柜门':'关闭抽屉');
-   if(!p.onBed)return null;
+   if(!p.onBed&&!(s.map==='toilet'&&p.seated))return null;
   }
   if(p.bookRaised)return intent('setBookRaised',[false],'放下书本');
   if(d.open)return intent(p.officeChair?'setOfficeDrawerOpen':'setDrawerOpen',[false],storageDoor?'关闭柜门':'关闭抽屉');
@@ -41,6 +41,7 @@ export function interactionIntent(s,target,key){
  }
  if(key!=='E'||p.computerActive||p.caught||['stunned','carried','bound'].includes(p.captivity))return null;
  if(p.mapActivity||s.exam?.mode)return null;
+ if(!teacher&&carrying&&s.selected==='plunger'&&target?.kind==='toilet-bowl')return target.clogged&&!p.seated?intent('startMapActivity',['plunge',target.id],'疏通',true):null;
  if(!teacher&&carrying&&s.stage==='class'&&target?.kind==='toilet-bowl')return target.blocked?null:intent('dropIntoToilet',[target.id],'丢进马桶');
  if(!teacher&&!carrying&&s.stage==='class'){
   if(target?.kind==='cooked-piece')return intent('takeCookedPiece',[target.id,target.piece],'夹起涮菜');
@@ -48,7 +49,6 @@ export function interactionIntent(s,target,key){
   if(target?.kind==='exam-paper')return intent('setExamMode',['paper'],'拿起红笔');
   if(target?.kind==='exam-card')return intent('setExamMode',['card',target.id],'拿起答案卡');
  }
- if(target?.kind==='plunger'&&!teacher&&!carrying)return intent('startMapActivity',['plunge',target.id],'疏通',true);
  if(target?.kind==='dorm-door')return s.stage!=='gathering'&&s.stage!=='dismissal'&&!target.open?intent('toggleDormDoor',[target.id],'开门'):null;
  if(target?.kind==='toilet-door')return s.stage!=='gathering'&&s.stage!=='dismissal'&&!target.open?intent('toggleToiletDoor',[target.id],'开门'):null;
  if(target?.kind==='bed'&&!teacher)return !p.seated?intent('interact',[target.id],'上床'):null;

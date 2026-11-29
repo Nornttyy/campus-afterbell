@@ -24,8 +24,7 @@ export function schoolDoorMotionBlocked(id,from,to,actors,geometry){
 }
 export function advanceSchoolDoors(motion,dt,actors=[],geometry){
  if(!Number.isFinite(dt)||dt<=0)return false;let changed=false;
- for(const id of SCHOOL_DOOR_IDS){const door=motion[id];if(door.amount===door.target||!geometry&&door.blocked)continue;const next=door.target+(door.amount-door.target)*Math.exp(-8*dt),amount=Math.abs(next-door.target)<.0001?door.target:next;
-  if(geometry&&schoolDoorMotionBlocked(id,door.amount,amount,actors,geometry)){door.blocked=true;continue;}
+ for(const id of SCHOOL_DOOR_IDS){const door=motion[id];if(door.amount===door.target)continue;const next=door.target+(door.amount-door.target)*Math.exp(-8*dt),amount=Math.abs(next-door.target)<.0001?door.target:next;
   door.blocked=false;door.amount=amount;changed=true;
  }
  return changed;

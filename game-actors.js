@@ -490,7 +490,14 @@ function foodWaste(){
  const holder=new THREE.Group();holder.name='opened-food-waste';setWasteModel(holder,'chips');return holder;
 }
 
+function plungerProp(){
+ const tool=new THREE.Group(),cup=new THREE.LatheGeometry([[.018,.12],[.045,.10],[.075,.065],[.127,.027],[.14,.012],[.139,0],[.122,.004],[.09,.039],[.022,.085]].map(p=>new THREE.Vector2(...p)),18);
+ mesh(tool,cup,mat('plunger-rubber','#963628',.85),[0,-.49,0]);
+ mesh(tool,new THREE.CylinderGeometry(.017,.021,.72,12),mat('plunger-wood','#ae7945',.68),[0,-.02,0]);
+ return tool;
+}
 const deskItemFactories=Object.freeze({
+ plunger:plungerProp,
  foodWaste,hotpotPlate:()=>hotpotFood('plate'),hotpotBite:()=>hotpotFood('cooked'),chips:()=>printedPacket('chips'),noodles:()=>printedPacket('noodles'),snack:snackProp,phone:phoneProp,smoke:smokeProp,flash:flashProp,ink:inkProp,
  burger:burgerProp,banana:bananaProp,bananaPeel:()=>bananaProp(true),
  gum:gumProp,lunch:lunchProp,pen:penProp
@@ -503,6 +510,7 @@ export function createDeskItem(action){
   return requireModelBudget(action==='gum'||action==='snack'?printedPacket(action,clonePropAsset(action)||(action==='snack'?factory():null)):action==='pen'?factory():clonePropAsset(action)||factory(),`道具 ${action}`);
 }
 
+const HAND_ITEM_KINDS=Object.freeze([...DESK_ITEM_KINDS,'plunger']);
 export function createDeskHands({createHand,gripForItem}={}){
   const group=new THREE.Group();group.name='first-person-school-hands';
   // Use the imported hand and short forearm as one continuous source mesh.
@@ -521,7 +529,7 @@ export function createDeskHands({createHand,gripForItem}={}){
   const articulation=arms.map((arm,i)=>createFirstPersonHandMotion(arm.hand,i?1:-1));
   const supports=arms.map(arm=>createHandSupport(arm.hand));
   const wholeGrips=arms.map((arm,i)=>createWholePalmGrip(arm.hand,i?1:-1));
-  const props=Object.fromEntries(DESK_ITEM_KINDS.map(kind=>[kind,createDeskItem(kind)]));Object.values(props).forEach(p=>group.add(p));
+  const props=Object.fromEntries(HAND_ITEM_KINDS.map(kind=>[kind,createDeskItem(kind)]));Object.values(props).forEach(p=>group.add(p));
   // The printed fronts of the new wrappers use local -Z. Present the same
   // side of the grip as the Tripo spicy bag, whose printed front uses +Z.
   for(const kind of ['chips','noodles'])props[kind].children[0].rotateY(Math.PI);
@@ -550,12 +558,12 @@ export function createDeskHands({createHand,gripForItem}={}){
   for(const kind of THROWABLE_ITEM_KINDS)grips[kind]={position:grips.snack.position.clone(),rotation:grips.snack.rotation.clone()};
   grips.drink={position:v(0,0,0),rotation:new THREE.Quaternion().setFromEuler(new THREE.Euler(.42,.90,.08))};
   grips.burger={position:v(0,0,0),rotation:new THREE.Quaternion().setFromEuler(new THREE.Euler(.42,.90,.08))};
-  for(const kind of ['chips','noodles','banana','gum','lunch','pen','foodWaste'])grips[kind]={position:v(0,0,0),rotation:grips.snack.rotation.clone()};
+  for(const kind of ['chips','noodles','banana','gum','lunch','pen','foodWaste','plunger'])grips[kind]={position:v(0,0,0),rotation:grips.snack.rotation.clone()};
   for(const kind of ['hotpotPlate','hotpotBite'])grips[kind]={position:v(0,0,0),rotation:grips.burger.rotation.clone()};
-  const gripBack={chips:v(-.035,-.015,-.017),noodles:v(-.035,-.015,-.017),foodWaste:v(-.043,.004,-.008),hotpotPlate:v(-.097,.007,-.015),hotpotBite:v(-.022,.005,.006),banana:v(-.013,-.030,-.022),bananaPeel:v(-.012,.016,-.012),gum:v(-.030,0,-.010),lunch:v(-.085,-.016,-.045),pen:v(-.003,.018,-.004),flash:v(-.029,-.018,-.026),ink:v(-.032,-.020,-.028),smoke:v(-.028,-.018,-.025),snack:v(-.028,-.018,-.025),drink:v(-.028,-.025,-.032),burger:v(-.096,-.032,-.035),phone:v(-.018,-.015,-.014)};
-  for(const action of DESK_ITEM_KINDS){const hand=arms[0].hand;hand.setCurl([...FOOD_ITEM_KINDS,'pen',...THROWABLE_ITEM_KINDS].includes(action)?.80:action==='phone'?.78:.72);let contact=propContact(props[action],gripBack[action]);if(action==='banana'&&props[action].userData.propAsset)contact=fitFirstPersonSurface(props[action],contact);grips[action].position.copy(hand.indexTip()).sub(contact.multiplyScalar(1/hand.group.scale.x).applyQuaternion(grips[action].rotation));}
+  const gripBack={plunger:v(0,.02,.016),chips:v(-.035,-.015,-.017),noodles:v(-.035,-.015,-.017),foodWaste:v(-.043,.004,-.008),hotpotPlate:v(-.097,.007,-.015),hotpotBite:v(-.022,.005,.006),banana:v(-.013,-.030,-.022),bananaPeel:v(-.012,.016,-.012),gum:v(-.030,0,-.010),lunch:v(-.085,-.016,-.045),pen:v(-.003,.018,-.004),flash:v(-.029,-.018,-.026),ink:v(-.032,-.020,-.028),smoke:v(-.028,-.018,-.025),snack:v(-.028,-.018,-.025),drink:v(-.028,-.025,-.032),burger:v(-.096,-.032,-.035),phone:v(-.018,-.015,-.014)};
+  for(const action of HAND_ITEM_KINDS){const hand=arms[0].hand;hand.setCurl([...FOOD_ITEM_KINDS,'pen',...THROWABLE_ITEM_KINDS].includes(action)?.80:action==='phone'?.78:.72);let contact=propContact(props[action],gripBack[action]);if(action==='banana'&&props[action].userData.propAsset)contact=fitFirstPersonSurface(props[action],contact);grips[action].position.copy(hand.indexTip()).sub(contact.multiplyScalar(1/hand.group.scale.x).applyQuaternion(grips[action].rotation));}
   function attachToGrip(prop,hand,anchor){hand.updateMatrix();prop.position.copy(anchor.position).applyMatrix4(hand.matrix);prop.quaternion.copy(hand.quaternion).multiply(anchor.rotation);}
-  for(const kind of DESK_ITEM_KINDS){const fit=wholeGrips[0].fit(kind);if(fit){grips[kind].position.fromArray(fit.position);grips[kind].rotation.setFromEuler(new THREE.Euler(...fit.rotation));}}
+  for(const kind of HAND_ITEM_KINDS){const fit=wholeGrips[0].fit(kind);if(fit){grips[kind].position.fromArray(fit.position);grips[kind].rotation.setFromEuler(new THREE.Euler(...fit.rotation));}}
   // Use the printed face of the gum packet with the existing corner grip.
   if(!arms[0].hand.group.userData.ponytailGrip)grips.gum.rotation.copy(grips.chips.rotation);
   const packetPalm=wholeGrips[0].palmUp||carryView(-2.25,.10,-.72);
@@ -649,7 +657,7 @@ export function createDeskHands({createHand,gripForItem}={}){
     articulation.forEach(rig=>rig.restore());
     if(lastTime!==null&&time<lastTime){lastTime=null;focus=extension=alertValue=standing=useTime=using=throwCharge=releaseCharge=foodAge=foodAmount=foodPhase=penWriteBlend=penAge=bookBlend=drawerBlend=lapBlend=lowCarry=0,previousHandPositions=null,previousFood=null;lastThrowGrip=null;wasReleasing=foodWasUsing=false;for(const key of Object.keys(foodPose))foodPose[key]=0;}
     const dt=lastTime===null?1/60:clamp(time-lastTime,0,.08);lastTime=time;
-    const requested=DESK_ITEM_KINDS.includes(action)?action:'snack';
+    const requested=HAND_ITEM_KINDS.includes(action)?action:'snack';
     if(requested==='hotpotPlate'||requested==='hotpotBite')setDish(props[requested],mealDish);
     if(carrying&&(!extension||active!==requested)){
       pickedUpAt=time;
@@ -686,7 +694,7 @@ export function createDeskHands({createHand,gripForItem}={}){
     const tapCycle=(useTime%1.72)/1.72,tapPress=ease(tapCycle,.28,.43)*(1-ease(tapCycle,.48,.65))*using;
     const tapIndex=Math.floor(useTime/1.72),tapTravel=ease(tapCycle,0,.23),tapX=THREE.MathUtils.lerp(.012+.022*Math.sin((tapIndex-1)*2.4),.012+.022*Math.sin(tapIndex*2.4),tapTravel),tapY=THREE.MathUtils.lerp(-.018+.025*Math.cos((tapIndex-1)*1.7),-.018+.025*Math.cos(tapIndex*1.7),tapTravel);
     
-    const throwable=THROWABLE_ITEM_KINDS.includes(active),motionAction=throwable?'smoke':['lunch','hotpotPlate'].includes(active)?'burger':['chips','noodles','banana','gum','pen','hotpotBite','foodWaste'].includes(active)?'snack':active;
+    const throwable=THROWABLE_ITEM_KINDS.includes(active),motionAction=throwable?'smoke':['lunch','hotpotPlate'].includes(active)?'burger':['chips','noodles','banana','gum','pen','hotpotBite','foodWaste','plunger'].includes(active)?'snack':active;
     const releasing=throwable&&throwAge>=0&&throwAge<.34;
     if(releasing&&!wasReleasing)releaseCharge=throwCharge;
     if(!releasing)throwCharge=0;
@@ -776,7 +784,7 @@ export function createDeskHands({createHand,gripForItem}={}){
     for(const kind of THROWABLE_ITEM_KINDS){props[kind].visible=visible&&active===kind&&carrying;attachToGrip(props[kind],arms[0].hand.group,grips[kind]);}
     props.snack.visible=visible&&active==='snack';
     attachToGrip(props.snack,arms[0].hand.group,grips.snack);
-    for(const kind of ['chips','noodles','drink','burger','banana','gum','lunch','pen','hotpotPlate','hotpotBite','foodWaste']){props[kind].visible=visible&&active===kind;attachToGrip(props[kind],arms[0].hand.group,grips[kind]);}
+    for(const kind of ['chips','noodles','drink','burger','banana','gum','lunch','pen','hotpotPlate','hotpotBite','foodWaste','plunger']){props[kind].visible=visible&&active===kind;attachToGrip(props[kind],arms[0].hand.group,grips[kind]);}
     phoneDisplay.visible=active==='phone'&&engaged;
     phoneDisplay.material.map=mobileFrames[Math.floor(useTime/1.72+.57)%2];
     props.phone.visible=visible&&active==='phone';attachToGrip(props.phone,arms[0].hand.group,grips.phone);
@@ -836,7 +844,7 @@ export function createDeskHands({createHand,gripForItem}={}){
         hand.updateMatrix();follow[i]=hand.matrix.clone().multiply(before.invert());
       });
       if(twoHanded){const delta=follow[primary],secondary=arms[1-primary].hand.group;delta.clone().multiply(secondaryBefore).decompose(secondary.position,secondary.quaternion,secondary.scale);follow[1-primary]=delta;}
-      for(const kind of DESK_ITEM_KINDS){const prop=props[kind],delta=follow[0];prop.updateMatrix();delta.clone().multiply(prop.matrix).decompose(prop.position,prop.quaternion,prop.scale);}
+      for(const kind of HAND_ITEM_KINDS){const prop=props[kind],delta=follow[0];prop.updateMatrix();delta.clone().multiply(prop.matrix).decompose(prop.position,prop.quaternion,prop.scale);}
     }
     // Reserve the centre for aiming. The wrists sit below the lower edge;
     // the short source forearms enter from the bottom instead of floating.

@@ -1,34 +1,34 @@
 import {startPoolStock,advancePoolStock} from './pool-stock.js?v=campus-117&rev=180';
-import {advanceLoose,dropLoose,takeLoose,takeCooler,setCoolerOpen,nextSnack,spawnLoose} from './field-items116.js?v=campus-117&rev=181';
-import {drawIngredient,makeCookingRound,aimedPot,pourPlate,takeCookedPiece,canReplacePiece} from './hotpot-rules94.js?v=campus-117&rev=180';
+import {advanceLoose,dropLoose,takeLoose,takeCooler,setCoolerOpen,nextSnack,spawnLoose} from './field-items116.js?v=campus-117&rev=185';
+import {drawIngredient,makeCookingRound,aimedPot,pourPlate,takeCookedPiece,canReplacePiece} from './hotpot-rules94.js?v=campus-117&rev=185';
 import {RADIO_SONGS,radioSong,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-117&rev=180';
 import {expandTuning} from './round-tuning93.js?v=campus-117';
 import {SOCIAL_ACTIONS,canEmote,actorEmote} from './social-actions93.js?v=campus-93';
 import {RESULT_SECONDS,nextStudentAppearance} from './class-dismissal92.js?v=campus-102';
-import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92';
-import {freeToJump,JUMP_SPEED,jumpBounds,stepJump} from './actor-jump90.js?v=campus-117&rev=180';
+import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=185';
+import {freeToJump,JUMP_SPEED,jumpBounds,stepJump} from './actor-jump90.js?v=campus-117&rev=185';
 import {takeMeal,canReturnMeal,examMode,examUse,copyExam,examSnapshot,advanceExams} from './upper-floor-rules85.js?v=campus-117&rev=174';
-import {advancePoolPupil,advancePlaygroundPupil,inspectionPoints,startFieldWalkers,walkFieldBeforeClass} from './new-map-ai83.js?v=campus-117&rev=181';
-import {DORM_ROOMS,DORM_REST_VIEW,dormDoorPose,dormDoorSolids,dormRoomPoint} from './dorm-layout70.js?v=campus-95&rev=127';
-import {activitySnapshot,startMapActivity,releaseMapActivity,advanceMapActivities} from './map-activities77.js?v=campus-117&rev=180';
-import {TOILET_STALLS,TOILET_DOOR,toiletDoorPose,toiletDoorSolids,toiletDoorReach} from './toilet-layout70.js?v=campus-94&rev=173';
+import {advancePoolPupil,advancePlaygroundPupil,inspectionPoints,startFieldWalkers,walkFieldBeforeClass} from './new-map-ai83.js?v=campus-117&rev=185';
+import {DORM_ROOMS,DORM_REST_VIEW,dormDoorPose,dormDoorSolids,dormRoomPoint} from './dorm-layout70.js?v=campus-95&rev=185';
+import {activitySnapshot,startMapActivity,releaseMapActivity,advanceMapActivities} from './map-activities77.js?v=campus-117&rev=185';
+import {toiletPlanForSeats,stallPoint,TOILET_DOOR,toiletDoorPose,toiletDoorReach} from './toilet-layout70.js?v=campus-94&rev=185';
 import {playgroundForPlayers,PLAYGROUND_LAYOUT,vendingPoint,canReachVending,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-117&rev=157';
 import {floatingBubblePosition,bubbleTouchesHead} from './bubble-flight69.js?v=campus-83';
-import {syncDrawerCollisions} from './drawer-collision58.js?v=campus-117&rev=180';
+import {syncDrawerCollisions} from './drawer-collision58.js?v=campus-117&rev=185';
 import {ordinaryStudyState} from './npc-study58.js?v=campus-117&rev=121';
 import {movementScale,spendTeacherMovement,NORMAL_WALK_SPEEDS,normalWalkSpeed} from './movement55.js?v=campus-117&rev=157';
-import {reachesSchoolDoor,schoolDoorSweepBlocked} from './door-interaction54.js?v=campus-117&rev=180';
+import {reachesSchoolDoor} from './door-interaction54.js?v=campus-117&rev=185';
 import {INTERACTION_SECONDS,ITEM50_TUNING,COMPUTER_DRAWER_FOODS,createSnake,turnSnake,stepSnake,snakeSnapshot} from './item-rules50.js?v=campus-117';
 import {validRoundSettings,chalkStaminaCost,canThrowWithStamina} from './round-settings55.js?v=campus-117';
 import {advanceBoard} from './board-lesson93.js?v=campus-93';
 import {createArcade,advanceArcade,arcadeInput,arcadeSnapshot} from './classroom-arcade93.js?v=campus-93';
 import {COMPUTER_APPS,COMPUTER_GAMES,nextComputerApp,canonicalComputerApp,withinComputerReach,reportComputerPlayback,resetComputerPlayback,advanceComputerPlayback} from './computer-rules55.js?v=campus-96';
-import {smokeEnvelope} from './smoke-physics.js?v=campus-117&rev=180';
+import {smokeEnvelope} from './smoke-physics.js?v=campus-117&rev=185';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
-import {createThrowableProjectile,stepThrowableProjectile,effectEye,flashExposure,inkExposure,PROJECTILE_EFFECT_TUNING} from './projectile-effects-rules.js?v=campus-117&rev=180';
+import {createThrowableProjectile,stepThrowableProjectile,effectEye,flashExposure,inkExposure,PROJECTILE_EFFECT_TUNING} from './projectile-effects-rules.js?v=campus-117&rev=185';
 import {BUS} from './bus-layout86.js?v=campus-94&rev=154';
 import {coachDistanceAt,COACH_BRAKE_SECONDS} from './excursion-journey91.js?v=campus-93';
-import { ROOM, CORRIDOR, SEATS, createSeatLayout, createLayoutContext, updateLayoutDoors, queueLayoutDoors, advanceLayoutDoors, layoutDoorSnapshot, mapKind, OFFICE_DESK, OFFICE_CHAIR, OFFICE_DESKS, OFFICE_CHAIRS, LIFT, STUDENT_ENTRY, START_BELL_POSITION, PLAYER_SEAT, FRIEND_SEATS, COVERED_SEATS, AISLES, lecternForMap, turnedClass, BOARD, DETENTION, TEACHER_SPAWN, moveInRoom, walkRoute, blocked, chairExit, clearWallSegment, isCampusMap, teacherSpawnFor, TEACHER_EYE_HEIGHT, enclosureVolumes, LECTERN, OFFICE_SOLIDS, floorTiles, floorHeight, actorFloorHeight, actorEyeHeight, actorEyePosition, actorBodyVolume, boardForMap, detentionForMap, orientedVolume, updateSpecialFurnitureCollisions } from './classroom-layout.js?v=campus-117&rev=180';
+import { ROOM, CORRIDOR, SEATS, createSeatLayout, createLayoutContext, updateLayoutDoors, queueLayoutDoors, advanceLayoutDoors, layoutDoorSnapshot, mapKind, OFFICE_DESK, OFFICE_CHAIR, OFFICE_DESKS, OFFICE_CHAIRS, LIFT, STUDENT_ENTRY, START_BELL_POSITION, PLAYER_SEAT, FRIEND_SEATS, COVERED_SEATS, AISLES, lecternForMap, turnedClass, BOARD, DETENTION, TEACHER_SPAWN, moveInRoom, walkRoute, blocked, chairExit, clearWallSegment, isCampusMap, teacherSpawnFor, TEACHER_EYE_HEIGHT, enclosureVolumes, LECTERN, OFFICE_SOLIDS, floorTiles, floorHeight, actorFloorHeight, actorEyeHeight, actorEyePosition, actorBodyVolume, boardForMap, detentionForMap, orientedVolume, updateSpecialFurnitureCollisions } from './classroom-layout.js?v=campus-117&rev=185';
 
 /** 120 is the goal visible in the supplied video; remaining values are local prototype tuning. */
 export const DEVELOPMENT_TUNING = Object.freeze({ target:120, fov:110, viewRange:9, evidenceRate:38, evidenceDecay:.45, chalkWindup:.7, smokeDuration:7, smokeRadius:1.9, walkSpeed:NORMAL_WALK_SPEEDS.student, teacherWalkSpeed:NORMAL_WALK_SPEEDS.teacher, crouchSpeed:CRAWL_TUNING.speed, teammateRestMin:3, teammateRestMax:7, drawerRefill:3 });
@@ -40,11 +40,12 @@ export const RESCUE_DURATION=INTERACTION_SECONDS;
 // belong to another pupil, so this action awards no points without more evidence.
 export const BUBBLE_TUNING=Object.freeze({duration:6,cycle:ITEM50_TUNING.gumCycleSeconds,cooldown:10,pointsPerSecond:0,maxPoints:10,lifetime:6});
 export const FOOD_ACTIONS=Object.freeze(['snack','noodles','chips','drink','burger','banana','lunch','hotpotBite']);
-import {DRAWER_LOOK_PITCH} from './drawer-hand-target58.js?v=campus-117&rev=180';
+import {DRAWER_LOOK_PITCH} from './drawer-hand-target58.js?v=campus-117&rev=185';
 export const EATING_PITCH=Object.freeze({enter:DRAWER_LOOK_PITCH,leave:DRAWER_LOOK_PITCH-.035});
 export const START_BELL=START_BELL_POSITION;
 export const CLASS_START_TIMING=Object.freeze({seating:30,classDuration:600,firstArrival:.15,arrivalSpacing:.36});
 export const CLASSROOM_ACTIONS = Object.freeze({
+  plunger:Object.freeze({duration:2,points:0,risk:0,noise:0,label:'马桶搋子'}),
   foodWaste:Object.freeze({duration:INTERACTION_SECONDS,points:0,risk:0,noise:0,label:'食物垃圾'}),
   hotpotPlate:Object.freeze({duration:INTERACTION_SECONDS,points:0,risk:.8,noise:.18,label:'下食材'}),
   hotpotBite:Object.freeze({duration:INTERACTION_SECONDS,points:1,risk:1,noise:.7,label:'吃涮菜'}),
@@ -156,7 +157,7 @@ export function chalkHit(a,b,students,books,map,layout=null,throwerId=null){
   return nearest;
 }
 
-import {attacks,castTeacherAttack,advanceWave,eraserImpact} from './teacher-attacks129.js?v=campus-117&rev=180';
+import {attacks,castTeacherAttack,advanceWave,eraserImpact} from './teacher-attacks129.js?v=campus-117&rev=185';
 export class ClassroomRound{
   constructor({seed=73,duration=600,target=DEVELOPMENT_TUNING.target,map='classroom',chalkStamina=false,tuning}={}){
     this.tuning=expandTuning(tuning);this.customTuning=tuning?{...tuning}:null;
@@ -168,7 +169,9 @@ export class ClassroomRound{
     if(seed!==undefined)this.seed=seedNumber(seed);this._rng=this.seed;this._drawerRng=(this.seed^0xA341316C)>>>0;this.seats=createSeatLayout(this.seed,null,this.map);this.layout=createLayoutContext(this.seats);this.board=boardForMap(this.map);this.posts=detentionForMap(this.map);this.toiletDoors=Object.fromEntries(mapKind(this.map)==='toilet'?this.seats.map(s=>[s.id,0]):[]);this._toiletDoorTargets={...this.toiletDoors};this.toiletCabinets={};this.dormCabinets={};this.dormDoors=Object.fromEntries(mapKind(this.map)==='dorm'?DORM_ROOMS.map(r=>[r.id,1]):[]);this._dormDoorTargets={...this.dormDoors};this._dormVisits={};this._inspectionVisits={};this._dormNavigation=null;this.toiletClogs={};this.toiletFlushes={};this.officeSlotsByDesk=new Map(OFFICE_DESKS.map(d=>[d.id,[{id:0,action:'lunch',readyAt:0,progress:0}]]));this.officeSlots=this.officeSlotsByDesk.get(OFFICE_DESK.id);
     this.status='ready';this.paused=false;this.elapsed=0;this.duration=this._defaultDuration;this.stage='class';this._stageElapsed=0;this._sessionElapsed=0;this.fieldMarchAt=0;this.busDepartureAt=null;this.busBrakeAt=null;this._dismissal=null;this._finalCaught=null;this._finishSceneTime=null;this._preparationLeft=0;this._seatingRoutes=new Map();this._seatingStarts=new Map();this._teacherEntryRoute=null;this._teacherEntryLength=0;this.score=0;this.strikes=0;this.wrongGrabs=0;this.resultReason=null;
     this.skillReadyAt=0;this.attackLockedUntil=0;this.radio=null;this.radioAtFinish=null;this._radioActivation=0;this._radioNextAt=0;this._jumpers=new Map();
-    this.groundItems=new Map();this.fixtureUses=new Map();this.nextGroundId=1;this.coolerOpen=false;this.coolerSlots=[{action:"drink"},{action:"chips"},{action:"burger"}];this.vendingStock={};this.poolTimers=null;if(this.map==='pool')startPoolStock(this);this.mealsTaken={};this.hotpots=this.map==='hotpot'?makeCookingRound(this.seats):[];
+    this.groundItems=new Map();this.fixtureUses=new Map();this.nextGroundId=1;this.coolerOpen=false;this.coolerSlots=[{action:"drink"},{action:"chips"},{action:"burger"}];this.vendingStock={};
+    if(['toilet','pool'].includes(this.map))for(const seat of this.seats.filter(s=>s.surface==='toilet')){const id=this.nextGroundId++,point=stallPoint({...seat,yaw:seat.yaw||0},.4,.18);this.groundItems.set(id,{id,action:'plunger',...point,y:.075,yaw:seat.yaw||0,spinX:0,spinZ:0,settled:true,map:this.map});}
+    this.poolTimers=null;if(this.map==='pool')startPoolStock(this);this.mealsTaken={};this.hotpots=this.map==='hotpot'?makeCookingRound(this.seats):[];
     this.selected='snack';this.holding=false;this.completed=emptyActionCounts();this._doorUse=false;this._doorProgress=0;this._doorTarget=false;
     this.smokes=[];this.projectiles=[];this.chalks=[];this.bubbles=[];this.peels=[];this.burps=[];this._novelId=0;this._bubbleId=0;this._pendingAllCaught=false;this._chalkId=0;this._nextCastAt=0;this.aiLastChalkAt=null;this._events=[];this._accumulator=0;this._movement={x:0,z:0};this._lastObservation=-Infinity;this._smokeId=0;
     const fixedRoster=['classroom','night','hotpot','exam','dorm','toilet'].includes(mapKind(this.map));
@@ -201,9 +204,9 @@ export class ClassroomRound{
     this.posts=playgroundForPlayers(count).posts;
     updateSpecialFurnitureCollisions(this.layout,{posts:this.posts});
   }
-  _seatApproach(seat){return Number.isFinite(seat?.exitX)?{...(seat.busDeck!=null?{busDeck:seat.busDeck}:{}),x:seat.exitX,z:seat.exitZ+(seat.surface==='toilet'?1.18:0)}:seat;}
+  _seatApproach(seat){return Number.isFinite(seat?.exitX)?{...(seat.busDeck!=null?{busDeck:seat.busDeck}:{}),x:seat.exitX+(seat.surface==='toilet'&&seat.pattern!=='toilet-facing-four'?1.18*Math.sin(seat.yaw||0):0),z:seat.exitZ+(seat.surface==='toilet'&&seat.pattern!=='toilet-facing-four'?1.18*Math.cos(seat.yaw||0):0)}:seat;}
   // The arrival waypoint keeps the shared cross-aisle clear of the door swing.
-  _seatInteractionPoint(seat){if(seat?.surface==='toilet')return {x:seat.x,z:seat.z+.62};return Number.isFinite(seat?.exitX)?{...(seat.busDeck!=null?{busDeck:seat.busDeck}:{}),x:seat.exitX,z:seat.exitZ}:seat;}
+  _seatInteractionPoint(seat){if(seat?.surface==='toilet')return stallPoint(seat,0,.62);return Number.isFinite(seat?.exitX)?{...(seat.busDeck!=null?{busDeck:seat.busDeck}:{}),x:seat.exitX,z:seat.exitZ}:seat;}
   _setBedPose(actor){
     const seat=this.seats[actor.bedId??actor.seatId];
     if(!seat||!this._onBed(actor))return;
@@ -217,26 +220,9 @@ export class ClassroomRound{
   _onBed(actor=this.player){return mapKind(this.map)==='dorm'&&actor.seated&&!actor._officeChair&&this.seats[actor.bedId??actor.seatId]?.surface==='bed';}
   _storageState(){return{toiletDoors:this.toiletDoors,toiletCabinets:this.toiletCabinets,dormCabinets:this.dormCabinets,dormDoors:this.dormDoors};}
   _advanceFurniture(dt){
-    const actors=[...new Set([...this.students,this.player,this.teacher])],move=(from,to,rate)=>{const next=from+(to-from)*(1-Math.exp(-rate*dt));return Math.abs(next-to)<.00001?to:next;};
-    const blocksSwing=(sweep)=>actors.some(a=>{
-      if(a.visible===false||a.seated||a.captivity==='carried'||a.captivity==='bound')return false;
-      const r=(a===this.teacher||a.id===-1) ? .235 : .205;
-      return sweep.some(b=>a.x>b.minX-r&&a.x<b.maxX+r&&a.z>b.minZ-r&&a.z<b.maxZ+r);
-    });
-    for(const id of Object.keys(this.toiletDoors)){
-      const old=this.toiletDoors[id],next=move(old,this._toiletDoorTargets[id]?1:0,ROOM_INTERACTION_TUNING.doorRate);
-      // A swinging door pauses before a standing occupant; seated pupils stay
-      // behind the leaf. Reopening remains possible from either side.
-      if(old===next)continue;
-      const sweep=[old,(old+next)/2,next].flatMap(v=>toiletDoorSolids(Number(id),v));
-      if(!blocksSwing(sweep))this.toiletDoors[id]=next;
-    }
-    for(const room of DORM_ROOMS){
-      const id=room.id;if(!Object.hasOwn(this.dormDoors,id))continue;
-      const old=this.dormDoors[id],next=move(old,this._dormDoorTargets[id]?1:0,ROOM_INTERACTION_TUNING.doorRate);
-      if(old===next)continue;
-      const sweep=[old,(old+next)/2,next].flatMap(v=>dormDoorSolids(id,v));
-      if(!blocksSwing(sweep))this.dormDoors[id]=next;
+    const actors=[...new Set([...this.students,this.player,this.teacher])],move=(from,to,rate)=>{const next=from+(to-from)*(1-Math.exp(-rate*dt));return Math.abs(next-to)<.0005?to:next;};
+    for(const [states,targets] of [[this.toiletDoors,this._toiletDoorTargets],[this.dormDoors,this._dormDoorTargets]]){
+      for(const id of Object.keys(states))states[id]=move(states[id],targets[id]?1:0,ROOM_INTERACTION_TUNING.doorRate);
     }
     const kind=mapKind(this.map),cabinets=kind==='toilet'?this.toiletCabinets:kind==='dorm'?this.dormCabinets:null;
     if(cabinets)for(const seat of this.seats){const target=actors.some(a=>a.seated&&!a._officeChair&&a.seatId===seat.id&&a._drawerOpen&&!a.caught)?1:0;cabinets[seat.id]=move(cabinets[seat.id]||0,target,ROOM_INTERACTION_TUNING.cabinetRate);}
@@ -244,8 +230,8 @@ export class ClassroomRound{
   }
   toggleToiletDoor(id){
     if(!this._inputAllowed()||this.stage==='gathering'||this.stage==='dismissal'||this._restrained()||mapKind(this.map)!=='toilet'||!Number.isInteger(id))return false;
-    const stall=TOILET_STALLS.find(s=>s.id===id),p=this.player;if(!stall)return false;
-    const pose=toiletDoorPose(id,this.toiletDoors[id]),handle={x:pose.x+Math.cos(pose.angle)*TOILET_DOOR.handleX,z:pose.z-Math.sin(pose.angle)*TOILET_DOOR.handleX,y:1.05};
+    const stall=toiletPlanForSeats(this.seats).stalls[id],p=this.player;if(!stall||stall.shared)return false;
+    const pose=toiletDoorPose(stall,this.toiletDoors[id]),handle={x:pose.x+Math.cos(pose.angle)*TOILET_DOOR.handleX,z:pose.z-Math.sin(pose.angle)*TOILET_DOOR.handleX,y:1.05};
     if(distance(p,handle)>toiletDoorReach(p,id))return false;
     const eye={x:p.x,z:p.z,y:actorFloorHeight(p,this.map)+actorEyeHeight(p,this.map)};
     if(enclosureVolumes(this.map,this.layout).some(b=>!String(b.id||'').startsWith('toilet-door-'+id+'-')&&segmentBox(eye,handle,b)!==null))return false;
@@ -338,7 +324,6 @@ export class ClassroomRound{
   setSchoolDoor(id,closed){
     const key=id==='office'?'officeDoorClosed':id+'DoorClosed';
     if(!this._inputAllowed()||!canOpenSchoolDoor(this.stage,this.layout,id,closed))return false;
-    if(schoolDoorSweepBlocked(id,[...this.students,this.player,this.teacher])){this._events.push({type:'rear-door-blocked',doorId:id});return false;}
     queueLayoutDoors(this.layout,{[key]:Boolean(closed)});this._events.push({type:'rear-door',doorId:id,closed:Boolean(closed)});return true;
   }
   setDoorUse(value,closed=!this.layout.rearDoorClosed,id='rear'){
@@ -566,7 +551,9 @@ export class ClassroomRound{
     const seat=Number.isInteger(id)?this.seats[id]:null,slot=actor._slots[actor._drawnSlot];
     if(seat?.surface!=='toilet'||!['phone','foodWaste'].includes(slot?.action)||slot.heldBy!==actor.id)return false;
     const ownsSeat=actor.seated&&actor.seatId===id&&!actor._officeChair;
-    if(!ownsSeat&&(actor.seated||Math.abs(actor.x-seat.x)>.82||actor.z<seat.z-.38||actor.z>seat.z+1.43||!this._clearWallSegment(actor,seat)))return false;
+    const c=Math.cos(seat.yaw||0),t=Math.sin(seat.yaw||0),dx=actor.x-seat.x,dz=actor.z-seat.z;
+    const lateral=dx*c-dz*t,forward=dx*t+dz*c;
+    if(!ownsSeat&&(actor.seated||Math.abs(lateral)>.82||forward<-.38||forward>1.43||!this._clearWallSegment(actor,seat)))return false;
     if(actor.pitch<.32)return false;
     this.toiletFlushes[id]={end:this.elapsed+1,item:slot.action,...(slot.action==='foodWaste'?{dish:slot.dish}: {})};
     this.toiletClogs[id]=this._drawerRoll()<.05;
@@ -673,7 +660,7 @@ export class ClassroomRound{
     if(slot.action==='hotpotPlate'){if(!aimedPot(this,p))return false;this._completeAction(p,slot);return slot.action===null;}
     if(CLASSROOM_ACTIONS[slot.action].instantThrow){this._completeAction(p,slot);return true;}
     // The desktop pen is a continuous disguise, never a timed use/score action.
-    if(slot.action==='pen'||slot.action==='foodWaste'){this.holding=p.holding=false;return false;}
+    if(slot.action==='pen'||slot.action==='foodWaste'||slot.action==='plunger'){this.holding=p.holding=false;return false;}
     if(this._onBed(p))this._setBedPose(p);this.selected=slot.action;p.action=slot.action;this.holding=true;p.holding=true;return true;
   }
   // Release pops the held bubble. Thrown items leave the hand on press.
@@ -774,8 +761,9 @@ export class ClassroomRound{
     if(OFFICE_CHAIRS.some(c=>c.id===seatId)&&!p.seated)return this.sitOfficeChair(seatId);
     if(p.seated){
       const seat=p._officeChair?(OFFICE_CHAIRS.find(c=>c.id===p._officeChairId)||OFFICE_CHAIR):this.seats[p.seatId]||{...p,yaw:p.seatYaw};
-      if(this.map==='toilet'&&seat.surface==='toilet'&&(this.toiletDoors[seat.id]||0)<.85)return false;
-      const exit=Number.isFinite(seat.exitX)?(!blocked(seat.exitX,seat.exitZ,.18,this.layout,seat.busDeck)?{x:seat.exitX,z:seat.exitZ}:null):chairExit(seat,.18,this.layout);if(!exit)return false;
+      const exit=seat.surface==='toilet'?[.80,1,.68].map(z=>stallPoint(seat,0,z)).find(q=>!blocked(q.x,q.z,.18,this.layout)):
+        Number.isFinite(seat.exitX)?(!blocked(seat.exitX,seat.exitZ,.18,this.layout,seat.busDeck)?{x:seat.exitX,z:seat.exitZ}:null):chairExit(seat,.18,this.layout);
+      if(!exit)return false;
       if(p._penTaken)p._penMode='twirling';this.hold(false);this.stopComputer();Object.assign(p,{x:exit.x,z:exit.z,_drawerOpen:false,seated:false,seatId:null,bedId:null,lying:false,sleeping:false,_officeChair:false});this._observe('stand',p.id,'已离开座位。');return 'stood';
     }
     const occupied=new Set();
@@ -1099,10 +1087,10 @@ export class ClassroomRound{
     actor.progress=0;actor.completed[kind]++;actor.holding=false;actor._drawnSlot=null;
     if(actor.isPlayer){this.completed[kind]++;this.holding=false;}
     if(kind==='bananaPeel')this._throwPeel(actor,charge);else if(action.instantThrow)this._throwProjectile(actor,kind,1);
-    if(['toilet','pool'].includes(this.map)&&FOOD_ACTIONS.includes(kind)){
+    if(['toilet','pool'].includes(this.map)&&kind!=='burger'&&FOOD_ACTIONS.includes(kind)){
       const trash=spawnLoose(this,actor,'foodWaste',kind);
       const seat=actor.seated&&!actor._officeChair&&this.seats[actor.seatId];
-      if(seat){Object.assign(trash,{x:seat.x,y:.65,z:seat.z+.51,vx:0,vy:0,vz:.25});}
+      if(seat){Object.assign(trash,{...stallPoint(seat,0,.51),y:.65,vx:.25*Math.sin(seat.yaw||0),vy:0,vz:.25*Math.cos(seat.yaw||0)});}
       actor.action=null;this._finishHeldItem(actor);
     }else if(kind==='banana'){slot.action='bananaPeel';slot.readyAt=0;slot.heldBy=actor.id;actor._drawnSlot=slot.id;actor.action='bananaPeel';if(actor.isPlayer)this.selected='bananaPeel';}
     else this._finishHeldItem(actor);

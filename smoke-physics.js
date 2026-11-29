@@ -1,4 +1,4 @@
-import {mapBounds,DESKS,enclosureVolumes,lecternForMap,OFFICE_SOLIDS,floorTiles,floorHeight,actorEyePosition,mapKind} from './classroom-layout.js?v=campus-117&rev=180';
+import {mapBounds,DESKS,enclosureVolumes,lecternForMap,OFFICE_SOLIDS,floorTiles,floorHeight,actorEyePosition,mapKind} from './classroom-layout.js?v=campus-117&rev=185';
 
 const R=.075,GRAVITY=9.8;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -50,8 +50,9 @@ export function createSmokeProjectile(actor,id,charge=0,map='classroom',layout=n
 }
 
 // Small swept steps keep a thrown canister from tunnelling through desk slabs.
-export function stepSmokeProjectile(p,dt,layout=null){
+export function stepSmokeProjectile(p,dt,layout=null,half=null){
   const map=p.map||'classroom',tables=tablesFor(map,layout),bounds=mapBounds(map);
+  const rx=half?.x??R,ry=half?.y??R,rz=half?.z??R;
   let impacts=[];
   const count=Math.max(1,Math.ceil(dt/.008)),h=dt/count;
   for(let i=0;i<count;i++){
@@ -62,14 +63,14 @@ export function stepSmokeProjectile(p,dt,layout=null){
     // flatten the arc or change its apex; collisions start a new ballistic leg.
     p.x+=p.vx*h;p.y+=p.vy*h-.5*GRAVITY*h*h;p.z+=p.vz*h;p.vy-=GRAVITY*h;
     let normal=null;
-    if(p.y<floorHeight(p.x,p.z,map)+R){p.y=floorHeight(p.x,p.z,map)+R;normal=[0,1,0];}
-    if(p.x<bounds.minX+R){p.x=bounds.minX+R;normal=[1,0,0];}
-    else if(p.x>bounds.maxX-R){p.x=bounds.maxX-R;normal=[-1,0,0];}
-    if(p.z<bounds.minZ+R){p.z=bounds.minZ+R;normal=[0,0,1];}
-    else if(p.z>bounds.maxZ-R){p.z=bounds.maxZ-R;normal=[0,0,-1];}
+    if(p.y<floorHeight(p.x,p.z,map)+ry){p.y=floorHeight(p.x,p.z,map)+ry;normal=[0,1,0];}
+    if(p.x<bounds.minX+rx){p.x=bounds.minX+rx;normal=[1,0,0];}
+    else if(p.x>bounds.maxX-rx){p.x=bounds.maxX-rx;normal=[-1,0,0];}
+    if(p.z<bounds.minZ+rz){p.z=bounds.minZ+rz;normal=[0,0,1];}
+    else if(p.z>bounds.maxZ-rz){p.z=bounds.maxZ-rz;normal=[0,0,-1];}
     for(const d of tables){
-      if(p.x<d.minX-R||p.x>d.maxX+R||p.z<d.minZ-R||p.z>d.maxZ+R||p.y<d.minY-R||p.y>d.maxY+R)continue;
-      const faces=[['y',d.maxY+R,1],['y',d.minY-R,-1],['x',d.minX-R,-1],['x',d.maxX+R,1],['z',d.minZ-R,-1],['z',d.maxZ+R,1]];
+      if(p.x<d.minX-rx||p.x>d.maxX+rx||p.z<d.minZ-rz||p.z>d.maxZ+rz||p.y<d.minY-ry||p.y>d.maxY+ry)continue;
+      const faces=[['y',d.maxY+ry,1],['y',d.minY-ry,-1],['x',d.minX-rx,-1],['x',d.maxX+rx,1],['z',d.minZ-rz,-1],['z',d.maxZ+rz,1]];
       // A body sliding down a wall may already touch its expanded side.
       // Resolve only entering faces so a tangent wall cannot mask the floor.
       const outside=faces.filter(([axis,b,sign])=>sign*(before[axis]-b)>=-1e-7);

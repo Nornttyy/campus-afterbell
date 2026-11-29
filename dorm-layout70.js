@@ -105,7 +105,7 @@ export function dormCabinetDoorPose(id,openness=0){
  const p=dormPoint({x:s.cabinetX,z:s.cabinetZ,yaw:s.cabinetYaw},-DORM_CABINET.width/2,DORM_CABINET.depth/2+.017);return{...p,y:s.cabinetY,angle:s.cabinetYaw+DORM_CABINET.doorAngle*clamp(openness),openness:clamp(openness)};
 }
 export function dormCabinetDoorSolids(id,openness=0){
- const p=dormCabinetDoorPose(id,openness);if(!p)return[];
+ const p=dormCabinetDoorPose(id,openness);if(!p||openness>0&&openness<1)return[];
  const count=8,width=DORM_CABINET.width,depth=.035,step=width/count,c=Math.cos(p.angle),s=Math.sin(p.angle),rx=Math.abs(c)*step/2+Math.abs(s)*depth/2,rz=Math.abs(s)*step/2+Math.abs(c)*depth/2;
  return Array.from({length:count},(_,i)=>{const along=(i+.5)*step,x=p.x+c*along,z=p.z-s*along;return volume(`dorm-cabinet-door-${id}-${i}`,x-rx,x+rx,z-rz,z+rz,p.y,p.y+DORM_CABINET.height);});
 }
@@ -120,7 +120,7 @@ export function dormDoorPose(id,openness=1){
  return {...p,y:.02,angle,openness:clamp(openness),handle:{x:p.x+Math.cos(angle)*1.42,z:p.z-Math.sin(angle)*1.42,y:1.14}};
 }
 export function dormDoorSolids(id,openness=1){
- const p=dormDoorPose(id,openness);if(!p)return[];
+ const p=dormDoorPose(id,openness);if(!p||openness>0&&openness<1)return[];
  const step=1.6/12,c=Math.cos(p.angle),s=Math.sin(p.angle),rx=Math.abs(c)*step/2+Math.abs(s)*.025,rz=Math.abs(s)*step/2+Math.abs(c)*.025;
  return Array.from({length:12},(_,i)=>{const q=(i+.5)*step,x=p.x+c*q,z=p.z-s*q;return volume('dorm-room-door-'+id+'-'+i,x-rx,x+rx,z-rz,z+rz,.02,3.06);});
 }

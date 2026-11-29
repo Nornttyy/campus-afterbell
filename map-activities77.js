@@ -1,7 +1,7 @@
 import {POOL_SEATS} from './pool-layout.js?v=campus-117&rev=180';
 import {PLAYGROUND_LAYOUT} from './playground-layout70.js?v=campus-117&rev=157';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
-import {TOILET_STALLS} from './toilet-layout70.js?v=campus-94&rev=173';
+import {TOILET_STALLS} from './toilet-layout70.js?v=campus-94&rev=185';
 // Plunging shares the requested interaction duration with food and rescue.
 export const PLUNGE_SECONDS=INTERACTION_SECONDS;
 export const barById=id=>PLAYGROUND_LAYOUT.bars.find(b=>b.id===id);
@@ -14,23 +14,23 @@ export function releaseMapActivity(round,a=round.player){
  if(a===round.player){round.holding=false;round._movement={x:0,z:0};}return true;
 }
 export function startMapActivity(round,kind,id,p=round.player){
- if((p===round.player?!round._inputAllowed():round.status!=='playing'||round.paused)||round._restrained(p)||p.id===-1||p.seated||p.crouched||p._drawnSlot!=null||p.mapActivity||!['gathering','class'].includes(round.stage))return false;
+ if((p===round.player?!round._inputAllowed():round.status!=='playing'||round.paused)||round._restrained(p)||p.id===-1||p.seated||p.crouched||(kind==='plunge'?p._slots?.[p._drawnSlot]?.action!=='plunger':p._drawnSlot!=null)||p.mapActivity||!['gathering','class'].includes(round.stage))return false;
  if(!['hang','plunge'].includes(kind))return false;
  const other=round.students.some(a=>a!==p&&a.mapActivity?.kind===kind&&a.mapActivity.id===id);if(other)return false;
  let target,stand;
  if(kind==='hang'){
   if(round.map!=='playground')return false;const b=barById(id);if(!b)return false;
   target=b;stand={x:b.x-.45,z:b.z};
-  if(distance(p,b)>1.55||!round._clearWallSegment(p,stand))return false;
+  if(distance(p,b)>1.55||(!round._clearWallSegment(p,stand)||!round._clearWallSegment(p,target)))return false;
  }else{
   if(!['toilet','pool'].includes(round.map)||!Number.isInteger(id)||!round.toiletClogs[id])return false;
-  target=toiletBowl(id,round.map);if(!target||round.students.some(a=>a!==p&&a.seated&&a.seatId===id)||round.toiletDoors[id]<.85)return false;
-  stand={x:target.x,z:target.z+.65};
-  if(distance(p,target)>1.45||!round._clearWallSegment(p,stand))return false;
+  target=round.seats[id]?.surface==='toilet'?round.seats[id]:null;if(!target||round.students.some(a=>a!==p&&a.seated&&a.seatId===id))return false;
+  stand={x:target.x+.75*Math.sin(target.yaw||0),z:target.z+.75*Math.cos(target.yaw||0)};
+  if(distance(p,target)>1.45||(!round._clearWallSegment(p,stand)||!round._clearWallSegment(p,target)))return false;
  }
  if(round._blocked(stand.x,stand.z,.18)||round.students.some(a=>a!==p&&a.visible!==false&&!a.seated&&distance(a,stand)<.36))return false;
- p.x=stand.x;p.z=stand.z;p.yaw=kind==='hang'?Math.PI/2:Math.PI;p.pitch=kind==='hang'?-.35:.55;
- p.mapActivity={kind,id,...(round.map==='pool'?{map:round.map}:{}),age:0,progress:0,bodyYaw:p.yaw};p.mood=kind==='hang'?'hanging':'plunging';p.holding=false;if(p===round.player){round.holding=false;round._movement={x:0,z:0};}return true;
+ p.x=stand.x;p.z=stand.z;p.yaw=kind==='hang'?Math.PI/2:(target.yaw||0)+Math.PI;p.pitch=kind==='hang'?-.35:.55;
+ p.mapActivity={kind,id,...(kind==='plunge'?{bowl:{x:target.x,z:target.z}}:{}),...(round.map==='pool'?{map:round.map}:{}),age:0,progress:0,bodyYaw:p.yaw};p.mood=kind==='hang'?'hanging':'plunging';p.holding=false;if(p===round.player){round.holding=false;round._movement={x:0,z:0};}return true;
 }
 export function advanceMapActivities(round,dt){
  for(const p of round.students){const a=p.mapActivity;if(!a)continue;
