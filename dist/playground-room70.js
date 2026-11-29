@@ -64,6 +64,24 @@ function paintedTexture(kind){
 }
 function rectangleUV(geometry,width,height,scale){const uv=geometry.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*width/scale,uv.getY(i)*height/scale);return geometry;}
 
+// Keep the visible profile of the caster in the fill-lit turf and track. Reuse
+// Three's filtered directional shadow sample; the mobile path adds no texture reads.
+function receiveFieldSun(material){
+ const prepare=material.onBeforeCompile,cacheKey=material.customProgramCacheKey();
+ const sunPass=T.ShaderChunk.lights_fragment_begin.replace(
+  /(directLight\.color \*= )([^;]*getShadow\( directionalShadowMap\[ i \][^;]*);/,
+  'fieldSunVisibility = $2; directLight.color *= fieldSunVisibility;'
+ );
+ material.onBeforeCompile=function(shader,renderer){
+  prepare.call(this,shader,renderer);
+  shader.fragmentShader=shader.fragmentShader
+   .replace('#include <lights_fragment_begin>','float fieldSunVisibility=1.0;\n'+sunPass)
+   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+    reflectedLight.indirectDiffuse *= mix(.22,1.0,fieldSunVisibility);`);
+ };
+ material.customProgramCacheKey=()=>cacheKey+'-field-sun198';
+}
+
 export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width,length,includeBackground=true,includeSky=true,finishes={},boardInk=null}={}){
  if(width!==undefined||length!==undefined)layout=createPlaygroundLayout({width,length});
  const group=new T.Group();group.name='playground70-independent-outdoor';if(parent)parent.add(group);
@@ -76,7 +94,7 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   vec2 turfMetres=vMapUv*1.6;
   float mowing=.5+.5*sin(turfMetres.y*1.27+.16*sin(turfMetres.x*.81));
   float patches=sin(turfMetres.x*.73+turfMetres.y*.20)*sin(turfMetres.y*.94);
-  diffuseColor.rgb*=vec3(.75,.79,.60)*(.88+.12*mowing+.096*patches);`);
+  diffuseColor.rgb*=vec3(.75,.72,.39)*(.88+.12*mowing+.096*patches);`);
  };grass.customProgramCacheKey=()=> 'mown-school-field91';
  const concrete=mat('#ffffff',{map:ownTexture(surfaceTexture('concrete')),roughness:.86}),wall=mat('#e9e4d3'),cap=mat('#c9cabc'),steel=mat('#516d6a',{metalness:.27,roughness:.6}),white=mat('#f0efdc'),wood=mat('#ffffff',{map:ownTexture(surfaceTexture('wood')),roughness:.75}),chalk=mat('#113f33'),frame=mat('#84958a',{metalness:.45,roughness:.42});
  // Let rubber aggregate show through the lane paint at the same metre-based UV as the track.
@@ -88,6 +106,7 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
    diffuseColor.rgb=mix(grain,diffuseColor.rgb,coverage);`);
  };
  lanePaint.customProgramCacheKey=()=> 'worn-track-markings101';
+ for(const surface of [grass,track,lanePaint,concrete])receiveFieldSun(surface);
  const fenceMap=ownTexture(paintedTexture('fence')),fence=mat('#ffffff',{map:fenceMap,side:T.DoubleSide,alphaTest:.25,roughness:.72,metalness:.12});
  const machineColors=[mat('#265b81',{roughness:.4}),mat('#e0ddd0',{roughness:.4}),mat('#c44631',{roughness:.4})],dark=mat('#263d46'),glass=mat('#7bb8be',{roughness:.25}),lightGlass=mat('#d3e5d6',{roughness:.28}),amber=mat('#e8b649'),blue=mat('#2799b7'),red=mat('#d84532'),yellow=mat('#d9bd3b');
  const unitBox=new T.BoxGeometry(1,1,1); // Geometry transforms are baked, never stretch a downloaded prop.
@@ -296,6 +315,12 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   const panorama=typeof document==='undefined'?null:ownTexture(new T.TextureLoader().load(new URL('./assets/materials/track-sky119.webp',import.meta.url).href));
   if(panorama)panorama.colorSpace=T.SRGBColorSpace;
   const skyMaterial=new T.MeshBasicMaterial({map:panorama,side:T.BackSide,depthWrite:false,fog:false,toneMapped:false});
+  // Only haze the saturated open sky. The cloud whites in the panorama stay distinct.
+  skyMaterial.onBeforeCompile=shader=>{
+   shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+    float clearSky=smoothstep(.04,.46,diffuseColor.g-diffuseColor.r);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.70,.72,.76),.22*clearSky);`);
+  };
   materials.add(skyMaterial);
   const sky=new T.Mesh(ownGeo(new T.SphereGeometry(90,32,16)),skyMaterial);sky.position.set(t.cx,0,t.cz);sky.name='playground-outdoor-sky';sky.renderOrder=-10;group.add(sky);
  }
