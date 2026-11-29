@@ -2,6 +2,7 @@
 // Colours sample the character's own atlas. Each classmate clone shares one mesh.
 import * as T from './vendor/three.module.js';
 import {refitSchoolBob} from './student-hair109.js?v=campus-109';
+import {fitStudentBody} from './student-body183.js?v=campus-183&rev=183';
 import {repairJacketWeights} from './character-jacket106.js';
 
 const fits={
@@ -252,6 +253,8 @@ export function fitUniform(model,variant){
    }
    positions.needsUpdate=true;geometry.computeBoundingSphere();
   }
-  geometry.setIndex([...geometry.index.array,...indices]);geometry.userData.uniformFitted=true;
+  geometry.setIndex([...geometry.index.array,...indices]);
+  if(variant!=='teacher')fitStudentBody(mesh,variant);
+  geometry.userData.uniformFitted=true;
  });
 }
