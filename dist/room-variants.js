@@ -1,23 +1,23 @@
-import {createPoolRoom} from './pool-room.js?v=campus-117&rev=180';
+import {createPoolRoom} from './pool-room.js?v=campus-117&rev=185';
 import {VisibleGroup} from './visible-group158.js?v=campus-117&rev=158';
-import {mountCooler} from './field-fixtures116.js?v=campus-117&rev=181';
+import {mountCooler} from './field-fixtures116.js?v=campus-117&rev=185';
 import {mountSchoolRadio} from './radio-model93.js?v=campus-117&rev=180';
-import {createUpperFloorView} from './upper-floor-view85.js?v=campus-117&rev=180';
-import {createToiletRoom} from './toilet-room70.js?v=campus-99&rev=180';
-import {createDormRoom} from './dorm-room70.js?v=campus-95&rev=127';
-import {createPlaygroundRoom} from './playground-room70.js?v=campus-117&rev=180';
-import {createHotpotRoom} from './hotpot-room70.js?v=campus-117&rev=180';
+import {createUpperFloorView} from './upper-floor-view85.js?v=campus-117&rev=185';
+import {createToiletRoom} from './toilet-room70.js?v=campus-99&rev=185';
+import {createDormRoom} from './dorm-room70.js?v=campus-95&rev=185';
+import {createPlaygroundRoom} from './playground-room70.js?v=campus-117&rev=185';
+import {createHotpotRoom} from './hotpot-room70.js?v=campus-117&rev=185';
 import {placeFurniture67,hasComputer67,MONITOR67} from './furniture-assets67.js?v=campus-99';
 import * as T from './vendor/three.module.js';
-import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-117&rev=180';
-import {buildLaptop55,buildComputerDrawer55} from './computer-hardware55.js?v=campus-117&rev=180';
-import {SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,BOARD,LECTERN,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-117&rev=180';
+import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-117&rev=185';
+import {buildLaptop55,buildComputerDrawer55} from './computer-hardware55.js?v=campus-117&rev=185';
+import {SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,BOARD,LECTERN,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-117&rev=185';
 
 export function createRoomVariants({scene,box,rounded,mat,texture,bakeStatic,batchHardware,boardInk,finishes={},menus=null,drawerRecords=null,screenContent=null,officeScreens=new Map()}){
  const upper=createUpperFloorView({scene,box,mat,texture,bakeStatic,drawerRecords,finishes});
  const builders={
   hotpot:parent=>createHotpotRoom({parent,box,rounded,mat,texture,bakeStatic,finishes,menus,seats}),
-  toilet:parent=>createToiletRoom({parent,box,rounded,mat,texture,bakeStatic,batchHardware,finishes}),
+  toilet:parent=>createToiletRoom({parent,box,rounded,mat,texture,bakeStatic,batchHardware,finishes,layoutSeats:seats}),
   dorm:parent=>createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finishes}),
   pool:parent=>createPoolRoom({parent,box,rounded,mat,texture,bakeStatic,boardInk}),
   playground:parent=>createPlaygroundRoom({parent,finishes,boardInk})
@@ -86,6 +86,7 @@ export function createRoomVariants({scene,box,rounded,mat,texture,bakeStatic,bat
  }
  let currentMap='classroom',seats=SEATS;
  function setSeats(next){if(!Array.isArray(next)||!next.length||next.length>MAX_CAMPUS_SEATS)return;seats=next;
+  if(next[0].map==='toilet'&&rooms.toilet.view&&rooms.toilet.view.pattern!==next[0].pattern){rooms.toilet.view.dispose();rooms.toilet.view=null;if(currentMap==='toilet')prepareFloor('toilet');}
   if(next[0].map==='hotpot'&&rooms.hotpot.view&&rooms.hotpot.view.pattern!==next[0].pattern){rooms.hotpot.view.dispose();rooms.hotpot.view=null;if(currentMap==='hotpot')prepareFloor('hotpot');}
   upper.setSeats(next);const active=new Set(next.map(s=>s.id));for(const[id,station]of stations)station.visible=active.has(id);for(const s of seats){const station=stations.get(s.id);if(!station)continue;station.position.set(s.deskX,floorHeight(s.deskX,s.deskZ,currentMap),s.deskZ);station.rotation.y=s.yaw||0;}}
  setSeats(seats);

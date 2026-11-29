@@ -103,11 +103,11 @@ test('finishing food in a cubicle drops one retrievable piece of waste while gum
   assert.ok(round.takeSlot(0));
   round._completeAction(player,slot);
   assert.equal(player._drawnSlot,null);
-  const items=[...round.groundItems.values()];
-  assert.equal(items.length,kind==='gum'?0:1,kind);
+  const items=[...round.groundItems.values()].filter(i=>i.action!=='plunger');
+  assert.equal(items.length,['gum','burger'].includes(kind)?0:1,kind);
   if(items.length){
    assert.equal(items[0].action,'foodWaste');
-   assert.equal(round.snapshot().groundItems[0].dish,kind);
+   assert.equal(round.snapshot().groundItems.find(i=>i.id===items[0].id).dish,kind);
    assert.ok(round.takeGroundItem(items[0].id),kind);
    assert.equal(round.snapshot().drawer.source.dish,kind);
    assert.equal(round.snapshot().player.heldDish,kind);

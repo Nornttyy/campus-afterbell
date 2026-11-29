@@ -1,10 +1,13 @@
-import {LIFT,isCampusMap,campusFloor,ELEVATOR_ENABLED,moveInRoom} from './classroom-layout.js?v=campus-117&rev=180';
-import {playableCampusMap} from './campus-destinations.js?v=campus-117&rev=181';
+import {LIFT,isCampusMap,campusFloor,ELEVATOR_ENABLED,moveInRoom} from './classroom-layout.js?v=campus-117&rev=185';
+import {playableCampusMap} from './campus-destinations.js?v=campus-117&rev=185';
 
 import {normalWalkSpeed,movementScale} from './movement55.js?v=campus-117&rev=157';
 
 // Two seconds for closing/settling, plus one second per floor crossed.
 export const ELEVATOR_SECONDS=3;
+export function liftLeafClosed(trip){
+ return !ELEVATOR_ENABLED||trip?.phase==='travel'&&trip.duration-trip.remaining>=.4-1e-8;
+}
 export function elevatorDuration(fromMap,toMap){
  const from=campusFloor(fromMap),to=campusFloor(toMap);
  return !isCampusMap(fromMap)||!isCampusMap(toMap)?ELEVATOR_SECONDS:2+Math.abs(to-from);
@@ -29,7 +32,7 @@ export function elevatorSnapshot(trip,people,{stage='gathering',status='playing'
  const state=trip||createElevator(),inside=people.filter(p=>p.connected!==false&&inElevator(p.player)).length,total=people.length;
  const canTravel=ELEVATOR_ENABLED&&host&&stage==='gathering'&&status==='playing'&&state.phase==='idle'&&!state.used&&total>0&&inside===total;
  const closed=!ELEVATOR_ENABLED||state.phase==='travel';
- return {...state,inside,total,canTravel,disabled:!ELEVATOR_ENABLED,doorClosed:closed,doorAmount:closed?0:1};
+ return {...state,inside,total,canTravel,disabled:!ELEVATOR_ENABLED,doorClosed:closed,leafClosed:liftLeafClosed(state),doorAmount:closed?0:1};
 }
 export function departureError(trip,people,{map,currentMap,stage,status,host=true}){
  if(!ELEVATOR_ENABLED)return '电梯已封闭';

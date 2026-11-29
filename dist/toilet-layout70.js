@@ -3,40 +3,56 @@
 export const TOILET_BOUNDS=Object.freeze({minX:-6.65,maxX:7.2,minZ:-10,maxZ:8.8});
 export const TOILET_STALL_SIZE=Object.freeze({width:1.68,depth:2.38,height:1.83,bottom:.18});
 export const TOILET_DOOR=Object.freeze({width:1.44,depth:.045,height:1.65,bottom:.24,hingeX:-.72,hingeZ:1.19,handleX:1.31,angle:-Math.PI*.475});
-export const TOILET_CABINET=Object.freeze({x:.6425,z:-.49,width:.43,depth:.35,height:1.12,bottom:.40,yaw:-Math.PI/2,doorAngle:-Math.PI*.48});
-export const TOILET_STALLS=Object.freeze([-8.50,-4.06,.38,4.82].flatMap((z,row)=>
- Array.from({length:7},(_,col)=>Object.freeze({id:row*7+col,row,col,x:-5.72+col*TOILET_STALL_SIZE.width,z,yaw:0}))));
-export const TOILET_SEATS=Object.freeze(TOILET_STALLS.map(s=>Object.freeze({
- id:s.id,row:s.row,col:s.col,x:s.x-.18,z:s.z-.48,y:.36,yaw:0,
- // Existing interaction callers use deskX/Z; these are CABINET anchors.
- deskX:s.x+TOILET_CABINET.x,deskZ:s.z+TOILET_CABINET.z,
- cabinetYaw:TOILET_CABINET.yaw,cabinetX:s.x+TOILET_CABINET.x,cabinetZ:s.z+TOILET_CABINET.z,
- exitX:s.x-.18,exitZ:s.z+1.68,map:'toilet',pattern:'toilet-cubicle',surface:'toilet',hideBook:true,hidePen:true
-})));
-const volume=(id,minX,maxX,minZ,maxZ,minY,maxY)=>Object.freeze({id,minX,maxX,minZ,maxZ,minY,maxY});
-const fixedFixtures=Object.freeze(TOILET_STALLS.flatMap(s=>[
- ...(s.col===0?[volume('toilet-left-'+s.id,s.x-.87,s.x-.81,s.z-1.22,s.z+1.22,.18,2.01)]:[]),
- volume('toilet-right-'+s.id,s.x+.81,s.x+.87,s.z-1.22,s.z+1.22,.18,2.01),
- volume('toilet-rear-'+s.id,s.x-.81,s.x+.81,s.z-1.22,s.z-1.16,.18,2.01),
- volume('toilet-hinge-'+s.id,s.x-.84,s.x-.72,s.z+1.15,s.z+1.23,.18,1.89),
- volume('toilet-latch-'+s.id,s.x+.72,s.x+.84,s.z+1.15,s.z+1.23,.18,1.89),
- volume('toilet-bowl-'+s.id,s.x-.437,s.x+.077,s.z-.822,s.z-.174,0,.365),
- volume('toilet-tank-'+s.id,s.x-.437,s.x+.077,s.z-1.073,s.z-.687,0,.75)
-]));
-// Food cupboards are hollow: projectile/flash tests see their back, sides
-// and two shelf bays. Walking still uses the cupboard's full footprint.
-// Cabinet local +Z faces inward, so it maps to world -X.
+export const TOILET_CABINET=Object.freeze({x:.6425,z:-.49,width:.43,depth:.35,height:1.12,bottom:.55,yaw:-Math.PI/2,doorAngle:-Math.PI*.48});
+// All placement, ray targets and collision bounds share this local stall frame.
+export function stallPoint(s,x,z){
+ const c=Math.round(Math.cos(s.yaw)),t=Math.round(Math.sin(s.yaw));
+ return {x:s.x+c*x+t*z,z:s.z-t*x+c*z};
+}
+const cabinetZ=s=>s.shared?-.92:TOILET_CABINET.z;
+function seatFor(s,pattern){
+ const bowl=stallPoint(s,-.18,-.48),cab=stallPoint(s,TOILET_CABINET.x,cabinetZ(s));
+ const exit=stallPoint(s,-.18,s.shared ? .99 : 1.68);
+ return Object.freeze({...bowl,id:s.id,row:s.row,col:s.col,y:.36,yaw:s.yaw,
+  deskX:cab.x,deskZ:cab.z,cabinetX:cab.x,cabinetZ:cab.z,cabinetYaw:s.yaw+TOILET_CABINET.yaw,
+  exitX:exit.x,exitZ:exit.z,map:'toilet',pattern,surface:'toilet',hideBook:true,hidePen:true});
+}
+const volume=(id,minX,maxX,minZ,maxZ,minY,maxY)=>({id,minX,maxX,minZ,maxZ,minY,maxY});
+function localBox(s,part,x1,x2,z1,z2,y1,y2){
+ const a=stallPoint(s,x1,z1),b=stallPoint(s,x2,z2);
+ return volume('toilet-'+part+'-'+s.id,Math.min(a.x,b.x),Math.max(a.x,b.x),Math.min(a.z,b.z),Math.max(a.z,b.z),y1,y2);
+}
 function cabinetBox(s,part,x1,x2,z1,z2,y1,y2){
  const c=TOILET_CABINET;
- return volume('toilet-cabinet-'+part+'-'+s.id,s.x+c.x-z2,s.x+c.x-z1,s.z+c.z+x1,s.z+c.z+x2,c.bottom+y1,c.bottom+y2);
+ return localBox(s,'cabinet-'+part,c.x-z2,c.x-z1,cabinetZ(s)+x1,cabinetZ(s)+x2,c.bottom+y1,c.bottom+y2);
 }
-export const TOILET_WALK_SOLIDS=Object.freeze([...fixedFixtures,...TOILET_STALLS.map(s=>cabinetBox(s,'footprint',-.215,.215,-.175,.175,0,1.12))]);
-export const TOILET_SOLIDS=Object.freeze([...fixedFixtures,...TOILET_STALLS.flatMap(s=>[
- cabinetBox(s,'back',-.215,.215,-.174,-.146,0,1.12),
- cabinetBox(s,'left',-.215,-.189,-.175,.175,0,1.12),
- cabinetBox(s,'right',.189,.215,-.175,.175,0,1.12),
- ...[0,.537,1.094].map((y,i)=>cabinetBox(s,'shelf-'+i,-.2025,.2025,-.175,.175,y,y+.026))
-])]);
+function buildPlan(pattern,positions){
+ const stalls=Object.freeze(positions.map((s,id)=>Object.freeze({...s,id})));
+ const seats=Object.freeze(stalls.map(s=>seatFor(s,pattern)));
+ const fixed=stalls.flatMap(s=>{
+  const end=s.shared?-.67:1.22;
+  return [...(s.col===0?[localBox(s,'left',-.87,-.81,-1.22,end,.18,2.01)]:[]),
+   localBox(s,'right',.81,.87,-1.22,end,.18,2.01),localBox(s,'rear',-.81,.81,-1.22,-1.16,.18,2.01),
+   ...(!s.shared?[localBox(s,'hinge',-.84,-.72,1.15,1.23,.18,1.89),localBox(s,'latch',.72,.84,1.15,1.23,.18,1.89)]:[]),
+   localBox(s,'bowl',-.437,.077,-.822,-.174,0,.365),localBox(s,'tank',-.437,.077,-1.073,-.687,0,.75)];
+ });
+ const solids=Object.freeze([...fixed,...stalls.flatMap(s=>[
+  cabinetBox(s,'back',-.215,.215,-.174,-.146,0,1.12),cabinetBox(s,'left',-.215,-.189,-.175,.175,0,1.12),
+  cabinetBox(s,'right',.189,.215,-.175,.175,0,1.12),
+  ...[0,.537,1.094].map((y,i)=>cabinetBox(s,'shelf-'+i,-.2025,.2025,-.175,.175,y,y+.026))])]);
+ return {pattern,stalls,seats,solids,walk:Object.freeze([...fixed,...stalls.map(s=>cabinetBox(s,'footprint',-.215,.215,-.175,.175,0,1.12))])};
+}
+const cubicles=buildPlan('toilet-cubicle',[-8.50,-4.06,.38,4.82].flatMap((z,row)=>
+ Array.from({length:7},(_,col)=>({row,col,x:-5.72+col*1.68,z,yaw:0}))));
+const doubleRow=buildPlan('toilet-two-rows',[1,-1].flatMap((side,row)=>
+ Array.from({length:10},(_,col)=>({row,col,x:-side*3.6,z:side*(7.56-col*1.68)-.65,yaw:side*Math.PI/2}))));
+const groups=buildPlan('toilet-facing-four',[-6.55,-.85,4.85].flatMap((z,row)=>
+ [-3.45,1.35].flatMap(x=>[1,-1].flatMap(side=>[0,1].map(col=>({
+  row,col,x:x+side*(col-.5)*1.68,z:z-side*1.19,yaw:side>0?0:Math.PI,shared:true}))))));
+const plans=[cubicles,doubleRow,groups];
+export const toiletPlan=(seed=0)=>plans[((Number(seed)>>>0)+2)%3];
+export const toiletPlanForSeats=seats=>plans.find(p=>p.pattern===seats?.[0]?.pattern)||cubicles;
+export const {stalls:TOILET_STALLS,seats:TOILET_SEATS,solids:TOILET_SOLIDS,walk:TOILET_WALK_SOLIDS}=cubicles;
 const clamp=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
 const stallFor=value=>typeof value==='object'&&value?value:TOILET_STALLS.find(s=>s.id===Number(value));
 // Hinged leaves are segmented rather than one huge diagonal AABB. The same
@@ -50,21 +66,21 @@ export function toiletDoorReach(actor,id){
 }
 export function toiletDoorPose(id,openness=0){
  const s=stallFor(id);if(!s)return null;
- return{x:s.x+TOILET_DOOR.hingeX,z:s.z+TOILET_DOOR.hingeZ,angle:TOILET_DOOR.angle*clamp(openness),openness:clamp(openness)};
+ return{...stallPoint(s,TOILET_DOOR.hingeX,TOILET_DOOR.hingeZ),angle:s.yaw+TOILET_DOOR.angle*clamp(openness),openness:clamp(openness)};
 }
 export function toiletDoorSolids(id,openness=0){
- const p=toiletDoorPose(id,openness);if(!p)return[];
+ const p=toiletDoorPose(id,openness);if(!p||p.openness>0&&p.openness<1||stallFor(id).shared)return[];
  return leafVolumes('toilet-door-'+stallFor(id).id,p.x,p.z,TOILET_DOOR.width,TOILET_DOOR.depth,p.angle,TOILET_DOOR.bottom,TOILET_DOOR.bottom+TOILET_DOOR.height);
 }
 export function toiletCabinetDoorPose(id,openness=0){
  const s=stallFor(id);if(!s)return null;const c=TOILET_CABINET;
- return{x:s.x+c.x-c.depth/2-.012,z:s.z+c.z-c.width/2,angle:c.yaw+c.doorAngle*clamp(openness),openness:clamp(openness)};
+ return{...stallPoint(s,c.x-c.depth/2-.012,cabinetZ(s)-c.width/2),angle:s.yaw+c.yaw+c.doorAngle*clamp(openness),openness:clamp(openness)};
 }
 export function toiletCabinetDoorSolids(id,openness=0){
- const p=toiletCabinetDoorPose(id,openness);if(!p)return[];const c=TOILET_CABINET;
- return leafVolumes('toilet-cabinet-door-'+stallFor(id).id,p.x,p.z,c.width,.028,p.angle,c.bottom,c.bottom+c.height);
+ const p=toiletCabinetDoorPose(id,openness);if(!p||p.openness>0&&p.openness<1)return[];const c=TOILET_CABINET;
+ return leafVolumes('toilet-cabinet-door-'+stallFor(id).id,p.x,p.z,c.width,.028,p.angle,c.bottom+.32,c.bottom+c.height);
 }
-export function toiletDynamicSolids(doorStates={},cabinetStates={}){
+export function toiletDynamicSolids(doorStates={},cabinetStates={},stalls=TOILET_STALLS){
  const value=(states,id)=>{const v=states instanceof Map?states.get(id):states?.[id];return typeof v==='object'&&v?Number(v.openness??v.open):Number(v??0);};
- return TOILET_STALLS.flatMap(s=>[...toiletDoorSolids(s.id,value(doorStates,s.id)),...toiletCabinetDoorSolids(s.id,value(cabinetStates,s.id))]);
+ return stalls.flatMap(s=>[...toiletDoorSolids(s,value(doorStates,s.id)),...toiletCabinetDoorSolids(s,value(cabinetStates,s.id))]);
 }

@@ -1,19 +1,19 @@
 import {actorEmote} from './social-actions93.js?v=campus-93';
 import {nextStudentAppearance} from './class-dismissal92.js?v=campus-102';
-import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92';
+import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=185';
 import {MEAL_COUNT,QUESTION_COUNT} from './upper-floors85.js?v=campus-92&rev=174';
-import {reachesSchoolDoor} from './door-interaction54.js?v=campus-117&rev=180';
+import {reachesSchoolDoor} from './door-interaction54.js?v=campus-117&rev=185';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {validComputerPlayback} from './computer-rules55.js?v=campus-96';
 import {DEFAULT_ROUND_SETTINGS,validRoundSettings} from './round-settings55.js?v=campus-117';
 import {movementScale,normalWalkSpeed} from './movement55.js?v=campus-117&rev=157';
 const randomToken=()=>Array.from(globalThis.crypto.getRandomValues(new Uint8Array(24)),n=>n.toString(16).padStart(2,'0')).join('');
 const newMemberId=()=>globalThis.crypto.randomUUID?.()??randomToken();
-import {ClassroomRound,DEVELOPMENT_TUNING,CLASSROOM_ACTIONS,AI_WALK_SPEEDS,RESCUE_DURATION} from './classroom-rules.js?v=campus-117&rev=181';
-import {TeacherRound} from './teacher-rules.js?v=campus-117&rev=181';
-import * as Layout from './classroom-layout.js?v=campus-117&rev=180';
-import {playableCampusMap} from './campus-destinations.js?v=campus-117&rev=181';
-import {createElevator,elevatorSnapshot,departureError,departElevator,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-117&rev=181';
+import {ClassroomRound,DEVELOPMENT_TUNING,CLASSROOM_ACTIONS,AI_WALK_SPEEDS,RESCUE_DURATION} from './classroom-rules.js?v=campus-117&rev=185';
+import {TeacherRound} from './teacher-rules.js?v=campus-117&rev=185';
+import * as Layout from './classroom-layout.js?v=campus-117&rev=185';
+import {playableCampusMap} from './campus-destinations.js?v=campus-117&rev=185';
+import {createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-117&rev=185';
 
 const finite=n=>typeof n==='number'&&Number.isFinite(n);
 const variants=new Set(['boy','girl','glasses','ponytail']);
@@ -157,7 +157,7 @@ export class CampusRoom{
   if(error)throw new RoomError(member.id!==this.hostId?403:Layout.isCampusMap(map)?409:400,error);
   for(const m of this.members.values()){m.context._movement={x:0,z:0};m.context.holding=false;m.context.player.holding=false;m.context.player.crouched=false;m.context.player.sprinting=false;m.context._rescueId=null;m.context._rescueProgress=0;m.doorUse=false;m.doorProgress=0;}
   for(const {player} of people)this.sim._endJump(player);
-  departElevator(this.elevator,map,this.map);Layout.updateLayoutDoors(this.sim.layout,{elevatorClosed:true});this.events.push({type:'elevator-start',map:this.elevator.targetMap,networkSequence:++this.sequence});return true;
+  departElevator(this.elevator,map,this.map);Layout.updateLayoutDoors(this.sim.layout,{elevatorClosed:liftLeafClosed(this.elevator)});this.events.push({type:'elevator-start',map:this.elevator.targetMap,networkSequence:++this.sequence});return true;
  }
  rematch(member){
   if(member.id!==this.hostId)throw new RoomError(403,'等待房主开始下一局');
@@ -262,6 +262,7 @@ export class CampusRoom{
    for(const m of this.members.values()){if(!m.connected)continue;if(Date.now()-m.lastInput>500)m.context._movement={x:0,z:0};if(!this.sim._restrained(m.context.player))moveElevatorPassenger(m.context.player,m.context._movement,step,this.sim.layout);}
    this.sim._sessionElapsed+=step;this.sim._advanceBreakChalk(step);
    const map=advanceElevator(this.elevator,step);
+   Layout.updateLayoutDoors(this.sim.layout,{elevatorClosed:liftLeafClosed(this.elevator)});
    if(map){
     const trip=this.elevator,poses=new Map([...this.members.values()].map(m=>{const p=m.context.player;return[m.id,{x:p.x,z:p.z,yaw:p.yaw,pitch:p.pitch}];}));
     this._rebuild(map);this.elevator=trip;

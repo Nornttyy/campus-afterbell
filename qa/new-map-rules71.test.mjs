@@ -22,12 +22,12 @@ for(const map of ['toilet','dorm'])test(`${map}: actual cabinet pickup, use, con
  const r=quiet(map),p=r.player,seatId=p.seatId;assert.equal(r.toggleBook(),false);assert.equal(r.takePen(),false);food(r);const stock=p._slots,slot=stock[0];r.step(.25);const before=r.snapshot()[map==='toilet'?'toiletCabinets':'dormCabinets'][seatId];assert.ok(before>0&&before<1);r.pause();r.step(3);assert.equal(r.snapshot()[map==='toilet'?'toiletCabinets':'dormCabinets'][seatId],before);r.pause(false);r.hold(true);r.step(3);checkFoodScore(r.score,'burger');assert.equal(slot.action,null);assert.equal(p._drawnSlot,null);assert.equal(r.classSlotsBySeat.get(seatId),stock);r.step(3);assert.ok(slot.action);assert.equal(stock.length,map==='dorm'?2:3);assert.ok(r.snapshot().books.every(b=>!b.raised&&b.amount===0));
 });
 
-test('toilet door is independent of food cabinet, has real reach, and must open before leaving or sitting',()=>{
- const r=quiet('toilet'),p=r.player,id=p.seatId;assert.equal(r.interact(),false);assert.equal(r.toggleToiletDoor(999),false);assert.equal(r.toggleToiletDoor(0),false);assert.equal(r.toggleToiletDoor(id),true);r.step(.1);assert.ok(r.toiletDoors[id]>0&&r.toiletDoors[id]<1);assert.equal(r.snapshot().drawer.open,false);r.step(1);assert.equal(r.interact(),'stood');assert.equal(p.seatId,null);assert.ok(!blocked(p.x,p.z,.18,r.layout));assert.equal(r.interact(id),'seated');assert.equal(r.toggleToiletDoor(id),true);r.step(2);assert.equal(r.toiletDoors[id],0);assert.equal(r.interact(),false);
+test('toilet door is independent of food cabinet, has real reach, and allows standing inside a closed stall',()=>{
+ const r=quiet('toilet'),p=r.player,id=p.seatId;assert.equal(r.interact(),'stood');assert.equal(r.interact(id),'seated');assert.equal(r.toggleToiletDoor(999),false);assert.equal(r.toggleToiletDoor(0),false);assert.equal(r.toggleToiletDoor(id),true);r.step(.1);assert.ok(r.toiletDoors[id]>0&&r.toiletDoors[id]<1);assert.equal(r.snapshot().drawer.open,false);r.step(1);assert.equal(r.interact(),'stood');assert.equal(p.seatId,null);assert.ok(!blocked(p.x,p.z,.18,r.layout));assert.equal(r.interact(id),'seated');assert.equal(r.toggleToiletDoor(id),true);r.step(2);assert.equal(r.toiletDoors[id],0);assert.equal(r.interact(),'stood');
 });
 
-test('toilet door pauses its sweep at a standing occupant and resumes once the opening clears',()=>{
- const r=quiet('toilet'),id=r.player.seatId,seat=r.seats[id],other=r.students[0];assert.equal(r.toggleToiletDoor(id),true);Object.assign(other,{seated:false,seatId:null,visible:true,x:seat.x+.3,z:seat.z+1.67});r.step(.2);assert.equal(r.toiletDoors[id],0);Object.assign(other,{x:9,z:4});r.step(.2);assert.ok(r.toiletDoors[id]>.5);
+test('toilet door advances past an occupant without moving them',()=>{
+ const r=quiet('toilet'),id=r.player.seatId,seat=r.seats[id],other=r.students[0];assert.equal(r.toggleToiletDoor(id),true);Object.assign(other,{seated:false,seatId:null,visible:true,x:seat.x+.3,z:seat.z+1.67});r.step(.2);assert.ok(r.toiletDoors[id]>.5);Object.assign(other,{x:9,z:4});r.step(.2);assert.ok(r.toiletDoors[id]>.5);
 });
 
 test('toilet interaction reaches the bowl from inside its cubicle, without crossing a partition or closed door',()=>{

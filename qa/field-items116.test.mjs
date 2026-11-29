@@ -62,7 +62,8 @@ test('cans dropped against the field wall and into its corner settle on the grou
   step(400);
   for(const can of round.groundItems.values()){
    assert.ok(can.settled&&Math.abs(can.y-.075)<.001);
-   assert.ok(can.x<=x+.0001&&can.z<=PLAYGROUND_LAYOUT.bounds.maxZ-.0749);
+   const c=Math.abs(Math.cos(can.yaw)),s=Math.abs(Math.sin(can.yaw));
+   assert.ok(can.x<=PLAYGROUND_LAYOUT.bounds.maxX-(.044*c+.066*s)+.0001&&can.z<=PLAYGROUND_LAYOUT.bounds.maxZ-(.044*s+.066*c)+.0001);
   }
  }
 });

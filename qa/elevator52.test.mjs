@@ -14,9 +14,9 @@ for(const role of ['student','teacher'])test(`solo ${role}: no server, all-human
  board(r.player);assert.equal(r.snapshot().elevator.canTravel,true);
  const pose={x:r.player.x,z:r.player.z},seats=r.seats,seed=r.seed;
  assert.equal(r.travelFloor('classroom'),false);assert.equal(r.travelFloor('unknown'),false);
- assert.equal(r.travelFloor('night'),true);assert.equal(r.layout.elevatorClosed,true);
+ assert.equal(r.travelFloor('night'),true);assert.equal(r.layout.elevatorClosed,false);
  assert.equal(r.setMovement(0,1),true);r.step(.2);assert.ok(r.player.z>pose.z,'passenger walks during transit');assert.equal(r.setLook(.6,.2),true);r.setMovement(0,0);pose.x=r.player.x;pose.z=r.player.z;assert.equal(r.interact(0),false);assert.equal(r.startBell(),false);assert.equal(r.travelFloor('computer'),false);
- r.step(2.79);assert.equal(r.map,'classroom');assert.ok(r.elevator.remaining>0);
+ r.step(2.79);assert.equal(r.layout.elevatorClosed,true);assert.equal(r.map,'classroom');assert.ok(r.elevator.remaining>0);
  assert.deepEqual({x:r.player.x,z:r.player.z},pose);assert.equal(r.snapshot().elevator.doorAmount,0);
  r.step(.01);assert.equal(r.map,'night');assert.equal(r.seed,seed);assert.deepEqual(r.seats,seats.map(s=>({...s,map:'night'})));
  assert.deepEqual({x:r.player.x,z:r.player.z},pose);assert.equal(r.layout.elevatorClosed,false);assert.equal(r.snapshot().elevator.doorAmount,1);
@@ -51,7 +51,7 @@ test('network authority: every human boards; AI, look, blocked actions, joining,
  assert.throws(()=>r.travelFloor(b,'night'),/房主/);assert.throws(()=>r.travelFloor(a,'missing'),/不存在/);assert.throws(()=>r.travelFloor(a,'classroom'),/这一层/);
  r.disconnect(b);assert.throws(()=>r.travelFloor(a,'night'),/断线/);r.reconnect(b);
  const poses=[a,b].map(m=>({x:m.context.player.x,z:m.context.player.z})),seed=r.seed;
- assert.equal(r.command(a,'travelFloor',['night']),true);assert.equal(r.sim.layout.elevatorClosed,true);
+ assert.equal(r.command(a,'travelFloor',['night']),true);assert.equal(r.sim.layout.elevatorClosed,false);
  assert.equal(r.snapshot(a).elevator.total,2);assert.equal(r.snapshot(b).elevator.phase,'travel');
  assert.equal(r.command(b,'setMovement',[0,1]),true);r.tick(.2);assert.ok(b.context.player.z>poses[1].z);r.command(b,'setMovement',[0,0]);poses[1].z=b.context.player.z;assert.equal(r.command(a,'interact',[0]),false);assert.equal(r.command(a,'startBell'),false);
  assert.equal(r.command(b,'setDoorUse',[true]),false);assert.equal(r.command(a,'setPreference',[{rolePreference:'teacher'}]),false);

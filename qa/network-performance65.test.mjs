@@ -5,7 +5,7 @@ import {createCampusServer} from '../server/server.js';
 import {NetworkRound} from '../dist/network-client.js';
 import {diffNetworkState,applyNetworkDelta} from '../dist/network-state65.js';
 import {dormDoorSolids} from '../dist/dorm-layout70.js';
-import {toiletDoorSolids} from '../dist/toilet-layout70.js';
+import {toiletDoorSolids,toiletPlanForSeats} from '../dist/toilet-layout70.js';
 import {blocked,updateLayoutDoors,OFFICE} from '../dist/classroom-layout.js';
 
 const wait=async(check,timeout=2500)=>{const start=performance.now();while(performance.now()-start<timeout){if(check())return;await new Promise(r=>setTimeout(r,10));}throw new Error('Room did not synchronize');};
@@ -89,12 +89,12 @@ test('local prediction follows anchored activities and changing special doors on
  assert.deepEqual(round._localMotion,{x:0,z:0});
 });
 
-test('a toilet stall door opens for client movement without replacing the seat layout',()=>{
- const room=new CampusRoom({code:'840066',map:'toilet'}),member=room.join(),frame=room.snapshot(member);
+for(const seed of [73,74])test('a toilet stall door opens for client movement on layout '+seed,()=>{
+ const room=new CampusRoom({code:'840066',map:'toilet',seed}),member=room.join(),frame=room.snapshot(member);
  const round=Object.create(NetworkRound.prototype);
  Object.assign(round,{_connected:true,_visualTime:0,_rtt:60,_moveSeq:0,_localMotion:{x:0,z:0},_frames:[]});
  const shut={...frame,toiletDoors:{...frame.toiletDoors,0:0}},open={...shut,toiletDoors:{...shut.toiletDoors,0:1}};
- const leaf=toiletDoorSolids(0,0)[7],point=[(leaf.minX+leaf.maxX)/2,(leaf.minZ+leaf.maxZ)/2];
+ const leaf=toiletDoorSolids(toiletPlanForSeats(frame.seats).stalls[0],0)[7],point=[(leaf.minX+leaf.maxX)/2,(leaf.minZ+leaf.maxZ)/2];
  round._state=shut;round._reconcileLocal(shut,shut);assert.equal(blocked(...point,.15,round._predictionLayout),true);
  round._state=open;round._reconcileLocal(shut,open);assert.equal(blocked(...point,.15,round._predictionLayout),false);
 });

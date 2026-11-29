@@ -105,18 +105,18 @@ test('raised books limit the visible mouth bubble and block adhesion; lowering t
  Object.assign(p,{x:6.9,z:0,yaw:Math.PI/2,seated:false});const wallBubble=r._mouthBubbleGeometry(p);assert.ok(wallBubble.center.x+wallBubble.radius<=7.20+.001,'displayed sphere cannot extend into the classroom wall');
 });
 
-test('rear door rejects students, teachers and AI in the full swing, retaining both their positions and old door state',()=>{
- const r=new ClassroomRound();r.start();updateLayoutDoors(r.layout,{rearDoorClosed:true});for(const actor of r.students)Object.assign(actor,{x:-100,z:-100});Object.assign(r.player,{x:6.3,z:-8,seated:false});r.teacher.x=r.teacher.z=40;const blocker=r.students.find(s=>s!==r.player);
- for(const point of[{x:7.30,z:-8},{x:8.1,z:-7.2},{x:8.2,z:-8}]){Object.assign(blocker,point);assert.equal(r.setRearDoor(false),false);assert.equal(r.layout.rearDoorClosed,true);assert.equal(blocker.x,point.x);assert.equal(blocker.z,point.z);}
- blocker.x=blocker.z=-100;Object.assign(r.teacher,{x:8.1,z:-7.2});assert.equal(r.setRearDoor(false),false);assert.equal(r.layout.rearDoorClosed,true);r.teacher.x=r.teacher.z=40;assert.equal(r.setRearDoor(false),true);
+test('classroom door opens with people in its swing and keeps their positions',()=>{
+ const r=new ClassroomRound();r.start();const bystander=r.students.find(s=>s!==r.player);
+ for(const person of [bystander,r.teacher]){
+  updateLayoutDoors(r.layout,{rearDoorClosed:true});
+  Object.assign(person,{x:7.30,z:-8});assert.ok(r.setRearDoor(false));assert.equal(r.layout.rearDoorClosed,false);
+  assert.equal(person.x,7.30);assert.equal(person.z,-8);
+ }
 });
-
-test('server door completion checks a second human and AI entering during the 2-second hold',()=>{
+test('server door completion allows a second human to cross during the 2-second hold',()=>{
  const room=new CampusRoom({code:'540009',seed:54}),host=room.join({name:'老师',rolePreference:'teacher'}),a=room.join({name:'甲'}),b=room.join({name:'乙'});room.begin(host);for(let i=0;i<301;i++)room.tick(.1);room.sim._seatingRoutes.clear();for(const p of room.sim.students)Object.assign(p,{seated:false,x:-100,z:-100,_decisionAt:Infinity});
- updateLayoutDoors(room.sim.layout,{rearDoorClosed:true});Object.assign(a.context.player,{x:6.3,z:-8,yaw:Math.PI/2,seated:false});Object.assign(b.context.player,{x:7.3,z:-8,seated:false});assert.equal(room.command(a,'setDoorUse',[true,false]),true);for(let i=0;i<31;i++)room.tick(.1);assert.equal(room.sim.layout.rearDoorClosed,true);assert.equal(b.context.player.x,7.3);
- Object.assign(b.context.player,{x:9.5,z:-6.2});const ai=room.sim.students.find(s=>!s.networkHuman);Object.assign(ai,{x:8.2,z:-8});assert.equal(room.command(a,'setDoorUse',[true,false]),true);for(let i=0;i<31;i++)room.tick(.1);assert.equal(room.sim.layout.rearDoorClosed,true);ai.x=ai.z=-100;assert.equal(room.command(a,'setDoorUse',[true,false]),true);for(let i=0;i<31;i++)room.tick(.1);assert.equal(room.sim.layout.rearDoorClosed,false);
+ updateLayoutDoors(room.sim.layout,{rearDoorClosed:true});Object.assign(a.context.player,{x:6.3,z:-8,yaw:Math.PI/2,seated:false});Object.assign(b.context.player,{x:7.3,z:-8,seated:false});assert.equal(room.command(a,'setDoorUse',[true,false]),true);for(let i=0;i<31;i++)room.tick(.1);assert.equal(room.sim.layout.rearDoorClosed,false);assert.equal(b.context.player.x,7.3);
 });
-
 
 test('formal E opens the locker selected by a centre ray at the real approach position',()=>{
  const f=fixture(),world=campusScene();try{f.round.stage='gathering';Object.assign(f.round.player,{x:ROLE_LOCKER.x-1.79,z:ROLE_LOCKER.z,seated:false,yaw:Math.PI/2,pitch:.06});

@@ -1,8 +1,8 @@
-import {ClassroomRound} from './classroom-rules.js?v=campus-117&rev=181';
-import {TeacherRound} from './teacher-rules.js?v=campus-117&rev=181';
-import {playableCampusMap} from './campus-destinations.js?v=campus-117&rev=181';
-import {updateLayoutDoors,campusFloor} from './classroom-layout.js?v=campus-117&rev=180';
-import {createElevator,elevatorSnapshot,departureError,departElevator,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-117&rev=181';
+import {ClassroomRound} from './classroom-rules.js?v=campus-117&rev=185';
+import {TeacherRound} from './teacher-rules.js?v=campus-117&rev=185';
+import {playableCampusMap} from './campus-destinations.js?v=campus-117&rev=185';
+import {updateLayoutDoors,campusFloor} from './classroom-layout.js?v=campus-117&rev=185';
+import {createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-117&rev=185';
 
 const elevatorRound=Base=>class extends Base{
  reset(seed){this.elevator=createElevator();super.reset(seed);this._soloStudents();this.teacher.variant='male';return this.snapshot();}
@@ -30,7 +30,7 @@ const elevatorRound=Base=>class extends Base{
   const error=departureError(this.elevator,[{player:this.player}],{map,currentMap:this.map,stage:this.stage,status:this.status});
   if(error||this.paused){if(error)this._events.push({type:'elevator-denied',message:error});return false;}
   this.hold(false);this._movement={x:0,z:0};this._doorUse=false;this._doorProgress=0;this.player.crouched=false;
-  this._endJump(this.player);departElevator(this.elevator,map,this.map);updateLayoutDoors(this.layout,{elevatorClosed:true});this._events.push({type:'elevator-start',map:this.elevator.targetMap});return true;
+  this._endJump(this.player);departElevator(this.elevator,map,this.map);updateLayoutDoors(this.layout,{elevatorClosed:liftLeafClosed(this.elevator)});this._events.push({type:'elevator-start',map:this.elevator.targetMap});return true;
  }
  step(dt){
   if(this.elevator?.phase!=='travel')return super.step(dt);
@@ -41,6 +41,7 @@ const elevatorRound=Base=>class extends Base{
   this._sessionElapsed+=step;this._advanceBreakChalk(step);
   if(this.player.id===-1)Object.assign(this.teacher,{x:this.player.x,z:this.player.z,yaw:this.player.yaw});
   const map=advanceElevator(this.elevator,step);
+   updateLayoutDoors(this.layout,{elevatorClosed:liftLeafClosed(this.elevator)});
   if(map){
    const trip=this.elevator,p=this.player,pose={x:p.x,z:p.z,yaw:p.yaw,pitch:p.pitch,character:p.character,variant:p.variant},seed=this.seed;
    const teacherVariant=this.teacher.variant;this.map=map;super.reset(seed);this.teacher.variant=teacherVariant;this._soloStudents();super.start({gathering:true});Object.assign(this.player,pose);this.elevator=trip;
