@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRadioUI} from '../dist/radio-player93.js';
 import {interactionIntent} from '../dist/interaction-intent54.js';
-import {radioAnchor,broadcastLift,broadcastBeat,broadcastScale,RADIO_SONGS,EXERCISE_SONG} from '../dist/campus-radio93.js';
+import {radioAnchor,broadcastLift,broadcastBeat,broadcastScale,RADIO_SONGS} from '../dist/campus-radio93.js';
 import {readFile} from 'node:fs/promises';
 
 const state=(radio=null,time=19)=>({radio,status:'playing',stage:'class',map:'playground',sceneElapsed:time,elapsed:time-3});
@@ -14,8 +14,8 @@ function fixture(){
  doc.createElement=tag=>{assert.equal(tag,'audio');return audio;};
  return {audio,ui:createRadioUI(doc,()=>muted),mute(v){muted=v;doc.dispatchEvent(new Event('campus-audio-settings'));}};
 }
-test('public tracks are bundled AAC recordings with a marching default',async()=>{
- for(const song of [EXERCISE_SONG,...RADIO_SONGS]){
+test('public tracks are bundled AAC recordings with a silent default',async()=>{
+ for(const song of RADIO_SONGS){
   const data=await readFile(new URL('../dist/assets/audio/'+song.id+'.m4a',import.meta.url));
   assert.ok(data.length>300000);assert.ok(data.subarray(0,40).includes(Buffer.from('ftyp')));
  }
@@ -24,14 +24,14 @@ test('public tracks are bundled AAC recordings with a marching default',async()=
  assert.equal(interactionIntent({...s,radio:station},target,'E'),null);
  assert.equal(interactionIntent({...s,role:'teacher',radio:station},target,'Q').method,'changeRadio');
 });
-test('late joins, local mute, return to the march and the shared beat follow the room clock',()=>{
+test('late joins, local mute, silencing and the shared beat follow the room clock',()=>{
  const a=fixture(),b=fixture();
  for(const f of [a,b]){
-  f.ui.update({...state(),stage:'seating',fieldMarchAt:3});assert.equal(f.audio.currentTime,16);assert.equal(f.audio.volume,.38);
-  f.ui.update(state());assert.ok(new URL(f.audio.src).pathname.endsWith('field-march.m4a'));assert.equal(f.audio.currentTime,16);
+  f.ui.update({...state(),stage:'seating',fieldMarchAt:3});assert.equal(f.audio.paused,true);assert.equal(f.audio.volume,.38);
+  f.ui.update(state());assert.equal(f.audio.src,undefined);
   f.ui.update(state(station,19));assert.ok(new URL(f.audio.src).pathname.endsWith(station.track+'.m4a'));assert.equal(f.audio.currentTime,9);
   f.mute(true);assert.equal(f.audio.paused,true);f.ui.update(state(station,42));f.mute(false);assert.equal(f.audio.currentTime,32);
-  f.ui.update(state(null));assert.ok(new URL(f.audio.src).pathname.endsWith('field-march.m4a'));
+  f.ui.update(state(null));assert.equal(f.audio.src,undefined);
   f.ui.update({...state(),map:'bus'});assert.equal(f.audio.src,undefined);f.ui.dispose();
  }
  assert.equal(broadcastLift(state()),0);assert.equal(broadcastLift(state(station,10)),0);for(const track of RADIO_SONGS){
@@ -50,10 +50,10 @@ test('late joins, local mute, return to the march and the shared beat follow the
  }
 });
 
-test('both maps directly play the same two complete recordings on a fresh client',async()=>{
+test('all maps directly play the same two complete recordings on a fresh client',async()=>{
  const settings=await readFile(new URL('../dist/index.html',import.meta.url),'utf8');
  assert.doesNotMatch(settings,/radio-import|radio-library118/);
- for(const map of ['playground','bus']){
+ for(const map of ['playground','bus','dorm','classroom','computer','tiered','night','exam','cafeteria','toilet','hotpot','pool']){
   const f=fixture();
   for(const song of RADIO_SONGS){
    f.ui.update({...state({...station,track:song.id}),map});
@@ -65,4 +65,27 @@ test('both maps directly play the same two complete recordings on a fresh client
   }
   f.ui.dispose();
  }
+});
+
+test('each round has a single wall speaker whose scale follows the same beat as the players',async()=>{
+ const T=await import('../dist/vendor/three.module.js');
+ const {mountSchoolRadio}=await import('../dist/radio-model93.js');
+ const {hotpotHelpers}=await import('./hotpot70-helpers.mjs');
+ const root=new T.Group(),helpers=hotpotHelpers(root),radio=mountSchoolRadio(root,helpers);
+ try{
+  for(const map of ['classroom','night','computer','tiered','toilet','exam','cafeteria','bus','playground','dorm','pool','hotpot']){
+   const positions=new Set();
+   for(let corner=0;corner<4;corner++){
+    for(const time of [10,10.5,10.8]){
+     const s={...state(station,time),radioCorner:corner,map};radio.update(s,map);
+     const a=radioAnchor(map,corner),box=radio.target.getObjectByName('wall-radio');
+     assert.deepEqual(radio.target.position.toArray(),[a.x,a.y,a.z]);positions.add([a.x,a.z].join(','));
+     assert.equal(radio.target.rotation.y,a.yaw);assert.ok(root.children.length===1);
+     assert.equal(box.scale.x,broadcastScale(broadcastBeat(s)).height);
+     assert.equal(box.scale.z,box.scale.x);
+    }
+   }
+   assert.equal(positions.size,4);
+  }
+ }finally{radio.dispose();helpers.dispose();}
 });

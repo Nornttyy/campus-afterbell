@@ -74,10 +74,10 @@ test('teacher practice opponents cook and eat from their table without changing 
  const solo=new SoloStudentRound({map:'hotpot',seed:73});solo.start();solo.step(25);assert.ok(solo.hotpots.every(p=>!p.pieces.length));assert.equal(solo.score,0);
 });
 
-test('28 restroom stalls seat 20 individual classmates with independent doors and room for passing',()=>{
+test('16 restroom stalls seat 16 individual classmates with independent doors and room for passing',()=>{
  const r=createSoloRound({map:'toilet',seed:73});r.start();const c=r.layout;
- assert.equal(r.seats.length,28);assert.equal(r.students.length,20);assert.equal(new Set(r.students.map(s=>s.seatId)).size,20);
- assert.equal(Object.keys(r.toiletDoors).length,28);
+ assert.equal(r.seats.length,16);assert.equal(r.students.length,16);assert.equal(new Set(r.students.map(s=>s.seatId)).size,16);
+ assert.equal(Object.keys(r.toiletDoors).length,16);
  for(const s of r.seats)assert.equal(blocked(s.exitX,s.exitZ,.20,c),false);
 });
 

@@ -270,7 +270,6 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,liftPane
   for(let i=0;i<7;i++)B(night,-4.72,L+1.56+i*.043,far+.183,.45,.014,.016);
   rod(oak,[-4.15,L+.11,-15.51],[-4.15,L+.82,-15.51],.024);shape(new T.ConeGeometry(.13,.13,14),red,-4.15,L+.10,-15.51);B(iron,-4.72,L+1.02,-15.70,.28,.13,.18);rod(white,[-4.81,L+.97,-15.58],[-4.62,L+.97,-15.58],.10);
   const boardFace=C('#285647',.94);B(iron,9.15,L+1.36,far+.14,2.12,1.09,.07);sign(boardFace,9.15,L+1.36,far+.19,2.04,1.01);if(boardInk)sign(boardInk,9.15,L+1.36,far+.194,2.01,.99);
-  const speaker=C('#deaa39');for(const x of [-5.85,8.85]){R(night,x,L+2.18,far+.13,.37,.47,.16);rod(speaker,[x,L+2.18,far+.20],[x,L+2.18,far+.25],.127);rod(night,[x,L+2.18,far+.25],[x,L+2.18,far+.26],.061);}
   const cabinetFace=C('#476366',.69),cabinetFrame=C('#42494c',.62);
   const pads=[seatPads(COACH_CUSHION['bus-seat'],false),seatPads(COACH_CUSHION['bus-table'],true)],ivory=C('#f3d9a7',.55);
   for(const s of BUS_SEATS){const h=s.busDeck?U:L,dir=Math.sign(Math.sin(s.yaw)),g=new T.Group();g.position.set(s.x,h,s.z);g.rotation.y=s.yaw;vehicle.add(g);chairs.set(s.id,g);

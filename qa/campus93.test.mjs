@@ -85,14 +85,14 @@ test('the driver can reach both decks and the ordinary classroom retains its cen
  const seats=createSeatLayout(6,'classroom');assert.equal(seats[0].pattern,'facing-aisle');assert.equal(seats.length,28);
 });
 
-const atRadio=(actor,map)=>{
- const a=radioAnchor(map);Object.assign(actor,{x:a.x+Math.sin(a.yaw)*.82,z:a.z+Math.cos(a.yaw)*.82,seated:false,seatId:null,busDeck:0,caught:false,captivity:'free'});
+const atRadio=(actor,map,corner)=>{
+ const a=radioAnchor(map,corner);Object.assign(actor,{x:a.x+Math.sin(a.yaw)*.82,z:a.z+Math.cos(a.yaw)*.82,seated:false,seatId:null,busDeck:0,caught:false,captivity:'free'});
 };
 
 test('the radio uses the two complete recordings; the host draws once per accepted activation on either map',()=>{
  assert.equal(RADIO_SONGS.length,2);
  for(const map of ['bus','playground'])for(const [i,roll] of [[0,0],[1,.50],[1,.999999]]){
-  const r=map==='bus'?new SoloStudentRound({map,seed:7}):createSoloRound({map,seed:7});r.start();atRadio(r.player,map);
+  const r=map==='bus'?new SoloStudentRound({map,seed:7}):createSoloRound({map,seed:7});r.start();atRadio(r.player,map,r.radioCorner);
   const realRandom=r._random.bind(r);let draws=0;r._random=()=>{draws++;return roll;};
   assert.equal(r.changeRadio('unknown'),false);assert.equal(r.changeRadio(false),false);
   assert.ok(r.changeRadio(true));assert.equal(r.radio,null);r._advanceFixtures(2);assert.equal(r.radio.track,RADIO_SONGS[i].id,'legacy titles cannot pick a track');
@@ -107,21 +107,21 @@ test('the radio uses the two complete recordings; the host draws once per accept
  }
  const r=createSoloRound({map:'classroom'});r.start();assert.equal(r.changeRadio(true),false);
  const a=radioAnchor('bus');assert.equal(reachesRadio('bus',{...a,busDeck:1}),false);
- assert.equal(reachesRadio('bus',{x:a.x+.8,z:a.z,busDeck:0}),false);
+ assert.equal(reachesRadio('bus',{x:a.x-Math.sin(a.yaw)*.8,z:a.z-Math.cos(a.yaw)*.8,busDeck:0}),false);
 });
 
 test('only a nearby teacher can silence the room; a repeated student press cannot reroll or steal score',()=>{
  for(const map of ['bus','playground']){
   const r=new CampusRoom({code:'939387',seed:19,map}),h=r.join({name:'老师'}),g=r.join({name:'甲'}),j=r.join({name:'乙'});
   r.preference(h,{rolePreference:'teacher'});r.begin(h);for(let i=0;i<31;i++)r.tick(1);
-  for(const m of [h,g,j])atRadio(m.context.player,map);
+  for(const m of [h,g,j])atRadio(m.context.player,map,r.sim.radioCorner);
   assert.equal(r.command(h,'changeRadio',[true]),false);assert.ok(r.command(g,'changeRadio',[true]));
   r.tick(2);const first=r.snapshot(h).radio;assert.ok(first);assert.deepEqual(first,r.snapshot(j).radio);
   for(const args of [[true],[false],['friends'],[null],[]])assert.equal(r.command(j,'changeRadio',args),false);
   assert.equal(r.command(g,'changeRadio',[false]),false);assert.deepEqual(r.sim.radio,first);
   r.tick(1.1);assert.equal(g.context.player._earnedPoints,.1);assert.equal(j.context.player._earnedPoints,0);
   const teacher=h.context.player;teacher.x+=10;assert.equal(r.command(h,'changeRadio',[false]),false);
-  atRadio(teacher,map);teacher.captivity='stunned';assert.equal(r.command(h,'changeRadio',[false]),false);teacher.captivity='free';
+  atRadio(teacher,map,r.sim.radioCorner);teacher.captivity='stunned';assert.equal(r.command(h,'changeRadio',[false]),false);teacher.captivity='free';
   assert.ok(r.command(h,'changeRadio',[false]));assert.equal(r.snapshot(j).radio,undefined);
   const score=r.sim.score;r.tick(1.1);assert.equal(r.sim.score,score);
   assert.ok(r.command(j,'changeRadio',[true]));r.tick(2);const second=r.snapshot(g).radio;

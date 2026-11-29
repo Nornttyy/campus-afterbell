@@ -1,8 +1,9 @@
+import {radioAnchor} from '../dist/campus-radio93.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ClassroomRound} from '../dist/classroom-rules.js';
 import {moveInRoom,blocked,actorEyePosition} from '../dist/classroom-layout.js';
-import {POOL_LOCKERS,POOL_RADIO,poolFloor} from '../dist/pool-layout.js';
+import {POOL_LOCKERS,poolFloor} from '../dist/pool-layout.js';
 import {advancePoolStock} from '../dist/pool-stock.js';
 import {CampusRoom} from '../dist/room-simulation.js';
 const make=()=>{const r=new ClassroomRound({map:'pool',seed:18});r.start();return r;};
@@ -45,6 +46,6 @@ test('shared pool round broadcasts one pickup, music starts on the two-second ho
  assert.ok(room.withMember(a,r=>r.takeGroundItem(item.id)));
  assert.equal(room.withMember(b,r=>r.takeGroundItem(item.id)),false);
  assert.ok(!room.snapshot(b).groundItems.some(i=>i.id===item.id));
- const r=make();Object.assign(r.player,{seated:false,x:POOL_RADIO.x,z:POOL_RADIO.z+1});
+ const r=make(),a1=radioAnchor(r.map,r.radioCorner);Object.assign(r.player,{seated:false,x:a1.x+Math.sin(a1.yaw),z:a1.z+Math.cos(a1.yaw)});
  assert.ok(r.setFixtureUse('radio'));r.step(1.9);assert.equal(r.radio,null);r.step(.11);assert.ok(['track-window','track-weekend'].includes(r.radio.track));
 });

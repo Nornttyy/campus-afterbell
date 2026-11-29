@@ -1,3 +1,4 @@
+import {stallPoint} from '../dist/toilet-layout70.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ClassroomRound,AI_WALK_SPEEDS,DEVELOPMENT_TUNING} from '../dist/classroom-rules.js';
@@ -16,7 +17,7 @@ function record(round,advance,callback){
    // Toilets and bunks mount their support from a real approach point.
    // This transition is not a walking-speed sample; ordinary chairs still are.
    const seat=round.seats[s._targetSeatId??s.id],mounted=s.seated&&!old.seated&&['bed','toilet'].includes(seat?.surface);
-   if(mounted)assert.ok(dist(old,round._seatApproach(seat))<=AI_WALK_SPEEDS.student*DT+.001,'mounted furniture before reaching its approach');
+   if(mounted)assert.ok(dist(old,round.map==='toilet'?stallPoint(seat,.12,.68):round._seatApproach(seat))<=AI_WALK_SPEEDS.student*DT+.001,'mounted furniture before reaching its approach');
    if(!mounted)assert.ok(speed<=AI_WALK_SPEEDS.student+1e-6,`${round.map}/${round.seed} AI ${s.id} accelerated to ${speed} at ${(frame*DT).toFixed(2)}s`);if(!mounted)peak=Math.max(peak,speed);
    if(s.visible!==false&&old.visible===false){emerged++;departures++;assert.ok((frame+1)*DT-lastExit>=.35-1e-8,`two pupils left the same lift queue too closely`);lastExit=(frame+1)*DT;}
    if(s.seated&&!old.seated)lastSeated=(frame+1)*DT;

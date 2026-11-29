@@ -1,14 +1,15 @@
-import {POOL_RADIO} from './pool-layout.js?v=campus-117&rev=180';
+import {CLASSROOM,floorHeight} from './classroom-layout.js?v=campus-117&rev=187';
+import {DORM_ROOMS,dormPoint} from './dorm-layout70.js?v=campus-95&rev=185';
+import {POOL_HALL} from './pool-layout.js?v=campus-117&rev=180';
 import {radioBeats} from './radio-beats156.js?v=campus-117&rev=156';
 import {BUS,onBus} from './bus-layout86.js?v=campus-94&rev=154';
-import {PLAYGROUND_LAYOUT} from './playground-layout70.js?v=campus-117&rev=157';
+import {PLAYGROUND_LAYOUT} from './playground-layout70.js?v=campus-117&rev=187';
 
 export const RADIO_SONGS=Object.freeze([
  {id:'track-window',title:'雨爱（司凤版）',bpm:162,bars:32},
  {id:'track-weekend',title:'朋友的酒（DJ 版）',bpm:130,bars:32}
 ].map(Object.freeze));
-export const EXERCISE_SONG=Object.freeze({id:'field-march',title:'校园跑操曲',bpm:120,bars:32});
-export const radioSong=id=>[EXERCISE_SONG,...RADIO_SONGS].find(s=>s.id===id);
+export const radioSong=id=>RADIO_SONGS.find(s=>s.id===id);
 export function radioPowerFor(role,radio){
  if(role==='student'&&!radio)return true;
  if(role==='teacher'&&radio)return false;
@@ -35,14 +36,22 @@ export function broadcastScale(beat){
  const height=1-.15*beat;
  return {height,width:1-.025*Math.max(0,-beat)};
 }
-export function radioAnchor(map){
- if(map==='pool')return POOL_RADIO;
- if(map==='bus')return {x:11.023,y:BUS.low+1.36,z:-14.49,yaw:-Math.PI/2};
- if(map==='playground')return PLAYGROUND_LAYOUT.speaker;
- return null;
+// The round owns the corner index, including for players who join mid-song.
+export function radioAnchor(map,corner=0){
+ const index=corner&3,east=(index&1)!==0,back=(index&2)!==0;
+ if(map==='dorm'){
+  const room=DORM_ROOMS[index],p=dormPoint(room,back?2.38:-2.38,9.51);
+  return {...p,y:2.02,yaw:room.yaw+Math.PI};
+ }
+ if(map==='bus'){
+  const b=BUS.body;return {x:east?b.maxX-.18:b.minX+.18,y:BUS.low+1.84,z:back?b.maxZ-.84:b.minZ+.84,yaw:east?-Math.PI/2:Math.PI/2};
+ }
+ const b=map==='playground'?PLAYGROUND_LAYOUT.bounds:map==='pool'?POOL_HALL:CLASSROOM;
+ const x=east?b.maxX-.9:b.minX+.9,z=back?b.maxZ-.095:b.minZ+.095;
+ return {x,z,y:floorHeight(x,z,map)+1.96,yaw:back?Math.PI:0};
 }
-export function reachesRadio(map,p){
- const a=radioAnchor(map);
+export function reachesRadio(map,p,corner=0){
+ const a=radioAnchor(map,corner);
  if(!a||!p||p.seated||p.caught||p.mapActivity||p.captivity&&p.captivity!=='free')return false;
  if(map==='bus'&&(p.busDeck||!onBus(p.x,p.z)))return false;
  const dx=p.x-a.x,dz=p.z-a.z;

@@ -1,3 +1,4 @@
+import {stallPoint} from '../dist/toilet-layout70.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CAMPUS_MAPS,LECTERN,OFFICE,OFFICE_DESKS,BOARD,DETENTION,createSeatLayout,createLayoutContext,updateLayoutDoors,updateSpecialFurnitureCollisions,blocked,moveInRoom,clearWallSegment,ceilingVolumes,enclosureVolumes,floorHeight,actorFloorHeight,actorEyeHeight,actorBodyVolume,boardForMap,detentionForMap} from '../dist/classroom-layout.js';
@@ -14,7 +15,7 @@ const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-9,`${a} != ${b}`);
 const projectile=(map,layout,values)=>Object.assign(createSmokeProjectile({id:9,x:6.5,z:6,yaw:0},90,0,map,layout),values);
 
 test('special maps keep genuine actor places without synthesizing ordinary desks or chairs',()=>{
- for(const [map,count] of [['hotpot',32],['toilet',28],['dorm',32],['playground',24],['pool',22]]){
+ for(const [map,count] of [['hotpot',32],['toilet',16],['dorm',32],['playground',24],['pool',22]]){
   const c=context(map);assert.equal(c.seats.length,count);assert.equal(c.desks.length,0);assert.ok(c.furnitureVolumes.length);
   if(map!=='hotpot')assert.equal(c.chairBacks.length,OFFICE_DESKS.length);
   if(map!=='hotpot')assert.ok(!c.walkSolids.includes(LECTERN));
@@ -26,15 +27,15 @@ test('special maps keep genuine actor places without synthesizing ordinary desks
 });
 
 test('current cubicle and cabinet angles update movement, sight and projectile caches independently',()=>{
- const c=context('toilet'),s=TOILET_STALLS[0],a={x:s.x,z:s.z+.4},b={x:s.x,z:s.z+1.7};
- assert.equal(clearWallSegment(a,b,c),false);assert.ok(moveInRoom(a,0,1.3,.18,c).z<s.z+1.19);
+ const c=context('toilet'),s=TOILET_STALLS[0],a=stallPoint(s,.24,.4),b=stallPoint(s,.24,1.7);
+ assert.equal(clearWallSegment(a,b,c),false);assert.ok(moveInRoom(a,1.3,0,.18,c).x<s.x+1.19);
  c.routeGrids.set('probe',{});c.projectileColliderCache=new Map([['probe',{}]]);
  assert.equal(updateSpecialFurnitureCollisions(c,{toiletDoors:{0:.5},toiletCabinets:{1:.25}}),true);
  assert.equal(c.routeGrids.size,0);assert.equal(c.projectileColliderCache.size,0);
  assert.deepEqual(c.furnitureVolumes.filter(v=>v.id.startsWith('toilet-door-0-')),toiletDoorSolids(0,.5));
  assert.deepEqual(c.furnitureVolumes.filter(v=>v.id==='toilet-cabinet-door-1'),toiletCabinetDoorSolids(1,.25));
  assert.equal(updateSpecialFurnitureCollisions(c,{toiletDoors:{0:.5}}),false);
- updateSpecialFurnitureCollisions(c,{toiletDoors:{0:1}});assert.equal(clearWallSegment(a,b,c),true);near(moveInRoom(a,0,1.3,.18,c).z,b.z);
+ updateSpecialFurnitureCollisions(c,{toiletDoors:{0:1}});assert.equal(clearWallSegment(a,b,c),true);near(moveInRoom(a,1.3,0,.18,c).x,b.x);
  updateLayoutDoors(c,{rearDoorClosed:true});assert.equal(clearWallSegment(a,b,c),true,'building door rebuild retains cubicle geometry');
  const before=c.furnitureVolumes;syncDrawerCollisions(c,'toilet',[{seated:true,seatId:0,_drawerOpen:true}]);assert.equal(c.dynamicSolids.length,0);assert.strictEqual(c.furnitureVolumes,before);
  for(const v of c.furnitureWalkSolids)assert.ok(c.walkSolids.includes(v));
@@ -52,9 +53,9 @@ test('throws collide with the current cubicle door leaf instead of an ordinary .
  const c=context('toilet'),s=TOILET_STALLS[0];
  for(const open of[0,1]){
   updateSpecialFurnitureCollisions(c,{toiletDoors:{0:open}});
-  const p=projectile('toilet',c,{x:s.x,z:s.z+.5,y:1.45,vx:0,vy:0,vz:5});
+  const p=projectile('toilet',c,{...stallPoint(s,.24,.5),y:1.45,vx:5,vy:0,vz:0});
   for(let i=0;i<25;i++)stepSmokeProjectile(p,.008,c);
-  assert.ok(open?p.z>s.z+1.35:p.z<s.z+1.19,`door ${open?'open':'closed'} must control throw passage`);
+  assert.ok(open?p.x>s.x+1.35:p.x<s.x+1.19,`door ${open?'open':'closed'} must control throw passage`);
  }
  const h=context('hotpot'),t=HOTPOT_TABLES[0],p=projectile('hotpot',h,{x:t.x,z:t.z,y:1.45,vx:0,vy:-5,vz:0});
  for(let i=0;i<12;i++)stepSmokeProjectile(p,.008,h);

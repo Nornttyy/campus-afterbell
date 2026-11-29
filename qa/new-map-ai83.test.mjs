@@ -6,7 +6,7 @@ import {SoloStudentRound} from '../dist/solo-round.js';
 import {inspectionPoints} from '../dist/new-map-ai83.js';
 import {PLAYGROUND_LAYOUT} from '../dist/playground-layout70.js';
 import {HOTPOT_SEATS,HOTPOT_SCREENS} from '../dist/hotpot-layout70.js';
-import {TOILET_STALLS} from '../dist/toilet-layout70.js';
+import {stallPoint,TOILET_STALLS} from '../dist/toilet-layout70.js';
 import {NORMAL_WALK_SPEEDS,TEACHER_RUN_SPEED} from '../dist/movement55.js';
 import {CampusRoom} from '../server/room-simulation.js';
 const ticks=(r,seconds)=>{for(let i=0;i<seconds*10;i++)r.step(.1);};
@@ -50,7 +50,7 @@ for(const map of ['dorm','toilet','hotpot'])test(`${map} patrol reaches checkpoi
 });
 
 test('toilet closed door hides seated food user and opened door reveals them',()=>{
- const r=quiet('toilet'),a=r.students[10],s=TOILET_STALLS[a.seatId],t=face({...r.teacher,x:s.x-.18,z:s.z+2.92},a);
+ const r=quiet('toilet'),a=r.students[10],s=TOILET_STALLS[a.seatId],t=face({...r.teacher,...stallPoint(s,.27,2.92)},a);
  assert.equal(canSee(t,a,[],r.layout),false);r.toiletDoors[s.id]=1;r._toiletDoorTargets[s.id]=true;r._advanceFurniture(0);assert.equal(canSee(t,a,[],r.layout),true);
 });
 

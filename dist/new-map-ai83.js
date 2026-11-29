@@ -1,10 +1,10 @@
-import {takeLoose} from './field-items116.js?v=campus-117&rev=186';
-import {PLAYGROUND_LAYOUT} from './playground-layout70.js?v=campus-117&rev=157';
+import {takeLoose} from './field-items116.js?v=campus-117&rev=187';
+import {PLAYGROUND_LAYOUT} from './playground-layout70.js?v=campus-117&rev=187';
 import {DORM_ROOMS,DORM_BUNK_ROWS,dormRoomPoint} from './dorm-layout70.js?v=campus-95&rev=185';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-94&rev=154';
-import {toiletPlanForSeats,stallPoint} from './toilet-layout70.js?v=campus-94&rev=186';
-import {normalWalkSpeed} from './movement55.js?v=campus-117&rev=157';
-import {releaseMapActivity} from './map-activities77.js?v=campus-117&rev=186';
+import {toiletPlanForSeats,stallPoint} from './toilet-layout70.js?v=campus-94&rev=187';
+import {normalWalkSpeed} from './movement55.js?v=campus-117&rev=187';
+import {releaseMapActivity} from './map-activities77.js?v=campus-117&rev=187';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export const vendingApproach=v=>({x:v.x+Math.sin(v.yaw)*.94+Math.cos(v.yaw)*.51,z:v.z+Math.cos(v.yaw)*.94-Math.sin(v.yaw)*.51});
 // Locations come from the existing reference-based furnishings. Delays and
@@ -13,7 +13,7 @@ export function inspectionPoints(map,seats){
  if(map==='pool')return [{x:3,z:-7,checkpointId:'pool-changing-south'},{x:2.5,z:6.8,checkpointId:'pool-changing-north'},{x:-2,z:0,checkpointId:'pool-shallow-end'},{x:-24.3,z:0,checkpointId:'pool-far-deck'}];
  if(map==='bus')return [{x:5.62,z:-13.31,busDeck:0,checkpointId:'coach-aisle'},{x:-4.38,z:-14.26,busDeck:0,checkpointId:'coach-washroom'},{x:6.03,z:-12.91,busDeck:1,checkpointId:'coach-study-deck'}];
  if(map==='dorm')return DORM_ROOMS.flatMap(r=>DORM_BUNK_ROWS.map((z,i)=>({...dormRoomPoint(r.id,0,z),roomId:r.id,row:i,checkpointId:`bed-${r.id}-${i}`})));
- if(map==='toilet')return toiletPlanForSeats(seats).stalls.map(s=>({...stallPoint(s,0,s.shared?1.19:2.90),stallId:s.id,checkpointId:`stall-${s.id}`}));
+ if(map==='toilet')return toiletPlanForSeats(seats).stalls.map(s=>({...stallPoint(s,.25,2.68),stallId:s.id,checkpointId:`stall-${s.id}`}));
  if(map==='hotpot')return diningPlanForSeats(seats).tables.map(t=>({x:t.x+t.size/2+.51,z:t.z+t.size/2+.51,tableId:t.id,checkpointId:`table-${t.id}`}));
  if(map==='playground')return PLAYGROUND_LAYOUT.vending.map(v=>({...vendingApproach(v),checkpointId:v.id}));
  return [];
