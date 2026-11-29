@@ -88,18 +88,23 @@ for(const [variant,{file}]of Object.entries(STUDENT_ASSETS))test(`${variant}: id
  actor.dispose();
 });
 
-test('new runtime preserves authored relaxed long-finger keys instead of imposing the same idle fist',async()=>{
+test('relaxed fingers keep each animated key and curl progressively towards the little finger',async()=>{
  const [gltf,reference]=await Promise.all([loadGeometry('student-boy-v4.glb'),loadGeometry('student-boy-v4.glb')]);
  const actor=createRiggedStudent(gltf,{variant:'boy',seated:false}),mixer=new T.AnimationMixer(reference.scene),bones={};
  reference.scene.traverse(o=>{if(o.isBone)bones[o.name.replace(/^mixamorig[:_]?/,'')]=o;});
  mixer.clipAction(reference.animations.find(c=>c.name==='Idle')).play();actor.setMood('resting');actor.setMotion({seated:false});
+ const corrections=new Map();
  for(let i=1;i<=120;i++){
   mixer.update(1/60);actor.update(i/60);
   for(const side of ['Left','Right'])for(const digit of ['Index','Middle','Ring','Pinky'])for(let n=1;n<=3;n++){
    const name=side+'Hand'+digit+n;
-   assert.ok(actor.bones[name].quaternion.clone().normalize().angleTo(bones[name].quaternion.clone().normalize())<1e-6,`${name}: runtime erased relaxed animation keys`);
+   const offset=bones[name].quaternion.clone().normalize().invert().multiply(actor.bones[name].quaternion).normalize();
+   if(i===1)corrections.set(name,offset.clone());
+   assert.ok(corrections.get(name).angleTo(offset)<1e-5,name+' lost the underlying clip motion');
+   if(n===2)assert.ok(offset.angleTo(new T.Quaternion())>.2&&offset.angleTo(new T.Quaternion())<.85,name+' should curl loosely');
   }
  }
+ for(const side of ['Left','Right'])assert.ok(corrections.get(side+'HandPinky2').angleTo(new T.Quaternion())>corrections.get(side+'HandIndex2').angleTo(new T.Quaternion())+.1);
  assert.ok(actor.diagnostics().hands.every(h=>h.gripWeight<.001),'Unheld hands keep an active grip overlay');actor.dispose();
 });
 

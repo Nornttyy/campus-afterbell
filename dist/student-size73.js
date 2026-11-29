@@ -27,7 +27,8 @@ export function createStudentSize(group,model,bones,variant){
  const spinePosition=bones.Spine.position.clone(),nibFromWrist=V();
  const armRoots=['LeftArm','RightArm'].map(n=>bones[n]),armScales=armRoots.map(b=>b.scale.clone());
  const armOffsets=armRoots.map(()=>V());let shouldersShifted=false;
- const spread=V(),shoulderWorld=V(),basis=Q();
+ const spread=V(),shoulderWorld=V(),basis=Q(),outAxis=V(),armParent=Q(),outTurn=Q();
+ const sleeveClearance={boy:.17,girl:.152,glasses:.212,ponytail:.197}[variant]??0;
  function save(b){if(!saved.has(b))saved.set(b,b.quaternion.clone());}
  function aim(a,b,target){const from=b.getWorldPosition(V()).sub(a.getWorldPosition(V())).normalize(),to=target.clone().sub(a.getWorldPosition(V())).normalize(),parent=a.parent.getWorldQuaternion(Q()),turn=Q().setFromUnitVectors(from,to);save(a);a.quaternion.premultiply(parent.clone().invert().multiply(turn).multiply(parent));a.updateWorldMatrix(false,true);}
  function limb(a,b,end,target,rotation,palmAlong=null,deskPole=null,poleWeight=0){
@@ -54,7 +55,7 @@ export function createStudentSize(group,model,bones,variant){
  }
  return {
   restore(){for(const [b,q] of saved)b.quaternion.copy(q);saved.clear();bones.Spine.position.copy(spinePosition);model.scale.copy(sourceScale);model.position.copy(sourcePosition);armRoots.forEach((b,i)=>{b.scale.copy(armScales[i]);if(shouldersShifted)b.position.copy(armOffsets[i]);});shouldersShifted=false;},
-  apply({cutStudy=false,seated,crawling,restraint,dt,reset,tableSupport=true,pairedHands=false,deskArms=false,schoolChair=false,studyPose,writingTip,lookYaw=0}){
+  apply({cutStudy=false,seated,crawling,restraint,dt,reset,tableSupport=true,pairedHands=false,deskArms=false,schoolChair=false,emptyLeft=0,emptyRight=0,studyPose,writingTip,lookYaw=0}){
    seatedBlend=reset?(seated?1:0):T.MathUtils.damp(seatedBlend,seated?1:0,10,dt);
    for(const mesh of jacketMeshes)mesh.morphTargetInfluences[mesh.morphTargetDictionary.SeatedJacket]=seatedBlend;
    group.updateMatrixWorld(true);
@@ -83,12 +84,21 @@ export function createStudentSize(group,model,bones,variant){
    // the wrist below its hem. Desk poses keep their calibrated arm roots.
    if(jacketMeshes.length&&!crawling&&restraint==='free'&&seatedBlend<.9999){
     shouldersShifted=true;group.getWorldQuaternion(basis);
+    outAxis.set(0,0,1).applyQuaternion(basis);
     for(const [i,arm] of armRoots.entries()){
      armOffsets[i].copy(arm.position);
      const sign=i===0?1:-1;
      spread.set(sign*.059,-.043,0).multiplyScalar(1-seatedBlend).applyQuaternion(basis);
      arm.getWorldPosition(shoulderWorld).add(spread);
      arm.position.copy(arm.parent.worldToLocal(shoulderWorld));
+     const relaxed=i===0?emptyLeft:emptyRight;
+     if(relaxed>.0001){
+      save(arm);
+      arm.parent.getWorldQuaternion(armParent);
+      outTurn.setFromAxisAngle(outAxis,sign*sleeveClearance*relaxed*(1-seatedBlend));
+      outTurn.multiply(armParent).premultiply(armParent.invert());
+      arm.quaternion.premultiply(outTurn);
+     }
      arm.updateWorldMatrix(false,true);
     }
    }
