@@ -2,6 +2,7 @@ import {CORRIDOR,LIFT,mapKind} from './classroom-layout.js?v=campus-117&rev=191'
 // Only in-game notices verified in the supplied screenshots / reference audit.
 // Never forward server text, AI observations or debug events into subtitles.
 export function referenceNotice(event, role) {
+  if(event?.type==='music-speed-boost')return {text:'音乐加速！全体学生移速提升',kind:'info'};
   if(event?.type==='stage-changed'&&event.stage==='seating'&&role==='student')return {text:'上课铃响了 · 快去自己的座位，'+Math.ceil(event.duration??30)+' 秒后上课',kind:'info'};
   if(event?.type==='class-started'&&role==='student')return {text:'目标：别被抓到',kind:'info'};
   if (role !== 'teacher') return null;
