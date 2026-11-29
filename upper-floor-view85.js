@@ -1,7 +1,7 @@
-import {DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-117&rev=191';
+import {DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-117&rev=196';
 import * as T from './vendor/three.module.js';
-import {createDeskItem} from './game-actors.js?v=campus-117&rev=191';
-import {CORRIDOR} from './classroom-layout.js?v=campus-117&rev=191';
+import {createDeskItem} from './game-actors.js?v=campus-117&rev=196';
+import {CORRIDOR} from './classroom-layout.js?v=campus-117&rev=196';
 import {restDeskItem} from './prop-assets.js?v=campus-83';
 import {SERVING_BELTS,MEAL_COUNT,mealPortion,EXAM_QUESTIONS} from './upper-floors85.js?v=campus-92&rev=174';
 
@@ -35,7 +35,7 @@ export function createUpperFloorView({scene,box,mat,texture,bakeStatic,drawerRec
  }
  function cafeteria(){
   const group=wing('cafeteria-serving-hall'),fixed=new T.Group();group.add(fixed);
-  const orange=mat('#e4a137'),steel=mat('#a6aca8',{metalness:.48,roughness:.38}),cream=mat('#e6d7be',{roughness:.73}),lip=mat('#e69857',{roughness:.68});
+  const orange=mat('#e4a137'),steel=mat('#a6aca8',{metalness:.48,roughness:.38}),cream=mat('#ddd0bc',{roughness:.78}),lip=mat('#d98b4c',{roughness:.72});
   const runner=texture(256,512,(c,w,h)=>{
    c.fillStyle='#cfa483';c.fillRect(0,0,w,h);
    c.fillStyle='#fff2de';c.beginPath();c.moveTo(w*.5,h*.16);c.lineTo(w*.87,h*.76);c.quadraticCurveTo(w*.88,h*.79,w*.84,h*.79);c.lineTo(w*.16,h*.79);c.quadraticCurveTo(w*.12,h*.79,w*.13,h*.76);c.closePath();c.fill();

@@ -52,3 +52,42 @@ export function createSeatedHandAlignment(hands){
   }
  };
 }
+
+// Apply the music pulse after the seated animation has placed its hands.
+// The shoulders retain their exact posed world matrices, including shear from
+// nonuniform ancestor scales. Grip anchors on the actor root also stay put.
+export function createSeatedMusicPose(){
+ const cache=new WeakMap(),active=[];
+ return {
+  apply(actor,beat){
+   if(beat.height===1&&beat.width===1)return;
+   const bones=actor?.bones;
+   if(!bones?.Spine||!bones.LeftShoulder||!bones.RightShoulder)return;
+   let pose=cache.get(actor);
+   if(!pose){
+    const arms=[bones.LeftShoulder,bones.RightShoulder].map(joint=>({joint,world:new Matrix4(),local:new Matrix4(),auto:true}));
+    pose={spine:bones.Spine,scale:new Vector3(),arms};cache.set(actor,pose);
+   }
+   const {spine,scale,arms}=pose;
+   for(const arm of arms){
+    const joint=arm.joint;joint.updateWorldMatrix(true,false);
+    arm.world.copy(joint.matrixWorld);arm.local.copy(joint.matrix);arm.auto=joint.matrixAutoUpdate;
+   }
+   scale.copy(spine.scale);spine.scale.set(scale.x*beat.width,scale.y*beat.height,scale.z*beat.width);
+   for(const {joint,world} of arms){
+    joint.parent.updateWorldMatrix(true,false);joint.matrixAutoUpdate=false;
+    joint.matrix.copy(joint.parent.matrixWorld).invert().multiply(world);joint.matrixWorldNeedsUpdate=true;
+   }
+   active.push(pose);
+  },
+  restore(){
+   for(const {spine,scale,arms} of active){
+    spine.scale.copy(scale);
+    for(const {joint,local,auto} of arms){
+     joint.matrix.copy(local);joint.matrixAutoUpdate=auto;joint.matrixWorldNeedsUpdate=true;
+    }
+   }
+   active.length=0;
+  }
+ };
+}

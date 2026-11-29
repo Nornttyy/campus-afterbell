@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js';
 import {placeFurniture67} from './furniture-assets67.js?v=campus-99';
-import {stallPoint,hasLeftPanel,hasRightPanel,STALL_PIERS,toiletPlanForSeats,toiletDoorPose,TOILET_STALL_SIZE,TOILET_DOOR,TOILET_CABINET,toiletCabinetDoorPose,toiletDoorSolids,toiletCabinetDoorSolids} from './toilet-layout70.js?v=campus-94&rev=187';
-export * from './toilet-layout70.js?v=campus-94&rev=187';
+import {stallPoint,hasLeftPanel,hasRightPanel,STALL_PIERS,toiletPlanForSeats,toiletDoorPose,TOILET_STALL_SIZE,TOILET_DOOR,TOILET_CABINET,toiletCabinetDoorPose,toiletDoorSolids,toiletCabinetDoorSolids} from './toilet-layout70.js?v=campus-94&rev=196';
+export * from './toilet-layout70.js?v=campus-94&rev=196';
 
 function ellipseRing(outerX,outerZ,innerX,innerZ,height){
  const shape=new T.Shape();shape.absellipse(0,0,outerX,outerZ,0,Math.PI*2,false);const hole=new T.Path();hole.absellipse(0,0,innerX,innerZ,0,Math.PI*2,true);shape.holes.push(hole);
@@ -62,7 +62,11 @@ export function createToiletRoom({parent,box,rounded,mat,texture,bakeStatic,batc
   const halfWidth=TOILET_STALL_SIZE.width/2;
   const sideEnd=1.19,sideZ=(sideEnd-1.19)/2,sideLength=sideEnd+1.19;
   for(const x of [...(hasLeftPanel(s)?[-halfWidth]:[]),...(hasRightPanel(s)?[halfWidth]:[])]){box(panel,[x,sideMiddle,sideZ],[.045,TOILET_STALL_SIZE.height,sideLength],null,stall);for(const z of[-1.19,sideEnd]){box(edge,[x,sideMiddle,z],[.06,TOILET_STALL_SIZE.height,.055],null,stall);box(feet,[x,.115,z],[.065,.18,.07],null,stall);}box(edge,[x,sideTop-.0225,sideZ],[.06,.045,sideLength+.05],null,stall);}
-  box(panel,[0,sideMiddle,-1.19],[TOILET_STALL_SIZE.width-.045,TOILET_STALL_SIZE.height,.045],null,stall);box(edge,[0,sideTop-.0225,-1.19],[TOILET_STALL_SIZE.width-.06,.045,.055],null,stall);
+  if(s.col===0){
+   const rowWidth=TOILET_STALL_SIZE.width*8,midX=rowWidth/2-halfWidth;
+   box(panel,[midX,sideMiddle,-1.198],[rowWidth,TOILET_STALL_SIZE.height,.045],null,stall);
+   box(edge,[midX,sideTop-.015,-1.198],[rowWidth,.035,.057],null,stall);
+  }
   for(const [a,b] of STALL_PIERS)box(panel,[(a+b)/2,sideMiddle,1.19],[b-a,TOILET_STALL_SIZE.height,.045],null,stall);
   const fixture=new T.Group();fixture.name='toilet-fixture-'+s.id;fixture.position.set(-.18,0,-.48);stall.add(fixture);
   placeFixture(fixture);

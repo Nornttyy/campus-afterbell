@@ -1,17 +1,17 @@
 import {COMPUTER_GAMES} from './computer-rules55.js?v=campus-96';
-import {playableCampusMap} from './campus-destinations.js?v=campus-117&rev=191';
+import {playableCampusMap} from './campus-destinations.js?v=campus-117&rev=196';
 import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-95&rev=189';
 import {dishLabels} from './hotpot-food94.js?v=campus-94';
 import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus-83&rev=173';
 import {readControls,actionForCode,keyLabel} from './control-settings64.js?v=campus-93';
-import {createReferenceHUD} from './reference-hud54.js?v=campus-111&rev=194';
-import {interactionIntent} from './interaction-intent54.js?v=campus-117&rev=195';
-import {createSessionUI} from './session-ui.js?v=campus-117&radio=2&rev=195';
+import {createReferenceHUD} from './reference-hud54.js?v=campus-111&rev=196';
+import {interactionIntent} from './interaction-intent54.js?v=campus-117&rev=196';
+import {createSessionUI} from './session-ui.js?v=campus-117&radio=2&rev=196';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';
 import {createVisionEffects} from './vision-effects.js?v=campus-111';
 
-import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-117&rev=195';
-import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-93&rev=194';
+import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-117&rev=196';
+import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-93&rev=196';
 
 // Input/UI only. Perception, movement and team results live in rules.
 export function createClassroomGame({scene,audio,onExit,round:providedRound=null,sessionFactory=createSessionUI}){
