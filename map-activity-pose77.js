@@ -1,13 +1,27 @@
 import * as T from './vendor/three.module.js';
-import {barById,toiletBowl} from './map-activities77.js?v=campus-117&rev=186';
+import {barById,toiletBowl} from './map-activities77.js?v=campus-117&rev=187';
 import {createFingerRig,handFrame} from './hand-motion.js?v=campus-117';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Q=()=>new T.Quaternion();
+// A held plunger uses the same shaft and two wrist contacts as a working
+// plunger. Only the working tool is anchored to the bowl and pumps vertically.
+export function plungerPose(actor,carrying=actor?.carrying&&actor.heldAction==='plunger'){
+ if(actor?.mapActivity?.kind==='plunge')return actor.mapActivity;
+ if(!actor||!carrying||actor.caught||actor.captivity&&actor.captivity!=='free')return null;
+ const yaw=actor.yaw||0,reach=.43;
+ return {kind:'carry-plunger',age:0,bodyYaw:yaw,bowl:{x:actor.x+reach*Math.sin(yaw),z:actor.z+reach*Math.cos(yaw)},
+  lift:(actor.supportHeight||0)+(actor.jumpHeight||0)+(actor.crouched?-.40:actor.seated?-.13:0)+.12};
+}
+export function plungerOrigin(a){
+ const b=a.bowl||toiletBowl(a.id,a.map);if(!b)return null;
+ const yaw=a.bodyYaw??0;
+ return V(b.x+.05*Math.sin(yaw),.22+(a.lift||0)+(a.kind==='plunge'?.065*Math.sin(a.age*Math.PI*4):0),b.z+.05*Math.cos(yaw));
+}
 export function activityHandTargets(activity){
  if(!activity)return null;
  if(activity.kind==='hang'){const b=barById(activity.id);return b?{Left:V(b.x-.025,b.height-.115,b.z-.23),Right:V(b.x-.025,b.height-.115,b.z+.23)}:null;}
- const b=activity.bowl||toiletBowl(activity.id,activity.map);if(!b)return null;
- const h=.86+.065*Math.sin(activity.age*Math.PI*4);
- return{Left:V(b.x-.035,h,b.z+.05),Right:V(b.x+.035,h-.105,b.z+.05)};
+ const origin=plungerOrigin(activity);if(!origin)return null;
+ const yaw=activity.bodyYaw||0,side=V(Math.cos(yaw),0,-Math.sin(yaw));
+ return {Left:origin.clone().addScaledVector(side,-.035).add(V(0,.64,0)),Right:origin.clone().addScaledVector(side,.035).add(V(0,.535,0))};
 }
 function frameQuaternion(along,dorsal){const y=along.clone().normalize(),z=dorsal.clone().addScaledVector(y,-dorsal.dot(y)).normalize(),x=V().crossVectors(y,z);return Q().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z));}
 export function createMapActivityPose(group,bones){
@@ -26,7 +40,7 @@ export function createMapActivityPose(group,bones){
   const targets=activityHandTargets(activity);if(!targets)return;
   group.updateMatrixWorld(true);
   for(const side of ['Left','Right']){
-   reach(side,targets[side]);const hand=bones[side+'Hand'],frame=handFrame(bones,side);if(frame){const along=activity.kind==='hang'?V(0,1,0):V(side==='Left'?1:-1,0,0),dorsal=activity.kind==='hang'?V(-1,0,0):V(0,0,1),delta=frameQuaternion(along,dorsal).multiply(frameQuaternion(frame.along,frame.normal).invert()),parent=hand.parent.getWorldQuaternion(Q());save(hand);hand.quaternion.premultiply(parent.clone().invert().multiply(delta).multiply(parent));}
+   reach(side,targets[side]);const hand=bones[side+'Hand'],frame=handFrame(bones,side);if(frame){const along=activity.kind==='hang'?V(0,1,0):V(side==='Left'?1:-1,0,0),dorsal=activity.kind==='hang'?V(-1,0,0):V(0,0,1),delta=frameQuaternion(along.applyAxisAngle(V(0,1,0),activity.kind==='hang'?0:activity.bodyYaw||0),dorsal.applyAxisAngle(V(0,1,0),activity.kind==='hang'?0:activity.bodyYaw||0)).multiply(frameQuaternion(frame.along,frame.normal).invert()),parent=hand.parent.getWorldQuaternion(Q());save(hand);hand.quaternion.premultiply(parent.clone().invert().multiply(delta).multiply(parent));}
    for(const digit of rigs[side].digits){save(digit.bone);digit.bone.quaternion.copy(digit.rest).multiply(Q().setFromAxisAngle(digit.axis,digit.finger==='Thumb'?.52:[.65,1.1,.85][digit.n-1]));}
   }
   if(activity.kind==='hang')for(const side of ['Left','Right']){

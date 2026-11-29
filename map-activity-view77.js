@@ -1,14 +1,15 @@
 import * as T from './vendor/three.module.js';
-import {PLAYGROUND_LAYOUT} from './playground-layout70.js?v=campus-117&rev=157';
-import {TOILET_STALLS} from './toilet-layout70.js?v=campus-94&rev=186';
-import {toiletBowl} from './map-activities77.js?v=campus-117&rev=186';
-import {activityHandTargets} from './map-activity-pose77.js?v=campus-117&rev=186';
+import {PLAYGROUND_LAYOUT} from './playground-layout70.js?v=campus-117&rev=187';
+import {TOILET_STALLS} from './toilet-layout70.js?v=campus-94&rev=187';
+import {toiletBowl} from './map-activities77.js?v=campus-117&rev=187';
+import {activityHandTargets,plungerPose,plungerOrigin} from './map-activity-pose77.js?v=campus-117&rev=187';
 import {handFrame} from './hand-motion.js?v=campus-117';
 import {setWasteModel} from './game-actors.js?v=campus-117&rev=186';
+import {POOL_SEATS} from './pool-layout.js?v=campus-117&rev=180';
 const handRigs=new WeakMap();
 function frameQuaternion(along,dorsal){const y=along.clone().normalize(),z=dorsal.clone().addScaledVector(y,-dorsal.dot(y)).normalize(),x=new T.Vector3().crossVectors(y,z);return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z));}
 export function createMapActivityView(scene){
- const root=new T.Group();root.name='map-activities77';scene.add(root);const geometries=new Set(),materials=new Set(),plungers=new Map(),bars=new Map(),wrappers=new Map();
+ const root=new T.Group();root.name='map-activities77';scene.add(root);const geometries=new Set(),materials=new Set(),plungers=new Map(),bars=new Map(),wrappers=new Map(),carried=new Map();
  const geo=g=>(geometries.add(g),g),mat=(color,extra={})=>{const m=new T.MeshStandardMaterial({color,...extra});materials.add(m);return m;};
  const wood=mat('#b37a3b',{roughness:.54}),rubber=mat('#b13227',{roughness:.78});
  const pickMaterial=new T.MeshBasicMaterial({visible:false});materials.add(pickMaterial);
@@ -16,15 +17,24 @@ export function createMapActivityView(scene){
  const pickHandle=geo(new T.BoxGeometry(.18,.78,.18));
  const handle=geo(new T.CylinderGeometry(.018,.022,.70,12)),cup=geo(new T.LatheGeometry([[.02,.15],[.045,.11],[.07,.085],[.11,.05],[.14,.018],[.145,0],[.126,0],[.10,.036],[.055,.065],[.018,.10]].map(p=>new T.Vector2(...p)),20));
  const mesh=(g,m,parent,x=0,y=0,z=0)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;parent.add(o);return o;};
- for(const s of TOILET_STALLS){const b=toiletBowl(s.id),g=new T.Group();g.name='toilet-plunger-'+s.id;root.add(g);mesh(cup,rubber,g);mesh(handle,wood,g,0,.49,0);mesh(pickHandle,pickMaterial,g,0,.49,0);const wrapper=new T.Group();wrapper.position.set(b.x,.31,b.z);wrapper.rotation.y=s.id*.9;root.add(wrapper);const scraps=new T.Group();scraps.rotation.z=.28;wrapper.add(scraps);mesh(phoneGeo,phoneCase,wrapper);wrapper.visible=false;wrappers.set(s.id,wrapper);plungers.set(s.id,g);}
+ const toilets=[...TOILET_STALLS,...POOL_SEATS.filter(s=>s.surface==='toilet'&&!TOILET_STALLS.some(t=>t.id===s.id))];
+ for(const s of toilets){const b=toiletBowl(s.id)||toiletBowl(s.id,'pool'),g=new T.Group();g.name='toilet-plunger-'+s.id;root.add(g);mesh(cup,rubber,g);mesh(handle,wood,g,0,.49,0);mesh(pickHandle,pickMaterial,g,0,.49,0);const wrapper=new T.Group();wrapper.position.set(b.x,.31,b.z);wrapper.rotation.y=s.id*.9;root.add(wrapper);const scraps=new T.Group();scraps.rotation.z=.28;wrapper.add(scraps);mesh(phoneGeo,phoneCase,wrapper);wrapper.visible=false;wrappers.set(s.id,wrapper);plungers.set(s.id,g);}
  for(const b of PLAYGROUND_LAYOUT.bars){const object=mesh(geo(new T.BoxGeometry(.13,.13,b.width-.16)),pickMaterial,root,b.x,b.height,b.z);object.name=b.id+'-grip-target';bars.set(b.id,object);}
  let state=null;
  return{
   targets(s){if(s.map==='playground')return[...bars].map(([id,object])=>({id,object,kind:'sports-bar'}));return[];},
   target(kind,id){return(kind==='sports-bar'?bars:plungers).get(id);},
-  update(s){state=s;const people=[...(s?.students||[]),...(s?.player?[s.player]:[])];
+  carriedTool(id){return carried.get(id);},
+  update(s){state=s;for(const g of carried.values())g.visible=false;const people=[...(s?.students||[]),...(s?.player?[s.player]:[])];
+   for(const actor of people){
+    const local=actor===s.player;
+    const a=plungerPose(actor,local?s.selected==='plunger'&&s.drawer?.drawnSlot!=null:undefined);
+    if(a?.kind!=='carry-plunger')continue;
+    let g=carried.get(actor.id);if(!g){g=plungers.get(0).clone();g.name='held-plunger-'+actor.id;root.add(g);carried.set(actor.id,g);}
+    g.visible=true;g.position.copy(plungerOrigin(a));g.rotation.set(0,a.bodyYaw,0);
+   }
    for(const[id,g]of plungers){const b=s?.seats?s.seats[id]?.surface==='toilet'?s.seats[id]:null:toiletBowl(id,s?.map);g.visible=Boolean(b&&['pool','toilet'].includes(s?.map));if(!g.visible){wrappers.get(id).visible=false;continue;}const actor=people.find(a=>a.mapActivity?.kind==='plunge'&&a.mapActivity.id===id);g.visible=!!actor;g.position.set(b.x+.40,0,b.z+.05);g.rotation.set(0,0,-.12);
-    if(actor){g.position.set(b.x,.22+.065*Math.sin(actor.mapActivity.age*Math.PI*4),b.z+.05);g.rotation.z=0;}
+    if(actor){g.position.copy(plungerOrigin(actor.mapActivity));g.rotation.set(0,actor.mapActivity.bodyYaw||0,0);}
     const wrapper=wrappers.get(id),flush=s?.toiletFlushes?.[id],remaining=flush?Math.max(0,flush.end-s.elapsed):0;
     wrapper.position.x=b.x;wrapper.position.z=b.z;wrapper.visible=Boolean(s.toiletClogs?.[id]||remaining>0);
     if(wrapper.visible){const progress=remaining>0?1-Math.min(1,remaining):1;
@@ -34,16 +44,17 @@ export function createMapActivityView(scene){
    }
    for(const o of bars.values())o.visible=s?.map==='playground';
   },
-  updateFirstPerson(s,hands){const a=s?.player?.mapActivity,targets=activityHandTargets(a);if(!targets||s.role==='teacher')return;hands.group.updateWorldMatrix(true,true);
+  updateFirstPerson(s,hands){const a=s?.player?.mapActivity||plungerPose(s?.player,s?.selected==='plunger'&&s?.drawer?.drawnSlot!=null),targets=activityHandTargets(a);if(!targets||s.role==='teacher')return;hands.group.updateWorldMatrix(true,true);
    for(const[side,target]of Object.entries(targets)){const hand=hands.getHand(side.toLowerCase());if(!hand)continue;
     let bones=handRigs.get(hand);if(!bones){bones={};hand.group.traverse(o=>{if(o.isBone)bones[o.name.replace(/^mixamorig[:_]?/,'')]=o;});handRigs.set(hand,bones);}
     hand.setCurl(.95);hand.group.updateWorldMatrix(true,true);const frame=handFrame(bones,side),wrist=bones[side+'Hand'];if(!frame||!wrist)continue;
     const along=a.kind==='hang'?new T.Vector3(0,1,0):new T.Vector3(side==='Left'?1:-1,0,0),dorsal=a.kind==='hang'?new T.Vector3(-1,0,0):new T.Vector3(0,0,1);
+    if(a.kind!=='hang'){const up=new T.Vector3(0,1,0);along.applyAxisAngle(up,a.bodyYaw||0);dorsal.applyAxisAngle(up,a.bodyYaw||0);}
     const delta=frameQuaternion(along,dorsal).multiply(frameQuaternion(frame.along,frame.normal).invert()),parent=hand.group.parent.getWorldQuaternion(new T.Quaternion());
     hand.group.quaternion.copy(parent.clone().invert().multiply(delta).multiply(hand.group.getWorldQuaternion(new T.Quaternion())));hand.group.updateWorldMatrix(true,true);
     const destination=target.clone();if(a.kind==='hang')destination.add(new T.Vector3(-.05,-.01,0));
     const offset=destination.sub(wrist.getWorldPosition(new T.Vector3())),position=hand.group.getWorldPosition(new T.Vector3()).add(offset);hand.group.position.copy(hand.group.parent.worldToLocal(position));hand.opposeThumb?.(.75);
-    if(a.kind==='plunge')hands.applyItemGrip?.('plunger',side.toLowerCase());
+    if(a.kind!=='hang')hands.applyItemGrip?.('plunger',side.toLowerCase());
    }
    hands.group.updateMatrixWorld(true);
   },

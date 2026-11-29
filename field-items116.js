@@ -1,6 +1,6 @@
-import {createSmokeProjectile,stepSmokeProjectile} from './smoke-physics.js?v=campus-117&rev=186';
-import {actorEyePosition} from './classroom-layout.js?v=campus-117&rev=186';
-import {PLAYGROUND_LAYOUT,vendingPoint} from './playground-layout70.js?v=campus-117&rev=157';
+import {createSmokeProjectile,stepSmokeProjectile} from './smoke-physics.js?v=campus-117&rev=187';
+import {actorEyePosition} from './classroom-layout.js?v=campus-117&rev=187';
+import {PLAYGROUND_LAYOUT,vendingPoint} from './playground-layout70.js?v=campus-117&rev=187';
 
 const foods=['snack','drink','burger','noodles','chips','gum'];
 export const COOLER=PLAYGROUND_LAYOUT.cooler;
@@ -96,6 +96,7 @@ export function takeLoose(round,id,p=round.player){
  round.groundItems.delete(id);
  releaseLoad(round.groundItems,id);
  equip(round,p,body.action,body.dish);
+ if(body.action==='plunger')p._heldSource.toolHome=body;
  if(body.action==='pen'){
   p._penTaken=true;p._penMode='twirling';p._penSeatId=body.penSeatId;
   if(Number.isInteger(body.penSeatId)){
@@ -121,8 +122,18 @@ export function spawnLoose(round,p,action,dish,dispenser=null){
  }else{body.vx=Math.sin(p.yaw||0)*1.1;body.vz=Math.cos(p.yaw||0)*1.1;body.vy=.1;}
  Object.assign(body,{action,dish,yaw:p.yaw||0,origin:dispenser?.id});round.groundItems.set(id,body);return body;
 }
+export function putPlungerBack(round,p=round.player){
+ const home=p._heldSource?.toolHome,slot=p._slots?.[p._drawnSlot];
+ if(!home||slot?.action!=='plunger')return false;
+ round.groundItems.set(home.id,home);
+ p._slots=[];p._drawnSlot=null;p._selectedSlot=0;p.holding=false;p.progress=0;p.action=null;
+ round._finishHeldItem(p);
+ if(p===round.player){round.selected=p._slots[0]?.action||'snack';round.holding=false;}
+ return true;
+}
 export function dropLoose(round){
  const p=round.player,slot=p._slots[p._drawnSlot];if(!slot?.action||round._restrained(p)||!round._inputAllowed())return false;
+ if(slot.action==='plunger'&&putPlungerBack(round,p))return true;
  const body=spawnLoose(round,p,slot.action,slot.dish);
  if(slot.action==='pen'){
   body.penSeatId=p._penSeatId;p._slots.splice(p._drawnSlot,1);

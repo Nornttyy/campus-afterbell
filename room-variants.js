@@ -1,17 +1,17 @@
-import {createPoolRoom} from './pool-room.js?v=campus-117&rev=186';
+import {createPoolRoom} from './pool-room.js?v=campus-117&rev=187';
 import {VisibleGroup} from './visible-group158.js?v=campus-117&rev=158';
-import {mountCooler} from './field-fixtures116.js?v=campus-117&rev=186';
-import {mountSchoolRadio} from './radio-model93.js?v=campus-117&rev=180';
-import {createUpperFloorView} from './upper-floor-view85.js?v=campus-117&rev=186';
-import {createToiletRoom} from './toilet-room70.js?v=campus-99&rev=186';
+import {mountCooler} from './field-fixtures116.js?v=campus-117&rev=187';
+import {mountSchoolRadio} from './radio-model93.js?v=campus-117&rev=187';
+import {createUpperFloorView} from './upper-floor-view85.js?v=campus-117&rev=187';
+import {createToiletRoom} from './toilet-room70.js?v=campus-99&rev=187';
 import {createDormRoom} from './dorm-room70.js?v=campus-95&rev=185';
-import {createPlaygroundRoom} from './playground-room70.js?v=campus-117&rev=186';
-import {createHotpotRoom} from './hotpot-room70.js?v=campus-117&rev=186';
+import {createPlaygroundRoom} from './playground-room70.js?v=campus-117&rev=187';
+import {createHotpotRoom} from './hotpot-room70.js?v=campus-117&rev=187';
 import {placeFurniture67,hasComputer67,MONITOR67} from './furniture-assets67.js?v=campus-99';
 import * as T from './vendor/three.module.js';
-import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-117&rev=186';
-import {buildLaptop55,buildComputerDrawer55} from './computer-hardware55.js?v=campus-117&rev=186';
-import {SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,BOARD,LECTERN,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-117&rev=186';
+import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-117&rev=187';
+import {buildLaptop55,buildComputerDrawer55} from './computer-hardware55.js?v=campus-117&rev=187';
+import {SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,BOARD,LECTERN,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-117&rev=187';
 
 export function createRoomVariants({scene,box,rounded,mat,texture,bakeStatic,batchHardware,boardInk,finishes={},menus=null,drawerRecords=null,screenContent=null,officeScreens=new Map()}){
  const upper=createUpperFloorView({scene,box,mat,texture,bakeStatic,drawerRecords,finishes});
@@ -35,7 +35,7 @@ export function createRoomVariants({scene,box,rounded,mat,texture,bakeStatic,bat
   return slot.view;
  }
  let cooler=null;
- const radioTools={box,rounded,mat,texture,bakeStatic},radios={};
+ const radioTools={box,rounded,mat,texture,bakeStatic},radio=mountSchoolRadio(scene,radioTools);
  const group=new VisibleGroup(),screens=new Map(),stations=new Map(),drawers=new Map(),hardwareRoots=[];group.name='computer-lab-workstations';scene.add(group);group.visible=false;
  let laptop,teacherScreen,screenGeo,cableGeometry,hardwareBatch;
  function buildLab(){
@@ -103,7 +103,7 @@ export function createRoomVariants({scene,box,rounded,mat,texture,bakeStatic,bat
  }
  return{group,upper,get hotpot(){return prepareFloor('hotpot');},get toilet(){return prepareFloor('toilet');},get dorm(){return prepareFloor('dorm');},get playground(){return prepareFloor('playground');},
   get vendingTargets(){return prepareFloor('playground').vendingTargets;},
-  coolerLid:()=>cooler?.lid,coolerTarget:i=>cooler?.slots[i],radioTarget:map=>radios[map],specialRoots:[upper.root,...Object.values(rooms).map(s=>s.root)],
+  coolerLid:()=>cooler?.lid,coolerTarget:i=>cooler?.slots[i],radioTarget:map=>currentMap===map&&radio.target.visible?radio.target:null,specialRoots:[upper.root,...Object.values(rooms).map(s=>s.root)],
   cabinetFor(id){return mapKind(currentMap)==='toilet'?rooms.toilet.view.cabinets.get(id):mapKind(currentMap)==='dorm'?rooms.dorm.view.cabinets.get(id):null;},
   seatTarget(id){if(currentMap==='pool')return rooms.pool.view?.seatTargets.get(id);return mapKind(currentMap)==='toilet'?rooms.toilet.view.seats.get(id)?.target:mapKind(currentMap)==='dorm'?rooms.dorm.view.beds.get(id)?.target:null;},screens,stations,drawers,hardwareRoots,get teacherScreen(){return teacherScreen;},light,setSeats,updateDrawers,
   setMap(map){
@@ -114,10 +114,10 @@ export function createRoomVariants({scene,box,rounded,mat,texture,bakeStatic,bat
     if(slot.view)slot.view.group.visible=slot.root.visible;
    }
    if(kind==='playground'&&!cooler)cooler=mountCooler(active.group,radioTools);
-   if(['playground','pool'].includes(kind)&&!radios[map])radios[map]=mountSchoolRadio(map,active.group,radioTools);
    upper.setMap(map);group.visible=kind==='computer';light.visible=kind==='night'||kind==='dorm';setSeats(seats);hardwareBatch?.sync();
   },
   update(state,dt=0){
+   radio.update(state,currentMap);
    if(state?.elevator?.phase==='travel'){if(state.elevator.targetMap==='computer')buildLab();else prepareFloor(state.elevator.targetMap);}
    if(group.visible)hardwareBatch?.sync();
    if(upper.root.visible)upper.update(state,dt);
@@ -129,6 +129,6 @@ export function createRoomVariants({scene,box,rounded,mat,texture,bakeStatic,bat
    }
    screenContent?.update(state,group.visible?new Map([...screens].filter(([id])=>stations.get(id)?.visible)):new Map(),group.visible?teacherScreen:null,officeScreens);
    if(light.visible){const t=state?.teacher||{x:BOARD.x,z:BOARD.z,yaw:Math.PI},pitch=state?.role==='teacher'?state.player.pitch:(t.pitch??.08),height=TEACHER_EYE_HEIGHT+floorHeight(t.x,t.z,state?.map);light.position.set(t.x,height,t.z);light.target.position.set(t.x+Math.sin(t.yaw)*6,height-Math.tan(pitch)*6,t.z+Math.cos(t.yaw)*6);}
-  },dispose(){upper.dispose();for(const slot of Object.values(rooms)){slot.view?.dispose();slot.root.removeFromParent();}screenContent?.dispose();hardwareBatch?.dispose();screenGeo?.dispose();cableGeometry?.dispose();laptop?.screen.geometry.dispose();light.shadow.map?.dispose();}
+  },dispose(){radio.dispose();upper.dispose();for(const slot of Object.values(rooms)){slot.view?.dispose();slot.root.removeFromParent();}screenContent?.dispose();hardwareBatch?.dispose();screenGeo?.dispose();cableGeometry?.dispose();laptop?.screen.geometry.dispose();light.shadow.map?.dispose();}
  };
 }

@@ -1,18 +1,18 @@
-// The reference has 28 adjoining cubicles. Bay spacing and aisle widths are
-// reconstructed from the seated view and the teacher's walk past the row.
 export const TOILET_BOUNDS=Object.freeze({minX:-6.65,maxX:7.2,minZ:-10,maxZ:8.8});
 export const TOILET_STALL_SIZE=Object.freeze({width:1.68,depth:2.38,height:1.83,bottom:.18});
-export const TOILET_DOOR=Object.freeze({width:1.44,depth:.045,height:1.65,bottom:.24,hingeX:-.72,hingeZ:1.19,handleX:1.31,angle:-Math.PI*.475});
-export const TOILET_CABINET=Object.freeze({x:.6425,z:-.49,width:.43,depth:.35,height:1.12,bottom:.55,yaw:-Math.PI/2,doorAngle:-Math.PI/2,doorThickness:.028});
+export const TOILET_DOOR=Object.freeze({width:1.04,depth:.045,height:1.65,bottom:.24,hingeX:-.25,hingeZ:1.19,handleX:.91,angle:-Math.PI*.475});
+export const TOILET_CABINET=Object.freeze({x:-.55,z:.9925,width:.43,depth:.35,height:1.12,bottom:.55,yaw:Math.PI,doorThickness:.028});
 // All placement, ray targets and collision bounds share this local stall frame.
 export function stallPoint(s,x,z){
  const c=Math.round(Math.cos(s.yaw)),t=Math.round(Math.sin(s.yaw));
  return {x:s.x+c*x+t*z,z:s.z-t*x+c*z};
 }
-const cabinetZ=s=>s.shared?-.92:TOILET_CABINET.z;
+export const hasLeftPanel=s=>s.col===0;
+export const hasRightPanel=s=>(s.col+1)%s.groupSize===0;
+export const STALL_PIERS=Object.freeze([[-.84,TOILET_DOOR.hingeX],[TOILET_DOOR.hingeX+TOILET_DOOR.width,.84]]);
 function seatFor(s,pattern){
- const bowl=stallPoint(s,-.18,-.48),cab=stallPoint(s,TOILET_CABINET.x,cabinetZ(s));
- const exit=stallPoint(s,-.18,s.shared ? .99 : 1.68);
+ const bowl=stallPoint(s,-.18,-.48),cab=stallPoint(s,TOILET_CABINET.x,TOILET_CABINET.z);
+ const exit=stallPoint(s,.25,1.75);
  return Object.freeze({...bowl,id:s.id,row:s.row,col:s.col,y:.36,yaw:s.yaw,
   deskX:cab.x,deskZ:cab.z,cabinetX:cab.x,cabinetZ:cab.z,cabinetYaw:s.yaw+TOILET_CABINET.yaw,
   exitX:exit.x,exitZ:exit.z,map:'toilet',pattern,surface:'toilet',hideBook:true,hidePen:true});
@@ -24,16 +24,16 @@ function localBox(s,part,x1,x2,z1,z2,y1,y2){
 }
 function cabinetBox(s,part,x1,x2,z1,z2,y1,y2){
  const c=TOILET_CABINET;
- return localBox(s,'cabinet-'+part,c.x-z2,c.x-z1,cabinetZ(s)+x1,cabinetZ(s)+x2,c.bottom+y1,c.bottom+y2);
+ return localBox(s,'cabinet-'+part,c.x-x2,c.x-x1,c.z-z2,c.z-z1,c.bottom+y1,c.bottom+y2);
 }
 function buildPlan(pattern,positions){
  const stalls=Object.freeze(positions.map((s,id)=>Object.freeze({...s,id})));
  const seats=Object.freeze(stalls.map(s=>seatFor(s,pattern)));
  const fixed=stalls.flatMap(s=>{
-  const end=s.shared?-.67:1.22;
-  return [...(s.col===0?[localBox(s,'left',-.87,-.81,-1.22,end,.18,2.01)]:[]),
-   localBox(s,'right',.81,.87,-1.22,end,.18,2.01),localBox(s,'rear',-.81,.81,-1.22,-1.16,.18,2.01),
-   ...(!s.shared?[localBox(s,'hinge',-.84,-.72,1.15,1.23,.18,1.89),localBox(s,'latch',.72,.84,1.15,1.23,.18,1.89)]:[]),
+  return [...(hasLeftPanel(s)?[localBox(s,'left',-.87,-.81,-1.22,1.22,.18,2.01)]:[]),
+   ...(hasRightPanel(s)?[localBox(s,'right',.81,.87,-1.22,1.22,.18,2.01)]:[]),
+   localBox(s,'rear',-.81,.81,-1.22,-1.16,.18,2.01),
+   ...STALL_PIERS.map(([a,b],i)=>localBox(s,'pier-'+i,a,b,1.1675,1.2125,.18,2.01)),
    localBox(s,'bowl',-.437,.077,-.822,-.174,0,.365),localBox(s,'tank',-.437,.077,-1.073,-.687,0,.75)];
  });
  const solids=Object.freeze([...fixed,...stalls.flatMap(s=>[
@@ -42,13 +42,16 @@ function buildPlan(pattern,positions){
   ...[0,.537,1.094].map((y,i)=>cabinetBox(s,'shelf-'+i,-.2025,.2025,-.175,.175,y,y+.026))])]);
  return {pattern,stalls,seats,solids,walk:Object.freeze([...fixed,...stalls.map(s=>cabinetBox(s,'footprint',-.215,.215,-.175,.175,0,1.12))])};
 }
-const cubicles=buildPlan('toilet-cubicle',[-8.50,-4.06,.38,4.82].flatMap((z,row)=>
- Array.from({length:7},(_,col)=>({row,col,x:-5.72+col*1.68,z,yaw:0}))));
-const doubleRow=buildPlan('toilet-two-rows',[1,-1].flatMap((side,row)=>
- Array.from({length:10},(_,col)=>({row,col,x:-side*3.6,z:side*(7.56-col*1.68)-.65,yaw:side*Math.PI/2}))));
-const groups=buildPlan('toilet-facing-four',[-6.55,-.85,4.85].flatMap((z,row)=>
- [-3.45,1.35].flatMap(x=>[1,-1].flatMap(side=>[0,1].map(col=>({
-  row,col,x:x+side*(col-.5)*1.68,z:z-side*1.19,yaw:side>0?0:Math.PI,shared:true}))))));
+// Each row has eight bowls and eight independent doors. Full dividers occur
+// only at the boundaries of adjoining one-, two- or four-person enclosures.
+function sharedRows(pattern,groupSize){
+ return buildPlan(pattern,[1,-1].flatMap((side,row)=>Array.from({length:8},(_,col)=>({
+  row,col,x:-side*3.3,z:side*(5.88-col*1.68)-.55,yaw:side*Math.PI/2,groupSize,shared:groupSize>1
+ }))));
+}
+const cubicles=sharedRows('toilet-cubicle',1);
+const doubleRow=sharedRows('toilet-two-rows',2);
+const groups=sharedRows('toilet-facing-four',4);
 const plans=[cubicles,doubleRow,groups];
 export const toiletPlan=(seed=0)=>plans[((Number(seed)>>>0)+2)%3];
 export const toiletPlanForSeats=seats=>plans.find(p=>p.pattern===seats?.[0]?.pattern)||cubicles;
@@ -69,22 +72,19 @@ export function toiletDoorPose(id,openness=0){
  return{...stallPoint(s,TOILET_DOOR.hingeX,TOILET_DOOR.hingeZ),angle:s.yaw+TOILET_DOOR.angle*clamp(openness),openness:clamp(openness)};
 }
 export function toiletDoorSolids(id,openness=0){
- const p=toiletDoorPose(id,openness);if(!p||p.openness>0&&p.openness<1||stallFor(id).shared)return[];
+ const p=toiletDoorPose(id,openness);if(!p||p.openness>0&&p.openness<1)return[];
  return leafVolumes('toilet-door-'+stallFor(id).id,p.x,p.z,TOILET_DOOR.width,TOILET_DOOR.depth,p.angle,TOILET_DOOR.bottom,TOILET_DOOR.bottom+TOILET_DOOR.height);
 }
 export function toiletCabinetDoorPose(id,openness=0){
  const s=stallFor(id);if(!s)return null;const c=TOILET_CABINET;
  const amount=clamp(openness);
- return {...stallPoint(s,c.x-c.depth/2-c.doorThickness/2,cabinetZ(s)),y:c.bottom+c.height,
-  yaw:s.yaw+c.yaw,tilt:c.doorAngle*amount,openness:amount};
+ return {...stallPoint(s,c.x,c.z-c.depth/2-c.doorThickness/2),y:c.bottom+c.height*(1+amount),
+  yaw:s.yaw+c.yaw,openness:amount};
 }
 export function toiletCabinetDoorSolids(id,openness=0){
  const s=stallFor(id),p=toiletCabinetDoorPose(s,openness);if(!p||p.openness>0&&p.openness<1)return[];
- // At its two resting positions the top-hinged panel is axis-aligned in the stall frame.
- const c=TOILET_CABINET,front=c.depth/2,half=c.doorThickness/2;
- const bounds=p.openness===0?[front,front+c.doorThickness,0,c.height]:
-  [front+half,front+half+c.height,c.height-half,c.height+half];
- return [cabinetBox(s,'door',-c.width/2,c.width/2,...bounds)];
+ const c=TOILET_CABINET,lift=c.height*p.openness;
+ return [cabinetBox(s,'door',-c.width/2,c.width/2,c.depth/2,c.depth/2+c.doorThickness,lift,c.height+lift)];
 }
 export function toiletDynamicSolids(doorStates={},cabinetStates={},stalls=TOILET_STALLS){
  const value=(states,id)=>{const v=states instanceof Map?states.get(id):states?.[id];return typeof v==='object'&&v?Number(v.openness??v.open):Number(v??0);};
