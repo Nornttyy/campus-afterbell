@@ -18,12 +18,16 @@ export function createStudentSize(group,model,bones,variant){
  // Shoes have different thicknesses, and the broad trouser knees need to clear
  // the rounded front edge before the shins can hang in front of the chair.
  const seatFit=schoolSeatFits[variant]??schoolSeatFits.boy;
+ const jacketMeshes=[];
+ model.traverse(mesh=>{if(mesh.morphTargetDictionary?.SeatedJacket!==undefined)jacketMeshes.push(mesh);});
  const hasGlasses=variant==='glasses';
  const penShoulder=hasGlasses?.92:.60,penReach=hasGlasses?.176:.183;
  const penMargin=hasGlasses?-.071:-.049,penCant=hasGlasses?.145:.075;
  const supportElbow=hasGlasses||variant==='ponytail'?.22:-.30,penElbow=hasGlasses?1.20:.70;
  const spinePosition=bones.Spine.position.clone(),nibFromWrist=V();
  const armRoots=['LeftArm','RightArm'].map(n=>bones[n]),armScales=armRoots.map(b=>b.scale.clone());
+ const armOffsets=armRoots.map(()=>V());let shouldersShifted=false;
+ const spread=V(),shoulderWorld=V(),basis=Q();
  function save(b){if(!saved.has(b))saved.set(b,b.quaternion.clone());}
  function aim(a,b,target){const from=b.getWorldPosition(V()).sub(a.getWorldPosition(V())).normalize(),to=target.clone().sub(a.getWorldPosition(V())).normalize(),parent=a.parent.getWorldQuaternion(Q()),turn=Q().setFromUnitVectors(from,to);save(a);a.quaternion.premultiply(parent.clone().invert().multiply(turn).multiply(parent));a.updateWorldMatrix(false,true);}
  function limb(a,b,end,target,rotation,palmAlong=null,deskPole=null,poleWeight=0){
@@ -49,9 +53,10 @@ export function createStudentSize(group,model,bones,variant){
   const along=(upper*upper+distance*distance-lower*lower)/(2*distance),rise=Math.sqrt(Math.max(0,upper*upper-along*along));save(end);aim(a,b,origin.clone().addScaledVector(direction,along).addScaledVector(bend,rise));aim(b,end,origin.addScaledVector(direction,distance));end.quaternion.copy(end.parent.getWorldQuaternion(Q()).invert().multiply(rotation));end.updateWorldMatrix(false,true);
  }
  return {
-  restore(){for(const [b,q] of saved)b.quaternion.copy(q);saved.clear();bones.Spine.position.copy(spinePosition);model.scale.copy(sourceScale);model.position.copy(sourcePosition);armRoots.forEach((b,i)=>b.scale.copy(armScales[i]));},
+  restore(){for(const [b,q] of saved)b.quaternion.copy(q);saved.clear();bones.Spine.position.copy(spinePosition);model.scale.copy(sourceScale);model.position.copy(sourcePosition);armRoots.forEach((b,i)=>{b.scale.copy(armScales[i]);if(shouldersShifted)b.position.copy(armOffsets[i]);});shouldersShifted=false;},
   apply({cutStudy=false,seated,crawling,restraint,dt,reset,tableSupport=true,pairedHands=false,deskArms=false,schoolChair=false,studyPose,writingTip,lookYaw=0}){
    seatedBlend=reset?(seated?1:0):T.MathUtils.damp(seatedBlend,seated?1:0,10,dt);
+   for(const mesh of jacketMeshes)mesh.morphTargetInfluences[mesh.morphTargetDictionary.SeatedJacket]=seatedBlend;
    group.updateMatrixWorld(true);
    const atChair=seated&&schoolChair&&!crawling&&restraint==='free';
    pairedBlend=reset?Number(pairedHands):T.MathUtils.damp(pairedBlend,Number(pairedHands),10,dt);
@@ -74,6 +79,19 @@ export function createStudentSize(group,model,bones,variant){
    const seatForward=seatFit.forward*chairBlend;
    model.position.z+=seatForward;
    armRoots.forEach((b,i)=>b.scale.copy(armScales[i]).multiplyScalar(1/factor));group.updateMatrixWorld(true);
+   // A relaxed student's sleeves hang just outside the wide jacket, with
+   // the wrist below its hem. Desk poses keep their calibrated arm roots.
+   if(jacketMeshes.length&&!crawling&&restraint==='free'&&seatedBlend<.9999){
+    shouldersShifted=true;group.getWorldQuaternion(basis);
+    for(const [i,arm] of armRoots.entries()){
+     armOffsets[i].copy(arm.position);
+     const sign=i===0?1:-1;
+     spread.set(sign*.059,-.043,0).multiplyScalar(1-seatedBlend).applyQuaternion(basis);
+     arm.getWorldPosition(shoulderWorld).add(spread);
+     arm.position.copy(arm.parent.worldToLocal(shoulderWorld));
+     arm.updateWorldMatrix(false,true);
+    }
+   }
    // Sit further onto the front of the seat without pulling the shoulders
    // into the book. Keep the upper body's established desk reach in world space.
    if(chairBlend>.001){

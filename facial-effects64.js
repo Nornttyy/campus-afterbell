@@ -101,12 +101,13 @@ export function createFacialEffects(model,{variant='boy'}={}){
   const index=name=>joints.findIndex(b=>b.name.replace(/^mixamorig[:_]?/,'')===name);
   const garmentBones=new T.Vector4(index('Spine'),index('LeftForeArm'),index('RightShoulder'),index('RightForeArm'));
   const rest=mesh.matrixWorld.clone(),normalFromLocal=new T.Matrix3().getNormalMatrix(rest);
+  const paintPosition=mesh.geometry.hasAttribute('campusPaintPosition')?'campusPaintPosition':'position';
   const patch=source=>{
    const material=source.clone(),previous=source.onBeforeCompile,cache=source.customProgramCacheKey.bind(source);
    material.onBeforeCompile=shader=>{
     previous.call(source,shader);Object.assign(shader.uniforms,uniforms,{faceRestFromLocal:{value:rest},hairNormalFromLocal:{value:normalFromLocal},garmentBones:{value:garmentBones},uniformTone:{value:new T.Color(jackets[variant]?.[1]||'#dce5d1')},uniformYoke:{value:jackets[variant]?.[0]||0}});
-    shader.vertexShader='uniform vec4 garmentBones; varying float garmentWeight; varying vec3 faceRestPosition, hairNormal;\nuniform mat4 faceRestFromLocal; uniform mat3 hairNormalFromLocal;\n'+shader.vertexShader;
-    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 armBones=step(garmentBones.x-.5,skinIndex)*(1.-step(garmentBones.y+.5,skinIndex))+step(garmentBones.z-.5,skinIndex)*(1.-step(garmentBones.w+.5,skinIndex));garmentWeight=dot(armBones+vec4(1.)-step(vec4(.5),skinIndex),skinWeight);faceRestPosition=(faceRestFromLocal*vec4(position,1.)).xyz;hairNormal=hairNormalFromLocal*normal;');
+    shader.vertexShader=(paintPosition==='position'?'':'attribute vec3 campusPaintPosition;\n')+'uniform vec4 garmentBones; varying float garmentWeight; varying vec3 faceRestPosition, hairNormal;\nuniform mat4 faceRestFromLocal; uniform mat3 hairNormalFromLocal;\n'+shader.vertexShader;
+    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 armBones=step(garmentBones.x-.5,skinIndex)*(1.-step(garmentBones.y+.5,skinIndex))+step(garmentBones.z-.5,skinIndex)*(1.-step(garmentBones.w+.5,skinIndex));garmentWeight=dot(armBones+vec4(1.)-step(vec4(.5),skinIndex),skinWeight);faceRestPosition=(faceRestFromLocal*vec4('+paintPosition+',1.)).xyz;hairNormal=hairNormalFromLocal*normal;');
     shader.fragmentShader=`varying float garmentWeight; uniform vec3 uniformTone; uniform float uniformYoke; varying vec3 faceRestPosition, hairNormal;
 ${hair?'uniform vec3 hairTone;':''}
 uniform float faceClosed;uniform float faceInk;uniform vec4 faceBounds;
@@ -238,7 +239,7 @@ vec2 lidMask(vec4 eye){
    }
 
    };
-   material.customProgramCacheKey=()=>cache()+'-face64-'+variant;owned.push(material);return material;
+   material.customProgramCacheKey=()=>cache()+'-'+paintPosition+'-face64-'+variant;owned.push(material);return material;
   };
   mesh.material=Array.isArray(mesh.material)?mesh.material.map(patch):patch(mesh.material);
  });
