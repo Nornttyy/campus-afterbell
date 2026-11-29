@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {COOLER,coolerPoint} from './field-items116.js?v=campus-117&rev=189';
+import {coolerPoint} from './field-items116.js?v=campus-117&rev=190';
 import {createDeskItem,setWasteModel} from './game-actors.js?v=campus-117&rev=186';
 import {restDeskItem} from './prop-assets.js?v=campus-83';
 import {setDish} from './hotpot-food94.js?v=campus-94';
@@ -37,29 +37,30 @@ export function looseItemView(scene){
  };
 }
 
-export function mountCooler(parent,{box,rounded,mat,texture,bakeStatic}){
- const root=new T.Group();root.name='ice-cream-pushcart';root.position.set(COOLER.x,0,COOLER.z);root.rotation.y=COOLER.yaw;parent.add(root);
+export function mountCooler(parent,{box,rounded,mat,bakeStatic},cart,id,sign){
+ const root=new T.Group();root.name='ice-cream-pushcart';root.position.set(cart.x,0,cart.z);root.rotation.y=cart.yaw;parent.add(root);
  const enamel=mat('#fffaf1'),rim=mat('#a8c7c6'),liner=mat('#c2dddc'),tire=mat('#383d41'),steel=mat('#809095');
- rounded(enamel,[0,.53,0],[1.50,.65,.73],.05,null,root);
+ rounded(enamel,[0,.445,0],[1.50,.48,.73],.038,null,root);
+ for(const z of [-.345,.345])rounded(enamel,[0,.808,z],[1.50,.30,.04],.012,null,root);
+ for(const x of [-.73,.73])rounded(enamel,[x,.808,0],[.04,.30,.66],.012,null,root);
  for(const x of [-.59,.59])for(const z of [-.24,.24]){
   box(steel,[x,.195,z],[.046,.15,.05],null,root);
   const wheel=new T.Mesh(new T.CylinderGeometry(.108,.108,.055,14),tire);wheel.rotation.x=Math.PI/2;wheel.position.set(x,.11,z);root.add(wheel);
  }
  for(const z of [-.22,.22])box(steel,[.84,.68,z],[.23,.034,.034],null,root);
  box(steel,[.95,.68,0],[.035,.035,.47],null,root);
- box(liner,[0,.853,0],[1.43,.025,.65],null,root);
- for(const x of [-.73,-.22,.22,.73])box(rim,[x,.908,0],[.035,.11,.73],null,root);
+ box(liner,[0,.78,0],[1.43,.03,.65],null,root);
+ for(const x of [-.73,-.22,.22,.73])box(rim,[x,.848,0],[.035,.226,.68],null,root);
  for(const z of [-.35,.35])box(rim,[0,.91,z],[1.49,.11,.035],null,root);
- const sign=texture(768,230,(c,w,h)=>{
-  c.fillStyle='#c72133';c.fillRect(0,0,w,h);c.fillStyle='#fff8ed';c.textAlign='center';c.font='bold 94px sans-serif';c.fillText('蜜雪冰城',w/2,h*.56);
-  c.font='35px sans-serif';c.fillText('冰 淇 淋   ·   茶 饮',w/2,h*.82);
- });
- box(mat('#fff',{map:sign}),[0,.55,.369],[1.25,.38,.008],null,root);
+ for(const x of [-.49,.49])rounded(steel,[x,.965,-.35],[.15,.055,.065],.018,null,root);
+ box(mat('#fff',{map:sign}),[0,.52,.369],[1.25,.38,.008],null,root);
  bakeStatic(root);
  const lid=new T.Group();lid.position.set(0,.975,-.36);root.add(lid);
  rounded(enamel,[0,.05,.36],[1.53,.10,.75],.035,null,lid);
- box(steel,[0,.125,.62],[.32,.05,.05],null,lid);
- const slots=Array.from({length:3},(_,i)=>{const r=new T.Group(),p=coolerPoint(i);r.position.set(p.x,p.y,p.z);parent.add(r);return r;});
+ for(const x of [-.13,.13])box(steel,[x,.125,.62],[.04,.07,.045],null,lid);
+ rounded(steel,[0,.17,.62],[.31,.037,.043],.014,null,lid);
+ box(liner,[0,-.003,.36],[1.40,.016,.64],null,lid);
+ const slots=Array.from({length:3},(_,i)=>{const r=new T.Group(),p=coolerPoint(id*3+i);r.position.set(p.x,p.y,p.z);parent.add(r);return r;});
  const templates=new Map();
  return {slots,lid,update(kinds=[],open=false,dt=0){
   const target=open?-1.36:0;

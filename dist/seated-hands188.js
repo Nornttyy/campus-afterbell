@@ -1,4 +1,4 @@
-import {createDeskSkinSupport} from './desk-rest189.js?v=campus-117&rev=189';
+import {createDeskSkinSupport} from './desk-rest189.js?v=campus-117&rev=190';
 import {Matrix4,Quaternion,Vector3} from './vendor/three.module.js';
 import {handFrame} from './hand-motion.js?v=campus-117';
 

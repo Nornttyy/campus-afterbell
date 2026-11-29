@@ -17,7 +17,7 @@ test('hotpot and pool are archived and other destinations keep their floor numbe
  assert.deepEqual(OPEN_CAMPUS_MAPS,CAMPUS_MAPS.filter(m=>m!=='hotpot'&&m!=='pool'));assert.equal(campusFloor('hotpot'),7);assert.equal(campusFloor('dorm'),8);assert.equal(playableCampusMap('hotpot'),null);assert.equal(playableCampusMap('bus'),null);
  assert.equal(playableCampusMap('missing'),null);assert.equal(playableCampusMap('tiered8'),'tiered');
  for(const map of OPEN_CAMPUS_MAPS){const r=CampusRoom.forPlay({map,code:'980098'});assert.equal(r.sim.map,map);assert.equal(r.floor,campusFloor(map));}
- for(const assets of [CAMPUS_SURFACE_SOURCES,CAMPUS_ARTWORK_SOURCES,FURNITURE_SOURCES67])assert.deepEqual(assetsForOpenMaps(assets),Object.fromEntries(Object.entries(assets).filter(([key])=>!['upholstery','broth','hotpotMenus','hotpotVegetables'].includes(key))));
+ for(const assets of [CAMPUS_SURFACE_SOURCES,CAMPUS_ARTWORK_SOURCES,FURNITURE_SOURCES67])assert.deepEqual(assetsForOpenMaps(assets),Object.fromEntries(Object.entries(assets).filter(([key])=>!['upholstery','broth','hotpotGreens','hotpotMenus','hotpotVegetables'].includes(key))));
 });
 test('solo lift takes both roles to the reopened floors',()=>{
  for(const role of ['student','teacher'])for(const map of reopened){

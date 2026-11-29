@@ -2,7 +2,7 @@ import {fitRestingHands} from './student-rest-hands184.js?v=campus-184&rev=184';
 import {useStudentHandSkin} from './first-person-skin112.js?v=campus-113&rev=161';
 import {fitUniform} from './uniform-detail102.js?v=campus-109&rev=183';
 import {setDish} from './hotpot-food94.js?v=campus-94';
-import {createStudentSize} from './student-size73.js?v=campus-121&rev=189';
+import {createStudentSize} from './student-size73.js?v=campus-121&rev=190';
 import {createFacialEffects} from './facial-effects64.js?v=campus-109&rev=183';
 import {requireModelBudget} from './model-budget64.js';
 import {WRITING_PROPS} from './writing-props58.js?v=campus-83';
@@ -13,7 +13,7 @@ import {createCapturePose} from './capture-poses.js?v=campus-83';
 import {createToiletSeatPose} from './toilet-seat78.js?v=campus-117';
 import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-117&rev=154';
 import {createBedPose} from './bed-pose78.js?v=campus-117';
-import {createMapActivityPose} from './map-activity-pose77.js?v=campus-117&rev=189';
+import {createMapActivityPose} from './map-activity-pose77.js?v=campus-117&rev=190';
 import * as T from './vendor/three.module.js';
 import {createDeskItem,setWasteModel,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-117&rev=186';
 import {propContact} from './prop-assets.js?v=campus-83';
@@ -27,7 +27,7 @@ import {createSchoolPen,SCHOOL_PEN,createPenFingerContact,penTwirlQuaternion} fr
 import {createStudentFaceShape} from './student-face-shape75.js?v=campus-83';
 import {createStudentEyes} from './student-eyes56.js?v=campus-109&rev=119';
 import {createStudyBook,writingPageY} from './study-book58.js?v=campus-110';
-import {normalWalkCycleRate} from './movement55.js?v=campus-117&rev=187';
+import {normalWalkCycleRate} from './movement55.js?v=campus-117&rev=190';
 import {writingStroke,thirdPersonPenTime} from './study-motion64.js?v=campus-108';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 export const STUDENT_ASSETS=Object.freeze({

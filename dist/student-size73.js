@@ -1,4 +1,4 @@
-import {createDeskSkinSupport} from './desk-rest189.js?v=campus-117&rev=189';
+import {createDeskSkinSupport} from './desk-rest189.js?v=campus-117&rev=190';
 import * as T from './vendor/three.module.js';
 import {TEXTBOOK,writingPageY} from './study-book58.js?v=campus-110';
 import {STUDENT_PROPORTIONS} from './student-proportions73.js?v=campus-83';
@@ -192,7 +192,7 @@ export function createStudentSize(group,model,bones,variant){
      if(resting){
       const bottom=deskSkin[side](),height=group.getWorldPosition(V()).y+restDesk.top;
       if(Number.isFinite(bottom)){
-       const target=wrist.getWorldPosition(V());target.y+=height+.001-bottom;
+       const target=wrist.getWorldPosition(V());target.y+=height+.002-bottom;
        limb(upper,fore,wrist,target,hand.rotation);
       }
      }

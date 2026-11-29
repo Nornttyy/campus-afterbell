@@ -51,7 +51,7 @@ export function makeOfficeFloor(material,assets,mesh,parent){
  const floor=mesh(geo,material,[x0,-.10,z0],[1,1,1],null,parent);floor.name='campus-continuous-floor';floor.userData.surface='staffroom-honey-oak';
 }
 
-export function fitOfficeInterior({parent,B,rounded,mat,mesh,texture,assets,clock,cream,edge,blue,skirting,cabinetPaint,cabinetBack,seal,wood,paper,blackboard}){
+export function fitOfficeInterior({certificate=null,parent,B,rounded,mat,mesh,texture,assets,clock,cream,edge,blue,skirting,cabinetPaint,cabinetBack,seal,wood,paper,blackboard}){
  const {minX,maxX,minZ,maxZ}=office,middle=(minX+maxX)/2,zBack=maxZ+.10;
  const put=(m,x,y,z,w,h,d)=>B(m,[x,y,z],[w,h,d],parent);
  const windowWidth=(maxX-minX)*.62,sill=1.02,top=3.41,left=middle-windowWidth/2,right=middle+windowWidth/2;
@@ -108,11 +108,6 @@ export function fitOfficeInterior({parent,B,rounded,mat,mesh,texture,assets,cloc
  put(wood,xWall,2.25,zCab,.118,1.62,3.68);
  put(blackboard,xWall-.074,2.25,zCab,.04,1.52,3.56);
  put(wood,xWall-.14,1.45,zCab,.26,.047,3.74);
- const certificate=texture(256,340,c=>{
-  c.fillStyle='#f0e8ce';c.fillRect(0,0,256,340);c.strokeStyle='#b9aa86';c.lineWidth=2;c.strokeRect(13,14,230,312);c.font='bold 30px serif';c.fillStyle='#464139';c.textAlign='center';c.fillText('荣誉证书',128,84);
-  for(let k=0;k<6;k++){c.fillStyle=k===5?'#918571':'#b5a992';c.fillRect(k===5?149:52,123+k*21,k===5?53:142-(k%3)*17,3);}
-  c.strokeStyle='#ae7764';c.lineWidth=3;c.beginPath();c.arc(177,256,18,0,Math.PI*2);c.stroke();
- });
  const ink=mat('#fff',{map:certificate,roughness:.86}),paperGeo=new T.PlaneGeometry(.32,.425);assets.add(paperGeo);
  for(let i=0;i<3;i++){
   const z=zCab+(i-1)*.98;put(darkFrame,xWall,3.53,z,.055,.49,.385);

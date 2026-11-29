@@ -1,17 +1,17 @@
 import {COMPUTER_GAMES} from './computer-rules55.js?v=campus-96';
-import {playableCampusMap} from './campus-destinations.js?v=campus-117&rev=189';
+import {playableCampusMap} from './campus-destinations.js?v=campus-117&rev=190';
 import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-95&rev=189';
 import {dishLabels} from './hotpot-food94.js?v=campus-94';
 import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus-83&rev=173';
 import {readControls,actionForCode,keyLabel} from './control-settings64.js?v=campus-93';
-import {createReferenceHUD} from './reference-hud54.js?v=campus-111&rev=189';
-import {interactionIntent} from './interaction-intent54.js?v=campus-117&rev=189';
-import {createSessionUI} from './session-ui.js?v=campus-117&radio=2&rev=189';
+import {createReferenceHUD} from './reference-hud54.js?v=campus-111&rev=190';
+import {interactionIntent} from './interaction-intent54.js?v=campus-117&rev=190';
+import {createSessionUI} from './session-ui.js?v=campus-117&radio=2&rev=190';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';
 import {createVisionEffects} from './vision-effects.js?v=campus-111';
 
-import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-117&rev=189';
-import {referenceNotice} from './reference-notices55.js?v=campus-93';
+import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-117&rev=190';
+import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-93&rev=190';
 
 // Input/UI only. Perception, movement and team results live in rules.
 export function createClassroomGame({scene,audio,onExit,round:providedRound=null,sessionFactory=createSessionUI}){
@@ -24,6 +24,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
   const referenceHUD=createReferenceHUD({document,root:ui,bindings:()=>controls,touchMode:()=>session.touch});
   const labels={plunger:'马桶搋子',foodWaste:'食物垃圾',hotpotPlate:'食材盘',hotpotBite:'涮菜',snack:'辣条',chips:'没事薯片',noodles:'小困熊干脆面',drink:'饮料',burger:'汉堡',phone:'手机',smoke:'烟雾弹',flash:'闪光弹',ink:'墨水瓶',computer:'电脑',gum:'泡泡堂',banana:'香蕉',bananaPeel:'香蕉皮',lunch:'便当',pen:'笔'},keys=new Set(),inputs=new Set(),physicalKeys=new Map();
   const vision=canvas.parentElement&&document.createElement?createVisionEffects(canvas.parentElement):null;
+  let hallNotice=createHallNotice();
   let active=false,finished=false,continued=false,raf=0,last=0,lastHud=0,lastEffect=0;
   const teacherFootsteps=createTeacherFootsteps();
   let yaw=0,pitch=0,dragLook=false,dragX=0,dragY=0,feedbackTimer=0,lastFriends='',lastTeacher=null,lastInteractionState=null;
@@ -275,6 +276,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     // only a long foreground stall is bounded to avoid an unbounded catch-up.
     if(!active)return;raf=requestAnimationFrame(frame);const dt=Math.min(.25,Math.max(0,(now-last)/1000||0));last=now;movement();const s=round.step(dt);updateDrawerLook(s,dt);updateComputerFocus(s,now);reportVideoWatching(s,now);processEvents();renderUseProgress(s);vision?.update(s);
 
+    const hallMessage=hallNotice(s);if(hallMessage)feedback(hallMessage,'info');
     playFootsteps(s);
     if(now-lastHud>80){lastHud=now;render(s);}else scene.setGameplay(s);
     if(s.stage==='gathering'&&s.status==='playing'&&finished){
@@ -290,7 +292,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     if(!externalRound)round=createSoloRound(options);
     cancelAnimationFrame(raf);if(pauseDialog.open)pauseDialog.close();if(resultDialog.open)resultDialog.close();release();keys.clear();session.reset();teacherFootsteps.reset();round.reset(Date.now()>>>0);if(!round.network&&options.character){round.player.character=options.character;round.player.variant=options.character;}round.start({gathering:!externalRound||nextOptions?.gathering===true});yaw=round.player.yaw||0;pitch=round.player.pitch||0;round.setLook(yaw,pitch);
     computerStation=null;focusRetryAt=0;keyboardSelection=false;framedApp=null;centerMove=null;resetDrawerLook();
-    active=true;finished=false;continued=false;lastFriends='';lastTeacher=null;lastInteractionState=null;document.body.classList.add('playing');ui.hidden=false;$('#menu').inert=true;$('#menu').setAttribute('aria-hidden','true');
+    hallNotice=createHallNotice();active=true;finished=false;continued=false;lastFriends='';lastTeacher=null;lastInteractionState=null;document.body.classList.add('playing');ui.hidden=false;$('#menu').inert=true;$('#menu').setAttribute('aria-hidden','true');
     $('#speech').hidden=true;$('#round-feedback').classList.remove('pop');
     $('#student-controls').hidden=round.snapshot().role==='teacher';$('#teacher-controls').hidden=round.snapshot().role!=='teacher';
     audio.gameplay=true;audio.apply();audio.start();render(round.snapshot());last=performance.now();raf=requestAnimationFrame(frame);canvas.focus({preventScroll:true});lock();
@@ -316,6 +318,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     if(exam?.mode){
       const target=scene.getInteraction?.();
       const question=exam.mode==='card'?-1:target?.kind==='exam-question'?target.id:null;
+      if(value&&exam.mode==='paper'&&target?.kind==='exam-question'&&question==null&&!exam.complete)feedback('现在还没有什么灵感','info');
       if(!value||question!=null)round.setExamUse(value?question:null);
       render(round.snapshot());return;
     }

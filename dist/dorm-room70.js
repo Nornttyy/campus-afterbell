@@ -1,3 +1,4 @@
+import {createWallFinish} from './wall-finish190.js?v=campus-117&rev=190';
 import * as T from './vendor/three.module.js';
 import {DORM_BUNKS,DORM_BEDS,DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_PILLOW,DORM_CABINET,DORM_ROOM_BOUNDS,DORM_ROOMS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,DORM_HALL_CABINETS,DORM_TABLES,dormDoorPose,dormDoorSolids,dormPoint,dormCabinetDoorPose,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-95&rev=189';
 export * from './dorm-layout70.js?v=campus-95&rev=189';
@@ -29,15 +30,22 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
    reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.016,.030,.055)*lightEnd*sash;
    reflectedLight.indirectDiffuse*=mix(.74,1.0,smoothstep(.06,.28,min(roomUV.x,1.-roomUV.x)));`);
  };floorMat.customProgramCacheKey=()=> 'dorm-window-on-floor91';
+ const hallPaint=material('#fff',{map:plasterMap,roughness:.92});
+ const finish=createWallFinish(textures);finish.set('dorm');finish.bind(hallPaint);
  for(const wall of [...DORM_SHELL_SOLIDS,...DORM_CORRIDOR_SOLIDS,...DORM_CEILINGS]){
-  const mesh=box(wall.id.includes('ceiling')?ceilingMat:plaster,[(wall.minX+wall.maxX)/2,(wall.minY+wall.maxY)/2,(wall.minZ+wall.maxZ)/2],[wall.maxX-wall.minX,wall.maxY-wall.minY,wall.maxZ-wall.minZ],null,fixed);mesh.name=wall.id;
+  const mesh=box(wall.id.includes('ceiling')?ceilingMat:wall.id.startsWith('dorm-hall-')||wall.id.includes('-entry-')?hallPaint:plaster,[(wall.minX+wall.maxX)/2,(wall.minY+wall.maxY)/2,(wall.minZ+wall.maxZ)/2],[wall.maxX-wall.minX,wall.maxY-wall.minY,wall.maxZ-wall.minZ],null,fixed);mesh.name=wall.id;
  }
  // Separate numbered rooms share the corridor; no shared walls across a doorway.
- const hallStripe=material('#ae944d',{roughness:.88});
  for(const wall of DORM_CORRIDOR_SOLIDS.filter(v=>v.minY===0)){
   const x=wall.id.includes('left')?7.415:12.425,z=(wall.minZ+wall.maxZ)/2;
-  box(hallStripe,[x,1.21,z],[.026,.22,wall.maxZ-wall.minZ],null,fixed);
   box(trim,[x,.09,z],[.03,.18,wall.maxZ-wall.minZ],null,fixed);
+ }
+ // Two paper notices above the low cabinet, clear of the dorm doors and their numbers.
+ const leftCabinet=DORM_HALL_CABINETS[0],noticeZ=(leftCabinet.minZ+leftCabinet.maxZ)/2;
+ for(const [index,key] of ['dormclean','dormday'].entries()){
+  const map=typeof Image==='undefined'?new T.Texture():new T.TextureLoader().load(new URL('./assets/posters/'+key+'190.webp',import.meta.url).href);
+  map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;textures.add(map);
+  render(own(new T.PlaneGeometry(.55,.86)),material('#fff',{map,roughness:.96}),[7.408,1.98,noticeZ+(index-.5)*.65],fixed,[0,Math.PI/2,0]).name='dorm-hall-print-'+index;
  }
  for(const cab of DORM_HALL_CABINETS){
   const x=(cab.minX+cab.maxX)/2,z=(cab.minZ+cab.maxZ)/2,w=cab.maxX-cab.minX,d=cab.maxZ-cab.minZ,side=x<10?1:-1;
@@ -57,7 +65,7 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
   box(floorMat,[0,-.015,-.1],[1.6,.04,.2],null,interior);
   for(const x of[-3.085,3.085])box(trim,[x,.09,d/2],[.03,.18,d],null,interior);
   box(trim,[0,.09,d-.015],[w,.18,.03],null,interior);
-  for(const x of[-1.95,1.95]){box(trim,[x,.09,.015],[2.3,.18,.03],null,interior);box(hallStripe,[x,1.21,-.215],[2.3,.22,.026],null,interior);}
+  for(const x of[-1.95,1.95]){box(trim,[x,.09,.015],[2.3,.18,.03],null,interior);}
   for(const x of[-.835,.835])box(blue,[x,1.53,-.1],[.07,3.06,.25],null,interior);box(blue,[0,3.065,-.1],[1.74,.07,.25],null,interior);
   const windowGroup=new T.Group();windowGroup.name='dorm-end-window-'+room.id;windowGroup.position.set(0,1.99,d-.13);interior.add(windowGroup);
   box(blue,[0,0,0],[3.38,2.12,.12],null,windowGroup);

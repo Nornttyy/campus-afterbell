@@ -1,11 +1,12 @@
-import {createSmokeProjectile,stepSmokeProjectile} from './smoke-physics.js?v=campus-117&rev=189';
-import {actorEyePosition} from './classroom-layout.js?v=campus-117&rev=189';
-import {PLAYGROUND_LAYOUT,vendingPoint} from './playground-layout70.js?v=campus-117&rev=187';
+import {createSmokeProjectile,stepSmokeProjectile} from './smoke-physics.js?v=campus-117&rev=190';
+import {actorEyePosition} from './classroom-layout.js?v=campus-117&rev=190';
+import {PLAYGROUND_LAYOUT,vendingPoint} from './playground-layout70.js?v=campus-117&rev=190';
 
 const foods=['snack','drink','burger','noodles','chips','gum'];
 export const COOLER=PLAYGROUND_LAYOUT.cooler;
 export function coolerPoint(i){
- return {x:COOLER.x+.10,y:.96,z:COOLER.z+(i-1)*.39};
+ const cart=PLAYGROUND_LAYOUT.coolers[Math.floor(i/3)],side=(1-i%3)*.39;
+ return {x:cart.x+Math.cos(cart.yaw)*side+Math.sin(cart.yaw)*.10,y:.87,z:cart.z-Math.sin(cart.yaw)*side+Math.cos(cart.yaw)*.10};
 }
 export function nextSnack(round){
  const r=round._random();
@@ -105,12 +106,12 @@ export function takeLoose(round,id,p=round.player){
  }
  return true;
 }
-export function setCoolerOpen(round,open){
- if(typeof open!=='boolean'||round.map!=='playground'||!canPick(round,round.player,coolerPoint(1)))return false;
- round.coolerOpen=open;return true;
+export function setCoolerOpen(round,open,id=0){
+ if(typeof open!=='boolean'||round.map!=='playground'||!Number.isInteger(id)||id<0||id>=round.coolerLids.length||!canPick(round,round.player,coolerPoint(id*3+1)))return false;
+ round.coolerLids[id]=open;return true;
 }
 export function takeCooler(round,id){
- if(round.map!=='playground'||!round.coolerOpen||!Number.isInteger(id)||id<0||id>2||!canPick(round,round.player,coolerPoint(id)))return false;
+ if(round.map!=='playground'||!Number.isInteger(id)||id<0||id>=round.coolerSlots.length||!round.coolerLids[Math.floor(id/3)]||!canPick(round,round.player,coolerPoint(id)))return false;
  const slot=round.coolerSlots[id];if(!slot.action)return false;
  equip(round,round.player,slot.action,null);slot.action=null;slot.readyAt=round._sessionElapsed+3;return true;
 }
@@ -145,8 +146,8 @@ export function dropLoose(round){
  if(!p.seated){p._slots=[];p._selectedSlot=0;}p.action=null;round.selected=p._slots[p._selectedSlot]?.action||'snack';return true;
 }
 export function advanceLoose(round,dt){
- if(round.map==='playground')for(const slot of round.coolerSlots)if(!slot.action&&round._sessionElapsed>=slot.readyAt){
-  const occupied=round.coolerSlots.map(s=>s.action),result=nextSnack(round);
+ if(round.map==='playground')for(const [i,slot] of round.coolerSlots.entries())if(!slot.action&&round._sessionElapsed>=slot.readyAt){
+  const base=i-i%3,occupied=round.coolerSlots.slice(base,base+3).map(s=>s.action),result=nextSnack(round);
   const choices=foods.filter(k=>!occupied.includes(k));
   slot.action=occupied.includes(result)?choices[Math.floor(round._random()*choices.length)]:result;
  }

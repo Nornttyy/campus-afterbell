@@ -1,16 +1,17 @@
+import {createWallFinish} from './wall-finish190.js?v=campus-117&rev=190';
 import {DORM_CORRIDOR_SOLIDS} from './dorm-layout70.js?v=campus-95&rev=189';
 import {createBoardInk} from './board-ink93.js?v=campus-93';
-import {makeOfficeFloor,fitOfficeInterior,staffroomFinish} from './staff-office92.js?v=campus-101&rev=189';
+import {makeOfficeFloor,fitOfficeInterior,staffroomFinish} from './staff-office92.js?v=campus-101&rev=190';
 import {cloneFurniture67,placeFurniture67} from './furniture-assets67.js?v=campus-99';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSnapshot} from './school-door-motion65.js?v=campus-92&rev=185';
 import * as T from './vendor/three.module.js';
-import {createCampusWallProps} from './campus-wall-props54.js?v=campus-117&rev=189';
-import {buildDesktop55} from './computer-hardware55.js?v=campus-117&rev=189';
+import {createCampusWallProps} from './campus-wall-props54.js?v=campus-117&rev=190';
+import {buildDesktop55} from './computer-hardware55.js?v=campus-117&rev=190';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-108';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-117&rev=189';
-import {CLASS_TURN,turnedClass,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,floorHeight} from './classroom-layout.js?v=campus-117&rev=189';
-import {OPEN_CAMPUS_MAPS} from './campus-destinations.js?v=campus-117&rev=189';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-117&rev=190';
+import {CLASS_TURN,turnedClass,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,floorHeight} from './classroom-layout.js?v=campus-117&rev=190';
+import {OPEN_CAMPUS_MAPS} from './campus-destinations.js?v=campus-117&rev=190';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=189';
 const [OFFICE_DESK]=OFFICE_DESKS,[OFFICE_CHAIR]=OFFICE_CHAIRS;
 // Editable architecture based on the observed classroom/corridor, not a flat photo.
@@ -25,6 +26,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  const frameGroove=mat('#637a7b',{metalness:.10,roughness:.55}),frameLip=mat('#a6bfc4',{metalness:.18,roughness:.43}),windowCloth=mat('#3f706d',{side:T.DoubleSide,roughness:.95});
  const seal=mat('#455c5a',{roughness:.8}),recess=mat('#879b95',{roughness:.82}),doorPaint=mat('#c6d3d1',{roughness:.62}),skirting=mat('#667d6c',{roughness:.72});
  const wallGreen=mat('#e3e2d3',{roughness:.78});addWallContact(cream);addWallContact(wallGreen);
+ const finish=createWallFinish(assets,{minX:CLASSROOM.minX-.12,maxX:CORRIDOR.maxX+.02,minZ:CORRIDOR.minZ,maxZ:CORRIDOR.maxZ});finish.bind(cream);finish.bind(wallGreen);
  const ceilingMaterial=new T.MeshStandardMaterial({color:'#dfd2c7',roughness:.93});materials.add(ceilingMaterial);
  const curtains=[],openings=[],hallLampCenters=[],sky=new T.MeshBasicMaterial({color:'#c9e8f5'});materials.add(sky);
  const facades=[new T.Group(),new T.Group(),new T.Group(),new T.Group()];facades[0].name='high-classroom-windows';facades[1].name='tiered-low-classroom-windows';scene.add(...facades);facades[2].name='toilet-clerestory-windows';facades[3].name='hotpot-window-piers';for(const facade of facades.slice(1))facade.visible=false;
@@ -263,46 +265,35 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  rounded(edge,[0,1.276,-9.82],[5.56,.022,.20],.005,null,rearDisplays);
  rounded(edge,[0,1.302,-9.723],[5.56,.034,.014],.004,null,rearDisplays);
  for(const x of[-2.77,2.77])rounded(edge,[x,1.302,-9.82],[.026,.034,.20],.004,null,rearDisplays);
- // Pinned notices are individual slightly curled sheets, not painted
- // rectangles. A shared atlas keeps this at one paper draw after batching.
+ // Nine sheets on each board. Each sheet uses its complete printed artwork.
  const notices=[
-  [38,35,240,180,'#e5b6a4','值日安排','一组  二组  三组'],
-  [312,38,214,149,'#efdda7','课程表','星期一  星期二'],
-  [583,55,208,255,'#e8e6da','班级公约','上课认真听讲'],
-  [80,253,190,151,'#efe2b8','通知','周五班会'],
-  [308,235,234,220,'#dde6d5','作息时间','早读  上午'],
-  [585,362,175,230,'#e4e6dc','图书借阅','爱惜每一本书'],
-  [784,343,134,230,'#d7e4dc','值周','保持整洁'],
-  [88,448,210,142,'#cadfe0','本周活动','认真参与'],
-  [326,484,210,108,'#eaddc4','失物招领','请到讲台领取']
+  [38,35,240,180,'duty'],[312,38,214,149,'schedule'],[583,55,208,255,'charter'],
+  [80,253,190,151,'notice'],[308,235,234,220,'hours'],[585,362,175,230,'library'],
+  [784,343,134,230,'rota'],[88,448,210,142,'activities'],[326,484,210,108,'lost']
  ];
- const noticeBoard=texture(960,640,(c,w,h)=>{
-  c.clearRect(0,0,w,h);
-  for(const [x,y,ww,hh,color,title,copy]of notices){
-   c.fillStyle=color;c.fillRect(x,y,ww,hh);c.textAlign='center';c.fillStyle='#52665d';
-   c.font=`bold ${Math.min(24,ww/6)}px "Kaiti SC",serif`;c.fillText(title,x+ww/2,y+29);
-   c.font=`${Math.min(15,ww/9)}px "Songti SC",serif`;c.fillText(copy,x+ww/2,y+56);
-   c.strokeStyle='#88958b';c.lineWidth=.8;
-   for(let k=0;k<Math.floor((hh-76)/20);k++){c.beginPath();c.moveTo(x+15,y+77+k*20);c.lineTo(x+ww-15,y+77+k*20);c.stroke();}
-  }
- });
  B(frameGroove,[-4.46,2.64,-9.965],[3.3,2.28,.07],rearDisplays);
  B(mat('#458e78',{roughness:1}),[-4.46,2.64,-9.92],[3.18,2.16,.022],rearDisplays);
  for(const x of[-6.09,-2.83])rounded(edge,[x,2.64,-9.898],[.045,2.28,.06],.006,null,rearDisplays);
  for(const y of[1.52,3.76])rounded(edge,[-4.46,y,-9.898],[3.22,.04,.06],.006,null,rearDisplays);
- const paperMaterial=mat('#ffffff',{map:noticeBoard,roughness:.96,side:T.DoubleSide});
- const pinMaterial=mat('#d0bb87',{metalness:.24,roughness:.38});
- for(const [i,[x,y,w,h]]of notices.entries()){
-  const width=w/960*3.18,height=h/640*2.16,geo=new T.PlaneGeometry(width,height,4,6),p=geo.attributes.position,uv=geo.attributes.uv;
-  for(let k=0;k<p.count;k++){
-   const u=uv.getX(k),v=uv.getY(k),curl=(1-v)**3*(.004+.014*u*u)+(i%3-1)*.002*Math.sin(u*Math.PI)*(1-v);
-   p.setZ(k,curl);uv.setXY(k,(x+u*w)/960,1-(y+(1-v)*h)/640);
+ const pinMaterial=mat('#c2ac78',{metalness:.24,roughness:.38});
+ function pinNotices(parent,boardWidth,boardHeight){
+  for(const [i,[x,y,w,h,key]] of notices.entries()){
+   if(!artwork[key])continue;
+   const geo=new T.PlaneGeometry(w/960*boardWidth,h/640*boardHeight,3,5);
+   const p=geo.attributes.position,uv=geo.attributes.uv;
+   for(let j=0;j<p.count;j++){
+    const u=uv.getX(j),v=uv.getY(j);
+    p.setZ(j,(1-v)**3*(.004+.009*u*u)+(i%3-1)*.002*Math.sin(u*Math.PI)*(1-v));
+   }
+   geo.computeVertexNormals();assets.add(geo);
+   const px=((x+w/2)/960-.5)*boardWidth,py=(.5-(y+h/2)/640)*boardHeight;
+   const sheet=mesh(geo,mat('#fff',{map:artwork[key],roughness:.95}),[px,py,0],[1,1,1],null,parent);
+   sheet.name='notice-paper-'+key;
+   cylinder(pinMaterial,[px,py+h/640*boardHeight/2-.018,.004],[.011,.012,.010],[Math.PI/2,0,0],parent);
   }
-  geo.computeVertexNormals();assets.add(geo);
-  const px=-4.46-1.59+(x+w/2)/960*3.18,py=2.64+1.08-(y+h/2)/640*2.16;
-  const sheet=mesh(geo,paperMaterial,[px,py,-9.898],[1,1,1],null,rearDisplays);sheet.name='notice-paper-'+i;
-  cylinder(pinMaterial,[px,py+height/2-.021,-9.882],[.012,.014,.012],[Math.PI/2,0,0],rearDisplays).name='notice-pin-'+i;
  }
+ const rearPapers=new T.Group();rearPapers.position.set(-4.46,2.64,-9.898);rearDisplays.add(rearPapers);
+ pinNotices(rearPapers,3.18,2.16);
  const framedArt=(name,image,w,h,p,yaw=0,parent=room,backing=M.white)=>{
   const group=new T.Group();group.name=name;group.position.set(...p);group.rotation.y=yaw;parent.add(group);
   B(blue,[0,0,0],[w+.07,h+.07,.035],group);
@@ -313,18 +304,18 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  // The hotpot print sits on a full pier between the outside windows.
  if(artwork.hotpotVegetables)framedArt('hotpot-vegetables-print',artwork.hotpotVegetables,.92,1.38,[CLASSROOM.minX+.023,2.22,CLASSROOM.minZ+2*bayDepth],Math.PI/2,facades[3]);
  // To a pupil facing +Z, the bulletin is on the right of the teaching board.
- framedArt('front-class-notices',noticeBoard,2.18,1.72,[-5.02,2.64,8.744],Math.PI,teachingFixtures,mat('#458775',{roughness:.91}));
- if(artwork.classroomNotice){
-  const paper=mat('#ffffff',{map:artwork.classroomNotice,roughness:.98});
-  function wallPrint(name,tile,w,h,position,yaw,parent){
-   const g=new T.PlaneGeometry(w,h),uv=g.attributes.uv;assets.add(g);
-   for(let i=0;i<uv.count;i++)uv.setXY(i,(tile+.01+uv.getX(i)*.98)/3,.008+uv.getY(i)*.984);
-   mesh(g,paper,position,[1,1,1],[0,yaw,0],parent).name=name;
-  }
-  wallPrint('classroom-pillar-notice',0,.71,1.16,[7.185,2.44,bellZ],-Math.PI/2,posterBay);
-  wallPrint('classroom-window-notice',1,.71,1.16,[westWallX+.107,2.44,noticeZ],Math.PI/2,posterBay);
-  wallPrint('corridor-conduct-poster',2,.70,.99,[7.407,2.30,DOORS.find(d=>d.id==='front').maxZ+.60],Math.PI/2,enclosure);
+ const frontPapers=new T.Group();frontPapers.name='front-class-notices';frontPapers.position.set(-5.02,2.64,8.744);frontPapers.rotation.y=Math.PI;teachingFixtures.add(frontPapers);
+ B(blue,[0,0,0],[2.25,1.79,.035],frontPapers);
+ B(mat('#458775',{roughness:.91}),[0,0,.020],[2.18,1.72,.009],frontPapers);
+ const paperFace=new T.Group();paperFace.position.z=.031;frontPapers.add(paperFace);pinNotices(paperFace,2.18,1.72);
+ function wallPrint(name,key,w,h,position,yaw,parent){
+  if(!artwork[key])return;
+  const g=new T.PlaneGeometry(w,h);assets.add(g);
+  mesh(g,mat('#fff',{map:artwork[key],roughness:.96}),position,[1,1,1],[0,yaw,0],parent).name=name;
  }
+ wallPrint('classroom-pillar-notice','daily',.71,1.16,[7.185,2.44,bellZ],-Math.PI/2,posterBay);
+ wallPrint('classroom-window-notice','study',.71,1.16,[westWallX+.107,2.44,noticeZ],Math.PI/2,posterBay);
+ wallPrint('corridor-conduct-poster','nospar',.70,.99,[7.407,2.30,DOORS.find(d=>d.id==='front').maxZ+.60],Math.PI/2,enclosure);
  const award=artwork.classroomAward||texture(768,512,(c,w,h)=>{
   c.fillStyle='#ead4a1';c.fillRect(0,0,w,h);c.strokeStyle='#bd473b';c.lineWidth=16;c.strokeRect(14,14,w-28,h-28);c.lineWidth=3;c.strokeRect(37,37,w-74,h-74);c.fillStyle='#b43f33';c.textAlign='center';c.font='bold 90px "Kaiti SC",serif';c.fillText('奖 状',w/2,147);c.fillStyle='#66513c';c.font='41px "Kaiti SC",serif';c.fillText('文明班级',w/2,268);c.font='27px "Kaiti SC",serif';c.fillText('团结 · 友爱 · 进步',w/2,345);c.strokeStyle='#b43f33';c.lineWidth=4;c.beginPath();c.arc(621,415,45,0,Math.PI*2);c.stroke();c.font='20px sans-serif';c.fillText('学校',621,422);
  });
@@ -374,26 +365,8 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  for(const offset of [-1,1])window(2,outerWindowZ+offset*1.35,2.58,corridorSkin);
  for(const offset of [-2.67,0,2.67])B(cream,[corridorWallX,wallY,outerWindowZ+offset],[.20,wallHeight,.12],corridorSkin);
  // The posters follow the last exterior sash, before the elevator reveal.
- for(const [i,title] of ['拒绝校园霸凌','感恩老师'].entries()){
-  const print=texture(192,272,(c,w,h)=>{
-   c.fillStyle=i?'#f6efd9':'#e5ece2';c.fillRect(0,0,w,h);c.textAlign='center';
-   if(i){
-    c.fillStyle='#484139';c.font='44px "Kaiti SC",serif';
-    for(const [j,ch] of [...title].entries())c.fillText(ch,76+45*(j%2),84+62*Math.floor(j/2));
-    c.strokeStyle='#8a9571';c.lineWidth=3;c.beginPath();c.moveTo(25,250);c.quadraticCurveTo(49,215,36,187);c.stroke();
-    for(const [x,y] of [[38,196],[43,215],[33,225]]){c.fillStyle='#c18d79';c.beginPath();c.arc(x,y,5,0,Math.PI*2);c.fill();}
-   }else{
-    c.fillStyle='#b94835';c.font='bold 28px sans-serif';c.fillText('拒绝',96,44);
-    c.fillStyle='#315e72';c.fillText('校园霸凌',96,80);
-    for(const [j,color] of ['#78999e','#c4ae86','#788a72'].entries()){
-     c.fillStyle=color;c.fillRect(10+j*55,150-j*12,55,65+j*12);
-     for(let r=0;r<3;r++)for(let k=0;k<3;k++){c.fillStyle='#dbe1d8';c.fillRect(16+j*55+k*15,156-j*12+r*14,8,9);}
-    }
-    c.fillStyle='#415846';c.font='17px sans-serif';c.fillText('共建平安校园',96,247);
-   }
-  });
-  const g=new T.PlaneGeometry(.60,.85);assets.add(g);
-  mesh(g,mat('#fff',{map:print,roughness:.97}),[CORRIDOR.maxX-.009,2.05,outerWindowZ+windowHalf+.50+i*.75],[1,1,1],[0,-Math.PI/2,0],corridorSkin);
+ for(const [i,key] of ['antibully','thanks'].entries()){
+  wallPrint('corridor-'+key,key,.60,.85,[CORRIDOR.maxX-.009,2.05,outerWindowZ+windowHalf+.50+i*.75],-Math.PI/2,corridorSkin);
  }
  strip(CORRIDOR.maxX-.025,corridorMidZ,.05,corridorLength,corridorSkin);
  for(const [lo,hi] of [[CORRIDOR.minZ-.20,CLASSROOM.minZ-.20],[CLASSROOM.maxZ+.22,entry.minZ],[entry.maxZ,CORRIDOR.maxZ+.20]]){
@@ -484,7 +457,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  const officePaint=staffroomFinish(mat('#c3bda7',{map:plaster,roughness:.91}),'wall',officeDay);
  const officeCeiling=staffroomFinish(mat('#c6c5b7',{roughness:.95}),'ceiling',officeDay);
  for(const x of[OFFICE.minX-.10,OFFICE.maxX+.10])B(officePaint,[x,wallY,officeMidZ],[.20,wallHeight,officeDepth],office);
- const officeGlazing=fitOfficeInterior({parent:office,B,rounded,mat,mesh,texture,assets,clock:campusWallProps.clock,cream:officePaint,edge,blue,skirting:mat('#385647',{roughness:.87}),cabinetPaint,cabinetBack,seal,wood:officeWood,paper:M.paper,blackboard:mat('#29453a',{map:surfaces?.board,roughness:.96}),glass});
+ const officeGlazing=fitOfficeInterior({certificate:artwork.certificate,parent:office,B,rounded,mat,mesh,texture,assets,clock:campusWallProps.clock,cream:officePaint,edge,blue,skirting:mat('#385647',{roughness:.87}),cabinetPaint,cabinetBack,seal,wood:officeWood,paper:M.paper,blackboard:mat('#29453a',{map:surfaces?.board,roughness:.96}),glass});
  for(const x of [OFFICE.doorMinX,OFFICE.doorMaxX])B(blue,[x,1.54,8.91],[.06,3.08,.25],office);B(blue,[OFFICE.doorX,3.07,8.91],[1.86,.06,.25],office);B(cream,[OFFICE.doorX,3.82,8.91],[1.80,1.38,.22],office);
  const officeDoors=[];for(const [i,x]of [OFFICE.doorMinX,OFFICE.doorMaxX].entries()){
   const hinge=new T.Group();hinge.name='office-countdown-door';hinge.position.set(x,0,8.91);const panel=new T.Group();panel.rotation.y=i===0?Math.PI/2:-Math.PI/2;hinge.add(panel);doorLeaf(panel,.90,3.02,1,officeGlazing);office.add(hinge);markDynamic(hinge);officeDoors.push(hinge);hinge.traverse(o=>{if(o.isMesh)o.userData.campusTarget={type:'door',id:'office'};});targets.doors.push({id:'office',object:hinge,point:new T.Vector3(x,1.30,8.91),duration:INTERACTION_SECONDS});
@@ -868,7 +841,8 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   getTargets(){return targets;},setDoors,getDoorMotion:()=>schoolDoorSnapshot(schoolDoorMotion),
   setOfficeDrawer(open){drawerOpen=!!open;},
   setMap(map){
-   showFloor(campusFloor(map));
+   showFloor(campusFloor(map));finish.set(mapKind(map));lettering.visible=mapKind(map)!=='exam';
+   newspaperMaterial.map=['toilet','exam'].includes(mapKind(map))&&artwork.dayChalkboard?artwork.dayChalkboard:poster;
    const turn=turnedClass(map);
    for(const group of [teachingFixtures,rearFixtures]){
     group.rotation.y=turn?Math.PI:0;

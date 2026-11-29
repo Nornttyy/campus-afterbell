@@ -108,10 +108,10 @@ test('a shared desk material keeps its imported shader and follows the day switc
 test('ordinary classroom prints occupy opposite solid window piers and the hall notice clears the bell',()=>{
  const {scene,campus,artwork,dispose}=campusScene();try{
   const near=scene.getObjectByName('classroom-pillar-notice'),far=scene.getObjectByName('classroom-window-notice'),sign=scene.getObjectByName('corridor-conduct-poster');
-  assert.equal(near.material.map,artwork.classroomNotice);assert.equal(near.material,far.material);assert.equal(near.material,sign.material);
+  assert.equal(near.material.map,artwork.daily);assert.equal(far.material.map,artwork.study);assert.equal(sign.material.map,artwork.nospar);
   assert.ok(near.position.x>7&&far.position.x<-6.6&&near.rotation.y<0&&far.rotation.y>0);
-  for(const [index,print] of [near,far,sign].entries()){
-   const uv=print.geometry.attributes.uv;for(let i=0;i<uv.count;i++)assert.equal(Math.floor(uv.getX(i)*3),index);
+  for(const print of [near,far,sign]){
+   const uv=print.geometry.attributes.uv;assert.deepEqual([...new Set(Array.from({length:uv.count},(_,i)=>uv.getX(i)))].sort(),[0,1]);
   }
   const door=DOORS.find(d=>d.id==='front');assert.ok(sign.position.z-sign.geometry.parameters.width/2>door.maxZ);
   assert.ok(Math.abs(sign.position.z-START_BELL_POSITION.z)>1);

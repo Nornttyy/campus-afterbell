@@ -1,9 +1,9 @@
-import {OFFICE,CORRIDOR,CLASSROOM} from './classroom-layout.js?v=campus-117&rev=189';
+import {OFFICE,CORRIDOR,CLASSROOM} from './classroom-layout.js?v=campus-117&rev=190';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {createDeskItem} from './game-actors.js?v=campus-117&rev=186';
-import {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-117&rev=187';
-export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-117&rev=187';
+import {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-117&rev=190';
+export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-117&rev=190';
 
 // The reference has an OPEN sports ground, not desks standing on a green floor.
 // The track, platform and vending machines share their placement with the rules.
@@ -42,7 +42,7 @@ function surfaceTexture(type){
 }
 function paintedTexture(kind){
  if(typeof document==='undefined')return null;
- const printFile={sports:'./assets/posters/playground-sports73-lossless93.webp','vending-shelf':'./assets/materials/playground-vending84.webp',campaigns:'./assets/posters/athletics-meet91.webp'}[kind];
+ const printFile={...Object.fromEntries(['advance','station','sun','exercise','rules','campus','icecart'].map(key=>[key,'./assets/posters/'+key+'190.webp'])),sports:'./assets/posters/playground-sports73-lossless93.webp','vending-shelf':'./assets/materials/playground-vending84.webp',campaigns:'./assets/posters/athletics-meet91.webp'}[kind];
  if(printFile){
   const map=new T.TextureLoader().load(new URL(printFile,import.meta.url).href);
   if(map){map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;}
@@ -52,19 +52,6 @@ function paintedTexture(kind){
  if(kind==='unlock'){
   c.fillStyle='#096ba5';c.fillRect(0,0,512,256);c.fillStyle='#fff9e8';
   c.font='bold 106px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('UNLOCK',256,136);
- }else if(kind==='track-banner'){
-  canvas.width=768;c.fillStyle='#eee4bf';c.fillRect(0,0,768,256);c.fillStyle='#ec983a';c.fillRect(6,6,756,244);
-  for(const [offset,color] of [[0,'#f4b52c'],[32,'#d84e27']]){
-   c.fillStyle=color;c.beginPath();c.moveTo(8,24+offset);c.bezierCurveTo(250,170,470,100,760,12+offset);c.lineTo(760,48+offset);c.bezierCurveTo(430,180,230,192,8,60+offset);c.closePath();c.fill();
-  }
-  for(const [x,y,color] of [[118,127,'#78b446'],[174,143,'#77bdcf']]){
-   c.fillStyle=color;c.beginPath();c.arc(x,y,44,0,Math.PI*2);c.fill();c.fillStyle='#234055';c.beginPath();c.arc(x+9,y-25,6,0,Math.PI*2);c.fill();
-   c.strokeStyle='#234055';c.lineWidth=7;c.lineJoin='round';c.lineCap='round';
-   for(const line of [[-20,-8,-6,-12,5,-19,17,-8,26,-16],[6,-16,-3,1,10,10,19,24],[-3,1,-14,18,-26,15]]){
-    c.beginPath();c.moveTo(x+line[0],y+line[1]);for(let i=2;i<line.length;i+=2)c.lineTo(x+line[i],y+line[i+1]);c.stroke();
-   }
-  }
-  c.font='bold 125px "PingFang SC", sans-serif';c.textAlign='center';c.strokeStyle='#fff4d2';c.lineWidth=8;c.strokeText('奋进',470,187);c.fillStyle='#193b79';c.fillText('奋进',470,187);
  }else if(kind==='fence'){
   canvas.width=480;canvas.height=480;c.clearRect(0,0,480,480);c.lineCap='round';
   for(const direction of [-1,1])for(let x=-512;x<1024;x+=80){
@@ -112,16 +99,16 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  function panel(m,p,w,h,yaw=0,uvScale=null,bucket='static'){
   const g=new T.PlaneGeometry(w,h);if(uvScale)rectangleUV(g,w,h,uvScale);const surface=add(g,m,p,[0,yaw,0],[1,1,1],bucket);g.dispose();return surface;
  }
- function setPrintBand(surface,band){
-  const uv=surface.attributes.uv,pad=4/960;
-  for(let i=0;i<uv.count;i++)uv.setXY(i,pad+uv.getX(i)*(1-2*pad),(2-band)/3+pad+uv.getY(i)*(1/3-2*pad));
- }
  function uprightBoard({x,z,yaw,width,height,centerY,postHeight},material){
   const root=new T.Group();root.position.set(x,0,z);root.rotation.y=yaw;root.updateMatrixWorld(true);
   const pt=(a,b,c)=>new T.Vector3(a,b,c).applyMatrix4(root.matrixWorld).toArray();
   for(const xx of[-width/2+.08,width/2-.08])box(steel,pt(xx,postHeight/2,0),[.07,postHeight,.07]);
   box(frame,pt(0,centerY,0),[width+.12,height+.12,.12],[0,yaw,0]);
   box(cap,pt(0,centerY+height/2+.095,.01),[width+.40,.08,.64],[0,yaw,0]);
+  panel(material,pt(0,centerY,-.067),width,height,yaw+Math.PI);
+  for(const sx of [-1,1])for(const sy of [-1,1]){
+   box(steel,pt(sx*(width/2-.05),centerY+sy*(height/2-.05),.07),[.032,.032,.016],[0,yaw,0]);
+  }
   return panel(material,pt(0,centerY,.067),width,height,yaw);
  }
  const b=layout.bounds,t=layout.track;
@@ -205,24 +192,22 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  }
  box(frame,[board.x,board.y-board.height/2-.04,board.z-.10],[board.width+.12,.04,.16]);
  const boardTarget=new T.Mesh(ownGeo(new T.PlaneGeometry(board.width,board.height)),new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));materials.add(boardTarget.material);boardTarget.name='playground-teacher-writing-board';boardTarget.position.set(board.x,board.y,board.z-.061);boardTarget.rotation.y=Math.PI;boardTarget.userData.interaction='board';group.add(boardTarget);referenceObjects.push(boardTarget);
- const campaigns=mat('#ffffff',{map:ownTexture(paintedTexture('campaigns')),roughness:.85});
- const sportsPoster=mat('#ffffff',{map:ownTexture(paintedTexture('sports')),roughness:.85});
- for(const [i,n]of layout.notices.entries()){
-  const face=uprightBoard(n,i===0?sportsPoster:campaigns);
-  if(i>0)setPrintBand(face,(i-1)%3);
- }
- const sportsBanner=mat('#ffffff',{map:ownTexture(paintedTexture('track-banner')),roughness:.85});
- const bannerZ=layout.vending[0].z-2.3;
- panel(sportsBanner,[b.minX+.023,1.30,bannerZ],4.55,1.35,Math.PI/2);
+ const print=key=>mat('#ffffff',{map:ownTexture(paintedTexture(key)),roughness:.85});
+ const cartPrint=ownTexture(paintedTexture('icecart'));
+ const colors=[print('campus'),print('sun'),print('exercise'),print('sports')],rules=print('rules');
+ for(const [i,notice] of layout.notices.entries())uprightBoard(notice,i<2?rules:colors[i-2]);
+ const bannerZ=layout.vending[0].z-2.3,station=layout.supplySign;
+ panel(print('advance'),[b.minX+.023,1.30,bannerZ],4.55,1.35,Math.PI/2);
+ panel(print('station'),[station.x,station.y,station.z],station.width,station.height,station.yaw);
  for(let i=0;i<12;i++){
   const z=b.minZ+3.2+i*(b.length-6.4)/11;
-  if([layout.entrance,layout.rearEntrance].every(g=>z+1.7<g.minZ||z-1.7>g.maxZ)){
+  if(Math.abs(z-station.z)>station.width/2+2.05&&[layout.entrance,layout.rearEntrance].every(g=>z+1.7<g.minZ||z-1.7>g.maxZ)){
    const wallX=visibleWalls.some(w=>w.id.startsWith('playground-east')&&z+1.7>w.minZ&&z-1.7<w.maxZ)?b.maxX-.045:b.maxX;
-   setPrintBand(panel(campaigns,[wallX-.014,1.30,z],3.4,1.34,-Math.PI/2),i%3);
+   panel(colors[i%4],[wallX-.014,1.30,z],3.4,1.34,-Math.PI/2);
   }
-  if(Math.abs(z+1.1-bannerZ)>3.9)setPrintBand(panel(campaigns,[b.minX+.011,1.30,z+1.1],3.2,1.34,Math.PI/2),(i+1)%3);
+  if(Math.abs(z+1.1-bannerZ)>3.9)panel(colors[(i+1)%4],[b.minX+.011,1.30,z+1.1],3.2,1.34,Math.PI/2);
  }
- panel(sportsPoster,[t.cx,1.30,b.minZ+.011],5.4,1.8,0);
+ panel(colors[3],[t.cx,1.30,b.minZ+.011],5.4,1.8,0);
  const vendingTargets=new Map();
  const buttonGeometry=ownGeo(new T.CylinderGeometry(.080,.084,.037,12).rotateX(Math.PI/2));
  const buttonRed=mat('#d51918',{roughness:.46}),controlBlue=mat('#096ba5',{roughness:.52});
@@ -329,7 +314,7 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   }
  }
  let disposed=false;
- return{group,layout,vendingTargets,colliders:layout.colliders,posts:layout.posts,board:layout.board,boardTarget,entrance:layout.entrance,
+ return{group,layout,cartPrint,vendingTargets,colliders:layout.colliders,posts:layout.posts,board:layout.board,boardTarget,entrance:layout.entrance,
   floorHeight:(x,z)=>playgroundFloorHeight(x,z,layout),
   update(time,stock={},posts=layout.posts){if(disposed)return;setPosts(posts);group.userData.lastUpdate=Number.isFinite(time)?time:0;updateVending(group.userData.lastUpdate,stock);},
   diagnostics(){let triangles=0,meshes=0;group.traverse(o=>{if(o.isMesh){meshes++;triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;}});return{meshes,triangles,foodRulesDefined:false,seats:0,width:layout.bounds.width,length:layout.bounds.length,postCount:poles.count,sportsBars:layout.bars.length};},

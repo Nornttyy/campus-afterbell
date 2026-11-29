@@ -1,7 +1,7 @@
 import {hotpotFood,setDish} from './hotpot-food94.js?v=campus-94';
 import * as T from './vendor/three.module.js';
 
-import {CORRIDOR,PARTITIONS,ALCOVE_ENTRY} from './classroom-layout.js?v=campus-117&rev=189';
+import {CORRIDOR} from './classroom-layout.js?v=campus-117&rev=190';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-94&rev=154';
 export {HOTPOT_TABLE_SIZE,HOTPOT_TABLE_HEIGHT,HOTPOT_TABLES,HOTPOT_SEATS,HOTPOT_SCREENS,HOTPOT_SOLIDS} from './hotpot-layout70.js?v=campus-94&rev=154';
 
@@ -77,31 +77,16 @@ export function createHotpotRoom({parent,box,rounded,mat,texture,bakeStatic,fini
   // The low timber panel and the upper open vertical grille are distinct.
   for(let i=0;i<5;i++)box(screenWood,[-.30+i*.15,.294,0],[.14,.405,.025],null,screen);
  }
- // Timber wainscot visible below the hotpot room windows. Right-hand door
- // openings are deliberately left clear, with no geometry in the corridor.
- for(const side of[-1,1]){const x=side<0?-6.625:7.175,spans=side<0?[[-9.94,8.72]]:[[-9.94,-8.86],[-7.14,6.14],[7.86,8.72]];for(const[a,b]of spans){box(pedestal,[x,.46,(a+b)/2],[.04,.90,b-a],null,fixed);box(screenWood,[x-side*.018,.925,(a+b)/2],[.07,.065,b-a],null,fixed);for(let z=a+.32;z<b-.05;z+=.64)box(screenWood,[x-side*.023,.46,z],[.028,.83,.025],null,fixed);}}
- const timber=material(finishes.veneer?'#9b654a':'#825035',{map:finishes.veneer||grain,roughness:.53});
  const rebate=material('#683f2e',{roughness:.64});
  const hall=new T.Group();hall.name='hotpot-corridor-wainscot';fixed.add(hall);
- function lineWall(x,side,lo,hi){
-  const len=hi-lo,z=(lo+hi)/2;
-  if(len<.05)return;
-  box(timber,[x,.47,z],[.04,.87,len],null,hall);
-  box(rebate,[x+side*.021,.12,z],[.041,.13,len],null,hall);
-  box(screenWood,[x+side*.027,.95,z],[.073,.074,len],null,hall);
-  for(let i=0;i<Math.floor(len/.67);i++)box(rebate,[x+side*.023,.51,lo+.36+i*.67],[.012,.71,.014],null,hall);
- }
- lineWall(CORRIDOR.maxX-.065,-1,CORRIDOR.minZ+.05,CORRIDOR.maxZ-.05);
- for(const part of PARTITIONS)lineWall(CORRIDOR.minX+.066,1,part.minZ,part.maxZ);
- for(const [a,b] of [[CORRIDOR.minZ+.05,-10.2],[9.02,ALCOVE_ENTRY.minZ],[ALCOVE_ENTRY.maxZ,CORRIDOR.maxZ]])lineWall(CORRIDOR.minX+.066,1,a,b);
  if(menus){
-  const print=material('#fff',{map:menus,roughness:.86});
+
   for(const [i,z] of [-5.3,.02].entries()){
    const frame=new T.Group();frame.name='hotpot-corridor-menu-'+i;frame.position.set(CORRIDOR.maxX-.056,2.15,z);frame.rotation.y=-Math.PI/2;hall.add(frame);
    box(rebate,[0,0,0],[1.04,1.57,.046],null,frame);
    box(silver,[0,0,.025],[.979,1.51,.012],null,frame);
-   const g=ownGeometry(new T.PlaneGeometry(.945,1.477)),uv=g.attributes.uv;
-   for(let k=0;k<uv.count;k++)uv.setX(k,(i+.006+.988*uv.getX(k))/2);
+   const g=ownGeometry(new T.PlaneGeometry(.945,1.477));
+   const print=material('#fff',{map:menus[i],roughness:.86});
    render(g,print,[0,0,.034],frame);
   }
  }
