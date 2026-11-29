@@ -1,7 +1,7 @@
 import {startPoolStock,advancePoolStock} from './pool-stock.js?v=campus-117&rev=180';
 import {GROUND_ITEM_SCALE,putPlungerBack,advanceLoose,dropLoose,takeLoose,takeCooler,setCoolerOpen,nextSnack,spawnLoose} from './field-items116.js?v=campus-117&rev=191';
 import {drawIngredient,makeCookingRound,aimedPot,pourPlate,takeCookedPiece,canReplacePiece} from './hotpot-rules94.js?v=campus-117&rev=191';
-import {RADIO_SONGS,radioSong,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-117&rev=191';
+import {RADIO_SONGS,radioSong,radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-117&rev=192';
 import {expandTuning} from './round-tuning93.js?v=campus-117';
 import {SOCIAL_ACTIONS,canEmote,actorEmote} from './social-actions93.js?v=campus-93';
 import {RESULT_SECONDS,nextStudentAppearance} from './class-dismissal92.js?v=campus-102';
@@ -265,7 +265,7 @@ export class ClassroomRound{
     this.fixtureUses.set(p,{id,elapsed:0});return true;
   }
   _fixtureInReach(p,id){
-    if(id==='radio')return this.status==='playing'&&!this.paused&&this.stage==='class'&&p.id>=0&&this._team.has(p.id)&&!this.radio&&reachesRadio(this.map,p,this.radioCorner);
+    if(id==='radio')return this._inputAllowed()&&radioAvailable(this.map,this.stage)&&p.id>=0&&this._team.has(p.id)&&!this.radio&&reachesRadio(this.map,p,this.radioCorner);
     return p._drawnSlot==null&&this._vendingInReach(p,id,'button');
   }
   _advanceFixtures(dt){
@@ -439,6 +439,7 @@ export class ClassroomRound{
   }
   _beginClass(){
     const autoSeatedPlayer=false;
+    if(this.radio&&Number.isFinite(this._radioNextAt))this._radioNextAt=this._sessionElapsed+1;
     queueLayoutDoors(this.layout,{officeLocked:false,officeDoorClosed:false});this._events.push({type:'teacher-office',locked:false});
     if(this.map==='bus')this._departBus();
     for(const id of Object.keys(this._toiletDoorTargets))this._toiletDoorTargets[id]=false;
@@ -718,7 +719,7 @@ export class ClassroomRound{
     return this._switchRadio(power,this.player);
   }
   _switchRadio(power,actor){
-    if(!this._inputAllowed()||this.stage!=='class'||this._restrained(actor)||!reachesRadio(this.map,actor,this.radioCorner))return false;
+    if(!this._inputAllowed()||!radioAvailable(this.map,this.stage)||this._restrained(actor)||!reachesRadio(this.map,actor,this.radioCorner))return false;
     // Earlier clients sent a catalogue ID for power-on and null for power-off.
     // The host always draws the track after it accepts a new activation.
     if(power===null)power=false;

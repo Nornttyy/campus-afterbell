@@ -10,6 +10,9 @@ export const RADIO_SONGS=Object.freeze([
  {id:'track-weekend',title:'朋友的酒（DJ 版）',bpm:130,bars:32}
 ].map(Object.freeze));
 export const radioSong=id=>RADIO_SONGS.find(s=>s.id===id);
+export function radioAvailable(map,stage){
+ return stage==='class'||(map==='playground'&&stage==='seating');
+}
 export function radioPowerFor(role,radio){
  if(role==='student'&&!radio)return true;
  if(role==='teacher'&&radio)return false;
