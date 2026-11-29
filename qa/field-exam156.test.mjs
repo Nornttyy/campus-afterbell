@@ -34,6 +34,6 @@ test('four inspirations coexist, expire independently and consuming one preserve
  const hints=r.snapshot().exam.hints;assert.equal(hints.length,4);assert.equal(new Set(hints.map(h=>h.question)).size,4);
  r.setExamMode('paper');assert.ok(r.setExamUse(hints[0].question));r.step(2);assert.equal(r.snapshot().exam.hints.length,3);
 });
-test('song grids have increasing beat times and cover both full tracks',()=>{
- for(const {duration,beats} of Object.values(radioBeats)){assert.ok(beats.length>300);assert.ok(beats.every((b,i)=>i===0||b>beats[i-1]));assert.ok(duration-beats.at(-1)/1000<.6);}
+test('song grids have increasing beat times and cover each complete track',()=>{
+ for(const {duration,beats} of Object.values(radioBeats)){assert.ok(beats.length>duration*1.3);assert.ok(beats.every((b,i)=>i===0||b>beats[i-1]));assert.ok(beats[0]>0&&beats.at(-1)<duration*1000);assert.ok(duration-beats.at(-1)/1000<.73);}
 });

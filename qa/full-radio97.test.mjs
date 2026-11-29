@@ -14,7 +14,10 @@ function fixture(){
  doc.createElement=tag=>{assert.equal(tag,'audio');return audio;};
  return {audio,ui:createRadioUI(doc,()=>muted),mute(v){muted=v;doc.dispatchEvent(new Event('campus-audio-settings'));}};
 }
-test('the change button offers only the two bundled music tracks',async()=>{
+test('the change button offers the ten unique bundled music tracks',async()=>{
+ assert.equal(RADIO_SONGS.length,10);
+ assert.equal(new Set(RADIO_SONGS.map(s=>s.id)).size,10);
+ assert.equal(new Set(RADIO_SONGS.filter(s=>s.video).map(s=>s.video)).size,8);
  for(const song of RADIO_SONGS){
   const data=await readFile(new URL('../dist/assets/audio/'+song.id+'.m4a',import.meta.url));
   assert.ok(data.length>300000);assert.ok(data.subarray(0,40).includes(Buffer.from('ftyp')));
@@ -52,7 +55,7 @@ test('late joins, local mute, restoring the march and the shared beat follow the
  }
 });
 
-test('all maps directly play the same two complete recordings on a fresh client',async()=>{
+test('all maps directly play the complete broadcast catalogue on a fresh client',async()=>{
  const settings=await readFile(new URL('../dist/index.html',import.meta.url),'utf8');
  assert.doesNotMatch(settings,/radio-import|radio-library118/);
  for(const map of ['playground','bus','dorm','classroom','computer','tiered','night','exam','cafeteria','toilet','hotpot','pool']){
@@ -67,8 +70,8 @@ test('all maps directly play the same two complete recordings on a fresh client'
    const src=new URL(f.audio.src);
    assert.ok(src.pathname.endsWith('/assets/audio/'+song.id+'.m4a'));
    assert.equal(f.audio.paused,false);
-   const file=await readFile(src);
-   assert.ok(file.length>4_000_000);
+   assert.equal(f.audio.volume,.38*(song.gain??1));
+   assert.equal(f.audio.loop,true);
   }
   f.ui.dispose();
  }

@@ -1,13 +1,21 @@
 import {CLASSROOM,floorHeight} from './classroom-layout.js?v=campus-117&rev=191';
 import {DORM_ROOMS,dormPoint} from './dorm-layout70.js?v=campus-95&rev=189';
 import {POOL_HALL} from './pool-layout.js?v=campus-117&rev=180';
-import {radioBeats} from './radio-beats156.js?v=campus-117&rev=156';
+import {radioBeats} from './radio-beats156.js?v=campus-117&rev=193';
 import {BUS,onBus} from './bus-layout86.js?v=campus-94&rev=154';
 import {PLAYGROUND_LAYOUT} from './playground-layout70.js?v=campus-117&rev=191';
 
 export const RADIO_SONGS=Object.freeze([
  {id:'track-window',title:'雨爱（司凤版）',bpm:162,bars:32},
- {id:'track-weekend',title:'朋友的酒（DJ 版）',bpm:130,bars:32}
+ {id:'track-weekend',title:'朋友的酒（DJ 版）',bpm:130,bars:32},
+ {id:'track-die-for-you',title:'Die For You',bpm:94.9,gain:0.589,video:'BV1SP4y1G7x3'},
+ {id:'track-ticking-away',title:'Ticking Away（流光似箭）',bpm:94.9,gain:0.49,video:'BV1514y1B7bz'},
+ {id:'track-one-shot',title:'一发千钧',bpm:144.0,gain:0.569,video:'BV1zsHyz8E5G'},
+ {id:'track-champions-2026',title:'炽日将烬',bpm:100.0,gain:1.0,video:'BV1rtew6hEnF'},
+ {id:'track-paodao',title:'跑刀小曲（哈基米）',bpm:137.3,gain:0.851,video:'BV11NGZ6MEMi'},
+ {id:'track-industrial-hero',title:'Industrial Hero',bpm:120.0,gain:0.813,video:'BV1nYs5zWEoC'},
+ {id:'track-tears-dj',title:'落泪 DJ',bpm:120.7,gain:0.759,video:'BV1YGEn68ELZ'},
+ {id:'track-toxic-beat',title:'Toxic Beat',bpm:109.0,gain:0.646,video:'BV1fwZKBtEJz'}
 ].map(Object.freeze));
 export const radioSong=id=>RADIO_SONGS.find(s=>s.id===id);
 export function radioAvailable(map,stage){

@@ -89,9 +89,10 @@ const atRadio=(actor,map,corner)=>{
  const a=radioAnchor(map,corner);Object.assign(actor,{x:a.x+Math.sin(a.yaw)*.82,z:a.z+Math.cos(a.yaw)*.82,seated:false,seatId:null,busDeck:0,caught:false,captivity:'free'});
 };
 
-test('the radio uses the two complete recordings; the host draws once per accepted activation on either map',()=>{
- assert.equal(RADIO_SONGS.length,2);
- for(const map of ['bus','playground'])for(const [i,roll] of [[0,0],[1,.50],[1,.999999]]){
+test('the radio uses the complete broadcast catalogue; the host draws once per accepted activation on either map',()=>{
+ assert.equal(RADIO_SONGS.length,10);
+ for(const map of ['bus','playground'])for(const [i] of RADIO_SONGS.entries()){
+  const roll=(i+.5)/RADIO_SONGS.length;
   const r=map==='bus'?new SoloStudentRound({map,seed:7}):createSoloRound({map,seed:7});r.start();atRadio(r.player,map,r.radioCorner);
   const realRandom=r._random.bind(r);let draws=0;r._random=()=>{draws++;return roll;};
   assert.equal(r.changeRadio('unknown'),false);assert.equal(r.changeRadio(false),false);

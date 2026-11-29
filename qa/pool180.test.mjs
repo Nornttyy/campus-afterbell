@@ -1,4 +1,4 @@
-import {radioAnchor} from '../dist/campus-radio93.js';
+import {radioAnchor,radioSong} from '../dist/campus-radio93.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ClassroomRound} from '../dist/classroom-rules.js';
@@ -47,5 +47,5 @@ test('shared pool round broadcasts one pickup, music starts on the two-second ho
  assert.equal(room.withMember(b,r=>r.takeGroundItem(item.id)),false);
  assert.ok(!room.snapshot(b).groundItems.some(i=>i.id===item.id));
  const r=make(),a1=radioAnchor(r.map,r.radioCorner);Object.assign(r.player,{seated:false,x:a1.x+Math.sin(a1.yaw),z:a1.z+Math.cos(a1.yaw)});
- assert.ok(r.setFixtureUse('radio'));r.step(1.9);assert.equal(r.radio,null);r.step(.11);assert.ok(['track-window','track-weekend'].includes(r.radio.track));
+ assert.ok(r.setFixtureUse('radio'));r.step(1.9);assert.equal(r.radio,null);r.step(.11);assert.ok(radioSong(r.radio.track));
 });
