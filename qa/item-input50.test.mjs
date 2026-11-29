@@ -35,6 +35,8 @@ test('opening a desk eases the actual gaze down; closing restores it unless the 
  try{
   f.round.books[f.round.player.seatId].raised=true;
   f.round.setLook(.25,.12);f.target(null);f.key('KeyE');f.advance(.10);
+  assert.equal(f.rendered.drawer.open,false);assert.ok(Math.abs(f.round.player.pitch-.12)<.001);
+  f.target({kind:'desk'});f.key('KeyE');f.advance(.10);
   const first=f.round.player.pitch;assert.ok(first>.12&&first<1.12);
   f.advance(.25);assert.ok(Math.abs(f.round.player.pitch-1.12)<.001);
   const pose=f.rendered.students.find(p=>p.id===f.round.player.id);

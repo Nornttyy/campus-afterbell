@@ -1,5 +1,5 @@
-import {CLASSROOM,floorHeight} from './classroom-layout.js?v=campus-117&rev=191';
-import {DORM_ROOMS,dormPoint} from './dorm-layout70.js?v=campus-95&rev=189';
+import {CLASSROOM,floorHeight,teachingRoomHeight} from './classroom-layout.js?v=campus-117&rev=191';
+import {DORM_ROOMS,DORM_ROOM_BOUNDS,dormPoint} from './dorm-layout70.js?v=campus-95&rev=189';
 import {POOL_HALL} from './pool-layout.js?v=campus-117&rev=180';
 import {radioBeats} from './radio-beats156.js?v=campus-117&rev=194';
 import {BUS,onBus} from './bus-layout86.js?v=campus-94&rev=154';
@@ -47,7 +47,6 @@ export function broadcastBeat(state){
  const phase=(ms-beats[lo-1])/(beats[lo]-beats[lo-1]);
  return Math.cos(2*Math.PI*phase);
 }
-export function broadcastLift(state){return .015*broadcastBeat(state);}
 export function broadcastScale(beat){
  const height=1-.15*beat;
  return {height,width:1-.025*Math.max(0,-beat)};
@@ -58,14 +57,16 @@ export function radioAnchor(map,corner=0){
  const index=corner&3,east=(index&1)!==0,back=(index&2)!==0;
  if(map==='dorm'){
   const room=DORM_ROOMS[index],p=dormPoint(room,back?2.38:-2.38,9.51);
-  return {...p,y:2.02,yaw:room.yaw+Math.PI};
+  return {...p,y:DORM_ROOM_BOUNDS.height-.54,yaw:room.yaw+Math.PI};
  }
  if(map==='bus'){
-  const b=BUS.body;return {x:east?b.maxX-.18:b.minX+.18,y:BUS.low+1.84,z:back?b.maxZ-.84:b.minZ+.84,yaw:east?-Math.PI/2:Math.PI/2};
+  const b=BUS.body;return {x:east?b.maxX-.18:b.minX+.18,y:BUS.high-.51,z:back?b.maxZ-.84:b.minZ+.84,yaw:east?-Math.PI/2:Math.PI/2};
  }
  const b=map==='pool'?POOL_HALL:CLASSROOM;
- const x=east?b.maxX-.9:b.minX+.9,z=back?b.maxZ-.095:b.minZ+.095;
- return {x,z,y:floorHeight(x,z,map)+1.96,yaw:back?Math.PI:0};
+ const x=east?b.maxX-.43:b.minX+.43,z=back?b.maxZ-.095:b.minZ+.095;
+ // Keep the cabinet above the posters and below the cornice, including on raised tiers.
+ const y=Math.min(floorHeight(x,z,map)+3.46,teachingRoomHeight(map)-.61);
+ return {x,z,y,yaw:back?Math.PI:0};
 }
 export function reachesRadio(map,p,corner=0){
  const a=radioAnchor(map,corner);

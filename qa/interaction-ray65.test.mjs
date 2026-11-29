@@ -22,12 +22,12 @@ function fixture(){
  const seenFar=[];let blockerCalls=0;const intersect=itemRay.intersectObjects.bind(itemRay);
  itemRay.intersectObjects=(...args)=>{blockerCalls++;seenFar.push(itemRay.far);return intersect(...args);};
  const scope={mapActivityView:{targets:()=>[]},gameplay,scene,camera,itemRay,neutralPointer:new T.Vector2(),drawerFocus:1,drawerSlotProps,room,furnitureRows,drawerItems,
-  variants:{seatTarget:()=>null,specialRoots:[],group:variantGroup,screens:new Map(),stations:new Map(),drawers:new Map()},campusTargets:{lockers:[],doors:[],officeChairs:[],officeDesks:[]},
-  startBellModel:null,campus:{},chairTargets,surveillanceView:{targets:()=>[]},deskTargets:new Map(),drawerRecords:new Map(),deskBooks:new Map(),deskPens:new Map(),mapVariant:'classroom',
+  variants:{cabinetFor:()=>null,seatTarget:()=>null,specialRoots:[],group:variantGroup,screens:new Map(),stations:new Map(),drawers:new Map()},campusTargets:{lockers:[],doors:[],officeChairs:[],officeDesks:[]},
+  startBellModel:null,campus:{},chairTargets,surveillanceView:{targets:()=>[]},drawerRecords:new Map(),deskBooks:new Map(),deskPens:new Map(),mapVariant:'classroom',
   radioAvailable,reachesRadio,LIFT,mapKind,teachingEnd,pickDrawerItem,isObjectVisible:drawerObjectVisible};
  const api=new Function('scope',`const {${Object.keys(scope).join(',')}}=scope;\n${pickSource}\n${interactionSource}\nreturn {getInteraction,pickDrawerSlot};`)(scope);
  const mesh=(distance,parent=scene,size=.2)=>{const m=new T.Mesh(new T.BoxGeometry(size,size,size),new T.MeshBasicMaterial());m.position.z=-distance;parent.add(m);const raycast=m.raycast.bind(m);m.raycast=(r,hits)=>{seenFar.push(r.far);return raycast(r,hits);};return m;};
- return{...api,gameplay,itemRay,scene,room,chairTargets,furnitureRows,drawerSlotProps,drawerItems,seenFar,mesh,get blockerCalls(){return blockerCalls;},
+ return{...api,gameplay,itemRay,scene,room,chairTargets,furnitureRows,drawerRecords:scope.drawerRecords,drawerSlotProps,drawerItems,seenFar,mesh,get blockerCalls(){return blockerCalls;},
   food(distance=1.4){const m=mesh(distance,drawerItems,.1);scene.updateMatrixWorld(true);drawerSlotProps.push({pickTargets:[createDrawerPickTarget(m,0)]});Object.assign(gameplay.player,{seated:true});gameplay.drawer.open=true;return m;},
   dispose(){scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});}};
 }
@@ -52,6 +52,18 @@ test('empty physical targets preserve teacher and rescue fallback actions withou
  const rows=[['teacher',{releaseStudent:4},{kind:'release',id:4}],['teacher',{writeBoardAvailable:true},{kind:'blackboard'}],['teacher',{bindPost:2},{kind:'post',id:2}],['teacher',{teacherAim:{id:7}},{kind:'student',id:7}],['student',{rescueAim:5},{kind:'rescue',id:5}]];
  for(const[role,state,wanted]of rows){const f=fixture();try{Object.assign(f.gameplay,{role},state);assert.deepEqual(f.getInteraction(),wanted);assert.equal(f.blockerCalls,0);assert.equal(f.itemRay.far,Infinity);}finally{f.dispose();}}
  const f=fixture();try{Object.assign(f.gameplay,{stage:'gathering',role:'teacher',writeBoardAvailable:true});assert.equal(f.getInteraction(),null);assert.equal(f.blockerCalls,0);}finally{f.dispose();}
+});
+
+test('only the exposed drawer is picked, and the solid desktop occludes it',()=>{
+ const f=fixture();
+ try{
+  Object.assign(f.gameplay.player,{seated:true,seatId:0});
+  const drawer=f.mesh(1.1);f.drawerRecords.set(0,{group:drawer});
+  const desk=f.mesh(.6,f.room);
+  assert.equal(f.getInteraction(),null);
+  desk.position.x=.55;assert.deepEqual(f.getInteraction(),{kind:'desk'});
+  drawer.position.x=.55;desk.position.x=0;assert.equal(f.getInteraction(),null);
+ }finally{f.dispose();}
 });
 
 test('drawer selection works directly and nested inside getInteraction without leaking the range limit',()=>{

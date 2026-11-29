@@ -33,6 +33,23 @@ function fixture({map='classroom',teacher=false}={}){
 }
 
 
+test('keyboard and touch open a seated drawer only when the crosshair hits it',()=>{
+ for(const map of ['classroom','computer']){
+  const f=fixture({map});
+  try{
+   for(const press of [()=>f.key('KeyE'),()=>f.commands.interact()]){
+    f.target(null);press();assert.equal(f.round.snapshot().drawer.open,false);
+    f.target({kind:'desk'});press();assert.equal(f.round.snapshot().drawer.open,true);
+    f.target(null);f.commands.return();assert.equal(f.round.snapshot().drawer.open,false);
+   }
+  }finally{f.close();}
+ }
+ const office=fixture({role:'teacher'});
+ try{
+  assert.equal(interactionIntent({...office.round.snapshot(),player:{...office.round.player,seated:true,officeChair:true}},null,'E'),null);
+ }finally{office.close();}
+});
+
 test('Q returns a pen over the drawer without opening it or standing; E can open only on the next action',()=>{
  const f=fixture();try{f.target({kind:'pen'});f.key('KeyE');f.target({kind:'desk'});assert.equal(f.round.player._drawerOpen,false);f.key('KeyQ');assert.equal(f.round.player._drawerOpen,false);assert.equal(f.round.player._drawnSlot,null);assert.equal(f.round.player.seated,true);f.key('KeyE');assert.equal(f.round.player._drawerOpen,true);}finally{f.close();}
 });

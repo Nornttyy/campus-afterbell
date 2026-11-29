@@ -15,7 +15,7 @@ import {setDish} from './hotpot-food94.js?v=campus-94';
 import {CampusModelLoader} from './model-delivery93.js?v=campus-111&rev=182';
 import {createSocialPose} from './social-pose93.js?v=campus-93';
 import {looseItemView} from './field-fixtures116.js?v=campus-117&rev=191';
-import {broadcastBeat,broadcastLift,broadcastScale,radioAvailable,reachesRadio} from './campus-radio93.js?v=campus-117&rev=194';
+import {broadcastBeat,broadcastScale,radioAvailable,reachesRadio} from './campus-radio93.js?v=campus-117&rev=195';
 import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=185';
 
 import {toiletDoorReach} from './toilet-layout70.js?v=campus-94&rev=187';
@@ -41,7 +41,7 @@ import {createBubbleEffects} from './bubble-effects.js?v=campus-111';
 import {CAMPUS_ARTWORK_SOURCES,loadCampusArtwork,prepareEntryArtwork} from './campus-artwork.js?v=campus-93&rev=190';
 import {buildReferenceCampus} from './reference-campus.js?v=campus-117&rev=191';
 import {TEACHER_EYE_HEIGHT} from './classroom-layout.js?v=campus-117&rev=191';
-import {createRoomVariants} from './room-variants.js?v=campus-117&rev=194';
+import {createRoomVariants} from './room-variants.js?v=campus-117&rev=195';
 import {COMPUTER_GAMES,withinComputerReach} from './computer-rules55.js?v=campus-96';
 import {createComputerScreenContent,desktopAppAtUV} from './computer-screen55.js?v=campus-96&rev=153';
 import * as THREE from './vendor/three.module.js';
@@ -313,7 +313,7 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
   // Honey-yellow laminate desks on grey tubular steel legs.
   function book(parent,x,y,z,color,angle=0){const b=new THREE.Group();b.position.set(x,y,z);b.rotation.y=angle;parent.add(b);rounded(color,[0,.002,0],[.35,.004,.26],.002,null,b);box(pageMat,[.004,.009,.001],[.335,.010,.249],null,b);rounded(color,[0,.016,0],[.35,.003,.26],.001,null,b);box(M.paper,[.015,.018,0],[.21,.001,.025],null,b);return b;}
   function openBook(parent,x,y,z,angle=0,standing=false){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=angle+Math.PI;parent.add(g);for(const side of [-1,1]){const pg=new THREE.Group();pg.position.x=side*.008;pg.rotation.z=side*.025;g.add(pg);rounded(M.bookBlue,[side*.155,.002,0],[.31,.004,.42],.001,null,pg);box(pageMat,[side*.155,.007,0],[.30,.006,.40],null,pg);const face=new THREE.PlaneGeometry(.29,.39);assets.add(face);mesh(face,side<0?printMat:printRightMat,[side*.155,.011,0],[1,1,1],[-Math.PI/2,0,0],pg);}return g;}
-  const deskBooks=new Map(),deskPens=new Map(),drawerRecords=new Map(),deskTargets=new Map();
+  const deskBooks=new Map(),deskPens=new Map(),drawerRecords=new Map();
   const coveredSeats=new Set(COVERED_SEATS);
   const uprightPageGeometry=new THREE.PlaneGeometry(TEXTBOOK.leafWidth-.012,TEXTBOOK.leafHeight-.014);assets.add(uprightPageGeometry);
   const paperEdges=mat('#ece3cd',{roughness:.92});
@@ -353,7 +353,7 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
     o.material=laminate;
   });}
   function desk(x,z,seed=0,rot=0,hero=false,parent=room){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;parent.add(g);contact(0,0,1.55,1.4,g);
-    if(importedDesk){const body=importedDesk.body.clone(true);g.add(body);const target=new THREE.Group();target.position.set(x,0,z);target.rotation.y=rot;target.add(body.clone(true));target.updateMatrixWorld(true);deskTargets.set(seed,target);}else{
+    if(importedDesk){const body=importedDesk.body.clone(true);g.add(body);}else{
     rounded(M.edge,[0,.842,0],[1.19,.038,.78],.012,null,g);rounded(M.wood,[0,.866,0],[1.20,.010,.79],.003,null,g);
     // Tubular side frames bend around the lower stretchers and upper desk rail.
     for(const a of [-.49,.49]){pipe(M.steel,[[a,.035,-.29],[a,.12,-.29],[a,.74,-.27],[a,.817,-.23],[a,.817,.23],[a,.74,.27],[a,.12,.29],[a,.035,.29]],.025,g);pipe(M.steel,[[a,.24,-.28],[a,.22,-.19],[a,.22,.19],[a,.24,.28]],.019,g);for(const b of [-.29,.29])rounded(M.dark,[a,.035,b],[.067,.055,.073],.008,null,g);}
@@ -389,7 +389,6 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
   for(const seat of furnitureSeats){
     const group=new THREE.Group();group.name='seat-furniture-'+seat.id;scene.add(group);furnitureRows.set(seat.id,group);
     const body=desk(0,0,seat.id,0,false,group),seatChair=chair(0,-.78,0,group);seatFurniture.set(seat.id,{group,body,chair:seatChair});chairTargets.set(seat.id,seatChair);
-    if(!deskTargets.has(seat.id)){const target=body.clone(true);deskTargets.set(seat.id,target);}
   }
   const fans=[];
   const lampMat=mat('#fffdf2',{emissive:'#fff9e8',emissiveIntensity:.85});
@@ -577,7 +576,6 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
       furniture.group.position.set(seat.deskX,h,seat.deskZ);furniture.group.rotation.y=yaw;furniture.body.visible=!['computer','hotpot'].includes(mapKind(mapVariant));
       const drawer=drawerRecords.get(seat.id);Object.assign(drawer,{x:seat.deskX,z:seat.deskZ,yaw});drawer.group.position.set(drawer.x-sin*drawer.open*DESK_DRAWER_TRAVEL,h,drawer.z-cos*drawer.open*DESK_DRAWER_TRAVEL);drawer.group.rotation.y=yaw;
       const book=deskBooks.get(seat.id);book.userData.floorY=h;book.position.set(seat.deskX-sin*TEXTBOOK.deskInset,.88+h,seat.deskZ-cos*TEXTBOOK.deskInset);book.rotation.order='YXZ';book.rotation.y=yaw;book.userData.studyReachOffset=0;setDeskBookReach(book,Boolean(book.userData.raised));
-      const target=deskTargets.get(seat.id);if(target){target.position.set(seat.deskX,h,seat.deskZ);target.rotation.y=yaw;target.updateMatrixWorld(true);}
       if(pupilRecords[seat.id])pupilRecords[seat.id].seat=seat;
     }
     variants.setSeats(seats);canvas.dataset.seatLayout=JSON.stringify({pattern:seats[0]?.pattern||'',seats:seats.map(({id,deskX,deskZ,yaw})=>({id,deskX,deskZ,yaw}))});
@@ -867,14 +865,21 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
     try{const blockers=[room,...furnitureRows.values(),variants.group,...variants.specialRoots,drawerItems.parent];for(const root of blockers)root?.updateWorldMatrix(true,true);return pickDrawerItem(itemRay,drawerSlotProps.flatMap(slot=>slot.pickTargets),blockers);}
     finally{itemRay.far=previousFar;}
   }
+  function seatDrawerTarget(player){
+    return variants.cabinetFor(player.bedId??player.seatId)?.target||
+      (mapKind(mapVariant)==='computer'?variants.drawers:drawerRecords).get(player.seatId)?.group;
+  }
   const campusTargets=campus.getTargets();
   const isObjectVisible=object=>{for(let n=object;n;n=n.parent)if(!n.visible&&!n.userData.rigidInstanceSource)return false;return true;};
-  const campusTargetObject=(kind,id)=>kind==='cooler-lid'?variants.coolerLid(id):kind==='ground-item'?looseItems.get(id):kind==='cooler-item'?variants.coolerTarget(id):kind==='toilet-bowl'?(mapVariant==='pool'?variants.seatTarget(id):variants.toilet.seats.get(id)?.mouth):kind==='radio'?variants.radioTarget(mapVariant):variants.upper.target(kind,id,gameplay)||(kind==='sports-bar'||kind==='plunger'?mapActivityView.target(kind,id):kind==='rear-door'?campusTargets.doors.find(d=>d.id===(id||'rear'))?.object:kind==='office-desk'?campusTargets.officeDesks.find(d=>d.id===(id||OFFICE_DESK.id))?.object:kind==='office-chair'?campusTargets.officeChairs.find(c=>c.id===(id||OFFICE_CHAIR.id))?.object:kind==='locker'?campusTargets.lockers.find(l=>l.id===id)?.object||campusTargets.lockers[0]?.object:kind==='dorm-door'?variants.dorm.doors.get(id)?.target:kind==='toilet-door'?variants.toilet.doors.get(id)?.target:kind==='bed'?variants.dorm.beds.get(id)?.target:kind==='vending'?variants.vendingTargets.get(id)?.button:kind==='vending-food'?variants.vendingTargets.get(id)?.pickup:kind==='chair'?variants.seatTarget(id)||chairTargets.get(id):kind==='pen'?deskPens.get(id):null);
+  const campusTargetObject=(kind,id)=>kind==='cooler-lid'?variants.coolerLid(id):kind==='ground-item'?looseItems.get(id):kind==='cooler-item'?variants.coolerTarget(id):kind==='toilet-bowl'?(mapVariant==='pool'?variants.seatTarget(id):variants.toilet.seats.get(id)?.mouth):kind==='radio'?variants.radioTarget(mapVariant):variants.upper.target(kind,id,gameplay)||(kind==='sports-bar'||kind==='plunger'?mapActivityView.target(kind,id):kind==='rear-door'?campusTargets.doors.find(d=>d.id===(id||'rear'))?.object:kind==='office-desk'?campusTargets.officeDesks.find(d=>d.id===(id||OFFICE_DESK.id))?.drawer:kind==='office-chair'?campusTargets.officeChairs.find(c=>c.id===(id||OFFICE_CHAIR.id))?.object:kind==='locker'?campusTargets.lockers.find(l=>l.id===id)?.object||campusTargets.lockers[0]?.object:kind==='dorm-door'?variants.dorm.doors.get(id)?.target:kind==='toilet-door'?variants.toilet.doors.get(id)?.target:kind==='bed'?variants.dorm.beds.get(id)?.target:kind==='vending'?variants.vendingTargets.get(id)?.button:kind==='vending-food'?variants.vendingTargets.get(id)?.pickup:kind==='chair'?variants.seatTarget(id)||chairTargets.get(id):kind==='pen'?deskPens.get(id):null);
   function getInteraction(){
     if(!gameplay||gameplay.paused||gameplay.status!=='playing'||gameplay.player.caught||gameplay.elevator?.phase==='travel')return null;
     const player=gameplay.player,preClass=gameplay.stage&&gameplay.stage!=='class';
     const ownStall=mapKind(mapVariant)==='toilet'&&player.seated&&!player.officeChair&&Number.isInteger(player.seatId);
-    const previousFar=itemRay.far;itemRay.far=Math.min(previousFar,ownStall?toiletDoorReach(player,player.seatId):gameplay.exam?4.5:2.5);
+    const nearRadio=radioAvailable(mapVariant,gameplay.stage)&&reachesRadio(mapVariant,player,gameplay.radioCorner);
+    const radioReach=nearRadio&&mapVariant!=='playground'?3.85:2.46;
+    const previousFar=itemRay.far;
+    itemRay.far=Math.min(previousFar,Math.max(radioReach,ownStall?toiletDoorReach(player,player.seatId):gameplay.exam?4.5:2.5));
     try{
     camera.updateMatrixWorld(true);itemRay.setFromCamera(neutralPointer,camera);
     const candidates=[];
@@ -910,7 +915,7 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
       if(mapVariant==='playground')(gameplay.coolerLids||[gameplay.coolerOpen]).forEach((_,id)=>add(variants.coolerLid(id),{kind:'cooler-lid',id},2.5));
       if(mapVariant==='playground')gameplay.coolerSlots?.forEach((action,i)=>{if(action&&(gameplay.coolerLids?.[Math.floor(i/3)]??gameplay.coolerOpen))add(variants.coolerTarget(i),{kind:'cooler-item',id:i},2.5);});
     }
-    if(radioAvailable(mapVariant,gameplay.stage)&&reachesRadio(mapVariant,player,gameplay.radioCorner))add(variants.radioTarget(mapVariant),{kind:'radio'},2.46);
+    if(nearRadio)add(variants.radioTarget(mapVariant),{kind:'radio'},radioReach);
     const activeLift=campus.liftPanel;
     if(gameplay.stage==='gathering'&&gameplay.startBellAvailable)add(startBellModel,{kind:'bell'});
     if(gameplay.elevator?.disabled===false&&gameplay.stage==='gathering'&&!player.seated&&player.x>LIFT.minX&&player.x<LIFT.maxX&&player.z>LIFT.minZ&&player.z<LIFT.maxZ){activeLift.updateWorldMatrix(true,true);const hit=itemRay.intersectObject(activeLift,true).find(h=>h.object.userData.floorMap&&h.distance<2.5);if(hit)candidates.push({object:hit.object,hit,result:{kind:'lift',map:hit.object.userData.floorMap,floor:hit.object.userData.floor,current:hit.object.userData.floorMap===mapVariant}});}
@@ -939,7 +944,7 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
     if(!preClass){
       if(gameplay.role==='teacher')for(const target of surveillanceView.targets())add(target.object,{kind:'surveillance',id:target.id,installed:target.installed,ready:target.ready},2.5);
       if(!player.seated)for(const c of campusTargets.officeChairs)add(c.object,{kind:'office-chair',id:c.id});
-      for(const d of campusTargets.officeDesks)add(d.object,{kind:'office-desk',id:d.id});
+      for(const d of campusTargets.officeDesks)add(d.drawer,{kind:'office-desk',id:d.id});
       if(mapKind(mapVariant)==='computer'&&gameplay.role==='student'&&gameplay.drawer?.drawnSlot==null&&!player.officeChair&&!player.mapActivity&&(!player.captivity||player.captivity==='free')){
         for(const [id,screen] of variants.screens){
           if(!withinComputerReach(player,currentSeats[id]))continue;
@@ -952,8 +957,7 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
         const slot=pickDrawerSlot();if(slot!==null)return{kind:'item',slot};
 
         if(!player.officeChair){
-          const cabinet=variants.cabinetFor(player.bedId??player.seatId),body=cabinet?.target||(mapKind(mapVariant)==='computer'?variants.stations.get(player.seatId):mapKind(mapVariant)==='hotpot'?drawerRecords.get(player.seatId)?.group:deskTargets.get(player.seatId)),drawer=cabinet?.target||(mapKind(mapVariant)==='computer'?variants.drawers:drawerRecords).get(player.seatId)?.group;
-          add(body,{kind:'desk'});add(drawer,{kind:'desk'});
+          add(seatDrawerTarget(player),{kind:'desk'});
           const book=deskBooks.get(player.seatId);if((mapVariant!=='bus'||player.busDeck===1)&&!['computer','toilet','dorm','playground','pool','exam'].includes(mapKind(mapVariant))){add(book,{kind:'book'});if(!player.penTaken&&gameplay.drawer?.drawnSlot===null)add(deskPens.get(player.seatId),{kind:'pen',id:player.seatId});}
         }
       }
@@ -962,7 +966,9 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
     // No selection through walls or an intervening desktop. Repeated prop
     // source meshes stay raycastable even though GPU submission is instanced.
     if(candidates.length){
-      const blockerRoots=[room,teachingEnd,variants.group,...variants.specialRoots,...furnitureRows.values()].filter(o=>o.visible);for(const root of blockerRoots)root.updateWorldMatrix(true,true);
+      const blockerRoots=[room,teachingEnd,variants.group,...variants.specialRoots,...furnitureRows.values()].filter(o=>o.visible);
+      for(const candidate of candidates)if(candidate.result.kind==='office-desk')blockerRoots.push(candidate.object.parent);
+      for(const root of blockerRoots)root.updateWorldMatrix(true,true);
       const blockers=itemRay.intersectObjects(blockerRoots,true).filter(h=>isObjectVisible(h.object)&&h.object.material?.visible!==false&&!h.object.material?.transparent);
       for(const c of candidates){const barrier=blockers.find(h=>h.distance<c.hit.distance-.035);if(!barrier)return c.result;let ancestor=barrier.object;while(ancestor&&ancestor!==c.object)ancestor=ancestor.parent;if(ancestor===c.object)return c.result;}
     }
@@ -981,7 +987,7 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
       const panel=campus.liftPanel;
       prop=panel.children.find(button=>button.userData.floorMap===target.map);
     }
-    if(!prop)prop=target?.kind==='bell'?startBellCap:target?.kind==='post'?postModels[target.id]:['rescue','release'].includes(target?.kind)?pupilRecords[target.id]?.actor?.group:hoveredSlot===null?target?.kind==='computer'?variants.screens.get(target.id):target?.kind==='book'?deskBooks.get(gameplay.player.seatId):target?.kind==='desk'?(variants.cabinetFor(gameplay.player.bedId??gameplay.player.seatId)?.target||(mapKind(mapVariant)==='computer'?variants.stations.get(gameplay.player.seatId):deskTargets.get(gameplay.player.seatId)||drawerRecords.get(gameplay.player.seatId)?.group)):null:drawerSlotProps[hoveredSlot]?.props.get(gameplay.drawer.slots[hoveredSlot].action);
+    if(!prop)prop=target?.kind==='bell'?startBellCap:target?.kind==='post'?postModels[target.id]:['rescue','release'].includes(target?.kind)?pupilRecords[target.id]?.actor?.group:hoveredSlot===null?target?.kind==='computer'?variants.screens.get(target.id):target?.kind==='book'?deskBooks.get(gameplay.player.seatId):target?.kind==='desk'?seatDrawerTarget(gameplay.player):null:drawerSlotProps[hoveredSlot]?.props.get(gameplay.drawer.slots[hoveredSlot].action);
     itemOutline.select(prop||null);canvas.dataset.hoveredSlot=hoveredSlot===null?'':String(hoveredSlot);canvas.dataset.interaction=target?JSON.stringify(target):'';
     if(gameplay?.drawer?.open)canvas.dataset.drawerTargets=JSON.stringify(drawerSlotProps.map((slot,id)=>{const p=slot.group.getWorldPosition(new THREE.Vector3());p.project(camera);return{id,x:(p.x+1)/2,y:(1-p.y)/2};}));
   }
@@ -1121,7 +1127,6 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
       const transitioningBed=bedTransition<1&&socialBlend<=.015;
       const handRoll=transitioningBed?bedHandEuler.setFromQuaternion(camera.quaternion,'YXZ').z:bed?DORM_REST_VIEW.roll:0;
       firstPersonView.align(player,firstPersonMotion,transitioningBed?camera.position:playerPosition,handRoll);
-      if(!player.emote)camera.position.y+=broadcastLift(gameplay)*blend;
       const readingBook=seated&&bookAmount>0&&hands.group.visible?deskBooks.get(player.seatId):null;
       gripBook=readingBook?.visible?readingBook:null;mapActivityView.updateFirstPerson(gameplay,hands);
       const pc=player.computer;

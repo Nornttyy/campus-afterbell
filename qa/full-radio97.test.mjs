@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRadioUI} from '../dist/radio-player93.js';
 import {interactionIntent} from '../dist/interaction-intent54.js';
-import {radioAnchor,broadcastLift,broadcastBeat,broadcastScale,RADIO_SONGS} from '../dist/campus-radio93.js';
+import {radioAnchor,broadcastBeat,broadcastScale,RADIO_SONGS} from '../dist/campus-radio93.js';
 import {readFile} from 'node:fs/promises';
 
 const state=(radio=null,time=19)=>({radio,status:'playing',stage:'class',map:'playground',sceneElapsed:time,elapsed:time-3});
@@ -41,7 +41,7 @@ test('late joins, local mute, restoring the march and the shared beat follow the
   f.ui.update({...state(null,46),fieldMarchAt:3});assert.equal(f.audio.src,march);assert.equal(f.audio.currentTime,43);
   f.ui.update({...state(),map:'bus'});assert.equal(f.audio.src,undefined);f.ui.dispose();
  }
- assert.equal(broadcastLift(state()),0);assert.equal(broadcastLift(state(station,10)),0);for(const track of RADIO_SONGS){
+ assert.equal(broadcastBeat(state()),0);assert.equal(broadcastBeat(state(station,10)),0);for(const track of RADIO_SONGS){
   const beats=radioBeats[track.id].beats;
   for(const index of [1,2,Math.floor(beats.length/2),beats.length-2]){
    const actual=phase=>state({...station,track:track.id},10+(beats[index]+(beats[index+1]-beats[index])*phase)/1000);
@@ -50,9 +50,9 @@ test('late joins, local mute, restoring the march and the shared beat follow the
     assert.ok(scale.width<=1&&scale.width>=.975);
     if(scale.height<=1)assert.equal(scale.width,1);
    }
-   assert.ok(Math.abs(broadcastLift(actual(0))-.015)<1e-8);
-   assert.ok(Math.abs(broadcastLift(actual(.5))+.015)<1e-8);
-   assert.ok(Math.abs(broadcastLift(actual(1))-.015)<1e-8);
+   assert.ok(Math.abs(broadcastBeat(actual(0))-1)<1e-8);
+   assert.ok(Math.abs(broadcastBeat(actual(.5))+1)<1e-8);
+   assert.ok(Math.abs(broadcastBeat(actual(1))-1)<1e-8);
   }
  }
 });
