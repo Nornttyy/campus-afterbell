@@ -67,7 +67,18 @@ for(const [variant,{file}] of Object.entries(STUDENT_ASSETS))test(variant+': wri
 });
 
 test('ordinary study schedule alternates three useful actions without items or score and looks toward teacher',()=>{
- for(const id of [0,7,29]){const actor={id,x:0,z:0,seatYaw:0},moods=new Set();for(let elapsed=0;elapsed<75;elapsed+=.1){const s=ordinaryStudyState(actor,{x:3,z:2},elapsed,42);moods.add(s.mood);assert.equal(s.holding,false);assert.equal(s.action,null);assert.equal(s._computerActive,false);if(s.mood==='listening')assert.ok(s.yaw>0&&s.yaw<=.72);const pc=ordinaryStudyState(actor,{x:3,z:2},elapsed,42,true);assert.ok(['computer','computer-idle'].includes(pc.mood));assert.equal(pc.studyBookHeld,false);assert.equal(pc._computerApp,'photoshop');}assert.deepEqual([...moods].sort(),['listening','reading','writing']);}
+ for(const id of [0,7,29]){
+  const actor={id,x:0,z:0,seatYaw:0},teacher={x:3,z:2},moods=new Set(),directions=new Set();
+  for(let elapsed=0;elapsed<75;elapsed+=.1){
+   const s=ordinaryStudyState(actor,teacher,elapsed,42);
+   moods.add(s.mood);assert.equal(s.holding,false);assert.equal(s.action,null);assert.equal(s._computerActive,false);
+   if(s.mood==='listening')directions.add(s.yaw);
+   const pc=ordinaryStudyState(actor,teacher,elapsed,42,true);
+   assert.ok(['computer','computer-idle'].includes(pc.mood));assert.equal(pc.studyBookHeld,false);assert.equal(pc._computerApp,'photoshop');
+  }
+  assert.deepEqual([...moods].sort(),['listening','reading','writing']);
+  assert.ok(directions.has(0)&&directions.has(Math.atan2(3,2)),'looks ahead and occasionally turns to the teacher');
+ }
 });
 
 for(const map of ['classroom','computer'])test(`${map}: solo/network ordinary NPCs never use food, including initial and arrival paths`,()=>{
@@ -83,4 +94,27 @@ for(const [variant,{file}]of Object.entries(STUDENT_ASSETS))test(`${variant}: sh
  const span=Math.max(...nibs.map(p=>p.x))-Math.min(...nibs.map(p=>p.x));assert.ok(span>.035,'writing barely moves across paper');assert.ok(maxDepth<.002,`thick school pen enters real skin ${maxDepth}`);assert.deepEqual(pen.scale.toArray(),[1,1,1]);
  actor.setMood('pen');actor.setMotion({seated:true,carrying:true,heldAction:'pen',penTwirling:true});for(let f=0;f<200;f++)actor.update(time+=1/60);let previousSpin=null,minSpin=Infinity,maxSpin=0,maxTwirlGap=0,maxTwirlDepth=0;for(let f=0;f<240;f++){actor.update(time+=1/60);actor.group.updateMatrixWorld(true);const axis=V(0,1,0).transformDirection(pen.matrixWorld);assert.ok(Math.abs(axis.y)<.0001,'pen twirls vertically instead of flat above desk');const spin=pen.getWorldQuaternion(new T.Quaternion());if(previousSpin){const turn=spin.angleTo(previousSpin);minSpin=Math.min(minSpin,turn);maxSpin=Math.max(maxSpin,turn);}previousSpin=spin;if(f%60===0){const surface=propSurface(pen),inverse=pen.matrixWorld.clone().invert(),updated=new Set();let nearest=Infinity;for(const {mesh,index,side}of samples){if(side!=='Right')continue;if(!updated.has(mesh.skeleton)){mesh.skeleton.update();updated.add(mesh.skeleton);}const p=mesh.getVertexPosition(index,V()).applyMatrix4(mesh.matrixWorld).applyMatrix4(inverse),distance=surface.query(p).signed;nearest=Math.min(nearest,Math.abs(distance));maxTwirlDepth=Math.max(maxTwirlDepth,-distance);}maxTwirlGap=Math.max(maxTwirlGap,nearest);}}assert.ok(maxTwirlGap<.006,`twirling pen loses real finger contact ${maxTwirlGap}`);assert.ok(maxTwirlDepth<.002,`horizontal twirl cuts through real knuckles ${maxTwirlDepth}`);assert.ok(minSpin<.0001&&maxSpin>.02,'twirling never settles into a finger catch between turns');
  t.diagnostic(JSON.stringify({maxDepth,strokeSpan:span,maxTwirlGap,maxTwirlDepth}));actor.dispose();
+});
+
+test('seated NPC samples a moving teacher and a real classmate in separate mouse strokes',()=>{
+ const pupil={id:7,seatYaw:0,x:0,z:0,seated:true},teacher={x:2,z:3},peer={id:3,x:-1,z:.75,seated:true};
+ const times={forward:0,teacher:0,peer:0};let steady=0;
+ for(let tick=0;tick<60*40;tick++){
+  teacher.x=2+Math.sin(tick*.02);
+  const previous=pupil._studyLookSlot,priorYaw=pupil.yaw;
+  Object.assign(pupil,ordinaryStudyState(pupil,teacher,tick/60,42,'classroom',true,[pupil,peer]));
+  if(pupil._studyLookSlot==null)continue;
+  if(pupil._studyLookSlot===previous){assert.equal(pupil.yaw,priorYaw);steady++;}
+  times[pupil.yaw===0?'forward':pupil.yaw>0?'teacher':'peer']++;
+ }
+ assert.ok(times.forward>times.teacher&&times.teacher>0&&times.peer>0);
+ assert.ok(steady>60);
+});
+
+test('sitting down levels the camera once and leaves subsequent mouse look in control',()=>{
+ const round=createSoloRound({map:'classroom',seed:73});round.start();
+ const seat=round.seats[round.player.seatId];assert.equal(round.interact(),'stood');
+ round.setLook(seat.yaw+.56,1.19);assert.equal(round.interact(seat.id),'seated');
+ assert.equal(round.snapshot().player.pitch,0);assert.equal(round.player.yaw,seat.yaw);
+ round.setLook(seat.yaw-.4,.62);round.step(.4);assert.equal(round.player.pitch,.62);
 });

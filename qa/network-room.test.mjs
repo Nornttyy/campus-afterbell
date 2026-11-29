@@ -50,6 +50,7 @@ test('seat ownership, item completion and door duration are authoritative for se
  for(const actor of r.sim.students)if(!actor.networkHuman){actor.seated=false;actor.seatId=null;actor.visible=false;}
  r.sim._seatingRoutes.clear();const seat=r.sim.seats[0];Object.assign(a.context.player,{x:seat.x,z:seat.z,yaw:seat.yaw,pitch:1.20,seated:false});Object.assign(b.context.player,{x:seat.x+.1,z:seat.z,yaw:seat.yaw,seated:false});
  assert.equal(r.command(a,'interact',[seat.id]),'seated');assert.equal(r.command(b,'interact',[seat.id]),false);
+ assert.equal(r.snapshot(a).player.pitch,0);assert.equal(r.command(a,'setLook',[seat.yaw,1.20]),true);
  a.context.player._slots=[{id:0,action:'snack',readyAt:0,progress:0}];a.context.player._selectedSlot=0;a.context.selected='snack';
  assert.equal(r.command(a,'toggleDrawer'),true);assert.equal(r.command(a,'takeSlot',[0]),true);assert.equal(r.command(a,'hold',[true]),true);
  for(let i=0;i<30;i++)r.tick(.1);assert.equal(a.context.player._slots[0].action,null);assert.ok(r.snapshot(a).score>0);assert.equal(r.snapshot(b).score,r.snapshot(a).score);

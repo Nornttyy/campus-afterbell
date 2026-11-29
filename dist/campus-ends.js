@@ -26,7 +26,7 @@ export const officeDeskPlans=Object.freeze([
  desk('office-work-1',5.94,15.02,0)
 ]);
 export const officeChairPlans=Object.freeze(officeDeskPlans.map((d,i)=>Object.freeze({
- id:i===0?'office-chair':d.id+'-chair',deskId:d.id,...officeOffset(d,0,-1.14),yaw:d.yaw
+ id:i===0?'office-chair':d.id+'-chair',deskId:d.id,...officeOffset(d,0,-.91),yaw:d.yaw
 })));
 export const officeBoardPlan=Object.freeze({x:8.92,z:16.24});
 

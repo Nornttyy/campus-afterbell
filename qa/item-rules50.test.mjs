@@ -34,7 +34,7 @@ test('garlic is absent from classroom food actions and leaves no ability to acti
  const r=quiet();assert.equal(CLASSROOM_ACTIONS.garlic,undefined);assert.equal(r.burp(),false);assert.equal(r.burps.length,0);
 });
 test('office stock is only lunch, refills after three seconds and survives leaving the chair',()=>{
- const r=quiet();r.interact();Object.assign(r.player,{x:OFFICE_CHAIR.x,z:OFFICE_CHAIR.z});assert.equal(r.openOfficeDrawer(),true);assert.equal(r.snapshot().drawer.office,true);assert.deepEqual(r.snapshot().drawer.slots.map(s=>s.action),['lunch']);assert.equal(r.takeSlot(0),true);r.hold(true);r.step(2);assert.equal(r.score,3);assert.equal(r.snapshot().drawer.slots[0].readyIn,3);r.interact();r.step(3);assert.equal(r.officeSlots[0].action,'lunch');
+ const r=quiet();r.interact();Object.assign(r.player,{x:OFFICE_CHAIR.x,z:OFFICE_CHAIR.z});assert.equal(r.openOfficeDrawer(),true);assert.equal(r.snapshot().drawer.office,true);assert.deepEqual(r.snapshot().drawer.slots.map(s=>s.action),['lunch']);assert.equal(r.takeSlot(0),true);assert.equal(r.player.pitch,0);r.setLook(r.player.yaw,1.20);r.hold(true);r.step(2);assert.equal(r.score,3);assert.equal(r.snapshot().drawer.slots[0].readyIn,3);r.interact();r.step(3);assert.equal(r.officeSlots[0].action,'lunch');
  const normal=r.seats.find(s=>!r.students.some(p=>p.seated&&p.seatId===s.id));Object.assign(r.player,normal);assert.equal(r.interact(normal.id),'seated');assert.equal(r.snapshot().drawer.office,false);assert.equal(r.snapshot().drawer.slots.length,3);
 });
 test('computer room has a desktop and snake scores only real food, with one three-second drawer slot',()=>{

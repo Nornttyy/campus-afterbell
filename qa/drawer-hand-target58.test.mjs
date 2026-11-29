@@ -16,7 +16,8 @@ test('all classroom layouts keep the open tray in front of seated hands without 
 test('office targets follow each real desk and retain its full drawer width',()=>{
  for(const desk of OFFICE_DESKS){const chair=OFFICE_CHAIRS.find(c=>c.deskId===desk.id),p={...chair,seated:true,seatYaw:chair.yaw,officeChair:true,officeDeskId:desk.id};
   const target=drawerHandTarget({player:p,drawer:{open:true},seats:[],map:'classroom',amount:1});
-  assert.ok(Math.abs(target.centerX)<1e-9);assert.ok(Math.abs(target.centerZ+.54)<1e-9);
+  assert.ok(Math.abs(target.centerX)<1e-9);const distanceToDesk=Math.hypot(chair.x-desk.x,chair.z-desk.z);
+  assert.ok(Math.abs(target.centerZ+distanceToDesk-.60)<1e-9);
   assert.equal(target.floor,.57);assert.equal(target.lip,.82);assert.equal(target.width,1.38);
  }
 });
