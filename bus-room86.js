@@ -49,13 +49,10 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,liftPane
   const flower=C('#ffffff',.81,{map:meadow});
   const glazing=C('#fff',.46,{map:texture(384,256,stationFrost),emissive:'#d1e0de',emissiveIntensity:.13});
   const frame=C('#536f70',.43),edgeLight=C('#91a2a0',.47),floorG=label('Ⓖ',null,'#375a79',211);
-  const paper=C('#fff',.85,{map:art('excursion-posters93.webp')});
-  const posterTitles=[label('出发去秋游','#f6edd0','#35674e',92),label('秋游手记','#f6edd0','#8c492e',100)];
+  const posters=['trip190.webp','journal190.webp'].map(file=>C('#fff',.85,{map:art(file)}));
   function excursionPoster(side,x,z,which){
-   const heading=side*Math.PI/2;B(cream,x,2.05,z,.036,1.29,.704);const pw=.654,ph=.98;
-   const panel=sign(paper,x+side*.022,1.95,z,pw,ph,heading);
-   const uv=panel.geometry.attributes.uv;for(let i=0;i<uv.count;i++)uv.setX(i,which*.5+.004+uv.getX(i)*.492);
-   sign(posterTitles[which],x+side*.023,2.524,z,pw,.163,heading);
+   B(cream,x,2.05,z,.036,1.29,.704);
+   sign(posters[which],x+side*.022,2.05,z,.654,1.21,side*Math.PI/2);
   }
   for(const [side,x]of [[1,7.18],[-1,12.45]]){
    B(plaster,x,.54,.95,.14,1.08,15.82);B(plaster,x,3.37,.95,.14,.45,15.82);

@@ -1,6 +1,9 @@
+import {CORRIDOR,LIFT,mapKind} from './classroom-layout.js?v=campus-117&rev=190';
 // Only in-game notices verified in the supplied screenshots / reference audit.
 // Never forward server text, AI observations or debug events into subtitles.
 export function referenceNotice(event, role) {
+  if(event?.type==='stage-changed'&&event.stage==='seating'&&role==='student')return {text:'上课铃响了 · 快去自己的座位，'+Math.ceil(event.duration??30)+' 秒后上课',kind:'info'};
+  if(event?.type==='class-started'&&role==='student')return {text:'目标：别被抓到',kind:'info'};
   if (role !== 'teacher') return null;
   switch (event?.type) {
     case 'surveillance-deployed': return {text:event.remaining>0?(event.unlockIn>0?'监控已开启，下一个还需 '+event.unlockIn+' 秒':'监控已开启，下一个可开启'):'两个监控均已开启',kind:'info'};
@@ -9,4 +12,20 @@ export function referenceNotice(event, role) {
     case 'stamina-low': return {text:'讲课可恢复体力', kind:'info'};
     default: return null;
   }
+}
+
+const destinations={classroom:'普通教室',night:'停电的夜晚教室',tiered:'阶梯教室',computer:'微机房',playground:'操场',toilet:'厕所教室',hotpot:'火锅教室',dorm:'宿舍查寝',cafeteria:'自助食堂',exam:'考场',bus:'秋游大巴',pool:'泳池'};
+// Track each passenger at the destination threshold, including after reconnecting.
+export function createHallNotice(){
+ let inCabin=false,shown=false,stage;
+ return state=>{
+  const previous=stage;stage=state.stage;
+  if(stage!=='gathering'||!state.elevator?.used||state.elevator.phase==='travel'){inCabin=false;shown=false;}
+  if(previous==='dismissal'&&stage==='gathering')return '课间休息！';
+  if(stage!=='gathering'||!state.elevator?.used||state.elevator.phase!=='idle'||shown)return null;
+  const {x,z}=state.player;
+  if(x>=LIFT.minX&&x<=LIFT.maxX&&z>=CORRIDOR.maxZ){inCabin=true;return null;}
+  if(inCabin&&z<CORRIDOR.maxZ){shown=true;return destinations[mapKind(state.map)]??null;}
+  return null;
+ };
 }

@@ -1,7 +1,7 @@
-import {DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-117&rev=189';
+import {DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-117&rev=190';
 import * as T from './vendor/three.module.js';
 import {createDeskItem} from './game-actors.js?v=campus-117&rev=186';
-import {PARTITIONS,CLASSROOM,CORRIDOR,ALCOVE_ENTRY} from './classroom-layout.js?v=campus-117&rev=189';
+import {CORRIDOR} from './classroom-layout.js?v=campus-117&rev=190';
 import {restDeskItem} from './prop-assets.js?v=campus-83';
 import {SERVING_BELTS,MEAL_COUNT,mealPortion,EXAM_QUESTIONS} from './upper-floors85.js?v=campus-92&rev=174';
 
@@ -17,6 +17,11 @@ export function createUpperFloorView({scene,box,mat,texture,bakeStatic,drawerRec
  const root=new T.Group();root.name='upper-floor-furnishings';root.visible=false;scene.add(root);
  const wings={},portions=[],paperSeats=new Map(),cards=[],cardPrint=new Map(),paperPrint=new Map();
  const geometry=new Set(),own=g=>(geometry.add(g),g);
+ const prints=[];
+ function printedMap(key){
+  const t=typeof Image==='undefined'?new T.Texture():new T.TextureLoader().load(new URL('./assets/posters/'+key+'190.webp',import.meta.url).href);
+  t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;prints.push(t);return t;
+ }
  const dishPool=new Map();
  let beltTexture=null;
  let mode=null,seats=[],held=null,activeCard=-1,lastPaper=null,liveSheet=null;
@@ -54,23 +59,7 @@ export function createUpperFloorView({scene,box,mat,texture,bakeStatic,drawerRec
    for(const side of [-1,1])box(orange,[b.x+side*(b.width/2-.012),b.top-.013,center],[.024,.035,len],null,fixed);
    for(let z=b.minZ+.56;z<b.maxZ;z+=1.65)for(const side of [-1,1])box(steel,[b.x+side*(b.width/2-.034),b.top*.46,z],[.012,b.top*.73,.012],null,fixed);
   }
-  for(const [x,z,w,d] of [[.25,-9.92,13.68,.032],[.25,8.72,13.68,.032],[-6.58,-.60,.032,18.52],...PARTITIONS.map(p=>{const lo=Math.max(CLASSROOM.minZ,p.minZ),hi=Math.min(CLASSROOM.maxZ,p.maxZ);return [7.157,(hi+lo)/2,.032,hi-lo];})]){
-   box(orange,[x,.55,z],[w,1.08,d],null,fixed);
-  }
-  // The yellow dado continues around the approach, with both classroom doors left clear.
-  for(const p of PARTITIONS)box(orange,[7.444,.56,(p.minZ+p.maxZ)/2],[.019,1.07,p.maxZ-p.minZ],null,fixed);
-  for(const [a,b] of [[CORRIDOR.minZ,CLASSROOM.minZ-.20],[CLASSROOM.maxZ+.22,ALCOVE_ENTRY.minZ],[ALCOVE_ENTRY.maxZ,CORRIDOR.maxZ]])box(orange,[7.444,.56,(a+b)/2],[.018,1.07,b-a],null,fixed);
-  box(orange,[CORRIDOR.maxX-.050,.56,(CORRIDOR.minZ+CORRIDOR.maxZ)/2],[.018,1.07,CORRIDOR.maxZ-CORRIDOR.minZ],null,fixed);
-  const label=texture(960,448,(c,w,h)=>{
-   c.fillStyle='#ccb186';c.fillRect(0,0,w,h);c.fillStyle='#fffdf1';c.fillRect(10,10,w-20,h-20);
-   c.textAlign='center';c.fillStyle='#24211e';c.font='bold 109px '+paperFont;c.fillText('自 助',w*.72,h*.44);c.fillText('食 堂',w*.72,h*.77);
-   for(const [x,y,v,color] of [[147,168,66,'#e78c37'],[290,246,62,'#cb723d'],[216,260,43,'#88a65a']]){
-    c.fillStyle='#e6d6ba';c.beginPath();c.ellipse(x+4,y+22,v+17,v*.55,0,0,Math.PI*2);c.fill();
-    c.fillStyle='#fff9e9';c.beginPath();c.ellipse(x,y+16,v+14,v*.54,0,0,Math.PI*2);c.fill();
-    c.fillStyle=color;c.beginPath();c.ellipse(x,y,v,v*.55,-.16,0,Math.PI*2);c.fill();
-    c.fillStyle='#fff1bc';for(let i=0;i<8;i++){c.beginPath();c.ellipse(x+Math.sin(i*7)*v*.63,y+Math.cos(i*4)*v*.27,4,2,-.3,0,Math.PI*2);c.fill();}
-   }
-  });
+  const label=printedMap('canteen');
   face(fixed,mat('#fff',{map:label}),CORRIDOR.maxX-.075,2.12,CORRIDOR.minZ+7.8,4.98,2.34,-Math.PI/2);
   const cutlery=texture(640,240,(c,w,h)=>{
    c.fillStyle='#fff7de';c.strokeStyle=c.fillStyle;c.lineWidth=9;c.lineCap='round';
@@ -125,8 +114,9 @@ export function createUpperFloorView({scene,box,mat,texture,bakeStatic,drawerRec
    leaf.setZ(i,.001+.004*Math.abs(x)**6+.008*Math.max(0,x*y)**7);
   }
   plane.computeVertexNormals();
-  const banner=texture(960,112,(c,w,h)=>{c.fillStyle='#9e191d';c.fillRect(0,0,w,h);c.fillStyle='#fff4dc';c.textAlign='center';c.font='bold 71px '+paperFont;c.fillText('诚 信 考 试　认 真 答 题',w/2,h*.75);});
-  face(group,mat('#fff',{map:banner}),0,3.73,8.729,5.92,.57,Math.PI);
+  const banner=printedMap('exam');
+  banner.repeat.y=.55;banner.offset.y=.225;
+  face(group,mat('#fff',{map:banner}),0,3.64,8.696,3.47,.34,Math.PI);
   const print=texture(1200,760,drawSheet);liveSheet=mat('#fff',{map:print});paperPrint.set('blank',clean);
   const cardBack=mat('#faf2da',{side:T.DoubleSide});
   for(let id=0;id<32;id++){
@@ -258,5 +248,5 @@ export function createUpperFloorView({scene,box,mat,texture,bakeStatic,drawerRec
   if(kind==='exam-question')return paperSeats.get(s?.player?.seatId)?.sheet;
   return null;
  }
- return {root,setMap,setSeats,update,targets,target,setReaderHand,gripAnswerSlip,penContact,dispose(){held?.removeFromParent();for(const {back} of paperSeats.values())back.removeFromParent();for(const g of geometry)g.dispose();scene.remove(root);}};
+ return {root,setMap,setSeats,update,targets,target,setReaderHand,gripAnswerSlip,penContact,dispose(){for(const t of prints)t.dispose();held?.removeFromParent();for(const {back} of paperSeats.values())back.removeFromParent();for(const g of geometry)g.dispose();scene.remove(root);}};
 }

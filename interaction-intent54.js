@@ -1,5 +1,5 @@
 import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=185';
-import {radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-117&rev=189';
+import {radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-117&rev=190';
 // A key resolves to ONE explicit action. In particular, returning a pen must
 // never fall through to opening the drawer underneath the crosshair.
 const intent=(method,args,label,hold=false)=>({method,args,label,hold});
@@ -14,8 +14,9 @@ export function interactionIntent(s,target,key){
   if(key==='E')return null;
  }
  if(target?.kind==='cooler-lid'&&!teacher&&!carrying){
-  if(key==='Q'&&s.coolerOpen)return intent('setCoolerOpen',[false],'合上盖子');
-  if(key==='E'&&!s.coolerOpen)return intent('setCoolerOpen',[true],'掀开盖子');
+  const id=target.id??0,open=s.coolerLids?.[id]??s.coolerOpen;
+  if(key==='Q'&&open)return intent('setCoolerOpen',id?[false,id]:[false],'合上盖子');
+  if(key==='E'&&!open)return intent('setCoolerOpen',id?[true,id]:[true],'掀开盖子');
  }
  if(key==='Q'){
   if(s.exam?.mode)return intent('setExamMode',['close'],s.exam.mode==='card'?'放回答案卡':'放下红笔');

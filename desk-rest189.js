@@ -4,9 +4,9 @@ import {createSkinContact} from './skin-contact68.js';
 // Furniture dimensions in metres relative to the seated actor's floor.
 // The heel of each wrist lies beyond the near edge. The book and keyboard
 // occupy the middle of the surface, leaving room for a hand on either side.
-const school=Object.freeze({top:.875,wristZ:.416,spread:.415});
-const lab=Object.freeze({top:.8625,wristZ:.426,spread:.365});
-const office=Object.freeze({top:.985,wristZ:.488,spread:.27});
+const school=Object.freeze({top:.875,wristZ:.416,spread:.26975});
+const lab=Object.freeze({top:.8625,wristZ:.426,spread:.23725});
+const office=Object.freeze({top:.985,wristZ:.488,spread:.1755});
 export function deskRestSurface(map,officeChair=false){
  if(officeChair)return office;
  if(map==='computer')return lab;
