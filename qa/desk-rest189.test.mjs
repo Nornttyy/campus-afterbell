@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {Vector3,Quaternion} from '../dist/vendor/three.module.js';
 import {createRiggedStudent,STUDENT_ASSETS} from '../dist/student-assets.js';
 import {createRiggedTeacher} from '../dist/imported-actors.js';
+import {createSeatedMusicPose} from '../dist/seated-hands188.js';
 import {deskRestSurface} from '../dist/desk-rest189.js';
 import {loadGeometry} from './gltf-geometry.mjs';
 
@@ -66,4 +67,30 @@ for(const variant of [...Object.keys(STUDENT_ASSETS),'teacher']){
 }
 test('seats without a desk retain their own resting pose',()=>{
  for(const map of ['toilet','dorm','playground','pool'])assert.equal(deskRestSurface(map),null);
+});
+
+test('seated music leaves both animated arms and grip anchors in place on every rig',async()=>{
+ for(const variant of [...Object.keys(STUDENT_ASSETS),'teacher']){
+  const teacher=variant==='teacher',src=await loadGeometry(teacher?'teacher-v2.glb':STUDENT_ASSETS[variant].file+'.glb');
+  const actor=teacher?createRiggedTeacher(src):createRiggedStudent(src,{variant});
+  const music=createSeatedMusicPose(),world=o=>{o.updateWorldMatrix(true,false);return o.matrixWorld.clone();};
+  const joints=['Left','Right'].flatMap(side=>['Shoulder','Arm','ForeArm','Hand','HandIndex1'].map(name=>actor.bones[side+name]));
+  joints.push(actor.getHand('left'),actor.getHand('right'));
+  let time=0;actor.group.position.set(.32,.64,-2.1);actor.group.rotation.y=1.26;
+  try{
+   for(const mood of teacher?['resting']:['resting','writing','computer','phone']){
+    actor.setMood?.(mood);actor.setMotion?.({seated:true,restDesk:deskRestSurface('classroom')});
+    for(let frame=0;frame<12;frame++){
+     actor.update(time+=1/30,teacher?{seated:true,phase:'watching',restDesk:deskRestSurface('office',true)}:1/30);
+     const expected=joints.map(world),head=world(actor.bones.Head),stretch=frame%2===0;
+     music.apply(actor,stretch?{width:.975,height:1.15}:{width:1,height:.85});
+     const same=(a,b)=>a.elements.every((n,i)=>Math.abs(n-b.elements[i])<1e-6);
+     assert.ok(!same(head,world(actor.bones.Head)),variant+' torso should still pulse');
+     joints.forEach((j,i)=>assert.ok(same(expected[i],world(j)),variant+' '+mood+' '+j.name));
+     music.restore();assert.ok(same(head,world(actor.bones.Head)));
+     assert.ok(actor.bones.LeftShoulder.matrixAutoUpdate&&actor.bones.RightShoulder.matrixAutoUpdate);
+    }
+   }
+  }finally{music.restore();actor.dispose();}
+ }
 });

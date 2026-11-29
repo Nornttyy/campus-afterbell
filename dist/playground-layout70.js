@@ -39,13 +39,14 @@ export function createPlaygroundLayout(options={}){
   id:'playground-vending-notice-'+i,x:cx-outerRadius,z:v.z+.62,
   yaw:v.yaw,width:4.85,height:1.10
  }));
+ notices.push(Object.freeze({id:'playground-supply-cover',x:maxX-2.90,z:stationZ,yaw:-Math.PI/2,width:4.85,height:1.20}));
  // Share the same framed panel dimensions with the renderer and collision.
  for(const [i,notice] of notices.entries()){
   const bottom=CRAWL_TUNING.bodyMaxY+.02;
   const centerY=bottom+(notice.height+.12)/2;
   notices[i]=Object.freeze({...notice,bottom,centerY,postHeight:bottom+notice.height+.12});
  }
- const speaker=Object.freeze({x:cx,z:cz-straightHalf*.50,y:1.18,poleHeight:5.1,yaw:0});
+ const speaker=Object.freeze({x:cx,z:cz-straightHalf*.82,y:1.18,poleHeight:5.1,yaw:0});
  const bars=[];
  const colliders=[
   volume(board.id,board.x-board.width/2-.05,board.x+board.width/2+.05,board.z-.06,board.z+.06,board.y-board.height/2-.05,board.y+board.height/2+.05),

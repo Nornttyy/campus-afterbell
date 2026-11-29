@@ -32,7 +32,7 @@ function buildPlan(pattern,positions){
  const fixed=stalls.flatMap(s=>{
   return [...(hasLeftPanel(s)?[localBox(s,'left',-.87,-.81,-1.22,1.22,.18,2.01)]:[]),
    ...(hasRightPanel(s)?[localBox(s,'right',.81,.87,-1.22,1.22,.18,2.01)]:[]),
-   localBox(s,'rear',-.81,.81,-1.22,-1.16,.18,2.01),
+   ...(s.col===0?[localBox(s,'rear',-.84,TOILET_STALL_SIZE.width*7.5,-1.22,-1.16,.18,2.01)]:[]),
    ...STALL_PIERS.map(([a,b],i)=>localBox(s,'pier-'+i,a,b,1.1675,1.2125,.18,2.01)),
    localBox(s,'bowl',-.437,.077,-.822,-.174,0,.365),localBox(s,'tank',-.437,.077,-1.073,-.687,0,.75)];
  });

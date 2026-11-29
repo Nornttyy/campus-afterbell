@@ -1,18 +1,18 @@
 import {createWallFinish} from './wall-finish190.js?v=campus-117&rev=191';
 import {DORM_CORRIDOR_SOLIDS} from './dorm-layout70.js?v=campus-95&rev=189';
-import {createBoardInk} from './board-ink93.js?v=campus-93';
+import {createBoardInk} from './board-ink93.js?v=campus-93&rev=196';
 import {makeOfficeFloor,fitOfficeInterior,staffroomFinish} from './staff-office92.js?v=campus-101&rev=191';
 import {cloneFurniture67,placeFurniture67} from './furniture-assets67.js?v=campus-99';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSnapshot} from './school-door-motion65.js?v=campus-92&rev=185';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
-import {createCampusWallProps} from './campus-wall-props54.js?v=campus-117&rev=191';
-import {buildDesktop55} from './computer-hardware55.js?v=campus-117&rev=191';
+import {createCampusWallProps} from './campus-wall-props54.js?v=campus-117&rev=196';
+import {buildDesktop55} from './computer-hardware55.js?v=campus-117&rev=196';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-108';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-117&rev=191';
-import {CLASS_TURN,turnedClass,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,floorHeight} from './classroom-layout.js?v=campus-117&rev=191';
-import {OPEN_CAMPUS_MAPS} from './campus-destinations.js?v=campus-117&rev=191';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-117&rev=196';
+import {CLASS_TURN,turnedClass,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,floorHeight} from './classroom-layout.js?v=campus-117&rev=196';
+import {OPEN_CAMPUS_MAPS} from './campus-destinations.js?v=campus-117&rev=196';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=189';
 const [OFFICE_DESK]=OFFICE_DESKS,[OFFICE_CHAIR]=OFFICE_CHAIRS;
 // Editable architecture based on the observed classroom/corridor, not a flat photo.
@@ -354,7 +354,13 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  for(let i=0;i<suv.count;i++)suv.setXY(i,suv.getX(i)*2.55,suv.getY(i)*1.17);
  assets.add(stageGeo);mesh(stageGeo,stageGrain,[0,PODIUM.height+.0015,podiumZ],[1,1,1],[-Math.PI/2,0,0],teachingFixtures);
  rounded(boards,[0,PODIUM.height-.015,PODIUM.front+.008],[2*PODIUM.halfWidth,.036,.038],.006,null,teachingFixtures);
- const lx=(LECTERN.minX+LECTERN.maxX)/2,lz=(LECTERN.minZ+LECTERN.maxZ)/2;if(!placeFurniture67(teachingFixtures,'cabinet',lx,0,lz)){rounded(M.wood,[lx,1.11,lz],[1.35,.075,.82],.022,null,teachingFixtures);rounded(cream,[lx,.65,lz+.07],[1.22,.87,.60],.016,null,teachingFixtures);B(edge,[lx,.23,lz+.05],[1.24,.055,.63],teachingFixtures);}
+ const lx=(LECTERN.minX+LECTERN.maxX)/2,lz=(LECTERN.minZ+LECTERN.maxZ)/2;
+ if(!placeFurniture67(teachingFixtures,'cabinet',lx,0,lz)){
+  const width=LECTERN.maxX-LECTERN.minX,depth=LECTERN.maxZ-LECTERN.minZ;
+  rounded(M.wood,[lx,1.11,lz],[width,.075,depth],.022,null,teachingFixtures);
+  rounded(cream,[lx,.65,lz+.035],[width-.075,.87,depth-.12],.016,null,teachingFixtures);
+  B(edge,[lx,.23,lz+.035],[width-.06,.055,depth-.09],teachingFixtures);
+ }
  // Only the section beside the lift is glazed. The remaining wall is solid,
  // as in the supplied walkthrough; its physical outer boundary never opens.
  const corridorSkin=new T.Group();corridorSkin.name='ordinary-corridor-skin';
@@ -374,7 +380,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   wallPrint('corridor-'+key,key,.60,.85,[CORRIDOR.maxX-.009,2.05,outerWindowZ+windowHalf+.50+i*.75],-Math.PI/2,corridorSkin);
  }
  strip(CORRIDOR.maxX-.025,corridorMidZ,.05,corridorLength,corridorSkin);
- for(const [lo,hi] of [[CORRIDOR.minZ-.20,CLASSROOM.minZ-.20],[CLASSROOM.maxZ+.22,entry.minZ],[entry.maxZ,CORRIDOR.maxZ+.20]]){
+ for(const [lo,hi] of [[CORRIDOR.minZ,CLASSROOM.minZ-.20],[CLASSROOM.maxZ+.22,entry.minZ],[entry.maxZ,CORRIDOR.maxZ+.20]]){
   const z=(lo+hi)/2,length=hi-lo;
   B(cream,[7.30,wallY,z],[.20,wallHeight,length],corridorSkin).name='corridor-extension-inner-wall';
   B(wallGreen,[7.415,.57,z],[.025,1.14,length],corridorLowerPanels);

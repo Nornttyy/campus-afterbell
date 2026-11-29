@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.module.js';
 import {campusScene} from './campus-geometry54-helpers.mjs';
 import {createRoomVariants} from '../dist/room-variants.js';
-import {OFFICE,OFFICE_DESKS,OFFICE_CHAIRS,OFFICE_BOARD,LIFT,LECTERN,CLASSROOM,CORRIDOR,createLayoutContext,createSeatLayout,walkRoute,chairExit,blocked,enclosureVolumes} from '../dist/classroom-layout.js';
+import {OFFICE,OFFICE_DESKS,OFFICE_CHAIRS,OFFICE_BOARD,LIFT,LECTERN,PODIUM,CLASSROOM,CORRIDOR,createLayoutContext,createSeatLayout,walkRoute,chairExit,blocked,enclosureVolumes} from '../dist/classroom-layout.js';
 const box=o=>{o.updateWorldMatrix(true,true);return new T.Box3().setFromObject(o,true);};
 const overlaps=(a,b)=>['x','y','z'].every(k=>Math.min(a.max[k],b.max[k])-Math.max(a.min[k],b.min[k])>1e-5);
 function lab(scene,screenContent=null,officeScreens=new Map()){
@@ -64,6 +64,7 @@ test('twenty-seat layouts hide spare hardware and pass exactly the active screen
 test('lecture laptop rests exactly on the lectern without intersecting bezel or scaling furniture',()=>{
  const scene=new T.Scene(),f=lab(scene);try{
   f.variants.setMap('computer');const laptop=scene.getObjectByName('teacher-lecture-laptop'),b=box(laptop);assert.ok(Math.abs(b.min.y-1.1475)<1e-6);assert.ok(b.min.x>LECTERN.minX&&b.max.x<LECTERN.maxX&&b.min.z>LECTERN.minZ&&b.max.z<LECTERN.maxZ);assert.deepEqual(laptop.scale.toArray(),[1,1,1]);
+  assert.equal(LECTERN.minZ,PODIUM.front,'lectern top meets the student-facing edge of the upper landing');
   const screen=f.variants.teacherScreen;assert.equal(screen.userData.animated,true);const world=screen.getWorldPosition(new T.Vector3()),normal=new T.Vector3(0,0,1).applyQuaternion(screen.getWorldQuaternion(new T.Quaternion()));const hit=new T.Raycaster(world.clone().addScaledVector(normal,.01),normal.clone().negate(),0,.015).intersectObject(laptop,true);assert.equal(hit[0].object,screen,'display face must stay in front of physical lid');
  }finally{f.dispose();}
 });

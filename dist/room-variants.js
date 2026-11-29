@@ -1,17 +1,17 @@
-import {createPoolRoom} from './pool-room.js?v=campus-117&rev=191';
+import {createPoolRoom} from './pool-room.js?v=campus-117&rev=196';
 import {VisibleGroup} from './visible-group158.js?v=campus-117&rev=158';
-import {mountCooler} from './field-fixtures116.js?v=campus-117&rev=191';
-import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-117&rev=195';
-import {createUpperFloorView} from './upper-floor-view85.js?v=campus-117&rev=191';
-import {createToiletRoom} from './toilet-room70.js?v=campus-99&rev=191';
+import {mountCooler} from './field-fixtures116.js?v=campus-117&rev=196';
+import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-117&rev=196';
+import {createUpperFloorView} from './upper-floor-view85.js?v=campus-117&rev=196';
+import {createToiletRoom} from './toilet-room70.js?v=campus-99&rev=196';
 import {createDormRoom} from './dorm-room70.js?v=campus-95&rev=191';
-import {createPlaygroundRoom} from './playground-room70.js?v=campus-117&rev=191';
-import {createHotpotRoom} from './hotpot-room70.js?v=campus-117&rev=191';
+import {createPlaygroundRoom} from './playground-room70.js?v=campus-117&rev=196';
+import {createHotpotRoom} from './hotpot-room70.js?v=campus-117&rev=196';
 import {placeFurniture67,hasComputer67,MONITOR67} from './furniture-assets67.js?v=campus-99';
 import * as T from './vendor/three.module.js';
-import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-117&rev=191';
-import {buildLaptop55,buildComputerDrawer55} from './computer-hardware55.js?v=campus-117&rev=191';
-import {SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,BOARD,LECTERN,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-117&rev=191';
+import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-117&rev=196';
+import {buildLaptop55,buildComputerDrawer55} from './computer-hardware55.js?v=campus-117&rev=196';
+import {SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,BOARD,LECTERN,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-117&rev=196';
 
 export function createRoomVariants({scene,box,rounded,mat,texture,bakeStatic,batchHardware,boardInk,finishes={},menus=null,drawerRecords=null,screenContent=null,officeScreens=new Map()}){
  const upper=createUpperFloorView({scene,box,mat,texture,bakeStatic,drawerRecords,finishes});
@@ -51,8 +51,8 @@ export function createRoomVariants({scene,box,rounded,mat,texture,bakeStatic,bat
   cableGeometry=new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(.13,.866,.19),new T.Vector3(.23,.87,.22),new T.Vector3(.256,.869,.277),new T.Vector3(.303,.869,.328),new T.Vector3(.314,.868,.346)]),10,.004,5,false);
   const shell=mat('#424b59',{roughness:.48}),keys=mat('#d5d9df',{roughness:.72}),base=mat('#909ba9',{metalness:.35,roughness:.48}),top=mat('#fff',{map:labTop,roughness:.55}),trim=mat('#607d7b',{roughness:.62}),shadow=mat('#27353d',{roughness:.85});
   const rail=mat('#317693',{roughness:.54}),frame=mat('#454d52',{metalness:.25,roughness:.55});
-  const frost=mat('#d5d9da',{transparent:true,opacity:.92,roughness:.82,depthWrite:false});
-  const stripe=mat('#a9b3b8',{transparent:true,opacity:.88,roughness:.76,depthWrite:false});
+  const frost=mat('#bebfbf',{transparent:true,opacity:.92,roughness:.82,depthWrite:false});
+  const stripe=mat('#93989c',{transparent:true,opacity:.88,roughness:.76,depthWrite:false});
   const imported=hasComputer67();
   const desktopMat=mat('#a2bec7',{emissive:'#85a0a7',emissiveIntensity:.25});screenGeo=new T.PlaneGeometry(imported?MONITOR67.width:.586,imported?MONITOR67.height:.326);
   for(const s of SEATS){

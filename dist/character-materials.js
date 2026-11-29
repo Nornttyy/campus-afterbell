@@ -1,3 +1,4 @@
+import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-92&rev=196';
 import {handSkinShading} from './first-person-skin112.js?v=campus-113&rev=161';
 import * as T from './vendor/three.module.js';
 
@@ -110,7 +111,9 @@ export function setCharacterNight(model,night=false,windowShadows=false){
      day.onBeforeCompile.call(this,shader,renderer);
      shader.fragmentShader=shader.fragmentShader.replace('#include <shadowmap_pars_fragment>','#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>')
       .replace('vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;',`float sunVisibility=getShadowMask();
-       vec3 outgoingLight=diffuseColor.rgb*mix(vec3(.68,.72,.78),vec3(1.015),sunVisibility);`);
+       vec3 indirect=vec3(.68,.72,.78);
+       vec3 beam=(vec3(1.015)-indirect)*sunVisibility;
+       vec3 outgoingLight=diffuseColor.rgb*(1.06*indirect+${DAY_SUN_SCALE.toFixed(2)}*beam);`);
     };
     lit.customProgramCacheKey=()=>day.customProgramCacheKey()+'-window-shadows';
    }

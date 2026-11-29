@@ -1,10 +1,10 @@
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
-import {OFFICE,CORRIDOR,CLASSROOM} from './classroom-layout.js?v=campus-117&rev=191';
+import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-117&rev=196';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
-import {createDeskItem} from './game-actors.js?v=campus-117&rev=191';
-import {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-117&rev=191';
-export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-117&rev=191';
+import {createDeskItem} from './game-actors.js?v=campus-117&rev=196';
+import {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-117&rev=196';
+export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-117&rev=196';
 
 // The reference has an OPEN sports ground, not desks standing on a green floor.
 // The track, platform and vending machines share their placement with the rules.
@@ -76,7 +76,7 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   vec2 turfMetres=vMapUv*1.6;
   float mowing=.5+.5*sin(turfMetres.y*1.27+.16*sin(turfMetres.x*.81));
   float patches=sin(turfMetres.x*.73+turfMetres.y*.20)*sin(turfMetres.y*.94);
-  diffuseColor.rgb*=vec3(.79,.82,.62)*(.88+.12*mowing+.074*patches);`);
+  diffuseColor.rgb*=vec3(.75,.79,.60)*(.88+.12*mowing+.096*patches);`);
  };grass.customProgramCacheKey=()=> 'mown-school-field91';
  const concrete=mat('#ffffff',{map:ownTexture(surfaceTexture('concrete')),roughness:.86}),wall=mat('#e9e4d3'),cap=mat('#c9cabc'),steel=mat('#516d6a',{metalness:.27,roughness:.6}),white=mat('#f0efdc'),wood=mat('#ffffff',{map:ownTexture(surfaceTexture('wood')),roughness:.75}),chalk=mat('#113f33'),frame=mat('#84958a',{metalness:.45,roughness:.42});
  // Let rubber aggregate show through the lane paint at the same metre-based UV as the track.
@@ -135,7 +135,7 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   // The staff room and the corridor extension both expose a wall at x=7.2.
   // End the field enclosure at those faces, including the end-wall thickness.
   let parts=[w];
-  for(const [lo,hi] of [[OFFICE.minZ-.20,CORRIDOR.minZ],[CORRIDOR.minZ-.20,CLASSROOM.minZ-.20]]){
+  for(const [lo,hi] of [[OFFICE.minZ-.20,CLASSROOM.minZ-.20]]){
    parts=parts.flatMap(p=>p.maxZ<=lo||p.minZ>=hi?[p]:
     [{...p,maxZ:lo},{...p,minZ:hi}].filter(s=>s.minZ<s.maxZ));
   }
@@ -161,7 +161,7 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   for(let i=0;i<=segments;i++)box(steel,[px+(alongZ?0:(i/segments-.5)*len),3.13,pz+(alongZ?(i/segments-.5)*len:0)],[.045,2.14,.045]);
   for(const y of[2.16,4.14])box(steel,[px,y,pz],alongZ?[.04,.04,len]:[len,.04,.04]);
  }
- const platformWhite=mat('#faf9f5',{roughness:.88}),stepEdge=mat('#deded8',{roughness:.84});
+ const platformWhite=mat('#dcdcd5',{roughness:.92}),stepEdge=mat('#babbb5',{roughness:.84});
  for(const step of layout.steps){
   box(platformWhite,[step.x,(step.top+step.bottom)/2,step.z],[step.width,step.top-step.bottom,step.depth]);
   box(stepEdge,[step.x,step.top-.018,step.z-step.depth/2-.006],[step.width,.036,.026]);
@@ -197,19 +197,32 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  const print=key=>{const paper=mat('#ffffff',{map:ownTexture(paintedTexture(key)),roughness:.85});paper.userData.printAspect=3;return paper;};
  const cartPrint=ownTexture(paintedTexture('icecart'));
  const colors=[print('campus'),print('sun'),print('exercise'),print('sports')],rules=print('rules');
- for(const [i,notice] of layout.notices.entries())uprightBoard(notice,i<2?rules:colors[i-2]);
+ const stationPrint=print('station');
+ for(const [i,notice] of layout.notices.entries())uprightBoard(notice,notice.id==='playground-supply-cover'?stationPrint:i<2?rules:colors[i-2]);
+ function wallPoster(material,p,width,height,yaw){
+  const bottom=.34,top=1.99;
+  const [w,h]=fitPrint(width,Math.min(height,top-bottom),material.userData.printAspect);
+  p[1]=Math.max(bottom+h/2,Math.min(top-h/2,p[1]));
+  return panel(material,p,w,h,yaw);
+ }
  const bannerZ=layout.vending[0].z-2.3,station=layout.supplySign;
- panel(print('advance'),[b.minX+.023,1.30,bannerZ],4.55,1.35,Math.PI/2);
- panel(print('station'),[station.x,station.y,station.z],station.width,station.height,station.yaw);
+ wallPoster(print('advance'),[b.minX+.023,1.30,bannerZ],4.55,1.35,Math.PI/2);
+ wallPoster(stationPrint,[station.x,station.y,station.z],station.width,station.height,station.yaw);
  for(let i=0;i<12;i++){
   const z=b.minZ+3.2+i*(b.length-6.4)/11;
   if(Math.abs(z-station.z)>station.width/2+2.05&&[layout.entrance,layout.rearEntrance].every(g=>z+1.7<g.minZ||z-1.7>g.maxZ)){
-   const wallX=visibleWalls.some(w=>w.id.startsWith('playground-east')&&z+1.7>w.minZ&&z-1.7<w.maxZ)?b.maxX-.045:b.maxX;
-   panel(colors[i%4],[wallX-.014,1.30,z],3.4,1.34,-Math.PI/2);
+   // A single print needs one flat backing, including its two ends. Keep
+   // the print entirely on the field wall or entirely on the office wall.
+   const bay=visibleWalls.find(w=>w.id.startsWith('playground-east')&&z>=w.minZ&&z<=w.maxZ)
+     ||{minX:b.maxX,minZ:OFFICE.minZ-.20,maxZ:CLASSROOM.minZ-.20};
+   if(bay.maxZ-bay.minZ>=3.52){
+    const center=Math.max(bay.minZ+1.76,Math.min(bay.maxZ-1.76,z));
+    wallPoster(colors[i%4],[bay.minX-.014,1.30,center],3.4,1.34,-Math.PI/2);
+   }
   }
-  if(Math.abs(z+1.1-bannerZ)>3.9)panel(colors[(i+1)%4],[b.minX+.011,1.30,z+1.1],3.2,1.34,Math.PI/2);
+  if(Math.abs(z+1.1-bannerZ)>3.9)wallPoster(colors[(i+1)%4],[b.minX+.011,1.30,z+1.1],3.2,1.34,Math.PI/2);
  }
- panel(colors[3],[t.cx,1.30,b.minZ+.011],5.4,1.8,0);
+ wallPoster(colors[3],[t.cx,1.30,b.minZ+.011],5.4,1.8,0);
  const vendingTargets=new Map();
  const buttonGeometry=ownGeo(new T.CylinderGeometry(.080,.084,.037,12).rotateX(Math.PI/2));
  const buttonRed=mat('#d51918',{roughness:.46}),controlBlue=mat('#096ba5',{roughness:.52});
