@@ -94,7 +94,8 @@ body.playing #classroom{cursor:default;touch-action:none}
 .controls-guide{font-size:17px;text-align:left;line-height:1.7;margin:8px 0 22px}.controls-guide summary{cursor:pointer}.controls-guide p{color:#4a5762;font-family:Campus,sans-serif}
 #play-ui{font-weight:400}.round-clock strong{font-weight:400}.round-goal strong{font-weight:400}.round-goal span{font-size:18px}.round-goal small{font-size:16px}.mate{font-size:14px}
 .menu-controls strong,.paper-button,.sheet h2{font-weight:400;-webkit-text-stroke:0}.primary-button strong{font-size:31px}.mode-summary strong{font-size:20px;white-space:nowrap;letter-spacing:0}.mode-summary{gap:9px}.mode-summary>span:nth-child(2){min-width:0}.mode-book,.mode-switch{flex-shrink:0}.mode-switch{padding:4px}.paper-button{font-size:20px}
-#crosshair{width:5px;height:5px;border:1px solid #29353b;background:#fff;border-radius:50%;transform:translate(-50%,-50%);box-shadow:none}
+#crosshair-preview{display:inline-block;align-self:center;width:5px;height:5px;box-sizing:border-box;border:1px solid #29353b;border-radius:50%;background:white}
+#crosshair{margin:0;box-sizing:border-box;width:5px;height:5px;border:1px solid #29353b;background:#fff;border-radius:50%;transform:translate(-50%,-50%);box-shadow:none}
 
 #use-progress[data-charged="true"] #use-progress-fill{stroke:#bcefff;filter:drop-shadow(0 0 3px #70dcffaa)}
 

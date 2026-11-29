@@ -1,16 +1,16 @@
 import {COMPUTER_GAMES} from './computer-rules55.js?v=campus-96';
-import {playableCampusMap} from './campus-destinations.js?v=campus-117&rev=185';
+import {playableCampusMap} from './campus-destinations.js?v=campus-117&rev=186';
 import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-95&rev=185';
 import {dishLabels} from './hotpot-food94.js?v=campus-94';
 import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus-83&rev=173';
 import {readControls,actionForCode,keyLabel} from './control-settings64.js?v=campus-93';
-import {createReferenceHUD} from './reference-hud54.js?v=campus-111&rev=185';
-import {interactionIntent} from './interaction-intent54.js?v=campus-117&rev=185';
+import {createReferenceHUD} from './reference-hud54.js?v=campus-111&rev=186';
+import {interactionIntent} from './interaction-intent54.js?v=campus-117&rev=186';
 import {createSessionUI} from './session-ui.js?v=campus-117&radio=2&rev=180';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';
 import {createVisionEffects} from './vision-effects.js?v=campus-111';
 
-import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-117&rev=185';
+import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-117&rev=186';
 import {referenceNotice} from './reference-notices55.js?v=campus-93';
 
 // Input/UI only. Perception, movement and team results live in rules.
@@ -42,8 +42,8 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
   function lock(){if(session?.touch)return;if(document.pointerLockElement===canvas||!canvas.requestPointerLock)return;try{canvas.requestPointerLock()?.catch?.(()=>{});}catch{}}
   let stickDirection=null,repeatAfter=0,computerStation=null,focusRetryAt=0;
   let keyboardSelection=false,framedApp=null,centerMove=null;
-  let openDrawer=null,drawerRestPitch=null,drawerMove=null;
-  function resetDrawerLook(){openDrawer=null;drawerRestPitch=null;drawerMove=null;}
+  let openDrawer=null,drawerRestLook=null,drawerMove=null;
+  function resetDrawerLook(){openDrawer=null;drawerRestLook=null;drawerMove=null;}
   function updateDrawerLook(state,dt){
     const p=state.player;
     if(state.paused||session.modal)return;
@@ -51,18 +51,17 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
       resetDrawerLook();return;
     }
     const id=state.drawer?.open?[state.map,state.role,p.officeDeskId??p.seatId].join('/'):null;
-    const current=round.player.pitch||0;
     if(id!==openDrawer){
-      const target=id?scene.getDrawerLookPitch?.(state):drawerRestPitch;
-      drawerRestPitch=id?current:null;
-      drawerMove=Number.isFinite(target)?{from:current,to:id?Math.max(current,target):target,age:0}:null;
+      const from={yaw:round.player.yaw||0,pitch:round.player.pitch||0};
+      const to=id?scene.getDrawerLook?.(state):drawerRestLook;
+      drawerRestLook=id&&to?from:null;
+      drawerMove=to?{from,to,yawDelta:Math.atan2(Math.sin(to.yaw-from.yaw),Math.cos(to.yaw-from.yaw)),age:0}:null;
       openDrawer=id;
     }
     if(!drawerMove)return;
     const m=drawerMove;
     m.age+=dt;const t=Math.min(1,m.age/.30),blend=t*t*(3-2*t);
-    const next=m.from+(m.to-m.from)*blend;
-    if(Math.abs(next-current)>.0001)round.setLook(round.player.yaw,next);
+    round.setLook(m.from.yaw+m.yawDelta*blend,m.from.pitch+(m.to.pitch-m.from.pitch)*blend);
     if(t===1)drawerMove=null;
   }
   function chooseComputerDirection(direction){keyboardSelection=true;return round.computerSelect?.(direction);}
@@ -141,7 +140,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
   function look(dx,dy){
     if(!canInput())return;
     if(dx||dy){centerMove=null;keyboardSelection=false;}
-    if(dy){drawerMove=null;drawerRestPitch=null;}
+    if(dx||dy){drawerMove=null;drawerRestLook=null;}
     const p=round.player;
     if(p.seated&&p.lying){
       const c=Math.cos(DORM_REST_VIEW.roll),s=Math.sin(DORM_REST_VIEW.roll);

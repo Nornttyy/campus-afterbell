@@ -3,7 +3,7 @@
 export const TOILET_BOUNDS=Object.freeze({minX:-6.65,maxX:7.2,minZ:-10,maxZ:8.8});
 export const TOILET_STALL_SIZE=Object.freeze({width:1.68,depth:2.38,height:1.83,bottom:.18});
 export const TOILET_DOOR=Object.freeze({width:1.44,depth:.045,height:1.65,bottom:.24,hingeX:-.72,hingeZ:1.19,handleX:1.31,angle:-Math.PI*.475});
-export const TOILET_CABINET=Object.freeze({x:.6425,z:-.49,width:.43,depth:.35,height:1.12,bottom:.55,yaw:-Math.PI/2,doorAngle:-Math.PI*.48});
+export const TOILET_CABINET=Object.freeze({x:.6425,z:-.49,width:.43,depth:.35,height:1.12,bottom:.55,yaw:-Math.PI/2,doorAngle:-Math.PI/2,doorThickness:.028});
 // All placement, ray targets and collision bounds share this local stall frame.
 export function stallPoint(s,x,z){
  const c=Math.round(Math.cos(s.yaw)),t=Math.round(Math.sin(s.yaw));
@@ -74,11 +74,17 @@ export function toiletDoorSolids(id,openness=0){
 }
 export function toiletCabinetDoorPose(id,openness=0){
  const s=stallFor(id);if(!s)return null;const c=TOILET_CABINET;
- return{...stallPoint(s,c.x-c.depth/2-.012,cabinetZ(s)-c.width/2),angle:s.yaw+c.yaw+c.doorAngle*clamp(openness),openness:clamp(openness)};
+ const amount=clamp(openness);
+ return {...stallPoint(s,c.x-c.depth/2-c.doorThickness/2,cabinetZ(s)),y:c.bottom+c.height,
+  yaw:s.yaw+c.yaw,tilt:c.doorAngle*amount,openness:amount};
 }
 export function toiletCabinetDoorSolids(id,openness=0){
- const p=toiletCabinetDoorPose(id,openness);if(!p||p.openness>0&&p.openness<1)return[];const c=TOILET_CABINET;
- return leafVolumes('toilet-cabinet-door-'+stallFor(id).id,p.x,p.z,c.width,.028,p.angle,c.bottom+.32,c.bottom+c.height);
+ const s=stallFor(id),p=toiletCabinetDoorPose(s,openness);if(!p||p.openness>0&&p.openness<1)return[];
+ // At its two resting positions the top-hinged panel is axis-aligned in the stall frame.
+ const c=TOILET_CABINET,front=c.depth/2,half=c.doorThickness/2;
+ const bounds=p.openness===0?[front,front+c.doorThickness,0,c.height]:
+  [front+half,front+half+c.height,c.height-half,c.height+half];
+ return [cabinetBox(s,'door',-c.width/2,c.width/2,...bounds)];
 }
 export function toiletDynamicSolids(doorStates={},cabinetStates={},stalls=TOILET_STALLS){
  const value=(states,id)=>{const v=states instanceof Map?states.get(id):states?.[id];return typeof v==='object'&&v?Number(v.openness??v.open):Number(v??0);};

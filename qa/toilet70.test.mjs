@@ -20,9 +20,9 @@ test('open cubicle doors connect every seat approach to a common aisle, while bo
  for(const z of[-8,7])assert.ok(!intersects(6.9,z,solids,.25));for(let x=-6;x<6.8;x+=.2)assert.ok(!intersects(x,7.77,solids,.2));
 });
 test('door collider follows the actual hinge over opening travel and is not one oversized diagonal box',()=>{
- for(const s of TOILET_STALLS)for(const open of[0,.25,.5,.75,1]){const pose=toiletDoorPose(s.id,open),boxes=toiletDoorSolids(s.id,open);if(open>0&&open<1){assert.deepEqual(boxes,[]);assert.deepEqual(toiletCabinetDoorSolids(s.id,open),[]);continue;}assert.equal(boxes.length,12);for(let i=0;i<=80;i++){const u=TOILET_DOOR.width*i/80,x=pose.x+Math.cos(pose.angle)*u,z=pose.z-Math.sin(pose.angle)*u;assert.ok(boxes.some(b=>x>=b.minX-1e-9&&x<=b.maxX+1e-9&&z>=b.minZ-1e-9&&z<=b.maxZ+1e-9));}const c=toiletCabinetDoorPose(s.id,open);assert.ok(Number.isFinite(c.angle));assert.equal(toiletCabinetDoorSolids(s.id,open).length,12);}
+ for(const s of TOILET_STALLS)for(const open of[0,.25,.5,.75,1]){const pose=toiletDoorPose(s.id,open),boxes=toiletDoorSolids(s.id,open);if(open>0&&open<1){assert.deepEqual(boxes,[]);assert.deepEqual(toiletCabinetDoorSolids(s.id,open),[]);continue;}assert.equal(boxes.length,12);for(let i=0;i<=80;i++){const u=TOILET_DOOR.width*i/80,x=pose.x+Math.cos(pose.angle)*u,z=pose.z-Math.sin(pose.angle)*u;assert.ok(boxes.some(b=>x>=b.minX-1e-9&&x<=b.maxX+1e-9&&z>=b.minZ-1e-9&&z<=b.maxZ+1e-9));}const c=toiletCabinetDoorPose(s.id,open);assert.ok(Number.isFinite(c.tilt));assert.equal(toiletCabinetDoorSolids(s.id,open).length,1);}
  assert.deepEqual(toiletDoorSolids(999,1),[]);assert.equal(toiletDoorPose(0,NaN).openness,0);assert.equal(toiletDoorPose(0,2).openness,1);
- assert.equal(toiletDynamicSolids(new Map([[0,{open:true}]]),{0:{openness:.5}}).length,TOILET_SEATS.length*24-12);
+ assert.equal(toiletDynamicSolids(new Map([[0,{open:true}]]),{0:{openness:.5}}).length,TOILET_SEATS.length*13-1);
 });
 test('cubicle doors never swing through their toilet bowl, tank or food cupboard',()=>{
  const overlap=(a,b)=>Math.min(a.maxX,b.maxX)-Math.max(a.minX,b.minX)>.001&&Math.min(a.maxZ,b.maxZ)-Math.max(a.minZ,b.minZ)>.001&&Math.min(a.maxY,b.maxY)-Math.max(a.minY,b.minY)>.001;
@@ -37,10 +37,10 @@ test('renderer creates hollow toilet fixtures, separate two-level food cabinets,
 test('each cubicle and cabinet animates independently, occupancy indicators update without changing geometry size',()=>{
  const helpers=hotpotHelpers(new T.Group()),room=createToiletRoom(helpers),d=room.doors.get(0),c=room.cabinets.get(1);
  room.update({toiletDoors:{0:true},toiletCabinets:new Map([[1,true]]),students:[{id:'a',seated:true,seatId:0}]},.016);
- assert.ok(d.open>0&&d.open<.2);assert.equal(room.doors.get(1).open,0);assert.ok(c.open>0);assert.equal(room.cabinets.get(0).open,0);assert.equal(d.occupied,true);assert.equal(d.hinge.rotation.y,TOILET_DOOR.angle*d.open);assert.equal(c.door.rotation.y,TOILET_CABINET.yaw+TOILET_CABINET.doorAngle*c.open);
+ assert.ok(d.open>0&&d.open<.2);assert.equal(room.doors.get(1).open,0);assert.ok(c.open>0);assert.equal(room.cabinets.get(0).open,0);assert.equal(d.occupied,true);assert.equal(d.hinge.rotation.y,TOILET_DOOR.angle*d.open);assert.equal(c.door.rotation.y,TOILET_CABINET.yaw);assert.equal(c.door.rotation.x,TOILET_CABINET.doorAngle*c.open);
  for(let i=0;i<70;i++)room.update({toiletDoors:{0:true},toiletCabinets:{1:true}},.016);assert.ok(d.open>.999);assert.equal(d.occupied,false);
  room.update({toiletDoors:{0:false},toiletCabinets:{1:false}},.016);assert.ok(d.open<.999&&d.open>.5);assert.ok(c.open<.999&&c.open>.5);
- assert.equal(room.dynamicSolids().length,TOILET_SEATS.length*24-24);room.dispose();helpers.dispose();
+ assert.equal(room.dynamicSolids().length,TOILET_SEATS.length*13-13);room.dispose();helpers.dispose();
 });
 test('scene disposal releases owned meshes once, leaves shared helper geometry intact and can be called repeatedly',()=>{
  const parent=new T.Group(),helpers=hotpotHelpers(parent);let disposedShared=0;for(const g of helpers.sharedGeometries)g.addEventListener('dispose',()=>disposedShared++);const room=createToiletRoom(helpers),bowl=room.seats.get(0).fixture.children[1];let ownDisposed=0;bowl.geometry.addEventListener('dispose',()=>ownDisposed++);room.dispose();room.dispose();room.update({},1);assert.equal(parent.children.length,0);assert.equal(ownDisposed,1);assert.equal(disposedShared,0);helpers.dispose();

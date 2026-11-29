@@ -32,7 +32,7 @@ test('current cubicle and cabinet angles update movement, sight and projectile c
  assert.equal(updateSpecialFurnitureCollisions(c,{toiletDoors:{0:.5},toiletCabinets:{1:.25}}),true);
  assert.equal(c.routeGrids.size,0);assert.equal(c.projectileColliderCache.size,0);
  assert.deepEqual(c.furnitureVolumes.filter(v=>v.id.startsWith('toilet-door-0-')),toiletDoorSolids(0,.5));
- assert.deepEqual(c.furnitureVolumes.filter(v=>v.id.startsWith('toilet-cabinet-door-1-')),toiletCabinetDoorSolids(1,.25));
+ assert.deepEqual(c.furnitureVolumes.filter(v=>v.id==='toilet-cabinet-door-1'),toiletCabinetDoorSolids(1,.25));
  assert.equal(updateSpecialFurnitureCollisions(c,{toiletDoors:{0:.5}}),false);
  updateSpecialFurnitureCollisions(c,{toiletDoors:{0:1}});assert.equal(clearWallSegment(a,b,c),true);near(moveInRoom(a,0,1.3,.18,c).z,b.z);
  updateLayoutDoors(c,{rearDoorClosed:true});assert.equal(clearWallSegment(a,b,c),true,'building door rebuild retains cubicle geometry');

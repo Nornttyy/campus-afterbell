@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.module.js';
 import {createDeskHands} from '../dist/game-actors.js?v=campus-84';
 import {createRiggedPalm} from '../dist/student-assets.js';
-import {handSamplingRig} from './whole-palm-geometry54.mjs';
 import {loadGeometry} from './gltf-geometry.mjs';
 
 const [left,right]=await Promise.all(['hand-left-v3.glb','hand-right-v3.glb'].map(loadGeometry));
@@ -52,18 +51,16 @@ test('taking and returning an object turn the palm and flex real finger joints; 
   for(const [bone,position]of baselineLengths)assert.ok(position.distanceTo(bone.position)<.000001,`${bone.name}: finger length changed`);
 });
 
-for(const seated of [true,false])test(`left thumb pad taps and leaves the lit display (${seated?'seated':'standing'})`,()=>{
- const actor=makeHands(),hand=actor.getHand('left'),sampling=handSamplingRig(hand,{samples:100000}),phone=actor.group.getObjectByName('handheld-phone');
- let time=tick(actor,0,140,{action:'phone',carrying:true,holding:true,seated});
- let nearest=Infinity,farthest=0,hits=0;
- for(let i=0;i<204;i++){
-  actor.update(time+=dt,{action:'phone',carrying:true,holding:true,seated});if(i%4)continue;actor.group.updateMatrixWorld(true);
-  const inv=phone.matrixWorld.clone().invert();
-  const pads=sampling.points('Thumb').filter(p=>p.pad).map(p=>p.applyMatrix4(hand.group.matrixWorld).applyMatrix4(inv)).filter(p=>Math.abs(p.x)<.0485&&Math.abs(p.y)<.076&&p.z>0);
-  assert.ok(pads.length);const z=Math.min(...pads.map(p=>p.z));nearest=Math.min(nearest,z);farthest=Math.max(farthest,z);if(Math.abs(z-.012)<.004)hits++;
+for(const seated of [true,false])test(`phone use keeps the equipped wrist and all finger joints (seated=${seated})`,()=>{
+ const actor=makeHands(),hand=actor.getHand('left'),rig=bones(hand),prop=actor.getProp('phone');
+ const state={action:'phone',carrying:true,seated};let time=tick(actor,0,180,state);
+ const grip=localProp(prop,hand.group),wrist=pose(hand),rotations=new Map(Object.values(rig).map(b=>[b,b.quaternion.clone()]));
+ for(let i=0;i<180;i++){
+  actor.update(time+=dt,{...state,holding:i<120,progress:i/180});actor.group.updateMatrixWorld(true);
+  assertRigid(grip,localProp(prop,hand.group),'phone');
+  assert.ok(pose(hand).position.distanceTo(wrist.position)<.0001);
+  for(const [bone,q] of rotations)assert.ok(bone.quaternion.clone().normalize().angleTo(q.clone().normalize())<.0001,bone.name+' shifted on use');
  }
- assert.ok(hits>1&&nearest>.007&&nearest<.016,'skin must meet the glass in successive taps');
- assert.ok(farthest-nearest>.009,'thumb pad must lift back off the glass');
 });
 
 test('imported palms keep rigid object contact while taking, standing and looking around',()=>{

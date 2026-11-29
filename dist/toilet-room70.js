@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js';
 import {placeFurniture67} from './furniture-assets67.js?v=campus-99';
-import {stallPoint,toiletPlanForSeats,toiletDoorPose,TOILET_STALL_SIZE,TOILET_DOOR,TOILET_CABINET,toiletCabinetDoorPose,toiletDoorSolids,toiletCabinetDoorSolids} from './toilet-layout70.js?v=campus-94&rev=185';
-export * from './toilet-layout70.js?v=campus-94&rev=185';
+import {stallPoint,toiletPlanForSeats,toiletDoorPose,TOILET_STALL_SIZE,TOILET_DOOR,TOILET_CABINET,toiletCabinetDoorPose,toiletDoorSolids,toiletCabinetDoorSolids} from './toilet-layout70.js?v=campus-94&rev=186';
+export * from './toilet-layout70.js?v=campus-94&rev=186';
 
 function ellipseRing(outerX,outerZ,innerX,innerZ,height){
  const shape=new T.Shape();shape.absellipse(0,0,outerX,outerZ,0,Math.PI*2,false);const hole=new T.Path();hole.absellipse(0,0,innerX,innerZ,0,Math.PI*2,true);shape.holes.push(hole);
@@ -96,9 +96,12 @@ export function createToiletRoom({parent,box,rounded,mat,texture,bakeStatic,batc
   for(const x of[-.202,.202])box(wood,[x,.66,0],[.026,1.12,.35],null,cabinet);
   for(const y of[.113,.65,1.207])box(y===.65?shelf:wood,[0,y,0],[.405,.026,.35],null,cabinet);
   box(shelf,[0,.26,-.138],[.38,.31,.012],null,cabinet);
-  const cabinetHinge=new T.Group();cabinetHinge.name='toilet-cabinet-door-hinge-'+s.id;const hingePose=toiletCabinetDoorPose(s);cabinetHinge.position.set(hingePose.x,c.bottom-.10,hingePose.z);cabinetHinge.rotation.y=hingePose.angle;group.add(cabinetHinge);
-  const cabinetDoor=box(wood,[c.width/2,.82,0],[c.width,.80,.028],null,cabinetHinge);cabinetDoor.userData={seatId:s.id,interaction:'cabinet',animated:true};cabinetDoor.name='toilet-cabinet-door-'+s.id;
-  rounded(edge,[c.width*.50,.88,.034],[.19,.031,.041],.007,null,cabinetHinge);cabinetHinge.traverse(o=>o.userData.animated=true);
+  const cabinetHinge=new T.Group();cabinetHinge.name='toilet-cabinet-door-hinge-'+s.id;
+  const hingePose=toiletCabinetDoorPose(s);cabinetHinge.position.set(hingePose.x,hingePose.y,hingePose.z);
+  cabinetHinge.rotation.set(0,hingePose.yaw,0,'YXZ');group.add(cabinetHinge);
+  const cabinetDoor=box(wood,[0,-c.height/2,0],[c.width,c.height,c.doorThickness],null,cabinetHinge);
+  cabinetDoor.userData={seatId:s.id,interaction:'cabinet',animated:true};cabinetDoor.name='toilet-cabinet-door-'+s.id;
+  rounded(edge,[0,-c.height*.58,.034],[.19,.031,.041],.007,null,cabinetHinge);cabinetHinge.traverse(o=>o.userData.animated=true);
   const foodAnchor=new T.Group();foodAnchor.name='toilet-food-anchor-'+s.id;foodAnchor.position.set(seat.cabinetX,c.bottom+.04,seat.cabinetZ);foodAnchor.rotation.y=seat.cabinetYaw;group.add(foodAnchor);
   const foodAnchors=[0,.537].map((y,i)=>{const anchor=new T.Object3D();anchor.name='toilet-food-shelf-'+s.id+'-'+i;anchor.position.set(0,y,0);foodAnchor.add(anchor);return anchor;});
   cabinets.set(s.id,{group:cabinet,door:cabinetHinge,panel:cabinetDoor,target:cabinetDoor,foodAnchor,foodAnchors,open:0,openness:0,solids:()=>toiletCabinetDoorSolids(s,cabinets.get(s.id).open)});
@@ -118,7 +121,7 @@ export function createToiletRoom({parent,box,rounded,mat,texture,bakeStatic,batc
    if(disposed)return;const people=[...(state.students||[]),...(state.player?[state.player]:[])];const occupied=new Set(people.filter(p=>p.seated&&!p.caught&&!p.officeChair).map(p=>p.seatId));
    let moved=!batchReady;
    for(const[id,d]of doors){const doorState=getState(state.toiletDoors,id);d.open=typeof doorState==='number'?doorState:damp(d.open,doorState?1:0,dt);if(d.open!==d.openness)moved=true;d.openness=d.open;d.hinge.rotation.y=toiletDoorPose(plan.stalls[id],d.open).angle;const isOccupied=occupied.has(id);if(isOccupied!==d.occupied){d.occupied=isOccupied;d.hinge.traverse(o=>{if(o.name.startsWith('toilet-occupancy-'))o.material=signMaps[Number(isOccupied)];});}}
-   for(const[id,c]of cabinets){const local=state.player?.seated&&state.player.seatId===id&&state.drawer?.open,remote=people.some(p=>p.seated&&p.seatId===id&&(p.drawerOpen??p.drawer?.open));const cabinetState=getState(state.toiletCabinets,id,local||remote);c.open=typeof cabinetState==='number'?cabinetState:damp(c.open,cabinetState?1:0,dt);if(c.open!==c.openness)moved=true;c.openness=c.open;c.door.rotation.y=toiletCabinetDoorPose(plan.stalls[id],c.open).angle;}
+   for(const[id,c]of cabinets){const local=state.player?.seated&&state.player.seatId===id&&state.drawer?.open,remote=people.some(p=>p.seated&&p.seatId===id&&(p.drawerOpen??p.drawer?.open));const cabinetState=getState(state.toiletCabinets,id,local||remote);c.open=typeof cabinetState==='number'?cabinetState:damp(c.open,cabinetState?1:0,dt);if(c.open!==c.openness)moved=true;c.openness=c.open;c.door.rotation.x=toiletCabinetDoorPose(plan.stalls[id],c.open).tilt;}
    if(batch&&moved&&group.visible){batch.sync();batchReady=true;}
   },
   dynamicSolids(){return[...doors].flatMap(([id,d])=>toiletDoorSolids(plan.stalls[id],d.open)).concat([...cabinets].flatMap(([id,c])=>toiletCabinetDoorSolids(plan.stalls[id],c.open)));},

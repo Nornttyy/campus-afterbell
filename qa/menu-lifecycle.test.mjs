@@ -199,3 +199,12 @@ test('creating a room overlaps world loading and closing before entry leaves it 
  f.el('#room-dialog').close();await flush();assert.equal(f.calls.leaves,1);
  f.pending[0].resolve();await flush();assert.equal(f.calls.leaves,1);assert.equal(f.calls.starts.length,0);
 });
+
+test('crosshair diameter is previewed, applied and restored independently for each player',()=>{
+  const f=fixture();assert.equal(f.el('#crosshair').style.width,'5px');
+  const slider=f.el('#crosshair-size');slider.value='14';slider.dispatchEvent(new Event('input'));
+  for(const key of ['#crosshair','#crosshair-preview'])assert.equal(f.el(key).style.height,'14px');
+  const saved=f.calls.saved.at(-1);assert.equal(saved.crosshairSize,14);
+  assert.equal(fixture(saved).el('#crosshair').style.width,'14px');
+  assert.equal(fixture({crosshairSize:70}).el('#crosshair').style.width,'20px');
+});

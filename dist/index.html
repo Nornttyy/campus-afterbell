@@ -6,7 +6,7 @@
   <meta name="campus-room-server" content="">
   <title>我带过最差的一届</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232d786c'/%3E%3Cpath d='M16 18h32v25H16z' fill='%23fff6dd'/%3E%3Cpath d='M25 49h14M32 43v6M24 27h16M24 34h10' stroke='%232d786c' stroke-width='4'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css?v=campus-93">
+  <link rel="stylesheet" href="./style.css?v=campus-93&amp;rev=186">
   <link rel="stylesheet" href="./reference-hud54.css?v=campus-97&amp;rev=165">
 
 </head>
@@ -75,6 +75,7 @@
   <dialog id="settings-dialog" class="sheet settings-sheet" aria-labelledby="settings-title"><div class="sheet-top"><div><h2 id="settings-title">设置</h2></div><button class="icon-button close" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
     <div class="settings-content"><div class="setting-row"><span id="input-mode-label">操作模式</span><div class="segmented" role="group" aria-labelledby="input-mode-label"><button type="button" data-input-mode="auto" aria-pressed="true">自动识别</button><button type="button" data-input-mode="desktop" aria-pressed="false">电脑端</button><button type="button" data-input-mode="mobile" aria-pressed="false">手机端</button></div></div>
     <label class="range-row" for="sfx-volume"><span>音效<output id="sfx-output">55%</output></span><input type="range" id="sfx-volume" min="0" max="100" value="55"></label>
+    <label class="range-row" for="crosshair-size"><span>准星大小 <i id="crosshair-preview" aria-hidden="true"></i><output id="crosshair-output" for="crosshair-size">5 px</output></span><input type="range" id="crosshair-size" min="2" max="20" step="1" value="5"></label>
     <div class="setting-row"><span>画面质量</span><div class="segmented" role="group" aria-label="画面质量"><button data-quality="high" aria-pressed="true">精致</button><button data-quality="low" aria-pressed="false">流畅</button></div></div>
     <label class="setting-row" for="motion-toggle"><span>场景动态</span><input id="motion-toggle" type="checkbox" class="switch" checked></label>
     <label class="setting-row" for="sound-cues-toggle"><span>声纹提示</span><input id="sound-cues-toggle" type="checkbox" class="switch" checked></label>
@@ -86,7 +87,7 @@
 <template id="peer-imports">
   <link rel="preconnect" href="https://0.peerjs.com">
   <link rel="modulepreload" href="./vendor/peerjs-1.5.5.min.js">
-  <link rel="modulepreload" href="./peer-room79.js?v=campus-117&amp;rev=185">
+  <link rel="modulepreload" href="./peer-room79.js?v=campus-117&amp;rev=186">
 </template>
 <template id="world-imports">
   <link rel="modulepreload" href="./vendor/three.core.js">
@@ -96,5 +97,5 @@
   <link rel="preload" as="image" crossorigin="anonymous" fetchpriority="low" href="./assets/materials/paint-plaster-34-lossless93.webp">
   <link rel="preload" as="image" crossorigin="anonymous" fetchpriority="low" href="./assets/materials/chalkboard-34-lossless93.webp">
 </template>
-<script type="module" src="./app.js?v=campus-117&amp;entry=5&amp;rev=185"></script>
+<script type="module" src="./app.js?v=campus-117&amp;entry=5&amp;rev=186"></script>
 </body></html>

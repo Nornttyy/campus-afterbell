@@ -1,5 +1,5 @@
-import {LIFT,isCampusMap,campusFloor,ELEVATOR_ENABLED,moveInRoom} from './classroom-layout.js?v=campus-117&rev=185';
-import {playableCampusMap} from './campus-destinations.js?v=campus-117&rev=185';
+import {LIFT,isCampusMap,campusFloor,ELEVATOR_ENABLED,moveInRoom} from './classroom-layout.js?v=campus-117&rev=186';
+import {playableCampusMap} from './campus-destinations.js?v=campus-117&rev=186';
 
 import {normalWalkSpeed,movementScale} from './movement55.js?v=campus-117&rev=157';
 

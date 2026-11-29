@@ -85,6 +85,10 @@ test('bells and the five confirmations use real, distinct files even if the firs
  assert.equal(ctx.gains.at(-1).gain.value,.38*1.15);assert.equal(ctx.sources.at(-1).playbackRate.value,1.10);
  assert.equal(drink.buffer.recordedBytes,(await readFile(new URL('food-finish148.wav',origin))).length);
  playCampusFoley(bus,'phone-notification',.8);assert.equal(ctx.sources.at(-1).buffer.recordedBytes,(await readFile(new URL('phone-finish157.wav',origin))).length);
+ playCampusFoley(bus,'toilet-flush',.8);
+ const flushFile=await readFile(new URL(manifest.toiletFlush.files[0],origin));
+ assert.ok(flushFile.length>40000);assert.equal(ctx.sources.at(-1).buffer.recordedBytes,flushFile.length);
+ assert.equal(ctx.gains.at(-1).gain.value,.8);
  await warmCampusFoley(bus);assert.ok([...calls.values()].every(n=>n===1));
 });
 
