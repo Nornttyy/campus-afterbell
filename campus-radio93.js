@@ -1,5 +1,5 @@
-import {CLASSROOM,floorHeight} from './classroom-layout.js?v=campus-117&rev=187';
-import {DORM_ROOMS,dormPoint} from './dorm-layout70.js?v=campus-95&rev=185';
+import {CLASSROOM,floorHeight} from './classroom-layout.js?v=campus-117&rev=189';
+import {DORM_ROOMS,dormPoint} from './dorm-layout70.js?v=campus-95&rev=189';
 import {POOL_HALL} from './pool-layout.js?v=campus-117&rev=180';
 import {radioBeats} from './radio-beats156.js?v=campus-117&rev=156';
 import {BUS,onBus} from './bus-layout86.js?v=campus-94&rev=154';

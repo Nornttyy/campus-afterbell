@@ -1,3 +1,4 @@
+import {createDeskSkinSupport} from './desk-rest189.js?v=campus-117&rev=189';
 import {Matrix4,Quaternion,Vector3} from './vendor/three.module.js';
 import {handFrame} from './hand-motion.js?v=campus-117';
 
@@ -5,7 +6,7 @@ export function createSeatedHandAlignment(hands){
  const records=['Left','Right'].map(side=>{
   const palm=hands.getHand(side.toLowerCase()).group,bones={};
   palm.traverse(object=>{if(object.isBone)bones[object.name.replace(/^mixamorig[:_]?/,'')]=object;});
-  return {side,palm,bones};
+  return {side,palm,bones,lowest:createDeskSkinSupport(palm,side)};
  });
  const sourceQ=new Quaternion(),turn=new Quaternion(),rotation=new Quaternion(),basis=new Matrix4();
  const wrist=new Vector3(),target=new Vector3(),position=new Vector3();
@@ -21,7 +22,8 @@ export function createSeatedHandAlignment(hands){
  }
  return {
   apply(actor,prop,propSide='left'){
-   for(const {side,palm,bones} of records){
+   const desktop=actor?.deskRestHeight?.();
+   for(const {side,palm,bones,lowest} of records){
     const mount=actor?.getHand?.(side.toLowerCase()),joint=bones[side+'Hand'];
     if(!mount||!joint||!palm.visible)continue;
     const frame=handFrame(bones,side);if(!frame)continue;
@@ -32,6 +34,16 @@ export function createSeatedHandAlignment(hands){
     // as its gripping hand. Props parented to the palm already follow it.
     if(prop?.visible&&propSide===side.toLowerCase()&&prop.parent===hands.group)move(prop);
     move(palm);
+    if(Number.isFinite(desktop)){
+     // The selected first-person mesh has different pad thickness from the
+     // observer's avatar. Keep its footprint and settle its skin on the desk.
+     palm.updateMatrixWorld(true);
+     const bottom=lowest();
+     if(Number.isFinite(bottom)){
+      palm.getWorldPosition(position);position.y+=desktop+.001-bottom;
+      palm.position.copy(palm.parent.worldToLocal(position));palm.updateWorldMatrix(false,true);
+     }
+    }
    }
    return count>0;
   },

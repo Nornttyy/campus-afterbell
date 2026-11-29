@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {END_ORIGIN,officePlan as office,officeDeskPlans} from './campus-ends.js?v=campus-101&rev=127';
+import {END_ORIGIN,officePlan as office,officeDeskPlans} from './campus-ends.js?v=campus-101&rev=189';
 
 // Window bounce is localized to the staffroom. The adjacent hallway shares
 // neither its ceiling finish nor its window, including on the touch renderer.
@@ -43,7 +43,7 @@ export function makeOfficeFloor(material,assets,mesh,parent){
    const c=Math.cos(desk.yaw),s=Math.sin(desk.yaw),lx=(x-desk.x)*c-(z-desk.z)*s,lz=(x-desk.x)*s+(z-desk.z)*c;
    const dx=Math.max(0,Math.abs(lx)-.55),dz=Math.max(0,Math.abs(lz)-.24);
    shade-=.35*Math.exp(-dx*dx*4.5-dz*dz*8);
-   shade-=.13*Math.exp(-lx*lx*5-(lz+1.14)**2*5);
+   shade-=.13*Math.exp(-lx*lx*5-(lz+.91)**2*5);
   }
   colors.push(shade,shade,shade);
  }

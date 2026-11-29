@@ -1,4 +1,4 @@
-import {HALL} from './campus-ends.js?v=campus-101&rev=127';
+import {HALL} from './campus-ends.js?v=campus-101&rev=189';
 // Eight beds per room. Keep established seat IDs stable when adding the fourth room.
 export const DORM_ROOM_BOUNDS=Object.freeze({minX:-3.1,maxX:3.1,minZ:0,maxZ:9.62,height:3.45});
 export const DORM_ROOMS=Object.freeze([
