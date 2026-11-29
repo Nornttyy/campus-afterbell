@@ -41,7 +41,7 @@ import {createBubbleEffects} from './bubble-effects.js?v=campus-111';
 import {CAMPUS_ARTWORK_SOURCES,loadCampusArtwork,prepareEntryArtwork} from './campus-artwork.js?v=campus-93&rev=190';
 import {buildReferenceCampus} from './reference-campus.js?v=campus-117&rev=196';
 import {TEACHER_EYE_HEIGHT} from './classroom-layout.js?v=campus-117&rev=196';
-import {createRoomVariants} from './room-variants.js?v=campus-117&rev=196';
+import {createRoomVariants} from './room-variants.js?v=campus-117&rev=198';
 import {COMPUTER_GAMES,withinComputerReach} from './computer-rules55.js?v=campus-96';
 import {createComputerScreenContent,desktopAppAtUV} from './computer-screen55.js?v=campus-96&rev=153';
 import * as THREE from './vendor/three.module.js';
