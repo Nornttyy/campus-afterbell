@@ -23,6 +23,8 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
  const caught=make('strong'),caughtLabel=make('span',null,'被捕人数');caught.id='result-caught';caughtBox.append(caught,caughtLabel);summary.append(scoreBox,caughtBox);result.insertBefore(summary,$('#result-detail'));
  const table=make('div','result-ranking');table.setAttribute('aria-label','本局成绩');result.insertBefore(table,$('#retry-game'));
  const gains=make('div','score-gains'),inspiration=make('aside','exam-inspiration');
+ const speedBadge=make('div','music-speed-status');
+ speedBadge.append(make('b',null,'音乐加速'));
  $('#round-target').parentNode.append(gains);root.append(inspiration);
  let lastRank='',lastHeld='',lastPrompt='',previousScore=null,previousRound=null,lastHints='';
  const row=(p,i,teacher=false)=>{const n=make('div',teacher?'rank-row teacher-result':'rank-row');n.dataset.self=String(p.isSelf);n.append(make('span','rank-place',teacher?'师':i+1),make('span','rank-name',p.name),make('strong','rank-points',teacher?'抓捕 '+p.points:'+'+Math.floor(p.points+1e-8)));return n;};
@@ -39,10 +41,13 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
     while(gains.children.length>4)gains.firstChild.remove();
    }
    previousRound=roundKey;previousScore=s.status==='playing'?s.score:null;
-   const hints=s.exam?.hints||[],hintText=hints.map(h=>h.question+':'+h.seconds.toFixed(1)).join(',');
+   const speedActive=s.status==='playing'&&s.role==='student'&&s.radio?.studentSpeedBoost===true;
+   const hints=s.exam?.hints||[],hintText=String(speedActive)+hints.map(h=>h.question+':'+h.seconds.toFixed(1)).join(',');
    if(lastHints!==hintText){lastHints=hintText;inspiration.replaceChildren(...hints.map(h=>{
     const line=make('div');line.append(make('b',null,'第'+(h.question+1)+'题灵感'),make('small',null,h.seconds.toFixed(1)+'s'));return line;
-   }));}
+   }));
+    if(speedActive)inspiration.append(speedBadge);
+   }
    const model=hud54Model(s),signature=JSON.stringify(model.rows);ranking.hidden=s.stage!=='class';
    if(signature!==lastRank){lastRank=signature;rankList.replaceChildren(...model.rows.map((p,i)=>{const li=make('li');li.dataset.self=String(p.isSelf);li.append(make('span','rank-place',i+1),make('span','rank-name',p.name),make('strong','rank-points',Math.floor(p.points+1e-8)));return li;}));}
    const p=s.player,carrying=s.drawer.drawnSlot!=null,pen=carrying&&s.selected==='pen',reading=p.seated&&p.bookRaised&&!carrying;

@@ -14,10 +14,12 @@ function fixture(){
  doc.createElement=tag=>{assert.equal(tag,'audio');return audio;};
  return {audio,ui:createRadioUI(doc,()=>muted),mute(v){muted=v;doc.dispatchEvent(new Event('campus-audio-settings'));}};
 }
-test('the change button offers the ten unique bundled music tracks',async()=>{
- assert.equal(RADIO_SONGS.length,10);
- assert.equal(new Set(RADIO_SONGS.map(s=>s.id)).size,10);
- assert.equal(new Set(RADIO_SONGS.filter(s=>s.video).map(s=>s.video)).size,8);
+test('the change button offers the complete set of unique bundled music tracks',async()=>{
+ assert.equal(RADIO_SONGS.length,15);
+ assert.equal(new Set(RADIO_SONGS.map(s=>s.id)).size,RADIO_SONGS.length);
+ const videos=RADIO_SONGS.filter(s=>s.video).map(s=>s.video);
+ assert.equal(new Set(videos).size,videos.length);
+ for(const id of ['BV1H3Y9znEcE','BV1Ym42137YP','BV11NHL66EBV','BV1vQybzKEhr','BV1744y1d7Ng'])assert.ok(videos.includes(id),id);
  for(const song of RADIO_SONGS){
   const data=await readFile(new URL('../dist/assets/audio/'+song.id+'.m4a',import.meta.url));
   assert.ok(data.length>300000);assert.ok(data.subarray(0,40).includes(Buffer.from('ftyp')));
@@ -41,7 +43,7 @@ test('late joins, local mute, restoring the march and the shared beat follow the
  }
  assert.equal(broadcastLift(state()),0);assert.equal(broadcastLift(state(station,10)),0);for(const track of RADIO_SONGS){
   const beats=radioBeats[track.id].beats;
-  for(const index of [1,2,125,beats.length-2]){
+  for(const index of [1,2,Math.floor(beats.length/2),beats.length-2]){
    const actual=phase=>state({...station,track:track.id},10+(beats[index]+(beats[index+1]-beats[index])*phase)/1000);
    for(let i=0;i<=40;i++){
     const scale=broadcastScale(broadcastBeat(actual(i/40)));

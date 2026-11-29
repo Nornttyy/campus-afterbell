@@ -1,14 +1,14 @@
 import {startPoolStock,advancePoolStock} from './pool-stock.js?v=campus-117&rev=180';
 import {GROUND_ITEM_SCALE,putPlungerBack,advanceLoose,dropLoose,takeLoose,takeCooler,setCoolerOpen,nextSnack,spawnLoose} from './field-items116.js?v=campus-117&rev=191';
 import {drawIngredient,makeCookingRound,aimedPot,pourPlate,takeCookedPiece,canReplacePiece} from './hotpot-rules94.js?v=campus-117&rev=191';
-import {RADIO_SONGS,radioSong,radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-117&rev=193';
+import {RADIO_SONGS,radioSong,radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-117&rev=194';
 import {expandTuning} from './round-tuning93.js?v=campus-117';
 import {SOCIAL_ACTIONS,canEmote,actorEmote} from './social-actions93.js?v=campus-93';
 import {RESULT_SECONDS,nextStudentAppearance} from './class-dismissal92.js?v=campus-102';
 import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=185';
 import {freeToJump,JUMP_SPEED,jumpBounds,stepJump} from './actor-jump90.js?v=campus-117&rev=191';
 import {takeMeal,canReturnMeal,examMode,examUse,copyExam,examSnapshot,advanceExams,cancelExamAction} from './upper-floor-rules85.js?v=campus-117&rev=191';
-import {advancePoolPupil,advancePlaygroundPupil,inspectionPoints,startFieldWalkers,walkFieldBeforeClass} from './new-map-ai83.js?v=campus-117&rev=191';
+import {advancePoolPupil,advancePlaygroundPupil,inspectionPoints,startFieldWalkers,walkFieldBeforeClass} from './new-map-ai83.js?v=campus-117&rev=194';
 import {DORM_ROOMS,DORM_REST_VIEW,dormDoorPose,dormDoorSolids,dormRoomPoint} from './dorm-layout70.js?v=campus-95&rev=189';
 import {activitySnapshot,startMapActivity,releaseMapActivity,advanceMapActivities} from './map-activities77.js?v=campus-117&rev=191';
 import {toiletPlanForSeats,stallPoint,TOILET_DOOR,toiletDoorPose,toiletDoorReach} from './toilet-layout70.js?v=campus-94&rev=187';
@@ -16,7 +16,7 @@ import {playgroundForPlayers,PLAYGROUND_LAYOUT,vendingPoint,canReachVending,VEND
 import {floatingBubblePosition,bubbleTouchesHead} from './bubble-flight69.js?v=campus-83';
 import {syncDrawerCollisions} from './drawer-collision58.js?v=campus-117&rev=191';
 import {ordinaryStudyState} from './npc-study58.js?v=campus-117&rev=189';
-import {movementScale,spendTeacherMovement,NORMAL_WALK_SPEEDS,normalWalkSpeed} from './movement55.js?v=campus-117&rev=191';
+import {movementScale,spendTeacherMovement,NORMAL_WALK_SPEEDS,groundMoveSpeed,musicPace} from './movement55.js?v=campus-117&rev=194';
 import {reachesSchoolDoor} from './door-interaction54.js?v=campus-117&rev=191';
 import {INTERACTION_SECONDS,ITEM50_TUNING,COMPUTER_DRAWER_FOODS,createSnake,turnSnake,stepSnake,snakeSnapshot} from './item-rules50.js?v=campus-117';
 import {validRoundSettings,chalkStaminaCost,canThrowWithStamina} from './round-settings55.js?v=campus-117';
@@ -454,7 +454,7 @@ export class ClassroomRound{
   }
   _advancePreparation(dt){
     this._sessionElapsed+=dt;this._stageElapsed+=dt;this._advanceDoorUse(dt);
-    if(!this.player.seated&&!this.player.mapActivity&&!this._restrained()){const speed=this.player.crouched?DEVELOPMENT_TUNING.crouchSpeed:normalWalkSpeed(this.player,this.map),pos=this._moveInRoom(this.player,this._movement.x*speed*dt*movementScale(this.player,this._movement),this._movement.z*speed*dt*movementScale(this.player,this._movement));this.player.x=pos.x;this.player.z=pos.z;}
+    if(!this.player.seated&&!this.player.mapActivity&&!this._restrained()){const speed=groundMoveSpeed(this.player,this.map,this.radio),pos=this._moveInRoom(this.player,this._movement.x*speed*dt*movementScale(this.player,this._movement),this._movement.z*speed*dt*movementScale(this.player,this._movement));this.player.x=pos.x;this.player.z=pos.z;}
     if(this.player.id===-1)Object.assign(this.teacher,{...(this.map==='bus'?{busDeck:this.player.busDeck||0}:{}),x:this.player.x,z:this.player.z,yaw:this.player.yaw});
     this._advanceBreakChalk(dt);
     if(this.stage!=='seating')return;
@@ -730,6 +730,10 @@ export class ClassroomRound{
     if(!this._team.has(actor.id))return false;
     const song=RADIO_SONGS[Math.floor(this._random()*RADIO_SONGS.length)];
     this.radio={track:song.id,studentId:actor.id,startedAt:this._sessionElapsed,activation:++this._radioActivation};
+    if(song.studentSpeedBoost){
+      this.radio.studentSpeedBoost=true;
+      this._events.push({type:'music-speed-boost'});
+    }
     this._radioNextAt=this._sessionElapsed+1;return true;
   }
   _advanceRadio(){
@@ -1563,7 +1567,7 @@ export class ClassroomRound{
   _follow(actor,route,speed,dt,radius=.20){
     if(!route?.length)return true;
     this._openDormDoorForRoute(actor,route[0]);
-    let budget=Math.max(0,speed*dt);
+    let budget=Math.max(0,musicPace(actor,speed,this.radio)*dt);
     while(route.length&&budget>EPS){
       const p=route[0],d=distance(actor,p);if(d<EPS){route.shift();continue;}
       const step=Math.min(d,budget),pos=this._moveInRoom(actor,(p.x-actor.x)/d*step,(p.z-actor.z)/d*step,radius);
@@ -1622,7 +1626,7 @@ export class ClassroomRound{
     for(const s of this.students)s.bookCover=s.seated?(this.books[s.seatId]?.amount||0):0;
     this._advanceSmoke(dt);
     this._advanceBubbles(dt);this._advanceNovelItems(dt);
-    if(!this.player.seated&&!this.player.mapActivity&&!this._restrained()){const speed=this.player.crouched?DEVELOPMENT_TUNING.crouchSpeed:normalWalkSpeed(this.player,this.map),pos=this._moveInRoom(this.player,this._movement.x*speed*dt*movementScale(this.player,this._movement),this._movement.z*speed*dt*movementScale(this.player,this._movement));this.player.x=pos.x;this.player.z=pos.z;}
+    if(!this.player.seated&&!this.player.mapActivity&&!this._restrained()){const speed=groundMoveSpeed(this.player,this.map,this.radio),pos=this._moveInRoom(this.player,this._movement.x*speed*dt*movementScale(this.player,this._movement),this._movement.z*speed*dt*movementScale(this.player,this._movement));this.player.x=pos.x;this.player.z=pos.z;}
     this._advanceTeacher(dt);
     advanceBoard(this.teacher,dt,this.player.id===-1?this.teacher.writing:this.teacher.phase==='board'&&this.teacher.intent==='write'&&mapKind(this.map)!=='dorm');
     spendTeacherMovement(this.teacher,teacherBefore,dt,this.tuning);this._advanceChalk(dt);this._advanceCaptivity(dt);if(this.status!=='playing')return;

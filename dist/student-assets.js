@@ -27,7 +27,7 @@ import {createSchoolPen,SCHOOL_PEN,createPenFingerContact,penTwirlQuaternion} fr
 import {createStudentFaceShape} from './student-face-shape75.js?v=campus-83';
 import {createStudentEyes} from './student-eyes56.js?v=campus-109&rev=119';
 import {createStudyBook,writingPageY} from './study-book58.js?v=campus-110';
-import {normalWalkCycleRate} from './movement55.js?v=campus-117&rev=191';
+import {normalWalkCycleRate} from './movement55.js?v=campus-117&rev=194';
 import {writingStroke,thirdPersonPenTime} from './study-motion64.js?v=campus-108';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 export const STUDENT_ASSETS=Object.freeze({

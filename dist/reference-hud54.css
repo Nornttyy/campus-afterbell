@@ -108,6 +108,8 @@ body:not(.playing) #school-radio-player{top:auto;bottom:max(18px,env(safe-area-i
 .exam-inspiration div{display:flex;border-radius:.35em;overflow:hidden;color:#634a38;background:#fff5e7}
 .exam-inspiration b,.exam-inspiration small{padding:.22em .7em;font:inherit}
 .exam-inspiration b{background:#ffac93;color:white}
+.exam-inspiration .music-speed-status{justify-self:start}
+.exam-inspiration .music-speed-status b{background:#286da5;color:#fff}
 #play-ui[data-input-mode=mobile] .exam-inspiration{bottom:30%}
 
 /* Keep the aiming surface behind independently held thumb controls. */

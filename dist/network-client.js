@@ -1,8 +1,7 @@
 import {freeToJump,JUMP_SPEED,jumpBounds,stepJump} from './actor-jump90.js?v=campus-117&rev=191';
 import {createLayoutContext,updateLayoutDoors,updateSpecialFurnitureCollisions,moveInRoom} from './classroom-layout.js?v=campus-117&rev=191';
-import {normalWalkSpeed,movementScale} from './movement55.js?v=campus-117&rev=191';
-import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
-import {moveElevatorPassenger} from './elevator-session.js?v=campus-117&rev=191';
+import {groundMoveSpeed,movementScale} from './movement55.js?v=campus-117&rev=194';
+import {moveElevatorPassenger} from './elevator-session.js?v=campus-117&rev=194';
 import {applyNetworkDelta} from './network-state65.js?v=campus-83';
 import {playableCampusMap} from './campus-destinations.js?v=campus-117&rev=191';
 // Server-authoritative room adapter. No client command can assign scores,
@@ -153,7 +152,7 @@ export class NetworkRound{
  _moveVisual(position,movement,dt){
   const actor={...this._state.player,...position,...(this._look?{yaw:this._look.yaw}:{})};
   if(this._state.elevator?.phase==='travel'){moveElevatorPassenger(actor,movement,dt,this._predictionLayout);return{x:actor.x,z:actor.z};}
-  const speed=(actor.crouched?CRAWL_TUNING.speed:normalWalkSpeed(actor,this._state.map))*movementScale(actor,movement);
+  const speed=groundMoveSpeed(actor,this._state.map,this._state.radio)*movementScale(actor,movement);
   return moveInRoom(actor,movement.x*speed*dt,movement.z*speed*dt,.18,this._predictionLayout);
  }
  _reconcileLocal(previous,state){

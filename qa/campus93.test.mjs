@@ -90,7 +90,6 @@ const atRadio=(actor,map,corner)=>{
 };
 
 test('the radio uses the complete broadcast catalogue; the host draws once per accepted activation on either map',()=>{
- assert.equal(RADIO_SONGS.length,10);
  for(const map of ['bus','playground'])for(const [i] of RADIO_SONGS.entries()){
   const roll=(i+.5)/RADIO_SONGS.length;
   const r=map==='bus'?new SoloStudentRound({map,seed:7}):createSoloRound({map,seed:7});r.start();atRadio(r.player,map,r.radioCorner);
@@ -149,4 +148,44 @@ test('both departure and arrival stations stay free of street props at section b
   });
  }
  road.dispose();
+});
+
+test('Level ! and the four VCT songs boost all pupils for the active broadcast',async()=>{
+ const {groundMoveSpeed,TEACHER_RUN_SPEED}=await import('../dist/movement55.js');
+ const {referenceNotice}=await import('../dist/reference-notices55.js');
+ const boosted=['track-die-for-you','track-ticking-away','track-one-shot','track-champions-2026','track-level-run'];
+ assert.deepEqual(RADIO_SONGS.filter(s=>s.studentSpeedBoost).map(s=>s.id),boosted);
+ const map='playground',room=new CampusRoom({code:'194001',seed:19,map});
+ const teacher=room.join({name:'老师'}),student=room.join({name:'甲'}),peer=room.join({name:'乙'});
+ room.preference(teacher,{rolePreference:'teacher'});room.begin(teacher);
+ for(let i=0;i<31;i++)room.tick(1);
+ const sim=room.sim,pace=TEACHER_RUN_SPEED*.96,dt=.1;
+ const grass={x:-8,z:-14};
+ const place=a=>Object.assign(a,{...grass,yaw:0,seated:false,crouched:false,caught:false,captivity:'free',mapActivity:null});
+ const bot=sim.students.find(a=>!a.networkHuman);
+ function checkDistance(member,expected){
+  const actor=place(member.context.player);
+  assert.ok(room.command(member,'setMovement',[0,1]));sim._moveGuests(dt);
+  assert.ok(Math.abs(actor.z-grass.z-expected*dt)<1e-6);
+  room.command(member,'setMovement',[0,0]);
+ }
+ for(const id of [...boosted,'track-window']){
+  const shouldBoost=boosted.includes(id);
+  for(const member of [teacher,student])atRadio(member.context.player,map,sim.radioCorner);
+  sim._random=()=>(RADIO_SONGS.findIndex(s=>s.id===id)+.5)/RADIO_SONGS.length;
+  const seq=room.sequence;
+  assert.ok(room.command(student,'setFixtureUse',['radio']));room.tick(2);
+  const radio=room.snapshot(peer).radio;assert.equal(radio.track,id);assert.equal(!!radio.studentSpeedBoost,shouldBoost);
+  assert.deepEqual(room.snapshot(teacher).radio,radio);
+  const event=room.events.find(e=>e.networkSequence>seq&&e.type==='music-speed-boost');
+  assert.equal(!!event,shouldBoost);
+  if(shouldBoost)assert.match(referenceNotice(event,'student').text,/全体学生/);
+  const expected=shouldBoost?pace:1.8;
+  checkDistance(student,expected);checkDistance(peer,expected);
+  place(bot);sim._follow(bot,[{x:grass.x,z:grass.z+1}],1.8,dt);
+  assert.ok(Math.abs(bot.z-grass.z-expected*dt)<1e-6);
+  assert.equal(groundMoveSpeed({id:-1,sprinting:true},map,radio),TEACHER_RUN_SPEED);
+  assert.ok(room.command(teacher,'changeRadio',[false]));
+  assert.equal(room.snapshot(peer).radio,undefined);checkDistance(peer,1.8);
+ }
 });
