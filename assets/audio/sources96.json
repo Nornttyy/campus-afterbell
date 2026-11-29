@@ -34,5 +34,15 @@
       "game-confirm-4-97.wav",
       "game-confirm-5-97.wav"
     ]
+  },
+  "toiletFlush": {
+    "author": "DeantheDinosauce",
+    "work": "Toilet Flushing",
+    "source": "https://freesound.org/people/DeantheDinosauce/sounds/202049/",
+    "sourceFile": "202049_2965045-hq.mp3",
+    "sourceSha256": "e93ef08e32aa9d7a13c4ce6e8f154403c40cb48594b2c711f200adcb18e3b0c1",
+    "files": [
+      "toilet-flush186.mp3"
+    ]
   }
 }

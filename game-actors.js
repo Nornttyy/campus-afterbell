@@ -303,13 +303,11 @@ function snackProp(){
   curve(group,gold,[[.054,-.074,.028],[.046,-.044,.030],[.055,-.015,.027]],.0015);
   batch(group);return group;
 }
-// The imported handset has an unlit screen baked into its casing. Two small
-// pixel frames let the thumb visibly advance the game without per-frame uploads.
-let mobileFrames;
+// The lit screen stays on the same image throughout use.
+let phoneScreenTexture;
 function mobileDisplay(){
- if(!mobileFrames){
-  const w=48,h=80;
-  mobileFrames=[0,1].map(frame=>{
+ if(!phoneScreenTexture){
+   const w=48,h=80;
    const pixels=new Uint8Array(w*h*4);
    const rect=(x,y,width,height,r,g,b)=>{
     for(let j=y;j<y+height;j++)for(let i=x;i<x+width;i++){
@@ -321,14 +319,13 @@ function mobileDisplay(){
    rect(38,2,6,3,174,227,166);rect(44,3,1,1,174,227,166);
    for(const [x,y] of [[5,19],[21,29],[34,15]]){rect(x,y,8,2,226,242,223);rect(x+2,y-2,4,2,226,242,223);}
    rect(2,55,44,13,94,157,138);rect(2,54,44,2,80,128,105);
-   rect(24-frame*3,51,7,3,204,150,81);rect(37-frame*3,45,6,9,83,131,117);
-   const y=frame?38:47;rect(11,y+2,6,5,237,123,71);rect(13,y,5,4,251,190,111);
+   rect(24,51,7,3,204,150,81);rect(37,45,6,9,83,131,117);
+   const y=47;rect(11,y+2,6,5,237,123,71);rect(13,y,5,4,251,190,111);
    rect(16,y+1,1,1,42,57,72);rect(10,y+6,3,2,48,66,86);rect(15,y+6,3,2,48,66,86);
    rect(17,74,14,2,161,190,190);
-   const t=new THREE.DataTexture(pixels,w,h);t.colorSpace=THREE.SRGBColorSpace;t.magFilter=THREE.NearestFilter;t.needsUpdate=true;return t;
-  });
+   const t=new THREE.DataTexture(pixels,w,h);t.colorSpace=THREE.SRGBColorSpace;t.magFilter=THREE.NearestFilter;t.needsUpdate=true;phoneScreenTexture=t;
  }
- const screen=new THREE.Mesh(new THREE.PlaneGeometry(.086,.137),new THREE.MeshBasicMaterial({map:mobileFrames[0],toneMapped:false}));
+ const screen=new THREE.Mesh(new THREE.PlaneGeometry(.086,.137),new THREE.MeshBasicMaterial({map:phoneScreenTexture,toneMapped:false}));
  screen.position.set(0,-.003,.0145);screen.name='phone-active-display';screen.visible=false;
  return screen;
 }
@@ -598,7 +595,8 @@ export function createDeskHands({createHand,gripForItem}={}){
   let penWriteBlend=0,penAge=0,bookBlend=0,drawerBlend=0,lapBlend=0,lowCarry=0,previousHandPositions=null,previousFood=null;
   const rest=[v(-.18,-.525,-.28),v(.18,-.525,-.28)],drawer=[v(-.23,-.68,-.30),v(.18,-.68,-.30)];
   const ease=(x,a=0,b=1)=>THREE.MathUtils.smoothstep(x,a,b);
-  function update(time,{action='snack',holding=false,eating:effectiveEating=null,carrying=holding,progress=0,alert=0,seated=true,crouched=false,caught=false,freeLook=false,viewPitch=.08,throwAge=Infinity,computer=false,typing=false,office=false,movement=0,walkPhase=0,crawlBlend=0,penWriting=false,examPen=null,mealDish=null,bookAmount=0,answerCard=false,trayFood=null,drawer:drawerContact=null,drawerOpen=false,drawerAmount=drawerOpen?1:0,eyeHeight=1.43,deskSurface=true,coachSeat=null,animationPose=null}={}){
+  function update(time,{action='snack',holding:usePressed=false,eating:effectiveEating=null,carrying=usePressed,progress=0,alert=0,seated=true,crouched=false,caught=false,freeLook=false,viewPitch=.08,throwAge=Infinity,computer=false,typing=false,office=false,movement=0,walkPhase=0,crawlBlend=0,penWriting=false,examPen=null,mealDish=null,bookAmount=0,answerCard=false,trayFood=null,drawer:drawerContact=null,drawerOpen=false,drawerAmount=drawerOpen?1:0,eyeHeight=1.43,deskSurface=true,coachSeat=null,animationPose=null}={}){
+    const holding=usePressed&&action!=='phone';
     if(action==='foodWaste'&&carrying)setWasteModel(props.foodWaste,mealDish);
     for(const layer of propLayers)layer.restore();
     for(const layer of gripLayers)layer.restore();
@@ -691,9 +689,6 @@ export function createDeskHands({createHand,gripForItem}={}){
     // The final skin-space articulation below handles the complete eating
     // gesture. Carrying an unused item leaves it settled in its grip.
     const foodBob=0;
-    const tapCycle=(useTime%1.72)/1.72,tapPress=ease(tapCycle,.28,.43)*(1-ease(tapCycle,.48,.65))*using;
-    const tapIndex=Math.floor(useTime/1.72),tapTravel=ease(tapCycle,0,.23),tapX=THREE.MathUtils.lerp(.012+.022*Math.sin((tapIndex-1)*2.4),.012+.022*Math.sin(tapIndex*2.4),tapTravel),tapY=THREE.MathUtils.lerp(-.018+.025*Math.cos((tapIndex-1)*1.7),-.018+.025*Math.cos(tapIndex*1.7),tapTravel);
-    
     const throwable=THROWABLE_ITEM_KINDS.includes(active),motionAction=throwable?'smoke':['lunch','hotpotPlate'].includes(active)?'burger':['chips','noodles','banana','gum','pen','hotpotBite','foodWaste','plunger'].includes(active)?'snack':active;
     const releasing=throwable&&throwAge>=0&&throwAge<.34;
     if(releasing&&!wasReleasing)releaseCharge=throwCharge;
@@ -707,7 +702,7 @@ export function createDeskHands({createHand,gripForItem}={}){
       snack:[v(-.20,-.595+foodBob,-.22),rest[1].clone()],
       drink:[v(-.20,-.595+foodBob,-.22),rest[1].clone()],
       burger:[v(-.21,-.605+foodBob,-.24),rest[1].clone()],
-      phone:[v(-.16,-.59,-.245),v(.029,-.565,-.209+Math.sin(useTime*6.2)*.003)],
+      phone:[v(-.16,-.59,-.245),v(.029,-.565,-.209)],
     };
     // Clear the front edge before lowering, then reach horizontally through
     // the opening. A packet is pulled clear before it is turned upright.
@@ -745,8 +740,6 @@ export function createDeskHands({createHand,gripForItem}={}){
       burger:[{rx:-.24,ry:-1.02,rz:-.08},{rx:-.65,ry:0,rz:.11}],
       phone:[{rx:-.10,ry:-1.16,rz:.10},{rx:-.24,ry:-.36,rz:.65}],
     };
-    // A press extends the index; between presses its real phalanges flex back.
-    // Apply it before the contact solve and do not reset it while moving the wrist.
     arms.forEach((arm,i)=>{
       const side=i?1:-1,w=wrists[i];
       const target=poses[motionAction][i],standingTarget=standingPoses[motionAction][i],blend=ease(extension,.38,.86),restRX=-Math.PI/2+reach*.16;
@@ -786,7 +779,6 @@ export function createDeskHands({createHand,gripForItem}={}){
     attachToGrip(props.snack,arms[0].hand.group,grips.snack);
     for(const kind of ['chips','noodles','drink','burger','banana','gum','lunch','pen','hotpotPlate','hotpotBite','foodWaste','plunger']){props[kind].visible=visible&&active===kind;attachToGrip(props[kind],arms[0].hand.group,grips[kind]);}
     phoneDisplay.visible=active==='phone'&&engaged;
-    phoneDisplay.material.map=mobileFrames[Math.floor(useTime/1.72+.57)%2];
     props.phone.visible=visible&&active==='phone';attachToGrip(props.phone,arms[0].hand.group,grips.phone);
     function contactPoint(prop,p){prop.updateMatrix();return p.clone().applyMatrix4(prop.matrix);}
     function thumbAt(i,prop,p,amount){if(i===0&&wholeGrips[0].fit(active))return;const hand=arms[i].hand.group;hand.updateMatrix();const target=contactPoint(prop,propContact(prop,p)).applyMatrix4(hand.matrix.clone().invert());arms[i].hand.aimThumb(target,amount);}
@@ -995,35 +987,6 @@ export function createDeskHands({createHand,gripForItem}={}){
       palm.position.lerp(contact.sub(tip).applyMatrix4(inverse),hold);
       palm.quaternion.slerp(inverseRotation.multiply(q),hold);
     }
-    if(active==='phone'&&extension>.62&&holding&&!caught){
-      arms[1].group.visible=false;
-      const left=arms[0].hand;
-      const phone=props.phone,amount=ease(extension,.62,1),down=THREE.MathUtils.lerp(.77,.24,standing);
-      // Pose handset and holding fingers as one assembly, then touch the glass
-      // with the thumb alone. Coordinates below are relative to the seated eye.
-      group.updateMatrix();
-      const basis=new THREE.Quaternion().setFromEuler(new THREE.Euler(-down,.17,-.07,'XYZ'));
-      const sway=standing*movement*Math.sin(walkPhase);
-      const dest=v(-.115,-.060+.012*sway,-.46+.028*sway).applyAxisAngle(v(1,0,0),-down).applyMatrix4(group.matrix.clone().invert());
-      const orientation=group.quaternion.clone().invert().multiply(basis);
-      const turn=new THREE.Quaternion().slerp(orientation.multiply(phone.quaternion.clone().invert()),amount);
-      const origin=phone.position.clone();phone.position.lerp(dest,amount);
-      left.group.position.sub(origin).applyQuaternion(turn).add(phone.position);
-      left.group.quaternion.premultiply(turn);phone.quaternion.premultiply(turn);group.updateMatrixWorld(true);
-      // Slide the thumb base around the near bezel when switching from carrying to tapping.
-      if(left.group.userData.ponytailGrip){
-        const axis=v(0,1,0).applyQuaternion(phone.quaternion);
-        left.group.position.sub(phone.position).applyAxisAngle(axis,2.3).add(phone.position).add(v(-.050,0,-.090).applyQuaternion(phone.quaternion));
-        left.group.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis,2.3));
-      }
-      const touch=left.group.userData.ponytailGrip
-        ?v(-.024+tapX*.08,-.020+tapY*.08,phoneDisplay.position.z+.012+.024*(1-tapPress))
-        :v(-.015+tapX*.28,.006+tapY*.24,.079+.039*(1-tapPress));
-      const screen=contactPoint(phone,touch);
-      left.group.updateMatrix();
-      articulation[0].pinchThumb(screen.applyMatrix4(left.group.matrix.clone().invert()),use);
-
-    }
     // A lower carry has a longer route back to rest. Limit the actual wrist
     // travel, moving its object by the same delta; interruption never teleports
     // a full palm or breaks the established skin-space grip.
@@ -1064,10 +1027,9 @@ export function createDeskHands({createHand,gripForItem}={}){
       if(!twirlingOnFoot)applyAuthored(carrying?1:clamp(Number(animationPose.weight)||0,0,1));
       group.userData.authoredAnimation=true;
     }
-    const usingPhone=active==='phone'&&holding;
     const studyPen=active==='pen';
     const pouring=active==='hotpotPlate'&&holding;
-    if(engaged&&!usingPhone&&!studyPen&&!pouring){
+    if(engaged&&!studyPen&&!pouring){
       const left=arms[0].hand,hand=left.group,prop=props[active];
       const edible=FOOD_ITEM_KINDS.includes(active)&&active!=='foodWaste'&&active!=='hotpotPlate';
       const restY=seated&&deskSurface?(drawerContact?.floor??.659)-eyeHeight-.045:
@@ -1089,7 +1051,7 @@ export function createDeskHands({createHand,gripForItem}={}){
       const fingerClosure=ease(time-pickedUpAt,0,.16);
       if(!wholeGrips[0].apply(active,1,fingerClosure))left.opposeThumb(.52,active);
       attachToGrip(prop,hand,grips[active]);
-      arms[1].group.visible=true;
+      arms[1].group.visible=!(active==='phone'&&usePressed);
     }
     if(engaged&&throwable){
       group.updateMatrix();

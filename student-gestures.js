@@ -80,11 +80,11 @@ export function createStudentGestures(group,bones,clips,attachments){
   // merely placing the wrist below the neck joint.
   const rotation=group.getWorldQuaternion(Q());orient(side,V(0,phone?.435:.76,phone?.90:.65).normalize().applyQuaternion(rotation),V(0,phone?-.90:-.65,phone?.435:.76).normalize().applyQuaternion(rotation));
  }
- function phoneTap(anchor,time){
+ function restThumbOnPhone(anchor){
   anchor.updateWorldMatrix(true,false);
   const fit=attachments.left.phone,rotation=Q().setFromEuler(new T.Euler(...fit.rotation)),key=V(-.024,-.016,.016);
   if(!phoneFitted){
-   // Fit each rig once. Leave some bend in the thumb to allow its return stroke.
+   // Fit the handset once so the resting thumb meets the glass on this rig.
    const base=anchor.worldToLocal(bones.LeftHandThumb1.getWorldPosition(V()));
    const last=anchor.worldToLocal(bones.LeftHandThumb3.getWorldPosition(V()));
    const rest=anchor.worldToLocal(thumbTip()),prior=key.clone().applyQuaternion(rotation).add(V().fromArray(fit.position));
@@ -92,8 +92,7 @@ export function createStudentGestures(group,bones,clips,attachments){
    const contact=prior.sub(base).setLength(reach*.73).add(base);
    fit.position=contact.sub(key.clone().applyQuaternion(rotation)).toArray();phoneFitted=true;
   }
-  const wave=.5+.5*Math.cos(time*Math.PI*1.65);
-  const target=anchor.localToWorld(V(key.x+.003*wave,key.y,key.z+.019*wave).applyQuaternion(rotation).add(V().fromArray(fit.position)));
+  const target=anchor.localToWorld(key.applyQuaternion(rotation).add(V().fromArray(fit.position)));
   for(let pass=0;pass<8;pass++)for(const n of [3,2,1]){
    const joint=bones['LeftHandThumb'+n],base=joint.getWorldPosition(V()),pad=thumbTip(),from=pad.sub(base),to=target.clone().sub(base);
    if(from.lengthSq()<1e-8||to.lengthSq()<1e-8)continue;
@@ -235,6 +234,6 @@ export function createStudentGestures(group,bones,clips,attachments){
    for(const b of managed){const side=b.name.includes('Left')?'Left':'Right',desired=b.quaternion.clone();if(sideBlend[side]<.0001){previous.set(b,desired);continue;}if(!previous.has(b))previous.set(b,saved.get(b).clone());b.quaternion.copy(previous.get(b).slerp(desired,alpha));previous.set(b,b.quaternion.clone());}
    group.updateMatrixWorld(true);
   },
-  phoneTap,diagnostics(){return {blend,thumbTip:lastMood==='phone'?thumbTip().toArray():null,readingTips:lastMood==='reading'?Object.fromEntries(['Left','Right'].map(side=>[side,group.worldToLocal(readingTips[side]()).toArray()])):null,restingTips:lastMood==='computer-idle'?Object.fromEntries(['Left','Right'].map(side=>[side,group.worldToLocal(typingPoint(side)).toArray()])):null,typingTips:lastMood==='computer'?Object.fromEntries(['Left','Right'].map(side=>[side,group.worldToLocal(typingPoint(side)).toArray()])):null};}
+  restThumbOnPhone,diagnostics(){return {blend,thumbTip:lastMood==='phone'?thumbTip().toArray():null,readingTips:lastMood==='reading'?Object.fromEntries(['Left','Right'].map(side=>[side,group.worldToLocal(readingTips[side]()).toArray()])):null,restingTips:lastMood==='computer-idle'?Object.fromEntries(['Left','Right'].map(side=>[side,group.worldToLocal(typingPoint(side)).toArray()])):null,typingTips:lastMood==='computer'?Object.fromEntries(['Left','Right'].map(side=>[side,group.worldToLocal(typingPoint(side)).toArray()])):null};}
  };
 }

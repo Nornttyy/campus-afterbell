@@ -586,8 +586,7 @@ export function createStudent(options={}) {
         elbows[0].set(-.27,.865,.17);wrists[0].set(-.075,.911,.32);
         elbows[1].set(.28,.865,.16);wrists[1].set(.105+Math.sin(time*3.2)*.004,.951,.335+Math.sin(time*2.7)*.006);
       }else if(mood==='phone'){
-        const tap=Math.max(0,Math.sin(time*3.2))*.004;
-        wrists[0].set(-.075,1.02,.31);wrists[1].set(.0272,1.0818+tap*.28,.2705-tap*.96);head.rotation.x=.13;
+        wrists[0].set(-.075,1.02,.31);wrists[1].set(.17,.894,.33);head.rotation.x=.13;
       }else if(mood==='snack'){
         wrists[1].set(.10,1.07+.034*Math.sin(time*Math.PI*2/1.05),.30);
       }else if(mood==='resting')wrists[1].set(.17,.894+Math.sin(time*.7)*.002,.33);
@@ -613,7 +612,7 @@ export function createStudent(options={}) {
       }else if(mood==='writing'&&i===1){forward=[-.55,-.05,.83];writing=1;curl=0;}
       else if(mood==='phone'){
         if(i===0){forward=[0,.96,.28];palm=[0,.28,-.96];curl=.55;}
-        else{forward=[-.9,.05,.42];pointing=1;curl=0;}
+        else{curl=.12;}
       }else if(mood==='snack'&&i===1){forward=[0,.92,.38];palm=[0,.38,-.92];curl=.85;}
       handOrientation(forward,palm,targetHandQuaternion);a.quaternion.slerp(targetHandQuaternion,alpha);a.hand.quaternion.copy(a.quaternion);
       a.curl=THREE.MathUtils.lerp(a.curl,curl,alpha);a.writing=THREE.MathUtils.lerp(a.writing,writing,alpha);a.pointing=THREE.MathUtils.lerp(a.pointing,pointing,alpha);a.fingers.set(a.curl,a.writing,a.pointing);
