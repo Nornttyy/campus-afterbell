@@ -67,13 +67,18 @@ export function createStudentGestures(group,bones,clips,attachments){
   wrist.quaternion.premultiply(parent.clone().invert().multiply(target.multiply(current.invert())).multiply(parent));wrist.updateWorldMatrix(false,true);
  }
  function freeHand(side,seated,moving,walkTime){for(const s of samplers[seated?'Sit':moving>.03?'Walk':'Idle'])if(s.name.startsWith(side))s.bone.quaternion.fromArray(s.sample.evaluate(seated?0:walkTime));group.updateMatrixWorld(true);}
- function hold(side,{seated,mood,time,nearCenter=false}){
+ function hold(side,{seated,mood,time,lowSnack=false,nearCenter=false}){
   const shoulder=bones[side+'Arm'].getWorldPosition(V()),elbow=bones[side+'ForeArm'].getWorldPosition(V()),wrist=bones[side+'Hand'].getWorldPosition(V()),reach=shoulder.distanceTo(elbow)+elbow.distanceTo(wrist),root=group.worldToLocal(shoulder.clone()),sign=side==='Left'?1:-1;
   const food=['snack','drink','burger'].includes(mood);
   // Food keeps the requested small up/down use, never a mouth-reaching action.
   const bob=food?.0175*(1-Math.cos(time*Math.PI/ .6)):0;
   const phone=mood==='phone'&&seated;
   const local=V(nearCenter?sign*.015:root.x-sign*.025,root.y-(phone?.115:.035)+bob,root.z+reach*(phone?.72:.63)-(phone?.067:0));
+  if(lowSnack){
+   // Rest the packet outside the line from the bowed head to the desktop.
+   // Only the wrist target changes; the authored prop mount and fingers follow.
+   local.x+=sign*.075;local.y-=seated?.148:.18;local.z-=.055;
+  }
   arm(side,group.localToWorld(local));
   // The oversized source head extends below its Head bone. Keep the phone
   // almost flat above the desk, with actual palms below the chin rather than
@@ -204,7 +209,7 @@ export function createStudentGestures(group,bones,clips,attachments){
    for(const [bone,rotation] of saved)bone.quaternion.copy(rotation);
    saved.clear();
   },
-  apply({time,dt,reset,seated,mood,carrying,moving,restraint,walkTime=0,bookPose=null}){
+  apply({time,dt,reset,seated,mood,carrying,moving,restraint,walkTime=0,bookPose=null,lowSnack=false}){
    if(mood!==lastMood){lastMood=mood;settled=0;}else settled+=dt;
    const typing=seated&&mood==='computer',computerIdle=seated&&mood==='computer-idle',reading=seated&&mood==='reading'&&(bookPose?.active??true),thinking=seated&&['thinking','chat','hero'].includes(mood),ordinary=typing||computerIdle||reading||thinking||['phone','snack','drink','burger'].includes(mood),active=restraint==='free'&&ordinary&&(seated||carrying);
    if(restraint!=='free'){previous.clear();blend=typingBlend=0;sideBlend.Left=sideBlend.Right=0;return;}
@@ -224,14 +229,20 @@ export function createStudentGestures(group,bones,clips,attachments){
     else if(computerIdle)computerRest();
     else if(reading)readBook(time,bookPose);
     else if(thinking){freeHand('Left',true,0,0);freeHand('Right',true,0,0);}
-    else {hold('Left',{seated,mood,time,nearCenter:mood==='phone'&&seated});
+    else {hold('Left',{seated,mood,time,lowSnack,nearCenter:mood==='phone'&&seated});
      if(mood==='phone'||!seated)freeHand('Right',seated,moving,walkTime);
     }
    }
    // Follow continuously on entry, interruption and return. Never reset the
    // limb to the beginning of a gesture when a repeated state is received.
    const rate=computerIdle?3+15*T.MathUtils.smoothstep(settled,0,.6):blend>.98?6+12*T.MathUtils.smoothstep(settled,0,.5):6,alpha=reset||reading&&bookPose?1:1-Math.exp(-rate*dt);
-   for(const b of managed){const side=b.name.includes('Left')?'Left':'Right',desired=b.quaternion.clone();if(sideBlend[side]<.0001){previous.set(b,desired);continue;}if(!previous.has(b))previous.set(b,saved.get(b).clone());b.quaternion.copy(previous.get(b).slerp(desired,alpha));previous.set(b,b.quaternion.clone());}
+   for(const b of managed){
+    const side=b.name.includes('Left')?'Left':'Right',desired=b.quaternion.clone();
+    if(sideBlend[side]<.0001){previous.set(b,desired);continue;}
+    if(!previous.has(b))previous.set(b,saved.get(b).clone());
+    const weight=lowSnack&&side==='Left'?1:alpha;
+    b.quaternion.copy(previous.get(b).slerp(desired,weight));previous.set(b,b.quaternion.clone());
+   }
    group.updateMatrixWorld(true);
   },
   restThumbOnPhone,diagnostics(){return {blend,thumbTip:lastMood==='phone'?thumbTip().toArray():null,readingTips:lastMood==='reading'?Object.fromEntries(['Left','Right'].map(side=>[side,group.worldToLocal(readingTips[side]()).toArray()])):null,restingTips:lastMood==='computer-idle'?Object.fromEntries(['Left','Right'].map(side=>[side,group.worldToLocal(typingPoint(side)).toArray()])):null,typingTips:lastMood==='computer'?Object.fromEntries(['Left','Right'].map(side=>[side,group.worldToLocal(typingPoint(side)).toArray()])):null};}
