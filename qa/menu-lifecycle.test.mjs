@@ -49,6 +49,15 @@ test('opening the illustrated menu performs no 3D imports or classroom construct
   assert.match(html,/class="menu-illustration"[\s\S]*assets\/menu-reference-33\.jpg/);
 });
 
+test('start opens the mode picker without loading the world; credits and settings return to the menu',async()=>{
+ const f=fixture();
+ for(const [button,dialog] of [['#open-credits','#credits-dialog'],['#open-settings','#settings-dialog'],['#start-menu','#play-entry-dialog']]){
+  f.click(button);assert.equal(f.el(dialog).open,true);assert.deepEqual(f.calls.imports,[]);f.el(dialog).close();
+ }
+ f.click('#start-menu');f.click('#enter-classroom');await flush();
+ assert.equal(f.el('#play-entry-dialog').open,false);assert.equal(f.el('#room-dialog').open,true);
+});
+
 test('sound cue preference is retired even with an old stored preference',async()=>{
   assert.doesNotMatch(html,/sound-cues-toggle/);
   const f=fixture({soundCues:true});f.click('#enter-solo');await flush();

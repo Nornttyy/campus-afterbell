@@ -1,5 +1,6 @@
+import {BUS} from './bus-layout86.js?v=campus-94&rev=206';
 import * as T from './vendor/three.module.js';
-import {radioAnchor,broadcastBeat,broadcastScale} from './campus-radio93.js?v=campus-117&rev=202';
+import {radioAnchor,broadcastBeat,broadcastScale} from './campus-radio93.js?v=campus-117&rev=206';
 export function mountSchoolRadio(parent,{rounded,mat}){
  const root=new T.Group(),speaker=new T.Group();
  root.name='wall-radio-mount';speaker.name='wall-radio';root.add(speaker);parent.add(root);root.visible=false;
@@ -10,15 +11,20 @@ export function mountSchoolRadio(parent,{rounded,mat}){
  cone.rotation.x=Math.PI/2;cone.position.set(0,.014,.187);speaker.add(cone);
  const dust=new T.Mesh(new T.SphereGeometry(.05,16,10),black);dust.scale.z=.34;dust.position.set(0,.014,.216);speaker.add(dust);
  rounded(rim,[0,-.195,.179],[.155,.015,.009],.003,null,speaker);
+ const television=new T.Group();television.name='coach-television';parent.add(television);television.visible=false;
+ rounded(black,[0,0,0],[.88,.56,.08],.025,null,television);
+ rounded(mat('#344554',{roughness:.27}),[0,0,.047],[.81,.47,.016],.01,null,television);
  let oldMap,oldCorner;
- return {target:root,update(state,map){
+ return {get target(){return oldMap==='bus'?television:root;},update(state,map){
+   television.visible=Boolean(state&&map==='bus');
    root.visible=Boolean(state&&map!=='playground');
    if(!root.visible)return;
    if(oldMap!==map||oldCorner!==state.radioCorner){
-    const a=radioAnchor(map,state.radioCorner);root.position.set(a.x,a.y,a.z);root.rotation.y=a.yaw;oldMap=map;oldCorner=state.radioCorner;
+    const a=map==='bus'?BUS.speaker:radioAnchor(map,state.radioCorner);
+    if(map==='bus'){const tv=BUS.tv;television.position.set(tv.x,tv.y,tv.z);television.rotation.y=tv.yaw;}root.position.set(a.x,a.y,a.z);root.rotation.y=a.yaw;oldMap=map;oldCorner=state.radioCorner;
    }
    speaker.scale.setScalar(broadcastScale(broadcastBeat(state)).height);
-  },dispose(){root.removeFromParent();cone.geometry.dispose();dust.geometry.dispose();}};
+  },dispose(){television.removeFromParent();root.removeFromParent();cone.geometry.dispose();dust.geometry.dispose();}};
 }
 
 export function mountFieldRadio(parent,{box,rounded,mat,bakeStatic}){

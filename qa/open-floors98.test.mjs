@@ -11,13 +11,13 @@ import {CAMPUS_SURFACE_SOURCES} from '../dist/surface-materials.js';
 import {CAMPUS_ARTWORK_SOURCES} from '../dist/campus-artwork.js';
 import {FURNITURE_SOURCES67} from '../dist/furniture-assets67.js';
 
-const reopened=['cafeteria','exam','toilet','dorm','hotpot'];
+const reopened=['cafeteria','exam','toilet','dorm','hotpot','bus'];
 const board=p=>Object.assign(p,{x:LIFT.x,z:LIFT.z,seated:false});
 test('hotpot reopens on its original floor and the pool stays archived',()=>{
- assert.deepEqual(OPEN_CAMPUS_MAPS,CAMPUS_MAPS.filter(m=>m!=='pool'));assert.equal(campusFloor('hotpot'),7);assert.equal(campusFloor('dorm'),8);assert.equal(playableCampusMap('hotpot'),'hotpot');assert.equal(playableCampusMap('bus'),null);
+ assert.deepEqual(OPEN_CAMPUS_MAPS,CAMPUS_MAPS.filter(m=>m!=='pool'));assert.equal(campusFloor('hotpot'),7);assert.equal(campusFloor('dorm'),8);assert.equal(playableCampusMap('hotpot'),'hotpot');assert.equal(playableCampusMap('bus'),'bus');
  assert.equal(playableCampusMap('missing'),null);assert.equal(playableCampusMap('tiered8'),'tiered');
  for(const map of OPEN_CAMPUS_MAPS){const r=CampusRoom.forPlay({map,code:'980098'});assert.equal(r.sim.map,map);assert.equal(r.floor,campusFloor(map));}
- for(const assets of [CAMPUS_SURFACE_SOURCES,CAMPUS_ARTWORK_SOURCES,FURNITURE_SOURCES67])assert.deepEqual(assetsForOpenMaps(assets),Object.fromEntries(Object.entries(assets).filter(([key])=>!['upholstery'].includes(key))));
+ for(const assets of [CAMPUS_SURFACE_SOURCES,CAMPUS_ARTWORK_SOURCES,FURNITURE_SOURCES67])assert.deepEqual(assetsForOpenMaps(assets),assets);
 });
 test('solo lift takes both roles to the reopened floors',()=>{
  for(const role of ['student','teacher'])for(const map of reopened){
@@ -31,7 +31,7 @@ test('peer hosted rooms and client snapshots accept every reopened map',()=>{
   try{
    for(const client of ['host','guest']){
     const result=host.request(client,'/join',{});assert.equal(result.room.map,map);assert.equal(result.state.floor,campusFloor(map));
-    assert.doesNotThrow(()=>readEvent(JSON.stringify(result.state),'state',result.room,result.state));board(host.clients.get(client).context.player);
+    assert.doesNotThrow(()=>readEvent(JSON.stringify(result.state),'state',result.room,result.state));if(map==='bus')Object.assign(host.clients.get(client).context.player,{x:10.49,z:10.48,seated:false});else board(host.clients.get(client).context.player);
    }
    assert.deepEqual(host.request('host','/api/command',{name:'travelFloor',args:['classroom']}).results,[true]);host.room.tick(elevatorDuration(map,'classroom'));
    for(const member of host.clients.values())assert.equal(host.room.snapshot(member).map,'classroom');

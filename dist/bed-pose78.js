@@ -29,9 +29,9 @@ export function createBedPose(group,bones,variant='boy'){
      const hip=bones[side+'UpLeg'],knee=bones[side+'Leg'],foot=bones[side+'Foot'],toe=bones[side+'ToeBase'];
      const p=group.worldToLocal(hip.getWorldPosition(V())),upper=side==='Left';
      const sign=upper?1:-1;
-     aim(hip,knee,group.localToWorld(p.add(lying?V(0,-.36,upper?.40:.14):V(sign*(upper?.222:.215),upper?-.078:-.105,.36))));
+     aim(hip,knee,group.localToWorld(p.add(lying?V(upper?-.075:0,-.36,upper?.32:.14):V(sign*(upper?.222:.215),upper?-.078:-.105,.36))));
      const k=group.worldToLocal(knee.getWorldPosition(V()));
-     aim(knee,foot,group.localToWorld(k.add(lying?V(0,-.37,upper?-.29:-.12):V(-sign*.57,upper?.028:.002,upper?-.065:-.120))));
+     aim(knee,foot,group.localToWorld(k.add(lying?V(upper?-.025:0,-.37,upper?-.24:-.12):V(-sign*.57,upper?.028:.002,upper?-.065:-.120))));
      if(toe){const a=group.worldToLocal(foot.getWorldPosition(V()));aim(foot,toe,group.localToWorld(a.add(lying?V(0,-.12,.08):V(-sign*.09,.012,-.04))));}
     }
     const chest=bones.Spine2;if(chest){save(chest);chest.quaternion.multiply(Q().setFromAxisAngle(V(1,0,0),((lying?.005:.045)+Math.sin(time*1.45)*.006)*weight));}

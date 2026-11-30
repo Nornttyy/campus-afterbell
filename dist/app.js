@@ -68,11 +68,11 @@ function openSheet(id,button){
   if(game?.active)return;for(const open of $$('dialog[open]'))open.close();openingButton=button;const dialog=$(id);
   dialog.showModal();
 }
-for(const [button,id] of [['#open-settings','#settings-dialog']])$(button).addEventListener('click',()=>openSheet(id,$(button)));
-for(const dialog of $$('#settings-dialog, #room-dialog')){
+for(const [button,id] of [['#start-menu','#play-entry-dialog'],['#open-settings','#settings-dialog'],['#open-credits','#credits-dialog']])$(button).addEventListener('click',()=>openSheet(id,$(button)));
+for(const dialog of $$('#settings-dialog, #room-dialog, #play-entry-dialog, #credits-dialog')){
   dialog.querySelectorAll('.close').forEach(button=>button.addEventListener('click',()=>dialog.close()));
   dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});
-  dialog.addEventListener('close',()=>{if(!game?.active)openingButton?.focus({preventScroll:true});});
+  dialog.addEventListener('close',()=>{if(!game?.active&&!$('dialog[open]'))openingButton?.focus({preventScroll:true});});
 }
 syncRoundOptions();
 $$('[data-quality]').forEach(button=>button.addEventListener('click',()=>{settings.quality=button.dataset.quality;applySettings();persist();}));
@@ -91,7 +91,7 @@ $('#motion-toggle').addEventListener('change',e=>{settings.motion=e.target.check
 $('#sound-toggle').addEventListener('click',()=>{settings.muted=!settings.muted;syncSound();persist();});
 $('#fullscreen').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else toast('当前浏览器暂不支持全屏');}catch{toast('当前窗口无法全屏，请在浏览器中打开');}});
 document.addEventListener('fullscreenchange',()=>{$('#fullscreen').setAttribute('aria-label',document.fullscreenElement?'退出全屏':'全屏');});
-function prepareEntry(mode,button){
+function prepareEntry(mode){
   if(disposed||game?.active)return;
   cancelRoomConnection();entryMode=mode;entryRequest++;
   roomEntryKind='create';$('#room-code').value='';
@@ -100,22 +100,23 @@ function prepareEntry(mode,button){
   $('#room-error').hidden=true;$('#room-solo').hidden=mode==='solo';syncServerNotice();
   $('#room-enter').textContent=sceneReady?(mode==='solo'?'进入教室':'创建 / 加入房间'):'准备中…';
   $('#room-enter').disabled=!sceneReady;syncServerNotice();
-  openSheet('#room-dialog',button);
+  openSheet('#room-dialog',$('#start-menu'));
 }
 function startGame(){
   if(disposed||game?.active)return;
-  prepareEntry('online',$('#enter-classroom'));
+  prepareEntry('online');
   const hints=$('#peer-imports')?.content;if(hints?.childElementCount)document.head.append(hints);
   ensureWorld();
 }
 async function startSolo(){
   if(disposed||game?.active)return;
-  prepareEntry('solo',$('#enter-solo'));const request=entryRequest;
+  prepareEntry('solo');const request=entryRequest;
   await ensureWorld();
   if(disposed||request!==entryRequest||entryMode!=='solo'||!$('#room-dialog').open||!sceneReady||!game)return;
   game.setRound(null);$('#room-dialog').close();$('#classroom').hidden=false;
   entryCharacter=randomStudent();scene.setMap(roundOptions.map);scene.setCharacter(entryCharacter);scene.setActive(true);game.start({...roundOptions,character:entryCharacter,solo:true});
 }
+$('#exit-menu').addEventListener('click',()=>location.assign('./exit.html'));
 $('#enter-classroom').addEventListener('click',startGame);
 $('#enter-solo').addEventListener('click',startSolo);
 let roomEntryKind='create';
@@ -164,7 +165,7 @@ $('#room-enter').addEventListener('click',async()=>{
     const prepared=ensureWorld();
     prepared.then(world=>{if(!world)connection.abort();});
     entryCharacter=randomStudent();
-    const {connectPeerRoom:connectCampusRoom}=await import('./peer-room79.js?v=campus-117&rev=202');
+    const {connectPeerRoom:connectCampusRoom}=await import('./peer-room79.js?v=campus-117&rev=206');
     const online=await connectCampusRoom({code,name:$('#room-name').value.trim()||'同学',character:entryCharacter,rolePreference:roundOptions.role,map:roundOptions.map,maxPlayers:roundOptions.maxPlayers,settings:{duration:roundOptions.duration,target:roundOptions.target,chalkStamina:roundOptions.chalkStamina,tuning:roundOptions.tuning},signal:connection.signal,onRetry:()=>{if(roomConnecting===connection)button.textContent='正在重连…';},onError:e=>toast(typeof e==='string'?e:e.message)});
     let released=false;
     const release=()=>{if(!released){released=true;online.leave();}};
@@ -182,7 +183,7 @@ $('#room-enter').addEventListener('click',async()=>{
   }catch(e){if(!connection.signal.aborted&&request===entryRequest&&entryMode==='online'&&$('#room-dialog').open){error.hidden=false;error.textContent=e.message==='Failed to fetch'?'连接失败，请检查网络后重试。':e.message;}}
   finally{if(roomConnecting===connection)roomConnecting=null;if(request===entryRequest&&entryMode==='online')syncServerNotice();}
 });
-document.addEventListener('keydown',e=>{if(e.repeat)return;if(e.key==='Enter'&&!$('dialog[open]')&&!game?.active&&!["BUTTON","INPUT","SELECT"].includes(document.activeElement?.tagName)){e.preventDefault();startSolo();}});
+document.addEventListener('keydown',e=>{if(e.repeat)return;if(e.key==='Enter'&&!$('dialog[open]')&&!game?.active&&!["BUTTON","INPUT","SELECT"].includes(document.activeElement?.tagName)){e.preventDefault();openSheet('#play-entry-dialog',$('#start-menu'));}});
 document.addEventListener('pointerdown',()=>audio.start(),{passive:true});
 document.addEventListener('keydown',()=>audio.start());
 document.addEventListener('click',e=>{if(e.target.closest('button')&&!e.target.closest('#touch-controls'))audio.click();});
@@ -192,7 +193,7 @@ applySettings();
 const loadStep=(width,label)=>{$('#room-load-fill').style.width=width+'%';$('#room-load-status').textContent=label;};
 function showMenu(){
   scene?.setActive(false);$('#classroom').hidden=true;
-  $(entryMode==='solo'?'#enter-solo':'#enter-classroom').focus({preventScroll:true});
+  $('#start-menu').focus({preventScroll:true});
 }
 function ensureWorld(){
   if(disposed)return Promise.resolve(null);
@@ -204,7 +205,7 @@ function ensureWorld(){
   worldPromise=(async()=>{
     let prepared=null;
     try{
-      const [module,controller]=await Promise.all([import('./classroom.js?v=campus-117&entry=3&rev=203'),import('./classroom-game.js?v=campus-117&radio=2&rev=202')]);
+      const [module,controller]=await Promise.all([import('./classroom.js?v=campus-117&entry=3&rev=206'),import('./classroom-game.js?v=campus-117&radio=2&rev=206')]);
       if(disposed)return null;
       loadStep(38,'正在加载场景与同学');prepared=await module.createClassroom($('#classroom'),{active:false,snapEntry:true,onProgress:(fraction,label)=>loadStep(38+Math.round(55*fraction),label)});
       if(disposed){prepared.dispose();return null;}

@@ -1,8 +1,8 @@
-import {ClassroomRound} from './classroom-rules.js?v=campus-117&rev=202';
-import {TeacherRound} from './teacher-rules.js?v=campus-117&rev=202';
-import {playableCampusMap} from './campus-destinations.js?v=campus-117&rev=202';
-import {updateLayoutDoors,campusFloor} from './classroom-layout.js?v=campus-117&rev=202';
-import {createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-117&rev=202';
+import {ClassroomRound} from './classroom-rules.js?v=campus-117&rev=206';
+import {TeacherRound} from './teacher-rules.js?v=campus-117&rev=206';
+import {playableCampusMap} from './campus-destinations.js?v=campus-117&rev=206';
+import {updateLayoutDoors,campusFloor} from './classroom-layout.js?v=campus-117&rev=206';
+import {transferLiftPose,createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-117&rev=206';
 
 const elevatorRound=Base=>class extends Base{
  reset(seed){this.elevator=createElevator();super.reset(seed);this._soloStudents();this.teacher.variant='male';return this.snapshot();}
@@ -43,7 +43,7 @@ const elevatorRound=Base=>class extends Base{
   const map=advanceElevator(this.elevator,step);
    updateLayoutDoors(this.layout,{elevatorClosed:liftLeafClosed(this.elevator)});
   if(map){
-   const trip=this.elevator,p=this.player,pose={x:p.x,z:p.z,yaw:p.yaw,pitch:p.pitch,character:p.character,variant:p.variant},seed=this.seed;
+   const trip=this.elevator,p=this.player,pose=transferLiftPose({x:p.x,z:p.z,yaw:p.yaw,pitch:p.pitch,character:p.character,variant:p.variant},this.map,map),seed=this.seed;
    const teacherVariant=this.teacher.variant;this.map=map;super.reset(seed);this.teacher.variant=teacherVariant;this._soloStudents();super.start({gathering:true});Object.assign(this.player,pose);this.elevator=trip;
    if(this.player.id===-1)Object.assign(this.teacher,{x:pose.x,z:pose.z,yaw:pose.yaw});
    updateLayoutDoors(this.layout,{elevatorClosed:false});this._events.push({type:'elevator-arrived',map});

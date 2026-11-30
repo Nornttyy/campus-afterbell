@@ -1,3 +1,4 @@
+import {oldEnvelopes,servingMeshOffset} from './serving-pose206.js?v=campus-206&rev=206';
 import * as T from './vendor/three.module.js';
 import {dishMeshes} from './hotpot-mesh199.js?v=campus-199&rev=199';
 
@@ -60,21 +61,24 @@ function prototype(dish,style){
  }
  prototypes.set(key,group);return group;
 }
-// Palm-space corrections measured on the source finger pads. The rigid tray
-// has one grip for every topping; individual cooked pieces have different rims.
-const trayGrip=[0.00017, 0.00049, -0.00167];
-const biteGrips={
- beef:[-0.00419, -0.01506, 0.00898],
- cabbage:[-0.02506, -0.00793, -0.03324],
- meatball:[-0.00939, -0.01677, 0.02449],
- lotus:[-0.01585, -0.00291, 0.0008],
- luncheon:[-0.00054, -0.0063, -0.01049],
- shiitake:[-0.02097, -0.03659, -0.02974],
-};
-export function setHeldDish(group,dish){
+// Fit the replacement mesh inside the original editor model's footprint.
+const heldFits=new Map();
+export function setHeldDish(group,dish,variant='view'){
  setDish(group,dish);
- const anchor=group.userData.foodStyle==='plate'?trayGrip:biteGrips[group.userData.dish];
- group.children[0].position.fromArray(anchor);
+ const plate=group.userData.foodStyle==='plate',id=(plate?'hotpotPlate-':'hotpotBite-')+group.userData.dish;
+ const mesh=group.children[0];
+ if(mesh.userData.fittedServing===id)return;
+ let fit=heldFits.get(id);
+ if(!fit){
+  const [center,size]=oldEnvelopes[id],source=plate?mesh.children[0]:mesh;
+  const box=new T.Box3().setFromObject(source.clone(true),true);
+  const dims=box.getSize(new T.Vector3()),turn=!plate&&((dims.x>dims.z)!==(size[0]>size[2]))?Math.PI/2:0;
+  const scale=Math.max(size[0],size[2])/Math.max(dims.x,dims.z);
+  const rotation=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),turn);
+  const position=new T.Vector3().fromArray(center).sub(box.getCenter(new T.Vector3()).applyQuaternion(rotation).multiplyScalar(scale));
+  fit={position,rotation,scale};heldFits.set(id,fit);
+ }
+ mesh.position.fromArray(servingMeshOffset[variant]?.[id]??servingMeshOffset.view[id]).add(fit.position);mesh.quaternion.copy(fit.rotation);mesh.scale.setScalar(fit.scale);mesh.userData.fittedServing=id;
 }
 export function hotpotFood(style,dish='beef'){
  const g=new T.Group();setDish(g,dish,style);return g;

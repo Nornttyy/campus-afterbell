@@ -7,7 +7,7 @@
   <title>我带过的最差一届</title>
   <link rel="icon" type="image/jpeg" href="./assets/steam-icon187.jpg">
   <link rel="stylesheet" href="./style.css?v=campus-93&amp;rev=199">
-  <link rel="stylesheet" href="./reference-hud54.css?v=campus-97&amp;rev=203">
+  <link rel="stylesheet" href="./reference-hud54.css?v=campus-97&amp;rev=205">
 
 </head>
 <body>
@@ -40,13 +40,14 @@
     <section class="menu-left" aria-label="主菜单">
       <div class="brand"><h1 class="title-image"><img src="./assets/steam-title187.png" alt="我带过的最差一届" width="640" height="360"></h1></div>
       <div class="menu-controls">
-        <button class="primary-button" id="enter-solo" aria-haspopup="dialog"><span><strong>单人开始</strong></span><svg><use href="#i-arrow"/></svg></button>
-        <button class="paper-button online-entry" id="enter-classroom" aria-haspopup="dialog"><svg><use href="#i-person"/></svg>多人联机</button>
-        <div class="secondary-row"><button class="paper-button" id="open-settings" aria-haspopup="dialog"><svg><use href="#i-settings"/></svg>设置</button></div>
+        <button class="primary-button" id="start-menu" aria-haspopup="dialog"><span>开始游戏</span></button>
+        <button class="paper-button" id="open-settings" aria-haspopup="dialog"><span>设置</span></button>
+        <button class="paper-button" id="open-credits" aria-haspopup="dialog"><span>开发人员名单</span></button>
+        <button class="paper-button" id="exit-menu"><span>退出游戏</span></button>
       </div>
     </section>
 
-    <footer class="footer"><span>校园派对</span></footer>
+
   </div>
 
   <section id="play-ui" hidden aria-label="课堂游戏">
@@ -62,6 +63,16 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+  <dialog id="play-entry-dialog" class="sheet menu-options" aria-labelledby="mode-title">
+    <div class="sheet-top"><h2 id="mode-title">开始游戏</h2><button class="icon-button close" aria-label="返回主菜单"><svg><use href="#i-close"/></svg></button></div>
+    <button id="enter-solo" class="primary-button compact">单人游戏</button>
+    <button id="enter-classroom" class="paper-button" aria-haspopup="dialog">多人联机</button>
+  </dialog>
+  <dialog id="credits-dialog" class="sheet" aria-labelledby="credits-title">
+    <div class="sheet-top"><h2 id="credits-title">开发人员名单</h2><button class="icon-button close" aria-label="返回主菜单"><svg><use href="#i-close"/></svg></button></div>
+    <dl class="menu-credits"><dt>网页版项目</dt><dd><a href="https://github.com/Nornttyy/campus-afterbell" target="_blank" rel="noopener">Nornttyy / campus-afterbell</a></dd>
+    <dt>原作开发</dt><dd>顽核社 Funcore Games</dd><dt>界面字体</dt><dd>站酷快乐体</dd></dl>
+  </dialog>
   <dialog id="room-dialog" class="sheet room-sheet" aria-labelledby="room-title">
     <div class="sheet-top"><h2 id="room-title">多人教室</h2><button class="icon-button close" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
     <dl class="room-summary"><div><dt>同学</dt><dd id="room-character">入场随机</dd></div></dl>
@@ -86,7 +97,7 @@
 <template id="peer-imports">
   <link rel="preconnect" href="https://0.peerjs.com">
   <link rel="modulepreload" href="./vendor/peerjs-1.5.5.min.js">
-  <link rel="modulepreload" href="./peer-room79.js?v=campus-117&amp;rev=202">
+  <link rel="modulepreload" href="./peer-room79.js?v=campus-117&amp;rev=206">
 </template>
 <template id="world-imports">
   <link rel="modulepreload" href="./vendor/three.core.js">
@@ -96,5 +107,5 @@
   <link rel="preload" as="image" crossorigin="anonymous" fetchpriority="low" href="./assets/materials/paint-plaster-34-lossless93.webp">
   <link rel="preload" as="image" crossorigin="anonymous" fetchpriority="low" href="./assets/materials/chalkboard-34-lossless93.webp">
 </template>
-<script type="module" src="./app.js?v=campus-117&amp;entry=5&amp;rev=203"></script>
+<script type="module" src="./app.js?v=campus-117&amp;entry=5&amp;rev=206"></script>
 </body></html>

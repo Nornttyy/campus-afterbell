@@ -4,17 +4,18 @@ import * as T from './vendor/three.module.js';
 import {instanceRigidProps} from './rigid-instances.js?v=campus-83';
 import {coachDistanceAt,COACH_BRAKE_SECONDS} from './excursion-journey91.js?v=campus-93';
 import {createExcursionRoad} from './excursion-road91.js?v=campus-93';
-import {BUS,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-94&rev=154';
-import {seatPads,stationFrost,stationSunlight,coachSunlight,queuePrint} from './coach-finish93.js?v=campus-94&rev=154';
+import {BUS,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-94&rev=206';
+import {seatPads,stationFrost,stationSunlight,coachSunlight,queuePrint} from './coach-finish93.js?v=campus-94&rev=206';
 import {paintCityBays,paintFoliage} from './excursion-city93.js?v=campus-93';
-import {placeFurniture67} from './furniture-assets67.js?v=campus-99';
+import {toiletFixtures} from './toilet-room70.js?v=campus-99&rev=196';
+import {createDeskItem} from './game-actors.js?v=campus-117&rev=206';
 
-export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,liftPanel,roleLocker,schoolBell,hallLamp,boardInk,stationFloor,finishes={}}){
+export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,liftPanel,stationDoorModel,roleLocker,schoolBell,hallLamp,boardInk,stationFloor,finishes={}}){
  const group=new T.Group();group.name='excursion-ground-floor';scene.add(group);group.visible=false;
  const shells=[],chairs=new Map(),cabinets=new Map(),lockers=[],owned=[],ownedTextures=[],leaves=[],wheels=[];
  const world=new T.Group(),vehicle=new T.Group();world.name='excursion-route-world';vehicle.name='excursion-moving-coach';group.add(world);world.add(vehicle);
  let road=null;
- let stop=null,batches=null,built=false,bell=null,driverGate=null,liftCopy=null,sky=null,doorAmount=1,liftAmount=1,driverAmount=1,disposed=false;
+ let stop=null,batches=null,built=false,bell=null,driverGate=null,stationLeaf=null,liftCopy=null,sky=null,doorAmount=1,liftAmount=1,driverAmount=1,disposed=false;
  function build(){
   if(built)return;built=true;
   const coach=new T.Group();stop=new T.Group();stop.name='excursion-origin-station';world.add(stop);vehicle.add(coach);shells.push(stop,coach);let fixed=stop;
@@ -41,7 +42,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,liftPane
     c.strokeStyle='#a8b4b7';c.lineWidth=1;c.beginPath();c.ellipse(dx,y-.35,4.1,1.8,-.61,Math.PI,Math.PI*1.87);c.stroke();
    }
   });tread.wrapS=tread.wrapT=T.RepeatWrapping;tread.repeat.set(30,8);floor.map=tread;
-  const body=BUS.body,S=BUS.stairs,L=BUS.low,U=BUS.high;
+  const body=BUS.body,L=BUS.low,U=BUS.high;
   // Station, painted skirting, glazed bays and triangular paper garlands.
   B(stationFloor||plaster,9.82,-.08,1.02,5.24,.16,15.85);B(plaster,9.82,3.63,1.02,5.34,.13,15.97);
   groundPrint(texture(384,1024,stationSunlight),9.82,.010,.95,5.19,15.65);
@@ -49,16 +50,29 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,liftPane
   meadow.wrapS=T.RepeatWrapping;meadow.repeat.x=(3.13/.75)/(768/160);
   const flower=C('#ffffff',.81,{map:meadow});
   const glazing=C('#fff',.46,{map:texture(384,256,stationFrost),emissive:'#d1e0de',emissiveIntensity:.13});
-  const frame=C('#536f70',.43),edgeLight=C('#91a2a0',.47),floorG=label('Ⓖ',null,'#375a79',211);
+  const frame=C('#536f70',.43),edgeLight=C('#91a2a0',.47),floorEleven=label('11',null,'#375a79',211);
   const posters=['trip190.webp','journal190.webp'].map(file=>C('#fff',.85,{map:art(file)}));
   function excursionPoster(side,x,z,which){
    B(cream,x,2.05,z,.036,1.29,.704);
    sign(posters[which],x+side*.022,2.05,z,.654,.654*1.5,side*Math.PI/2);
   }
   for(const [side,x]of [[1,7.18],[-1,12.45]]){
-   B(plaster,x,.54,.95,.14,1.08,15.82);B(plaster,x,3.37,.95,.14,.45,15.82);
-   B(lip,x+side*.069,.072,.95,.035,.14,15.82);B(frame,x+side*.064,3.47,.95,.16,.135,15.87);
-   for(let i=0;i<5;i++){const z=-5.24+i*3.11;sign(flower,x+side*.071,.48,z,3.13,.75,side*Math.PI/2);B(edge,x+side*.08,.88,z,.085,.065,3.15);
+   const bands=side===1?[[-6.96,BUS.stationDoor.minZ],[BUS.stationDoor.maxZ,8.86]]:[[-6.96,8.86]];
+   for(const [a,b] of bands){
+    B(plaster,x,.54,(a+b)/2,.14,1.08,b-a);B(lip,x+side*.069,.072,(a+b)/2,.035,.14,b-a);
+   }B(plaster,x,3.37,.95,.14,.45,15.82);
+   B(frame,x+side*.064,3.47,.95,.16,.135,15.87);
+   for(let i=0;i<5;i++){const z=-5.24+i*3.11;
+    if(side===1&&i===0){
+     const d=BUS.stationDoor;
+     for(const [a,b] of [[z-1.555,d.minZ],[d.maxZ,z+1.555]])B(plaster,x,2.10,(a+b)/2,.14,2.08,b-a);
+     for(const jamb of [d.minZ,d.maxZ])B(frame,x,1.54,jamb,.18,3.08,.055);
+     B(frame,x,3.08,z,.18,.09,1.65);B(plaster,x,3.14,z,.14,.04,1.60);
+     stationLeaf=stationDoorModel.clone(true);stationLeaf.name='station-corridor-door';
+     stationLeaf.position.set(x,0,d.maxZ);stationLeaf.rotation.y=0;stationLeaf.visible=true;
+     stop.add(stationLeaf);continue;
+    }
+    sign(flower,x+side*.071,.48,z,3.13,.75,side*Math.PI/2);B(edge,x+side*.08,.88,z,.085,.065,3.15);
     const wide=i===1||i===4,opening=wide?2.85:2.11,centre=z+(wide?0:.34);
     const a=z-1.555,b=z+1.555;
     for(const [j,k] of [[a,centre-opening/2],[centre+opening/2,b]])if(k-j>.005)B(plaster,x,2.10,(j+k)*.5,.14,2.10,k-j);
@@ -69,12 +83,8 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,liftPane
    }
   }
   const mural=art('bus-excursion86.webp');
-  for(const [xa,xb]of [[7.16,BUS.gate[0]],[BUS.gate[1],12.5]])B(plaster,(xa+xb)/2,1.79,-6.91,xb-xa,3.58,.12);
-  sign(C('#fff',.9,{map:mural}),10.98,1.19,-6.835,2.94,2.94*683/1024);sign(label('秋游出发站',null,'#211f18',106),10.98,2.38,-6.817,2.83,.94);
-  for(const x of BUS.gate)B(lip,x,1.24,-6.85,.085,2.48,.16);B(lip,8.61,2.50,-6.85,1.79,.11,.16);B(plaster,8.61,3.07,-6.91,1.75,1.03,.12);
-  const doorX=BUS.gate[0]-.011,doorZ=-7.61;B(cream,doorX,.68,doorZ,.076,1.34,1.5);B(cream,doorX,2.30,doorZ,.076,.29,1.50);
-  for(const k of [-.70,.70])B(cream,doorX,1.76,doorZ+k,.076,.96,.10);
-  B(glazing,doorX,1.75,doorZ,.033,.80,1.30);B(iron,doorX+.065,1.02,doorZ-.49,.084,.033,.16);
+  B(plaster,9.815,1.79,-6.91,5.37,3.58,.12);
+  sign(C('#fff',.9,{map:mural}),9.82,1.19,-6.835,2.94,2.94*683/1024);sign(label('秋游出发站',null,'#211f18',106),9.82,2.38,-6.817,2.83,.94);
   const flags=[C('#f4c934'),C('#a9bd4b'),C('#f5dd67')];
   for(const z of [-5.50,-1.60,2.50,6.40])for(let i=0;i<11;i++){
    const x=7.23+i*.468,y0=3.47-.20*Math.sin(Math.PI*i/11),y1=3.47-.20*Math.sin(Math.PI*(i+1)/11);
@@ -97,12 +107,12 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,liftPane
   // The doorway and both sides of its approach are open. Metal only lines
   // the flush sill and its two vertical reveals.
   B(iron,carX,.005,8.81,1.98,.01,.17);
-  sign(floorG,8.36,2.10,8.728,.65,.62,Math.PI);
+  sign(floorEleven,8.36,2.10,8.728,.65,.62,Math.PI);
   for(const x of [9.48,11.50])B(iron,x,1.46,8.80,.040,2.92,.15);
   for(const side of [-1,1]){const o=B(liftWall,10.49+side*1.48,1.46,8.82,.98,2.89,.10,stop);o.userData.animated=true;leaves.push({o,side,lift:true});}
-  liftCopy=liftPanel.clone(true);liftPanel.updateWorldMatrix(true,false);liftPanel.matrixWorld.decompose(liftCopy.position,liftCopy.quaternion,liftCopy.scale);liftCopy.position.x+=car.maxX-11.74;stop.add(liftCopy);liftCopy.visible=true;liftCopy.traverse(o=>{if(o.isMesh)o.userData.animated=true;});
+  liftCopy=liftPanel.clone(true);liftPanel.updateWorldMatrix(true,false);liftPanel.matrixWorld.decompose(liftCopy.position,liftCopy.quaternion,liftCopy.scale);liftCopy.position.set(car.maxX-.032,1.52,9.66);liftCopy.rotation.set(0,Math.PI,0);stop.add(liftCopy);liftCopy.visible=true;liftCopy.traverse(o=>{if(o.isMesh)o.userData.animated=true;});
   if(schoolBell){
-   bell=schoolBell.clone(true);bell.position.set(7.25-6.02,0,-4-2.60);bell.visible=true;stop.add(bell);
+   bell=schoolBell.clone(true);bell.position.set(7.43-6.02,0,-4-2.60);bell.visible=true;stop.add(bell);
   }else{bell=R(red,7.32,1.52,-4,.13,.37,.37,.067,stop);bell.userData.animated=true;B(cream,7.25,1.52,-4,.12,.48,.48);}
   bell.traverse(o=>{if(o.isMesh)o.userData.animated=true;});
   if(roleLocker){const locker=roleLocker.clone(true);locker.position.set(12.08,0,BUS.lockerZ+.44);
@@ -222,12 +232,19 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,liftPane
   });
   const stepRubber=C('#f0f2ed',.94,{map:ribbedTread});
   const stepNose=C('#cca857',.74);
-  const totalSteps=15;for(let i=0;i<totalSteps;i++){const a=i/totalSteps,b=(i+1)/totalSteps,x=S.maxX-(a+b)*.5*(S.maxX-S.minX),h=L+(U-L)*(a+b)*.5;
-   B(stepRubber,x,h-.08,(S.minZ+S.maxZ)/2,(S.maxX-S.minX)/totalSteps+.003,.16,S.maxZ-S.minZ);B(stepNose,x+(S.maxX-S.minX)/totalSteps*.46,h+.006,(S.minZ+S.maxZ)/2,.044,.013,S.maxZ-S.minZ);}
-  for(const z of [S.minZ-.03,S.maxZ+.03]){rod(iron,[S.maxX,L+.75,z],[S.minX,U+.75,z],.05);for(let i=0;i<5;i++){const q=i/4,x=S.maxX+(S.minX-S.maxX)*q,h=L+(U-L)*q;rod(iron,[x,h,z],[x,h+.74,z],.039);}}
-  for(const z of [S.minZ-.047,S.maxZ+.005]){
-   const side=new T.Shape();side.moveTo(S.maxX,L+.033);side.lineTo(S.maxX,L+.29);side.lineTo(S.minX,U+.29);side.lineTo(S.minX,U-.10);side.closePath();
-   shape(new T.ExtrudeGeometry(side,{depth:.042,bevelEnabled:false}),cream,0,0,z);
+  for(const S of BUS.flights){
+   const bottom=S.rise>0?S.minX:S.maxX,run=(S.maxX-S.minX)*S.rise,z=(S.minZ+S.maxZ)/2,count=15;
+   for(let i=0;i<count;i++){
+    const t=(i+.5)/count,x=bottom+run*t,h=L+(U-L)*t;
+    B(stepRubber,x,h-.08,z,Math.abs(run)/count+.003,.16,S.maxZ-S.minZ);
+    B(stepNose,x-run/count*.46,h+.006,z,.044,.013,S.maxZ-S.minZ);
+   }
+   for(const edge of [S.minZ,S.maxZ]){
+    rod(iron,[bottom,L+.75,edge],[bottom+run,U+.75,edge],.05);
+    for(let i=0;i<=4;i++){const t=i/4,x=bottom+t*run,h=L+t*(U-L);rod(iron,[x,h,edge],[x,h+.74,edge],.039);}
+    const side=new T.Shape();side.moveTo(bottom,L+.033);side.lineTo(bottom,L+.29);side.lineTo(bottom+run,U+.29);side.lineTo(bottom+run,U-.10);side.closePath();
+    shape(new T.ExtrudeGeometry(side,{depth:.038,bevelEnabled:false}),cream,0,0,edge-.019);
+   }
   }
   for(let i=0;i<4;i++){const z=-9.82-i*.24;B(rubber,10.05,.081+i*.087,z,1.74,.16+i*.175,.25);B(stepNose,10.05,.163+i*.174,z+.10,1.70,.014,.037);}
   for(const side of [-1,1]){
@@ -246,7 +263,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,liftPane
   }
   // Driver and bathroom are real separate spaces on the lower deck.
   B(cream,11.12,L+1.24,-14.66,.11,2.43,2.27);driverGate=new T.Group();driverGate.position.set(11.13,L,-12.12);vehicle.add(driverGate);
-  const driverLabel=label('驾驶室','#efece2','#253343',103),staffOnly=label('非工作人员勿入','#efece2','#34414a',76);
+  const driverLabel=label('驾驶室','#edf4fa','#244f85',103),staffOnly=label('非工作人员勿入','#efece2','#34414a',76);
   for(const [a,b]of [[-1.35,-.57],[.57,1.35]])B(cream,0,1.14,(a+b)/2,.11,2.28,b-a,driverGate);
   B(cream,0,.58,0,.11,1.16,1.14,driverGate);B(cream,0,2.14,0,.11,.29,1.14,driverGate);
   for(const z of [-1.29,1.29,-.58,.58])B(edgeLight,0,1.58,z,.14,z*z>1?1.41:.94,.049,driverGate);
@@ -256,22 +273,52 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,liftPane
   for(const z of [-1.13,1.13]){B(iron,-.064,.959,z,.023,.21,.055,driverGate);B(night,-.079,.959,z,.012,.163,.027,driverGate);}
   B(frame,11.054,L+2.31,-12.12,.14,.10,2.67);B(glazing,11.12,L+2.425,-12.12,.07,.123,2.53);
   bakeStatic(driverGate);
-  R(night,12.62,L+.47,-14.89,.55,.22,.63);R(night,12.43,L+.84,-14.89,.15,.69,.64);
-  B(night,13.02,L+.83,-14.60,.47,.26,1.66);const steering=shape(new T.TorusGeometry(.235,.032,8,22),night,12.80,L+1.02,-14.80);steering.rotation.y=Math.PI/2-.38;
-  B(cream,-5.16,L+1.15,-13.62,2.76,2.31,.09);B(cream,-3.85,L+1.15,-15.31,.10,2.31,.94);
-  sign(label('洗手间','#e7eadf','#335b66',93),-3.79,L+1.67,-15.31,.65,.30,Math.PI/2);
-  const porcelain=placeFurniture67(coach,'toilet',-5.96,L,-14.87);
-  if(porcelain)porcelain.rotation.y=Math.PI/2;
-  else {R(white,-6.15,L+.55,-14.87,.25,.97,.56,.06);R(white,-5.93,L+.25,-14.87,.60,.44,.49,.10);const rim=shape(new T.TorusGeometry(.245,.065,9,20),white,-5.81,L+.47,-14.87);rim.rotation.x=Math.PI/2;rim.scale.y=1.13;B(night,-5.81,L+.435,-14.87,.33,.035,.30);}
-  const washSign=label('请勿丢入杂物','#f4f0da','#586c79',85);
-  sign(washSign,-5.34,L+1.57,far+.155,.79,.39);B(iron,-4.72,L+1.70,far+.14,.54,.37,.066);
-  for(let i=0;i<7;i++)B(night,-4.72,L+1.56+i*.043,far+.183,.45,.014,.016);
-  rod(oak,[-4.15,L+.11,-15.51],[-4.15,L+.82,-15.51],.024);shape(new T.ConeGeometry(.13,.13,14),red,-4.15,L+.10,-15.51);B(iron,-4.72,L+1.02,-15.70,.28,.13,.18);rod(white,[-4.81,L+.97,-15.58],[-4.62,L+.97,-15.58],.10);
+  // Driver faces the windscreen. The instruments sit above the wheel rim.
+  const upholstery=C('#4c5a60',.87),dash=C('#39484c',.66);
+  const dx=12.26,dz=-14.69;
+  B(skirt,dx,L+.20,dz,.38,.37,.43);
+  R(upholstery,dx,L+.47,dz,.62,.17,.64,.07);
+  R(upholstery,dx-.29,L+.85,dz,.16,.76,.57,.07,coach,[0,0,.10]);
+  R(upholstery,dx-.33,L+1.28,dz,.15,.20,.34,.055);
+  for(const side of [-1,1])R(night,dx-.09,L+.67,dz+side*.34,.38,.065,.065,.025);
+  R(dash,12.97,L+.84,midZ,.64,.35,near-far-.44,.09);
+  R(gasket,12.80,L+1.08,dz,.43,.22,1.16,.055);
+  const instruments=texture(512,160,(c,w,h)=>{
+   c.fillStyle='#263135';c.fillRect(0,0,w,h);
+   for(const [cx,ratio] of [[101,.38],[250,.55],[409,.27]]){
+    const cy=83,r=65;c.strokeStyle='#b4c1bd';c.lineWidth=3;c.beginPath();c.arc(cx,cy,r,0,Math.PI*2);c.stroke();
+    for(let i=0;i<=12;i++){const a=2.35+i*4.7/12;c.lineWidth=i%3?2:4;c.beginPath();c.moveTo(cx+Math.cos(a)*57,cy+Math.sin(a)*57);c.lineTo(cx+Math.cos(a)*(i%3?51:47),cy+Math.sin(a)*(i%3?51:47));c.stroke();}
+    const a=2.35+4.7*ratio;c.strokeStyle='#f88d57';c.lineWidth=4;c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.cos(a)*43,cy+Math.sin(a)*43);c.stroke();
+   }
+  });
+  sign(C('#fff',.58,{map:instruments}),12.576,L+1.10,dz,1.01,.209,-Math.PI/2);
+  const wheelGroup=new T.Group();wheelGroup.position.set(12.46,L+1.04,dz);wheelGroup.rotation.z=-.55;coach.add(wheelGroup);
+  const rim=shape(new T.TorusGeometry(.237,.025,8,32),night,0,0,0,wheelGroup);rim.rotation.y=Math.PI/2;
+  rod(skirt,[.23,0,0],[0,0,0],.041,wheelGroup);
+  for(const a of [-1.57,.48,2.66])rod(night,[0,0,0],[0,.23*Math.sin(a),.23*Math.cos(a)],.020,wheelGroup);
+  R(night,-.016,0,0,.072,.111,.136,.025,wheelGroup);
+  for(const [i,z] of [-14.96,-14.65].entries())B(skirt,12.64,L+.16,z,.11,.05,i?.12:.16,coach,[0,0,-.33]);
+  for(let i=0;i<5;i++)R(i===4?red:night,12.84,L+1.032,-13.72+i*.094,.11,.033,.068,.012);
+  for(const z of [-14.15,-12.21]){rod(gasket,[13.27,L+1.09,z],[12.99,L+1.72,z-.48],.016);rod(night,[13.08,L+1.55,z-.67],[12.91,L+1.92,z-.36],.023);}
+  const placeWC=toiletFixtures({own:g=>(owned.push(g),g),render:(g,m,p,parent,r)=>{
+   const o=new T.Mesh(g,m);o.position.set(...p);if(r)o.rotation.set(...r);o.castShadow=o.receiveShadow=true;parent.add(o);return o;
+  },rounded,box,porcelain:C('#e7e7db',.24),seatMat:C('#f4f2e5',.31),water:C('#8fa79a',.18),steel:iron});
+  for(const {x,z} of BUS.toilets){
+   B(white,x+.84,L+1.15,-14.66,.08,2.30,2.20);
+   B(white,x-.57,L+1.15,-13.595,.54,2.30,.09);
+   B(white,x+.63,L+1.10,-14.025,.06,2.20,.91);
+   B(iron,x+.581,L+1.04,-14.35,.045,.042,.13);
+   sign(label('洗手间','#eef2ef','#375969',93),x-.57,L+1.68,-13.544,.45,.19);
+   const fixture=new T.Group();fixture.position.set(x,L,z);coach.add(fixture);placeWC(fixture);
+   const plunger=createDeskItem('plunger');const bounds=new T.Box3().setFromObject(plunger,true);
+   plunger.position.set(x+.51,L-bounds.min.y,z-.29);coach.add(plunger);
+
+  }
   const boardFace=C('#285647',.94);B(iron,9.15,L+1.36,far+.14,2.12,1.09,.07);sign(boardFace,9.15,L+1.36,far+.19,2.04,1.01);if(boardInk)sign(boardInk,9.15,L+1.36,far+.194,2.01,.99);
   const cabinetFace=C('#476366',.69),cabinetFrame=C('#42494c',.62);
   const pads=[seatPads(COACH_CUSHION['bus-seat'],false),seatPads(COACH_CUSHION['bus-table'],true)],ivory=C('#f3d9a7',.55);
-  for(const s of BUS_SEATS){const h=s.busDeck?U:L,dir=Math.sign(Math.sin(s.yaw)),g=new T.Group();g.position.set(s.x,h,s.z);g.rotation.y=s.yaw;vehicle.add(g);chairs.set(s.id,g);
-   const cushion=COACH_CUSHION[s.surface],set=pads[s.busDeck],headY=s.busDeck?1.052:1.224;
+  for(const s of BUS_SEATS){const h=s.busDeck?U:L,g=new T.Group();g.position.set(s.x,h,s.z);g.rotation.y=s.yaw;vehicle.add(g);chairs.set(s.id,g);
+   const cushion=COACH_CUSHION[s.surface],set=pads[Number(s.surface==='bus-table')],headY=s.busDeck?1.052:1.224;
    for(const [part,geo]of Object.entries(set))shape(geo,part==='piping'?ivory:felt,0,0,0,g);
    for(const side of [-1,1]){
     rod(ivory,[side*(cushion.width*.5-.035),cushion.top+.07,-.225],[side*(cushion.width*.5-.035),s.busDeck?.89:1.057,-.298],.018,g);
@@ -279,8 +326,8 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,liftPane
    }
    B(skirt,0,(cushion.top-.108)/2,cushion.centerZ,.114,cushion.top-.108,.16,g);R(night,0,.025,cushion.centerZ,.30,.05,.24,.016,g);
    bakeStatic(g);
-   const boxX=s.busDeck?s.deskX-dir*.37:s.deskX;const cabinet=new T.Group();cabinet.position.set(boxX,h,s.z);cabinet.rotation.y=s.yaw;vehicle.add(cabinet);
-   const height=s.busDeck?.42:.83,bottom=s.busDeck?.33:.05,top=bottom+height;
+   const tableSeat=s.surface==='bus-table',inset=tableSeat?.14:0;const boxX=s.deskX-Math.sin(s.yaw)*inset;const cabinet=new T.Group();cabinet.position.set(boxX,h,s.deskZ-Math.cos(s.yaw)*inset);cabinet.rotation.y=s.yaw;vehicle.add(cabinet);
+   const height=tableSeat?.42:.83,bottom=tableSeat?.33:.05,top=bottom+height;
    for(const side of [-1,1])B(cab,side*.267,(bottom+top)/2,0,.042,height,.39,cabinet);
    B(cab,0,top,0,.57,.045,.39,cabinet);B(cab,0,bottom,0,.57,.04,.39,cabinet);B(s.busDeck?cab:cabinetFrame,0,(top+bottom)/2,.185,.57,height,.035,cabinet);if(!s.busDeck)B(cabinetFace,0,(top+bottom)/2,.205,.535,height-.035,.008,cabinet);
    const shelf=bottom+height*.36;
@@ -291,9 +338,9 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,liftPane
    const doorHeight=top-shelf-.025;B(s.busDeck?cab:cabinetFrame,0,doorHeight/2,0,.53,doorHeight,.036,drawer);if(!s.busDeck)B(cabinetFace,0,doorHeight/2,-.019,.496,doorHeight-.034,.006,drawer);B(iron,0,doorHeight-.057,-.025,.124,.020,.021,drawer);bakeStatic(drawer);
    const anchor=new T.Group();anchor.position.set(0,shelf+.03,-.058);cabinet.add(anchor);cabinets.set(s.id,{target:cabinet,drawer,foodAnchor:anchor,open:0});
   }
-  for(const x of [-.05,3.95,7.95]){
-   R(oak,x,U+.868,-14.205,1.11,.098,2.03,.035);for(const a of [-.41,.41])for(const b of [-.84,.84])B(iron,x+a,U+.42,-14.205+b,.043,.83,.043);
-  }
+  const table=BUS.table;
+  R(oak,table.x,U+.868,table.z,table.size,.098,table.size,.035);
+  for(const dx of [-.57,.57])for(const dz of [-.57,.57])B(iron,table.x+dx,U+.42,table.z+dz,.043,.83,.043);
   fixed=stop;
   for(const [x,z] of [[-7.45,-10.38],[-7.45,-9.63],[13.93,-10.03]]){B(tire,x,.031,z,.33,.06,.33);shape(new T.ConeGeometry(.121,.60,12),red,x,.36,z);rod(white,[x,.33,z],[x,.39,z],.067);}
   // A blue zenith, bright horizon and sparse summer clouds stay outside all
@@ -308,7 +355,8 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,liftPane
  function update(state,dt){
   if(!group.visible)return;
   const approach=(x,target,speed)=>T.MathUtils.damp(x,target,speed,Math.min(dt,.15));
-  doorAmount=approach(doorAmount,state.busDeparted?0:(state.doorMotion?.front?.amount??(state.frontDoorClosed?0:1)),8);liftAmount=approach(liftAmount,state.elevator?.doorClosed?0:1,9);driverAmount=approach(driverAmount,state.officeLocked?0:1,8);
+  doorAmount=approach(doorAmount,state.busDeparted?0:(state.doorMotion?.front?.amount??(state.frontDoorClosed?0:1)),8);liftAmount=approach(liftAmount,state.elevator?.doorClosed?0:1,9);driverAmount=approach(driverAmount,state.officeDoorClosed??state.officeLocked?0:1,8);
+  stationLeaf.rotation.y=-Math.PI/2*(state.doorMotion?.rear?.amount??(state.rearDoorClosed?0:1));
   for(const {o,side,lift,knuckle}of leaves){
    if(lift)o.position.x=10.49+side*(.49+liftAmount*liftAmount*(3-2*liftAmount)*.95);
    else {o.rotation.y=-side*doorAmount*1.48;knuckle.rotation.y=-2*o.rotation.y;}

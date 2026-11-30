@@ -1,9 +1,10 @@
-import {createGripLayer,createPropGripLayer,gripKey} from './item-grips.js?v=campus-117&rev=200';
+import {servingBase} from './serving-pose206.js?v=campus-206&rev=206';
+import {createGripLayer,createPropGripLayer,gripKey} from './item-grips.js?v=campus-117&rev=206';
 import {writingPageY} from './study-book58.js?v=campus-110&rev=200';
 import {printedPacket,reverseHeldPanels} from './snack-pack111.js?v=campus-113&rev=171';
 import {labelColaCan} from './cola-label.js?v=campus-117&rev=178';
 import {openFoodShell} from './food-waste.js?v=campus-117&rev=176';
-import {hotpotFood,setHeldDish} from './hotpot-food94.js?v=campus-94&rev=200';
+import {hotpotFood,setHeldDish} from './hotpot-food94.js?v=campus-94&rev=206';
 import {requireModelBudget} from './model-budget64.js';
 import {isHandAnimationPose} from './hand-animation-data59.js?v=campus-111';
 import {writingStroke} from './study-motion64.js?v=campus-108';
@@ -483,6 +484,15 @@ export function setWasteModel(holder,sourceKind){
  }
  holder.clear();holder.add(wasteTemplates.get(key).clone(true));holder.userData.wasteKind=kind;
 }
+export function wastePoseKind(dish){
+ if(dish==='banana')return 'bananaPeel';
+ if(dish==='hotpotBite')return 'hotpotPlate';
+ return ['snack','chips','noodles','drink','burger','lunch'].includes(dish)?dish:'chips';
+}
+export function showWasteInGrip(waste,source){
+ waste.position.copy(source.position);waste.quaternion.copy(source.quaternion);waste.scale.copy(source.scale);
+ waste.visible=source.visible;source.visible=false;
+}
 function foodWaste(){
  const holder=new THREE.Group();holder.name='opened-food-waste';setWasteModel(holder,'chips');return holder;
 }
@@ -522,7 +532,25 @@ export function createDeskHands({createHand,gripForItem}={}){
   arms.forEach((arm,i)=>{arm.group.name=i?'right-desk-arm':'left-desk-arm';arm.hand.group.name=i?'right-desk-hand':'left-desk-hand';});
   const gripLayers=arms.map((arm,i)=>createGripLayer(arm.hand,i?'right':'left',gripForItem));
   const propLayers=arms.map(()=>createPropGripLayer(gripForItem));
-  function applyItemGrip(id,side,prop){const index=side==='right'?1:0;gripLayers[index].apply(id,prop);if(prop)propLayers[index].apply(id,prop);}
+  const servingPoseMatrix=new THREE.Matrix4(), servingPropMatrix=new THREE.Matrix4();
+  const servingOffset=v(),servingRotation=new THREE.Quaternion(),servingScale=v();
+  const savedServingBones=new Map();
+  function applyItemGrip(id,side,prop){
+    const index=side==='right'?1:0,layer=gripLayers[index],base=prop?.userData.foodStyle?servingBase[prop.userData.foodStyle==='plate'?'hotpotPlate':'hotpotBite']:null;
+    if(base&&prop&&layer.bone('')){
+      // Restore the old editor's neutral grip before applying any personal edits.
+      // The arm keeps its walking, tipping or eating trajectory.
+      for(const [name,angles] of Object.entries(base.joints)){
+        const joint=layer.bone(name);
+        if(joint){savedServingBones.set(joint,joint.quaternion.clone());joint.quaternion.fromArray(angles);}
+      }
+      const palm=arms[index].hand.group;
+      palm.updateWorldMatrix(true,false);prop.parent.updateWorldMatrix(true,false);
+      servingPoseMatrix.compose(servingOffset.fromArray(base.position),servingRotation.fromArray(base.orientation),servingScale.fromArray(base.scale));
+      servingPropMatrix.copy(prop.parent.matrixWorld).invert().multiply(palm.matrixWorld).multiply(servingPoseMatrix).decompose(prop.position,prop.quaternion,prop.scale);
+    }
+    layer.apply(id,prop);if(prop)propLayers[index].apply(id,prop);
+  }
   const articulation=arms.map((arm,i)=>createFirstPersonHandMotion(arm.hand,i?1:-1));
   const supports=arms.map(arm=>createHandSupport(arm.hand));
   const wholeGrips=arms.map((arm,i)=>createWholePalmGrip(arm.hand,i?1:-1));
@@ -595,11 +623,13 @@ export function createDeskHands({createHand,gripForItem}={}){
   let penWriteBlend=0,penAge=0,bookBlend=0,drawerBlend=0,lapBlend=0,lowCarry=0,previousHandPositions=null,previousFood=null;
   const rest=[v(-.18,-.525,-.28),v(.18,-.525,-.28)],drawer=[v(-.23,-.68,-.30),v(.18,-.68,-.30)];
   const ease=(x,a=0,b=1)=>THREE.MathUtils.smoothstep(x,a,b);
-  function update(time,{action='snack',holding:usePressed=false,eating:effectiveEating=null,carrying=usePressed,progress=0,alert=0,seated=true,crouched=false,caught=false,freeLook=false,viewPitch=.08,throwAge=Infinity,computer=false,typing=false,office=false,movement=0,walkPhase=0,crawlBlend=0,penWriting=false,examPen=null,mealDish=null,bookAmount=0,answerCard=false,trayFood=null,drawer:drawerContact=null,drawerOpen=false,drawerAmount=drawerOpen?1:0,eyeHeight=1.43,deskSurface=true,coachSeat=null,animationPose=null}={}){
+  function updatePose(time,{action='snack',holding:usePressed=false,eating:effectiveEating=null,carrying=usePressed,progress=0,alert=0,seated=true,crouched=false,caught=false,freeLook=false,viewPitch=.08,throwAge=Infinity,computer=false,typing=false,office=false,movement=0,walkPhase=0,crawlBlend=0,penWriting=false,examPen=null,mealDish=null,bookAmount=0,answerCard=false,trayFood=null,drawer:drawerContact=null,drawerOpen=false,drawerAmount=drawerOpen?1:0,eyeHeight=1.43,deskSurface=true,coachSeat=null,animationPose=null}={}){
     const holding=usePressed&&action!=='phone';
-    if(action==='foodWaste'&&carrying)setWasteModel(props.foodWaste,mealDish);
+    if(carrying&&(action==='hotpotPlate'||action==='hotpotBite'))setHeldDish(props[action],mealDish);
+
     for(const layer of propLayers)layer.restore();
     for(const layer of gripLayers)layer.restore();
+    for(const [bone,original] of savedServingBones)bone.quaternion.copy(original);savedServingBones.clear();
     // User-authored item clips use the preview camera as their coordinate frame.
     // The fitted finger and prop anchors are the same as in ordinary gameplay.
     if(animationPose&&animationPose.source!=='runtime'&&(animationPose?.clipId==='student-carry-food'||animationPose?.clipId==='student-eat-food')&&isHandAnimationPose(animationPose)&&FOOD_ITEM_KINDS.includes(action)&&!caught){
@@ -656,7 +686,7 @@ export function createDeskHands({createHand,gripForItem}={}){
     if(lastTime!==null&&time<lastTime){lastTime=null;focus=extension=alertValue=standing=useTime=using=throwCharge=releaseCharge=foodAge=foodAmount=foodPhase=penWriteBlend=penAge=bookBlend=drawerBlend=lapBlend=lowCarry=0,previousHandPositions=null,previousFood=null;lastThrowGrip=null;wasReleasing=foodWasUsing=false;for(const key of Object.keys(foodPose))foodPose[key]=0;}
     const dt=lastTime===null?1/60:clamp(time-lastTime,0,.08);lastTime=time;
     const requested=HAND_ITEM_KINDS.includes(action)?action:'snack';
-    if(requested==='hotpotPlate'||requested==='hotpotBite')setHeldDish(props[requested],mealDish);
+
     if(carrying&&(!extension||active!==requested)){
       pickedUpAt=time;
       active=requested;useTime=foodAge=foodAmount=foodPhase=0;foodWasUsing=false;
@@ -1071,7 +1101,16 @@ export function createDeskHands({createHand,gripForItem}={}){
     else if(bookBlend>0&&!answerCard)for(const side of ['left','right'])applyItemGrip('book',side);
 
   }
-  update(0);return{group,update,applyItemGrip,getProp:kind=>props[kind],getItemState:()=>({active,visible:props[active].visible,extension}),getExtension:()=>extension,getHand:side=>arms[side==='left'?0:1].hand,getFocus(){return focus;},getDebug(){
+  let displayingWaste=false;
+  function update(time,state){
+    displayingWaste=state?.action==='foodWaste'&&state.carrying;
+    if(!displayingWaste){updatePose(time,state);return;}
+    const source=wastePoseKind(state.mealDish);
+    updatePose(time,{...state,action:source,holding:false,eating:false});
+    setWasteModel(props.foodWaste,state.mealDish);
+    showWasteInGrip(props.foodWaste,props[source]);
+  }
+  update(0);return{group,update,applyItemGrip,getProp:kind=>props[kind],getItemState:()=>({active:displayingWaste?'foodWaste':active,visible:props[displayingWaste?'foodWaste':active].visible,extension}),getExtension:()=>extension,getHand:side=>arms[side==='left'?0:1].hand,getFocus(){return focus;},getDebug(){
     const camera=group.userData.viewCamera||(group.parent?.isCamera?group.parent:null),prop=props[active];
     const position=prop.getWorldPosition(v(0,0,0));if(camera)position.project(camera);
     return{palmsOnly:!arms[0].hand.group.userData.shortForearm,idleHandsVisible:extension<.001,focus:Number(focus.toFixed(3)),extension:Number(extension.toFixed(3)),active,visible:prop.visible,propNDC:position.toArray().map(n=>Number(n.toFixed(3))),groupPitch:Number(group.rotation.x.toFixed(3)),foodPhase:Number(foodPhase.toFixed(3)),foodAmount:Number(foodAmount.toFixed(3)),penWriteBlend,penAge,bookBlend,drawerBlend,authoredAnimation:Boolean(group.userData.authoredAnimation),articulation:articulation.map(rig=>rig.diagnostics())};

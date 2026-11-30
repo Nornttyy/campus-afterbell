@@ -5,11 +5,17 @@ const volume=(id,minX,maxX,minZ,maxZ,minY,maxY)=>({id,minX,maxX,minZ,maxZ,minY,m
 export const BUS=Object.freeze({
  body:rect(-6.7,13.4,-15.85,-10.75), station:rect(7.2,12.44,-6.9,8.8),
  lift:rect(8.96,12.02,8.68,12.28), apron:rect(-8.6,15.5,-18.1,-6.9), forecourt:rect(-8.6,7.18,-7.45,3.2),
- entry:rect(9.15,10.95,-11.20,-9.72), stairs:rect(-1.05,3.54,-12.42,-11.09),
- low:.70, high:3.28, gate:[7.76,9.46], driver:{x:12.29,z:-14.18,yaw:-Math.PI/2,pitch:0},
+ entry:rect(9.15,10.95,-11.20,-9.72), flights:[
+  {...rect(6.14,10.05,-15.62,-14.45),rise:1},
+  {...rect(-5.68,-1.60,-12.15,-10.99),rise:-1}
+ ],
+ table:{x:3.06,z:-13.28,size:1.42},
+ toilets:[{x:-5.59,z:-14.96},{x:-3.87,z:-14.96}],
+ speaker:{x:-2.68,y:2.91,z:-15.71,yaw:0}, tv:{x:-1.76,y:2.41,z:-15.67,yaw:0},
+ low:.70, high:3.28, stationDoor:Object.freeze({x:7.18,minZ:-6.04,maxZ:-4.44}), driver:{x:12.29,z:-14.18,yaw:-Math.PI/2,pitch:0},
  board:{x:9.15,z:-14.98}, lockerZ:-5.02
 });
-const {low,high,body,stairs}=BUS;
+const {low,high,body}=BUS;
 // Heights are above each deck. The lip ends behind the passenger's shins.
 export const COACH_CUSHION=Object.freeze({
  'bus-seat':Object.freeze({top:.410,width:.67,depth:.51,centerZ:-.030}),
@@ -17,39 +23,50 @@ export const COACH_CUSHION=Object.freeze({
 });
 const within=(r,x,z,p=0)=>x>=r.minX+p&&x<=r.maxX-p&&z>=r.minZ+p&&z<=r.maxZ-p;
 const wall=(id,x1,x2,z1,z2,d=0,h=2.59)=>volume(id,x1,x2,z1,z2,d?high:low,(d?high:low)+h);
-export const BUS_POSTS=Object.freeze([-.90,-1.72,-2.54,-3.36,-4.18,-5].map((x,id)=>({x,z:-15.35,id,busDeck:1})));
+export const BUS_POSTS=Object.freeze([.18,.88,1.58,2.28,2.98,3.68].map((x,id)=>({x,z:-15.55,id,busDeck:1})));
 const seats=[];
-function seat(x,z,yaw,deck,exitX,exitZ,deskX,deskZ) {
- const id=seats.length;
- seats.push(Object.freeze({id,x,z,yaw,busDeck:deck,supportHeight:deck?high:low,exitX,exitZ,deskX,deskZ,row:Math.floor(id/4),col:id%4,pattern:'coach',map:'bus',surface:deck?'bus-table':'bus-seat',hideBook:!deck,hidePen:!deck}));
+function seat(x,z,yaw,deck,surface,reach){
+ const id=seats.length,dx=Math.sin(yaw),dz=Math.cos(yaw),table=surface==='bus-table';
+ seats.push(Object.freeze({id,x,z,yaw,busDeck:deck,supportHeight:deck?high:low,
+  exitX:x+dx*(table?-.48:.48),exitZ:z+dz*(table?-.48:.48),
+  deskX:x+dx*reach,deskZ:z+dz*reach,row:Math.floor(id/4),col:id%4,pattern:'coach',map:'bus',surface,hideBook:!table,hidePen:!table}));
 }
-for(const rowX of [.45,2.65,4.85,7.05])for(const z of [-15.18,-14.32,-12.30,-11.43]){
- const x=z>-13&&rowX<3?rowX-5.96:rowX;
- seat(x,z,Math.PI/2,0,x+.69,z,x+1.23,z);
+const leftPair=[-15.15,-14.34],rightPair=[-12.31,-11.49];
+for(const x of [-1.18,.62,2.42,4.22])for(const z of [...leftPair,...rightPair])seat(x,z,Math.PI/2,0,'bus-seat',1.02);
+for(const yaw of [0,Math.PI/2,Math.PI,-Math.PI/2]){
+ const {x,z}=BUS.table;
+ seat(x-Math.sin(yaw)*1.04,z-Math.cos(yaw)*1.04,yaw,1,'bus-table',.62);
 }
-for(const x of [-.05,3.95,7.95])for(const side of [-1,1])for(const z of [-14.68,-13.71])seat(x+side*.97,z,-side*Math.PI/2,1,x+side*1.65,z,x,z);
+for(const [x,zs] of [[-4.78,leftPair],[-3.15,leftPair],[-1.52,leftPair],[-.78,rightPair],
+ [6.48,rightPair],[8.15,rightPair],[9.83,rightPair],[11.51,[...leftPair,...rightPair]]]){
+ for(const z of zs)seat(x,z,Math.PI/2,1,'bus-seat',1.02);
+}
 export const BUS_SEATS=Object.freeze(seats);
 export const BUS_WALLS=Object.freeze([
- volume('station-west',7.13,7.23,-6.88,8.85,0,3.68),volume('station-east',12.40,12.5,-6.88,8.85,0,3.68),
- volume('station-front-a',7.17,BUS.gate[0],-6.95,-6.85,0,3.68),volume('station-front-b',BUS.gate[1],12.48,-6.95,-6.85,0,3.68),
+ volume('station-west-rear',7.13,7.23,-6.95,BUS.stationDoor.minZ,0,3.68),
+ volume('station-west-front',7.13,7.23,BUS.stationDoor.maxZ,8.85,0,3.68),
+ volume('station-east',12.40,12.5,-6.95,8.85,0,3.68),
+ volume('station-end',7.13,12.50,-6.95,-6.85,0,3.68),
  volume('lift-front-west',7.17,9.50,8.74,8.86,0,3.68),volume('lift-front-east',11.48,12.45,8.74,8.86,0,3.68),
  ...[0,1].flatMap(d=>[wall('bus-far-side-'+d,body.minX,body.maxX,body.minZ,body.minZ+.10,d,d?.99:2.58),wall('tail-'+d,body.minX,body.minX+.12,body.minZ,body.maxZ,d,d?.99:2.58),wall('nose-'+d,body.maxX-.12,body.maxX,body.minZ,body.maxZ,d,d?.99:2.58)]),
  wall('coach-side-back',body.minX,9.15,body.maxZ-.10,body.maxZ),wall('coach-side-front',10.95,body.maxX,body.maxZ-.10,body.maxZ),
  wall('upper-rail',body.minX,body.maxX,body.maxZ-.10,body.maxZ,1,.99),
- wall('wc-side',-6.55,-3.78,-13.67,-13.57),wall('wc-doorjamb',-3.91,-3.79,-15.78,-14.84),
+ ...BUS.toilets.flatMap(({x,z},i)=>[
+  wall('wc-side-'+i,x+.80,x+.88,-15.76,-13.56),
+  wall('wc-jamb-'+i,x-.84,x-.30,-13.64,-13.55),
+  wall('wc-leaf-'+i,x+.60,x+.66,-14.48,-13.57)]),
  wall('driver-divider',11.06,11.16,-15.77,-13.49),
- // A guard on the aisle side of the stairwell prevents a sideways deck change.
- wall('stair-rail-lower',stairs.minX,stairs.maxX,stairs.minZ-.07,stairs.minZ,0,1.05),
- wall('stair-rail-upper',stairs.minX,stairs.maxX,stairs.minZ-.07,stairs.minZ,1,.99),
- wall('stair-outer-lower',stairs.minX,stairs.maxX,stairs.maxZ,stairs.maxZ+.07,0,1.05),
- wall('stair-outer-upper',stairs.minX,stairs.maxX,stairs.maxZ,stairs.maxZ+.07,1,.99)
+ ...BUS.flights.flatMap((s,i)=>[0,1].flatMap(d=>[s.minZ,s.maxZ].map((z,j)=>
+  wall('stair-rail-'+i+'-'+d+'-'+j,s.minX,s.maxX,z-.035,z+.035,d,d?.99:1.05))))
 ]);
 const lowerCabin=within.bind(null,body);
 export function onBus(x,z){return lowerCabin(x,z);}
-export function onBusStair(x,z){return within(stairs,x,z);}
-const centre=(stairs.minX+stairs.maxX)/2;
+const flightAt=(x,z)=>BUS.flights.find(s=>within(s,x,z));
+export function onBusStair(x,z){return Boolean(flightAt(x,z));}
+const progress=(s,x)=>s.rise===1?(x-s.minX)/(s.maxX-s.minX):(s.maxX-x)/(s.maxX-s.minX);
 export function busFloorHeight(x,z,deck=0){
- if(onBusStair(x,z))return low+(high-low)*(stairs.maxX-x)/(stairs.maxX-stairs.minX);
+ const flight=flightAt(x,z);
+ if(flight)return low+(high-low)*progress(flight,x);
  if(deck===1)return high;
  if(onBus(x,z))return low;
  if(within(BUS.entry,x,z))return low*Math.max(0,Math.min(1,(BUS.entry.maxZ-z)/(BUS.entry.maxZ-body.maxZ)));
@@ -58,30 +75,41 @@ export function busFloorHeight(x,z,deck=0){
 export function busFootprint(x,z,r=0,deck=0){
  if(deck===1)return within(body,x,z,r);
  return within(body,x,z,r)||within(BUS.apron,x,z,r)||within(BUS.forecourt,x,z,r)||within(BUS.station,x,z,r)||within(BUS.lift,x,z,r)||
-  (x>BUS.gate[0]+r&&x<BUS.gate[1]-r&&Math.abs(z+6.9)<r+.06)||
+  (z>BUS.stationDoor.minZ+r&&z<BUS.stationDoor.maxZ-r&&Math.abs(x-BUS.stationDoor.x)<r+.10)||
   (x>9.5+r&&x<11.48-r&&z>8.62-r&&z<8.92+r);
 }
 const fixedFurniture=BUS_SEATS.map(s=>{
  const half=COACH_CUSHION[s.surface].width/2;
  return s.busDeck?wall('upper-chair-'+s.id,s.x-.19,s.x+.19,s.z-half,s.z+half,1,.64):wall('coach-chair-'+s.id,s.x-.30,s.x+.23,s.z-half,s.z+half,0,1.02);
 });
-for(const s of BUS_SEATS.filter(s=>!s.busDeck))fixedFurniture.push(wall('seat-cabinet-'+s.id,s.deskX-.195,s.deskX+.195,s.z-.286,s.z+.286,0,.90));
-for(const x of [-.05,3.95,7.95])fixedFurniture.push(wall('upper-table-'+x,x-.53,x+.53,-15.19,-13.16,1,.86));
+for(const s of BUS_SEATS.filter(s=>s.surface==='bus-seat'))fixedFurniture.push(wall('seat-cabinet-'+s.id,s.deskX-.195,s.deskX+.195,s.z-.286,s.z+.286,s.busDeck,.90));
+const {x:tx,z:tz,size}=BUS.table;
+fixedFurniture.push(wall('upper-table-center',tx-size/2,tx+size/2,tz-size/2,tz+size/2,1,.86));
 for(const p of BUS_POSTS)fixedFurniture.push(wall('upper-post-'+p.id,p.x-.10,p.x+.10,p.z-.10,p.z+.10,1,2.06));
-fixedFurniture.push(wall('driver-seat',12.47,12.91,-15.14,-14.53,0,.99),wall('wc-seat',-6.33,-5.56,-15.14,-14.55,0,.78));
+fixedFurniture.push(wall('driver-seat',12.47,12.91,-15.14,-14.53,0,.99));
+for(const {x,z} of BUS.toilets)fixedFurniture.push(wall('wc-seat-'+x,x-.37,x+.37,z-.38,z+.38,0,.78));
 export const BUS_FURNITURE=Object.freeze(fixedFurniture);
-export const BUS_DECK_SLABS=Object.freeze([
- volume('upper-floor-far',body.minX,body.maxX,body.minZ,stairs.minZ,high-.17,high),
- volume('upper-floor-near',body.minX,body.maxX,stairs.maxZ,body.maxZ,high-.17,high),
- volume('upper-floor-rear',body.minX,stairs.minX,stairs.minZ,stairs.maxZ,high-.17,high),
- volume('upper-floor-front',stairs.maxX,body.maxX,stairs.minZ,stairs.maxZ,high-.17,high)
-]);
+// Build the upper floor and its underside from the same two stair openings.
+const slabs=[];
+const cuts=[body.minX,...BUS.flights.flatMap(s=>[s.minX,s.maxX]),body.maxX].sort((a,b)=>a-b);
+for(let i=1;i<cuts.length;i++){
+ const a=cuts[i-1],b=cuts[i],s=BUS.flights.find(s=>s.minX===a);
+ const spans=s?[[body.minZ,s.minZ],[s.maxZ,body.maxZ]]:[[body.minZ,body.maxZ]];
+ for(const [lo,hi] of spans)slabs.push(volume('upper-floor-'+slabs.length,a,b,lo,hi,high-.17,high));
+}
+export const BUS_DECK_SLABS=Object.freeze(slabs);
 const decks=[0,1].map(deck=>[...BUS_WALLS,...BUS_FURNITURE].filter(s=>!/^(coach-chair-|upper-chair-|driver-seat$)/.test(s.id)&&(deck?s.minY>=high:s.minY<high)));
 const touches=(s,x,z,r)=>x>s.minX-r&&x<s.maxX+r&&z>s.minZ-r&&z<s.maxZ+r;
+function stationDoorClosed(ctx){return (ctx.doorMotion?.rear?.amount??(ctx.rearDoorClosed?0:1))<.64;}
+function atShutStationDoor(x,z,r,ctx){
+ const door=BUS.stationDoor;
+ return stationDoorClosed(ctx)&&Math.abs(x-door.x)<r+.06&&z>door.minZ-r&&z<door.maxZ+r;
+}
 function passengerDoorBlocks(context){return !!context.busDeparted||(context.doorMotion?.front?.amount??(context.frontDoorClosed?0:1))<.64;}
 export function busBlocked(x,z,r=.18,deck=0,ctx={},crawling=false){
  if(ctx.busDeparted&&!within(body,x,z,r))return true;
  if(!busFootprint(x,z,r,deck))return true;
+ if(!deck&&atShutStationDoor(x,z,r,ctx))return true;
  if(!deck&&ctx.elevatorClosed&&x>9.48-r&&x<11.5+r&&Math.abs(z-8.80)<r+.06)return true;
  if(!deck&&ctx.officeLocked&&x>11.03-r&&x<11.20+r&&z>=-13.52-r&&z<=body.maxZ)return true;
  if(!deck&&passengerDoorBlocks(ctx)&&x>9.12-r&&x<10.99+r&&Math.abs(z-body.maxZ)<r+.06)return true;
@@ -89,16 +117,16 @@ export function busBlocked(x,z,r=.18,deck=0,ctx={},crawling=false){
 }
 export function busSight(a,b,ctx={}){
  const da=a.busDeck??0,db=b.busDeck??0;
- if(da!==db&&!(onBusStair(a.x,a.z)&&onBusStair(b.x,b.z)))return false;
+ if(da!==db&&(!flightAt(a.x,a.z)||flightAt(a.x,a.z)!==flightAt(b.x,b.z)))return false;
  if(!da&&passengerDoorBlocks(ctx)&&onBus(a.x,a.z)!==onBus(b.x,b.z))return false;
  const length=Math.hypot(a.x-b.x,a.z-b.z),n=Math.max(1,Math.ceil(length/.11));
- for(let i=1;i<n;i++){const t=i/n,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;if(BUS_WALLS.some(s=>((s.minY>=high)===Boolean(da))&&touches(s,x,z,0)))return false;}return true;
+ for(let i=1;i<n;i++){const t=i/n,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;if(!da&&atShutStationDoor(x,z,0,ctx)||BUS_WALLS.some(s=>((s.minY>=high)===Boolean(da))&&touches(s,x,z,0)))return false;}return true;
 }
 function transition(x,z,nx,nz,deck){
- const was=onBusStair(x,z),is=onBusStair(nx,nz);
- if(was&&!is){if(nx>=stairs.maxX)return 0;if(nx<=stairs.minX)return 1;return -1;}
- if(!was&&is){if(x<=stairs.minX&&deck!==1||x>=stairs.maxX&&deck!==0||x>stairs.minX&&x<stairs.maxX)return -1;}
- return is?Number(nx<centre):deck;
+ const was=flightAt(x,z),next=flightAt(nx,nz);
+ if(was&&!next){if(nx>was.minX&&nx<was.maxX)return -1;return Number(progress(was,nx)>.5);}
+ if(!was&&next&&(x>next.minX&&x<next.maxX||deck!==Number(progress(next,x)>.5)))return -1;
+ return next?Number(progress(next,nx)>.5):deck;
 }
 export function moveOnBus(pos,dx,dz,r=.18,ctx={}){
  let {x,z}=pos,deck=pos.busDeck===1?1:0;
@@ -109,11 +137,11 @@ export function moveOnBus(pos,dx,dz,r=.18,ctx={}){
 // only graph edge between decks lies inside the flight of stairs.
 const cache=new Map(),step=.28,x0=-8.56,z0=-18.08,W=87,H=110,N=W*H;
 function grid(radius,ctx){
- const key=[radius,Number(!!ctx.officeLocked),Number(!!ctx.elevatorClosed),Number(!!ctx.busDeparted),Number(passengerDoorBlocks(ctx))].join('/');
+ const key=[radius,Number(!!ctx.officeLocked),Number(!!ctx.elevatorClosed),Number(!!ctx.busDeparted),Number(passengerDoorBlocks(ctx)),Number(stationDoorClosed(ctx))].join('/');
  if(cache.has(key))return cache.get(key);
  const pass=new Uint8Array(N*2),edges=new Int32Array(N*8);edges.fill(-1);
  const point=i=>({x:x0+(i%W)*step,z:z0+Math.floor((i%N)/W)*step,busDeck:i>=N?1:0});
- for(let i=0;i<pass.length;i++){const p=point(i);pass[i]=Number(!busBlocked(p.x,p.z,radius,p.busDeck,ctx)&&(!onBusStair(p.x,p.z)||p.busDeck===Number(p.x<centre)));}
+ for(let i=0;i<pass.length;i++){const p=point(i);pass[i]=Number(!busBlocked(p.x,p.z,radius,p.busDeck,ctx)&&(!onBusStair(p.x,p.z)||p.busDeck===Number(progress(flightAt(p.x,p.z),p.x)>.5)));}
  const offsets=[1,-1,W,-W];
  for(let i=0;i<pass.length;i++)if(pass[i]){const a=point(i);for(const [k,off]of offsets.entries()){const j=(i%N)+off;if(j<0||j>=N||Math.abs(j%W-i%W)>1)continue;const b=point(j),d=transition(a.x,a.z,b.x,b.z,a.busDeck);if(d<0||!pass[j+d*N])continue;const end=moveOnBus(a,b.x-a.x,b.z-a.z,radius,ctx);if(end.busDeck===d&&Math.hypot(end.x-b.x,end.z-b.z)<.001)edges[i*4+k]=j+d*N;}}
  const g={pass,edges,point};if(cache.size>14)cache.clear();cache.set(key,g);return g;

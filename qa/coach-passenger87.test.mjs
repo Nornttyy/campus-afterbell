@@ -75,7 +75,7 @@ test('lower bus riders and human passengers never write or read an absent book; 
  const a={...BUS_SEATS[9],seatYaw:Math.PI/2};let low=Infinity,high=-Infinity;
  for(let t=0;t<38;t+=.25){const s=ordinaryStudyState(a,null,t,82,'bus');assert.equal(s.mood,'riding');assert.equal(s.studyBookHeld,false);low=Math.min(low,s.pitch);high=Math.max(high,s.pitch);}
  assert.ok(high-low>.25);
- const upper=board(23);upper.setBookRaised(false);upper.step(.1);assert.equal(upper.snapshot().students.find(s=>s.isPlayer).mood,'listening');
+ const upper=board(BUS_SEATS.find(s=>s.surface==='bus-table').id);upper.setBookRaised(false);upper.step(.1);assert.equal(upper.snapshot().students.find(s=>s.isPlayer).mood,'listening');
  assert.equal(upper.toggleBook(),true);upper.step(.1);assert.equal(upper.snapshot().students.find(s=>s.isPlayer).mood,'reading');
 });
 
