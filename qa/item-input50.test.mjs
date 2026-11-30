@@ -112,8 +112,10 @@ test('unverified score, capture, AI observation and interaction messages never b
   assert.ok(f.sounds.some(([type])=>type==='food-complete'),'removing subtitles must retain public food audio');
  }finally{f.close();}
 });
-test('teacher subtitles only show reference-verified capture and recovery notices, ignoring arbitrary event text',()=>{
- const f=fixture({teacher:true});try{for(const[type,text]of [['correct-capture','抓到了！恢复20体力'],['wrong-grab','抓错了！体力 -40'],['stamina-low','讲课可恢复体力']]){f.round._events.push({type,text:'do not show this',message:'or this'});f.advance(.02);assert.equal(f.element('#round-feedback').textContent,text);}
+test('teacher subtitles only show reference-verified capture and recovery notices, ignoring arbitrary event text',t=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ const f=fixture({teacher:true});try{for(const[type,text]of [['correct-capture','抓到了！恢复20体力'],['wrong-grab','抓错了！体力 -40'],['stamina-low','讲课可恢复体力']]){f.round._events.push({type,text:'do not show this',message:'or this'});f.advance(.02);assert.equal(f.element('#round-feedback').textContent,'抓到了！恢复20体力');}
+  const box=f.element('#round-feedback');for(const text of ['抓到了！恢复20体力','抓错了！体力 -40','讲课可恢复体力']){assert.equal(box.textContent,text);t.mock.timers.tick(2999);assert.equal(box.textContent,text);t.mock.timers.tick(1);t.mock.timers.tick(799);assert.equal(box.textContent,text);t.mock.timers.tick(1);}
   f.round._events.push({type:'observation',public:true,text:'新增状态播报'});f.advance(.02);assert.equal(f.element('#round-feedback').textContent,'讲课可恢复体力','unknown events do not replace an approved notice');
  }finally{f.close();}
 });

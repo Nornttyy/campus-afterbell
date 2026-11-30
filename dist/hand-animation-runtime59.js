@@ -38,30 +38,24 @@ export function selectHandAnimationClip(state={}){
  if(!moving)return state.crawlBlend>.01?null:teacher?'teacher-idle':'student-idle';
  return teacher?'teacher-walk':'student-walk';
 }
-// World-space wrist measurements from the standing character rigs (metres).
-// Columns: idle half-width, idle height, walking half-width, walking mid-height.
-const wristPositions={
- boy:[.20,.66,.29,.69],girl:[.18,.65,.275,.70],
- glasses:[.20,.66,.31,.71],ponytail:[.15,.61,.27,.66],teacher:[.23,1.04,.23,1.075]
-};
-// Resting wrists and hand-frame corrections measured on both sides of the
-// displayed bodies. Detached view hands have different anatomical axes.
+// Rig-measured standing mounts in eye space, shared by idle and the first step.
+const walkHeight={boy:.64,girl:.65,glasses:.66,ponytail:.61,teacher:1.075};
 const idleMounts={
  boy:{
-  left:{position:[-0.20405, -0.87258, -0.02033],rotation:[0.68408, 0.03333, -0.02741, -0.72812]},
-  right:{position:[0.20424, -0.87657, -0.02162],rotation:[-0.68408, 0.03334, -0.02741, 0.72812]},
+  left:{position:[-0.31853, -0.90627, -0.02033],rotation:[0.68445, -0.02486, 0.0345, -0.72782]},
+  right:{position:[0.31938, -0.91017, -0.02162],rotation:[0.68444, 0.02486, -0.0345, -0.72782]},
  },
  girl:{
-  left:{position:[-0.18443, -0.87508, -0.02894],rotation:[0.68409, 0.03334, -0.02741, -0.72812]},
-  right:{position:[0.18469, -0.88063, -0.03074],rotation:[-0.68408, 0.03334, -0.02741, 0.72812]},
+  left:{position:[-0.29549, -0.91001, -0.02894],rotation:[0.68464, -0.0187, 0.02795, -0.7281]},
+  right:{position:[0.29659, -0.91546, -0.03074],rotation:[0.68464, 0.0187, -0.02795, -0.7281]},
  },
  glasses:{
-  left:{position:[-0.2017, -0.87158, -0.03126],rotation:[0.68409, 0.03334, -0.02741, -0.72812]},
-  right:{position:[0.20166, -0.87061, -0.03094],rotation:[-0.68408, 0.03334, -0.02741, 0.72813]},
+  left:{position:[-0.32666, -0.90234, -0.03126],rotation:[0.68377, -0.03923, 0.04978, -0.72694]},
+  right:{position:[0.32641, -0.90141, -0.03094],rotation:[0.68377, 0.03923, -0.04978, -0.72694]},
  },
  ponytail:{
-  left:{position:[-0.14848, -0.92368, -0.02085],rotation:[0.68408, 0.03333, -0.02741, -0.72812]},
-  right:{position:[0.1487, -0.92839, -0.02238],rotation:[-0.68408, 0.03333, -0.02741, 0.72812]},
+  left:{position:[-0.28025, -0.95349, -0.02085],rotation:[0.68405, -0.0341, 0.04433, -0.72729]},
+  right:{position:[0.28139, -0.95807, -0.02238],rotation:[0.68405, 0.0341, -0.04432, -0.72729]},
  },
  teacher:{
   left:{position:[-0.23086, -1.19282, -0.0633],rotation:[0.47258, 0.05908, -0.02799, -0.87886]},
@@ -72,19 +66,19 @@ const idleEuler=new Euler(),idleRotation=new Quaternion(),mountRotation=new Quat
 function placeStandingWrists(pose,id,character){
  const teacher=id.startsWith('teacher'),walking=id.endsWith('-walk');
  if(!walking&&!id.endsWith('-idle')||id.includes('crawl'))return;
- const [,,walkWidth,walkHeight]=teacher?wristPositions.teacher:
-   wristPositions[Object.hasOwn(wristPositions,character)&&character!=='teacher'?character:'boy'];
+ const rig=teacher?'teacher':Object.hasOwn(walkHeight,character)&&character!=='teacher'?character:'boy';
  const eye=teacher?TEACHER_VIEW_HEIGHT:STUDENT_VIEW_HEIGHT;
  // Convert the authored viewmodel sweep to the distance travelled at the hip.
  // Keep the authored walk rotation and timing.
  for(const [key,sign] of [['left',-1],['right',1]]){
-  const p=pose[key].position;
+  const p=pose[key].position,mount=idleMounts[rig][key];
   if(walking){
-   p[0]+=sign*(walkWidth-(teacher?.29:.33));
-   p[1]=walkHeight-eye+(p[1]+(teacher?.603:.81))*(teacher?.83:.22);
+   // Subtract the authored first key, keeping its lateral swing about the same wrist.
+   const firstX=teacher?(sign<0?-.290152094056615:.29050062635309726):(sign<0?-.33425064223351725:.3212457361468349);
+   p[0]+=mount.position[0]-firstX;
+   p[1]=walkHeight[rig]-eye+(p[1]+(teacher?.603:.81))*(teacher?.83:.22);
    p[2]=(teacher?-.09:-.035)+(p[2]+(teacher?.263:.151))*(teacher?.327:.28);
   }else{
-   const mount=(teacher?idleMounts.teacher:idleMounts[character]||idleMounts.boy)[key];
    const authoredX=teacher?.2750647281234655:.2586505367912693;
    p[0]+=mount.position[0]-sign*authoredX;
    p[1]+=mount.position[1]+(teacher?.4682491411488502:.4890046217712004);

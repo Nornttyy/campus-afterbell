@@ -2,7 +2,7 @@ import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-117
 import {fitRestingHands} from './student-rest-hands184.js?v=campus-184&rev=184';
 import {useStudentHandSkin} from './first-person-skin112.js?v=campus-113&rev=161';
 import {fitUniform} from './uniform-detail102.js?v=campus-109&rev=183';
-import {setDish} from './hotpot-food94.js?v=campus-94';
+import {setDish} from './hotpot-food94.js?v=campus-94&rev=199';
 import {createStudentSize} from './student-size73.js?v=campus-121&rev=190';
 import {createFacialEffects} from './facial-effects64.js?v=campus-109&rev=183';
 import {requireModelBudget} from './model-budget64.js';
@@ -14,16 +14,16 @@ import {createCapturePose} from './capture-poses.js?v=campus-83';
 import {createToiletSeatPose} from './toilet-seat78.js?v=campus-117';
 import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-117&rev=154';
 import {createBedPose} from './bed-pose78.js?v=campus-117';
-import {createMapActivityPose} from './map-activity-pose77.js?v=campus-117&rev=196';
+import {createMapActivityPose} from './map-activity-pose77.js?v=campus-117&rev=199';
 import * as T from './vendor/three.module.js';
-import {createDeskItem,setWasteModel,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-117&rev=196';
+import {createDeskItem,setWasteModel,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-117&rev=199';
 import {propContact} from './prop-assets.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-111&rev=182';
 import {useCharacterBaseColor} from './character-materials.js?v=campus-113&rev=196';
 import {createCrawlPose} from './crawl-pose.js?v=campus-117';
 import {createStudentGestures} from './student-gestures.js?v=campus-117&rev=197';
 import {createSeatedHandClearance} from './seated-hand-clearance.js?v=campus-83';
-import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-105&rev=165';
+import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-105&rev=199';
 import {createSchoolPen,SCHOOL_PEN,createPenFingerContact,penTwirlQuaternion} from './pen-motion.js?v=campus-117&rev=191';
 import {createStudentFaceShape} from './student-face-shape75.js?v=campus-83';
 import {createStudentEyes} from './student-eyes56.js?v=campus-109&rev=119';
@@ -558,5 +558,16 @@ export function createRiggedPalm(gltf,side,scale=1,role='student'){
   root.quaternion.premultiply(parentQ.clone().invert().multiply(worldDelta).multiply(parentQ));
  }
  function opposeThumb(amount=1){aimThumb(indexTip().add(V(side*.01,-.008,.012)),amount);}
- setCurl(.1);return{group,setCurl,relaxUpright:uprightJoints.length?relaxUpright:null,layFlat:flatJoints.length?layFlat:null,setFingerCurl,pointIndex,indexTip,aimThumb,opposeThumb,diagnostics:()=>({fingerChains:[...new Set(rig.digits.map(d=>d.finger))],curl,dorsal:handFrame(bones,prefix)?.normal.toArray()})};
+ // The body grip anchor's origin is the wrist and its axes follow the actual fingers.
+ function matchPalmFrame(anchor){
+  const wrist=bones[prefix+'Hand'],frame=handFrame(bones,prefix);
+  if(!anchor||!wrist||!frame)return;
+  const current=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(frame.across,frame.along,frame.normal));
+  const desired=anchor.getWorldQuaternion(new T.Quaternion()).multiply(current.invert()).multiply(group.getWorldQuaternion(new T.Quaternion()));
+  group.quaternion.copy(group.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(desired));
+  const target=group.parent.worldToLocal(anchor.getWorldPosition(V()));
+  group.position.add(target.sub(group.parent.worldToLocal(wrist.getWorldPosition(V()))));
+  group.updateWorldMatrix(false,true);
+ }
+ setCurl(.1);return{group,setCurl,matchPalmFrame,relaxUpright:uprightJoints.length?relaxUpright:null,layFlat:flatJoints.length?layFlat:null,setFingerCurl,pointIndex,indexTip,aimThumb,opposeThumb,diagnostics:()=>({fingerChains:[...new Set(rig.digits.map(d=>d.finger))],curl,dorsal:handFrame(bones,prefix)?.normal.toArray()})};
 }

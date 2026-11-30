@@ -112,11 +112,12 @@ test('new teacher keeps palms inward while walking and uses real shoulder/elbow 
  const actor=createRiggedTeacher(await loadGeometry('teacher-v2.glb'));let time=0;
  for(let i=0;i<120;i++)actor.update(time+=1/60,{walking:1,phase:'watching'});
  for(const hand of actor.diagnostics().hands)assert.ok(hand.dorsal[0]*(hand.side==='Left'?1:-1)>.97&&Math.abs(hand.dorsal[2])<.10,`${hand.side}: teacher relaxed palm is forward`);
- const before=actor.bones.RightHand.getWorldPosition(V()),lengths=['RightForeArm','RightHand'].map(n=>actor.bones[n].position.length());
- actor.gripNeck(new T.Vector3(-.18,1.4,.42));skinUpdate(actor.group);
- assert.ok(actor.bones.RightHand.getWorldPosition(V()).distanceTo(before)>.08,'Grip never moved actual wrist');
- ['RightForeArm','RightHand'].forEach((n,i)=>assert.ok(Math.abs(actor.bones[n].position.length()-lengths[i])<1e-6,'Neck contact stretched the arm'));
- assert.ok(actor.getHand('right').getWorldPosition(V()).distanceTo(actor.bones.RightHand.getWorldPosition(V()))<1e-5,'Visible held contact detached from wrist');
+ const before=actor.bones.LeftHand.getWorldPosition(V()),lengths=['LeftForeArm','LeftHand'].map(n=>actor.bones[n].position.length());
+ for(let i=0;i<4;i++){actor.update(time+=1/60,{walking:1,phase:'watching'});actor.gripNeck(new T.Vector3(.18,1.4,.42));}
+ skinUpdate(actor.group);
+ assert.ok(actor.bones.LeftHand.getWorldPosition(V()).distanceTo(before)>.08,'Grip never moved actual wrist');
+ ['LeftForeArm','LeftHand'].forEach((n,i)=>assert.ok(Math.abs(actor.bones[n].position.length()-lengths[i])<1e-6,'Neck contact stretched the arm'));
+ assert.ok(actor.getHand('left').getWorldPosition(V()).distanceTo(actor.bones.LeftHand.getWorldPosition(V()))<1e-5,'Visible held contact detached from wrist');
  actor.dispose();
 });
 

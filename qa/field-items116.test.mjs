@@ -13,7 +13,7 @@ function field(){
 }
 test('loose items slide off cans and off unsupported edges, while a flat lid supports a centred packet',()=>{
  const r=field(),p=r.player;
- const drop=(action,dx=0)=>Object.assign(spawnLoose(r,p,action),{x:p.x+dx,z:p.z,y:1.2,vx:0,vy:0,vz:0});
+ const drop=(action,dx=0)=>Object.assign(spawnLoose(r,p,action),{yaw:0,x:p.x+dx,z:p.z,y:1.2,vx:0,vy:0,vz:0});
  const settle=()=>{for(let i=0;i<210;i++)advanceLoose(r,1/60);};
  const base=drop('lunch');settle();const gum=drop('gum');settle();
  assert.equal(gum.supportId,base.id);assert.ok(Math.abs(gum.y-base.y-.054*GROUND_ITEM_SCALE)<.001);

@@ -11,13 +11,13 @@ import {CAMPUS_SURFACE_SOURCES} from '../dist/surface-materials.js';
 import {CAMPUS_ARTWORK_SOURCES} from '../dist/campus-artwork.js';
 import {FURNITURE_SOURCES67} from '../dist/furniture-assets67.js';
 
-const reopened=['cafeteria','exam','toilet','dorm'];
+const reopened=['cafeteria','exam','toilet','dorm','hotpot'];
 const board=p=>Object.assign(p,{x:LIFT.x,z:LIFT.z,seated:false});
-test('hotpot and pool are archived and other destinations keep their floor numbers',()=>{
- assert.deepEqual(OPEN_CAMPUS_MAPS,CAMPUS_MAPS.filter(m=>m!=='hotpot'&&m!=='pool'));assert.equal(campusFloor('hotpot'),7);assert.equal(campusFloor('dorm'),8);assert.equal(playableCampusMap('hotpot'),null);assert.equal(playableCampusMap('bus'),null);
+test('hotpot reopens on its original floor and the pool stays archived',()=>{
+ assert.deepEqual(OPEN_CAMPUS_MAPS,CAMPUS_MAPS.filter(m=>m!=='pool'));assert.equal(campusFloor('hotpot'),7);assert.equal(campusFloor('dorm'),8);assert.equal(playableCampusMap('hotpot'),'hotpot');assert.equal(playableCampusMap('bus'),null);
  assert.equal(playableCampusMap('missing'),null);assert.equal(playableCampusMap('tiered8'),'tiered');
  for(const map of OPEN_CAMPUS_MAPS){const r=CampusRoom.forPlay({map,code:'980098'});assert.equal(r.sim.map,map);assert.equal(r.floor,campusFloor(map));}
- for(const assets of [CAMPUS_SURFACE_SOURCES,CAMPUS_ARTWORK_SOURCES,FURNITURE_SOURCES67])assert.deepEqual(assetsForOpenMaps(assets),Object.fromEntries(Object.entries(assets).filter(([key])=>!['upholstery','broth','hotpotGreens','hotpotMenus','hotpotVegetables'].includes(key))));
+ for(const assets of [CAMPUS_SURFACE_SOURCES,CAMPUS_ARTWORK_SOURCES,FURNITURE_SOURCES67])assert.deepEqual(assetsForOpenMaps(assets),Object.fromEntries(Object.entries(assets).filter(([key])=>!['upholstery'].includes(key))));
 });
 test('solo lift takes both roles to the reopened floors',()=>{
  for(const role of ['student','teacher'])for(const map of reopened){
@@ -39,7 +39,7 @@ test('peer hosted rooms and client snapshots accept every reopened map',()=>{
  }
 });
 
-for(const map of ['hotpot','pool'])test(map+' is unavailable in saved selections, rooms and lift controls',()=>{
+for(const map of ['pool'])test(map+' is unavailable in saved selections, rooms and lift controls',()=>{
  assert.equal(playableCampusMap(map),null);
  assert.equal(createSoloRound({map}).map,'classroom');
  const room=CampusRoom.forPlay({map,floor:campusFloor(map)});

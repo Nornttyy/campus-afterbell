@@ -1,3 +1,4 @@
+import {fittedStudent} from './fitted-student199.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Vector3} from '../dist/vendor/three.module.js';
@@ -17,7 +18,7 @@ for(const character of [...Object.keys(STUDENT_ASSETS), 'teacher']){
  test(character+' first-person idle and walk occupy the external wrist envelope',async()=>{
   const teacher=character==='teacher', role=teacher?'teacher':'student';
   const file=teacher?'teacher-v2':STUDENT_ASSETS[character].file;
-  const model=await loadGeometry(file+'.glb');
+  const model=teacher?await loadGeometry(file+'.glb'):await fittedStudent(file,character);
   const actor=teacher?createRiggedTeacher(model):createRiggedStudent(model,{variant:character,seated:false});
   actor.setMood?.('resting');
   for(const moving of [false,true]){
@@ -55,4 +56,30 @@ test('crawling keeps the authored placement',()=>{
   assert.deepEqual(body.sample(state,frame/60),original.sample(state,frame/60));
  }
  body.dispose();original.dispose();
+});
+
+test('starting a step preserves the idle spacing for both player hands',()=>{
+ for(const character of [...Object.keys(STUDENT_ASSETS),'teacher']){
+  const role=character==='teacher'?'teacher':'student',body=runtime(true);
+  body.sample(stateAt(role,character,false),0);
+  const idle=body.sample(stateAt(role,character,false),1);
+  const before=[idle.left.position[0],idle.right.position[0]];
+  const first=body.sample(stateAt(role,character,true),1+1/60);
+  for(const [i,side] of ['left','right'].entries()){
+   assert.ok(Math.abs(first[side].position[0]-before[i])<.005,character+' '+side+' spread before the first step');
+  }
+  body.dispose();
+ }
+});
+
+test('a teacher holding a student keeps the ordinary idle and walk in the free arm',async()=>{
+ const model=await loadGeometry('teacher-v2.glb');
+ const free=createRiggedTeacher(model),carrying=createRiggedTeacher(model);
+ const target=new Vector3(.16,1.23,.34);
+ for(let i=0;i<150;i++){
+  const walking=i>=40&&i<110?1:0,state={walking,speed:walking*1.4,phase:'patrolling'};
+  free.update(i/60,state);carrying.update(i/60,state);carrying.gripNeck(target);
+  const wrist=actor=>actor.bones.RightHand.getWorldPosition(new Vector3());
+  assert.ok(wrist(free).distanceTo(wrist(carrying))<.002,'free hand departed from normal gait at frame '+i);
+ }
 });

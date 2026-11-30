@@ -1,5 +1,5 @@
-import {createSmokeProjectile,stepSmokeProjectile} from './smoke-physics.js?v=campus-117&rev=196';
-import {actorEyePosition} from './classroom-layout.js?v=campus-117&rev=196';
+import {createSmokeProjectile,stepSmokeProjectile} from './smoke-physics.js?v=campus-117&rev=199';
+import {actorEyePosition} from './classroom-layout.js?v=campus-117&rev=199';
 import {PLAYGROUND_LAYOUT,vendingPoint} from './playground-layout70.js?v=campus-117&rev=196';
 
 const foods=['snack','drink','burger','noodles','chips','gum'];
@@ -16,22 +16,36 @@ export function nextSnack(round){
  return foods[Math.min(foods.length-1,Math.floor((r-.14)/.86*foods.length))];
 }
 // Resting extents of the game meshes, measured in their ground orientation (mm).
-import {GROUND_ITEM_SCALE} from './ground-item-size191.js?v=campus-117&rev=191';
+import {GROUND_ITEM_SCALE} from './ground-item-size191.js?v=campus-117&rev=199';
 export {GROUND_ITEM_SCALE};
 const footprints={
  snack:[119,25,209],chips:[126,72,174],noodles:[124,41,169],drink:[88,88,132],
  burger:[155,141,155],banana:[130,55,121],garlic:[61,60,68],gum:[130,17,55],
- lunch:[220,54,160],hotpotPlate:[220,25,220],hotpotBite:[65,13,44],foodWaste:[128,30,145],
+ lunch:[220,54,160],hotpotPlate:[220,92,142],hotpotBite:[53,48,105],foodWaste:[128,30,145],
  pen:[20,24,175],phone:[112,19,208],smoke:[91,88,201],flash:[105,94,211],
  plunger:[280,830,280],ink:[86,98,125],bananaPeel:[153,145,116]
 };
 const wasteFootprints={snack:[119,25,163],chips:[126,72,138],noodles:[124,41,134],drink:[88,88,121],
- burger:[155,20,155],banana:footprints.bananaPeel,lunch:[220,19,160],hotpotBite:footprints.hotpotPlate};
+ burger:[155,20,155],banana:footprints.bananaPeel,lunch:[220,19,160],hotpotBite:[220,9,142]};
+const dishFootprints={
+ 'hotpotBite-beef':[53, 48, 105],
+ 'hotpotBite-cabbage':[79, 14, 150],
+ 'hotpotBite-meatball':[66, 67, 66],
+ 'hotpotBite-lotus':[93, 9, 93],
+ 'hotpotBite-luncheon':[181, 19, 105],
+ 'hotpotBite-shiitake':[71, 60, 68],
+ 'hotpotPlate-beef':[220, 92, 142],
+ 'hotpotPlate-cabbage':[220, 28, 142],
+ 'hotpotPlate-meatball':[220, 73, 142],
+ 'hotpotPlate-lotus':[220, 24, 142],
+ 'hotpotPlate-luncheon':[220, 24, 142],
+ 'hotpotPlate-shiitake':[220, 65, 142],
+};
 // Cache scaled millimetre measurements once, outside the collision loop.
-for(const shape of new Set([...Object.values(footprints),...Object.values(wasteFootprints)])){
+for(const shape of new Set([...Object.values(footprints),...Object.values(wasteFootprints),...Object.values(dishFootprints)])){
  for(let axis=0;axis<3;axis++)shape[axis]*=GROUND_ITEM_SCALE;
 }
-function extent(item){return item.action==='foodWaste'?(wasteFootprints[item.dish]||wasteFootprints.chips):(footprints[item.action]||footprints.snack);}
+function extent(item){return item.action==='foodWaste'?(wasteFootprints[item.dish]||wasteFootprints.chips):(dishFootprints[item.action+'-'+item.dish]||footprints[item.action]||footprints.snack);}
 function overlap(a,b){
  const [aw,,ad]=extent(a),[bw,,bd]=extent(b),ay=a.yaw||0,by=b.yaw||0;
  const dx=b.x-a.x,dz=b.z-a.z,cs=Math.abs(Math.cos(ay-by)),sn=Math.abs(Math.sin(ay-by));
@@ -134,7 +148,8 @@ export function spawnLoose(round,p,action,dish,dispenser=null){
   const mouth=vendingPoint(dispenser,'pickup'),yaw=dispenser.yaw+(round._random()-.5)*1.1;
   Object.assign(body,{x:mouth.x,y:.39,z:mouth.z,vx:Math.sin(yaw)*(1.1+round._random()),vy:1.3,vz:Math.cos(yaw)*1.7});
  }else{body.vx=Math.sin(p.yaw||0)*1.1;body.vz=Math.cos(p.yaw||0)*1.1;body.vy=.1;}
- Object.assign(body,{action,dish,yaw:p.yaw||0,origin:dispenser?.id});round.groundItems.set(id,body);return body;
+ const yaw=(p.yaw||0)+round._random()*Math.PI*2;
+ Object.assign(body,{action,dish,yaw,origin:dispenser?.id});round.groundItems.set(id,body);return body;
 }
 export function putPlungerBack(round,p=round.player){
  const home=p._heldSource?.toolHome,slot=p._slots?.[p._drawnSlot];

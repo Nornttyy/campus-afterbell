@@ -11,7 +11,7 @@ import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-11
 import {createCrawlPose} from './crawl-pose.js?v=campus-117';
 import {useCharacterBaseColor} from './character-materials.js?v=campus-113&rev=196';
 import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-117';
-import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-105&rev=165';
+import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-105&rev=199';
 
 export async function loadTeacherModel(){
   const url=new URL('./assets/models/teacher-v2.glb?v=mesh-64',import.meta.url);
@@ -68,7 +68,7 @@ export function createRiggedTeacher(gltf){
   const lookRotation=new THREE.Quaternion();
   const nominalWalkSpeed=Number(gltf.parser?.json?.asset?.extras?.characters40?.nominalWalkSpeed)||1.35;
   let lastTime=null,gesture={card:false,cast:0},lookValue=0,lookPitchValue=0,neckContact=null,walkRate=1,lastDt=0,neckRequestedAt=-Infinity,seatWeight=0,seatHipSaved=null;
-  const crawlPose=createCrawlPose(group,bones),capturePose=createCapturePose(group,bones),handMotion=createStudentHandMotion(group,bones,{authoredNeutral:metric}),gripRig=createFingerRig(group,bones,'Right'),poseSaved=new Map();
+  const crawlPose=createCrawlPose(group,bones),capturePose=createCapturePose(group,bones),handMotion=createStudentHandMotion(group,bones,{authoredNeutral:metric}),gripRig=createFingerRig(group,bones,'Left'),poseSaved=new Map();
   const neckPose=new Map(),groundPose=new Map();
   const walkingArms=metric?createWalkingArmPose(group,bones):null;
   function saveBone(bone){if(!poseSaved.has(bone))poseSaved.set(bone,bone.quaternion.clone());}
@@ -88,7 +88,7 @@ export function createRiggedTeacher(gltf){
     // Preserve the feet's ground-facing soles while the knees bend.
     c.quaternion.copy(c.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(wristRotation));group.updateMatrixWorld(true);
   }
-  const idleFingers={Left:createFingerRig(group,bones,'Left').digits,Right:gripRig.digits};
+  const idleFingers={Left:gripRig.digits,Right:createFingerRig(group,bones,'Right').digits};
   const deskSkin={Left:createDeskSkinSupport(model,'Left'),Right:createDeskSkinSupport(model,'Right')};
   let activeDesk=null;
   function sitOnOfficeChair(seated,dt,reset,restDesk){
@@ -138,15 +138,15 @@ export function createRiggedTeacher(gltf){
   function gripNeck(contact){
     if(!contact?.toArray().every(Number.isFinite))return;
     neckContact=contact.clone();neckRequestedAt=lastTime;group.updateMatrixWorld(true);
-    const arm=bones.RightArm,elbow=bones.RightForeArm,wrist=bones.RightHand;if(!arm||!elbow||!wrist)return;
+    const arm=bones.LeftArm,elbow=bones.LeftForeArm,wrist=bones.LeftHand;if(!arm||!elbow||!wrist)return;
     const affected=[arm,elbow,wrist,...gripRig.digits.map(d=>d.bone)],before=new Map(affected.map(bone=>[bone,bone.quaternion.clone()]));
-    const character=group.getWorldQuaternion(new THREE.Quaternion()),along=new THREE.Vector3(0,.72,.69).normalize().applyQuaternion(character);
+    const character=group.getWorldQuaternion(new THREE.Quaternion()),along=new THREE.Vector3(0,.28,.96).normalize().applyQuaternion(character);
     const origin=arm.getWorldPosition(new THREE.Vector3()),middle=elbow.getWorldPosition(new THREE.Vector3()),end=wrist.getWorldPosition(new THREE.Vector3()),goal=contact.clone().addScaledVector(along,-.075);
     const upper=origin.distanceTo(middle),lower=middle.distanceTo(end),direction=goal.clone().sub(origin),distance=THREE.MathUtils.clamp(direction.length(),.025,upper+lower-.008);direction.normalize();
-    const pole=new THREE.Vector3(-1,-.3,0).applyQuaternion(character);pole.addScaledVector(direction,-pole.dot(direction)).normalize();
+    const pole=new THREE.Vector3(1,-.65,0).applyQuaternion(character);pole.addScaledVector(direction,-pole.dot(direction)).normalize();
     const reach=(upper*upper+distance*distance-lower*lower)/(2*distance),bend=Math.sqrt(Math.max(0,upper*upper-reach*reach));
     aimBone(arm,elbow,origin.clone().addScaledVector(direction,reach).addScaledVector(pole,bend));aimBone(elbow,wrist,origin.clone().addScaledVector(direction,distance));
-    const frame=handFrame(bones,'Right'),dorsal=new THREE.Vector3(0,.69,-.72).applyQuaternion(character);
+    const frame=handFrame(bones,'Left'),dorsal=new THREE.Vector3(0,.96,-.28).applyQuaternion(character);
     const source=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(frame.across,frame.along,frame.normal));
     const across=new THREE.Vector3().crossVectors(along,dorsal).normalize(),target=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(across,along,dorsal));
     const delta=target.multiply(source.invert()),parent=wrist.parent.getWorldQuaternion(new THREE.Quaternion());saveBone(wrist);wrist.quaternion.premultiply(parent.clone().invert().multiply(delta).multiply(parent));
@@ -210,7 +210,7 @@ export function createRiggedTeacher(gltf){
     walkingArms?.restore();
     for(const [bone,rotation]of poseSaved)bone.quaternion.copy(rotation);poseSaved.clear();handMotion.restore();mixer.update(dt);
     handMotion.apply({time,dt,reset,seated:write>.35,mood:write>.35?'writing':'resting',moving,carrying:false});settleNeckPose(time,dt);
-    walkingArms?.apply({jumpHeight,carrying:!!neckContact,weight:neckContact?0:weights.Walk||0,seated,crawling,restraint:phase==='stunned'?'stunned':'free',teacher:true,walkTime:actions.Walk.time,cycleDuration:actions.Walk.getClip().duration});
+    walkingArms?.apply({jumpHeight,occupiedSide:neckContact?'Left':null,weight:weights.Walk||0,seated,crawling,restraint:phase==='stunned'?'stunned':'free',teacher:true,walkTime:actions.Walk.time,cycleDuration:actions.Walk.getClip().duration});
     sitOnOfficeChair(seated&&phase!=='stunned',dt,reset,restDesk);
     // Look offset is applied after sampling, never accumulated into the bind pose.
     const yawTarget=Number.isFinite(lookYaw)?lookYaw:THREE.MathUtils.clamp(look,-.5,.5);

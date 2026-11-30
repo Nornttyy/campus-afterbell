@@ -1,16 +1,22 @@
 import * as T from './vendor/three.module.js';
-import {coolerPoint,GROUND_ITEM_SCALE} from './field-items116.js?v=campus-117&rev=196';
-import {createDeskItem,setWasteModel} from './game-actors.js?v=campus-117&rev=196';
+import {coolerPoint,GROUND_ITEM_SCALE} from './field-items116.js?v=campus-117&rev=199';
+import {createDeskItem,setWasteModel} from './game-actors.js?v=campus-117&rev=199';
 import {restDeskItem} from './prop-assets.js?v=campus-83';
-import {setDish} from './hotpot-food94.js?v=campus-94';
+import {setDish} from './hotpot-food94.js?v=campus-94&rev=199';
 
-function stockModel(kind,dish,onGround=false){
+function stockModel(kind,dish,onGround=false,restFace=0){
  const mesh=createDeskItem(kind);
  if(kind==='foodWaste'){setWasteModel(mesh,dish);kind=dish==='banana'?'bananaPeel':mesh.userData.wasteKind;}
  if(mesh.userData.foodStyle&&dish)setDish(mesh,dish);
  if(['gum','chips','noodles'].includes(kind))mesh.rotation.x=Math.PI/2;
  else if(!['plunger','burger','lunch','hotpotPlate','hotpotBite'].includes(kind))mesh.rotation.x=-Math.PI/2;
  if(onGround){
+  // Roll cans about their cylinder axis and let flat packages land on
+  // either printed panel. Re-seat the transformed geometry on its contact plane.
+  if(restFace){
+   const axis=kind==='drink'?new T.Vector3(0,0,1):new T.Vector3(1,0,0);
+   mesh.rotateOnWorldAxis(axis,kind==='drink'?restFace*Math.PI/4:Math.PI);
+  }
   mesh.scale.multiplyScalar(GROUND_ITEM_SCALE);
   mesh.updateMatrixWorld(true);
   mesh.position.y+=-.075-new T.Box3().setFromObject(mesh,true).min.y;
@@ -27,10 +33,12 @@ export function looseItemView(scene){
    const present=new Set();
    for(const item of items){
     present.add(item.id);
-    const key=item.action+':'+(item.dish||'');let record=roots.get(item.id);
+    const rolls=item.action==='drink',twoFaces=['snack','noodles','chips','gum','phone','lunch','foodWaste'].includes(item.action);
+    const restFace=rolls?item.id%8:twoFaces?item.id%2:0;
+    const key=item.action+':'+(item.dish||'')+':'+restFace;let record=roots.get(item.id);
     if(record?.key!==key){
      record?.root.removeFromParent();
-     if(!templates.has(key))templates.set(key,stockModel(item.action,item.dish,true));
+     if(!templates.has(key))templates.set(key,stockModel(item.action,item.dish,true,restFace));
      const root=new T.Group();root.name='loose-'+item.action;root.add(templates.get(key).clone(true));group.add(root);
      record={root,key};roots.set(item.id,record);
     }

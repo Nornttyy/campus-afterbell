@@ -1,3 +1,4 @@
+import {fittedStudent} from './fitted-student199.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createDeskHands,createDeskItem,loadPropAssets} from '../dist/game-actors.js';
@@ -34,10 +35,10 @@ test('hotpot food and plates touch the original thumb and index finger',async()=
  const models=await Promise.all(['left','right'].map(s=>loadGeometry('ponytail-hand-'+s+'-v2.glb')));
  const hands=createDeskHands({createHand:(side,k)=>createRiggedPalm(models[side<0?0:1],side,k)});
  const hand=hands.getHand('left'),rig=handSamplingRig(hand,{samples:1000});
- for(const action of ['hotpotBite','hotpotPlate']){
+ for(const action of ['hotpotBite','hotpotPlate'])for(const mealDish of ['beef','cabbage','lotus','meatball','luncheon','shiitake']){
   const eating=action==='hotpotBite';
   for(let frame=0;frame<48;frame++){
-   hands.update(frame/60,{action,carrying:true,seated:true,holding:eating,eating,progress:eating?frame/48:0});
+   hands.update(frame/60,{action,mealDish,carrying:true,seated:true,holding:eating,eating,progress:eating?frame/48:0});
   }
   hands.group.updateMatrixWorld(true);
   const food=hands.group.children.find(child=>child.visible&&child.userData.foodStyle);
@@ -45,7 +46,7 @@ test('hotpot food and plates touch the original thumb and index finger',async()=
   const surface=propSurface(food),local=food.matrixWorld.clone().invert().multiply(hand.group.matrixWorld);
   for(const digit of ['Thumb','Index']){
    const gap=Math.min(...rig.points(digit).filter(p=>p.pad).map(p=>surface.query(p.applyMatrix4(local)).distance));
-   assert.ok(gap<.003,action+' '+digit+' distance '+gap);
+   assert.ok(gap<.003,action+' '+mealDish+' '+digit+' distance '+gap);
   }
  }
 });
@@ -78,7 +79,7 @@ test('standing first-person wrists and palms align to the visible bodies for bot
  const {PUBLISHED_HAND_ANIMATIONS}=await import('../dist/published-hand-animations61.js');
  for(const character of [...Object.keys(STUDENT_ASSETS),'teacher']){
   const teacher=character==='teacher',role=teacher?'teacher':'student';
-  const source=await loadGeometry((teacher?'teacher-v2':STUDENT_ASSETS[character].file)+'.glb');
+  const source=teacher?await loadGeometry('teacher-v2.glb'):await fittedStudent(STUDENT_ASSETS[character].file,character);
   const body=teacher?createRiggedTeacher(source):createRiggedStudent(source,{variant:character,seated:false});
   const models=await Promise.all(['left','right'].map(side=>loadGeometry((teacher?'teacher':'ponytail')+'-hand-'+side+'-v'+(teacher?1:2)+'.glb')));
   const hands=createDeskHands({createHand:(side,k)=>createRiggedPalm(models[side<0?0:1],side,k,role)});
