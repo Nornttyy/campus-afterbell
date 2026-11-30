@@ -1,5 +1,5 @@
 import {Euler, Quaternion, Vector3} from './vendor/three.module.js';
-import {dishLabels} from './hotpot-food94.js?v=campus-94';
+import {dishLabels} from './hotpot-food94.js?v=campus-94&rev=199';
 
 const groceries={drink:'可乐',chips:'没事薯片',snack:'辣条',noodles:'小困熊干脆面',gum:'泡泡堂',burger:'汉堡',banana:'香蕉',lunch:'便当'};
 const retiredItems=new Set(['chickenBucket','layerCake','wrapper','garlic']);

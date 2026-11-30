@@ -1,8 +1,8 @@
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
-import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-117&rev=196';
+import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-117&rev=199';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
-import {createDeskItem} from './game-actors.js?v=campus-117&rev=196';
+import {createDeskItem} from './game-actors.js?v=campus-117&rev=199';
 import {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-117&rev=196';
 export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-117&rev=196';
 
@@ -279,27 +279,28 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   // Continuous exterior ground prevents the arena looking like a floating box.
   box(concrete,[t.cx,-.14,t.cz],[115,.12,115]);
 
-  const glazing=finishes.facade?mat('#f5f4ed',{map:finishes.facade,roughness:.69}):null;
+  const glazing=finishes.facade?mat('#d3c8ae',{map:finishes.facade,roughness:.69}):null;
   const city=[mat('#b6bfae'),mat('#d4d2bd'),mat('#b3c5c5'),mat('#b5af93')],window=mat('#617f7c',{roughness:.4,metalness:.12}),windowLight=mat('#b3d1c9',{roughness:.4});
   // Three residential clusters leave the long elevations open to the sky.
   const buildings=[
-   [b.minX-7,b.minZ+4,6.5,4.4,15],[b.minX-12,b.minZ+9,5.2,4.7,17],
-   [b.minX-5,b.maxZ-10,5.6,4.2,13],[b.minX-10,b.maxZ-5,6.1,4.8,17],
-   [t.cx-12,b.minZ-9,7.1,4.8,12],[t.cx-6,b.minZ-12,4.2,4.5,9],
-   [t.cx+9,b.maxZ+8,5.2,4.6,20],[t.cx+15,b.maxZ+13,6.8,4.2,15],
-   [b.maxX+16,b.minZ+4,4.6,4.1,8]
+   [b.minX-11,b.minZ+15,8.2,5.8,17.5],[b.minX-18,b.minZ+21,5.9,5.4,12.6],
+   [b.minX-9,b.maxZ-13,7.8,5.4,15.2],[b.minX-17,b.maxZ-4,6.1,4.8,12],
+   [t.cx+11.2,b.minZ-11,5.8,4.6,15.8],[t.cx+6.8,b.minZ-13,4.5,4.3,9.6],
+   [t.cx+7,b.maxZ+12,7.4,6.2,21],[t.cx+.8,b.maxZ+15,5.3,4.8,12.5],
+   [b.maxX+18,b.minZ+7,5.3,4.6,9]
   ].map(([x,z,w,d,h],seed)=>({x,z,w,d,h,seed}));
+  const towerBox=(material,position,size)=>add(unitBox,material,position,[0,0,0],size,'city-shell');
   for(const a of buildings){
-   const cm=city[a.seed%city.length];box(cm,[a.x,a.h/2-1,a.z],[a.w,a.h,a.d]);box(cap,[a.x,a.h-.93,a.z],[a.w+.14,.16,a.d+.14]);
-   for(let level=3;level<a.h-1;level+=3.5)box(cap,[a.x,level,a.z],[a.w+.08,.10,a.d+.08]);
-   for(const side of[-1,1])box(cm,[a.x+side*(a.w/2-.11),a.h/2-1,a.z],[.22,a.h+.1,a.d+.13]);
+   const cm=city[a.seed%city.length];towerBox(cm,[a.x,a.h/2-1,a.z],[a.w,a.h,a.d]);towerBox(cap,[a.x,a.h-.93,a.z],[a.w+.14,.16,a.d+.14]);
+   for(let level=3;level<a.h-1;level+=3.5)towerBox(cap,[a.x,level,a.z],[a.w+.08,.10,a.d+.08]);
+   for(const side of[-1,1])towerBox(cm,[a.x+side*(a.w/2-.11),a.h/2-1,a.z],[.22,a.h+.1,a.d+.13]);
    const rows=Math.floor(a.h/.93),cols=Math.max(2,Math.floor(a.w/.66));
    if(glazing){
     for(const side of [-1,1]){
      panel(glazing,[a.x,(a.h-1)*.5,a.z+side*(a.d/2+.022)],a.w-.28,a.h-.98,side===1?0:Math.PI,3.65,'city-window');
      panel(glazing,[a.x+side*(a.w/2+.018),(a.h-1)*.5,a.z],a.d-.29,a.h-.98,side*Math.PI/2,3.65,'city-window');
     }
-    for(const dx of [-.32,0,.32])box(cap,[a.x+a.w*dx,a.h*.5-1,a.z+a.d*.5+.050],[.085,a.h,.095]);
+    for(const dx of [-.32,0,.32])towerBox(cap,[a.x+a.w*dx,a.h*.5-1,a.z+a.d*.5+.050],[.085,a.h,.095]);
     continue;
    }
    for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
@@ -327,7 +328,7 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  unitBox.dispose();
  for(const {material,geometries:parts,bucket}of batches.values()){
   const geometry=ownGeo(mergeGeometries(parts,false));for(const p of parts)p.dispose();
-  const mesh=new T.Mesh(geometry,material);mesh.name='playground-batch-'+bucket+'-'+material.uuid.slice(0,6);mesh.castShadow=bucket!=='fence'&&bucket!=='city-window';mesh.receiveShadow=true;geometry.computeBoundingBox();geometry.computeBoundingSphere();group.add(mesh);
+  const mesh=new T.Mesh(geometry,material);mesh.name='playground-batch-'+bucket+'-'+material.uuid.slice(0,6);const skyline=bucket==='city-window'||bucket==='city-shell';mesh.castShadow=!skyline&&bucket!=='fence';mesh.receiveShadow=!skyline;geometry.computeBoundingBox();geometry.computeBoundingSphere();group.add(mesh);
  }
  group.userData.layoutEvidence=layout.evidence;group.userData.independentOutdoor=true;
  function updateVending(time,stock){

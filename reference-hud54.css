@@ -6,14 +6,14 @@
 #play-ui .round-goal>div:first-child{gap:3px;color:#fff;line-height:1;text-shadow:0 2px 2px #24261c99}
 #play-ui .round-goal span{display:none}
 #play-ui .round-goal strong,#play-ui .round-goal small{font:inherit;font-size:clamp(16px,1.7vw,29px);color:inherit}
-#play-ui .goal-track{height:clamp(16px,2.4vh,25px);border:2px solid #fffbe7;border-radius:7px;margin:0;background:#363f3c55;box-shadow:0 1px 2px #27342a55;overflow:hidden}
+#play-ui .goal-track{height:clamp(16px,2.4vh,25px);border:3px solid #fffbe7;border-radius:999px;margin:0;background:#33393688;box-shadow:0 1px 2px #27342a55;overflow:hidden}
 #play-ui .goal-track i{background:#ff931f;transition:width .22s ease-out;box-shadow:inset 0 2px 0 #ffc87655}
 #play-ui .round-clock{position:absolute;left:50%;top:max(3vh,env(safe-area-inset-top));transform:translateX(-50%);padding:0;border:0;box-shadow:none;background:none!important;color:#fff;text-shadow:0 2px 2px #24261c99;white-space:nowrap}
 #play-ui .round-clock svg{display:none}
-#play-ui .round-clock strong{font-size:clamp(17px,1.7vw,30px)}
-#play-ui .lesson-time{position:absolute;right:5.4%;top:max(3vh,env(safe-area-inset-top));padding:0;color:#fff;background:none;border:0;box-shadow:none;font-size:clamp(16px,1.6vw,29px);text-shadow:0 2px 2px #24261c99}
+#play-ui .round-clock strong{font-size:clamp(19px,2.45vw,48px)}
+#play-ui .lesson-time{position:absolute;right:5.4%;top:max(3vh,env(safe-area-inset-top));padding:0;color:#fff;background:none;border:0;box-shadow:none;font-size:clamp(17px,2.05vw,40px);text-shadow:0 2px 2px #24261c99}
 #play-ui #pause-game{position:absolute;right:1.4%;top:max(2.4vh,env(safe-area-inset-top));width:38px;height:38px;min-height:0;padding:8px;pointer-events:auto;border:0;background:#fffae9de;border-radius:7px;box-shadow:0 3px 0 #77745b70;color:#444137}
-.live-ranking{position:absolute;left:1.8%;top:11.5%;width:clamp(135px,16vw,250px);color:#fff;text-shadow:0 2px 2px #24261c99;font-size:clamp(14px,1.45vw,24px);pointer-events:none}
+.live-ranking{position:absolute;left:1.8%;top:13%;width:clamp(135px,16vw,250px);color:#fff;text-shadow:0 2px 2px #24261c99;font-size:clamp(14px,1.45vw,24px);pointer-events:none}
 .live-ranking h3{font:inherit;font-size:1.1em;margin:0 0 9px}.live-ranking ol{list-style:none;padding:0;margin:0;display:grid;gap:5px}.live-ranking li,.rank-row{display:flex;align-items:center;gap:.65em;min-width:0}.rank-place{width:1.1em;flex:none;text-align:center}.rank-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}.rank-points{font:inherit;flex:none;font-variant-numeric:tabular-nums}.live-ranking li[data-self=true]{color:#ffedc4}
 #play-ui #teacher-stamina{position:absolute;left:1.8%;top:auto;bottom:7%;width:55px;height:30vh;max-height:280px;min-height:115px;padding:0;color:white;text-shadow:0 2px 2px #24261c99;font-size:clamp(16px,1.5vw,25px)}
 #play-ui .stamina-meter>div:first-child{position:absolute;left:0;bottom:-2.1em;display:flex;flex-direction:column-reverse;gap:0;align-items:center;width:50px;line-height:1.1}
@@ -49,9 +49,9 @@
 #play-ui[data-input-mode=mobile] .held-input-hint{display:none}#play-ui[data-input-mode=mobile] #teacher-stamina{left:1%;bottom:45%;height:20vh}#play-ui[data-input-mode=mobile] .live-ranking{max-height:25vh;overflow:hidden}
 @media(prefers-reduced-motion:reduce){#play-ui .goal-track i,#play-ui .stamina-track i,#pause-dialog.reference-pause button{transition:none}}
 .round-values{display:flex;gap:18px;flex-wrap:wrap}.round-values label,#session-lobby label{display:inline-flex;gap:7px;align-items:center}.round-values input,#session-lobby input{width:66px;padding:6px;border:1px solid #b7b5a1;background:#fffbed;color:#30332a;border-radius:4px;font:inherit}#session-lobby input[readonly]{background:#deded4;color:#73776b}#session-lobby{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;max-width:90vw}#session-lobby[hidden]{display:none}
-#play-ui #round-feedback{position:absolute;inset:9% 20% auto!important;transform:none!important;width:auto;min-height:42px;box-sizing:border-box;padding:9px 24px;pointer-events:none;background:#5050508f!important;border:0!important;border-radius:0!important;color:#fff!important;font-size:clamp(17px,2vw,28px);text-align:center;text-shadow:none!important;-webkit-text-stroke:0;opacity:0;transition:opacity .25s ease;animation:none!important}#play-ui #round-feedback.pop{opacity:1;transform:none!important;animation:none!important}
+#play-ui #round-feedback{position:absolute;inset:max(8.4vh,env(safe-area-inset-top)) 5% auto!important;transform:none!important;width:auto;min-height:42px;box-sizing:border-box;padding:9px 24px;pointer-events:none;background:#383f495a!important;border:0!important;border-radius:0!important;color:#fff!important;font-size:clamp(17px,2vw,28px);text-align:center;text-shadow:none!important;-webkit-text-stroke:0;opacity:0;transition:opacity .8s ease-in-out;animation:none!important}#play-ui #round-feedback.pop{opacity:1;transition-duration:0s;transform:none!important;animation:none!important}
 
-@media(prefers-reduced-motion:reduce){#play-ui #round-feedback{transition:none}}
+
 
 #room-settings{margin:12px 0 20px;padding:12px 14px;border:1px solid #b7b5a1;border-radius:6px;gap:12px;font-size:16px}#room-settings[hidden]{display:none}#room-settings legend{padding:0 6px}#room-settings input{width:68px;min-height:36px}
 

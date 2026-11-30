@@ -3,6 +3,9 @@ import * as T from './vendor/three.module.js';
 // Enlarge the existing gait in its own phase. Rotate real shoulder, elbow and
 // wrist joints; keep the original foot timing and limb lengths.
 export function createWalkingArmPose(group,bones){
+ // The delivered uniforms already offset the shoulders to clear their sleeves.
+ let fittedJacket=false;
+ group.traverse(node=>{if(node.morphTargetDictionary?.SeatedJacket!==undefined)fittedJacket=true;});
  const saved=new Map(),axis=new T.Vector3(),parent=new T.Quaternion(),turn=new T.Quaternion(),character=new T.Quaternion();
  function rotate(bone,x,y,z,angle){
   if(!bone||Math.abs(angle)<.000001)return;
@@ -14,8 +17,8 @@ export function createWalkingArmPose(group,bones){
  }
  return {
   restore(){for(const [bone,q] of saved)bone.quaternion.copy(q);saved.clear();},
-  apply({run=0,weight=0,seated=false,crawling=false,restraint='free',mood='resting',carrying=false,walkTime=0,cycleDuration=1,teacher=false,jumpHeight=0}={}){
-   if(seated||crawling||restraint!=='free'||mood==='rescuing'||(weight<.00001&&jumpHeight<=0))return;
+  apply({run=0,weight=0,seated=false,crawling=false,restraint='free',mood='resting',carrying=false,walkTime=0,cycleDuration=1,teacher=false,jumpHeight=0,occupiedSide=carrying?'Left':null}={}){
+   if(seated||crawling||restraint!=='free'||mood==='rescuing'||(teacher&&weight<.00001&&jumpHeight<=0))return;
    group.updateMatrixWorld(true);
    group.getWorldQuaternion(character);
    if(jumpHeight>0){
@@ -29,26 +32,26 @@ export function createWalkingArmPose(group,bones){
     weight*=1-lift;
    }
    // Allow the free elbow to pass the widest part of each student's jacket.
-   const degrees=teacher?0:group.userData.character==='ponytail'?21:group.userData.character==='glasses'?22:17;
-   const blend=T.MathUtils.clamp(weight,0,1),angle=degrees*Math.PI/180*blend;
+   const degrees=teacher?0:fittedJacket?8:group.userData.character==='ponytail'?21:group.userData.character==='glasses'?22:17;
+   const blend=T.MathUtils.clamp(weight,0,1),angle=degrees*Math.PI/180;
    const phase=walkTime/Math.max(.001,cycleDuration)*Math.PI*2;
    for(const [side,sign]of [['Left',1],['Right',-1]]){
     const step=Math.cos(phase)*sign;
     if(run>0){
      rotate(bones[side+'UpLeg'],1,0,0,-.28*step*run*blend);
      rotate(bones[side+'Leg'],1,0,0,.44*Math.max(0,-step)*run*blend);
-     if(!carrying||side==='Right'){
+     if(side!==occupiedSide){
       rotate(bones[side+'Arm'],1,0,0,.28*step*run*blend);
       rotate(bones[side+'ForeArm'],1,0,0,-.55*run*blend);
      }
     }
     // The working hand keeps its prop contact; only the other arm swings.
-    if(carrying&&side==='Left')continue;
+    if(side===occupiedSide)continue;
     const ph=phase+(side==='Right'?Math.PI:0);
     // Clearance is widest as the elbow passes the jacket; ahead of the
     // torso the arm can swing closer to the body's direction of travel.
     const travel=Math.cos(ph);
-    rotate(bones[side+'Arm'],0,0,1,sign*angle*(1-.14*travel*travel));
+    rotate(bones[side+'Arm'],0,0,1,sign*angle*(1-.14*travel*travel)*blend);
     rotate(bones[side+'Arm'],1,0,0,(teacher?.12:group.userData.character==='glasses'?.25:.18)*travel*blend);
     // The elbow folds as the hand comes forward, then relaxes behind the hip.
     // A delayed wrist follows that arc instead of holding a rigid palm.

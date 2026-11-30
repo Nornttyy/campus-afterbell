@@ -1,9 +1,9 @@
-import {createGripLayer,createPropGripLayer,gripKey} from './item-grips.js?v=campus-117&rev=175';
+import {createGripLayer,createPropGripLayer,gripKey} from './item-grips.js?v=campus-117&rev=199';
 import {writingPageY} from './study-book58.js?v=campus-110';
 import {printedPacket,reverseHeldPanels} from './snack-pack111.js?v=campus-113&rev=171';
 import {labelColaCan} from './cola-label.js?v=campus-117&rev=178';
 import {openFoodShell} from './food-waste.js?v=campus-117&rev=176';
-import {hotpotFood,setDish} from './hotpot-food94.js?v=campus-94';
+import {hotpotFood,setHeldDish} from './hotpot-food94.js?v=campus-94&rev=199';
 import {requireModelBudget} from './model-budget64.js';
 import {isHandAnimationPose} from './hand-animation-data59.js?v=campus-111';
 import {writingStroke} from './study-motion64.js?v=campus-108';
@@ -656,7 +656,7 @@ export function createDeskHands({createHand,gripForItem}={}){
     if(lastTime!==null&&time<lastTime){lastTime=null;focus=extension=alertValue=standing=useTime=using=throwCharge=releaseCharge=foodAge=foodAmount=foodPhase=penWriteBlend=penAge=bookBlend=drawerBlend=lapBlend=lowCarry=0,previousHandPositions=null,previousFood=null;lastThrowGrip=null;wasReleasing=foodWasUsing=false;for(const key of Object.keys(foodPose))foodPose[key]=0;}
     const dt=lastTime===null?1/60:clamp(time-lastTime,0,.08);lastTime=time;
     const requested=HAND_ITEM_KINDS.includes(action)?action:'snack';
-    if(requested==='hotpotPlate'||requested==='hotpotBite')setDish(props[requested],mealDish);
+    if(requested==='hotpotPlate'||requested==='hotpotBite')setHeldDish(props[requested],mealDish);
     if(carrying&&(!extension||active!==requested)){
       pickedUpAt=time;
       active=requested;useTime=foodAge=foodAmount=foodPhase=0;foodWasUsing=false;
