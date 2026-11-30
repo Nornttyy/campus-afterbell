@@ -185,7 +185,7 @@ body:not(.playing) #school-radio-player{top:auto;bottom:max(18px,env(safe-area-i
 #play-ui .stamina-track{width:clamp(12px,1.5vw,24px)}
 #play-ui .stamina-meter>div:first-child{left:1.6em;font-size:clamp(14px,2.7vh,31px)}
 #result-dialog.reference-result{box-sizing:border-box;width:min(92vw,92vh,870px);max-height:85dvh;padding:clamp(18px,4.5vh,50px) 3% 2.1vh!important;background:#fffcf2!important;color:#211e17;border-radius:clamp(12px,3vh,30px)!important;box-shadow:none!important}
-#result-dialog.reference-result #result-title{margin:-.98em -.1em .1em;gap:.01em;font:400 clamp(35px,13vh,145px)/1.08 Campus,sans-serif;letter-spacing:-.07em;text-shadow:0 .075em #211b14;transform:rotate(-2deg);-webkit-text-stroke:.13em #1c1916;filter:drop-shadow(.035em 0 #fff) drop-shadow(-.035em 0 #fff) drop-shadow(0 .04em #fff)}
+#result-dialog.reference-result #result-title{margin:-.98em -.1em .1em;gap:.01em;font:400 clamp(35px,15.2vh,156px)/1.08 Campus,sans-serif;letter-spacing:-.07em;text-shadow:0 .075em #211b14;transform:rotate(-2deg);-webkit-text-stroke:.13em #1c1916;filter:drop-shadow(.035em 0 #fff) drop-shadow(-.035em 0 #fff) drop-shadow(0 .04em #fff)}
 .winner-team{color:#fff9dc}.reference-result .winner-victory{color:#ff7947}
 #result-dialog.reference-result #result-detail{font-size:clamp(15px,3.3vh,34px);padding:.08em 2.9em;clip-path:polygon(2% 2%,98% 0,96% 18%,100% 32%,97% 52%,100% 81%,96% 98%,1% 100%,3% 77%,0 60%,3% 47%,0 22%,4% 18%)}
 .result-summary{gap:2%;margin:1.25vh 0 1.7vh}
@@ -198,9 +198,35 @@ body:not(.playing) #school-radio-player{top:auto;bottom:max(18px,env(safe-area-i
 #result-dialog.reference-result #retry-game{justify-content:center;width:39%;min-width:96px;margin:1.5vh .3em 0;min-height:clamp(32px,5.7vh,58px);border:3px solid #fff9da;outline:2px solid #838174;background:#85bd50;box-shadow:0 2px 0 #77775f}
 #result-dialog.reference-result #result-menu{position:absolute;right:3%;bottom:2vh;font-size:clamp(12px,1.8vh,19px);min-height:32px}
 @media(max-width:600px) and (orientation:portrait){#play-ui .round-clock strong{font-size:4.7vw}#play-ui .lesson-time{font-size:3.5vw;top:6vh}.live-ranking{max-width:36vw;font-size:3.6vw}#play-ui .round-goal{width:31vw}#result-dialog.reference-result{width:94vw}#result-dialog.reference-result #result-title{font-size:12vw}.result-ranking{max-height:34vh}}
-@media(min-aspect-ratio:4/3){#menu .menu-left{left:3%;top:8%;width:34%;gap:2.8vh}#menu .brand{height:36vh;max-height:none}#menu .menu-controls{width:93%;gap:2.7vh}#menu .menu-controls button{height:9.2vh;font-size:clamp(18px,3.9vh,45px);border-radius:1.4vh;box-shadow:0 .65vh 0 #939167}#menu #enter-classroom{margin-left:-2%}#menu #open-settings{margin-left:-4%}}
+#menu .menu-controls button{order:initial;margin:0;width:91%;flex:none}
+#menu .menu-controls button span{transform:skewX(11deg)}
+#menu #open-settings{order:initial;margin:0 0 0 5%}
+#menu #open-credits{margin-left:-4%}
+#menu #exit-menu{margin-left:6%}
+#menu #start-menu{width:100%;margin-left:4%}
+.menu-options .paper-button,.menu-options .primary-button{width:100%;margin:.5em 0}
+.menu-credits{display:grid;grid-template-columns:auto 1fr;gap:1em;text-align:left}
+.menu-credits dd{margin:0}.menu-credits a{color:inherit}
+@media(min-aspect-ratio:4/3){
+  #menu .menu-left{left:3%;top:7%;width:32%;height:auto;gap:2vh}
+  #menu .brand{height:39vh;width:115%;margin-left:7%;max-height:none}
+  #menu .menu-controls{width:96%;gap:2.3vh}
+  #menu .menu-controls button{height:9.5vh;min-height:32px;font-size:clamp(16px,4.4vh,48px);border-radius:1.6vh;box-shadow:0 .65vh 0 #939167;line-height:1}
+  .menu-paper{width:46.5%}
+  .menu-illustration img{object-position:53% center}
+}
+@media(max-width:600px) and (orientation:portrait){
+  #menu .menu-left{height:auto;gap:3vh}
+  #menu .menu-controls{gap:2vh}
+  #menu .menu-controls button{min-height:44px}
+}
+
 
 .result-ranking .rank-name{text-align:start}
+.reference-result .result-summary .result-number{min-height:clamp(58px,13.5vh,134px);box-sizing:border-box}
 .result-ranking:focus-visible{outline:2px solid #9c946e;outline-offset:-2px}
 body:has(#result-dialog[open]) #play-ui{visibility:hidden}
 @media (min-height:551px) and (min-aspect-ratio:4/3){#result-dialog.reference-result{top:10vh}}
+
+#result-dialog.reference-result #result-title:has(.result-wordmark){margin:-.98em 0 .03em;transform:none;filter:none}
+.result-wordmark{display:block;width:72%;height:auto;object-fit:contain}

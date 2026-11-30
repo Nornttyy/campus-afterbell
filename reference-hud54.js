@@ -1,4 +1,4 @@
-import {attacks} from './teacher-attacks129.js?v=campus-117&rev=202';
+import {attacks} from './teacher-attacks129.js?v=campus-117&rev=206';
 import {readControls,keyLabel} from './control-settings64.js?v=campus-93';
 // Presentation consumes authoritative scores; names and points are never
 // invented from an animation or inferred from the number of eaten objects.
@@ -26,14 +26,19 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
  const speedBadge=make('div','music-speed-status');
  speedBadge.append(make('b',null,'音乐加速'));
  $('#round-target').parentNode.append(gains);root.append(inspiration);
- let lastRank='',lastHeld='',lastPrompt='',previousScore=null,previousRound=null,lastHints='';
+ let lastRank='',lastHeld='',lastPrompt=null,lastGuide=null,previousScore=null,previousRound=null,lastHints='';
  const row=(p,i,teacher=false)=>{const n=make('div',teacher?'rank-row teacher-result':'rank-row');n.dataset.self=String(p.isSelf);n.append(Object.assign(make('img','rank-avatar'),{src:'./assets/portraits/'+(teacher?'teacher':p.variant)+'.webp',alt:''}),make('span','rank-name',p.name+'（'+(teacher?'老师':'学生')+'）'),make('strong','rank-points',teacher?'抓捕：'+p.points:'+'+Math.floor(p.points+1e-8)));return n;};
  function keyLine(key,label){const prefs=bindings();key=touchMode()?({'E':'交互','Q':'返回','鼠标':'使用'}[key]||key):key==='E'?keyLabel(prefs.keys.interact):key==='Q'?keyLabel(prefs.keys.return):key==='鼠标'?keyLabel(prefs.keys.use):key;const line=make('span','input-line');const cap=make('kbd');if(key==='鼠标左键'||key==='鼠标右键'){cap.className='mouse-key';cap.dataset.button=key==='鼠标左键'?'left':'right';cap.setAttribute('aria-label',key);cap.title=key;}else cap.textContent=key;line.append(cap,make('span',null,label));return line;}
  return{
-  update(s){
-   const mobile=touchMode(),key=bindings().keys,move=[key.forward,key.left,key.back,key.right].map(keyLabel).join(' / '),use=keyLabel(key.use),e=keyLabel(key.interact),q=keyLabel(key.return);
-   $('#student-controls').textContent=mobile?'摇杆移动 · 拖动画面转向 · 点跳跃\n交互拿取或坐下，返回放回或起身\n长按使用 · 点爬行切换姿势':`${move} 移动 · 鼠标转向\n${e} 拿取 / 打开 / 坐下\n${q} 放回 / 关闭 / 起身\n拿笔后 ${e} 切换转笔和写字\n长按 ${use} 使用 · 点击投掷\n按住 ${e} 解救 · ${keyLabel(key.crawl)} 爬行 · ${keyLabel(key.jump)} 跳跃\n机房方向键控制电脑\n${keyLabel(key.mic)} 麦克风 · ${keyLabel(key.pause)} 暂停`;
-   $('#teacher-controls').textContent=mobile?'摇杆移动 · 拖动画面转向 · 点跳跃\n点奔跑切换速度 · 使用普攻 · 技能键释放老师技能\n交互抓住或绑住同学，返回放下':`${move} 移动 · 按住 ${keyLabel(key.crawl)} 奔跑 · 鼠标转向 · ${keyLabel(key.jump)} 跳跃\n${use} 普攻 · ${keyLabel(key.skill)} 老师技能 · ${e} 抓住眩晕同学\n木桩前 ${e} 绑住 · ${q} 放下\n黑板前按住 ${e} 写字\n${keyLabel(key.mic)} 麦克风 · ${keyLabel(key.pause)} 暂停`;
+  update(s,actionText){
+   const mobile=touchMode(),key=bindings().keys;
+   const guideKey=JSON.stringify([mobile,key]);
+   if(lastGuide!==guideKey){
+    lastGuide=guideKey;
+    const move=[key.forward,key.left,key.back,key.right].map(keyLabel).join(' / '),use=keyLabel(key.use),e=keyLabel(key.interact),q=keyLabel(key.return);
+    $('#student-controls').textContent=mobile?'摇杆移动 · 拖动画面转向 · 点跳跃\n交互拿取或坐下，返回放回或起身\n长按使用 · 点爬行切换姿势':`${move} 移动 · 鼠标转向\n${e} 拿取 / 打开 / 坐下\n${q} 放回 / 关闭 / 起身\n拿笔后 ${e} 切换转笔和写字\n长按 ${use} 使用 · 点击投掷\n按住 ${e} 解救 · ${keyLabel(key.crawl)} 爬行 · ${keyLabel(key.jump)} 跳跃\n机房方向键控制电脑\n${keyLabel(key.mic)} 麦克风 · ${keyLabel(key.pause)} 暂停`;
+    $('#teacher-controls').textContent=mobile?'摇杆移动 · 拖动画面转向 · 点跳跃\n点奔跑切换速度 · 使用普攻 · 技能键释放老师技能\n交互抓住或绑住同学，返回放下':`${move} 移动 · 按住 ${keyLabel(key.crawl)} 奔跑 · 鼠标转向 · ${keyLabel(key.jump)} 跳跃\n${use} 普攻 · ${keyLabel(key.skill)} 老师技能 · ${e} 抓住眩晕同学\n木桩前 ${e} 绑住 · ${q} 放下\n黑板前按住 ${e} 写字\n${keyLabel(key.mic)} 麦克风 · ${keyLabel(key.pause)} 暂停`;
+   }
    const roundKey=s.seed+'-'+s.map;
    if(previousRound===roundKey&&previousScore!=null&&s.score>previousScore+1e-7){
     const gain=make('b','score-gain','+'+Number((s.score-previousScore).toFixed(2)));
@@ -71,12 +76,27 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
     const button=$('#touch-skill');
     if(button){button.style.setProperty('--skill-ready',100*bar.value/duration+'%');}
    }
-   const prompt=$('#interaction-prompt'),text=prompt.textContent;
-   if(reading&&text.includes('放下书本')){prompt.replaceChildren();prompt.hidden=true;return;}
-   {lastPrompt=text;const match=text.match(/^(.*?)([EQ]) (.*)$/);if(match){prompt.replaceChildren();if(match[1])prompt.append(make('span',null,match[1]));prompt.append(keyLine(match[2],match[3]));}}
+   const prompt=$('#interaction-prompt');
+   const text=reading&&actionText?.includes('放下书本')?'':actionText||'';
+   const promptKey=JSON.stringify([text,mobile,key.interact,key.return,key.use]);
+   if(promptKey!==lastPrompt){
+    lastPrompt=promptKey;
+    prompt.hidden=!text;
+    const match=text.match(/^(.*?)([EQ]) (.*)$/);
+    if(match){
+     prompt.replaceChildren();
+     if(match[1])prompt.append(make('span',null,match[1]));
+     prompt.append(keyLine(match[2],match[3]));
+    }else prompt.textContent=text;
+   }
   },
   finish(s){
-   const m=hud54Model(s),title=$('#result-title');title.replaceChildren(make('span','winner-team',m.winner),make('span','winner-victory','胜利'));result.dataset.winner=m.winner==='学生'?'student':'teacher';
+   const m=hud54Model(s),title=$('#result-title'),team=m.winner==='学生'?'student':'teacher';
+   result.dataset.winner=team;
+   const logo=make('img','result-wordmark');logo.alt=m.winner+'胜利';
+   logo.onerror=()=>{title.replaceChildren(make('span','winner-team',m.winner),make('span','winner-victory','胜利'));};
+   logo.src=new URL('./assets/'+team+'-victory205.webp',import.meta.url).href;
+   title.replaceChildren(logo);
    $('#result-score').textContent=Math.floor(m.score+1e-8)+' / '+m.target;$('#result-goal').textContent='捣蛋度';caught.textContent=m.caught+' / '+m.total;$('#result-detail').textContent=m.reason;
    table.replaceChildren(row({name:m.teacherName,points:m.caught},0,true),...m.rows.map((p,i)=>{const skin=s.students?.find(a=>a.id===p.id)?.character;return row({...p,variant:['boy','girl','glasses','ponytail'].includes(skin)?skin:['boy','girl','glasses','ponytail'][p.id%4]||'boy'},i);}));
   },

@@ -1,3 +1,4 @@
+import {BUS_SEATS as coachSeats} from './bus-layout86.js?v=campus-94&rev=206';
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
@@ -29,9 +30,9 @@ export function ordinaryStudyState(actor,teacher,elapsed,seed=0,map=false,deskPe
  const offset=((Math.imul((actor.id+1)>>>0,2654435761)^seed)>>>0)%3700/100;
  const phase=((Math.max(0,elapsed)+offset)%37+37)%37;
  const seatYaw=actor.seatYaw||0;
- if(map==='bus'&&actor.busDeck!==1){
+ if(map==='bus'&&(actor.busDeck!==1||coachSeats[actor.seatId]?.surface==='bus-seat')){
   const watch=phase>=11&&phase<20,down=phase>=26&&phase<33;
-  const glance=seatedGlance(actor,teacher?.busDeck===1?null:teacher,classmates,elapsed,offset);
+  const glance=seatedGlance(actor,teacher?.busDeck!==actor.busDeck?null:teacher,classmates,elapsed,offset);
   const window=(actor.z< -13?1:-1)*.68;
   return {_drawerOpen:false,mood:'riding',holding:false,action:null,_computerActive:false,_computerApp:'desktop',
    ...glance,...(watch||down?{yaw:seatYaw+(watch?window:0),pitch:down?.34:0,_studyLookSlot:null}:{}),studyBookHeld:false};

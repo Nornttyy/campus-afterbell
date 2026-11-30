@@ -1,5 +1,5 @@
-import {GRIP_GROUPS,GRIP_ITEMS,FINGERS,newPropGrip,newHandGrip,readGrips,gripSides,applyGripEdits,validateGripSet} from './item-grips.js?v=campus-117&rev=200';
-import {createGripPreview} from './grip-preview.js?v=campus-117&rev=203';
+import {GRIP_GROUPS,GRIP_ITEMS,FINGERS,newPropGrip,newHandGrip,savedGrip,readGrips,gripSides,applyGripEdits,validateGripSet} from './item-grips.js?v=campus-117&rev=206';
+import {createGripPreview} from './grip-preview.js?v=campus-117&rev=206';
 
 const $=id=>document.getElementById(id),draftKey='campus.gripDraft.v1';
 let edits={},id='drink',side='left',finger='Thumb',number=1,mode='joints',preview,ready=false;
@@ -7,7 +7,7 @@ let tool='finger';
 let persisted=true;const undo=[],redo=[];
 function notice(text,error=false){$('notice').textContent=text;$('notice').dataset.error=String(error);}
 try{const raw=localStorage.getItem(draftKey);if(raw)edits=validateGripSet(JSON.parse(raw)).items;}catch{notice('草稿读取失败，可导入握姿备份。',true);}
-const entry=item=>edits[item]??readGrips().items[item];
+const entry=item=>edits[item]??savedGrip(item);
 const joint=()=>finger+number;
 const current=()=>entry(id)?.[side]??newHandGrip();
 const values=()=>mode==='joints'?current().joints[joint()]??[0,0,0]:current()[mode];

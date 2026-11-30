@@ -1,11 +1,12 @@
 import * as T from './vendor/three.module.js';
 import {PLAYGROUND_LAYOUT} from './playground-layout70.js?v=campus-117&rev=196';
 import {TOILET_STALLS} from './toilet-layout70.js?v=campus-94&rev=196';
-import {toiletBowl} from './map-activities77.js?v=campus-117&rev=202';
-import {activityHandTargets,plungerPose,plungerOrigin} from './map-activity-pose77.js?v=campus-117&rev=202';
+import {toiletBowl} from './map-activities77.js?v=campus-117&rev=206';
+import {activityHandTargets,plungerPose,plungerOrigin} from './map-activity-pose77.js?v=campus-117&rev=206';
 import {handFrame} from './hand-motion.js?v=campus-117&rev=200';
-import {setWasteModel} from './game-actors.js?v=campus-117&rev=200';
+import {createDeskItem,setWasteModel} from './game-actors.js?v=campus-117&rev=206';
 import {POOL_SEATS} from './pool-layout.js?v=campus-117&rev=180';
+import {setDish} from './hotpot-food94.js?v=campus-94&rev=206';
 const handRigs=new WeakMap();
 function frameQuaternion(along,dorsal){const y=along.clone().normalize(),z=dorsal.clone().addScaledVector(y,-dorsal.dot(y)).normalize(),x=new T.Vector3().crossVectors(y,z);return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z));}
 export function createMapActivityView(scene){
@@ -13,12 +14,12 @@ export function createMapActivityView(scene){
  const geo=g=>(geometries.add(g),g),mat=(color,extra={})=>{const m=new T.MeshStandardMaterial({color,...extra});materials.add(m);return m;};
  const wood=mat('#b37a3b',{roughness:.54}),rubber=mat('#b13227',{roughness:.78});
  const pickMaterial=new T.MeshBasicMaterial({visible:false});materials.add(pickMaterial);
- const phoneCase=mat('#222a32',{roughness:.38}),phoneGeo=geo(new T.BoxGeometry(.095,.012,.155));
+ const flushModels=new Map();
  const pickHandle=geo(new T.BoxGeometry(.18,.78,.18));
  const handle=geo(new T.CylinderGeometry(.018,.022,.70,12)),cup=geo(new T.LatheGeometry([[.02,.15],[.045,.11],[.07,.085],[.11,.05],[.14,.018],[.145,0],[.126,0],[.10,.036],[.055,.065],[.018,.10]].map(p=>new T.Vector2(...p)),20));
  const mesh=(g,m,parent,x=0,y=0,z=0)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;parent.add(o);return o;};
  const toilets=[...TOILET_STALLS,...POOL_SEATS.filter(s=>s.surface==='toilet'&&!TOILET_STALLS.some(t=>t.id===s.id))];
- for(const s of toilets){const b=toiletBowl(s.id)||toiletBowl(s.id,'pool'),g=new T.Group();g.name='toilet-plunger-'+s.id;root.add(g);mesh(cup,rubber,g);mesh(handle,wood,g,0,.49,0);mesh(pickHandle,pickMaterial,g,0,.49,0);const wrapper=new T.Group();wrapper.position.set(b.x,.31,b.z);wrapper.rotation.y=s.id*.9;root.add(wrapper);const scraps=new T.Group();scraps.rotation.z=.28;wrapper.add(scraps);mesh(phoneGeo,phoneCase,wrapper);wrapper.visible=false;wrappers.set(s.id,wrapper);plungers.set(s.id,g);}
+ for(const s of toilets){const b=toiletBowl(s.id)||toiletBowl(s.id,'pool'),g=new T.Group();g.name='toilet-plunger-'+s.id;root.add(g);mesh(cup,rubber,g);mesh(handle,wood,g,0,.49,0);mesh(pickHandle,pickMaterial,g,0,.49,0);const wrapper=new T.Group();wrapper.position.set(b.x,.31,b.z);wrapper.rotation.y=s.id*.9;root.add(wrapper);wrapper.visible=false;wrappers.set(s.id,wrapper);plungers.set(s.id,g);}
  for(const b of PLAYGROUND_LAYOUT.bars){const object=mesh(geo(new T.BoxGeometry(.13,.13,b.width-.16)),pickMaterial,root,b.x,b.height,b.z);object.name=b.id+'-grip-target';bars.set(b.id,object);}
  let state=null;
  return{
@@ -39,7 +40,16 @@ export function createMapActivityView(scene){
     wrapper.position.x=b.x;wrapper.position.z=b.z;wrapper.visible=Boolean(s.toiletClogs?.[id]||remaining>0);
     if(wrapper.visible){const progress=remaining>0?1-Math.min(1,remaining):1;
      wrapper.rotation.y=id*.9+progress*5.2;wrapper.position.y=.31+(1-progress)*.17-(s.toiletClogs?.[id]?0:.19*progress)-(actor?.mapActivity?.progress||0)*.035;
-     wrapper.children[0].visible=flush?.item!=='phone';if(wrapper.children[0].visible)setWasteModel(wrapper.children[0],flush?.dish);wrapper.children[1].visible=flush?.item==='phone';
+     const kind=flush?.item||'foodWaste',key=kind+'/'+(flush?.dish||'');
+     if(wrapper.userData.itemKey!==key){
+      if(!flushModels.has(key)){
+       const model=createDeskItem(kind);
+       if(kind==='foodWaste')setWasteModel(model,flush?.dish);
+       if(model.userData.foodStyle)setDish(model,flush?.dish);
+       flushModels.set(key,model);
+      }
+      wrapper.clear();wrapper.add(flushModels.get(key).clone(true));wrapper.userData.itemKey=key;
+     }
     }
    }
    for(const o of bars.values())o.visible=s?.map==='playground';

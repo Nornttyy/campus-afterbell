@@ -1,5 +1,5 @@
 import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=185';
-import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-117&rev=202';
+import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-117&rev=206';
 // A key resolves to ONE explicit action. In particular, returning a pen must
 // never fall through to opening the drawer underneath the crosshair.
 const intent=(method,args,label,hold=false)=>({method,args,label,hold});
@@ -43,7 +43,7 @@ export function interactionIntent(s,target,key){
  }
  if(key!=='E'||p.computerActive||p.caught||['stunned','carried','bound'].includes(p.captivity))return null;
  if(p.mapActivity||s.exam?.mode)return null;
- if(!teacher&&carrying&&s.selected==='plunger'&&target?.kind==='toilet-bowl')return target.clogged&&!p.seated?intent('startMapActivity',['plunge',target.id],'疏通',true):null;
+ if(!teacher&&carrying&&s.selected==='plunger'&&target?.kind==='toilet-bowl'&&target.clogged)return !p.seated?intent('startMapActivity',['plunge',target.id],'疏通',true):null;
  if(!teacher&&carrying&&s.stage==='class'&&target?.kind==='toilet-bowl')return target.blocked?null:intent('dropIntoToilet',[target.id],'丢进马桶');
  if(!teacher&&!carrying&&s.stage==='class'){
   if(target?.kind==='cooked-piece')return intent('takeCookedPiece',[target.id,target.piece],'夹起涮菜');
@@ -57,7 +57,7 @@ export function interactionIntent(s,target,key){
  if(target?.kind==='vending'&&!teacher&&!carrying&&target.ready){
   return intent('setFixtureUse',[target.id],'出货',true);
  }
- if(target?.kind==='ground-item'&&!teacher&&!carrying)return intent('takeGroundItem',[target.id],'拿取');
+ if(target?.kind==='ground-item'&&!teacher&&!carrying&&!(p.seated&&target.action==='plunger'))return intent('takeGroundItem',[target.id],'拿取');
  if(target?.kind==='cooler-item'&&!teacher&&!carrying)return intent('takeCoolerItem',[target.id],'拿取');
  if(target?.kind==='vending-food'&&!teacher&&!carrying&&target.ready)return intent('collectVendingFood',[target.id],'拿取');
  if(target?.kind==='surveillance'&&teacher)return target.installed?intent('viewSurveillance',[target.id],'查看监控'):target.ready?intent('deploySurveillance',[target.id],'安装监控'):null;

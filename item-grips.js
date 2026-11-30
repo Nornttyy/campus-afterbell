@@ -1,5 +1,6 @@
+import {servingEdits,servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
 import {Euler, Quaternion, Vector3} from './vendor/three.module.js';
-import {dishLabels} from './hotpot-food94.js?v=campus-94&rev=200';
+import {dishLabels} from './hotpot-food94.js?v=campus-94&rev=206';
 
 const groceries={drink:'可乐',chips:'没事薯片',snack:'辣条',noodles:'小困熊干脆面',gum:'泡泡堂',burger:'汉堡',banana:'香蕉',lunch:'便当'};
 const retiredItems=new Set(['chickenBucket','layerCake','wrapper','garlic']);
@@ -52,7 +53,10 @@ export function readGrips(){
   if(!cached){try{cached=validateGripSet(JSON.parse(globalThis.localStorage?.getItem(key)));}catch{cached=emptyGripSet();}}
   return cached;
 }
-export const savedGrip=id=>readGrips().items[id];
+export function savedGrip(id){
+ const items=readGrips().items,template=servingTemplate(id);
+ return items[id]??items[template]??servingEdits[template];
+}
 export function applyGripEdits(edits){
   cached=null;
   const next=validateGripSet({...readGrips(),items:{...readGrips().items,...edits}});

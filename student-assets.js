@@ -2,7 +2,9 @@ import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-117
 import {fitRestingHands} from './student-rest-hands184.js?v=campus-184&rev=200';
 import {useStudentHandSkin} from './first-person-skin112.js?v=campus-113&rev=161';
 import {fitUniform} from './uniform-detail102.js?v=campus-109&rev=183';
-import {setDish} from './hotpot-food94.js?v=campus-94&rev=200';
+import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
+import {servingFrames} from './serving-pose206.js?v=campus-206&rev=206';
+import {setHeldDish} from './hotpot-food94.js?v=campus-94&rev=206';
 import {createStudentSize} from './student-size73.js?v=campus-121&rev=200';
 import {createFacialEffects} from './facial-effects64.js?v=campus-109&rev=202';
 import {requireModelBudget} from './model-budget64.js';
@@ -11,12 +13,12 @@ import {WRITING_GRIPS,PAGE_GRIPS} from './writing-grips58.js?v=campus-83&rev=200
 import {THIRD_PALM_PROFILES} from './third-palm-profiles55.js?v=campus-83';
 import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-117&rev=200';
 import {createCapturePose} from './capture-poses.js?v=campus-83';
-import {createToiletSeatPose} from './toilet-seat78.js?v=campus-117&rev=200';
-import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-117&rev=200';
-import {createBedPose} from './bed-pose78.js?v=campus-117&rev=203';
-import {createMapActivityPose} from './map-activity-pose77.js?v=campus-117&rev=202';
+import {createToiletSeatPose} from './toilet-seat78.js?v=campus-117&rev=205';
+import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-117&rev=206';
+import {createBedPose} from './bed-pose78.js?v=campus-117&rev=205';
+import {createMapActivityPose} from './map-activity-pose77.js?v=campus-117&rev=206';
 import * as T from './vendor/three.module.js';
-import {createDeskItem,setWasteModel,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-117&rev=200';
+import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-117&rev=206';
 import {propContact} from './prop-assets.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-111&rev=182';
 import {useCharacterBaseColor} from './character-materials.js?v=campus-113&rev=202';
@@ -231,6 +233,7 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
  }
  const gestureMotion=metric?createStudentGestures(group,bones,studentClips,Object.fromEntries(Object.entries(grips).map(([side,g])=>[side,g.userData.attachments]))):null;
  const walkingArms=metric?createWalkingArmPose(group,bones):null;
+ const servingTurn=new T.Quaternion(), servingPoint=V();
  const wholeFits=THIRD_PALM_PROFILES[variant]||{};
  const fittedFingers=Object.keys(Object.values(wholeFits)[0]?.bones||{}).filter(name=>bones[name]).map(name=>{
   const rate=name.includes('Thumb')?19:name.includes('Index')?17:name.includes('Middle')?15:13;
@@ -421,7 +424,7 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
   const onCoach=isSeated&&(seatSurface==='bus-seat'||seatSurface==='bus-table')&&captivity==='free';
   if(captivity==='free'&&isSeated&&seatSurface!=='bus-seat')studyBook.update(mood==='reading'&&!penWriting&&!penTwirling&&heldAction!=='pen',dt,reset,t);else studyBook.clear();
   const bookPose=studyBook.pose(),poseMood=bookPose.active?'reading':mood;
-  const itemKind=heldAction||mood,heldPen=penTwirling||isSeated&&penWriting||itemKind==='pen'&&(isSeated||held),writingPen=isSeated&&heldPen&&penWriting,idleCarry=held&&using===false&&!heldPen;
+  const isWaste=(heldAction||mood)==='foodWaste',itemKind=isWaste?wastePoseKind(heldDish):heldAction||mood,heldPen=penTwirling||isSeated&&penWriting||itemKind==='pen'&&(isSeated||held),writingPen=isSeated&&heldPen&&penWriting,idleCarry=held&&using===false&&!heldPen;
   const observerHolding=observerFood&&held&&isSnack(itemKind)&&foodProgress!==null&&captivity==='free'&&!faceStunned;
   const passengerRest=onCoach&&!held&&!heldPen&&!bookPose.active&&(seatSurface==='bus-seat'||['listening','resting','riding'].includes(mood));
   const hasDesk=seatSurface!=='toilet'&&seatSurface!=='bus-seat'&&!passengerRest;
@@ -451,7 +454,7 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
   crawlPose.restore();
   for(const [bone,rotation]of throwSaved)bone.quaternion.copy(rotation);throwSaved.clear();
   walkingArms?.restore();gestureMotion?.restore();handMotion.restore();capturePose.restore();mixer.update(dt);const resumed=capturePose.apply(captivity==='free'&&mood==='rescuing'?'rescuing':captivity,t,dt,{startedAt:restraintStartedAt,reset});
-  if((itemKind==='plunger'||FOOD_ITEM_KINDS.includes(itemKind))&&held&&captivity==='free'){const prop=ensureFood(itemKind);if(itemKind==='foodWaste')setWasteModel(prop,heldDish);if(prop.userData.foodStyle)setDish(prop,heldDish);}
+  if((itemKind==='plunger'||FOOD_ITEM_KINDS.includes(itemKind))&&held&&captivity==='free'){const prop=ensureFood(itemKind);if(isWaste)setWasteModel(ensureFood('foodWaste'),heldDish);if(prop.userData.foodStyle)setHeldDish(prop,heldDish,variant);}
   const throwable=THROWABLE_ITEM_KINDS.includes(itemKind),handMood=bookPose.active?'reading':itemKind==='phone'?'phone':heldPen?'writing':itemKind==='plunger'||FOOD_ITEM_KINDS.includes(itemKind)||throwable?'snack':mood,gestureMood=restDesk&&mood==='computer-idle'&&!held?'resting':bookPose.active?'reading':itemKind==='phone'?'phone':heldPen?'writing':observerHolding?'snack':['chips','noodles','banana','garlic','gum','lunch'].includes(itemKind)?'snack':idleCarry?itemKind:mood;
   handMotion.apply({deskFist:Boolean(restDesk&&isSeated&&!held&&!bookPose.active&&!mapActivity&&!seatDrawerOpen&&!onBed&&captivity==='free'&&['resting','listening','computer-idle'].includes(mood)),time:t,dt:resumed?1:dt,reset:reset||cut,seated:isSeated&&!passengerRest,mood:handMood,sitWeight:weights.Sit,writeWeight:weights.Write,restraint:captivity,moving,carrying:carriesInLeft,capture:capturePose.state()});gestureMotion?.apply({lowSnack:observerHolding,time:idleCarry?0:studyTime,dt,reset:reset||cut,seated:isSeated&&!passengerRest,mood:gestureMood,carrying:held,moving,restraint:captivity,walkTime:actions.Walk.time,bookPose});
   walkingArms?.apply({jumpHeight,run,weight:(weights.Walk||0)+(weights.WalkCarry||0),seated:isSeated,crawling,restraint:captivity,mood,carrying:carriesInLeft,walkTime:actions.Walk.time,cycleDuration:actions.Walk.getClip().duration});
@@ -472,13 +475,32 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
   bodySize?.apply({restDesk:activeDesk,cutStudy:cut,seated:isSeated,crawling,restraint:captivity,dt,reset,tableSupport:hasDesk&&!FOOD_ITEM_KINDS.includes(itemKind)&&!throwable&&itemKind!=='phone',pairedHands:itemKind==='phone',schoolChair,emptyLeft:held?0:weights.Idle,emptyRight:standingPen?0:weights.Idle+weights.Carry,writingTip,studyPose:study??poseMood,lookYaw:headLook.yaw,deskArms:hasDesk&&!held&&(mood==='resting'||mood==='listening'||mood==='writing'||mood==='computer'||mood==='computer-idle')});seatedClearance?.apply({seated:isSeated&&hasDesk&&!bookPose.active,crawling,restraint:captivity,transition:1-Math.max(...Object.values(weights)),settledSupport:Math.max(weights.Sit||0,weights.Write||0)>.999999});toiletPose.apply({active:isSeated&&seatSurface==='toilet'&&captivity==='free',carrying:held});
   coachPose?.apply({surface:seatSurface,seated:isSeated,captivity,resting:passengerRest,carrying:held,twoHands:bookPose.active||itemKind==='phone'||heldPen,drawerOpen:seatDrawerOpen&&!held,time:t,dt,reset});
   mapPose.apply(mapActivity);bedPose.apply({onBed,lying,time:t,dt,reset,carrying:held,using});group.updateMatrixWorld(true);group.getWorldQuaternion(inv).invert();
-  snackPose.apply(observerHolding?itemKind+(isSeated?'-sit':'-stand'):null,using,foodProgress);
+  const serving=held&&captivity==='free'&&foods[itemKind]?.userData.foodStyle
+   ?servingFrames[servingTemplate(itemKind+'-'+foods[itemKind].userData.dish)]:null;
+  if(serving){
+   saveThrowBone(bones.LeftHand);bones.LeftHand.quaternion.multiply(servingTurn.fromArray(serving.wrist));
+   for(const [name,angles] of Object.entries(serving.joints)){
+    const joint=bones['LeftHand'+name],rest=digitRest.get(joint);
+    if(rest){saveThrowBone(joint);joint.quaternion.copy(rest).multiply(servingTurn.fromArray(angles));}
+   }
+   bones.LeftHand.updateWorldMatrix(true,true);
+  }
+  snackPose.apply(observerHolding?itemKind+(isSeated?'-sit':'-stand'):null,!isWaste&&using,foodProgress);
   for(const [side,a]of Object.entries(grips)){
    const b=bones[side==='left'?'LeftHand':'RightHand'];b.getWorldPosition(pos);a.position.copy(group.worldToLocal(pos));const prefix=side==='left'?'Left':'Right',center=bones[prefix+'HandMiddle1'].getWorldPosition(V()),index=bones[prefix+'HandIndex1'].getWorldPosition(V()),pinky=bones[prefix+'HandPinky1'].getWorldPosition(V());
    const y=center.sub(b.getWorldPosition(V())).normalize(),x=index.sub(pinky),thumb=bones[prefix+'HandThumb1'].getWorldPosition(V()).sub(bones[prefix+'HandMiddle1'].getWorldPosition(V()));thumb.addScaledVector(y,-thumb.dot(y));if(x.dot(thumb)<0)x.negate();x.multiplyScalar(side==='left'?1:-1).addScaledVector(y,-x.dot(y)).normalize();const z=V().crossVectors(x,y).normalize();q.setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z));a.quaternion.copy(inv).multiply(q);a.userData.gripWeight=(weights.Phone||0)+(weights.Carry||0)+(weights.WalkCarry||0);
   }
   if(itemKind==='phone'&&captivity==='free')gestureMotion?.restThumbOnPhone(grips.left);
   for(const [kind,prop]of Object.entries(foods))prop.visible=captivity==='free'&&itemKind===kind&&((weights.Snack||0)>.6||held);
+  if(serving){
+   const prop=foods[itemKind],socket=grips.left;
+   // Frame is centered on the wrist and measured in this student's palm lengths.
+   socket.updateWorldMatrix(true,false);
+   const span=socket.worldToLocal(bones.LeftHandMiddle1.getWorldPosition(servingPoint)).length();
+   prop.position.fromArray(serving.position).multiplyScalar(span);
+   prop.quaternion.fromArray(serving.orientation);prop.scale.fromArray(serving.scale).multiplyScalar(span);
+  }
+  if(isWaste&&held&&foods[itemKind]?.visible)showWasteInGrip(foods.foodWaste,foods[itemKind]);
   if(throwable&&held&&captivity==='free')ensureThrowable(itemKind);
   for(const [kind,prop]of Object.entries(throwables))prop.visible=captivity==='free'&&itemKind===kind&&held&&throwBlend>.6&&!(throwAge>=0&&throwAge<.34);
   pencil.position.copy(currentPenOffset);pencil.quaternion.copy(pencilRest.quaternion);

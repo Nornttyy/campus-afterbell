@@ -1,7 +1,7 @@
 import {World, SAPBroadphase, Body, Vec3, Box, Sphere, Cylinder, Quaternion, Plane} from './vendor/cannon-es-0.20.0.min.js';
-import {projectileVolumes} from './smoke-physics.js?v=campus-117&rev=202';
-import {mapBounds, mapKind, PODIUM, CLASS_TURN, turnedClass, floorTiles} from './classroom-layout.js?v=campus-117&rev=202';
-import {BUS} from './bus-layout86.js?v=campus-94&rev=154';
+import {projectileVolumes} from './smoke-physics.js?v=campus-117&rev=206';
+import {mapBounds, mapKind, PODIUM, CLASS_TURN, turnedClass, floorTiles} from './classroom-layout.js?v=campus-117&rev=206';
+import {BUS} from './bus-layout86.js?v=campus-94&rev=206';
 import {BASIN} from './pool-layout.js?v=campus-117&rev=180';
 
 const worlds=new WeakMap(), step=1/120, anchorHeight=.075;
@@ -30,7 +30,7 @@ function terrain(world,map){
    const body=solid(world,(r.minX+r.maxX)/2,(low+high)/2-thick/(2*Math.cos(angle)),(r.minZ+r.maxZ)/2,alongX?length:r.maxX-r.minX,thick,alongX?r.maxZ-r.minZ:length);
    body.quaternion.setFromEuler(alongX?0:angle,0,alongX?-angle:0);body.aabbNeedsUpdate=true;
   };
-  ramp(BUS.stairs,BUS.low,BUS.high,true);
+  for(const s of BUS.flights)ramp(s,s.rise>0?BUS.high:BUS.low,s.rise>0?BUS.low:BUS.high,true);
   ramp({...BUS.entry,minZ:BUS.body.maxZ},0,BUS.low,false);
  }else if(!['toilet','dorm','playground'].includes(kind)){
   const turn=turnedClass(map),cz=(PODIUM.front+PODIUM.back)/2;
