@@ -29,12 +29,12 @@ export function createBedPose(group,bones,variant='boy'){
      const hip=bones[side+'UpLeg'],knee=bones[side+'Leg'],foot=bones[side+'Foot'],toe=bones[side+'ToeBase'];
      const p=group.worldToLocal(hip.getWorldPosition(V())),upper=side==='Left';
      const sign=upper?1:-1;
-     aim(hip,knee,group.localToWorld(p.add(lying?V(0,-.38,upper?.19:.12):V(sign*.215,-.10,.36))));
+     aim(hip,knee,group.localToWorld(p.add(lying?V(0,-.36,upper?.40:.14):V(sign*(upper?.222:.215),upper?-.078:-.105,.36))));
      const k=group.worldToLocal(knee.getWorldPosition(V()));
-     aim(knee,foot,group.localToWorld(k.add(lying?V(0,-.37,upper?-.16:-.10):V(-sign*.51,upper?.025:.005,-.05))));
+     aim(knee,foot,group.localToWorld(k.add(lying?V(0,-.37,upper?-.29:-.12):V(-sign*.57,upper?.028:.002,upper?-.065:-.120))));
      if(toe){const a=group.worldToLocal(foot.getWorldPosition(V()));aim(foot,toe,group.localToWorld(a.add(lying?V(0,-.12,.08):V(-sign*.09,.012,-.04))));}
     }
-    const chest=bones.Spine2;if(chest){save(chest);chest.quaternion.multiply(Q().setFromAxisAngle(V(1,0,0),Math.sin(time*1.45)*.004*weight));}
+    const chest=bones.Spine2;if(chest){save(chest);chest.quaternion.multiply(Q().setFromAxisAngle(V(1,0,0),((lying?.005:.045)+Math.sin(time*1.45)*.006)*weight));}
    }
    group.updateMatrixWorld(true);
    // Rest the lower shoulder on the mattress and support the head sideways
@@ -44,11 +44,19 @@ export function createBedPose(group,bones,variant='boy'){
    for(const side of ['Left','Right']){
     const sign=side==='Left'?1:-1,arm=bones[side+'Arm'],elbow=bones[side+'ForeArm'],hand=bones[side+'Hand'];
     const shoulder=group.worldToLocal(arm.getWorldPosition(V())),hip=group.worldToLocal(bones.Hips.getWorldPosition(V()));
-    const ep=V(sign*(lying?.15:.28),shoulder.y-.24,lying?.015:.10);
-    const hp=lying?V(sign*.13,hip.y+.10,.12):V(sign*.19,hip.y+.015,.32);
+    const upper=side==='Left';
+    const knee=group.worldToLocal(bones[side+'Leg'].getWorldPosition(V()));
+    // The lower arm bends up alongside the pillow. The upper forearm rests
+    // across the waist. In the seated pose each palm follows its own knee.
+    const ep=lying
+     ? V(sign*(upper?.24:.16),shoulder.y-(upper?.26:.12),upper?.04:.24)
+     : V(sign*.30,shoulder.y-.22,.10);
+    const hp=lying
+     ? (upper?V(.13,hip.y+.13,.22):V(-.13,shoulder.y+.12,.20))
+     : knee.add(V(-sign*.025,.06,-.03));
     aim(arm,elbow,group.localToWorld(ep));aim(elbow,hand,group.localToWorld(hp));
     const current=handFrame(bones,side);if(current){
-     const world=group.getWorldQuaternion(Q()),desired=frame(V(0,lying?-.88:-.38,lying?.20:1).applyQuaternion(world),V(sign,0,0).applyQuaternion(world)),delta=desired.multiply(frame(current.along,current.normal).invert()),parent=hand.parent.getWorldQuaternion(Q());save(hand);hand.quaternion.premultiply(parent.clone().invert().multiply(delta).multiply(parent));
+     const world=group.getWorldQuaternion(Q()),along=lying?(upper?V(-.22,-.72,.40):V(.05,.92,-.12)):V(-sign*.38,-.22,.8),normal=lying?V(sign,0,0):V(0,1,0),desired=frame(along.applyQuaternion(world),normal.applyQuaternion(world)),delta=desired.multiply(frame(current.along,current.normal).invert()),parent=hand.parent.getWorldQuaternion(Q());save(hand);hand.quaternion.premultiply(parent.clone().invert().multiply(delta).multiply(parent));
     }
     for(const d of carrying&&side==='Right'?[]:fingers[side].digits){save(d.bone);d.bone.quaternion.copy(d.rest).multiply(Q().setFromAxisAngle(d.axis,d.finger==='Thumb'?.18:[.17,.24,.16][d.n-1]));}
    }

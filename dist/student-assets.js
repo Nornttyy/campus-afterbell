@@ -13,7 +13,7 @@ import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.j
 import {createCapturePose} from './capture-poses.js?v=campus-83';
 import {createToiletSeatPose} from './toilet-seat78.js?v=campus-117&rev=200';
 import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-117&rev=200';
-import {createBedPose} from './bed-pose78.js?v=campus-117&rev=202';
+import {createBedPose} from './bed-pose78.js?v=campus-117&rev=203';
 import {createMapActivityPose} from './map-activity-pose77.js?v=campus-117&rev=202';
 import * as T from './vendor/three.module.js';
 import {createDeskItem,setWasteModel,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-117&rev=200';

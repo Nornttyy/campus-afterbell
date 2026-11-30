@@ -169,15 +169,13 @@ body:not(.playing) #school-radio-player{top:auto;bottom:max(18px,env(safe-area-i
 @media(max-height:550px){.live-ranking{top:14%}.held-input-hint{bottom:12%;gap:.24em}}
 
 /* Scale in-game lettering from viewport height like the reference overlay. */
-#play-ui,.reference-result{--hud-face:"Kaiti SC","STKaiti","KaiTi","PingFang SC","Microsoft YaHei",sans-serif}
-#play-ui{font-family:var(--hud-face);font-weight:500}
 #play-ui .round-goal{gap:.27em}
 #play-ui .round-goal>div:first-child{gap:0}
 #play-ui .goal-track{height:clamp(12px,2.65vh,28px);border-width:clamp(2px,.30vh,4px)}
 #play-ui .round-goal strong,#play-ui .round-goal small{font-size:clamp(14px,2.65vh,32px);font-variant-numeric:tabular-nums}
 #play-ui .round-clock strong{font-size:clamp(18px,4.6vh,54px)}
 #play-ui .lesson-time{font-size:clamp(16px,3.65vh,44px)}
-.live-ranking{top:max(10.2vh,58px);font-size:clamp(13px,2.85vh,32px);width:max-content;max-width:23vw}
+.live-ranking{top:max(10.2vh,58px);font-size:clamp(13px,2.85vh,32px);width:clamp(132px,15.6vw,252px);max-width:23vw}
 .live-ranking ol{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:.30em;row-gap:.23em}
 .live-ranking li{display:contents}.live-ranking .rank-points{margin-left:.45em;text-align:right}
 #play-ui .live-ranking li[data-self=true]{color:inherit}
@@ -186,8 +184,8 @@ body:not(.playing) #school-radio-player{top:auto;bottom:max(18px,env(safe-area-i
 #play-ui #round-feedback{inset:max(4.6vh,env(safe-area-inset-top)) 3.8% auto!important;min-height:0;padding:.36em .6em;font-size:clamp(16px,3.4vh,36px);background:#3744535e!important}
 #play-ui .stamina-track{width:clamp(12px,1.5vw,24px)}
 #play-ui .stamina-meter>div:first-child{left:1.6em;font-size:clamp(14px,2.7vh,31px)}
-#result-dialog.reference-result{box-sizing:border-box;width:min(92vw,92vh,870px);max-height:85dvh;padding:clamp(18px,4.5vh,50px) 3% 2.1vh!important;background:#fffcf2!important;font-family:var(--hud-face);color:#211e17;border-radius:clamp(12px,3vh,30px)!important;box-shadow:none!important}
-#result-dialog.reference-result #result-title{margin:-.98em -.1em .1em;gap:.01em;font:1000 clamp(35px,9.8vh,100px)/1.1 system-ui,sans-serif;letter-spacing:-.07em;text-shadow:0 .075em #211b14;transform:rotate(-2deg);-webkit-text-stroke:.13em #1c1916;filter:drop-shadow(.035em 0 #fff) drop-shadow(-.035em 0 #fff) drop-shadow(0 .04em #fff)}
+#result-dialog.reference-result{box-sizing:border-box;width:min(92vw,92vh,870px);max-height:85dvh;padding:clamp(18px,4.5vh,50px) 3% 2.1vh!important;background:#fffcf2!important;color:#211e17;border-radius:clamp(12px,3vh,30px)!important;box-shadow:none!important}
+#result-dialog.reference-result #result-title{margin:-.98em -.1em .1em;gap:.01em;font:400 clamp(35px,13vh,145px)/1.08 Campus,sans-serif;letter-spacing:-.07em;text-shadow:0 .075em #211b14;transform:rotate(-2deg);-webkit-text-stroke:.13em #1c1916;filter:drop-shadow(.035em 0 #fff) drop-shadow(-.035em 0 #fff) drop-shadow(0 .04em #fff)}
 .winner-team{color:#fff9dc}.reference-result .winner-victory{color:#ff7947}
 #result-dialog.reference-result #result-detail{font-size:clamp(15px,3.3vh,34px);padding:.08em 2.9em;clip-path:polygon(2% 2%,98% 0,96% 18%,100% 32%,97% 52%,100% 81%,96% 98%,1% 100%,3% 77%,0 60%,3% 47%,0 22%,4% 18%)}
 .result-summary{gap:2%;margin:1.25vh 0 1.7vh}
@@ -201,3 +199,8 @@ body:not(.playing) #school-radio-player{top:auto;bottom:max(18px,env(safe-area-i
 #result-dialog.reference-result #result-menu{position:absolute;right:3%;bottom:2vh;font-size:clamp(12px,1.8vh,19px);min-height:32px}
 @media(max-width:600px) and (orientation:portrait){#play-ui .round-clock strong{font-size:4.7vw}#play-ui .lesson-time{font-size:3.5vw;top:6vh}.live-ranking{max-width:36vw;font-size:3.6vw}#play-ui .round-goal{width:31vw}#result-dialog.reference-result{width:94vw}#result-dialog.reference-result #result-title{font-size:12vw}.result-ranking{max-height:34vh}}
 @media(min-aspect-ratio:4/3){#menu .menu-left{left:3%;top:8%;width:34%;gap:2.8vh}#menu .brand{height:36vh;max-height:none}#menu .menu-controls{width:93%;gap:2.7vh}#menu .menu-controls button{height:9.2vh;font-size:clamp(18px,3.9vh,45px);border-radius:1.4vh;box-shadow:0 .65vh 0 #939167}#menu #enter-classroom{margin-left:-2%}#menu #open-settings{margin-left:-4%}}
+
+.result-ranking .rank-name{text-align:start}
+.result-ranking:focus-visible{outline:2px solid #9c946e;outline-offset:-2px}
+body:has(#result-dialog[open]) #play-ui{visibility:hidden}
+@media (min-height:551px) and (min-aspect-ratio:4/3){#result-dialog.reference-result{top:10vh}}

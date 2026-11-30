@@ -13,7 +13,8 @@ for(const[variant,{file}]of Object.entries(STUDENT_ASSETS))test(`${variant}: rea
   assert.ok(head.min.y>=support+.085&&head.min.y<=support+.12,`pillow contact ${head.min.y-support}`);
   assert.ok(back.min.y>=support-.015&&back.min.y<=support+.035,`supporting leg/elbow is floating or inside mattress: ${back.min.y-support}`);
   assert.ok(head.min.x>-1.12&&head.max.x<-.2,'head remains at pillow end');
-  for(const side of['Left','Right']){const hip=actor.bones[side+'UpLeg'].getWorldPosition(V()),knee=actor.bones[side+'Leg'].getWorldPosition(V()),ankle=actor.bones[side+'Foot'].getWorldPosition(V());assert.ok(knee.clone().sub(hip).normalize().dot(ankle.clone().sub(knee).normalize())>.55,'knees retained a seated bend');}
+  const legBends=[];for(const side of['Left','Right']){const hip=actor.bones[side+'UpLeg'].getWorldPosition(V()),knee=actor.bones[side+'Leg'].getWorldPosition(V()),ankle=actor.bones[side+'Foot'].getWorldPosition(V());legBends.push(knee.clone().sub(hip).normalize().dot(ankle.clone().sub(knee).normalize()));}
+  assert.ok(legBends[0]>-.1&&legBends[0]<.65&&legBends[1]>.65,'upper knee should tuck forward while the supporting leg stays relaxed');
   const facing=new T.Vector3(0,0,1).applyQuaternion(pivot.quaternion);assert.ok(Math.abs(facing.y)<1e-6,'side lying must face horizontally');
   const before=Object.values(actor.bones).map(b=>[b,b.quaternion.clone()]);actor.setMotion({onBed:true,lying:true,sleeping:false,seated:false,speed:0});actor.update(t);for(const[b,q]of before)assert.ok(b.quaternion.clone().normalize().angleTo(q.normalize())<1e-6,'waking changed the body pose: '+b.name);
  }
