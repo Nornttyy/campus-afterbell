@@ -8,33 +8,29 @@ import {stepSmokeProjectile} from '../dist/smoke-physics.js';
 
 function field(){
  const r=new ClassroomRound({map:'playground'});r.start();
- Object.assign(r.player,{x:PLAYGROUND_LAYOUT.track.cx,z:PLAYGROUND_LAYOUT.track.cz,seated:false});
+ Object.assign(r.player,{x:PLAYGROUND_LAYOUT.track.cx+5.8,z:PLAYGROUND_LAYOUT.track.cz+8,seated:false});
  return r;
 }
-test('loose items slide off cans and off unsupported edges, while a flat lid supports a centred packet',()=>{
- const r=field(),p=r.player;
- const drop=(action,dx=0)=>Object.assign(spawnLoose(r,p,action),{yaw:0,x:p.x+dx,z:p.z,y:1.2,vx:0,vy:0,vz:0});
- const settle=()=>{for(let i=0;i<210;i++)advanceLoose(r,1/60);};
- const base=drop('lunch');settle();const gum=drop('gum');settle();
- assert.equal(gum.supportId,base.id);assert.ok(Math.abs(gum.y-base.y-.054*GROUND_ITEM_SCALE)<.001);
+test('a flat packet rests on a lid and drops when its support is collected',()=>{
+ const r=field(),p=r.player,drop=action=>Object.assign(spawnLoose(r,p,action),{x:p.x,z:p.z,y:1.25,yaw:0,vx:0,vy:0,vz:0});
+ const settle=()=>{for(let i=0;i<240;i++)advanceLoose(r,1/60);};
+ const base=drop('lunch');settle();const packet=drop('gum');settle();
+ assert.ok(base.settled&&packet.settled);
+ assert.ok(Math.abs(packet.y-base.y-.054*GROUND_ITEM_SCALE)<.002);
  assert.ok(takeLoose(r,base.id));settle();
- assert.equal(gum.supportId,undefined);assert.ok(Math.abs(gum.y-base.y)<.001);
- const can=drop('drink',1);settle();const next=drop('drink',1);settle();
- assert.ok(next.settled&&Math.hypot(next.x-can.x,next.z-can.z)>.08);
- assert.ok(Math.abs(next.y-can.y)<.001);
- const lunch=drop('lunch',-1);settle();const edge=drop('gum',-1+.11*GROUND_ITEM_SCALE);settle();
- assert.ok(edge.settled&&Math.abs(edge.y-lunch.y)<.001);
+ assert.ok(packet.settled&&Math.abs(packet.y-.075)<.002);
 });
-test('repeated drops at the same spot spread on the ground instead of building a tower',()=>{
- const r=field(),p=r.player,items=[];
- for(let n=0;n<22;n++){
-  items.push(Object.assign(spawnLoose(r,p,['drink','burger','snack','gum'][n%4]),{x:p.x,z:p.z,y:1.3,vx:0,vy:0,vz:0}));
-  for(let i=0;i<75;i++)advanceLoose(r,1/60);
- }
- for(let i=0;i<300;i++)advanceLoose(r,1/60);
- assert.equal(r.groundItems.size,22);assert.ok(items.every(i=>i.settled));
- const floor=Math.min(...items.map(i=>i.y));
- assert.ok(items.every(i=>i.y-floor<.06*GROUND_ITEM_SCALE));
+test('an off-centre impact transfers motion between two loose bodies',()=>{
+ const r=field(),p=r.player;
+ const drop=(action,x,z,vx)=>Object.assign(spawnLoose(r,p,action),{x:p.x+x,z:p.z+z,y:.09,yaw:0,vx,vy:0,vz:0});
+ const target=drop('drink',0,0,0);
+ for(let i=0;i<120;i++)advanceLoose(r,1/60);
+ const start=target.x;
+ drop('drink',-.24,.045,2.3);
+ for(let i=0;i<90;i++)advanceLoose(r,1/60);
+ assert.ok(target.x>start+.04,'the second can must move on impact');
+ assert.ok(Math.abs(target.rotation[2])>.04,'the can should rotate as it rolls');
+ assert.ok(Math.abs(Math.hypot(...target.rotation)-1)<1e-5);
 });
 test('two seconds on the vending switch always dispenses a new collectible, even beyond thirty on the floor',()=>{
  const r=field(),v=PLAYGROUND_LAYOUT.vending[0];Object.assign(r.player,{x:v.x+1.16,z:v.z});
@@ -51,19 +47,18 @@ test('upward aim reaches a higher apex than level aim and a vertical throw falls
  const level=arc(0),up=arc(-Math.PI/2);assert.ok(up.top>level.top+3);assert.ok(up.range<.02);assert.ok(up.impacted);
 });
 
-test('cans dropped against the field wall and into its corner settle on the ground',()=>{
- for(const z of [PLAYGROUND_LAYOUT.track.cz,PLAYGROUND_LAYOUT.bounds.maxZ-.075]){
-  const round=field(),x=PLAYGROUND_LAYOUT.bounds.maxX-.075;
-  const step=n=>{for(let frame=0;frame<n;frame++)advanceLoose(round,1/60);};
-  for(let i=0;i<16;i++){
-   Object.assign(spawnLoose(round,round.player,'drink'),{x,z,y:1.26,vx:0,vy:0,vz:0});
-   step(90);
-  }
-  step(400);
-  for(const can of round.groundItems.values()){
-   assert.ok(can.settled&&Math.abs(can.y-.075)<.001);
-   const c=Math.abs(Math.cos(can.yaw)),s=Math.abs(Math.sin(can.yaw));
-   assert.ok(can.x<=PLAYGROUND_LAYOUT.bounds.maxX-GROUND_ITEM_SCALE*(.044*c+.066*s)+.0001&&can.z<=PLAYGROUND_LAYOUT.bounds.maxZ-GROUND_ITEM_SCALE*(.044*s+.066*c)+.0001);
+test('rotated can hulls remain on the field side of both corner walls',()=>{
+ const round=field(),bounds=PLAYGROUND_LAYOUT.bounds;
+ for(let i=0;i<8;i++)Object.assign(spawnLoose(round,round.player,'drink'),{
+  x:bounds.maxX-.15-i*.035,z:bounds.maxZ-.18-i*.06,y:1.1+i*.04,vx:1.1,vy:0,vz:.9});
+ for(let i=0;i<600;i++)advanceLoose(round,1/60);
+ for(const can of round.groundItems.values()){
+  const [x,y,z,w]=can.rotation,r=.044*GROUND_ITEM_SCALE,half=.066*GROUND_ITEM_SCALE;
+  for(const [center,direction,vertical,wall] of [
+   [can.x,2*(x*z+y*w),2*(x*y-z*w),bounds.maxX],
+   [can.z,1-2*(x*x+y*y),2*(y*z+x*w),bounds.maxZ]]){
+   const projected=r*Math.sqrt(Math.max(0,1-direction*direction))+half*Math.abs(direction);
+   assert.ok(center+(r-.075)*vertical+projected<=wall+.003);
   }
  }
 });

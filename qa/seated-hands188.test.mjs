@@ -49,3 +49,34 @@ test('both seated wrists follow the visible avatar, and restoring them preserves
   actor.dispose();
  }
 });
+
+test('the right writing hand fits the real school pen without resizing the seated palms',async()=>{
+ const {createDeskHands}=await import('../dist/game-actors.js');
+ const {fingerPadSurfaceDistance}=await import('./prop-contact-helpers.mjs');
+ const assets=await Promise.all(['left','right'].map(side=>loadGeometry('ponytail-hand-'+side+'-v2.glb')));
+ const hands=createDeskHands({createHand:(side,scale)=>createRiggedPalm(assets[side<0?0:1],side,scale)});
+ const align=createSeatedHandAlignment(hands);
+ const physicalRight=hands.getHand('right'),bones=bonesByName(physicalRight.group);
+ const local={group:physicalRight.group,bones};
+ const palm=bones.RightHand,knuckles=['RightHandIndex1','RightHandMiddle1','RightHandPinky1'].map(n=>bones[n]);
+ const sizes=()=>knuckles.map(b=>b.getWorldPosition(new Vector3()).distanceTo(palm.getWorldPosition(new Vector3())));
+ for(const [variant,{file}] of Object.entries(STUDENT_ASSETS)){
+  const actor=createRiggedStudent(await loadGeometry(file+'.glb'),{variant,seated:true});
+  actor.setMood('writing');hands.group.position.set(0,1.43,0);hands.group.rotation.y=Math.PI;
+  for(let i=0;i<90;i++){
+   actor.update(i/60);
+   hands.update(i/60,{action:'pen',carrying:true,freeLook:true,penWriting:true,seated:true});
+  }
+  const actual=actor.group.getObjectByName('school-writing-pen'),view=hands.getProp('pen');
+  hands.group.updateMatrixWorld(true);
+  const before=sizes();
+  assert.ok(align.apply(actor,view,'right',{pen:actual}));
+  for(const y of [-.0875,.0875])assert.ok(view.localToWorld(new Vector3(0,y,0)).distanceTo(actual.localToWorld(new Vector3(0,y,0)))<.001);
+  for(const finger of ['Index','Thumb']){
+   const gap=fingerPadSurfaceDistance(view,local,finger,'Right');
+   assert.ok(gap<.006,variant+' '+finger+' leaves the barrel by '+gap);
+  }
+  sizes().forEach((d,i)=>assert.ok(Math.abs(d-before[i])<1e-6,'the palm or a finger base changed size'));
+  align.restore();actor.dispose();
+ }
+});

@@ -4,7 +4,7 @@ const R=.075,GRAVITY=9.8;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const colliderCache=new Map();
 const furnishedMaps=new Set(['hotpot','toilet','dorm','playground','pool']);
-function tablesFor(map='classroom',layout=null){
+export function projectileVolumes(map='classroom',layout=null){
  const key=map,cache=layout?(layout.projectileColliderCache??=new Map()):colliderCache;
  if(map==='bus'){if(!cache.has(key))cache.set(key,enclosureVolumes(map,layout));return cache.get(key);}
  if(!cache.has(key)){
@@ -17,7 +17,7 @@ function tablesFor(map='classroom',layout=null){
 }
 
 function safeRelease(origin,hand,map,layout){
-  const tables=tablesFor(map,layout),bounds=mapBounds(map);
+  const tables=projectileVolumes(map,layout),bounds=mapBounds(map);
   let travel=1;
   // Sweep the canister out from the player rather than spawning beyond a wall.
   for(const box of tables){
@@ -51,7 +51,7 @@ export function createSmokeProjectile(actor,id,charge=0,map='classroom',layout=n
 
 // Small swept steps keep a thrown canister from tunnelling through desk slabs.
 export function stepSmokeProjectile(p,dt,layout=null,half=null){
-  const map=p.map||'classroom',tables=tablesFor(map,layout),bounds=mapBounds(map);
+  const map=p.map||'classroom',tables=projectileVolumes(map,layout),bounds=mapBounds(map);
   const rx=half?.x??R,ry=half?.y??R,rz=half?.z??R;
   let impacts=[];
   const count=Math.max(1,Math.ceil(dt/.008)),h=dt/count;

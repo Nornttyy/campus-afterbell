@@ -21,10 +21,10 @@ test('leaving the desk with a pen keeps the authored stride and a horizontal rig
   view.update(time,{...state,animationPose});view.group.updateMatrixWorld(true);
   if(frame<62)continue;
   assert.equal(animationPose.clipId,'student-walk');
-  const right=view.getHand('right').group;
-  assert.ok(right.getWorldPosition(new T.Vector3()).distanceTo(new T.Vector3(...animationPose.right.position))<.015,'wrist must track the authored stride within the finger-roll excursion');
+  const wrist=view.getHand('right').group;
+  assert.ok(wrist.getWorldPosition(new T.Vector3()).distanceTo(new T.Vector3(...animationPose.right.position))<.015,'wrist must track the authored stride within the finger-roll excursion');
   const where=pen.getWorldPosition(new T.Vector3());
-  assert.ok(where.x>0&&where.distanceTo(right.getWorldPosition(new T.Vector3()))<.18);
+  assert.ok(where.x>0&&where.distanceTo(wrist.getWorldPosition(new T.Vector3()))<.18);
   const axis=new T.Vector3(0,1,0).transformDirection(pen.matrixWorld);
   assert.ok(Math.abs(axis.y)<.001);
   if(previous)turn+=axis.angleTo(previous);

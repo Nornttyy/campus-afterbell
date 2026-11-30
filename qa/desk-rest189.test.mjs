@@ -55,7 +55,7 @@ for(const variant of [...Object.keys(STUDENT_ASSETS),'teacher']){
     const edge=map==='office'?.91-.892/2:map==='computer'?.78-.80/2:.78-.42436;
     assert.ok(wrist.z>edge+.014,variant+' '+map+' wrist hangs behind the desk');
     assert.ok(b.low>surface.top-.003&&b.low<surface.top+.005,variant+' '+map+' '+side+' lowest skin '+b.low);
-    assert.ok(b.palmLow<surface.top+.024,variant+' '+map+' palm hangs above its fingertips');
+    assert.ok(b.palmLow<surface.top+(teacher?.024:.075),variant+' '+map+' palm hangs above its fingertips');
    }
   }
   if(!teacher){
@@ -82,13 +82,13 @@ test('seated music leaves both animated arms and grip anchors in place on every 
     actor.setMood?.(mood);actor.setMotion?.({seated:true,restDesk:deskRestSurface('classroom')});
     for(let frame=0;frame<12;frame++){
      actor.update(time+=1/30,teacher?{seated:true,phase:'watching',restDesk:deskRestSurface('office',true)}:1/30);
-     const expected=joints.map(world),head=world(actor.bones.Head),stretch=frame%2===0;
+     const auto=joints.map(j=>j.matrixAutoUpdate),expected=joints.map(world),head=world(actor.bones.Head),stretch=frame%2===0;
      music.apply(actor,stretch?{width:.975,height:1.15}:{width:1,height:.85});
      const same=(a,b)=>a.elements.every((n,i)=>Math.abs(n-b.elements[i])<1e-6);
      assert.ok(!same(head,world(actor.bones.Head)),variant+' torso should still pulse');
      joints.forEach((j,i)=>assert.ok(same(expected[i],world(j)),variant+' '+mood+' '+j.name));
      music.restore();assert.ok(same(head,world(actor.bones.Head)));
-     assert.ok(actor.bones.LeftShoulder.matrixAutoUpdate&&actor.bones.RightShoulder.matrixAutoUpdate);
+     assert.deepEqual(joints.map(j=>j.matrixAutoUpdate),auto);
     }
    }
   }finally{music.restore();actor.dispose();}

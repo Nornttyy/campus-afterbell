@@ -1,5 +1,14 @@
 import * as T from './vendor/three.module.js';
 
+// Locate the rear end of the chalk at the same finger pad in the editor,
+// the cast wind-up and a board stroke. Only the wrist path changes.
+export function seatChalkInHand(chalk,hand){
+  chalk.position.copy(hand.indexTip());
+  chalk.position.x-=.028;
+  chalk.position.y+=.024;
+  chalk.position.z+=.004;
+}
+
 export function teacherGripProps({box,cylinder,materials:M,rightPalm,leftPalm}){
   const chalk=cylinder(M.paper,[.035,.075,-.025],[.007,.073,.007],[0,0,.8],rightPalm);
   const torch=new T.Group();leftPalm.add(torch);

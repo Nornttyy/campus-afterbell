@@ -36,7 +36,7 @@ for(const [variant,{file}]of Object.entries(STUDENT_ASSETS))test(`${variant}: re
 
 for(const [variant,{file}] of Object.entries(STUDENT_ASSETS))test(variant+': writing on the first frame reaches across the notebook with the other hand on the page',async()=>{
  const actor=createRiggedStudent(await loadGeometry(file+'.glb'),{variant});
- const samples=bodySamples(actor).filter(s=>s.head||s.side==='Left');
+ let samples;
  const pen=actor.group.getObjectByName('school-writing-pen');
  actor.setStudyBook(bookSource());actor.setMood('reading');actor.setMotion({seated:true,lookPitch:.52});
  actor.update(1);actor.setMood('writing');
@@ -46,6 +46,7 @@ for(const [variant,{file}] of Object.entries(STUDENT_ASSETS))test(variant+': wri
   if(frame%6)continue;
   actor.group.updateMatrixWorld(true);
   const nib=pen.localToWorld(V(0,-.0875,0));
+  samples??=bodySamples(actor).filter(s=>s.head||s.side==='Left');
   shaft.set(nib,pen.localToWorld(V(0,.0815,0)));
   assert.ok(nib.z>.57&&nib.z<TEXTBOOK.flatSeatDistance+TEXTBOOK.leafHeight,'pen writes by the near edge');
   assert.ok(Math.abs(nib.y-writingPageY(nib.x))<.003,'pen leaves the sloping paper');

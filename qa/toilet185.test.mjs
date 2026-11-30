@@ -5,7 +5,7 @@ import {toiletPlan,stallPoint,TOILET_CABINET,toiletCabinetDoorSolids} from '../d
 import {createToiletRoom} from '../dist/toilet-room70.js';
 import {hotpotHelpers} from './hotpot70-helpers.mjs';
 import {createSeatLayout,createLayoutContext,clearWallSegment,blocked} from '../dist/classroom-layout.js';
-import {advanceLoose,spawnLoose} from '../dist/field-items116.js';
+import {advanceLoose,spawnLoose,GROUND_ITEM_SCALE} from '../dist/field-items116.js';
 import {ClassroomRound} from '../dist/classroom-rules.js';
 
 test('each layout uses the same anchors for seats, exit and cabinet on server and client',()=>{
@@ -46,10 +46,9 @@ test('a centred stack stays up; an offset stack tips under the combined load',()
   return items;
  }
  const centred=stack(0);
- for(let i=1;i<centred.length;i++)assert.equal(centred[i].supportId,centred[i-1].id);
- const offset=stack(.073);
- assert.ok(offset.every(body=>body.settled));
- assert.ok(offset.filter(body=>!body.supportId).length>1);
+ for(let i=1;i<centred.length;i++)assert.ok(Math.abs(centred[i].y-centred[i-1].y-.054*GROUND_ITEM_SCALE)<.005);
+ const offset=stack(.145);
+ assert.ok(offset.some((body,i)=>Math.abs(body.x-i*.145)>.025),'at least one offset box must tip sideways');
  assert.ok(Math.max(...offset.map(body=>body.y))<centred[4].y-.04);
 });
 

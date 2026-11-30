@@ -8,9 +8,9 @@ import * as THREE from './vendor/three.module.js';
 import {normalWalkCycleRate} from './movement55.js?v=campus-117&rev=196';
 import {cloneCharacter as cloneSkin} from './clone-character57.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-111&rev=182';
-import {createCrawlPose} from './crawl-pose.js?v=campus-117';
+import {createCrawlPose} from './crawl-pose.js?v=campus-117&rev=200';
 import {useCharacterBaseColor} from './character-materials.js?v=campus-113&rev=196';
-import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-117';
+import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-117&rev=200';
 import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-105&rev=199';
 
 export async function loadTeacherModel(){
@@ -62,8 +62,19 @@ export function createRiggedTeacher(gltf){
   for(const name of ['Idle','Walk','Write','Card','Throw'])if(!actions[name])throw new Error(`Teacher clip missing ${name}`);
   const anchors={left:new THREE.Group(),right:new THREE.Group()};
   for(const [side,anchor] of Object.entries(anchors)){anchor.name=`teacher-${side}-grip`;group.add(anchor);}
-  const chalk=new THREE.Mesh(new THREE.CylinderGeometry(.0045,.0045,.048,10),new THREE.MeshStandardMaterial({color:'#fff7df',roughness:.9}));
-  chalk.position.set(.008,.071,.012);chalk.rotation.x=Math.PI/2;chalk.name='teacher-writing-chalk';anchors.right.add(chalk);
+  const chalk=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.11,10),new THREE.MeshStandardMaterial({color:'#fff7df',roughness:.9}));
+  chalk.position.set(.012,.075,.028);chalk.rotation.x=Math.PI/2;chalk.name='teacher-writing-chalk';anchors.right.add(chalk);
+  // Sample the fingers before release. Writing uses this same grasp while
+  // its arm and wrist continue to follow the board-writing clip.
+  const throwClip=actions.Throw.getClip();
+  const chalkDigits=[];
+  for(const track of throwClip.tracks){
+    const name=track.name.replace(/^mixamorig[:_]?/,'').split('.');
+    if(name[1]!=='quaternion'||!/^RightHand(?:Thumb|Index|Middle|Ring|Pinky)[123]$/.test(name[0])||!bones[name[0]])continue;
+    const sample=track.createInterpolant().evaluate(throwClip.duration*.14);
+    chalkDigits.push([bones[name[0]],new THREE.Quaternion().fromArray(sample).normalize()]);
+  }
+  let castingChalk=true;
   const position=new THREE.Vector3(),rotation=new THREE.Quaternion(),inverse=new THREE.Quaternion();
   const lookRotation=new THREE.Quaternion();
   const nominalWalkSpeed=Number(gltf.parser?.json?.asset?.extras?.characters40?.nominalWalkSpeed)||1.35;
@@ -228,11 +239,13 @@ export function createRiggedTeacher(gltf){
       for(const [side,sign]of [['Left',1],['Right',-1]]){const foot=bones[side+'Foot'],base=support[side];if(!base)continue;const goal=group.worldToLocal(foot.getWorldPosition(new THREE.Vector3()));goal.y=Math.max(goal.y,base.height);chairLimb(bones[side+'UpLeg'],bones[side+'Leg'],foot,group.localToWorld(goal),group.localToWorld(new THREE.Vector3(sign*.28,.42,.58)),save);foot.quaternion.copy(foot.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(base.rotation));group.updateMatrixWorld(true);}
     }
     faceEffects.update({stunned:phase==='stunned',inkLeft},dt,reset);
-    chalk.visible=phase!=='stunned'&&!crawling&&weights.Write>.35;
+    const winding=gesture.cast>0&&gesture.cast<.68&&castingChalk;
+    chalk.visible=phase!=='stunned'&&!gesture.card&&(winding||gesture.cast===0&&write>0&&weights.Write>.35);
+    if(chalk.visible)for(const [bone,rotation] of chalkDigits){saveBone(bone);bone.quaternion.copy(rotation);}
     syncAnchors();
   }
   update(0,{phase:'watching'});
-  return{group,bones,update,deskRestHeight:()=>activeDesk?group.getWorldPosition(position).y+activeDesk.top:null,getHand:side=>anchors[side],castChalk:progress=>{gesture.cast=THREE.MathUtils.clamp(Number(progress)||0,0,1);},gripNeck,setGesture:value=>{gesture={card:false,cast:0,...value};},
+  return{group,bones,update,deskRestHeight:()=>activeDesk?group.getWorldPosition(position).y+activeDesk.top:null,getHand:side=>anchors[side],castChalk:(progress,withChalk=true)=>{castingChalk=withChalk;gesture.cast=THREE.MathUtils.clamp(Number(progress)||0,0,1);},gripNeck,setGesture:value=>{gesture={card:false,cast:0,...value};},
     dispose(){faceEffects.dispose();mixer.stopAllAction();mixer.uncacheRoot(model);},
     diagnostics:()=>({asset:group.userData.asset,clips:Object.keys(actions),weights:{...weights},height:TEACHER_PROPORTIONS.height,face:faceEffects.diagnostics(),animation:{time:mixer.time,walkRate,nominalWalkSpeed},hands:handMotion.diagnostics(),headLook:{yaw:lookValue,pitch:lookPitchValue},seatedWeight:seatWeight,capture:capturePose.state(),crawl:crawlPose.state()})};
 }

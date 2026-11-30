@@ -1,14 +1,14 @@
 import {createDeskSkinSupport} from './desk-rest189.js?v=campus-117&rev=190';
 import * as T from './vendor/three.module.js';
-import {TEXTBOOK,writingPageY} from './study-book58.js?v=campus-110';
+import {TEXTBOOK,writingPageY} from './study-book58.js?v=campus-110&rev=200';
 import {STUDENT_PROPORTIONS} from './student-proportions73.js?v=campus-83';
 const V=()=>new T.Vector3(),Q=()=>new T.Quaternion();
 // Retarget the accepted pose to a shorter body. Keep the furniture and held
 // objects in physical units, and preserve the calibrated arm and palm/finger size.
 // Source meshes/clips are not rewritten; first-person user clips are separate.
 const schoolSeatFits={
- boy:     {lift:.039,forward:.140,ankleLift:.100,ankleForward:.180,paperLift:.046},
- girl:    {lift:.022,forward:.140,ankleLift:.160,ankleForward:.200,paperLift:.051},
+ boy:     {lift:.039,forward:.140,ankleLift:.100,ankleForward:.180,paperLift:.043},
+ girl:    {lift:.022,forward:.140,ankleLift:.160,ankleForward:.200,paperLift:.048},
  glasses: {lift:.054,forward:.120,ankleLift:.120,ankleForward:.200,paperLift:.038},
  ponytail:{lift:.018,forward:.140,ankleLift:.120,ankleForward:.180,paperLift:.049}
 };
@@ -23,9 +23,9 @@ export function createStudentSize(group,model,bones,variant){
  model.traverse(mesh=>{if(mesh.morphTargetDictionary?.SeatedJacket!==undefined)jacketMeshes.push(mesh);});
  const deskSkin={Left:createDeskSkinSupport(model,'Left'),Right:createDeskSkinSupport(model,'Right')};
  const hasGlasses=variant==='glasses';
- const penShoulder=hasGlasses?.92:.60,penReach=hasGlasses?.176:.183;
+ const penShoulder=hasGlasses?.92:.60,penReach=hasGlasses?.18:.186;
  const penMargin=hasGlasses?-.071:-.049,penCant=hasGlasses?.145:.075;
- const supportElbow=hasGlasses||variant==='ponytail'?.22:-.30,penElbow=hasGlasses?1.20:.70;
+ const supportElbow=hasGlasses||variant==='ponytail'?.22:-.30,penElbow=hasGlasses?2.8:.70;
  const spinePosition=bones.Spine.position.clone(),nibFromWrist=V();
  const armRoots=['LeftArm','RightArm'].map(n=>bones[n]),armScales=armRoots.map(b=>b.scale.clone());
  const armOffsets=armRoots.map(()=>V());let shouldersShifted=false;
@@ -121,7 +121,7 @@ export function createStudentSize(group,model,bones,variant){
     const spine=bones.Spine;
     const lift=new T.Vector3(0,(.05-.037*chairBlend)*seatedBlend*upperSupport+(resting?.025:0),resting?restDesk.wristZ-.246:0).applyQuaternion(group.getWorldQuaternion(Q()));
     spine.position.copy(spine.parent.worldToLocal(spine.getWorldPosition(V()).add(lift)));spine.updateWorldMatrix(false,true);
-    const headRotation=bones.Head.getWorldQuaternion(Q()),world=group.getWorldQuaternion(Q()),parent=spine.parent.getWorldQuaternion(Q()),turn=Q().setFromAxisAngle(new T.Vector3(1,0,0).applyQuaternion(world),(.11*seatedBlend-.073*chairBlend)*upperSupport+(resting?.24:0)+.115*writingLean+.115*writingReach);
+    const headRotation=bones.Head.getWorldQuaternion(Q()),world=group.getWorldQuaternion(Q()),parent=spine.parent.getWorldQuaternion(Q()),turn=Q().setFromAxisAngle(new T.Vector3(1,0,0).applyQuaternion(world),(.11*seatedBlend-.073*chairBlend)*upperSupport+(resting?.24:0)+.115*writingLean+.027*writingReach);
     if(writingReach>.0001)turn.premultiply(Q().setFromAxisAngle(V().set(0,0,1).applyQuaternion(world),.055*writingReach));
     if(atChair&&studyPose==='listening'){
      // Let the shoulders follow a glance at the teacher while the pelvis
@@ -153,6 +153,11 @@ export function createStudentSize(group,model,bones,variant){
      const turn=Q().setFromAxisAngle(V().set(0,1,0).applyQuaternion(world),-sign*(side==='Left'?.32:penShoulder)*writingReach);
      save(shoulder);shoulder.quaternion.premultiply(parent.clone().invert().multiply(turn).multiply(parent));
      shoulder.updateWorldMatrix(false,true);
+     if(side==='Right'){
+      // Protract the collar so the bent elbow clears the near desk edge.
+      const reach=V().set(0,hasGlasses?.046:.024,.042).multiplyScalar(writingReach).applyQuaternion(world);
+      aim(shoulder,bones.RightArm,bones.RightArm.getWorldPosition(V()).add(reach));
+     }
     }
     if(resting){
      const left=side==='Left';

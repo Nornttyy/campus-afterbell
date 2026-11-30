@@ -9,6 +9,7 @@ for(const [variant,asset] of Object.entries(STUDENT_ASSETS)){
  test(variant+' keeps a visible horizontal twirl in its right hand while standing and walking',async()=>{
   const actor=createRiggedStudent(await loadGeometry(asset.file+'.glb'),{variant,seated:false});
   const pen=actor.group.getObjectByName('school-writing-pen'),surface=propSurface(pen),pads=[];
+  actor.setMood('pen');actor.setMotion({seated:false,carrying:true,heldAction:'pen',penTwirling:true});actor.update(-1);
   actor.group.traverse(mesh=>{
    if(!mesh.isSkinnedMesh)return;
    const {skinIndex,skinWeight}=mesh.geometry.attributes;

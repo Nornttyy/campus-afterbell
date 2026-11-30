@@ -68,11 +68,11 @@ test('source prop proportions survive contact fitting and animated palm attachme
  const h=createDeskHands({createHand:(side,scale)=>createRiggedPalm(side<0?left:right,side,scale)});let time=0;
  for(const kind of DESK_ITEM_KINDS.filter(k=>Object.hasOwn(propFiles,k))){
   const prop=h.group.getObjectsByProperty('type','Group').find(o=>o.userData.propAsset?.includes('/'+propFiles[kind]));assert.ok(prop,kind+' missing in held view');
-  const saved=localSnapshots(prop),hand=h.getHand('left').group.getObjectByName('mixamorigLeftHand');let relative=null;
+  const saved=localSnapshots(prop);let relative=null;
   for(let i=0;i<140;i++){
    h.update(time+=1/60,{action:kind,carrying:true,holding:i>60,progress:(i%90)/90,viewPitch:Math.sin(time)*.65});h.group.updateMatrixWorld(true);
    assert.ok(prop.matrixWorld.elements.every(Number.isFinite));assert.deepEqual(prop.scale.toArray(),[1,1,1]);
-   if(prop.visible){const m=hand.matrixWorld.clone().invert().multiply(prop.matrixWorld);if(relative&&kind!=='pen')assert.ok(m.elements.every((value,j)=>Math.abs(value-relative.elements[j])<.0001),kind+' slides in palm');else relative=m;}
+   if(prop.visible){const visibleHand=h.getHand(kind==='pen'?'right':'left').group;const hand=visibleHand.getObjectByName('mixamorigLeftHand')||visibleHand.getObjectByName('mixamorigRightHand');const m=hand.matrixWorld.clone().invert().multiply(prop.matrixWorld);if(relative&&kind!=='pen')assert.ok(m.elements.every((value,j)=>Math.abs(value-relative.elements[j])<.0001),kind+' slides in palm');else relative=m;}
   }
   assert.ok(relative&&prop.visible,kind+' never held '+JSON.stringify(h.getDebug()));assertUnchanged(saved);
   const standalone=createDeskItem(kind),size=bounds(standalone).getSize(V()),origin=V(),contact=propContact(standalone,origin);

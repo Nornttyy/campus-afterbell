@@ -1,9 +1,9 @@
-import {createGripLayer,createPropGripLayer,gripKey} from './item-grips.js?v=campus-117&rev=199';
-import {writingPageY} from './study-book58.js?v=campus-110';
+import {createGripLayer,createPropGripLayer,gripKey} from './item-grips.js?v=campus-117&rev=200';
+import {writingPageY} from './study-book58.js?v=campus-110&rev=200';
 import {printedPacket,reverseHeldPanels} from './snack-pack111.js?v=campus-113&rev=171';
 import {labelColaCan} from './cola-label.js?v=campus-117&rev=178';
 import {openFoodShell} from './food-waste.js?v=campus-117&rev=176';
-import {hotpotFood,setHeldDish} from './hotpot-food94.js?v=campus-94&rev=199';
+import {hotpotFood,setHeldDish} from './hotpot-food94.js?v=campus-94&rev=200';
 import {requireModelBudget} from './model-budget64.js';
 import {isHandAnimationPose} from './hand-animation-data59.js?v=campus-111';
 import {writingStroke} from './study-motion64.js?v=campus-108';
@@ -12,8 +12,8 @@ import {createHandSupport} from './hand-support55.js?v=campus-83';
 import * as THREE from './vendor/three.module.js';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
 import {clonePropAsset,propContact} from './prop-assets.js?v=campus-83';
-import {createFirstPersonHandMotion,sampleFoodGesture,fitFirstPersonSurface,firstPersonBookContacts} from './first-person-hand-motion.js?v=campus-117&rev=191';
-import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-117&rev=174';
+import {createFirstPersonHandMotion,sampleFoodGesture,fitFirstPersonSurface,firstPersonBookContacts} from './first-person-hand-motion.js?v=campus-117&rev=200';
+import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-117&rev=200';
 export {loadPropAssets} from './prop-assets.js?v=campus-83';
 
 // Independent gameplay actors. Teacher coordinates: ground y=0, front +Z.
@@ -861,7 +861,7 @@ export function createDeskHands({createHand,gripForItem}={}){
       // finger roll, then settles onto the unchanged page-writing contact.
       const weight=ease(extension,.20,1),hand=arms[1].hand,pen=props.pen;
       group.updateMatrix();const inv=group.matrix.clone().invert(),invQ=group.quaternion.clone().invert();
-      const stroke=writingStroke(useTime),line=Math.sin(useTime*1.9),x=.135+2.14*stroke.x,z=-.725-2*stroke.z;
+      const stroke=writingStroke(useTime),line=Math.sin(useTime*1.9),x=.135+2.14*stroke.x,z=-.81-2*stroke.z;
       const tip=examPen?v(examPen.x+.016*Math.sin(useTime*11),.887-1.43+(writing?.004:.026),examPen.z+.006*line):v(x,writingPageY(x)-1.43,z);
       const spin=penAge*Math.PI*2/1.6,twirl=1-penWriteBlend;
       const writeQ=new THREE.Quaternion().setFromEuler(new THREE.Euler(.24+.025*Math.sin(useTime*7.1),-.10,-.32));
@@ -915,6 +915,7 @@ export function createDeskHands({createHand,gripForItem}={}){
         if(!keyboard&&supportWeight<.001)continue;
         const weight=(keyboard?computerBlend:supportWeight)*(1-standing),hand=arms[i].hand,beat=typing?time*10+i*2.4:0;
         if(keyboard){hand.setCurl(.28);for(const [j,finger]of ['Index','Middle','Pinky'].entries())hand.setFingerCurl?.(finger,.28+(finger==='Middle'?.12:finger==='Pinky'?.08:0)+(typing?.16*(.5+.5*Math.sin(beat-j*1.9)):0));}
+        else if((deskFree||unoccupied)&&!keyboard&&!office&&(!releasing||i===1)){hand.setCurl(.96);hand.opposeThumb(.57);}
         else if(hand.layFlat){hand.setCurl(.035);hand.layFlat(weight);}
         else hand.setCurl(.18);
         if(keyboard||!hand.layFlat)hand.aimThumb(v(i?-.14:.14,.07,-.015),1);
@@ -939,6 +940,7 @@ export function createDeskHands({createHand,gripForItem}={}){
         hand.setFingerCurl?.('Pinky',.17+.73*ease(bookBlend,.15,1));
         const wrist=contact.index.clone().sub(hand.indexTip().multiplyScalar(hand.group.scale.x).applyQuaternion(contact.quaternion));
         hand.group.position.lerp(wrist.applyMatrix4(inv),weight);hand.group.quaternion.slerp(invQ.clone().multiply(contact.quaternion),weight);
+
       }
     }
     if(seated&&!caught&&drawerBlend>.001){
@@ -974,16 +976,16 @@ export function createDeskHands({createHand,gripForItem}={}){
     const handle=drawerContact?.handle;
     if(handle&&seated&&!caught&&!computer&&!bookBlend&&!carrying&&handle.slide>0&&handle.slide<1){
       const hold=ease(handle.slide,0,.19)*(1-ease(handle.slide,.81,1));
-      const hand=arms[1].hand,palm=hand.group;
+      const hand=arms[0].hand,palm=hand.group;
       group.updateWorldMatrix(true,false);group.updateMatrix();
       const inverse=group.matrix.clone().invert(),inverseRotation=group.quaternion.clone().invert();
       // Hook the index around the moving pull. The shorter fingers close behind
-      // it; the thumb stays on top. The left hand remains free for the food.
-      const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.02,-.22,-.24));
+      // it; the thumb stays on top until the drawer pull is released.
+      const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.02,.22,.24));
       hand.setCurl(THREE.MathUtils.lerp(.12,.62,hold));
       hand.setFingerCurl?.('Middle',.12+.58*hold);hand.setFingerCurl?.('Pinky',.12+.64*hold);
       const tip=hand.indexTip().multiplyScalar(palm.scale.x).applyQuaternion(q);
-      const contact=v(drawerContact.centerX+.035,handle.y-eyeHeight,handle.z);
+      const contact=v(drawerContact.centerX-.035,handle.y-eyeHeight,handle.z);
       palm.position.lerp(contact.sub(tip).applyMatrix4(inverse),hold);
       palm.quaternion.slerp(inverseRotation.multiply(q),hold);
     }

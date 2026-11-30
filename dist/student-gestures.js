@@ -1,7 +1,7 @@
 import {createSkinContact} from './skin-contact68.js';
 import * as T from './vendor/three.module.js';
-import {handFrame,createFingerRig} from './hand-motion.js?v=campus-117';
-import {TEXTBOOK,studyBookPose} from './study-book58.js?v=campus-110';
+import {handFrame,createFingerRig} from './hand-motion.js?v=campus-117&rev=200';
+import {TEXTBOOK,studyBookPose} from './study-book58.js?v=campus-110&rev=200';
 import {createPenFingerContact} from './pen-motion.js?v=campus-117&rev=191';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Q=()=>new T.Quaternion();
 const armName=/^(Left|Right)(Shoulder|Arm|ForeArm|Hand.*)$/;
@@ -177,7 +177,7 @@ export function createStudentGestures(group,bones,clips,attachments){
    const fit=(readingGrip[group.userData.character]||readingGrip.boy)[side];
    bones[side+'HandThumb1'].quaternion.multiply(Q().fromArray(fit.thumb).normalize());
    orient(side,V(sign*.04,.20,1).applyQuaternion(orientation),V(sign,.02,.05).applyQuaternion(orientation));
-   const edge=group.localToWorld(V(sign*(TEXTBOOK.leafWidth-.058),.092,fit.depth).applyQuaternion(page).applyQuaternion(bookRotation).add(V(...pose.position)));
+   const edge=group.localToWorld(V(sign*(TEXTBOOK.leafWidth-.041),.078,fit.depth).applyQuaternion(page).applyQuaternion(bookRotation).add(V(...pose.position)));
    // Lengthen both segments from the shoulder toward the actual wrist target.
    // Offsetting the child joints along their bind axes keeps the hands, sleeve
    // width and knuckle spacing constant. Leave a little flex at each elbow.

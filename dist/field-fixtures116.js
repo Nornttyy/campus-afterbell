@@ -1,25 +1,21 @@
 import * as T from './vendor/three.module.js';
-import {coolerPoint,GROUND_ITEM_SCALE} from './field-items116.js?v=campus-117&rev=199';
-import {createDeskItem,setWasteModel} from './game-actors.js?v=campus-117&rev=199';
+import {coolerPoint,GROUND_ITEM_SCALE} from './field-items116.js?v=campus-117&rev=200';
+import {createDeskItem,setWasteModel} from './game-actors.js?v=campus-117&rev=200';
 import {restDeskItem} from './prop-assets.js?v=campus-83';
-import {setDish} from './hotpot-food94.js?v=campus-94&rev=199';
+import {setDish} from './hotpot-food94.js?v=campus-94&rev=200';
 
-function stockModel(kind,dish,onGround=false,restFace=0){
+function stockModel(kind,dish,onGround=false){
  const mesh=createDeskItem(kind);
  if(kind==='foodWaste'){setWasteModel(mesh,dish);kind=dish==='banana'?'bananaPeel':mesh.userData.wasteKind;}
  if(mesh.userData.foodStyle&&dish)setDish(mesh,dish);
  if(['gum','chips','noodles'].includes(kind))mesh.rotation.x=Math.PI/2;
  else if(!['plunger','burger','lunch','hotpotPlate','hotpotBite'].includes(kind))mesh.rotation.x=-Math.PI/2;
  if(onGround){
-  // Roll cans about their cylinder axis and let flat packages land on
-  // either printed panel. Re-seat the transformed geometry on its contact plane.
-  if(restFace){
-   const axis=kind==='drink'?new T.Vector3(0,0,1):new T.Vector3(1,0,0);
-   mesh.rotateOnWorldAxis(axis,kind==='drink'?restFace*Math.PI/4:Math.PI);
-  }
   mesh.scale.multiplyScalar(GROUND_ITEM_SCALE);
   mesh.updateMatrixWorld(true);
-  mesh.position.y+=-.075-new T.Box3().setFromObject(mesh,true).min.y;
+  const bounds=new T.Box3().setFromObject(mesh,true);
+  mesh.position.x-=(bounds.min.x+bounds.max.x)/2;mesh.position.z-=(bounds.min.z+bounds.max.z)/2;
+  mesh.position.y+=-.075-bounds.min.y;
  }else restDeskItem(mesh,-.075);
  mesh.updateMatrixWorld(true);
  return mesh;
@@ -33,16 +29,16 @@ export function looseItemView(scene){
    const present=new Set();
    for(const item of items){
     present.add(item.id);
-    const rolls=item.action==='drink',twoFaces=['snack','noodles','chips','gum','phone','lunch','foodWaste'].includes(item.action);
-    const restFace=rolls?item.id%8:twoFaces?item.id%2:0;
-    const key=item.action+':'+(item.dish||'')+':'+restFace;let record=roots.get(item.id);
+    const key=item.action+':'+(item.dish||'');let record=roots.get(item.id);
     if(record?.key!==key){
      record?.root.removeFromParent();
-     if(!templates.has(key))templates.set(key,stockModel(item.action,item.dish,true,restFace));
+     if(!templates.has(key))templates.set(key,stockModel(item.action,item.dish,true));
      const root=new T.Group();root.name='loose-'+item.action;root.add(templates.get(key).clone(true));group.add(root);
      record={root,key};roots.set(item.id,record);
     }
-    record.root.position.set(item.x,item.y,item.z);record.root.rotation.set(item.settled?0:item.spinX||0,item.yaw||0,item.settled?0:item.spinZ||0,'YXZ');
+    record.root.position.set(item.x,item.y,item.z);
+    if(item.rotation)record.root.quaternion.fromArray(item.rotation);
+    else record.root.rotation.set(item.settled?0:item.spinX||0,item.yaw||0,item.settled?0:item.spinZ||0,'YXZ');
    }
    for(const [id,record] of roots)if(!present.has(id)){record.root.removeFromParent();roots.delete(id);}
   }

@@ -1,4 +1,5 @@
-import {createSmokeProjectile,stepSmokeProjectile} from './smoke-physics.js?v=campus-117&rev=199';
+import {simulateLooseItems,distanceToItem} from './loose-rigid-body200.js?v=campus-117&rev=200';
+import {createSmokeProjectile} from './smoke-physics.js?v=campus-117&rev=200';
 import {actorEyePosition} from './classroom-layout.js?v=campus-117&rev=199';
 import {PLAYGROUND_LAYOUT,vendingPoint} from './playground-layout70.js?v=campus-117&rev=196';
 
@@ -46,71 +47,11 @@ for(const shape of new Set([...Object.values(footprints),...Object.values(wasteF
  for(let axis=0;axis<3;axis++)shape[axis]*=GROUND_ITEM_SCALE;
 }
 function extent(item){return item.action==='foodWaste'?(wasteFootprints[item.dish]||wasteFootprints.chips):(dishFootprints[item.action+'-'+item.dish]||footprints[item.action]||footprints.snack);}
-function overlap(a,b){
- const [aw,,ad]=extent(a),[bw,,bd]=extent(b),ay=a.yaw||0,by=b.yaw||0;
- const dx=b.x-a.x,dz=b.z-a.z,cs=Math.abs(Math.cos(ay-by)),sn=Math.abs(Math.sin(ay-by));
- // Separating axes of both rotated rectangular footprints.
- for(const [yaw,w,d,ow,od] of [[ay,aw,ad,bw,bd],[by,bw,bd,aw,ad]]){
-  const c=Math.cos(yaw),s=Math.sin(yaw);
-  if(Math.abs(c*dx-s*dz)*2000>=w+ow*cs+od*sn ||
-     Math.abs(s*dx+c*dz)*2000>=d+ow*sn+od*cs)return false;
- }
- return true;
-}
-// A pile is stable while the combined centre of mass of each supported
-// branch falls within the contact patch underneath it.
-const topFraction={lunch:.94,phone:.94,gum:.9,hotpotPlate:.83,snack:.68,noodles:.74,chips:.60,burger:.48,foodWaste:.58};
-const mass={drink:330,burger:145,phone:175,lunch:270,snack:35,noodles:45,chips:40,gum:13,foodWaste:5};
-function insideFace(x,z,body,fraction){
- const [w,,d]=extent(body),a=body.yaw||0,dx=x-body.x,dz=z-body.z;
- return Math.abs(dx*Math.cos(a)-dz*Math.sin(a))*2000<w*fraction&&
-  Math.abs(dx*Math.sin(a)+dz*Math.cos(a))*2000<d*fraction;
-}
-function stableOn(x,z,item,base){
- const flat=topFraction[base.action];
- return flat&&insideFace(x,z,base,flat)&&insideFace(x,z,item,.98);
-}
-function releaseLoad(bodies,id){
- const queue=[id];
- for(let i=0;i<queue.length;i++)for(const child of bodies.values())if(child.supportId===queue[i]){
-  child.settled=false;delete child.supportId;queue.push(child.id);
- }
-}
-function checkPile(bodies,newTop){
- let child=newTop,total=0,mx=0,mz=0;
- // Walk toward ground, including sibling loads on broad trays.
- function weigh(body,skip){
-  const m=mass[body.action]||50;total+=m;mx+=m*body.x;mz+=m*body.z;
-  for(const other of bodies.values())if(other.supportId===body.id&&other!==skip)weigh(other,null);
- }
- for(let previous=null;child?.supportId!=null;){
-  const base=bodies.get(child.supportId);if(!base)break;
-  weigh(child,previous);
-  if(!stableOn(mx/total,mz/total,child,base)){
-   releaseLoad(bodies,child.id);delete child.supportId;
-   child.slideAngle=Math.atan2(mz/total-base.z,mx/total-base.x);slideOff(child,base);return;
-  }
-  previous=child;child=base;
- }
-}
-function slideOff(item,base){
- const dx=item.x-base.x,dz=item.z-base.z,length=Math.hypot(dx,dz);
- // Keep lateral momentum across contacts with adjacent packages.
- // Recomputing the direction at every edge can trap items between two cans.
- if(item.slideAngle==null)item.slideAngle=length>.005?Math.atan2(dz,dx):(item.id*2.39996+base.id*1.618);
- item.vx=Math.cos(item.slideAngle)*.82;item.vz=Math.sin(item.slideAngle)*.82;item.vy=0;item.settled=false;
-}
 export function canPick(round,p,point){
  if(!point||round.status!=='playing'||round.paused||p.id<0||p._drawnSlot!=null||round._restrained(p)||p.mapActivity)return false;
  const eye=actorEyePosition(p,round.map);
- let dx=eye.x-point.x,dy=eye.y-point.y,dz=eye.z-point.z;
- if(point.action){
-  const [w,h,d]=extent(point),angle=point.yaw||0,c=Math.cos(angle),s=Math.sin(angle);
-  const x=Math.abs(dx*c-dz*s),z=Math.abs(dx*s+dz*c);
-  dx=Math.max(0,x-w/2000);dz=Math.max(0,z-d/2000);
-  dy=Math.max(0,Math.abs(dy+.075-h/2000)-h/2000);
- }
- return Math.hypot(dx,dy,dz)<2.50&&round._clearWallSegment(p,point);
+ const distance=point.action?distanceToItem(eye,point,extent(point)):Math.hypot(eye.x-point.x,eye.y-point.y,eye.z-point.z);
+ return distance<2.50&&round._clearWallSegment(p,point);
 }
 function equip(round,p,action,dish){
  p._slots=[{id:0,action,dish,readyAt:Infinity,progress:0,temporary:true,heldBy:p.id}];
@@ -122,7 +63,6 @@ export function takeLoose(round,id,p=round.player){
  const body=round.groundItems.get(id);
  if(!body||!canPick(round,p,body))return false;
  round.groundItems.delete(id);
- releaseLoad(round.groundItems,id);
  equip(round,p,body.action,body.dish);
  if(body.action==='plunger')p._heldSource.toolHome=body;
  if(body.action==='pen'){
@@ -179,37 +119,5 @@ export function advanceLoose(round,dt){
   const choices=foods.filter(k=>!occupied.includes(k));
   slot.action=occupied.includes(result)?choices[Math.floor(round._random()*choices.length)]:result;
  }
- if(!round.groundItems.size)return;
- const moving=[];for(const item of round.groundItems.values())if(!item.settled)moving.push(item);
- if(!moving.length)return;
- // The sleeping bodies form a spatial index for the few items still falling.
- const bins=new Map(),key=(x,z)=>x+','+z;
- function index(item){const k=key(Math.floor(item.x/.35),Math.floor(item.z/.35));if(!bins.has(k))bins.set(k,[]);bins.get(k).push(item);}
- for(const item of round.groundItems.values())if(item.settled)index(item);
- for(const item of moving){
-  const from=item.y,[w,h,d]=extent(item),angle=item.yaw||0,c=Math.abs(Math.cos(angle)),s=Math.abs(Math.sin(angle));
-  const half={x:(c*w+s*d)/2000,y:h/2000,z:(s*w+c*d)/2000};
-  // The render anchor is 75 mm above the base. Sweep the actual package
-  // through walls and floors about its physical centre instead.
-  item.y+=half.y-.075;stepSmokeProjectile(item,dt,round.layout,half);item.y-=half.y-.075;
-  if(from>=item.y){
-   const x=Math.floor(item.x/.35),z=Math.floor(item.z/.35);let support=null,highest=-Infinity;
-   for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)for(const b of bins.get(key(x+dx,z+dz))||[]){
-    if(!b.settled||!overlap(item,b))continue;
-    const top=b.y+extent(b)[1]/1000;
-    if(top>highest&&item.y<=top&&from+extent(item)[1]/1000>=b.y+.001){
-     support=b;highest=top;
-    }
-   }
-   if(support){
-    if(from>=highest-.009){
-     item.y=highest;
-     if(stableOn(item.x,item.z,item,support)){
-      item.supportId=support.id;item.vx=item.vy=item.vz=0;item.settled=true;checkPile(round.groundItems,item);
-     }else slideOff(item,support);
-    }else slideOff(item,support);
-   }
-  }
-  if(item.settled){delete item.slideAngle;index(item);}
- }
+ simulateLooseItems(round,dt,extent);
 }

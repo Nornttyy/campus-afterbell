@@ -63,3 +63,35 @@ test('replacement desk fits the existing tabletop and moves only its independent
   assert.ok(Math.abs(after.min.z-before.min.z+.24)<.0001,'Drawer opened in the wrong direction');
   assert.ok(fixed.min.distanceTo(bounds.min)<.0001&&fixed.max.distanceTo(bounds.max)<.0001,'Opening drawer moved the desk body');
 });
+
+test('board strokes retain the pre-release chalk grip and the original hand proportions',async()=>{
+  const teacher=createRiggedTeacher(await loadGeometry('teacher-v2.glb'));
+  const hand=teacher.bones.RightHand,chalk=teacher.group.getObjectByName('teacher-writing-chalk');
+  const digits=Object.entries(teacher.bones).filter(([name])=>/^RightHand(?:Thumb|Index|Middle|Ring|Pinky)[123]$/.test(name)).map(([,bone])=>bone);
+  const proportions=[hand,...digits].map(bone=>[bone,bone.scale.clone(),bone.position.clone()]);
+  teacher.castChalk(.14);
+  teacher.update(1,{phase:'watching'});
+  const grip=digits.map(bone=>bone.quaternion.clone()),mount=chalk.position.clone();
+  assert.ok(chalk.visible);
+  teacher.castChalk(0);
+  let first,travel=0;
+  for(let frame=0;frame<120;frame++){
+    teacher.update(1+(frame+1)/60,{phase:'board'});
+    if(frame<25)continue;
+    assert.ok(chalk.visible);
+    digits.forEach((bone,i)=>assert.ok(bone.quaternion.angleTo(grip[i])<1e-5));
+    assert.ok(chalk.position.distanceTo(mount)<1e-9);
+    const tip=chalk.localToWorld(new T.Vector3(0,.055,0));
+    first??=tip.clone();travel=Math.max(travel,first.distanceTo(tip));
+    for(const [bone,scale,position] of proportions){
+      assert.ok(bone.scale.distanceTo(scale)<1e-6);
+      assert.ok(bone.position.distanceTo(position)<1e-5);
+    }
+  }
+  assert.ok(travel>.008,'the fingers hold steady while the chalk traces a stroke');
+  teacher.update(4,{phase:'watching'});
+  assert.equal(chalk.visible,false);
+  teacher.castChalk(.14,false);teacher.update(4.1,{phase:'watching'});
+  assert.equal(chalk.visible,false,'eraser wind-up must not equip chalk');
+  teacher.dispose();
+});

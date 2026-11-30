@@ -49,13 +49,14 @@ test('stopping, resuming, pausing and switching food preserve continuous real wr
 });
 
 test('first-person pen rolls at the real right index, then continuously settles into page writing without resizing',()=>{
- const h=make(),pen=h.group.getObjectByName('red-school-pen'),hand=h.getHand('right');let time=0;
+ const h=make(),pen=h.group.getObjectByName('red-school-pen');let time=0;
  for(let i=0;i<120;i++)h.update(time+=DT,{action:'pen',carrying:true,freeLook:true});
- let previous=null;const angles=[],tips=[];
+ const hand=h.getHand('right');let previous=null;const angles=[],tips=[];
  for(let f=0;f<420;f++){
   const writing=f>=120&&f<300;h.update(time+=DT,{action:'pen',carrying:true,penWriting:writing,freeLook:true});h.group.updateMatrixWorld(true);
   const contact=V(0,pen.userData.pen.gripY,-pen.userData.pen.gripRadius).applyMatrix4(pen.matrixWorld),index=hand.indexTip().applyMatrix4(hand.group.matrixWorld),p=pen.getWorldPosition(V()),q=pen.getWorldQuaternion(Q());
-  assert.ok(p.distanceTo(index)<.10,'pen leaves the finger region'); // Full pad/shaft surface contacts are checked in first-person58.assert.deepEqual(pen.scale.toArray(),[1,1,1]);
+  assert.ok(p.distanceTo(index)<.10,'pen leaves the finger region');
+  assert.deepEqual(pen.scale.toArray(),[1,1,1]);
   if(previous){assert.ok(p.distanceTo(previous.p)<.045,'mode change throws pen out of hand');assert.ok(q.angleTo(previous.q)<.50,'pen mode change snaps');}previous={p,q};
   if(f<120)angles.push(q);if(f>=240&&f<300){const tip=V(0,-.0875,0).applyMatrix4(pen.matrixWorld),page=writingPageY(tip.x)-1.43;assert.ok(Math.abs(tip.y-page)<.001);tips.push(tip);}
  }
