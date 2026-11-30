@@ -2,18 +2,18 @@ import {actorEmote} from './social-actions93.js?v=campus-93';
 import {nextStudentAppearance} from './class-dismissal92.js?v=campus-102';
 import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=185';
 import {MEAL_COUNT,QUESTION_COUNT} from './upper-floors85.js?v=campus-92&rev=174';
-import {reachesSchoolDoor} from './door-interaction54.js?v=campus-117&rev=207';
+import {reachesSchoolDoor} from './door-interaction54.js?v=campus-117&rev=208';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {validComputerPlayback} from './computer-rules55.js?v=campus-96';
 import {DEFAULT_ROUND_SETTINGS,validRoundSettings} from './round-settings55.js?v=campus-117';
 import {movementScale,groundMoveSpeed} from './movement55.js?v=campus-117&rev=196';
 const randomToken=()=>Array.from(globalThis.crypto.getRandomValues(new Uint8Array(24)),n=>n.toString(16).padStart(2,'0')).join('');
 const newMemberId=()=>globalThis.crypto.randomUUID?.()??randomToken();
-import {ClassroomRound,CLASSROOM_ACTIONS,AI_WALK_SPEEDS,RESCUE_DURATION} from './classroom-rules.js?v=campus-117&rev=207';
-import {TeacherRound} from './teacher-rules.js?v=campus-117&rev=207';
-import * as Layout from './classroom-layout.js?v=campus-117&rev=207';
-import {playableCampusMap} from './campus-destinations.js?v=campus-117&rev=207';
-import {transferLiftPose,createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-117&rev=207';
+import {ClassroomRound,CLASSROOM_ACTIONS,AI_WALK_SPEEDS,RESCUE_DURATION} from './classroom-rules.js?v=campus-117&rev=208';
+import {TeacherRound} from './teacher-rules.js?v=campus-117&rev=208';
+import * as Layout from './classroom-layout.js?v=campus-117&rev=208';
+import {playableCampusMap} from './campus-destinations.js?v=campus-117&rev=208';
+import {transferLiftPose,createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-117&rev=208';
 
 const finite=n=>typeof n==='number'&&Number.isFinite(n);
 const variants=new Set(['boy','girl','glasses','ponytail']);
@@ -79,7 +79,7 @@ class SharedRound extends TeacherRound{
   const occupied=new Set(this.students.filter(s=>s!==actor&&s.seated).map(s=>s.seatId));
   const reserved=new Set(this.students.filter(s=>s!==actor&&!s.networkHuman&&(s._returnRoute||this._seatingRoutes.has(s.id))).map(s=>s._targetSeatId??s.id));
   for(const member of this.room?.members.values()||[])if(member.role==='student'&&!member.context.player.seated)reserved.add(member.studentId);
-  const available=seat=>!occupied.has(seat.id)&&!reserved.has(seat.id),prior=this.seats[actor._targetSeatId??actor.id];
+  const available=seat=>!seat.playerOnly&&!occupied.has(seat.id)&&!reserved.has(seat.id),prior=this.seats[actor._targetSeatId??actor.id];
   let seat=prior&&available(prior)?prior:null;
   if(!seat){let best=Infinity;for(const candidate of this.seats){if(!available(candidate))continue;const route=this._walkRoute(actor,this._seatApproach(candidate),.2),distance=Math.hypot(actor.x-this._seatApproach(candidate).x,actor.z-this._seatApproach(candidate).z);if(!route.length&&distance>1e-8)continue;const length=route.reduce((sum,p,i)=>sum+Math.hypot(p.x-(i?route[i-1].x:actor.x),p.z-(i?route[i-1].z:actor.z)),0);if(length<best){best=length;seat=candidate;}}}
   actor.holding=false;actor.mood='walking';if(!seat){actor._returnRoute=[];return true;}
@@ -240,7 +240,7 @@ export class CampusRoom{
   if(['setMovement','setLook'].includes(command)&&!args.slice(0,2).every(finite))throw new RoomError(400,'无效坐标');
   if(command==='setMovement'&&args.some(n=>Math.abs(n)>1.001))throw new RoomError(400,'无效移动');
   if(['setCoolerOpen','hold','setCrouch','setSprint','setWriting','setDrawerOpen','setBookRaised','setOfficeDrawerOpen'].includes(command)&&typeof args[0]!=='boolean')throw new RoomError(400,'无效状态');
-  if(command==='dropIntoToilet'&&(args.length!==1||!Number.isInteger(args[0])||this.sim.map!=='toilet'||!this.sim.seats[args[0]]))throw new RoomError(400,'无效隔间');
+  if(command==='dropIntoToilet'&&(args.length!==1||!Number.isInteger(args[0])||this.sim.seats[args[0]]?.surface!=='toilet'))throw new RoomError(400,'无效隔间');
   if(command==='takeCookedPiece'&&(!Number.isInteger(args[0])||!this.sim.hotpots[args[0]]||!Number.isSafeInteger(args[1])||args[1]<0))throw new RoomError(400,'无效涮菜');
   if(command==='takeMeal'&&(!Number.isInteger(args[0])||args[0]<0||args[0]>=MEAL_COUNT))throw new RoomError(400,'无效餐位');
   if(command==='setExamCopy'&&args[0]!==null&&(!Number.isInteger(args[0])||!this.sim.students[args[0]]))throw new RoomError(400,'无效同学');

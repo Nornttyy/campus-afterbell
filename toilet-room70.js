@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js';
 import {placeFurniture67} from './furniture-assets67.js?v=campus-99';
-import {stallPoint,hasLeftPanel,hasRightPanel,STALL_PIERS,toiletPlanForSeats,toiletDoorPose,TOILET_STALL_SIZE,TOILET_DOOR,TOILET_CABINET,toiletCabinetDoorPose,toiletDoorSolids,toiletCabinetDoorSolids} from './toilet-layout70.js?v=campus-94&rev=196';
-export * from './toilet-layout70.js?v=campus-94&rev=196';
+import {stallPoint,hasLeftPanel,hasRightPanel,STALL_PIERS,toiletPlanForSeats,toiletDoorPose,TOILET_STALL_SIZE,TOILET_DOOR,TOILET_CABINET,toiletCabinetDoorPose,toiletDoorSolids,toiletCabinetDoorSolids} from './toilet-layout70.js?v=campus-94&rev=208';
+export * from './toilet-layout70.js?v=campus-94&rev=208';
 
 function ellipseRing(outerX,outerZ,innerX,innerZ,height){
  const shape=new T.Shape();shape.absellipse(0,0,outerX,outerZ,0,Math.PI*2,false);const hole=new T.Path();hole.absellipse(0,0,innerX,innerZ,0,Math.PI*2,true);shape.holes.push(hole);
@@ -29,8 +29,8 @@ export function toiletFixtures({own,render,rounded,box,porcelain,seatMat,water,s
  };
 }
 
-export function createToiletRoom({parent,box,rounded,mat,texture,bakeStatic,batchHardware,finishes={},layoutSeats}){
- const plan=toiletPlanForSeats(layoutSeats);
+export function createToiletRoom({parent,box,rounded,mat,texture,bakeStatic,batchHardware,finishes={},layoutSeats,plan=toiletPlanForSeats(layoutSeats),standaloneFloor=true}){
+ const stallsById=new Map(plan.stalls.map(s=>[s.id,s]));
  const group=new T.Group();group.name='toilet-classroom-furniture';parent.add(group);
  const fixed=new T.Group();fixed.name='toilet-fixed-partitions';group.add(fixed);
  const geometries=new Set(),materials=new Set(),textures=new Set(),borrowedGeometry=new Set();
@@ -42,9 +42,11 @@ export function createToiletRoom({parent,box,rounded,mat,texture,bakeStatic,batc
  });textures.add(compactLaminate);
  const panel=material('#fff',{map:compactLaminate,roughness:.65}),edge=material('#303a3a',{roughness:.58}),feet=material('#784d47',{roughness:.56}),porcelain=material('#e7e7db',{roughness:.24}),seatMat=material('#f4f2e5',{roughness:.31}),inside=material('#afb5a7',{roughness:.36}),water=material('#8fa79a',{roughness:.18,metalness:.06}),steel=material('#a3aaa5',{metalness:.56,roughness:.31});
  const woodMap=texture(256,512,(c,w,h)=>{c.fillStyle='#c7bda8';c.fillRect(0,0,w,h);for(let i=0;i<85;i++){const x=(i*43.271)%w;c.strokeStyle=i%3?'rgba(101,77,45,.024)':'rgba(255,241,196,.13)';c.lineWidth=.5+(i%3)*.35;c.beginPath();c.moveTo(x,0);c.bezierCurveTo(x+Math.sin(i)*3,h*.3,x+Math.cos(i)*3,h*.7,x,h);c.stroke();}});textures.add(woodMap);const wood=material('#fff',{map:woodMap,bumpMap:woodMap,bumpScale:.0014,roughness:.60}),shelf=material('#786443',{roughness:.76});
+ if(standaloneFloor){
  const floorMap=finishes.tile?.clone()||texture(512,512,(c,w,h)=>{c.fillStyle='#b3c1c3';c.fillRect(0,0,w,h);for(let y=0;y<h;y+=128)for(let x=0;x<w;x+=128){c.fillStyle=((x+y)/128)%2?'#adbdc1':'#b8c6c8';c.fillRect(x+1,y+1,126,126);c.strokeStyle='#9aaeb3';c.lineWidth=1.5;c.strokeRect(x+.5,y+.5,127,127);}});textures.add(floorMap);floorMap.wrapS=floorMap.wrapT=T.RepeatWrapping;floorMap.repeat.set(finishes.tile?11:6.75,finishes.tile?13:8);floorMap.needsUpdate=true;
  const floor=material('#a9b7c6',{map:floorMap,roughness:.57});
  const floorMesh=render(own(new T.PlaneGeometry(13.85,18.80)),floor,[.275,.007,-.60],fixed,[-Math.PI/2,0,0]);floorMesh.name='toilet-tiled-floor';floorMesh.castShadow=false;
+ }
  const placeFixture=toiletFixtures({own,render,rounded,box,porcelain,seatMat,water,steel});
  const knobGeo=own(new T.SphereGeometry(.055,12,8)),hingeGeo=own(new T.CylinderGeometry(.018,.018,.10,10));
  const signMaps=[false,true].map(occupied=>{const map=texture(256,80,(c,w,h)=>{c.fillStyle='#f1efe0';c.fillRect(0,0,w,h);c.strokeStyle='#adad9d';c.lineWidth=5;c.strokeRect(3,3,w-6,h-6);c.fillStyle=occupied?'#c84231':'#51a54c';c.fillRect(8,8,95,h-16);c.fillStyle='#fffce6';c.font='bold 27px sans-serif';c.textAlign='center';c.fillText(occupied?'有人':'无人',55,49);c.fillStyle='#343b35';c.font='23px sans-serif';c.fillText('洗手间',178,35);c.font='16px sans-serif';c.fillText('Toilet',178,58);});textures.add(map);return material('#fff',{map,roughness:.75,side:T.FrontSide});});
@@ -55,15 +57,15 @@ export function createToiletRoom({parent,box,rounded,mat,texture,bakeStatic,batc
  const seats=new Map(),cabinets=new Map(),doors=new Map();
  const seatPick=own(new T.BoxGeometry(.56,.375,.69)),tankPick=own(new T.BoxGeometry(.54,.75,.41));
  const bowlMouth=own(new T.CylinderGeometry(.245,.215,.09,16)),interactionMaterial=new T.MeshBasicMaterial({visible:false});materials.add(interactionMaterial);
- for(const s of plan.stalls){
-  const seat=plan.seats[s.id],point=(x,y,z)=>{const p=stallPoint(s,x,z);return [p.x,y,p.z];};
+ for(const [index,s] of plan.stalls.entries()){
+  const seat=plan.seats[index],point=(x,y,z)=>{const p=stallPoint(s,x,z);return [p.x,y,p.z];};
   const stall=new T.Group();stall.name='toilet-stall-'+s.id;stall.position.set(s.x,0,s.z);stall.rotation.y=s.yaw;fixed.add(stall);
   const sideTop=TOILET_STALL_SIZE.bottom+TOILET_STALL_SIZE.height,sideMiddle=TOILET_STALL_SIZE.bottom+TOILET_STALL_SIZE.height/2;
   const halfWidth=TOILET_STALL_SIZE.width/2;
   const sideEnd=1.19,sideZ=(sideEnd-1.19)/2,sideLength=sideEnd+1.19;
   for(const x of [...(hasLeftPanel(s)?[-halfWidth]:[]),...(hasRightPanel(s)?[halfWidth]:[])]){box(panel,[x,sideMiddle,sideZ],[.045,TOILET_STALL_SIZE.height,sideLength],null,stall);for(const z of[-1.19,sideEnd]){box(edge,[x,sideMiddle,z],[.06,TOILET_STALL_SIZE.height,.055],null,stall);box(feet,[x,.115,z],[.065,.18,.07],null,stall);}box(edge,[x,sideTop-.0225,sideZ],[.06,.045,sideLength+.05],null,stall);}
   if(s.col===0){
-   const rowWidth=TOILET_STALL_SIZE.width*8,midX=rowWidth/2-halfWidth;
+   const rowWidth=TOILET_STALL_SIZE.width*plan.columns,midX=rowWidth/2-halfWidth;
    box(panel,[midX,sideMiddle,-1.198],[rowWidth,TOILET_STALL_SIZE.height,.045],null,stall);
    box(edge,[midX,sideTop-.015,-1.198],[rowWidth,.035,.057],null,stall);
   }
@@ -121,11 +123,11 @@ export function createToiletRoom({parent,box,rounded,mat,texture,bakeStatic,batc
   update(state={},dt=0){
    if(disposed)return;const people=[...(state.students||[]),...(state.player?[state.player]:[])];const occupied=new Set(people.filter(p=>p.seated&&!p.caught&&!p.officeChair).map(p=>p.seatId));
    let moved=!batchReady;
-   for(const[id,d]of doors){const doorState=getState(state.toiletDoors,id);d.open=typeof doorState==='number'?doorState:damp(d.open,doorState?1:0,dt);if(d.open!==d.openness)moved=true;d.openness=d.open;d.hinge.rotation.y=toiletDoorPose(plan.stalls[id],d.open).angle;const isOccupied=occupied.has(id);if(isOccupied!==d.occupied){d.occupied=isOccupied;d.hinge.traverse(o=>{if(o.name.startsWith('toilet-occupancy-'))o.material=signMaps[Number(isOccupied)];});}}
-   for(const[id,c]of cabinets){const local=state.player?.seated&&state.player.seatId===id&&state.drawer?.open,remote=people.some(p=>p.seated&&p.seatId===id&&(p.drawerOpen??p.drawer?.open));const cabinetState=getState(state.toiletCabinets,id,local||remote);c.open=typeof cabinetState==='number'?cabinetState:damp(c.open,cabinetState?1:0,dt);if(c.open!==c.openness)moved=true;c.openness=c.open;c.door.position.y=toiletCabinetDoorPose(plan.stalls[id],c.open).y;}
+   for(const[id,d]of doors){const doorState=getState(state.toiletDoors,id);d.open=typeof doorState==='number'?doorState:damp(d.open,doorState?1:0,dt);if(d.open!==d.openness)moved=true;d.openness=d.open;d.hinge.rotation.y=toiletDoorPose(stallsById.get(id),d.open).angle;const isOccupied=occupied.has(id);if(isOccupied!==d.occupied){d.occupied=isOccupied;d.hinge.traverse(o=>{if(o.name.startsWith('toilet-occupancy-'))o.material=signMaps[Number(isOccupied)];});}}
+   for(const[id,c]of cabinets){const local=state.player?.seated&&state.player.seatId===id&&state.drawer?.open,remote=people.some(p=>p.seated&&p.seatId===id&&(p.drawerOpen??p.drawer?.open));const cabinetState=getState(state.toiletCabinets,id,local||remote);c.open=typeof cabinetState==='number'?cabinetState:damp(c.open,cabinetState?1:0,dt);if(c.open!==c.openness)moved=true;c.openness=c.open;c.door.position.y=toiletCabinetDoorPose(stallsById.get(id),c.open).y;}
    if(batch&&moved&&group.visible){batch.sync();batchReady=true;}
   },
-  dynamicSolids(){return[...doors].flatMap(([id,d])=>toiletDoorSolids(plan.stalls[id],d.open)).concat([...cabinets].flatMap(([id,c])=>toiletCabinetDoorSolids(plan.stalls[id],c.open)));},
+  dynamicSolids(){return[...doors].flatMap(([id,d])=>toiletDoorSolids(stallsById.get(id),d.open)).concat([...cabinets].flatMap(([id,c])=>toiletCabinetDoorSolids(stallsById.get(id),c.open)));},
   dispose(){if(disposed)return;disposed=true;batch?.dispose();group.removeFromParent();for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();}
  };
 }

@@ -1,11 +1,12 @@
 import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=185';
-import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-117&rev=207';
+import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-117&rev=208';
 // A key resolves to ONE explicit action. In particular, returning a pen must
 // never fall through to opening the drawer underneath the crosshair.
 const intent=(method,args,label,hold=false)=>({method,args,label,hold});
 export function interactionIntent(s,target,key){
  const p=s.player,d=s.drawer||{},carrying=d.drawnSlot!=null,teacher=s.role==='teacher',doorId=target?.doorId||target?.id||'rear';
- const storageDoor=['dorm','toilet'].includes(s.map)&&!p.officeChair;
+ const stallSeat=s.map==='toilet'||s.seats?.[p.seatId]?.surface==='toilet';
+ const storageDoor=(stallSeat||s.map==='dorm')&&!p.officeChair;
  if(s.paused||s.status!=='playing'||s.elevator?.phase==='travel')return null;
  if(target?.kind==='radio'&&radioAvailable(s.map,s.stage)&&reachesRadio(s.map,p,s.radioCorner)){
   const power=radioPowerFor(s.role,s.radio);
@@ -34,7 +35,7 @@ export function interactionIntent(s,target,key){
   if(target?.kind==='book')return p.bookRaised?intent('setBookRaised',[false],'放下书本'):null;
   if(['desk','office-desk'].includes(target?.kind)){
    if(d.open)return intent(p.officeChair?'setOfficeDrawerOpen':'setDrawerOpen',[false],storageDoor?'关闭柜门':'关闭抽屉');
-   if(!p.onBed&&!(s.map==='toilet'&&p.seated))return null;
+   if(!p.onBed&&!(stallSeat&&p.seated))return null;
   }
   if(d.open)return intent(p.officeChair?'setOfficeDrawerOpen':'setDrawerOpen',[false],storageDoor?'关闭柜门':'关闭抽屉');
   if(p.bookRaised)return intent('setBookRaised',[false],'放下书本');

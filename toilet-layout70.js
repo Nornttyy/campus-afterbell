@@ -26,13 +26,13 @@ function cabinetBox(s,part,x1,x2,z1,z2,y1,y2){
  const c=TOILET_CABINET;
  return localBox(s,'cabinet-'+part,c.x-x2,c.x-x1,c.z-z2,c.z-z1,c.bottom+y1,c.bottom+y2);
 }
-function buildPlan(pattern,positions){
- const stalls=Object.freeze(positions.map((s,id)=>Object.freeze({...s,id})));
+export function buildPlan(pattern,positions,columns=8,firstId=0){
+ const stalls=Object.freeze(positions.map((s,id)=>Object.freeze({...s,id:firstId+id})));
  const seats=Object.freeze(stalls.map(s=>seatFor(s,pattern)));
  const fixed=stalls.flatMap(s=>{
   return [...(hasLeftPanel(s)?[localBox(s,'left',-.87,-.81,-1.22,1.22,.18,2.01)]:[]),
    ...(hasRightPanel(s)?[localBox(s,'right',.81,.87,-1.22,1.22,.18,2.01)]:[]),
-   ...(s.col===0?[localBox(s,'rear',-.84,TOILET_STALL_SIZE.width*7.5,-1.22,-1.16,.18,2.01)]:[]),
+   ...(s.col===0?[localBox(s,'rear',-.84,TOILET_STALL_SIZE.width*(columns-.5),-1.22,-1.16,.18,2.01)]:[]),
    ...STALL_PIERS.map(([a,b],i)=>localBox(s,'pier-'+i,a,b,1.1675,1.2125,.18,2.01)),
    localBox(s,'bowl',-.437,.077,-.822,-.174,0,.365),localBox(s,'tank',-.437,.077,-1.073,-.687,0,.75)];
  });
@@ -40,7 +40,7 @@ function buildPlan(pattern,positions){
   cabinetBox(s,'back',-.215,.215,-.174,-.146,0,1.12),cabinetBox(s,'left',-.215,-.189,-.175,.175,0,1.12),
   cabinetBox(s,'right',.189,.215,-.175,.175,0,1.12),
   ...[0,.537,1.094].map((y,i)=>cabinetBox(s,'shelf-'+i,-.2025,.2025,-.175,.175,y,y+.026))])]);
- return {pattern,stalls,seats,solids,walk:Object.freeze([...fixed,...stalls.map(s=>cabinetBox(s,'footprint',-.215,.215,-.175,.175,0,1.12))])};
+ return {pattern,columns,stalls,seats,solids,walk:Object.freeze([...fixed,...stalls.map(s=>cabinetBox(s,'footprint',-.215,.215,-.175,.175,0,1.12))])};
 }
 // Each row has eight bowls and eight independent doors. Full dividers occur
 // only at the boundaries of adjoining one-, two- or four-person enclosures.
