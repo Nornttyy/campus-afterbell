@@ -50,7 +50,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,liftPane
   meadow.wrapS=T.RepeatWrapping;meadow.repeat.x=(3.13/.75)/(768/160);
   const flower=C('#ffffff',.81,{map:meadow});
   const glazing=C('#fff',.46,{map:texture(384,256,stationFrost),emissive:'#d1e0de',emissiveIntensity:.13});
-  const frame=C('#536f70',.43),edgeLight=C('#91a2a0',.47),floorEleven=label('11',null,'#375a79',211);
+  const frame=C('#536f70',.43),edgeLight=C('#91a2a0',.47),groundFloor=label('G',null,'#375a79',211);
   const posters=['trip190.webp','journal190.webp'].map(file=>C('#fff',.85,{map:art(file)}));
   function excursionPoster(side,x,z,which){
    B(cream,x,2.05,z,.036,1.29,.704);
@@ -107,7 +107,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,liftPane
   // The doorway and both sides of its approach are open. Metal only lines
   // the flush sill and its two vertical reveals.
   B(iron,carX,.005,8.81,1.98,.01,.17);
-  sign(floorEleven,8.36,2.10,8.728,.65,.62,Math.PI);
+  sign(groundFloor,8.36,2.10,8.728,.65,.62,Math.PI);
   for(const x of [9.48,11.50])B(iron,x,1.46,8.80,.040,2.92,.15);
   for(const side of [-1,1]){const o=B(liftWall,10.49+side*1.48,1.46,8.82,.98,2.89,.10,stop);o.userData.animated=true;leaves.push({o,side,lift:true});}
   liftCopy=liftPanel.clone(true);liftPanel.updateWorldMatrix(true,false);liftPanel.matrixWorld.decompose(liftCopy.position,liftCopy.quaternion,liftCopy.scale);liftCopy.position.set(car.maxX-.032,1.52,9.66);liftCopy.rotation.set(0,Math.PI,0);stop.add(liftCopy);liftCopy.visible=true;liftCopy.traverse(o=>{if(o.isMesh)o.userData.animated=true;});

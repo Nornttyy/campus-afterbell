@@ -9,15 +9,15 @@ import {canSee,chalkHit} from '../dist/classroom-rules.js';
 import {surveillanceMounts,reachesSurveillance} from '../dist/surveillance54.js';
 import {ordinaryStudyState} from '../dist/npc-study58.js';
 
-test('solo and multiplayer can board the eleventh-floor excursion',()=>{
+test('solo and multiplayer can board the ground-floor excursion',()=>{
  for(const role of ['teacher','student']){
   const r=createSoloRound({role});r.start({gathering:true});Object.assign(r.player,{x:LIFT.x,z:LIFT.z,seated:false});
-  assert.ok(r.travelFloor('bus'));r.step(elevatorDuration('classroom','bus'));assert.equal(r.snapshot().floor,11);
+  assert.ok(r.travelFloor('bus'));r.step(elevatorDuration('classroom','bus'));assert.equal(r.snapshot().floor,0);
  }
  const room=CampusRoom.forPlay({code:'860086'}),a=room.join({name:'甲'}),b=room.join({name:'乙'});
  for(const m of [a,b])Object.assign(m.context.player,{x:LIFT.x,z:LIFT.z,seated:false});
  assert.ok(room.command(a,'travelFloor',['bus']));room.tick(elevatorDuration('classroom','bus'));
- for(const m of [a,b])assert.equal(room.snapshot(m).map,'bus');
+ for(const m of [a,b]){assert.equal(room.snapshot(m).map,'bus');assert.equal(room.snapshot(m).floor,0);}
 });
 test('two diagonal flights rise in opposite directions and both have walkable landings',()=>{
  for(const f of BUS.flights){

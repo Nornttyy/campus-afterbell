@@ -16,7 +16,7 @@ import {createCapturePose} from './capture-poses.js?v=campus-83';
 import {createToiletSeatPose} from './toilet-seat78.js?v=campus-117&rev=205';
 import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-117&rev=206';
 import {createBedPose} from './bed-pose78.js?v=campus-117&rev=205';
-import {createMapActivityPose} from './map-activity-pose77.js?v=campus-117&rev=206';
+import {createMapActivityPose} from './map-activity-pose77.js?v=campus-117&rev=207';
 import * as T from './vendor/three.module.js';
 import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-117&rev=206';
 import {propContact} from './prop-assets.js?v=campus-83';
