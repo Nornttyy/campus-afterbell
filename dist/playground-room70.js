@@ -1,5 +1,5 @@
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
-import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-117&rev=207';
+import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-117&rev=208';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {createDeskItem} from './game-actors.js?v=campus-117&rev=206';

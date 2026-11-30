@@ -1,3 +1,4 @@
+import {buildPlan,toiletDynamicSolids} from './toilet-layout70.js?v=campus-94&rev=208';
 // The station stays in lift coordinates. The two saloons occupy the same x/z
 // footprint, so a position on the coach includes its deck.
 const rect=(minX,maxX,minZ,maxZ)=>({minX,maxX,minZ,maxZ});
@@ -7,11 +8,10 @@ export const BUS=Object.freeze({
  lift:rect(8.96,12.02,8.68,12.28), apron:rect(-8.6,15.5,-18.1,-6.9), forecourt:rect(-8.6,7.18,-7.45,3.2),
  entry:rect(9.15,10.95,-11.20,-9.72), flights:[
   {...rect(6.14,10.05,-15.62,-14.45),rise:1},
-  {...rect(-5.68,-1.60,-12.15,-10.99),rise:-1}
+  {...rect(-5.48,-1.60,-12.15,-10.99),rise:-1}
  ],
- table:{x:3.06,z:-13.28,size:1.42},
- toilets:[{x:-5.59,z:-14.96},{x:-3.87,z:-14.96}],
- speaker:{x:-2.68,y:2.91,z:-15.71,yaw:0}, tv:{x:-1.76,y:2.41,z:-15.67,yaw:0},
+ table:{x:3.06,z:-13.28,size:1.78,top:.875,thickness:.075,chairDistance:1.23},
+ speaker:{x:5.36,y:2.91,z:-15.71,yaw:0},
  low:.70, high:3.28, stationDoor:Object.freeze({x:7.18,minZ:-6.04,maxZ:-4.44}), driver:{x:12.29,z:-14.18,yaw:-Math.PI/2,pitch:0},
  board:{x:9.15,z:-14.98}, lockerZ:-5.02
 });
@@ -32,16 +32,27 @@ function seat(x,z,yaw,deck,surface,reach){
   deskX:x+dx*reach,deskZ:z+dz*reach,row:Math.floor(id/4),col:id%4,pattern:'coach',map:'bus',surface,hideBook:!table,hidePen:!table}));
 }
 const leftPair=[-15.15,-14.34],rightPair=[-12.31,-11.49];
-for(const x of [-1.18,.62,2.42,4.22])for(const z of [...leftPair,...rightPair])seat(x,z,Math.PI/2,0,'bus-seat',1.02);
+for(const x of [-.17,1.22,2.61,4.00])for(const z of [...leftPair,...rightPair])seat(x,z,Math.PI/2,0,'bus-seat',.89);
 for(const yaw of [0,Math.PI/2,Math.PI,-Math.PI/2]){
  const {x,z}=BUS.table;
- seat(x-Math.sin(yaw)*1.04,z-Math.cos(yaw)*1.04,yaw,1,'bus-table',.62);
+ seat(x-Math.sin(yaw)*BUS.table.chairDistance,z-Math.cos(yaw)*BUS.table.chairDistance,yaw,1,'bus-table',.78);
 }
 for(const [x,zs] of [[-4.78,leftPair],[-3.15,leftPair],[-1.52,leftPair],[-.78,rightPair],
  [6.48,rightPair],[8.15,rightPair],[9.83,rightPair],[11.51,[...leftPair,...rightPair]]]){
  for(const z of zs)seat(x,z,Math.PI/2,1,'bus-seat',1.02);
 }
 export const BUS_SEATS=Object.freeze(seats);
+// The same two complete cubicles used by the toilet floor, with passenger
+// and fixture IDs kept separate. All geometry is in deck-local coordinates.
+export const BUS_RESTROOM=buildPlan('coach-washroom',[-5.64,-3.96].map((x,col)=>({x,z:-14.48,yaw:0,col,row:0,groupSize:1})),2,seats.length);
+export const BUS_ALL_SEATS=Object.freeze([...seats,...BUS_RESTROOM.seats.map(s=>Object.freeze({...s,map:'bus',busDeck:0,supportHeight:low,playerOnly:true}))]);
+const onLowerDeck=s=>({...s,minY:s.minY+low,maxY:s.maxY+low});
+const fixtureWall=s=>/^toilet-(left|right|rear|pier)-/.test(s.id);
+export const coachDoorSolids=(state={})=>toiletDynamicSolids(state.toiletDoors,state.toiletCabinets,BUS_RESTROOM.stalls).map(onLowerDeck);
+const closedRestroom=coachDoorSolids();
+function insideRestroom(x,z,r=0){
+ return BUS_RESTROOM.stalls.some(s=>Math.abs(x-s.x)<.84+r&&Math.abs(z-s.z)<1.19+r);
+}
 export const BUS_WALLS=Object.freeze([
  volume('station-west-rear',7.13,7.23,-6.95,BUS.stationDoor.minZ,0,3.68),
  volume('station-west-front',7.13,7.23,BUS.stationDoor.maxZ,8.85,0,3.68),
@@ -51,10 +62,7 @@ export const BUS_WALLS=Object.freeze([
  ...[0,1].flatMap(d=>[wall('bus-far-side-'+d,body.minX,body.maxX,body.minZ,body.minZ+.10,d,d?.99:2.58),wall('tail-'+d,body.minX,body.minX+.12,body.minZ,body.maxZ,d,d?.99:2.58),wall('nose-'+d,body.maxX-.12,body.maxX,body.minZ,body.maxZ,d,d?.99:2.58)]),
  wall('coach-side-back',body.minX,9.15,body.maxZ-.10,body.maxZ),wall('coach-side-front',10.95,body.maxX,body.maxZ-.10,body.maxZ),
  wall('upper-rail',body.minX,body.maxX,body.maxZ-.10,body.maxZ,1,.99),
- ...BUS.toilets.flatMap(({x,z},i)=>[
-  wall('wc-side-'+i,x+.80,x+.88,-15.76,-13.56),
-  wall('wc-jamb-'+i,x-.84,x-.30,-13.64,-13.55),
-  wall('wc-leaf-'+i,x+.60,x+.66,-14.48,-13.57)]),
+ ...BUS_RESTROOM.solids.filter(fixtureWall).map(onLowerDeck),
  wall('driver-divider',11.06,11.16,-15.77,-13.49),
  ...BUS.flights.flatMap((s,i)=>[0,1].flatMap(d=>[s.minZ,s.maxZ].map((z,j)=>
   wall('stair-rail-'+i+'-'+d+'-'+j,s.minX,s.maxX,z-.035,z+.035,d,d?.99:1.05))))
@@ -84,10 +92,10 @@ const fixedFurniture=BUS_SEATS.map(s=>{
 });
 for(const s of BUS_SEATS.filter(s=>s.surface==='bus-seat'))fixedFurniture.push(wall('seat-cabinet-'+s.id,s.deskX-.195,s.deskX+.195,s.z-.286,s.z+.286,s.busDeck,.90));
 const {x:tx,z:tz,size}=BUS.table;
-fixedFurniture.push(wall('upper-table-center',tx-size/2,tx+size/2,tz-size/2,tz+size/2,1,.86));
+fixedFurniture.push(wall('upper-table-center',tx-size/2,tx+size/2,tz-size/2,tz+size/2,1,BUS.table.top));
 for(const p of BUS_POSTS)fixedFurniture.push(wall('upper-post-'+p.id,p.x-.10,p.x+.10,p.z-.10,p.z+.10,1,2.06));
 fixedFurniture.push(wall('driver-seat',12.47,12.91,-15.14,-14.53,0,.99));
-for(const {x,z} of BUS.toilets)fixedFurniture.push(wall('wc-seat-'+x,x-.37,x+.37,z-.38,z+.38,0,.78));
+fixedFurniture.push(...BUS_RESTROOM.solids.filter(s=>!fixtureWall(s)).map(onLowerDeck));
 export const BUS_FURNITURE=Object.freeze(fixedFurniture);
 // Build the upper floor and its underside from the same two stair openings.
 const slabs=[];
@@ -113,6 +121,7 @@ export function busBlocked(x,z,r=.18,deck=0,ctx={},crawling=false){
  if(!deck&&ctx.elevatorClosed&&x>9.48-r&&x<11.5+r&&Math.abs(z-8.80)<r+.06)return true;
  if(!deck&&ctx.officeLocked&&x>11.03-r&&x<11.20+r&&z>=-13.52-r&&z<=body.maxZ)return true;
  if(!deck&&passengerDoorBlocks(ctx)&&x>9.12-r&&x<10.99+r&&Math.abs(z-body.maxZ)<r+.06)return true;
+ if(!deck&&(ctx.furnitureDynamicSolids??closedRestroom).some(s=>touches(s,x,z,r)))return true;
  return decks[deck===1?1:0].some(s=>!(crawling&&s.id.startsWith('upper-table-'))&&touches(s,x,z,r));
 }
 export function busSight(a,b,ctx={}){
@@ -120,7 +129,7 @@ export function busSight(a,b,ctx={}){
  if(da!==db&&(!flightAt(a.x,a.z)||flightAt(a.x,a.z)!==flightAt(b.x,b.z)))return false;
  if(!da&&passengerDoorBlocks(ctx)&&onBus(a.x,a.z)!==onBus(b.x,b.z))return false;
  const length=Math.hypot(a.x-b.x,a.z-b.z),n=Math.max(1,Math.ceil(length/.11));
- for(let i=1;i<n;i++){const t=i/n,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;if(!da&&atShutStationDoor(x,z,0,ctx)||BUS_WALLS.some(s=>((s.minY>=high)===Boolean(da))&&touches(s,x,z,0)))return false;}return true;
+ for(let i=1;i<n;i++){const t=i/n,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;if(!da&&(atShutStationDoor(x,z,0,ctx)||(ctx.furnitureDynamicSolids??closedRestroom).some(s=>s.id.startsWith('toilet-door-')&&touches(s,x,z,0)))||BUS_WALLS.some(s=>((s.minY>=high)===Boolean(da))&&touches(s,x,z,0)))return false;}return true;
 }
 function transition(x,z,nx,nz,deck){
  const was=flightAt(x,z),next=flightAt(nx,nz);
@@ -131,7 +140,7 @@ function transition(x,z,nx,nz,deck){
 export function moveOnBus(pos,dx,dz,r=.18,ctx={}){
  let {x,z}=pos,deck=pos.busDeck===1?1:0;
  const n=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dz))/.075));
- for(let i=0;i<n;i++){for(const [a,b]of [[dx/n,0],[0,dz/n]]){if(!a&&!b)continue;const nx=x+a,nz=z+b,d=transition(x,z,nx,nz,deck);if(d>=0&&!busBlocked(nx,nz,r,d,ctx,pos.crouched&&pos.id!==-1)){x=nx;z=nz;deck=d;}}}return{x,z,busDeck:deck};
+ for(let i=0;i<n;i++){for(const [a,b]of [[dx/n,0],[0,dz/n]]){if(!a&&!b)continue;const nx=x+a,nz=z+b,d=transition(x,z,nx,nz,deck);if(d>=0&&!(d===0&&pos.isPlayer===false&&!pos.networkHuman&&insideRestroom(nx,nz,r))&&!busBlocked(nx,nz,r,d,ctx,pos.crouched&&pos.id!==-1)){x=nx;z=nz;deck=d;}}}return{x,z,busDeck:deck};
 }
 // A small two-level grid is shared by all arrivals at this door state. The
 // only graph edge between decks lies inside the flight of stairs.
@@ -141,12 +150,13 @@ function grid(radius,ctx){
  if(cache.has(key))return cache.get(key);
  const pass=new Uint8Array(N*2),edges=new Int32Array(N*8);edges.fill(-1);
  const point=i=>({x:x0+(i%W)*step,z:z0+Math.floor((i%N)/W)*step,busDeck:i>=N?1:0});
- for(let i=0;i<pass.length;i++){const p=point(i);pass[i]=Number(!busBlocked(p.x,p.z,radius,p.busDeck,ctx)&&(!onBusStair(p.x,p.z)||p.busDeck===Number(progress(flightAt(p.x,p.z),p.x)>.5)));}
+ for(let i=0;i<pass.length;i++){const p=point(i);pass[i]=Number((p.busDeck!==0||!insideRestroom(p.x,p.z,radius))&&!busBlocked(p.x,p.z,radius,p.busDeck,ctx)&&(!onBusStair(p.x,p.z)||p.busDeck===Number(progress(flightAt(p.x,p.z),p.x)>.5)));}
  const offsets=[1,-1,W,-W];
  for(let i=0;i<pass.length;i++)if(pass[i]){const a=point(i);for(const [k,off]of offsets.entries()){const j=(i%N)+off;if(j<0||j>=N||Math.abs(j%W-i%W)>1)continue;const b=point(j),d=transition(a.x,a.z,b.x,b.z,a.busDeck);if(d<0||!pass[j+d*N])continue;const end=moveOnBus(a,b.x-a.x,b.z-a.z,radius,ctx);if(end.busDeck===d&&Math.hypot(end.x-b.x,end.z-b.z)<.001)edges[i*4+k]=j+d*N;}}
  const g={pass,edges,point};if(cache.size>14)cache.clear();cache.set(key,g);return g;
 }
 export function busRoute(a,b,r=.18,ctx={}){
+ if(!b.busDeck&&!a.isPlayer&&!a.networkHuman&&insideRestroom(b.x,b.z,r))return [];
  const g=grid(r,ctx);
  function nearest(p){const col=Math.round((p.x-x0)/step),row=Math.round((p.z-z0)/step);let id=-1,best=Infinity;
  for(let j=-4;j<=4;j++)for(let i=-4;i<=4;i++){const x=col+i,z=row+j;if(x<0||x>=W||z<0||z>=H)continue;const q=x+z*W+(p.busDeck===1?N:0);if(!g.pass[q])continue;const t=g.point(q),d=Math.hypot(t.x-p.x,t.z-p.z);if(d<best){const v=moveOnBus(p,t.x-p.x,t.z-p.z,r,ctx);if(Math.hypot(v.x-t.x,v.z-t.z)<.003){id=q;best=d;}}}return id;}

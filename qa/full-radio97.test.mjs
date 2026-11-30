@@ -92,7 +92,7 @@ test('indoor rooms have a single wall speaker whose scale follows the same beat 
      const s={...state(station,time),radioCorner:corner,map};radio.update(s,map);
      const a=radioAnchor(map,corner),box=root.getObjectByName('wall-radio');
      assert.deepEqual(radio.target.position.toArray(),[a.x,a.y,a.z]);positions.add([a.x,a.z].join(','));
-     assert.equal(radio.target.rotation.y,a.yaw);assert.equal(root.children.filter(o=>o.visible).length,map==='bus'?2:1);
+     assert.equal(radio.target.rotation.y,a.yaw);assert.equal(root.children.filter(o=>o.visible).length,1);
      assert.equal(box.scale.x,broadcastScale(broadcastBeat(s)).height);
      assert.equal(box.scale.z,box.scale.x);
     }

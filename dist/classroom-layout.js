@@ -1,9 +1,9 @@
 import {POOL_HALL,POOL_SEATS,POOL_BOARD,POOL_POSTS,POOL_WALLS,POOL_FIXTURES,poolFloor} from './pool-layout.js?v=campus-117&rev=180';
-import {BUS,BUS_SEATS,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,moveOnBus} from './bus-layout86.js?v=campus-94&rev=206';
+import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,moveOnBus} from './bus-layout86.js?v=campus-94&rev=208';
 import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-92&rev=174';
 import {STUDENT_PROPORTIONS} from './student-proportions73.js?v=campus-83';
 import {hotpotLayout,diningPlanForSeats} from './hotpot-layout70.js?v=campus-94&rev=154';
-import {toiletPlan,toiletPlanForSeats,toiletDynamicSolids} from './toilet-layout70.js?v=campus-94&rev=196';
+import {toiletPlan,toiletPlanForSeats,toiletDynamicSolids} from './toilet-layout70.js?v=campus-94&rev=208';
 import {DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_BOUNDS,DORM_ROOMS,DORM_ROOM_RECTS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,dormDoorSolids,DORM_WATCH,DORM_POSTS,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-95&rev=202';
 import {playgroundForPlayers,PLAYGROUND_SEATS,PLAYGROUND_LAYOUT,PLAYGROUND_SOLIDS,PLAYGROUND_BOARD,PLAYGROUND_POSTS,playgroundFloorHeight,playgroundWalkable} from './playground-layout70.js?v=campus-117&rev=196';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSegments,schoolDoorSnapshot,SCHOOL_DOOR_IDS} from './school-door-motion65.js?v=campus-92&rev=185';
@@ -64,7 +64,7 @@ function layoutRandom(seed){let n=Number(seed)>>>0;return()=>{n=(Math.imul(n,166
 // run rooms with different layouts in the same JavaScript process safely.
 export function createSeatLayout(seed=73,arrangement=null,map='classroom'){
  if(map==='pool')return POOL_SEATS;
- if(map==='bus')return BUS_SEATS;
+ if(map==='bus')return BUS_ALL_SEATS;
  if(mapKind(map)==='cafeteria')return CAFETERIA_SEATS;
  if(mapKind(map)==='exam')return examSeats(seed);
  if(mapKind(map)==='hotpot')return hotpotLayout(seed).seats;
@@ -130,7 +130,7 @@ function examSeats(seed){
  }
  return Object.freeze(seats);
 }
-export const MAX_CAMPUS_SEATS=38;
+export const MAX_CAMPUS_SEATS=BUS_ALL_SEATS.length;
 export const SEATS=createSeatLayout(73);
 export const PLAYER_SEAT=9;
 export const FRIEND_SEATS=Object.freeze([2,6,16,19]);
@@ -217,7 +217,7 @@ function postVolumes(map){
  });
 }
 export function enclosureVolumes(map='classroom',context=null){
- if(map==='bus')return [...BUS_WALLS,...BUS_FURNITURE,...BUS_DECK_SLABS];
+ if(map==='bus')return [...BUS_WALLS,...BUS_FURNITURE,...BUS_DECK_SLABS,...(context?.furnitureDynamicSolids??coachDoorSolids())];
  const kind=mapKind(map),shell=context?.wallVolumes||(kind==='pool'?[...poolWalls,...headers]:kind==='playground'?[...outdoorWalls,...outdoorHeaders]:kind==='dorm'?[...dormCommonWalls,...DORM_SHELL_SOLIDS,...DORM_CORRIDOR_SOLIDS,...sealedLift,...headers.slice(2)]:WALL_VOLUMES);
  const furniture=context?.furnitureVolumes||[...specialFurnitureVolumes(map),...specialFurnitureDoors(map),...(kind==='computer'?labDividers(createSeatLayout(73,null,map)):[])];
  return [...shell,...furniture,...(context?.postVolumes||postVolumes(map)),...(kind==='tiered'?raisedUpperWalls:[]),...ceilingVolumes(map),...(kind==='computer'?laptopVolumes:[]),...(context?.dynamicSolids||[])];
@@ -336,6 +336,7 @@ function furnitureAmount(source,id){
 }
 function specialFurnitureDoors(map,state={},seats){
  const kind=mapKind(map);
+ if(kind==='bus')return coachDoorSolids(state);
  if(kind==='toilet')return toiletDynamicSolids(state.toiletDoors,state.toiletCabinets,toiletPlanForSeats(seats).stalls);
  if(kind==='dorm')return [...DORM_SEATS.flatMap(s=>dormCabinetDoorSolids(s.id,furnitureAmount(state.dormCabinets,s.id))),...DORM_ROOMS.flatMap(r=>dormDoorSolids(r.id,state.dormDoors?.[r.id]??1))];
  return[];
@@ -359,9 +360,9 @@ export function updateSpecialFurnitureCollisions(context,state={}){
   context.furnitureWalkSolids=context.furnitureVolumes.filter(s=>!s.walkable);
   rebuildWalkCollisions(context);return true;
  }
- const doorKeys=kind==='toilet'?['toiletDoors','toiletCabinets']:kind==='dorm'?['dormCabinets','dormDoors']:[];
+ const doorKeys=kind==='toilet'||kind==='bus'?['toiletDoors','toiletCabinets']:kind==='dorm'?['dormCabinets','dormDoors']:[];
  context._specialFurnitureState??={};for(const key of doorKeys)if(Object.hasOwn(state,key))context._specialFurnitureState[key]=state[key];
- const current=context._specialFurnitureState,ids=kind==='toilet'?context.seats:DORM_SEATS;
+ const current=context._specialFurnitureState,ids=kind==='bus'?BUS_RESTROOM.stalls:kind==='toilet'?context.seats:DORM_SEATS;
  const signature=JSON.stringify([kind,...doorKeys.map(key=>(key==='dormDoors'?DORM_ROOMS:ids).map(s=>key==='dormDoors'?(current[key]?.[s.id]??1):furnitureAmount(current[key],s.id)))]);
  if(context._furnitureCollisionSignature===signature)return false;
  context._furnitureCollisionSignature=signature;context.furnitureDynamicSolids=specialFurnitureDoors(context.map,current,context.seats);

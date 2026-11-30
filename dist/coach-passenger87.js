@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
 import {createFingerRig,handFrame} from './hand-motion.js?v=campus-117&rev=200';
-import {COACH_CUSHION} from './bus-layout86.js?v=campus-94&rev=206';
+import {COACH_CUSHION} from './bus-layout86.js?v=campus-94&rev=208';
 
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const quat=()=>new T.Quaternion();
@@ -52,7 +52,7 @@ export function createCoachPassengerPose(group,bones,variant,seed,sourceClips){
   aim(b,end,root.addScaledVector(axis,distance));
   end.quaternion.copy(end.parent.getWorldQuaternion(quat()).invert().multiply(rotation));end.updateWorldMatrix(false,true);
  }
- function hipTarget(surface){return v(0,COACH_CUSHION[surface].top+measure.hip,surface==='bus-seat'?.095:.035);}
+ function hipTarget(surface){return v(0,COACH_CUSHION[surface].top+measure.hip,surface==='bus-seat'?.034:.035);}
  function bake(surface,key){
   const previous=new Map([...rest].map(([bone])=>[bone,bone.quaternion.clone()])),position=hip.position.clone(),frames=[];
   const orientation=group.getWorldQuaternion(quat()),handed=seed%2?1:-1;
@@ -63,24 +63,24 @@ export function createCoachPassengerPose(group,bones,variant,seed,sourceClips){
    hip.position.copy(hip.parent.worldToLocal(world(hipTarget(surface))));group.updateMatrixWorld(true);
    fingers??=Object.fromEntries(sides.map(side=>[side,createFingerRig(group,bones,side).digits]));
    const spine=bones.Spine,parent=spine.parent.getWorldQuaternion(quat());
-   const turn=quat().setFromEuler(new T.Euler(-.08+.22*bent,.045*handed*bent,.052*handed*(1-1.5*bent),'YXZ'));
+   const turn=quat().setFromEuler(new T.Euler(-.07+.15*bent,.045*handed*bent,.052*handed*(1-1.5*bent),'YXZ'));
    spine.quaternion.premultiply(parent.clone().invert().multiply(orientation).multiply(turn).multiply(orientation.clone().invert()).multiply(parent));spine.updateWorldMatrix(false,true);
    for(const side of sides){
     const sign=side==='Left'?1:-1,thigh=bones[side+'UpLeg'],knee=bones[side+'Leg'],foot=bones[side+'Foot'];
-    const shift=sign*handed,ankle=v(sign*(Math.abs(local(thigh).x)+.025),measure.ankle,surface==='bus-seat'?.30+.022*shift:.26+.012*shift);
+    const shift=sign*handed,ankle=v(sign*(Math.abs(local(thigh).x)+.025),measure.ankle,surface==='bus-seat'?.255+.012*shift:.26+.012*shift);
     reach(thigh,knee,foot,ankle,v(sign*.18,0,1),foot.getWorldQuaternion(quat()));
     const arm=bones[side+'Arm'],elbow=bones[side+'ForeArm'],hand=bones[side+'Hand'],frame=handFrame(bones,side);
-    const along=v(-sign*(.12+.10*bent),-.62-.10*shift,1),back=v(sign*.13,1,.28);
+    const along=v(-sign*(.12+.10*bent),-.15-.06*shift,1),back=v(sign*.13,1,.28);
     const rotation=basis(along.applyQuaternion(orientation),back.applyQuaternion(orientation))
      .multiply(basis(frame.along,frame.normal).invert()).multiply(hand.getWorldQuaternion(quat()));
     const offset=bones[side+'HandMiddle1'].getWorldPosition(v()).sub(hand.getWorldPosition(v()))
      .applyQuaternion(hand.getWorldQuaternion(quat()).invert()).applyQuaternion(rotation).applyQuaternion(orientation.clone().invert());
-    const contact=local(thigh).lerp(local(knee),.65+.115*shift+.10*bent);
-    contact.y+=measure.thigh;contact.addScaledVector(offset,-.64);
+    const contact=local(thigh).lerp(local(knee),.73+.055*shift+.045*bent);
+    contact.y+=measure.thigh+.009;contact.addScaledVector(offset,-.64);
     if(reaching&&side==='Left')contact.set(.14,measure.hip+.49,.54);
-    reach(arm,elbow,hand,contact,v(sign*.72,-.5,-.82),rotation);
+    reach(arm,elbow,hand,contact,v(sign*.88,-.30,-.66),rotation);
     for(const digit of fingers[side]){
-     const curl=digit.finger==='Thumb'?.17:([.20,.25,.16][digit.n-1]+(digit.finger==='Pinky'?.10:0))*(1+.20*bent);
+     const curl=digit.finger==='Thumb'?.17:([.13,.16,.09][digit.n-1]+(digit.finger==='Pinky'?.10:0))*(1+.20*bent);
      digit.bone.quaternion.copy(digit.rest).multiply(quat().setFromAxisAngle(digit.axis,curl));
     }
    }

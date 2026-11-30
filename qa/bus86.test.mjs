@@ -38,7 +38,7 @@ function walk(from,to,ctx={},radius=.18){
  assert.ok(Math.hypot(p.x-to.x,p.z-to.z)<.01);assert.equal(p.busDeck,to.busDeck||0);return p;
 }
 test('the two saloons share a footprint and connect only on the flight of stairs',()=>{
- const origin={x:(BUS.lift.minX+BUS.lift.maxX)/2,z:(BUS.lift.minZ+BUS.lift.maxZ)/2},a=walk(origin,{x:-5.59,z:-14.24,busDeck:0}),b=walk(a,{x:6.03,z:-12.91,busDeck:1}),c=walk(b,{x:9.70,z:-13.1,busDeck:0});
+ const origin={x:(BUS.lift.minX+BUS.lift.maxX)/2,z:(BUS.lift.minZ+BUS.lift.maxZ)/2},a=walk(origin,{x:-4.38,z:-12.77,busDeck:0}),b=walk(a,{x:6.03,z:-12.91,busDeck:1}),c=walk(b,{x:9.70,z:-13.1,busDeck:0});
  assert.equal(actorFloorHeight(b,'bus'),BUS.high);assert.equal(actorFloorHeight(c,'bus'),BUS.low);
  assert.ok(busBlocked(BUS.body.minX,-14,.2,1));assert.ok(busBlocked(7.19,0,.18,0));assert.ok(busBlocked(10.05,BUS.body.maxZ,.18,0,{busDeparted:true}));
  const cross=moveOnBus({x:7,z:BUS.body.maxZ-.3,busDeck:1},0,2);assert.ok(cross.z<BUS.body.maxZ);
@@ -86,5 +86,72 @@ test('left station door is shut through recess and opens onto the yard at the be
   Object.assign(m.context.player,start);
   assert.equal(room.command(m,'setDoorUse',[true,false,'rear']),false);
   assert.equal(room.snapshot(m).doorMotion.rear.amount,0);
+ }
+});
+
+test('both coach cubicles admit players and support the same cabinet, flush and plunger as the toilet floor',()=>{
+ for(const id of [38,39]){
+  const r=new SoloStudentRound({map:'bus'});r.start();r._advanceTeacher=()=>{};
+  const p=r.player,seat=r.seats[id],x=seat.x+.5;
+  Object.assign(p,{seated:false,seatId:null,busDeck:0,x,z:seat.z+2.12});
+  const walkIn=actor=>moveOnBus(actor,0,-.92,.18,r.layout);
+  assert.ok(walkIn(p).z>seat.z+1.55,'closed door blocks the aisle');
+  assert.ok(r.toggleToiletDoor(id));r.step(.55);
+  assert.ok(walkIn({...p,isPlayer:false,networkHuman:false}).z>seat.z+1.6);
+  Object.assign(p,walkIn(p));assert.ok(p.z<seat.z+1.24);
+  assert.equal(r.interact(id),'seated');assert.equal(r.setDrawerOpen(true),true);
+  assert.equal(r.snapshot().drawer.slots.length,2);
+  p._slots[0].action='drink';assert.ok(r.takeSlot(0));
+  r.setLook(0,1.1);r._drawerRoll=()=>.04;assert.ok(r.dropIntoToilet(id));
+  assert.ok(r.snapshot().toiletClogs[id]);assert.equal(r.snapshot().toiletFlushes[id].item,'drink');
+  const tool=[...r.groundItems.values()].find(t=>t.action==='plunger'&&Math.hypot(t.x-seat.x,t.z-seat.z)<.65);
+  assert.ok(tool);assert.equal(r.takeGroundItem(tool.id),false);
+  assert.equal(r.interact(),'stood');assert.ok(r.takeGroundItem(tool.id));
+  assert.ok(r.startMapActivity('plunge',id));r.step(2.15);assert.equal(r.toiletClogs[id],false);
+  assert.equal(r.groundItems.get(tool.id),tool);
+ }
+});
+
+test('two players share the coach stall door and cannot flush through the deck above it',()=>{
+ const room=new CampusRoom({map:'bus',seed:42});
+ const host=room.join({rolePreference:'teacher'}),a=room.join({}),b=room.join({});
+ room.begin(host);room.sim.stage='class';
+ const id=38,seat=room.sim.seats[id],player=a.context.player;
+ Object.assign(player,{x:seat.x+.5,z:seat.z+2.12,seated:false,seatId:null,busDeck:0});
+ assert.ok(room.command(a,'toggleToiletDoor',[id]));room.tick(.55);
+ const opened=room.snapshot(a).toiletDoors[id];assert.ok(opened>.95);assert.equal(room.snapshot(b).toiletDoors[id],opened);
+ Object.assign(player,{x:seat.x,z:seat.z+.75,busDeck:1,pitch:1.2,_selectedSlot:0,_drawnSlot:0});
+ player._slots=[{id:0,action:'drink',heldBy:player.id,progress:0,temporary:true}];
+ assert.equal(room.command(a,'dropIntoToilet',[id]),false);
+ player.busDeck=0;assert.ok(room.command(a,'dropIntoToilet',[id]));
+ for(const member of [a,b])assert.equal(room.snapshot(member).toiletFlushes[id].item,'drink');
+});
+
+test('both stair landings have room for a passenger to step completely off in either direction',()=>{
+ for(const flight of BUS.flights){
+  const z=(flight.minZ+flight.maxZ)/2;
+  for(const deck of [0,1]){
+   const dir=deck===0?flight.rise:-flight.rise;
+   const entry=dir>0?flight.minX:flight.maxX,exit=dir>0?flight.maxX:flight.minX;
+   const start={busDeck:deck,x:entry-.81*dir,z},end=moveOnBus(start,exit-entry+1.62*dir,0,.18);
+   assert.equal(end.busDeck,1-deck);assert.ok(Math.abs(end.x-(exit+.81*dir))<.002);
+  }
+ }
+});
+
+test('all four seats around the upper table keep their own book on the wood through a reading and writing cycle',async()=>{
+ const {TEXTBOOK,bookAngle,bookSpineHeight,BOOK_COVER_FACE}=await import('../dist/study-book58.js');
+ const {table}=BUS,seats=BUS_SEATS.filter(s=>s.surface==='bus-table');
+ for(const raised of [false,true]){
+  const pitch=bookAngle(Number(raised));
+  const innerRadius=table.chairDistance-(raised?TEXTBOOK.seatDistance:TEXTBOOK.flatSeatDistance)-(TEXTBOOK.leafHeight+.002)*Math.sin(pitch)-BOOK_COVER_FACE;
+  assert.ok(innerRadius>TEXTBOOK.leafWidth+.002,'adjacent page corners meet');
+  assert.ok(Math.abs(bookSpineHeight(pitch)-table.top-BOOK_COVER_FACE*Math.sin(pitch))<.0001);
+  for(const seat of seats){
+   const offset=raised?TEXTBOOK.seatDistance:TEXTBOOK.flatSeatDistance;
+   const outerRadius=table.chairDistance-offset+TEXTBOOK.leafWidth*Math.sin(TEXTBOOK.leafYaw)+BOOK_COVER_FACE;
+   assert.ok(outerRadius<table.size/2-.01);
+   assert.ok(Math.abs(Math.hypot(seat.deskX-seat.x,seat.deskZ-seat.z)-TEXTBOOK.deskInset-TEXTBOOK.seatDistance)<1e-6);
+  }
  }
 });
