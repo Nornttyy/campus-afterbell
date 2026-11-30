@@ -10,11 +10,11 @@ export const DORM_ROOMS=Object.freeze([
 export function dormPoint(b,x,z){const c=Math.cos(b.yaw),s=Math.sin(b.yaw);return{x:b.x+c*x+s*z,z:b.z-s*x+c*z};}
 export function dormRoomPoint(id,x,z){const room=DORM_ROOMS.find(r=>r.id===Number(id));return room?dormPoint(room,x,z):null;}
 export const DORM_BOUNDS=Object.freeze({minX:7.2-DORM_ROOM_BOUNDS.maxZ,maxX:12.64+DORM_ROOM_BOUNDS.maxZ,minZ:-11.1,maxZ:5.9,height:3.45});
-export const DORM_BED_SIZE=Object.freeze({length:2.46,width:1.32,lower:.64,upper:2.08,frameTop:2.63});
+export const DORM_BED_SIZE=Object.freeze({length:2.46,width:1.32,lower:1.21,upper:2.46,frameTop:3.01});
 export const DORM_PILLOW=Object.freeze({x:-.84,z:0,width:.49,depth:.94,height:.135,aboveMattress:.028});
 // The head rests on its side facing across the aisle and slightly towards the feet.
-export const DORM_REST_VIEW=Object.freeze({yawOffset:Math.PI/6,pitch:.055,roll:-Math.PI/4});
-export const DORM_CABINET=Object.freeze({x:-1.65,z:.10,width:.66,depth:.58,height:.90,bottom:1.04,levelStep:1.44,yaw:Math.PI/2,doorAngle:-Math.PI*.48});
+export const DORM_REST_VIEW=Object.freeze({yawOffset:Math.PI/6,pitch:.055,roll:-Math.PI/2});
+export const DORM_CABINET=Object.freeze({x:-1.65,z:-.30,width:.66,depth:.58,height:.90,bottom:1.04,levelStep:1.44,yaw:0,doorAngle:-Math.PI*.48});
 export const DORM_TABLES=Object.freeze(DORM_ROOMS.map(r=>Object.freeze({id:r.id,...dormPoint(r,0,1.9),yaw:r.yaw,width:1.02,depth:1.44,height:.78})));
 export const DORM_TABLE=DORM_TABLES[0];
 export const DORM_WATCH=Object.freeze({x:10.3,z:5.8});
@@ -23,7 +23,7 @@ export const DORM_BUNK_ROWS=Object.freeze([3.88,7.12]);
 export const DORM_BUNKS=Object.freeze(DORM_ROOMS.flatMap((room,ri)=>DORM_BUNK_ROWS.flatMap((z,row)=>[-2.3,2.3].map((x,col)=>Object.freeze({id:ri*4+row*2+col,roomId:room.id,row,col,...dormPoint(room,x,z),yaw:room.yaw+(col?-Math.PI/2:Math.PI/2)})))));
 export const DORM_BEDS=Object.freeze(DORM_BUNKS.flatMap(b=>[0,1].map(level=>{
  const id=b.id*2+level,supportHeight=level?DORM_BED_SIZE.upper:DORM_BED_SIZE.lower;
- const sit=dormPoint(b,.15,.22),head=dormPoint(b,DORM_PILLOW.x,DORM_PILLOW.z),desk=dormPoint(b,DORM_CABINET.x+DORM_CABINET.depth/2+.1,DORM_CABINET.z),cab=dormPoint(b,DORM_CABINET.x,DORM_CABINET.z),exit=dormPoint(b,.20,1.12),ladder=dormPoint(b,.92,.79);
+ const sit=dormPoint(b,-.55,.37),head=dormPoint(b,DORM_PILLOW.x,DORM_PILLOW.z),desk=dormPoint(b,DORM_CABINET.x,DORM_CABINET.z+DORM_CABINET.depth/2+.1),cab=dormPoint(b,DORM_CABINET.x,DORM_CABINET.z),exit=dormPoint(b,.20,1.12),ladder=dormPoint(b,.92,.79);
  return Object.freeze({id,bedId:id,seatId:id,bunkId:b.id,roomId:b.roomId,row:b.row,col:b.col,level,...sit,y:supportHeight,supportHeight,yaw:b.yaw+Math.PI,bunkYaw:b.yaw,
  lieX:b.x,lieZ:b.z,lieYaw:b.yaw,headX:head.x,headZ:head.z,
  deskX:desk.x,deskZ:desk.z,cabinetYaw:b.yaw+DORM_CABINET.yaw,cabinetId:id,cabinetX:cab.x,cabinetZ:cab.z,cabinetY:DORM_CABINET.bottom+level*DORM_CABINET.levelStep,
@@ -69,26 +69,28 @@ const tableSolids=DORM_TABLES.flatMap(t=>[
  ...[-1,1].flatMap(x=>[-1,1].map(z=>volume('dorm-table-leg-'+t.id+'-'+x+'-'+z,x*.445-.022,x*.445+.022,z*.65-.022,z*.65+.022,0,.735)))
 ].map(v=>rotateVolume(v,t)));
 export const DORM_WALK_SOLIDS=Object.freeze([...DORM_HALL_CABINETS,...DORM_BUNKS.flatMap(b=>[
- rotateVolume(volume('dorm-bunk-footprint-'+b.id,-1.28,1.28,-.70,.90,0,2.63),b),
- rotateVolume(volume('dorm-cabinet-footprint-'+b.id,-1.94,-1.36,-.23,.43,0,3.38),b)
+ Object.freeze({...rotateVolume(volume('dorm-bunk-footprint-'+b.id,-1.28,1.28,-.70,.90,0,3.01),b),crawlUnder:true}),
+ ...[-1,1].flatMap(x=>[-1,1].map(z=>rotateVolume(volume('dorm-leg-'+b.id,x*1.22-.06,x*1.22+.06,z*.65-.05,z*.65+.05,0,3.01),b))),
+ rotateVolume(volume('dorm-ladder-foot-'+b.id,.595,1.175,.70,.90,0,2.48),b),
+ rotateVolume(volume('dorm-cabinet-footprint-'+b.id,-1.98,-1.32,-.59,-.01,0,3.38),b)
 ]),...DORM_TABLES.map(t=>rotateVolume(volume('dorm-table-footprint-'+t.id,-.51,.51,-.72,.72,0,.78),t))]);
 export const DORM_SOLIDS=Object.freeze([...DORM_HALL_CABINETS,...DORM_BUNKS.flatMap(world=>{
  const b={id:world.id,x:0,z:0};
  const volumes=[];
- for(const sx of[-1,1])for(const sz of[-1,1])volumes.push(volume(`dorm-post-${b.id}-${sx}-${sz}`,b.x+sx*1.22-.06,b.x+sx*1.22+.06,b.z+sz*.65-.05,b.z+sz*.65+.05,.025,2.63));
+ for(const sx of[-1,1])for(const sz of[-1,1])volumes.push(volume(`dorm-post-${b.id}-${sx}-${sz}`,b.x+sx*1.22-.06,b.x+sx*1.22+.06,b.z+sz*.65-.05,b.z+sz*.65+.05,.025,3.01));
  for(const level of[0,1]){
-  const y=level*1.44;
+  const y=(level?DORM_BED_SIZE.upper:DORM_BED_SIZE.lower)-.64;
   volumes.push(volume(`dorm-platform-${b.id}-${level}`,b.x-1.23,b.x+1.23,b.z-.66,b.z+.66,.37+y,.64+y));
   for(const sx of[-1,1]){volumes.push(volume(`dorm-endrail-${b.id}-${level}-${sx}`,b.x+sx*1.22-.05,b.x+sx*1.22+.05,b.z-.65,b.z+.65,.90+y,1.01+y));volumes.push(volume(`dorm-midrail-${b.id}-${level}-${sx}`,b.x+sx*1.22-.0325,b.x+sx*1.22+.0325,b.z-.625,b.z+.625,.725+y,.795+y));}
-  const p=DORM_PILLOW,centerY=DORM_BED_SIZE.lower+y+p.aboveMattress;
+  const p=DORM_PILLOW,centerY=.64+y+p.aboveMattress;
   volumes.push(volume(`dorm-pillow-${b.id}-${level}`,p.x-p.width/2,p.x+p.width/2,p.z-p.depth/2,p.z+p.depth/2,centerY-p.height/2,centerY+p.height/2));
  }
- volumes.push(volume('dorm-upper-backrail-'+b.id,b.x-1.22,b.x+1.22,b.z-.685,b.z-.615,2.35,2.46));
- volumes.push(volume('dorm-upper-frontrail-'+b.id,b.x-1.22,b.x+.54,b.z+.615,b.z+.685,2.35,2.46));
- for(const x of[.63,1.14])volumes.push(volume(`dorm-ladder-${b.id}-${x}`,b.x+x-.035,b.x+x+.035,b.z+.70,b.z+.90,.025,2.48));
- for(let n=0;n<7;n++)volumes.push(volume(`dorm-rung-${b.id}-${n}`,b.x+.635,b.x+1.135,b.z+.74,b.z+.86,.215+n*.31,.285+n*.31));
- for(const x of[-1.22,-.54,.54,1.22])volumes.push(volume(`dorm-back-spindle-${b.id}-${x}`,b.x+x-.0275,b.x+x+.0275,b.z-.68,b.z-.62,2.095,2.395));
- for(const x of[-1.22,-.54,.50])volumes.push(volume(`dorm-front-spindle-${b.id}-${x}`,b.x+x-.0275,b.x+x+.0275,b.z+.62,b.z+.68,2.095,2.395));
+ volumes.push(volume('dorm-upper-backrail-'+b.id,b.x-1.22,b.x+1.22,b.z-.685,b.z-.615,2.73,2.84));
+ volumes.push(volume('dorm-upper-frontrail-'+b.id,b.x-1.22,b.x+.54,b.z+.615,b.z+.685,2.73,2.84));
+ for(const x of[.63,1.14])volumes.push(volume(`dorm-ladder-${b.id}-${x}`,b.x+x-.035,b.x+x+.035,b.z+.70,b.z+.90,.025,2.86));
+ for(let n=0;n<8;n++)volumes.push(volume(`dorm-rung-${b.id}-${n}`,b.x+.635,b.x+1.135,b.z+.74,b.z+.86,.215+n*.31,.285+n*.31));
+ for(const x of[-1.22,-.54,.54,1.22])volumes.push(volume(`dorm-back-spindle-${b.id}-${x}`,b.x+x-.0275,b.x+x+.0275,b.z-.68,b.z-.62,2.475,2.775));
+ for(const x of[-1.22,-.54,.50])volumes.push(volume(`dorm-front-spindle-${b.id}-${x}`,b.x+x-.0275,b.x+x+.0275,b.z+.62,b.z+.68,2.475,2.775));
  const c=DORM_CABINET,localCabinet={x:c.x,z:c.z,yaw:c.yaw};
  const cv=(id,x0,x1,z0,z1,y0,y1)=>volumes.push(rotateVolume(volume(id,x0,x1,z0,z1,y0,y1),localCabinet));
  cv('dorm-cabinet-base-'+b.id,-.33,.33,-.29,.29,0,c.bottom);cv('dorm-cabinet-divider-'+b.id,-.33,.33,-.29,.29,c.bottom+c.height,c.bottom+c.levelStep);
@@ -111,7 +113,7 @@ export function dormCabinetDoorSolids(id,openness=0){
 }
 
 // Align feet-to-head along the bed length, even when opposite wall bunks turn.
-export function dormBodyOffset(yaw,lying,variant='boy'){const height={boy:.23,glasses:.23,girl:.25,ponytail:.23}[variant]??.23;return lying?{x:Math.cos(yaw)*.65,y:height,z:-Math.sin(yaw)*.65,pitch:0,roll:Math.PI/2}:{x:0,y:-.49,z:0,roll:0};}
+export function dormBodyOffset(yaw,lying,variant='boy'){const height={boy:.23,glasses:.23,girl:.25,ponytail:.23}[variant]??.23;return lying?{x:Math.cos(yaw)*.65,y:height,z:-Math.sin(yaw)*.65,pitch:0,roll:Math.PI/2}:{x:0,y:-({boy:.46,girl:.45,glasses:.44,ponytail:.465}[variant]??.46),z:0,roll:0};}
 
 // Inward opening leaves use the same pose for rendering, collision and picking.
 export function dormDoorPose(id,openness=1){

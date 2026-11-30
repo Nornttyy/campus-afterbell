@@ -134,12 +134,12 @@ function eyeShellMaterial(source,regions,rest,optics){
    // must use the sphere at its actual depth, even when skin lies behind it.
    float pupilCoverage(vec4 sphere,vec3 origin,vec3 incident){
     // Effective index ratio for this stylized forward-facing lens.
-    vec3 direction=refract(incident,vec3(0.,0.,1.),.85);
+    vec3 direction=refract(incident,vec3(0.,0.,1.),.63);
     vec3 offset=sphere.xyz-origin;
     float t=dot(offset,direction);
     float d=length(offset-direction*t);
     float aa=max(fwidth(d)*.45,.00008);
-    return step(0.,t)*(1.-smoothstep(sphere.w-aa,sphere.w+aa,d));
+    return smoothstep(.06,.40,-incident.z)*step(0.,t)*(1.-smoothstep(sphere.w-aa,sphere.w+aa,d));
    }
    uniform vec4 eyeArea0,eyeArea1; uniform vec2 eyeFront0,eyeFront1;
    float eyeWall(vec4 area,vec2 front){
@@ -171,7 +171,7 @@ function eyeShellMaterial(source,regions,rest,optics){
    diffuseColor.rgb=mix(diffuseColor.rgb,pupilColor,pupilMask);
   `);
  };
- mat.customProgramCacheKey=()=>source.customProgramCacheKey()+'-milky-eye103';
+ mat.customProgramCacheKey=()=>source.customProgramCacheKey()+'-milky-eye202';
  return mat;
 }
 // The pupils sit at the rear of the eye sockets. Their actual mesh centres
@@ -187,9 +187,9 @@ function createInteriors(head,variant){
  const transform=new T.Matrix4(),regions=STUDENT_EYE_REGIONS[variant];
  for(const [i,region] of regions.entries()){
   const [cx,cy,profile]=SCLERA_PATCHES[variant][i];
-  const radius=variant==='boy'?.017:variant==='ponytail'?.018:.0175,z=region.center[2]-.40*(profile[0]-region.center[2]);
-  transform.makeScale(radius,radius,radius).setPosition(cx,cy,z);
-  eyes.setMatrixAt(i,transform);optics['eyeBall'+i].value.set(cx,cy,z,radius);
+  const radius=variant==='boy'?.018:variant==='ponytail'?.0185:.018,z=region.center[2]-.40*(profile[0]-region.center[2]);
+  transform.makeScale(radius,radius,radius).setPosition(cx,region.center[1]-.002,z);
+  eyes.setMatrixAt(i,transform);optics['eyeBall'+i].value.set(cx,region.center[1]-.002,z,radius);
  }
  eyes.instanceMatrix.needsUpdate=true;
  return {optics,beforeDraw(camera){

@@ -9,7 +9,7 @@ import {hotpotHelpers} from './hotpot70-helpers.mjs';
 const inside=(x,z,r=.2)=>DORM_WALK_SOLIDS.some(s=>x>s.minX-r&&x<s.maxX+r&&z>s.minZ-r&&z<s.maxZ+r);
 test('dorm server layout is pure frozen data and upper/lower beds have independent seats, cupboards and support heights',async()=>{
  const code=await readFile(new URL('../dist/dorm-layout70.js',import.meta.url),'utf8');assert.doesNotMatch(code,/^import.*(?:three|document|window)/m);assert.equal(DORM_SEATS,DORM_BEDS);assert.ok(Object.isFrozen(DORM_BEDS)&&Object.isFrozen(DORM_SOLIDS));assert.equal(DORM_BEDS.length,32);assert.equal(new Set(DORM_BEDS.map(b=>b.id)).size,DORM_BEDS.length);
- for(const bunk of DORM_BUNKS){const beds=DORM_BEDS.filter(b=>b.bunkId===bunk.id);assert.equal(beds.length,2);assert.equal(beds[1].supportHeight-beds[0].supportHeight,1.44);assert.notEqual(beds[0].cabinetId,beds[1].cabinetId);for(const b of beds){assert.equal(b.id,b.seatId);assert.equal(b.id,b.bedId);assert.equal(b.map,'dorm');assert.ok(b.hidePen&&b.hideBook);assert.ok(b.foodY>b.cabinetY&&b.foodY<b.cabinetY+DORM_CABINET.height);assert.ok(!inside(b.exitX,b.exitZ),'unblocked exit '+b.id);}}
+ for(const bunk of DORM_BUNKS){const beds=DORM_BEDS.filter(b=>b.bunkId===bunk.id);assert.equal(beds.length,2);assert.equal(beds[1].supportHeight-beds[0].supportHeight,1.25);assert.notEqual(beds[0].cabinetId,beds[1].cabinetId);for(const b of beds){assert.equal(b.id,b.seatId);assert.equal(b.id,b.bedId);assert.equal(b.map,'dorm');assert.ok(b.hidePen&&b.hideBook);assert.ok(b.foodY>b.cabinetY&&b.foodY<b.cabinetY+DORM_CABINET.height);assert.ok(!inside(b.exitX,b.exitZ),'unblocked exit '+b.id);}}
 });
 test('four independent narrow dorm rooms connect to one corridor and every bunk is reachable',()=>{
  const c=createLayoutContext(DORM_SEATS),entrance={x:9.2,z:-8};
@@ -62,5 +62,18 @@ test('sleeping pupils lie lengthwise with their heads on the pillow in both wall
   const head=frame.localToWorld(new T.Vector3(0,1.49,0));assert.ok(Math.hypot(head.x-bed.headX,head.z-bed.headZ)<.001,'head on pillow '+bed.id);
   const feet=frame.localToWorld(new T.Vector3(0,0,0));assert.ok(Math.abs(head.distanceTo(feet)-1.49)<1e-6);
   const facing=new T.Vector3(0,0,1).transformDirection(frame.matrixWorld);assert.ok(Math.abs(facing.y)<1e-6,'face sideways '+bed.id);
+ }
+});
+
+test('crawling students fit under either row of bunks and cannot stand until clear',()=>{
+ const layout=createLayoutContext(DORM_BEDS);
+ for(const b of DORM_BUNKS){
+  const seat=DORM_BEDS[b.id*2],start={x:seat.exitX,z:seat.exitZ,id:1,crouched:true};
+  const goal={x:b.x,z:b.z};
+  const under=moveInRoom(start,goal.x-start.x,goal.z-start.z,.18,layout);
+  assert.ok(Math.hypot(under.x-goal.x,under.z-goal.z)<.001);
+  assert.ok(blocked(under.x,under.z,.18,layout));
+  const platform=DORM_SOLIDS.find(s=>s.id==='dorm-platform-'+b.id+'-0');
+  assert.ok(platform.minY>.92);
  }
 });

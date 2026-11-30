@@ -18,6 +18,21 @@ function classroomShading(shader){
   #endif
   cavity=campusOcclusion;
   classroomNormalV=normalize(classroomNormal);`);
+ // Bring back narrow paint boundaries in the atlas without sharpening lighting,
+ // skin gradients or distant mip levels. Only two extra samples on cloth.
+ shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+  #ifdef USE_MAP
+   vec3 pigment=diffuseColor.rgb;
+   float chroma=max(max(pigment.r,pigment.b),pigment.g)-min(min(pigment.r,pigment.b),pigment.g);
+   if(pigment.b>pigment.r&&chroma>.065){
+    vec2 texel=1./vec2(textureSize(map,0));
+    vec2 delta=texel*vec2(.85,.85);
+    vec3 a=texture2D(map,vMapUv-delta).rgb*diffuse;
+    vec3 b=texture2D(map,vMapUv+delta).rgb*diffuse;
+    float footprint=max(length(dFdx(vMapUv)/texel),length(dFdy(vMapUv)/texel));
+    diffuseColor.rgb=clamp(pigment+clamp(pigment-(a+b)*.5,-.045,.045)*(1.-smoothstep(1.,3.,footprint)),0.,1.);
+   }
+  #endif`);
  shader.fragmentShader='varying float cavity; uniform bool classroomDay; varying vec3 classroomNormalV;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
   if(classroomDay){
    // The blue textile catches cyan window light. Preserve the paper, sclera

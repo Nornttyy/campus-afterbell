@@ -14,7 +14,7 @@ import {STUDENT_PROPORTIONS} from '../dist/student-proportions73.js';
 
 function quiet(map){const r=new ClassroomRound({map,target:10000});r.start();r._advanceTeacher=()=>{};r._perceive=()=>{};r._hear=()=>{};for(const a of r.students)if(a!==r.player){a.isTeammate=false;a._profile=null;a._slots=[];}return r;}
 function clearSeat(r,id){const a=r.students.find(s=>s!==r.player&&s.seatId===id);if(a)Object.assign(a,{x:9,z:4,seated:false,seatId:null,bedId:null,lying:false,visible:false});}
-function food(r){Object.assign(r.player._slots[0],{action:'burger',progress:0,readyAt:0});assert.equal(r.setDrawerOpen(true),true);assert.equal(r.takeSlot(0),true);r.setLook(r.player.yaw,1.20);assert.equal(r.hold(true),true);}
+function food(r){if(r.player.lying)r.setBedLying(false);Object.assign(r.player._slots[0],{action:'burger',progress:0,readyAt:0});assert.equal(r.setDrawerOpen(true),true);assert.equal(r.takeSlot(0),true);r.setLook(r.player.yaw,1.20);assert.equal(r.hold(true),true);}
 
 test('all eight modes initialize finite actor snapshots; legacy saved map names retain their mode',()=>{
  for(const map of ['classroom','night','tiered','computer','hotpot','toilet','dorm','playground','computer7','tiered8']){const r=quiet(map),s=r.step(.05);assert.equal(s.map,map);assert.ok(s.students.length>=12);assert.ok(Number.isFinite(s.player.supportHeight+s.player.eyeHeight));assert.equal(s.drawer.slots.length,map==='playground'?0:map.startsWith('computer')?1:['dorm','toilet'].includes(map)?2:3);}
@@ -73,21 +73,22 @@ test('boarding a bunk replaces the downward ladder gaze with a view toward the f
 
 test('Q first closes the bedside cupboard, then gets up while still looking at its closed door',()=>{
  const r=quiet('dorm'),target={kind:'desk',id:r.player.bedId};
+ assert.equal(r.setDrawerOpen(true),false);assert.equal(interactionIntent(r.snapshot(),target,'E'),null);assert.equal(r.setBedLying(false),true);
  assert.equal(r.setDrawerOpen(true),true);
  const close=interactionIntent(r.snapshot(),target,'Q');
  assert.equal(close.method,'setDrawerOpen');
  r[close.method](...close.args);
- assert.ok(r.player.lying);
+ assert.equal(r.player.lying,false);
  assert.equal(interactionIntent(r.snapshot(),{kind:'bed',id:r.player.bedId},'E'),null);
  const leave=interactionIntent(r.snapshot(),target,'Q');
  assert.equal(r[leave.method](...leave.args),'stood');
 });
 
-test('using the bedside cupboard preserve the player look direction and side-lying body heading',()=>{
- const r=quiet('dorm'),p=r.player,bodyYaw=p.seatYaw;
+test('using the bedside cupboard preserve the player look direction and seated body heading',()=>{
+ const r=quiet('dorm'),p=r.player;assert.equal(r.setBedLying(false),true);const bodyYaw=p.seatYaw;
  r.setLook(-1.51,-.38);const gaze={yaw:p.yaw,pitch:p.pitch};
  r.setDrawerOpen(true);r.takeSlot(0);
- assert.equal(p.sleeping,false);assert.equal(p.lying,true);
+ assert.equal(p.sleeping,false);assert.equal(p.lying,false);
  assert.equal(p.yaw,gaze.yaw);assert.equal(p.pitch,gaze.pitch);assert.equal(p.seatYaw,bodyYaw);
 });
 
@@ -117,7 +118,7 @@ test('playground teacher writes at the rendered outdoor board and binds at outdo
 // Exercise the existing shared authoritative context: the controls themselves
 // are the public ClassroomRound actions, not hand-edited inventory snapshots.
 test('two authenticated dorm peers keep bed pose and cabinet food ownership private while sharing visible cabinet motion',()=>{
- const room=new CampusRoom({code:'710071',seed:71,map:'dorm'}),host=room.join({rolePreference:'teacher'}),guest=room.join({rolePreference:'student'});room.begin(host);room.sim.stage='class';room.sim._seatingRoutes.clear();const p=guest.context.player,bed=room.sim.seats[p.id];for(const a of room.sim.students)if(a!==p&&a.seatId===bed.id){a.seated=false;a.seatId=null;}Object.assign(p,{x:bed.exitX,z:bed.exitZ,seated:false,seatId:null});const call=(method,...args)=>room.withMember(guest,sim=>ClassroomRound.prototype[method].apply(sim,args));assert.equal(call('interact',bed.id),'seated');assert.equal(room.command(guest,'setCrouch',[true]),false);assert.equal(call('setDrawerOpen',true),true);assert.equal(call('takeSlot',0),true);room.tick(.2);const own=room.snapshot(guest),other=room.snapshot(host);assert.equal(own.player.lying,true);assert.equal(own.player.sleeping,false);assert.equal(own.player.bedId,bed.id);assert.equal(own.drawer.drawnSlot,0);assert.ok(own.dormCabinets[bed.id]>0);assert.equal(other.dormCabinets[bed.id],own.dormCabinets[bed.id]);assert.ok(other.students.every(s=>!s.drawer));assert.equal(call('returnItem'),true);assert.equal(p._drawnSlot,null);assert.equal(call('interact'),'stood');
+ const room=new CampusRoom({code:'710071',seed:71,map:'dorm'}),host=room.join({rolePreference:'teacher'}),guest=room.join({rolePreference:'student'});room.begin(host);room.sim.stage='class';room.sim._seatingRoutes.clear();const p=guest.context.player,bed=room.sim.seats[p.id];for(const a of room.sim.students)if(a!==p&&a.seatId===bed.id){a.seated=false;a.seatId=null;}Object.assign(p,{x:bed.exitX,z:bed.exitZ,seated:false,seatId:null});const call=(method,...args)=>room.withMember(guest,sim=>ClassroomRound.prototype[method].apply(sim,args));assert.equal(call('interact',bed.id),'seated');assert.equal(room.command(guest,'setCrouch',[true]),false);assert.equal(call('setDrawerOpen',true),false);assert.equal(room.command(guest,'setBedLying',[false]),true);assert.equal(call('setDrawerOpen',true),true);assert.equal(call('takeSlot',0),true);room.tick(.2);const own=room.snapshot(guest),other=room.snapshot(host);assert.equal(own.player.lying,false);assert.equal(other.students.find(a=>a.id===p.id).lying,false);assert.equal(own.player.sleeping,false);assert.equal(own.player.bedId,bed.id);assert.equal(own.drawer.drawnSlot,0);assert.ok(own.dormCabinets[bed.id]>0);assert.equal(other.dormCabinets[bed.id],own.dormCabinets[bed.id]);assert.ok(other.students.every(s=>!s.drawer));assert.equal(call('returnItem'),true);assert.equal(room.command(guest,'setBedLying',[true]),true);assert.equal(p._drawerOpen,false);assert.equal(call('toggleDrawer'),false);assert.equal(p._drawnSlot,null);assert.equal(call('interact'),'stood');
 });
 
 test('two pupils can dispense together and each physical item has one owner',()=>{

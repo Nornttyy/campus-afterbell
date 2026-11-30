@@ -1,4 +1,4 @@
-import {attacks} from './teacher-attacks129.js?v=campus-117&rev=199';
+import {attacks} from './teacher-attacks129.js?v=campus-117&rev=202';
 import {readControls,keyLabel} from './control-settings64.js?v=campus-93';
 // Presentation consumes authoritative scores; names and points are never
 // invented from an animation or inferred from the number of eaten objects.
@@ -27,7 +27,7 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
  speedBadge.append(make('b',null,'音乐加速'));
  $('#round-target').parentNode.append(gains);root.append(inspiration);
  let lastRank='',lastHeld='',lastPrompt='',previousScore=null,previousRound=null,lastHints='';
- const row=(p,i,teacher=false)=>{const n=make('div',teacher?'rank-row teacher-result':'rank-row');n.dataset.self=String(p.isSelf);n.append(make('span','rank-place',teacher?'师':i+1),make('span','rank-name',p.name),make('strong','rank-points',teacher?'抓捕 '+p.points:'+'+Math.floor(p.points+1e-8)));return n;};
+ const row=(p,i,teacher=false)=>{const n=make('div',teacher?'rank-row teacher-result':'rank-row');n.dataset.self=String(p.isSelf);n.append(Object.assign(make('img','rank-avatar'),{src:'./assets/portraits/'+(teacher?'teacher':p.variant)+'.webp',alt:''}),make('span','rank-name',p.name+'（'+(teacher?'老师':'学生')+'）'),make('strong','rank-points',teacher?'抓捕：'+p.points:'+'+Math.floor(p.points+1e-8)));return n;};
  function keyLine(key,label){const prefs=bindings();key=touchMode()?({'E':'交互','Q':'返回','鼠标':'使用'}[key]||key):key==='E'?keyLabel(prefs.keys.interact):key==='Q'?keyLabel(prefs.keys.return):key==='鼠标'?keyLabel(prefs.keys.use):key;const line=make('span','input-line');const cap=make('kbd');if(key==='鼠标左键'||key==='鼠标右键'){cap.className='mouse-key';cap.dataset.button=key==='鼠标左键'?'left':'right';cap.setAttribute('aria-label',key);cap.title=key;}else cap.textContent=key;line.append(cap,make('span',null,label));return line;}
  return{
   update(s){
@@ -51,8 +51,9 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
    const model=hud54Model(s),signature=JSON.stringify(model.rows);ranking.hidden=s.stage!=='class';
    if(signature!==lastRank){lastRank=signature;rankList.replaceChildren(...model.rows.map((p,i)=>{const li=make('li');li.dataset.self=String(p.isSelf);li.append(make('span','rank-place',(i+1)+'.'),make('span','rank-name',p.name),make('strong','rank-points',Math.floor(p.points+1e-8)));return li;}));}
    const p=s.player,carrying=s.drawer.drawnSlot!=null,pen=carrying&&s.selected==='pen',reading=p.seated&&p.bookRaised&&!carrying;
-   const heldKey=JSON.stringify([carrying,reading,s.selected,p.penWriting,p.caught,p.seated,s.paused,s.stage,s.teacher?.variant,s.role,s.map,p.crouched,mobile,bindings().keys]);
+   const heldKey=JSON.stringify([carrying,reading,s.selected,p.penWriting,p.caught,p.seated,s.paused,s.stage,s.teacher?.variant,s.role,s.map,p.crouched,p.onBed,p.lying,mobile,bindings().keys]);
    if(heldKey!==lastHeld){lastHeld=heldKey;held.replaceChildren();held.hidden=p.caught||s.paused;if(!held.hidden){
+    if(p.onBed)held.append(keyLine(keyLabel(key.crawl),p.lying?'坐起':'躺下'));
     if(!p.seated){
      held.append(keyLine(keyLabel(key.jump),'跳跃'),keyLine(keyLabel(key.crawl),s.role==='teacher'?'奔跑':p.crouched?'起身':'趴下'));
     }
@@ -77,7 +78,7 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
   finish(s){
    const m=hud54Model(s),title=$('#result-title');title.replaceChildren(make('span','winner-team',m.winner),make('span','winner-victory','胜利'));result.dataset.winner=m.winner==='学生'?'student':'teacher';
    $('#result-score').textContent=Math.floor(m.score+1e-8)+' / '+m.target;$('#result-goal').textContent='捣蛋度';caught.textContent=m.caught+' / '+m.total;$('#result-detail').textContent=m.reason;
-   table.replaceChildren(row({name:m.teacherName,points:m.caught},0,true),...m.rows.map((p,i)=>row(p,i)));
+   table.replaceChildren(row({name:m.teacherName,points:m.caught},0,true),...m.rows.map((p,i)=>{const skin=s.students?.find(a=>a.id===p.id)?.character;return row({...p,variant:['boy','girl','glasses','ponytail'].includes(skin)?skin:['boy','girl','glasses','ponytail'][p.id%4]||'boy'},i);}));
   },
   dispose(){ranking.remove();held.remove();gains.remove();inspiration.remove();settings.remove();}
  };

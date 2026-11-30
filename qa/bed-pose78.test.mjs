@@ -19,3 +19,14 @@ for(const[variant,{file}]of Object.entries(STUDENT_ASSETS))test(`${variant}: rea
  }
  actor.setMotion({onBed:false,seated:false,sleeping:false,speed:0});for(let i=0;i<180;i++)actor.update(t+=1/60);for(const[b,p]of lengths)assert.ok(b.position.distanceTo(p)<1e-6,'bed pose changed a bone length');assert.ok(actor.bones.Head.position.length()>0);assert.equal(actor.diagnostics().bed.lyingWeight,0);actor.dispose();
 });
+
+for(const [variant,{file}] of Object.entries(STUDENT_ASSETS))test(variant+' sits on the mattress with folded knees and crossed ankles',async()=>{
+ const a=createRiggedStudent(await loadGeometry(file+'.glb'),{variant,seated:true});
+ a.setMotion({onBed:true,lying:false,seated:true});for(let i=0;i<100;i++)a.update(i/60);
+ const height=weightedBounds(a.group,/Hips|Leg|Foot/).min.y+dormBodyOffset(0,false,variant).y;
+ assert.ok(Math.abs(height)<.022,'feet or hips miss mattress by '+height);
+ const point=k=>a.bones[k].getWorldPosition(V());
+ assert.ok(point('LeftLeg').x-point('RightLeg').x>.38);
+ assert.ok(point('LeftFoot').x<=point('RightFoot').x+.006);
+ a.dispose();
+});

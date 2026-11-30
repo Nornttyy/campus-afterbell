@@ -1,5 +1,5 @@
 import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=185';
-import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-117&rev=200';
+import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-117&rev=202';
 // A key resolves to ONE explicit action. In particular, returning a pen must
 // never fall through to opening the drawer underneath the crosshair.
 const intent=(method,args,label,hold=false)=>({method,args,label,hold});
@@ -76,7 +76,7 @@ export function interactionIntent(s,target,key){
  if(carrying)return p.seated?intent('interact',[],'拿着起身'):null;
  if(target?.kind==='office-desk')return !d.open?intent('setOfficeDrawerOpen',[true,target.id],'打开抽屉'):null;
  if(teacher)return null;
- if(target?.kind==='desk')return !d.open?intent('setDrawerOpen',[true],storageDoor?'打开柜门':'打开抽屉'):null;
+ if(target?.kind==='desk')return !d.open&&!(p.onBed&&p.lying)?intent('setDrawerOpen',[true],storageDoor?'打开柜门':'打开抽屉'):null;
  if(target?.kind==='book')return !p.bookRaised?intent('setBookRaised',[true],'竖起书本'):null;
  if(target?.kind==='pen')return intent('takePen',[],'拿起笔');
  if(target?.kind==='computer')return null;
