@@ -3,14 +3,14 @@ import {endOfJoint,installGripDrag} from './grip-drag.js?v=campus-117&rev=172';
 import * as T from './vendor/three.module.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from './vendor/addons/controls/OrbitControls.js';
-import {createRiggedPalm} from './student-assets.js?v=campus-117&rev=206';
+import {createRiggedPalm} from './student-assets.js?v=campus-117&rev=207';
 import {createDeskHands} from './game-actors.js?v=campus-117&rev=206';
 import {CLASSROOM_PROP_SOURCES} from './prop-assets.js?v=campus-83';
 import {teacherGripProps,seatChalkInHand} from './grip-tools.js?v=campus-117&rev=200';
 import {createPropGripLayer,createGripLayer,gripSides,teacherItem,FINGERS} from './item-grips.js?v=campus-117&rev=206';
 import {TEXTBOOK,bookSpineHeight} from './study-book58.js?v=campus-110&rev=200';
-import {createUpperFloorView} from './upper-floor-view85.js?v=campus-117&rev=206';
-import {createMapActivityView} from './map-activity-view77.js?v=campus-117&rev=206';
+import {createUpperFloorView} from './upper-floor-view85.js?v=campus-117&rev=207';
+import {createMapActivityView} from './map-activity-view77.js?v=campus-117&rev=207';
 
 const vec=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 function makeBook(redraw){

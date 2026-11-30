@@ -7,12 +7,12 @@ import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSnapshot} from './school-door-motion65.js?v=campus-92&rev=185';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
-import {createCampusWallProps} from './campus-wall-props54.js?v=campus-117&rev=206';
-import {buildDesktop55} from './computer-hardware55.js?v=campus-117&rev=206';
+import {createCampusWallProps} from './campus-wall-props54.js?v=campus-117&rev=207';
+import {buildDesktop55} from './computer-hardware55.js?v=campus-117&rev=207';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-108&rev=200';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-117&rev=206';
-import {CLASS_TURN,turnedClass,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,floorHeight} from './classroom-layout.js?v=campus-117&rev=206';
-import {OPEN_CAMPUS_MAPS} from './campus-destinations.js?v=campus-117&rev=206';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-117&rev=207';
+import {CLASS_TURN,turnedClass,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,floorHeight} from './classroom-layout.js?v=campus-117&rev=207';
+import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-117&rev=207';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=189';
 const [OFFICE_DESK]=OFFICE_DESKS,[OFFICE_CHAIR]=OFFICE_CHAIRS;
 // Editable architecture based on the observed classroom/corridor, not a flat photo.
@@ -589,17 +589,17 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  for(const x of [8.73,9.97]){B(liftInset,[x,1.57,-12.99],[1.18,2.94,.018],lift);B(edge,[x+.575,1.57,-12.975],[.018,2.92,.01],lift);}for(const x of [8.125,10.575])B(edge,[x,1.02,-11.6],[.03,.04,2.1],lift);
  const liftPanel=new T.Group();liftPanel.name='floor-selection';liftPanel.position.set(8.13,1.50,-10.85);lift.add(liftPanel);
  // Numbered floors occupy pairs, from 1/2 at the bottom to 9/10 at the top.
- const rowCount=Math.ceil(Math.max(...OPEN_CAMPUS_MAPS.map(campusFloor))/2);
+ const rowCount=1+Math.ceil(Math.max(...OPEN_CAMPUS_MAPS.map(campusFloor))/2);
  const stepY=.255,middle=(rowCount-1)*stepY/2,buttons=new Map();
  const keyFace=new T.PlaneGeometry(.202,.207);assets.add(keyFace);
  B(liftInset,[.008,0,.11],[.043,rowCount*stepY+.095,.66],liftPanel);
  for(const map of OPEN_CAMPUS_MAPS){
-  const floor=campusFloor(map),row=Math.floor((floor-1)/2),col=(floor-1)%2;
+  const floor=campusFloor(map),row=floor===0?0:1+Math.floor((floor-1)/2),col=floor===0?0:(floor-1)%2;
   const y=row*stepY-middle,z=.11+(.5-col)*.28;
   const label=texture(96,96,c=>{
    const enamel=c.createLinearGradient(0,0,0,96);enamel.addColorStop(0,'#7792a8');enamel.addColorStop(1,'#49657d');
    c.fillStyle=enamel;c.fillRect(0,0,96,96);c.strokeStyle='#c4d2d9';c.lineWidth=4;c.strokeRect(5,5,86,86);
-   c.fillStyle='#ffffff';c.textAlign='center';c.textBaseline='middle';c.font='600 63px sans-serif';c.fillText(String(floor),48,49);
+   c.fillStyle='#ffffff';c.textAlign='center';c.textBaseline='middle';c.font='600 63px sans-serif';c.fillText(floorLabel(floor),48,49);
   });
   const rim=mat('#b7c6d0',{metalness:.31,roughness:.5});
   const button=B(rim,[.055,y,z],[.082,.228,.222],liftPanel);
@@ -627,8 +627,9 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  const floorSigns=new Map();
  function showFloor(number){
   if(!floorSigns.has(number)){
-   const display=texture(128,48,(c,w,h)=>{c.fillStyle='#151920';c.fillRect(0,0,w,h);c.fillStyle='#ff4940';c.textAlign='center';c.font='bold 36px monospace';c.fillText(number+'F',w/2,37);});
-   const paint=texture(128,128,c=>{c.strokeStyle=c.fillStyle='#597e92';c.lineWidth=4;c.beginPath();c.arc(64,64,55,0,Math.PI*2);c.stroke();c.font='bold 44px sans-serif';c.textAlign='center';c.fillText(number+'F',64,80);});
+   const caption=number===0?floorLabel(number):number+'F';
+   const display=texture(128,48,(c,w,h)=>{c.fillStyle='#151920';c.fillRect(0,0,w,h);c.fillStyle='#ff4940';c.textAlign='center';c.font='bold 36px monospace';c.fillText(caption,w/2,37);});
+   const paint=texture(128,128,c=>{c.strokeStyle=c.fillStyle='#597e92';c.lineWidth=4;c.beginPath();c.arc(64,64,55,0,Math.PI*2);c.stroke();c.font='bold 44px sans-serif';c.textAlign='center';c.fillText(caption,64,80);});
    floorSigns.set(number,{display,paint});
   }
   const {display,paint}=floorSigns.get(number);

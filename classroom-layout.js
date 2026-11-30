@@ -57,7 +57,7 @@ export function mapKind(map='classroom'){const kind=String(map).replace(/[0-9]+$
 // Preserve those names and their floor number, while new lobbies use the
 // canonical names above. Invalid suffixes cannot create extra floors.
 export function isCampusMap(map){return typeof map==='string'&&(map==='bus'||CAMPUS_MAPS.includes(map)||/^(classroom|night|tiered|computer)[1-8]$/.test(map));}
-export function campusFloor(map){if(!isCampusMap(map))return 0;const legacy=String(map).match(/([1-8])$/);return legacy?Number(legacy[1]):CAMPUS_MAPS.indexOf(map)+1;}
+export function campusFloor(map){if(map==='bus'||!isCampusMap(map))return 0;const legacy=String(map).match(/([1-8])$/);return legacy?Number(legacy[1]):CAMPUS_MAPS.indexOf(map)+1;}
 export const LAYOUT_PATTERNS=Object.freeze(['single','pairs','quads','mixed','rows-wide','rows-long']);
 function layoutRandom(seed){let n=Number(seed)>>>0;return()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;};}
 // Pure per-room data. Never replace the exported default array: a server can
