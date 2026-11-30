@@ -5,8 +5,8 @@ import {prepareDeskProps} from './prepare-desk-props.js?v=campus-117&rev=191';
 import {createPropGripLayer} from './item-grips.js?v=campus-117&rev=200';
 import {teacherGripProps,seatChalkInHand} from './grip-tools.js?v=campus-117&rev=200';
 import {VisibleGroup} from './visible-group158.js?v=campus-117&rev=158';
-import {createPointerView} from './pointer-view130.js?v=146&rev=199';
-import {mountDoubao,teacherProjectiles} from './teacher-effects129.js?v=136&rev=199';
+import {createPointerView} from './pointer-view130.js?v=146&rev=202';
+import {mountDoubao,teacherProjectiles} from './teacher-effects129.js?v=136&rev=202';
 import {createPlayerNames} from './player-names119.js?v=campus-117&rev=196';
 import {createDeskHandShadows} from './desk-hand-shadows108.js?v=campus-108';
 import {makeSchoolChair} from './school-furniture91.js?v=campus-108';
@@ -14,50 +14,50 @@ import {TEXTBOOK,bookAngle,bookSpineHeight,setDeskBookReach,BOOK_PAPER_FACE,BOOK
 import {setDish} from './hotpot-food94.js?v=campus-94&rev=200';
 import {CampusModelLoader} from './model-delivery93.js?v=campus-111&rev=182';
 import {createSocialPose} from './social-pose93.js?v=campus-93&rev=200';
-import {looseItemView} from './field-fixtures116.js?v=campus-117&rev=200';
-import {broadcastBeat,broadcastScale,radioAvailable,reachesRadio} from './campus-radio93.js?v=campus-117&rev=200';
+import {looseItemView} from './field-fixtures116.js?v=campus-117&rev=202';
+import {broadcastBeat,broadcastScale,radioAvailable,reachesRadio} from './campus-radio93.js?v=campus-117&rev=202';
 import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=185';
 
 import {toiletDoorReach} from './toilet-layout70.js?v=campus-94&rev=196';
 import {canReachVending,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-117&rev=196';
 import {FURNITURE_SOURCES67,loadFurniture67} from './furniture-assets67.js?v=campus-99';
-import {assetsForOpenMaps,playableCampusMap} from './campus-destinations.js?v=campus-117&rev=199';
+import {assetsForOpenMaps,playableCampusMap} from './campus-destinations.js?v=campus-117&rev=202';
 import {createHandAnimationRuntime} from './hand-animation-runtime59.js?v=campus-117&rev=199';
 import {PUBLISHED_HAND_ANIMATIONS} from './published-hand-animations61.js?v=campus-83';
-import {advanceDeskDrawer,drawerHandTarget,DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-117&rev=199';
+import {advanceDeskDrawer,drawerHandTarget,DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-117&rev=202';
 import {ROOM_LIGHTING,applyRoomLighting,applyDayMapLighting} from './room-lighting58.js?v=campus-92&rev=196';
 import {createRolePortraits,teacherLobbyActor} from './role-figures57.js?v=campus-83';
 import {gameplayFov} from './view-tuning55.js?v=campus-83';
-import {setCharacterNight,setCharacterClassroomDay} from './character-materials.js?v=campus-113&rev=196';
+import {setCharacterNight,setCharacterClassroomDay} from './character-materials.js?v=campus-113&rev=202';
 import {createStaminaVision} from './stamina-vision55.js?v=campus-83';
 import {createChalkPowder} from './chalk-powder55.js?v=campus-83&rev=166';
-import {createSurveillanceView} from './surveillance-view54.js?v=campus-117&rev=199';
+import {createSurveillanceView} from './surveillance-view54.js?v=campus-117&rev=202';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
-import {createFirstPersonView,sampleFirstPersonMotion,firstPersonEyeHeight} from './first-person-view.js?v=135&rev=196';
+import {createFirstPersonView,sampleFirstPersonMotion,firstPersonEyeHeight} from './first-person-view.js?v=135&rev=202';
 import {instanceRigidProps} from './rigid-instances.js?v=campus-83';
 import {prefersMobileRendering,initialQuality,renderPixelRatio,createRenderBudget} from './render-budget67.js?v=campus-83&rev=158';
 import {createItemEffects50} from './item-effects50.js?v=campus-111&rev=199';
 import {createBubbleEffects} from './bubble-effects.js?v=campus-111';
 import {CAMPUS_ARTWORK_SOURCES,loadCampusArtwork,prepareEntryArtwork} from './campus-artwork.js?v=campus-93&rev=190';
-import {buildReferenceCampus} from './reference-campus.js?v=campus-117&rev=200';
-import {TEACHER_EYE_HEIGHT} from './classroom-layout.js?v=campus-117&rev=199';
-import {createRoomVariants} from './room-variants.js?v=campus-117&rev=200';
+import {buildReferenceCampus} from './reference-campus.js?v=campus-117&rev=202';
+import {TEACHER_EYE_HEIGHT} from './classroom-layout.js?v=campus-117&rev=202';
+import {createRoomVariants} from './room-variants.js?v=campus-117&rev=202';
 import {COMPUTER_GAMES,withinComputerReach} from './computer-rules55.js?v=campus-96';
 import {createComputerScreenContent,desktopAppAtUV} from './computer-screen55.js?v=campus-96&rev=153';
 import * as THREE from './vendor/three.module.js';
 import {CAMPUS_SURFACE_SOURCES,loadCampusSurfaces,surfaceHeight,addTerrazzoGrout} from './surface-materials.js?v=campus-108&rev=200';
 import {createSmokeEffects} from './smoke-effects.js?v=campus-88&rev=158';
 import {createItemOutline} from './item-outline.js?v=campus-83';
-import {plungerPose} from './map-activity-pose77.js?v=campus-117&rev=200';
-import {createMapActivityView} from './map-activity-view77.js?v=campus-117&rev=200';
-import {dormBodyOffset,DORM_REST_VIEW} from './dorm-layout70.js?v=campus-95&rev=189';
+import {plungerPose} from './map-activity-pose77.js?v=campus-117&rev=202';
+import {createMapActivityView} from './map-activity-view77.js?v=campus-117&rev=202';
+import {dormBodyOffset,DORM_REST_VIEW} from './dorm-layout70.js?v=campus-95&rev=202';
 import {createSchoolMaterialFinish} from './school-material-finish77.js?v=campus-93';
 import {createDeskHands,createDeskItem,FOOD_ITEM_KINDS,DESK_ITEM_KINDS,THROWABLE_ITEM_KINDS} from './game-actors.js?v=campus-117&rev=200';
-import {loadStudentAssets} from './student-assets.js?v=campus-117&rev=200';
+import {loadStudentAssets} from './student-assets.js?v=campus-117&rev=202';
 import {CLASSROOM_PROP_SOURCES,restDeskItem} from './prop-assets.js?v=campus-83';
 import {createDrawerPickTarget,pickDrawerItem} from './drawer-picking.js?v=campus-83';
-import {loadDeskModel,loadTeacherModel} from './imported-actors.js?v=campus-117&rev=200';
-import {SEATS,MAX_CAMPUS_SEATS,PLAYER_SEAT,FRIEND_SEATS,COVERED_SEATS,BOARD,DETENTION,detentionForMap,floorHeight,actorFloorHeight,LIFT,START_BELL_POSITION,OFFICE_CHAIR,OFFICE_DESK,updateSpecialFurnitureCollisions,createLayoutContext,updateLayoutDoors,mapKind,walkRoute,blocked} from './classroom-layout.js?v=campus-117&rev=199';
+import {loadDeskModel,loadTeacherModel} from './imported-actors.js?v=campus-117&rev=202';
+import {SEATS,MAX_CAMPUS_SEATS,PLAYER_SEAT,FRIEND_SEATS,COVERED_SEATS,BOARD,DETENTION,detentionForMap,floorHeight,actorFloorHeight,LIFT,START_BELL_POSITION,OFFICE_CHAIR,OFFICE_DESK,updateSpecialFurnitureCollisions,createLayoutContext,updateLayoutDoors,mapKind,walkRoute,blocked} from './classroom-layout.js?v=campus-117&rev=202';
 
 export const STUDENT_VARIANTS=Object.freeze(['boy','girl','glasses','ponytail']);
 
@@ -526,7 +526,7 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
   const updateDoubao=mountDoubao(teacher.group);
   const updatePointerView=createPointerView(firstPersonView.anchor);
   function updateTeacherTools(state,dt){
-    const isTeacher=(state?.stage==='gathering'?state.lobbyRole||state.role:state?.role)==='teacher';teacherHands.group.visible=isTeacher&&!state?.player?.emote;hands.group.visible=Boolean(state&&!state.player?.emote&&!isTeacher&&state.player.captivity!=='bound');
+    const isTeacher=(state?.stage==='gathering'?state.lobbyRole||state.role:state?.role)==='teacher';teacherHands.group.visible=isTeacher&&!state?.player?.emote;hands.group.visible=Boolean(state&&!state.player?.emote&&!isTeacher&&!(state.player.onBed&&state.player.lying)&&state.player.captivity!=='bound');
     if(state&&!isTeacher&&state.player.captivity==='carried'){for(const [side,x]of [['left',-.22],['right',.22]]){const hand=hands.getHand(side),sign=x<0?-1:1,phase=state.elapsed*4+sign*1.8,wave=Math.sin(phase),pull=.5+.5*Math.sin(phase-.6);hand.group.position.set(x+sign*pull*.025,-.25+wave*.035,-.42+pull*.018);hand.group.rotation.set(-.48+pull*.20,sign*(.20+wave*.25),sign*(.08+pull*.17));hand.setCurl(.51+.15*pull);hand.opposeThumb(.58+.1*pull);}}
     if(isTeacher){
       const stunned=state.player.stunLeft>0||state.player.captivity==='stunned';
@@ -803,7 +803,7 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
         const actor=actorFor(record,standing),headLook=captureHeadLook(student,record.group.rotation.y);
         const support=student&&!student.officeChair&&Number.isInteger(student.seatId)?currentSeats.find(seat=>seat.id===student.seatId):null;
         const restDesk=student?.officeChair?deskRestSurface(null,true):support?deskRestSurface(mapKind(mapVariant)):null;
-        record.actor=actor;actor.setStudyBook?.(support?.hideBook||['computer','toilet','dorm','playground','pool','exam'].includes(mapKind(mapVariant))?null:deskBooks.get(student?.seatId??record.seat.id));actor.group.visible=true;actor.setMood(moodMap[record.currentMood]||'resting');actor.setMotion?.({observerFood:!localSeat,restDesk,dish:student?.heldDish,jumpHeight:student?.jumpHeight||0,seatSurface:support?.surface,drawerOpen:student?.drawerOpen??student?.drawer?.open,onBed:Boolean(student?.onBed),lying:Boolean(student?.onBed),mapActivity:student?.mapActivity||plungerPose(student),inkLeft:student?.inkLeft||0,stunLeft:student?.stunLeft||0,crawling:Boolean(student?.crouched&&standing),seated:!standing,speed:record.worldMotion.speed,trackRun:mapVariant==='playground',carrying:student?.heldAction!=='plunger'&&!(student?.bubble?.kind==='pink'&&student.bubble.blowing)&&(student?.carrying??(student?.drawer?.drawnSlot!=null)),heldAction:student?.bubble?.blowing||student?.heldAction==='plunger'||student?.mapActivity?.kind==='plunge'?null:student?.heldAction,using:Boolean(Object.hasOwn(student||{},'eating')&&['chips','noodles','snack','drink','burger','banana','garlic','lunch'].includes(student?.heldAction||student?.action)?student.eating:student?.holding),penWriting:Boolean(student?.penWriting),penTwirling:Boolean(student?.penTwirling),lookYaw:headLook.yaw,lookPitch:headLook.pitch,restraint:record.motionKind,restraintStartedAt:record.motionAt,throwProgress:student?.progress||0,throwAge:student?.itemThrowAge??Infinity});
+        record.actor=actor;actor.setStudyBook?.(support?.hideBook||['computer','toilet','dorm','playground','pool','exam'].includes(mapKind(mapVariant))?null:deskBooks.get(student?.seatId??record.seat.id));actor.group.visible=true;actor.setMood(moodMap[record.currentMood]||'resting');actor.setMotion?.({observerFood:!localSeat,restDesk,dish:student?.heldDish,jumpHeight:student?.jumpHeight||0,seatSurface:support?.surface,drawerOpen:student?.drawerOpen??student?.drawer?.open,onBed:Boolean(student?.onBed),lying:Boolean(student?.lying),mapActivity:student?.mapActivity||plungerPose(student),inkLeft:student?.inkLeft||0,stunLeft:student?.stunLeft||0,crawling:Boolean(student?.crouched&&standing),seated:!standing,speed:record.worldMotion.speed,trackRun:mapVariant==='playground',carrying:student?.heldAction!=='plunger'&&!(student?.bubble?.kind==='pink'&&student.bubble.blowing)&&(student?.carrying??(student?.drawer?.drawnSlot!=null)),heldAction:student?.bubble?.blowing||student?.heldAction==='plunger'||student?.mapActivity?.kind==='plunge'?null:student?.heldAction,using:Boolean(Object.hasOwn(student||{},'eating')&&['chips','noodles','snack','drink','burger','banana','garlic','lunch'].includes(student?.heldAction||student?.action)?student.eating:student?.holding),penWriting:Boolean(student?.penWriting),penTwirling:Boolean(student?.penTwirling),lookYaw:headLook.yaw,lookPitch:headLook.pitch,restraint:record.motionKind,restraintStartedAt:record.motionAt,throwProgress:student?.progress||0,throwAge:student?.itemThrowAge??Infinity});
         const articulating=['carried','bound','stunned','rescuing'].includes(student?.captivity)||student?.mood==='rescuing';
         // Every visible pupil animates continuously; off-camera actors are culled above.
         const interval=quality==='low'&&!articulating&&record.distance>7?1/30:0;
@@ -969,7 +969,7 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
         const slot=pickDrawerSlot();if(slot!==null)return{kind:'item',slot};
 
         if(!player.officeChair){
-          add(seatDrawerTarget(player),{kind:'desk'});
+          if(!(player.onBed&&player.lying))add(seatDrawerTarget(player),{kind:'desk'});
           const book=deskBooks.get(player.seatId);if((mapVariant!=='bus'||player.busDeck===1)&&!['computer','toilet','dorm','playground','pool','exam'].includes(mapKind(mapVariant))){add(book,{kind:'book'});if(!player.penTaken&&gameplay.drawer?.drawnSlot===null)add(deskPens.get(player.seatId),{kind:'pen',id:player.seatId});}
         }
       }
@@ -1085,10 +1085,10 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
       markStage('hands');const focus=THREE.MathUtils.clamp(hands.getFocus?.()||0,0,1),handState=hands.getItemState();canvas.dataset.itemReady=String(focus>.92&&gameplay.holding&&(handState?.extension??1)>=.99&&entryTime>=.7);
       const yaw=Number.isFinite(player.yaw)?player.yaw:0,pitch=THREE.MathUtils.clamp(basePitch,-Math.PI/2,Math.PI/2);
       const desiredHeight=firstPersonEyeHeight(player,viewRole());
-      const bed=player.onBed&&playerSeat?.surface==='bed'?playerSeat:null;
+      const bed=player.onBed&&player.lying&&playerSeat?.surface==='bed'?playerSeat:null;
       if(viewBedId!==(bed?.id??null)){
         bedFrom.copy(camera.position);bedFromRotation.copy(camera.quaternion);
-        viewBedId=bed?.id??null;bedTransition=0;
+        viewBedId=bed?.id??null;bedTransition=player.onBed?1:0;
       }
       bedTransition=Math.min(1,bedTransition+(frozen?0:dt)/.30);
       eyeHeight=eyeHeight===null||bed||bedTransition<1?desiredHeight:THREE.MathUtils.damp(eyeHeight,desiredHeight,13,activeDt);

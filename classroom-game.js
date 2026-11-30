@@ -1,18 +1,18 @@
 import {COMPUTER_GAMES} from './computer-rules55.js?v=campus-96';
-import {playableCampusMap} from './campus-destinations.js?v=campus-117&rev=199';
-import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-95&rev=189';
+import {playableCampusMap} from './campus-destinations.js?v=campus-117&rev=202';
+import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-95&rev=202';
 import {dishLabels} from './hotpot-food94.js?v=campus-94&rev=200';
 import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus-83&rev=173';
 import {readControls,actionForCode,keyLabel} from './control-settings64.js?v=campus-93';
-import {createReferenceHUD} from './reference-hud54.js?v=campus-111&rev=200';
-import {interactionIntent} from './interaction-intent54.js?v=campus-117&rev=200';
-import {createSessionUI} from './session-ui.js?v=campus-117&radio=2&rev=200';
+import {createReferenceHUD} from './reference-hud54.js?v=campus-111&rev=202';
+import {interactionIntent} from './interaction-intent54.js?v=campus-117&rev=202';
+import {createSessionUI} from './session-ui.js?v=campus-117&radio=2&rev=202';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';
 import {createVisionEffects} from './vision-effects.js?v=campus-111';
 
-import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-117&rev=200';
+import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-117&rev=202';
 import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
-import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-93&rev=199';
+import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-93&rev=202';
 
 // Input/UI only. Perception, movement and team results live in rules.
 export function createClassroomGame({scene,audio,onExit,round:providedRound=null,sessionFactory=createSessionUI}){
@@ -129,7 +129,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
       .finally(()=>{if(queuedBell===requested)queuedBell=null;});
     return true;
   }
-  const session=sessionFactory({root:ui,commands:{computerStick,skill:()=>{if(canInput())round.teacherSkill?.();},silent:()=>audio.muted===true,bell:startClassWhenReady,mic:toggleMic,emote:id=>round.setEmote?.(id),configure:settings=>round.configureRound?.(settings),preference:chooseRole,previews:()=>scene.getRolePreviews?.(),suspend:()=>{release();stopMovement();round.pause(true);},resumeLook:()=>{round.pause(false);render(round.snapshot());lock();},unlock,stopComputer:()=>round.stopComputer?.(),app:name=>round.computerApp?.(name),direction:dir=>round.computerSelect?.(dir),look:(dx,dy)=>look(dx,dy),jump:()=>{if(canInput()&&!session.computer)round.jump();},interact:()=>take(),return:()=>putBack(),returnEnd:()=>round.setDoorUse?.(false),interactEnd:()=>{round.setFixtureUse?.(null);if(round.player.mapActivity?.kind==='plunge')round.releaseMapActivity();round.setRescue(null);round.setDoorUse?.(false);round.setWriting?.(false);},hold:value=>hold('touch',value),cancel:()=>release()}});
+  const session=sessionFactory({root:ui,commands:{bedPosture:()=>{const p=round.snapshot().player;if(!p.onBed)return false;if(canInput())round.setBedLying(!p.lying);return true;},computerStick,skill:()=>{if(canInput())round.teacherSkill?.();},silent:()=>audio.muted===true,bell:startClassWhenReady,mic:toggleMic,emote:id=>round.setEmote?.(id),configure:settings=>round.configureRound?.(settings),preference:chooseRole,previews:()=>scene.getRolePreviews?.(),suspend:()=>{release();stopMovement();round.pause(true);},resumeLook:()=>{round.pause(false);render(round.snapshot());lock();},unlock,stopComputer:()=>round.stopComputer?.(),app:name=>round.computerApp?.(name),direction:dir=>round.computerSelect?.(dir),look:(dx,dy)=>look(dx,dy),jump:()=>{if(canInput()&&!session.computer)round.jump();},interact:()=>take(),return:()=>putBack(),returnEnd:()=>round.setDoorUse?.(false),interactEnd:()=>{round.setFixtureUse?.(null);if(round.player.mapActivity?.kind==='plunge')round.releaseMapActivity();round.setRescue(null);round.setDoorUse?.(false);round.setWriting?.(false);},hold:value=>hold('touch',value),cancel:()=>release()}});
   function chooseRole(role){
     if(role!=='student'&&role!=='teacher')return false;
     const variant='male';
@@ -351,7 +351,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     if(action==='emote'&&!e.repeat){e.preventDefault();session.openActions?.();return;}
     if(action==='mic'&&!e.repeat){e.preventDefault();toggleMic();return;}
     if(computerStation!=null||session.computer){const dirs={forward:'up',back:'down',left:'left',right:'right'},direction=dirs[action]||({ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'})[e.code];if(direction){e.preventDefault();chooseComputerDirection(direction);return;}if(e.code==='Enter'||e.code==='NumpadEnter'||action==='use'){e.preventDefault();if(!e.repeat)computerClick(true);}return;}
-    if(action){e.preventDefault();physicalKeys.set(e.code,action);keys.add(action);if(e.repeat)return;if(action==='skill'){if(canInput()&&round.snapshot().role==='teacher')round.teacherSkill?.();}else if(action==='jump')round.jump();else if(action==='interact')take();else if(action==='return')putBack();else if(action==='use'){lock();hold('keyboard',true);}}
+    if(action){e.preventDefault();physicalKeys.set(e.code,action);keys.add(action);if(e.repeat)return;if(action==='crawl'&&round.snapshot().player.onBed){if(canInput())round.setBedLying(!round.player.lying);}else if(action==='skill'){if(canInput()&&round.snapshot().role==='teacher')round.teacherSkill?.();}else if(action==='jump')round.jump();else if(action==='interact')take();else if(action==='return')putBack();else if(action==='use'){lock();hold('keyboard',true);}}
   });
   document.addEventListener('keyup',e=>{const action=physicalKeys.get(e.code)||actionForCode(e.code,controls);physicalKeys.delete(e.code);if(![...physicalKeys.values()].includes(action))keys.delete(action);if(action==='crawl')setPosture(keys.has('crawl'));if(action==='use')hold('keyboard',false);if(action==='return')round.setDoorUse?.(false);if(action==='interact'){round.setFixtureUse?.(null);if(round.player.mapActivity?.kind==='plunge')round.releaseMapActivity();round.setRescue(null);round.setWriting?.(false);round.setDoorUse?.(false);}});
   window.addEventListener('blur',()=>{

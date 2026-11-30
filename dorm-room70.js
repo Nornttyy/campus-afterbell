@@ -1,7 +1,7 @@
 import {createWallFinish} from './wall-finish190.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
-import {DORM_BUNKS,DORM_BEDS,DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_PILLOW,DORM_CABINET,DORM_ROOM_BOUNDS,DORM_ROOMS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,DORM_HALL_CABINETS,DORM_TABLES,dormDoorPose,dormDoorSolids,dormPoint,dormCabinetDoorPose,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-95&rev=189';
-export * from './dorm-layout70.js?v=campus-95&rev=189';
+import {DORM_BUNKS,DORM_BEDS,DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_PILLOW,DORM_CABINET,DORM_ROOM_BOUNDS,DORM_ROOMS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,DORM_HALL_CABINETS,DORM_TABLES,dormDoorPose,dormDoorSolids,dormPoint,dormCabinetDoorPose,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-95&rev=202';
+export * from './dorm-layout70.js?v=campus-95&rev=202';
 
 const stateValue=(source,id,fallback)=>{const entry=source instanceof Map?source.get(id):source?.[id];return entry==null?fallback:typeof entry==='number'?Math.max(0,Math.min(1,entry)):typeof entry==='object'?!!entry.open:!!entry;};
 const damp=(a,b,dt)=>a+(b-a)*(1-Math.exp(-10*Math.max(0,Math.min(.1,Number.isFinite(dt)?dt:0))));
@@ -101,11 +101,11 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
   const frame=new T.Group();frame.name='dorm-bunk-'+b.id;frame.position.set(b.x,0,b.z);frame.rotation.y=b.yaw;fixed.add(frame);
   // Stack the two personal cupboards on a continuous wooden pedestal, as
   // seen beside the bunks; the upper cupboard must not float in the gap.
-  box(wood,[DORM_CABINET.x,DORM_CABINET.bottom/2,DORM_CABINET.z],[DORM_CABINET.depth,DORM_CABINET.bottom,DORM_CABINET.width],null,frame);
-  box(wood,[DORM_CABINET.x,2.21,DORM_CABINET.z],[DORM_CABINET.depth,.54,DORM_CABINET.width],null,frame);
-  for(const x of[-1.22,1.22])for(const z of[-.65,.65]){box(wood,[x,1.3275,z],[.12,2.605,.10],null,frame);box(endWood,[x,.05,z],[.125,.10,.105],null,frame);}
+  box(wood,[DORM_CABINET.x,DORM_CABINET.bottom/2,DORM_CABINET.z],[DORM_CABINET.width,DORM_CABINET.bottom,DORM_CABINET.depth],null,frame);
+  box(wood,[DORM_CABINET.x,2.21,DORM_CABINET.z],[DORM_CABINET.width,.54,DORM_CABINET.depth],null,frame);
+  for(const x of[-1.22,1.22])for(const z of[-.65,.65]){box(wood,[x,1.5175,z],[.12,2.985,.10],null,frame);box(endWood,[x,.05,z],[.125,.10,.105],null,frame);}
   for(const level of[0,1]){
-   const base=level*1.44,bed=DORM_BEDS[b.id*2+level];
+   const bed=DORM_BEDS[b.id*2+level],base=bed.supportHeight-.64;
    for(const z of[-.65,.65])box(wood,[0,.445+base,z],[2.46,.15,.075],null,frame);
    for(const x of[-1.22,1.22]){box(wood,[x,.445+base,0],[.10,.15,1.30],null,frame);box(wood,[x,.955+base,0],[.10,.11,1.30],null,frame);box(endWood,[x,.76+base,0],[.065,.07,1.25],null,frame);}
    box(endWood,[0,.402+base,0],[2.34,.04,1.23],null,frame);
@@ -124,13 +124,13 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
    const exitTarget=new T.Object3D();exitTarget.position.set(bed.exitX,0,bed.exitZ);group.add(exitTarget);
    beds.set(bed.id,{...bed,group:frame,target,bed:target,seatTarget,lieTarget,exitTarget});
   }
-  box(wood,[0,2.405,-.65],[2.44,.11,.07],null,frame);box(wood,[-.34,2.405,.65],[1.76,.11,.07],null,frame);
-  for(const x of[-1.22,-.54,.54,1.22])box(wood,[x,2.245,-.65],[.055,.30,.06],null,frame);
-  for(const x of[-1.22,-.54,.50])box(wood,[x,2.245,.65],[.055,.30,.06],null,frame);
-  for(const x of[.63,1.14])box(wood,[x,1.25,.80],[.07,2.45,.09],[-.038,0,0],frame);
-  for(let n=0;n<7;n++)box(endWood,[.885,.25+n*.31,.80],[.50,.07,.12],null,frame);
+  box(wood,[0,2.785,-.65],[2.44,.11,.07],null,frame);box(wood,[-.34,2.785,.65],[1.76,.11,.07],null,frame);
+  for(const x of[-1.22,-.54,.54,1.22])box(wood,[x,2.625,-.65],[.055,.30,.06],null,frame);
+  for(const x of[-1.22,-.54,.50])box(wood,[x,2.625,.65],[.055,.30,.06],null,frame);
+  for(const x of[.63,1.14])box(wood,[x,1.44,.80],[.07,2.83,.09],[-.038,0,0],frame);
+  for(let n=0;n<8;n++)box(endWood,[.885,.25+n*.31,.80],[.50,.07,.12],null,frame);
   if(b.row!==1){const towelGeo=own(new T.PlaneGeometry(.35,.53,8,10)),p=towelGeo.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,.014*Math.cos(p.getX(i)*38)+.01*Math.sin(p.getY(i)*10));towelGeo.computeVertexNormals();render(towelGeo,curtainMat,[-.74,2.13,.70],frame);}
-  for(const z of[-.705,.705])for(const x of[-1.22,1.22])for(const y of[.445,1.885,2.405])render(screwGeo,bracket,[x,y,z],frame,[Math.PI/2,0,0]);
+  for(const z of[-.705,.705])for(const x of[-1.22,1.22])for(const y of[1.015,2.265,2.785])render(screwGeo,bracket,[x,y,z],frame,[Math.PI/2,0,0]);
  }
  for(const bed of DORM_BEDS){
   const c=DORM_CABINET,y=bed.cabinetY,cabinet=new T.Group();cabinet.name='dorm-cabinet-'+bed.id;cabinet.position.set(bed.cabinetX,y,bed.cabinetZ);cabinet.rotation.y=bed.cabinetYaw;fixed.add(cabinet);

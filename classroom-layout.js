@@ -4,7 +4,7 @@ import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-92&re
 import {STUDENT_PROPORTIONS} from './student-proportions73.js?v=campus-83';
 import {hotpotLayout,diningPlanForSeats} from './hotpot-layout70.js?v=campus-94&rev=154';
 import {toiletPlan,toiletPlanForSeats,toiletDynamicSolids} from './toilet-layout70.js?v=campus-94&rev=196';
-import {DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_BOUNDS,DORM_ROOMS,DORM_ROOM_RECTS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,dormDoorSolids,DORM_WATCH,DORM_POSTS,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-95&rev=189';
+import {DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_BOUNDS,DORM_ROOMS,DORM_ROOM_RECTS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,dormDoorSolids,DORM_WATCH,DORM_POSTS,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-95&rev=202';
 import {playgroundForPlayers,PLAYGROUND_SEATS,PLAYGROUND_LAYOUT,PLAYGROUND_SOLIDS,PLAYGROUND_BOARD,PLAYGROUND_POSTS,playgroundFloorHeight,playgroundWalkable} from './playground-layout70.js?v=campus-117&rev=196';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSegments,schoolDoorSnapshot,SCHOOL_DOOR_IDS} from './school-door-motion65.js?v=campus-92&rev=185';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
@@ -269,21 +269,21 @@ export function actorFloorHeight(actor,map='classroom',carrier=null){if(actor.ma
 // Heights are relative to the actor's support surface. A bunk's mattress
 // replaces the floor origin; using the school-chair height adds it twice.
 export function actorEyeHeight(actor,map='classroom'){
- if(mapKind(map)==='dorm'&&actor.seated&&!actor._officeChair&&!actor.officeChair)return .23;
+ if(mapKind(map)==='dorm'&&actor.seated&&!actor._officeChair&&!actor.officeChair)return actor.lying===false?.81:.23;
  if(actor.crouched&&!actor.seated)return CRAWL_TUNING.eyeHeight;
  return actor.id===-1?TEACHER_EYE_HEIGHT:actor.seated?1.43:STUDENT_PROPORTIONS.eyeHeight;
 }
 export function actorEyePosition(actor,map='classroom'){
  const bed=mapKind(map)==='dorm'&&actor.seated&&!actor.officeChair&&!actor._officeChair?DORM_SEATS[actor.bedId??actor.seatId]:null;
- return {x:bed?.headX??actor.x,y:actorFloorHeight(actor,map)+actorEyeHeight(actor,map),z:bed?.headZ??actor.z};
+ return {x:bed&&actor.lying!==false?bed.headX:actor.x,y:actorFloorHeight(actor,map)+actorEyeHeight(actor,map),z:bed&&actor.lying!==false?bed.headZ:actor.z};
 }
 export function actorBodyVolume(actor,map='classroom'){
  const base=actorFloorHeight(actor,map),bed=mapKind(map)==='dorm'&&actor.seated&&!actor._officeChair&&!actor.officeChair;
- if(bed){
+ if(bed&&actor.lying!==false){
   const heading=DORM_SEATS[actor.bedId??actor.seatId]?.lieYaw??actor.seatYaw??actor.yaw??0;
   return orientedVolume(actor.x-Math.cos(heading)*.12,actor.z+Math.sin(heading)*.12,heading,1.90,.72,base+.01,base+.76);
  }
- const height=bed?1.13:actor.crouched&&!actor.seated?CRAWL_TUNING.bodyMaxY:actor.id===-1?TEACHER_PROPORTIONS.bodyHeight:actor.seated?1.64:STUDENT_PROPORTIONS.bodyHeight;
+ const height=bed?1.01:actor.crouched&&!actor.seated?CRAWL_TUNING.bodyMaxY:actor.id===-1?TEACHER_PROPORTIONS.bodyHeight:actor.seated?1.64:STUDENT_PROPORTIONS.bodyHeight;
  return{minX:actor.x-.32,maxX:actor.x+.32,minZ:actor.z-.29,maxZ:actor.z+.29,minY:base+.08,maxY:base+height};
 }
 export function floorTiles(map='tiered'){
