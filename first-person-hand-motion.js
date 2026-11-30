@@ -1,4 +1,4 @@
-import {TEXTBOOK,bookAngle,bookSpineHeight,BOOK_PAPER_FACE} from './study-book58.js?v=campus-110';
+import {TEXTBOOK,bookAngle,bookSpineHeight,BOOK_PAPER_FACE} from './study-book58.js?v=campus-110&rev=200';
 import * as T from './vendor/three.module.js';
 import {FIRST_PERSON_PEN_FITS} from './first-person-pen-fit58.js?v=campus-83';
 import {createPenFingerContact} from './pen-motion.js?v=campus-117&rev=191';
@@ -127,5 +127,5 @@ export function firstPersonBookContacts(side,amount,eyeHeight=1.43){
  // leaf so lowering the book never twists the thumb relative to the palm.
  const wrist=Q().setFromEuler(new T.Euler(-2.37172,side*2.11173,side*.875385));
  const turn=Q().setFromAxisAngle(V(1,0,0),-tilt).multiply(leaf).multiply(wrist);
- return{index:point(.052,TEXTBOOK.leafWidth-.008,.14),thumb:point(-BOOK_PAPER_FACE,TEXTBOOK.leafWidth-.071,.158),quaternion:turn};
+ return{index:point(.052,TEXTBOOK.leafWidth-.008,.12),thumb:point(-BOOK_PAPER_FACE,TEXTBOOK.leafWidth-.071,.138),quaternion:turn};
 }

@@ -4,7 +4,7 @@ const root='./assets/materials/';
 export const CAMPUS_SURFACE_SOURCES=Object.freeze({
  bookCover:root+'grade7-cover-107.webp',bookLeft:root+'lunyu-12-107.webp',bookRight:root+'laozi-4-107.webp',
  officeOak:root+'office-oak92.webp',floor:root+'classroom-aggregate91.webp',wall:root+'paint-plaster-34-lossless93.webp',board:root+'chalkboard-34-lossless93.webp',veneer:root+'maple-veneer91.webp',
- turf:root+'field-turf91.webp',track:root+'track-granules91.webp',tile:root+'washroom-tile91.webp',cloth:root+'dorm-flannel91.webp',facade:root+'school-facade91.webp',upholstery:root+'coach-upholstery91.webp',broth:root+'hotpot-broth91.webp'
+ turf:root+'field-turf91.webp',track:root+'track-granules91.webp',tile:root+'washroom-tile91.webp',cloth:root+'dorm-flannel91.webp',facade:root+'school-facade91.webp',upholstery:root+'coach-upholstery91.webp',broth:root+'hotpot-broth200.webp'
 });
 // Generated albedo stays free of painted scene shadows; scene lights supply them.
 export async function loadCampusSurfaces(files=CAMPUS_SURFACE_SOURCES){

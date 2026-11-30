@@ -140,3 +140,30 @@ body:not(.playing) #school-radio-player{top:auto;bottom:max(18px,env(safe-area-i
 .teacher-skill-meter progress::-moz-progress-bar{background:#ffe7a0}
 #touch-skill::after{content:"";position:absolute;left:12%;right:12%;bottom:8%;height:4px;border-radius:2px;background:linear-gradient(to right,#ffe7a0 var(--skill-ready,100%),#404237aa 0)}
 #session-ui .touch-actions #touch-skill{position:relative;inset:auto}
+
+#play-ui .round-goal{top:max(.65vh,env(safe-area-inset-top));left:max(1.05%,env(safe-area-inset-left));gap:.4em}
+#play-ui .goal-track{background:#51565080;border-color:#fff9e9df;box-shadow:none}
+#play-ui .goal-track i{background:#f79139;box-shadow:none}
+#play-ui .round-goal>div:first-child,#play-ui .round-clock,#play-ui .lesson-time,.live-ranking{text-shadow:0 1px 3px #3e3b2f66}
+#play-ui .round-clock,#play-ui .lesson-time{top:max(.6vh,env(safe-area-inset-top))}
+#play-ui .round-clock strong,#play-ui .lesson-time{font-weight:400}
+.live-ranking{left:max(1.05%,env(safe-area-inset-left));top:10%;width:clamp(140px,15vw,246px)}
+.live-ranking h3{margin-bottom:.3em}.live-ranking ol{gap:.24em}
+.live-ranking li{gap:.22em}.live-ranking .rank-place{width:auto;text-align:left}.live-ranking .rank-points{margin-left:.45em}
+#play-ui .stamina-meter>div:first-child{left:1.3em;bottom:0;width:auto;align-items:start;white-space:nowrap}
+#play-ui .stamina-track{left:0;width:clamp(11px,1vw,18px);border-radius:1em}
+#play-ui:not([data-input-mode=mobile]) #teacher-stamina{left:.8%;bottom:1.5%}
+#play-ui:not([data-input-mode=mobile]) .lesson-time{right:1.2%}
+#play-ui:not([data-input-mode=mobile]) #pause-game{top:auto;bottom:1.1%;right:1.2%;width:28px;height:28px;background:#3c403b60;color:#fff;box-shadow:none}
+.held-input-hint{top:auto;bottom:17%;right:2.7%;gap:.5em}
+.input-line kbd{border:0;box-shadow:none}
+.input-line kbd.mouse-key{position:relative;min-width:0;width:.88em;height:1.32em;font-size:1em;padding:0;border-radius:.55em;background:#fffbe7}
+.input-line kbd.mouse-key::before{content:"";position:absolute;left:18%;top:12%;width:27%;height:35%;background:#666653;border-radius:.4em .05em .05em .12em}
+.input-line kbd.mouse-key[data-button=right]::before{left:auto;right:18%}
+#result-dialog.reference-result #result-detail{width:fit-content;margin:0 auto .45em;padding:.12em 1.9em;background:#ffe987;color:#24231b}
+.result-summary{margin:.4em 0 .65em;gap:.6em}
+.reference-result .result-number{background:transparent;border:2px solid #d9cda9}
+.reference-result .result-number strong,.result-ranking .rank-points{color:#28251d}
+.result-ranking{border:2px solid #d9cda9;border-radius:8px}
+.result-ranking .rank-row+.rank-row{border-top:1px solid #d8d2bf}
+@media(max-height:550px){.live-ranking{top:14%}.held-input-hint{bottom:12%;gap:.24em}}

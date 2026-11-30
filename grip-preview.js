@@ -3,14 +3,14 @@ import {endOfJoint,installGripDrag} from './grip-drag.js?v=campus-117&rev=172';
 import * as T from './vendor/three.module.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from './vendor/addons/controls/OrbitControls.js';
-import {createRiggedPalm} from './student-assets.js?v=campus-117&rev=199';
-import {createDeskHands} from './game-actors.js?v=campus-117&rev=199';
+import {createRiggedPalm} from './student-assets.js?v=campus-117&rev=200';
+import {createDeskHands} from './game-actors.js?v=campus-117&rev=200';
 import {CLASSROOM_PROP_SOURCES} from './prop-assets.js?v=campus-83';
-import {teacherGripProps} from './grip-tools.js?v=campus-117&rev=171';
-import {createPropGripLayer,createGripLayer,gripSides,teacherItem,FINGERS} from './item-grips.js?v=campus-117&rev=199';
-import {TEXTBOOK,bookSpineHeight} from './study-book58.js?v=campus-110';
-import {createUpperFloorView} from './upper-floor-view85.js?v=campus-117&rev=199';
-import {createMapActivityView} from './map-activity-view77.js?v=campus-117&rev=199';
+import {teacherGripProps,seatChalkInHand} from './grip-tools.js?v=campus-117&rev=200';
+import {createPropGripLayer,createGripLayer,gripSides,teacherItem,FINGERS} from './item-grips.js?v=campus-117&rev=200';
+import {TEXTBOOK,bookSpineHeight} from './study-book58.js?v=campus-110&rev=200';
+import {createUpperFloorView} from './upper-floor-view85.js?v=campus-117&rev=200';
+import {createMapActivityView} from './map-activity-view77.js?v=campus-117&rev=200';
 
 const vec=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 function makeBook(redraw){
@@ -104,7 +104,7 @@ export function createGripPreview(canvas,lookup,edit){
       prop=next.tools[id];const hand=rig.getHand(visibleSides[0]);
       if(id==='torch'){hand.setCurl(.8);hand.opposeThumb(.8);prop.position.copy(hand.indexTip()).add(vec(0,-.01,0));prop.rotation.x=-.5;}
       if(id==='eraser'){hand.setCurl(.75);prop.position.copy(hand.indexTip());}
-      if(id==='chalk'){hand.group.rotation.set(-.65,.1,.11);hand.setCurl(.80);hand.opposeThumb(.8);prop.position.copy(hand.indexTip()).add(vec(.004,-.013,.001));}
+      if(id==='chalk'){hand.group.rotation.set(-.65,.1,.11);hand.setCurl(.80);hand.opposeThumb(.8);seatChalkInHand(prop,hand);}
     }
     if(id==='book'){if(!book){book=makeBook(draw);scene.add(book);}book.visible=true;prop=book;}
     if(id==='answerCard'){

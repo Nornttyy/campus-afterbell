@@ -24,7 +24,7 @@ export function createSocialPose(actor){
   rotate('Head',0,1,0,Math.sin(p-.32)*.15);
   for(const [side,sign] of [['Left',1],['Right',-1]]){
    if(last.id==='wave'){
-    if(side==='Right'){
+    if(side===(actor.group.userData.character?'Left':'Right')){
      rotate(side+'Arm',0,0,1,sign*1.64);rotate(side+'ForeArm',0,0,1,sign*(1.20+.28*half));
      rotate(side+'Hand',1,0,0,.25*half);rotate(side+'Hand',0,1,0,.35*counter);
     }
