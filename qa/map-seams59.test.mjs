@@ -70,3 +70,42 @@ test('fully opened sliding doors retract behind the side reveals rather than sha
   }
  }finally{dispose();}
 });
+
+test('the same cabin docks at G and seals the closed doorway from an oblique passenger view',async()=>{
+ const {BUS,BUS_LIFT_OFFSET}=await import('../dist/bus-layout86.js');
+ const {scene,campus,dispose}=campusScene(),lift=campus.lift,home=lift.parent;
+ const dock=new T.Group();dock.position.copy(home.position);dock.position.z+=BUS_LIFT_OFFSET;
+ dock.quaternion.copy(home.quaternion);scene.add(dock);
+ const frame=new T.Vector3(),from=new T.Vector3(),to=new T.Vector3(),ray=new T.Raycaster();
+ const normal=campus.liftPanel.getWorldPosition(new T.Vector3());
+ try{
+  for(const map of ['classroom','bus','classroom']){
+   const bus=map==='bus',bounds=bus?BUS.lift:LIFT;
+   campus.setMap(map,bus?dock:undefined);
+   scene.updateMatrixWorld(true);
+   assert.equal(lift.parent,bus?dock:home);
+   assert.equal(campus.liftPanel.parent,lift);
+   campus.liftPanel.getWorldPosition(frame);assert.ok(Math.abs(frame.z-normal.z-(bus?BUS_LIFT_OFFSET:0))<1e-5);
+   const material=lift.getObjectByName('lift-cabin-side-wall').material;
+   assert.ok(material.map?.isTexture&&material.metalness>0);
+   const plane=bounds.minZ-.10,center=(bounds.minX+bounds.maxX)/2;
+   for(let i=0;i<25;i++)campus.update({map,elevator:{doorClosed:false}},1/60);
+   // Move the sightline with the leading leaf. Once a leaf covers a point,
+   // metal must occlude the landing, including near the floor and ceiling.
+   for(let i=0;i<24;i++){
+    campus.update({map,elevator:{doorClosed:true}},1/60);scene.updateMatrixWorld(true);
+    const open=campus.liftDoors[0].userData.openAmount;
+    const innerEdge=1.29*open*open*(3-2*open);
+    for(const x of [bounds.minX+.004,bounds.minX+.625,center-.006,center+.006,bounds.maxX-.625,bounds.maxX-.004]){
+     if(Math.abs(x-center)<innerEdge+.12&&open>0)continue;
+     for(const eyeX of [bounds.minX+.2,bounds.maxX-.2])for(const y of [.007,.023,1.6,3.095,3.117]){
+      from.set(eyeX,1.56,bounds.minZ+.50);to.set(x,y,plane);
+      ray.set(from,to.clone().sub(from).normalize());
+      const hit=ray.intersectObject(lift,true)[0];
+      assert.ok(hit&&hit.point.z>=plane-.08,'exposed landing at '+[map,open,eyeX,x,y]);
+     }
+    }
+   }
+  }
+ }finally{dispose();}
+});

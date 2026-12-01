@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js';
 // One baked lighting probe shared by the new-map materials; no per-frame cube
 // renders, extra shadow casters or mesh subdivision. Day character shading stays intact.
-export function createSchoolMaterialFinish(renderer,roots){
+export function createSchoolMaterialFinish(renderer,roots,sharedCabin){
  let probe=null;
  function buildProbe(){
   const studio=new T.Scene();studio.background=new T.Color('#747d80');const owned=[];
@@ -11,6 +11,8 @@ export function createSchoolMaterialFinish(renderer,roots){
   return result;
  }
  const list=[],seen=new Set();
+ // The lift carries the main school's authored steel finish onto the other floors.
+ sharedCabin?.traverse(o=>{if(o.isMesh)for(const material of [o.material].flat())seen.add(material);});
  let activeMap=null;
  function update(map){
   if(activeMap===map)return;

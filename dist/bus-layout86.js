@@ -1,11 +1,15 @@
 import {buildPlan,toiletDynamicSolids} from './toilet-layout70.js?v=campus-94&rev=208';
 // The station stays in lift coordinates. The two saloons occupy the same x/z
 // footprint, so a position on the coach includes its deck.
+import {HALL,endBounds,liftPlan} from './campus-ends.js?v=campus-101&rev=189';
+const stationEndZ=8.8;
+export const BUS_LIFT_OFFSET=stationEndZ-(HALL.maxZ+.10);
+const schoolCabin=endBounds(liftPlan);
 const rect=(minX,maxX,minZ,maxZ)=>({minX,maxX,minZ,maxZ});
 const volume=(id,minX,maxX,minZ,maxZ,minY,maxY)=>({id,minX,maxX,minZ,maxZ,minY,maxY});
 export const BUS=Object.freeze({
- body:rect(-6.7,13.4,-15.85,-10.75), station:rect(7.2,12.44,-6.9,8.8),
- lift:rect(8.96,12.02,8.68,12.28), apron:rect(-8.6,15.5,-18.1,-6.9), forecourt:rect(-8.6,7.18,-7.45,3.2),
+ body:rect(-6.7,13.4,-15.85,-10.75), station:rect(7.2,12.44,-6.9,stationEndZ),
+ lift:rect(schoolCabin.minX,schoolCabin.maxX,schoolCabin.minZ+BUS_LIFT_OFFSET,schoolCabin.maxZ+BUS_LIFT_OFFSET), apron:rect(-8.6,15.5,-18.1,-6.9), forecourt:rect(-8.6,7.18,-7.45,3.2),
  entry:rect(9.15,10.95,-11.20,-9.72), flights:[
   {...rect(6.14,10.05,-15.62,-14.45),rise:1},
   {...rect(-5.48,-1.60,-12.15,-10.99),rise:-1}
@@ -58,7 +62,7 @@ export const BUS_WALLS=Object.freeze([
  volume('station-west-front',7.13,7.23,BUS.stationDoor.maxZ,8.85,0,3.68),
  volume('station-east',12.40,12.5,-6.95,8.85,0,3.68),
  volume('station-end',7.13,12.50,-6.95,-6.85,0,3.68),
- volume('lift-front-west',7.17,9.50,8.74,8.86,0,3.68),volume('lift-front-east',11.48,12.45,8.74,8.86,0,3.68),
+ volume('lift-front-west',7.17,BUS.lift.minX,stationEndZ-.10,stationEndZ+.10,0,3.68),volume('lift-front-east',BUS.lift.maxX,12.45,stationEndZ-.10,stationEndZ+.10,0,3.68),
  ...[0,1].flatMap(d=>[wall('bus-far-side-'+d,body.minX,body.maxX,body.minZ,body.minZ+.10,d,d?.99:2.58),wall('tail-'+d,body.minX,body.minX+.12,body.minZ,body.maxZ,d,d?.99:2.58),wall('nose-'+d,body.maxX-.12,body.maxX,body.minZ,body.maxZ,d,d?.99:2.58)]),
  wall('coach-side-back',body.minX,9.15,body.maxZ-.10,body.maxZ),wall('coach-side-front',10.95,body.maxX,body.maxZ-.10,body.maxZ),
  wall('upper-rail',body.minX,body.maxX,body.maxZ-.10,body.maxZ,1,.99),
@@ -84,7 +88,7 @@ export function busFootprint(x,z,r=0,deck=0){
  if(deck===1)return within(body,x,z,r);
  return within(body,x,z,r)||within(BUS.apron,x,z,r)||within(BUS.forecourt,x,z,r)||within(BUS.station,x,z,r)||within(BUS.lift,x,z,r)||
   (z>BUS.stationDoor.minZ+r&&z<BUS.stationDoor.maxZ-r&&Math.abs(x-BUS.stationDoor.x)<r+.10)||
-  (x>9.5+r&&x<11.48-r&&z>8.62-r&&z<8.92+r);
+  (x>=BUS.lift.minX+r&&x<=BUS.lift.maxX-r&&z>stationEndZ-.2-r&&z<BUS.lift.minZ+r+.01);
 }
 const fixedFurniture=BUS_SEATS.map(s=>{
  const half=COACH_CUSHION[s.surface].width/2;
@@ -118,7 +122,7 @@ export function busBlocked(x,z,r=.18,deck=0,ctx={},crawling=false){
  if(ctx.busDeparted&&!within(body,x,z,r))return true;
  if(!busFootprint(x,z,r,deck))return true;
  if(!deck&&atShutStationDoor(x,z,r,ctx))return true;
- if(!deck&&ctx.elevatorClosed&&x>9.48-r&&x<11.5+r&&Math.abs(z-8.80)<r+.06)return true;
+ if(!deck&&ctx.elevatorClosed&&x>BUS.lift.minX-r&&x<BUS.lift.maxX+r&&Math.abs(z-stationEndZ)<r+.10)return true;
  if(!deck&&ctx.officeLocked&&x>11.03-r&&x<11.20+r&&z>=-13.52-r&&z<=body.maxZ)return true;
  if(!deck&&passengerDoorBlocks(ctx)&&x>9.12-r&&x<10.99+r&&Math.abs(z-body.maxZ)<r+.06)return true;
  if(!deck&&(ctx.furnitureDynamicSolids??closedRestroom).some(s=>touches(s,x,z,r)))return true;
