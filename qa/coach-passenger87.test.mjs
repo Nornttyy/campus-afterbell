@@ -3,12 +3,27 @@ import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.module.js';
 import {createRiggedStudent,createRiggedPalm,STUDENT_ASSETS} from '../dist/student-assets.js';
 import {createDeskHands} from '../dist/game-actors.js';
+import {seatPads} from '../dist/coach-finish93.js';
 import {COACH_CUSHION,BUS_SEATS} from '../dist/bus-layout86.js';
 import {ordinaryStudyState} from '../dist/npc-study58.js';
 import {SoloStudentRound} from '../dist/solo-round.js';
 import {loadGeometry} from './gltf-geometry.mjs';
 
 const v=()=>new T.Vector3();
+
+test('every visible cushion triangle has fabric area on both coach decks',()=>{
+ for(const [surface,cushion] of Object.entries(COACH_CUSHION)){
+  for(const geo of Object.values(seatPads(cushion,surface==='bus-table'))){
+   const uv=geo.attributes.uv,indices=geo.index.array;
+   for(let i=0;i<indices.length;i+=3){
+    const a=indices[i],b=indices[i+1],c=indices[i+2];
+    const area=(uv.getX(b)-uv.getX(a))*(uv.getY(c)-uv.getY(a))-(uv.getY(b)-uv.getY(a))*(uv.getX(c)-uv.getX(a));
+    assert.ok(Math.abs(area)>1e-7,'fabric collapses to a line on '+surface);
+   }
+   geo.dispose();
+  }
+ }
+});
 function soleMin(actor,side){
  let min=Infinity;actor.group.updateMatrixWorld(true);
  actor.group.traverse(mesh=>{

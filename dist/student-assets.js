@@ -21,7 +21,7 @@ import * as T from './vendor/three.module.js';
 import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-117&rev=206';
 import {propContact} from './prop-assets.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-111&rev=182';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-113&rev=202';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-113&rev=210';
 import {createCrawlPose} from './crawl-pose.js?v=campus-117&rev=200';
 import {createStudentGestures} from './student-gestures.js?v=campus-117&rev=200';
 import {createSeatedHandClearance} from './seated-hand-clearance.js?v=campus-83';

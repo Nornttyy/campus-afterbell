@@ -3,7 +3,7 @@ import {endOfJoint,installGripDrag} from './grip-drag.js?v=campus-117&rev=172';
 import * as T from './vendor/three.module.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from './vendor/addons/controls/OrbitControls.js';
-import {createRiggedPalm} from './student-assets.js?v=campus-117&rev=209';
+import {createRiggedPalm} from './student-assets.js?v=campus-117&rev=210';
 import {createDeskHands} from './game-actors.js?v=campus-117&rev=206';
 import {CLASSROOM_PROP_SOURCES} from './prop-assets.js?v=campus-83';
 import {teacherGripProps,seatChalkInHand} from './grip-tools.js?v=campus-117&rev=200';
