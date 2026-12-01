@@ -10,7 +10,7 @@ import {createSessionUI} from './session-ui.js?v=campus-117&radio=2&rev=215';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';
 import {createVisionEffects} from './vision-effects.js?v=campus-111&rev=215';
 
-import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-117&rev=216';
+import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-117&rev=217';
 import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
 import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-93&rev=215';
 
@@ -180,7 +180,8 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     if(['smoke-throw','smoke-impact','smoke-bloom'].includes(e.type)){const p=round.player,dist=Math.hypot(e.x-p.x,e.z-p.z);if(dist<9)audio.effect?.(e.type,Math.max(.12,1-dist/10));}
     if(e.type==='wrong-grab')audio.effect?.('warning');
     if(['gum-score'].includes(e.type)&&e.studentId===round.player.id&&e.points>0)audio.effect?.('gum-score',.5);
-    if(['bubble-release','bubble-hit','bubble-attached','rear-door'].includes(e.type))audio.effect?.(e.type==='bubble-attached'?'bubble-hit':e.type,.6);
+    if(e.type==='bubble-release'&&!e.attached)audio.effect?.('bubble-release',.6);
+    if(['bubble-hit','bubble-attached','rear-door'].includes(e.type))audio.effect?.(e.type==='bubble-attached'?'bubble-hit':e.type,.6);
     if(e.type==='peel-slip')audio.effect?.('banana-slip',.65);if(e.type==='peel-thrown')audio.effect?.('bananaPeel-throw',.4);
     if(e.type==='stunned'&&e.studentId===round.player.id){copyingExam=false;centerMove=null;resetDrawerLook();release();stopMovement();}
     if(e.type==='grabbed'){audio.effect?.('caught');if(e.studentId===round.player.id){release();stopMovement();}}
