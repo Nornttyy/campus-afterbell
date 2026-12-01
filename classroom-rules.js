@@ -1317,7 +1317,7 @@ export class ClassroomRound{
         const drinking=s.action==='drink',nextSound=s._nextUseSound||.04;
         if(s._useElapsed+EPS>=nextSound){
           this._events.push({type:drinking?'use-gulp':'use-crunch',studentId:s.id,recipientId:s.id,x:s.x,z:s.z});
-          s._nextUseSound=nextSound+.4;
+          s._nextUseSound=drinking?nextSound+.4:Infinity;
         }
       }else s._eating=false;
       s._noise+=dt*action.noise;if(s._noise>=1){s._noise-=1;this._hear(s,1);}

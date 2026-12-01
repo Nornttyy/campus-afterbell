@@ -101,7 +101,7 @@ export function createFoleySamples(kind,{sampleRate=24000,variant=0}={}){
 const contexts=new WeakMap();
 const recordingFiles={
  tap:'menu-click179.wav','toilet-flush':'toilet-flush186.mp3',
- 'food-complete':'food-finish148.wav','use-crunch':'chew151.wav','phone-notification':'phone-finish157.wav',
+ 'food-complete':'food-finish148.wav','use-crunch':'eating-clip216.wav','phone-notification':'phone-finish157.wav',
  'school-bell-in':'class-bell-in97.wav','school-bell-out':'class-bell-out96.wav',
  ...Object.fromEntries(Array.from({length:5},(_,i)=>['game-kill-'+(i+1),'game-confirm-'+(i+1)+'-97.wav'])),
  ...Object.fromEntries(Array.from({length:6},(_,i)=>['step-'+i,'teacher-step-'+i+'.wav']))
@@ -154,7 +154,7 @@ export function playCampusFoley(audio,kind,intensity=1){
   const source=context.createBufferSource(),gain=context.createGain();
   // The recorded finishing bite has a quiet master. Add 6 dB only to that sample.
   const recordingGain=id==='food-complete'&&buffer===state.buffers.get(id)?2:id==='use-crunch'?1.15:1;
-  source.buffer=buffer;if(id==='use-crunch')source.playbackRate.value=1.10;
+  source.buffer=buffer;
   gain.gain.value=volume*recordingGain;source.connect(gain);gain.connect(output);
   source.onended=()=>{source.disconnect();gain.disconnect();state.active--;};
   state.active++;source.start(context.currentTime);
