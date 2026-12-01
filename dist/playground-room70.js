@@ -89,13 +89,25 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  const ownGeo=g=>(geometries.add(g),g),ownTexture=t=>(t&&textures.add(t),t);
  const mat=(color,extra={})=>{const m=new T.MeshStandardMaterial({color,roughness:.77,...extra});materials.add(m);return m;};
  const grass=mat('#ffffff',{map:finishes.turf||ownTexture(surfaceTexture('grass')),roughness:.94}),track=mat('#ffffff',{map:finishes.track||ownTexture(surfaceTexture('track')),roughness:.86});
+ // Use the same patch at a given point on the ground as the player moves.
+ // The image supplies the close-cut blades, the two patch sizes supply the slower colour changes.
  grass.onBeforeCompile=shader=>{
-  shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-  vec2 turfMetres=vMapUv*1.6;
-  float mowing=.5+.5*sin(turfMetres.y*1.27+.16*sin(turfMetres.x*.81));
-  float patches=sin(turfMetres.x*.73+turfMetres.y*.20)*sin(turfMetres.y*.94);
-  diffuseColor.rgb*=vec3(.75,.72,.39)*(.88+.12*mowing+.096*patches);`);
- };grass.customProgramCacheKey=()=> 'mown-school-field91';
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
+  float turfHash(vec2 p){
+   vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
+   q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);
+  }
+  float turfPatch(vec2 p){
+   vec2 cell=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+   return mix(mix(turfHash(cell),turfHash(cell+vec2(1,0)),f.x),
+              mix(turfHash(cell+vec2(0,1)),turfHash(cell+vec2(1,1)),f.x),f.y);
+  }`).replace('#include <map_fragment>',`#include <map_fragment>
+   vec2 metres=vMapUv*1.6;
+   float patchMix=.64*turfPatch(metres*vec2(.97,1.26))+.36*turfPatch(metres*2.63+vec2(7.3,2.9));
+   float wear=smoothstep(.14,.84,patchMix);
+   vec3 clippedGrass=mix(vec3(.139,.198,.026),diffuseColor.rgb,.57);
+   diffuseColor.rgb=clippedGrass*mix(vec3(.43,.50,.12),vec3(.88,.79,.31),wear);`);
+ };grass.customProgramCacheKey=()=> 'school-turf214';
  const concrete=mat('#ffffff',{map:ownTexture(surfaceTexture('concrete')),roughness:.86}),wall=mat('#e9e4d3'),cap=mat('#c9cabc'),steel=mat('#516d6a',{metalness:.27,roughness:.6}),white=mat('#f0efdc'),wood=mat('#ffffff',{map:ownTexture(surfaceTexture('wood')),roughness:.75}),chalk=mat('#113f33'),frame=mat('#84958a',{metalness:.45,roughness:.42});
  // Let rubber aggregate show through the lane paint at the same metre-based UV as the track.
  track.bumpMap=track.map;track.bumpScale=.0022;
