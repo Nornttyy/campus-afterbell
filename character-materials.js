@@ -1,4 +1,4 @@
-import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-92&rev=210';
+import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-92&rev=213';
 import {handSkinShading} from './first-person-skin112.js?v=campus-113&rev=161';
 import * as T from './vendor/three.module.js';
 
@@ -7,9 +7,13 @@ import * as T from './vendor/three.module.js';
 const baseMaterials=new WeakMap();
 const nightMaterials=new WeakMap(),windowMaterials=new WeakMap(),dayMaterials=new WeakMap();
 const classroomDay={value:false};
-export function setCharacterClassroomDay(active){classroomDay.value=Boolean(active);}
+const daylightDirection={value:new T.Vector3(-17,6.75,2.4).normalize()};
+export function setCharacterClassroomDay(active,sun){
+ classroomDay.value=Boolean(active);
+ if(active&&sun)daylightDirection.value.subVectors(sun.position,sun.target.position).normalize();
+}
 function classroomShading(shader){
- shader.uniforms.classroomDay=classroomDay;
+ shader.uniforms.classroomDay=classroomDay;shader.uniforms.daylightDirection=daylightDirection;
  shader.vertexShader='attribute float campusOcclusion; varying float cavity; varying vec3 classroomNormalV;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
   #if defined(USE_SKINNING) || defined(USE_ENVMAP)
    vec3 classroomNormal=transformedNormal;
@@ -33,7 +37,7 @@ function classroomShading(shader){
     diffuseColor.rgb=clamp(pigment+clamp(pigment-(a+b)*.5,-.045,.045)*(1.-smoothstep(1.,3.,footprint)),0.,1.);
    }
   #endif`);
- shader.fragmentShader='varying float cavity; uniform bool classroomDay; varying vec3 classroomNormalV;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ shader.fragmentShader='varying float cavity; uniform bool classroomDay; uniform vec3 daylightDirection; varying vec3 classroomNormalV;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
   if(classroomDay){
    // The blue textile catches cyan window light. Preserve the paper, sclera
    // and skin hues; the broad wrap gives the chin and sleeve a shaded side.
@@ -48,15 +52,15 @@ function classroomShading(shader){
    // Broad window light and warm desk bounce read on curved surfaces. Neither
    // depends on camera yaw. Soft cloth catches a wider lobe than skin.
    vec3 n=normalize(classroomNormalV);
-   vec3 win=mat3(viewMatrix)*normalize(vec3(-.75,.62,.24));
+   vec3 win=mat3(viewMatrix)*daylightDirection;
    float facing=smoothstep(-.68,.91,dot(n,win));
    float top=dot(n,viewMatrix[1].xyz);
    float down=smoothstep(.04,.97,-top);
    vec3 paint=diffuseColor.rgb;
    float skin=smoothstep(.11,.30,paint.r-paint.b)*smoothstep(.035,.12,paint.g-paint.b);
    float blue=smoothstep(.07,.25,paint.b-paint.r)*smoothstep(.08,.40,paint.b);
-   vec3 sky=mix(vec3(.65,.67,.72),vec3(1.13,1.095,1.05),facing);
-   sky+=down*vec3(.090,.047,.018);
+   vec3 sky=mix(vec3(.57,.62,.68),vec3(1.15,1.115,1.065),facing);
+   sky+=down*vec3(.052,.036,.022);
    sky+=skin*(1.-facing)*vec3(.09,.034,.008);
    float textile=pow(max(dot(n,win),0.),4.)*blue;
    outgoingLight=outgoingLight*sky+textile*vec3(.012,.018,.024);
@@ -126,11 +130,11 @@ export function setCharacterNight(model,night=false,windowShadows=false){
      day.onBeforeCompile.call(this,shader,renderer);
      shader.fragmentShader=shader.fragmentShader.replace('#include <shadowmap_pars_fragment>','#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>')
       .replace('vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;',`float sunVisibility=getShadowMask();
-       vec3 indirect=vec3(.68,.72,.78);
-       vec3 beam=(vec3(1.015)-indirect)*sunVisibility;
+       vec3 indirect=vec3(.79,.81,.84);
+       vec3 beam=(vec3(1.065)-indirect)*sunVisibility;
        vec3 outgoingLight=diffuseColor.rgb*(1.06*indirect+${DAY_SUN_SCALE.toFixed(2)}*beam);`);
     };
-    lit.customProgramCacheKey=()=>day.customProgramCacheKey()+'-window-shadows';
+    lit.customProgramCacheKey=()=>day.customProgramCacheKey()+'-map-sun211';
    }
    cache.set(day,lit);dayMaterials.set(lit,day);
    day.addEventListener('dispose',()=>{lit.dispose();cache.delete(day);dayMaterials.delete(lit);});

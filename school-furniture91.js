@@ -23,7 +23,7 @@ function plywood(kind,material){
  const xyz=[],uv=[],colors=[],index=[];
  function vertex(x,y,z,tone){
   const across=(x/hw)**2,along=y/hh,back=kind==='back';
-  if(back)xyz.push(x,.847+y,-.327-.229*y+.024*across+z);
+  if(back)xyz.push(x,.847+y,-.327-.229*y+.037*across+z);
   else if(kind==='seat')xyz.push(x,.406+z+.007*across+.006*along*along,.024-y);
   else xyz.push(x,.875-thickness/2+z,-y);
   uv.push(.50+x*.86,.50+y*(back?1.09:.99));
@@ -35,11 +35,15 @@ function plywood(kind,material){
  }
  const half=thickness/2,bevel=.004;
  const bottom=vertex(0,0,-half,.83);
+ // Sample the pressed panel between its centre and rim. A single fan made
+ // its highlight break into long triangles across the whole writing surface.
+ for(const scale of [.38,.72,.96])ring(scale,-half,.83,bevel);
  ring(1,-half,.83,bevel);
  ring(1,-half+.006,.82);
  ring(1,.0003,.67);
  ring(1,half-bevel,.89);
  ring(1,half,1,bevel);
+ for(const scale of [.96,.72,.38])ring(scale,half,1,bevel);
  const top=vertex(0,0,half,1),last=rings.at(-1);
  for(let i=0;i<outline.length;i++){
   const j=(i+1)%outline.length;index.push(bottom,rings[0][j],rings[0][i],top,last[i],last[j]);
@@ -67,7 +71,20 @@ function tube(group, material, points, radius) {
     path.add(new T.LineCurve3(from,near));path.add(new T.QuadraticBezierCurve3(near,corner,far));from=far;
   }
   path.add(new T.LineCurve3(from,vertices.at(-1)));
-  const o=new T.Mesh(new T.TubeGeometry(path,vertices.length===2?1:vertices.length*3,radius,6,false),material);
+  // Sample the bends themselves. Equal spacing along the entire leg can
+  // skip a short elbow, leaving a sharp kink where the steel tube curves.
+  const samples=path.getPoints(4);
+  const sweep=new T.Curve();
+  sweep.getPointAt=(u,target=new T.Vector3())=>{
+    const t=u*(samples.length-1),i=Math.min(Math.floor(t),samples.length-2);
+    return target.lerpVectors(samples[i],samples[i+1],t-i);
+  };
+  sweep.getPoint=sweep.getPointAt;
+  sweep.getTangentAt=(u,target=new T.Vector3())=>{
+    const before=sweep.getPointAt(Math.max(0,u-.0001));
+    return sweep.getPointAt(Math.min(1,u+.0001),target).sub(before).normalize();
+  };
+  const o=new T.Mesh(new T.TubeGeometry(sweep,samples.length-1,radius,8,false),material);
   group.add(o);
 }
 
@@ -79,7 +96,7 @@ export function makeSchoolChair(oak,steel,cap){
     tube(seat,steel,[[x,.354,.13],[x,.354,-.186],[x,.773,-.292],[x,.921,-.322]],.0115);
     for(const z of [-.277,.224])tube(seat,cap,[[x,.002,z],[x,.033,z]],.0158);
     for(const y of [.783,.911]){
-      const z=y>.8?-.305:-.275;
+      const z=-.327-.229*(y-.847)+.037*(x/(boards.back.width/2))**2+boards.back.thickness/2-.003;
       tube(seat,steel,[[x,y,z],[x,y,z+.011]],.009);
     }
   }
@@ -88,8 +105,8 @@ export function makeSchoolChair(oak,steel,cap){
 }
 
 export function finishSchoolFurniture(body,drawer,chair,grain){
-  const oak=new T.MeshStandardMaterial({color:grain?'#ffffff':'#dba64f',map:grain,roughness:.50,vertexColors:true});
-  const steel=new T.MeshStandardMaterial({color:'#99a19d',metalness:.30,roughness:.48});
+  const oak=new T.MeshStandardMaterial({color:grain?'#ffffff':'#dba64f',map:grain,roughness:.39,vertexColors:true});
+  const steel=new T.MeshStandardMaterial({color:'#99a19d',metalness:.37,roughness:.39});
   const cap=new T.MeshStandardMaterial({color:'#444944',roughness:.86});
   const tray=new T.MeshStandardMaterial({color:'#afb5af',metalness:.14,roughness:.60});
   oak.name='School-maple';steel.name='School-tubular-steel';cap.name='School-foot-caps';tray.name='School-drawer-enamel';

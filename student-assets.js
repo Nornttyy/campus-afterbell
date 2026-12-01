@@ -1,11 +1,11 @@
 import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-117&rev=196';
 import {fitRestingHands} from './student-rest-hands184.js?v=campus-184&rev=200';
 import {useStudentHandSkin} from './first-person-skin112.js?v=campus-113&rev=161';
-import {fitUniform} from './uniform-detail102.js?v=campus-109&rev=183';
+import {fitUniform} from './uniform-detail102.js?v=campus-109&rev=212';
 import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
 import {servingFrames} from './serving-pose206.js?v=campus-206&rev=206';
 import {setHeldDish} from './hotpot-food94.js?v=campus-94&rev=206';
-import {createStudentSize} from './student-size73.js?v=campus-121&rev=200';
+import {createStudentSize} from './student-size73.js?v=campus-121&rev=213';
 import {createFacialEffects} from './facial-effects64.js?v=campus-109&rev=202';
 import {requireModelBudget} from './model-budget64.js';
 import {WRITING_PROPS} from './writing-props58.js?v=campus-83';
@@ -16,12 +16,12 @@ import {createCapturePose} from './capture-poses.js?v=campus-83';
 import {createToiletSeatPose} from './toilet-seat78.js?v=campus-117&rev=205';
 import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-117&rev=209';
 import {createBedPose} from './bed-pose78.js?v=campus-117&rev=205';
-import {createMapActivityPose} from './map-activity-pose77.js?v=campus-117&rev=209';
+import {createMapActivityPose} from './map-activity-pose77.js?v=campus-117&rev=213';
 import * as T from './vendor/three.module.js';
 import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-117&rev=206';
 import {propContact} from './prop-assets.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-111&rev=182';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-113&rev=210';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-113&rev=213';
 import {createCrawlPose} from './crawl-pose.js?v=campus-117&rev=200';
 import {createStudentGestures} from './student-gestures.js?v=campus-117&rev=200';
 import {createSeatedHandClearance} from './seated-hand-clearance.js?v=campus-83';
@@ -40,7 +40,7 @@ export const STUDENT_ASSETS=Object.freeze({
  ponytail:Object.freeze({file:'student-ponytail-v1',contact:'girl'})
 });
 // Resting gaze above an upright book, fitted to each rig’s brow and glasses.
-const readingPitch={boy:.39,girl:.47,glasses:.41,ponytail:.51};
+const readingPitch={boy:.45,girl:.60,glasses:.54,ponytail:.63};
 export function normalizeStudentVariant(value,{glasses=false}={}){
  if(glasses&&(value===undefined||value==='boy'))return 'glasses';
  return Object.hasOwn(STUDENT_ASSETS,value)?value:'boy';
@@ -362,7 +362,7 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
  function poseHeadLook(dt,reset,study){
   const yaw=headTarget.yaw??0;
   const basePitch=Number.isFinite(headTarget.pitch)?headTarget.pitch:0;
-  const pitch=study==='reading'?Math.max(basePitch,readingPitch[variant]??readingPitch.boy):study==='writing'?Math.max(basePitch,variant==='glasses'?.50:.60):basePitch-(isSeated?.08*(weights.Phone||0):0);
+  const pitch=study==='reading'?Math.max(basePitch,readingPitch[variant]??readingPitch.boy):study==='writing'?Math.max(basePitch,variant==='glasses'?.57:variant==='boy'?.61:.67):basePitch-(isSeated?.08*(weights.Phone||0):0);
   const difference=Math.atan2(Math.sin(yaw-headLook.yaw),Math.cos(yaw-headLook.yaw));
   const span=Math.max(Math.abs(difference),Math.abs(pitch-headLook.pitch));
   // A short mouse stroke ends on its target, with no exponential drift.
@@ -372,7 +372,7 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
   const character=group.getWorldQuaternion(new T.Quaternion());
   // Each upper joint shares the inclination from the collar. The writer
   // looks a little across the page towards the nib in the right hand.
-  const neckShare=study==='writing'?.08:.32;
+  const neckShare=study==='writing'?.15:study==='reading'?.42:.32;
   for(const [name,weight] of [['Neck',neckShare],['Head',1-neckShare]]){
    const bone=bones[name];if(!bone)continue;
    headLookSaved.set(bone,bone.quaternion.clone());

@@ -4,7 +4,7 @@ import {sectionRandom} from './excursion-journey91.js?v=campus-93';
 
 // Upholstered pieces taper and lean independently of the passenger's level
 // sitting surface. The ivory piping follows the same cross section as the pad.
-export function coachPad(rings){
+export function coachPad(rings,{lumbar=false,openEnds=false}={}){
  const p=[],uv=[],colors=[],indices=[],segments=5,loop=4*(segments+2),stride=loop+1;
  // A single run of fabric wraps the side. The broad faces of a rounded
  // rectangle occupy most of its perimeter, even though they have few vertices.
@@ -19,7 +19,12 @@ export function coachPad(rings){
    }
    // A slight crown between the rounded corners catches the window light.
    const crown=row===0||row===rings.length-1?0:.012;
-   if(corner%2===0)points.push([0,y,z+sz*(depth*.5+crown)]);
+   if(corner%2===0){
+    // At the shoulders the bolsters stand proud of the centre. The lower
+    // part rolls out under the spine, while the back of the seat stays convex.
+    const scoop=lumbar&&sz>0&&row>1&&row<rings.length-2?.039:0;
+    points.push([0,y,z+sz*(depth*.5+crown-scoop)]);
+   }
    else points.push([sx*(width*.5+crown),y,z]);
   }
   points.push(points[0]);
@@ -38,7 +43,7 @@ export function coachPad(rings){
  }
  // Seat tops have their own planar UVs; sharing the side UVs flattened the
  // entire cushion into one row of the upholstery image.
- for(const row of [0,rings.length-1]){
+ for(const row of openEnds?[]:[0,rings.length-1]){
   const cap=p.length/3;
   for(let j=0;j<loop;j++){
    const k=(row*stride+j)*3;
@@ -68,9 +73,9 @@ export function seatPads(cushion,upper){
  const width=cushion.width,top=cushion.top,high=upper?.94:1.115;
  return {
   base:coachPad([[top-.115,width-.08,cushion.depth-.07,cushion.centerZ,.071],[top-.091,width,cushion.depth,cushion.centerZ,.083],[top-.025,width,cushion.depth,cushion.centerZ,.083],[top,width-.055,cushion.depth-.053,cushion.centerZ,.078]]),
-  back:coachPad([[top-.032,width-.12,.145,-.20,.060],[top+.046,width-.065,.188,-.21,.074],[high-.089,width,.217,-.281,.083],[high-.02,width-.034,.204,-.285,.079],[high,width-.106,.168,-.285,.068]]),
-  piping:coachPad([[high-.028,width-.034,.208,-.285,.080],[high-.011,width-.038,.208,-.285,.081],[high+.009,width-.10,.178,-.285,.073]]),
-  head:coachPad([[high+.021,width-.16,.145,-.290,.067],[high+.041,width-.13,.175,-.290,.077],[high+.196,width-.15,.175,-.306,.077],[high+.225,width-.212,.143,-.306,.066]])
+  back:coachPad([[top-.032,width-.12,.145,-.20,.060],[top+.065,width-.048,.199,-.208,.080],[top+.19,width-.01,.204,-.225,.085],[high-.19,width,.197,-.265,.084],[high-.064,width-.027,.179,-.281,.077],[high-.010,width-.083,.165,-.282,.067],[high+.008,width-.142,.145,-.284,.064]],{lumbar:true}),
+  piping:coachPad([[high-.031,width-.059,.174,-.282,.073],[high-.027,width-.055,.181,-.282,.074],[high-.020,width-.068,.173,-.282,.071]],{openEnds:true}),
+  head:coachPad([[high,width-.165,.125,-.286,.058],[high+.030,width-.135,.158,-.290,.069],[high+.129,width-.144,.170,-.301,.074],[high+.183,width-.182,.148,-.308,.067],[high+.202,width-.244,.112,-.308,.050]])
  };
 }
 

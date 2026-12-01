@@ -1,5 +1,5 @@
 import {createDeskSkinSupport} from './desk-rest189.js?v=campus-117&rev=190';
-import {fitUniform} from './uniform-detail102.js?v=campus-109&rev=183';
+import {fitUniform} from './uniform-detail102.js?v=campus-109&rev=212';
 import {TEACHER_PROPORTIONS} from './teacher-proportions73.js?v=campus-83';
 import {createFacialEffects} from './facial-effects64.js?v=campus-109&rev=202';
 import {requireModelBudget} from './model-budget64.js';
@@ -9,7 +9,7 @@ import {normalWalkCycleRate} from './movement55.js?v=campus-117&rev=196';
 import {cloneCharacter as cloneSkin} from './clone-character57.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-111&rev=182';
 import {createCrawlPose} from './crawl-pose.js?v=campus-117&rev=200';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-113&rev=210';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-113&rev=213';
 import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-117&rev=200';
 import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-105&rev=199';
 
@@ -22,7 +22,7 @@ export async function loadTeacherModel(){
   const actor=create();actor.createClone=create;return actor;
 }
 
-import {finishSchoolFurniture} from './school-furniture91.js?v=campus-108';
+import {finishSchoolFurniture} from './school-furniture91.js?v=campus-108&rev=212';
 
 export async function loadDeskModel(grain=null){
   const loader=new GLTFLoader(undefined,{gameMaterials:true});

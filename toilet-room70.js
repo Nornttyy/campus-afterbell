@@ -17,7 +17,13 @@ export function toiletFixtures({own,render,rounded,box,porcelain,seatMat,water,s
  const waterGeo=own(new T.CircleGeometry(.145,32));waterGeo.scale(1,1.20,1);
  return function place(fixture){
   const supplied=placeFurniture67(fixture,'toilet');
-  if(!supplied){
+  if(supplied){
+   // The imported porcelain has its own normal and glaze maps. Use their
+   // variation with a dielectric reflection, including in the bus washroom.
+   supplied.traverse(o=>{if(o.isMesh)for(const m of [o.material].flat()){
+    m.metalness=.08;m.userData.campusReflection=.72;
+   }});
+  }else{
   render(pedestalGeo,porcelain,[0,0,0],fixture);render(bowlGeo,porcelain,[0,0,0],fixture);render(ringGeo,seatMat,[0,.46,0],fixture);
   const surface=render(waterGeo,water,[0,.252,-.015],fixture,[-Math.PI/2,0,0]);surface.castShadow=false;
   rounded(porcelain,[0,.66,-.47],[.61,.42,.28],.045,null,fixture);rounded(seatMat,[0,.875,-.47],[.64,.035,.31],.012,null,fixture);
@@ -29,7 +35,7 @@ export function toiletFixtures({own,render,rounded,box,porcelain,seatMat,water,s
  };
 }
 
-export function createToiletRoom({parent,box,rounded,mat,texture,bakeStatic,batchHardware,finishes={},layoutSeats,plan=toiletPlanForSeats(layoutSeats),standaloneFloor=true}){
+export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeStatic,batchHardware,finishes={},layoutSeats,plan=toiletPlanForSeats(layoutSeats),standaloneFloor=true}){
  const stallsById=new Map(plan.stalls.map(s=>[s.id,s]));
  const group=new T.Group();group.name='toilet-classroom-furniture';parent.add(group);
  const fixed=new T.Group();fixed.name='toilet-fixed-partitions';group.add(fixed);
@@ -37,14 +43,29 @@ export function createToiletRoom({parent,box,rounded,mat,texture,bakeStatic,batc
  const own=g=>(geometries.add(g),g),material=(c,o={})=>{const m=mat(c,o);materials.add(m);return m;};
  const render=(g,m,p,root=fixed,r=null)=>{const mesh=new T.Mesh(g,m);mesh.position.set(...p);if(r)mesh.rotation.set(...r);mesh.castShadow=mesh.receiveShadow=true;root.add(mesh);return mesh;};
  const compactLaminate=texture(64,256,(c,w,h)=>{
-  const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#afb6b7');g.addColorStop(.14,'#929c9f');g.addColorStop(.79,'#879195');g.addColorStop(1,'#7b858a');c.fillStyle=g;c.fillRect(0,0,w,h);
-  let seed=314;for(let i=0;i<2200;i++){seed=Math.imul(seed,1664525)+1013904223>>>0;const x=seed%w,y=(seed>>>9)%h;c.fillStyle=i%2?'rgba(88,98,104,.045)':'rgba(253,254,250,.085)';c.fillRect(x,y,1,1);}
+  const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#b2b9bb');g.addColorStop(.20,'#9ca6a8');g.addColorStop(.77,'#858e94');g.addColorStop(1,'#727d84');c.fillStyle=g;c.fillRect(0,0,w,h);
+  let seed=314;for(let i=0;i<2200;i++){seed=Math.imul(seed,1664525)+1013904223>>>0;const x=seed%w,y=(seed>>>9)%h;c.fillStyle=i%2?'rgba(88,98,104,.045)':'rgba(253,254,250,.044)';c.fillRect(x,y,1,1);}
  });textures.add(compactLaminate);
- const panel=material('#fff',{map:compactLaminate,roughness:.65}),edge=material('#303a3a',{roughness:.58}),feet=material('#784d47',{roughness:.56}),porcelain=material('#e7e7db',{roughness:.24}),seatMat=material('#f4f2e5',{roughness:.31}),inside=material('#afb5a7',{roughness:.36}),water=material('#8fa79a',{roughness:.18,metalness:.06}),steel=material('#a3aaa5',{metalness:.56,roughness:.31});
+ const panel=material('#fff',{map:compactLaminate,roughness:.73,metalness:0}),edge=material('#303a3a',{roughness:.58}),feet=material('#784d47',{roughness:.56}),porcelain=material('#e7e7db',{roughness:.24}),seatMat=material('#f4f2e5',{roughness:.31}),inside=material('#afb5a7',{roughness:.36}),water=material('#8fa79a',{roughness:.18,metalness:.06}),steel=material('#a3aaa5',{metalness:.56,roughness:.31});
+ for(const m of [panel,porcelain,seatMat,steel])daylight?.bind(m,'fixture');
  const woodMap=texture(256,512,(c,w,h)=>{c.fillStyle='#c7bda8';c.fillRect(0,0,w,h);for(let i=0;i<85;i++){const x=(i*43.271)%w;c.strokeStyle=i%3?'rgba(101,77,45,.024)':'rgba(255,241,196,.13)';c.lineWidth=.5+(i%3)*.35;c.beginPath();c.moveTo(x,0);c.bezierCurveTo(x+Math.sin(i)*3,h*.3,x+Math.cos(i)*3,h*.7,x,h);c.stroke();}});textures.add(woodMap);const wood=material('#fff',{map:woodMap,bumpMap:woodMap,bumpScale:.0014,roughness:.60}),shelf=material('#786443',{roughness:.76});
  if(standaloneFloor){
- const floorMap=finishes.tile?.clone()||texture(512,512,(c,w,h)=>{c.fillStyle='#b3c1c3';c.fillRect(0,0,w,h);for(let y=0;y<h;y+=128)for(let x=0;x<w;x+=128){c.fillStyle=((x+y)/128)%2?'#adbdc1':'#b8c6c8';c.fillRect(x+1,y+1,126,126);c.strokeStyle='#9aaeb3';c.lineWidth=1.5;c.strokeRect(x+.5,y+.5,127,127);}});textures.add(floorMap);floorMap.wrapS=floorMap.wrapT=T.RepeatWrapping;floorMap.repeat.set(finishes.tile?11:6.75,finishes.tile?13:8);floorMap.needsUpdate=true;
- const floor=material('#a9b7c6',{map:floorMap,roughness:.57});
+ const floorMap=finishes.tile?.clone()||texture(512,512,(c,w,h)=>{c.fillStyle='#b3c1c3';c.fillRect(0,0,w,h);for(let y=0;y<h;y+=128)for(let x=0;x<w;x+=128){c.fillStyle=((x+y)/128)%2?'#adbdc1':'#b8c6c8';c.fillRect(x+1,y+1,126,126);c.strokeStyle='#9aaeb3';c.lineWidth=1.5;c.strokeRect(x+.5,y+.5,127,127);}});textures.add(floorMap);floorMap.wrapS=floorMap.wrapT=T.RepeatWrapping;// There are four tiles across either source image; keep each tile square.
+ floorMap.repeat.set(13.85/(4*.36),18.80/(4*.36));floorMap.needsUpdate=true;
+ // Red stores the relief and green the roughness. At grazing angles the
+ // glaze picks up the windows and stops at the recessed, matte grout.
+ const joints=texture(256,256,(c,w,h)=>{
+  c.fillStyle='#48ff00';c.fillRect(0,0,w,h);
+  for(let y=0;y<h;y+=64)for(let x=0;x<w;x+=64){
+   c.fillStyle='#b5bc00';c.fillRect(x+1,y+1,62,62);
+   c.fillStyle='#d49c00';c.fillRect(x+2,y+2,60,60);
+  }
+ });
+ joints.colorSpace=T.NoColorSpace;joints.wrapS=joints.wrapT=T.RepeatWrapping;
+ joints.repeat.copy(floorMap.repeat);textures.add(joints);
+ const floor=material('#b5c1ca',{map:floorMap,bumpMap:joints,bumpScale:.0018,roughnessMap:joints,roughness:.68});
+ floor.userData.campusReflection=.45;
+ daylight?.bind(floor,'fixture');
  const floorMesh=render(own(new T.PlaneGeometry(13.85,18.80)),floor,[.275,.007,-.60],fixed,[-Math.PI/2,0,0]);floorMesh.name='toilet-tiled-floor';floorMesh.castShadow=false;
  }
  const placeFixture=toiletFixtures({own,render,rounded,box,porcelain,seatMat,water,steel});

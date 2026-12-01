@@ -1,5 +1,5 @@
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
-import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-117&rev=209';
+import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-117&rev=213';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {createDeskItem} from './game-actors.js?v=campus-117&rev=206';
@@ -98,7 +98,9 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  };grass.customProgramCacheKey=()=> 'mown-school-field91';
  const concrete=mat('#ffffff',{map:ownTexture(surfaceTexture('concrete')),roughness:.86}),wall=mat('#e9e4d3'),cap=mat('#c9cabc'),steel=mat('#516d6a',{metalness:.27,roughness:.6}),white=mat('#f0efdc'),wood=mat('#ffffff',{map:ownTexture(surfaceTexture('wood')),roughness:.75}),chalk=mat('#113f33'),frame=mat('#84958a',{metalness:.45,roughness:.42});
  // Let rubber aggregate show through the lane paint at the same metre-based UV as the track.
+ track.bumpMap=track.map;track.bumpScale=.0022;
  const lanePaint=mat('#e8dfcb',{map:track.map,roughness:.92});
+ lanePaint.bumpMap=track.map;lanePaint.bumpScale=.0011;
  lanePaint.onBeforeCompile=shader=>{
   shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
    vec3 grain=texture2D(map,vMapUv).rgb;
@@ -319,8 +321,11 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   // Only haze the saturated open sky. The cloud whites in the panorama stay distinct.
   skyMaterial.onBeforeCompile=shader=>{
    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+    #ifdef USE_MAP
     float clearSky=smoothstep(.04,.46,diffuseColor.g-diffuseColor.r);
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.70,.72,.76),.22*clearSky);`);
+    float horizon=1.-smoothstep(.0,.27,abs(vMapUv.y-.50));
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.64,.85,.91),(.23+.14*horizon)*clearSky);
+    #endif`);
   };
   materials.add(skyMaterial);
   const sky=new T.Mesh(ownGeo(new T.SphereGeometry(90,32,16)),skyMaterial);sky.position.set(t.cx,0,t.cz);sky.name='playground-outdoor-sky';sky.renderOrder=-10;group.add(sky);
