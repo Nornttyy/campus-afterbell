@@ -1,5 +1,5 @@
 import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=185';
-import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-117&rev=213';
+import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-117&rev=215';
 // A key resolves to ONE explicit action. In particular, returning a pen must
 // never fall through to opening the drawer underneath the crosshair.
 const intent=(method,args,label,hold=false)=>({method,args,label,hold});
@@ -8,9 +8,17 @@ export function interactionIntent(s,target,key){
  const stallSeat=s.map==='toilet'||s.seats?.[p.seatId]?.surface==='toilet';
  const storageDoor=(stallSeat||s.map==='dorm')&&!p.officeChair;
  if(s.paused||s.status!=='playing'||s.elevator?.phase==='travel')return null;
+ if(s.cleanup&&!teacher&&!p.caught&&(!p.captivity||p.captivity==='free')){
+  if(key==='Q'&&p.broomHook!=null&&!carrying)return intent('setFixtureUse',['return-broom'],'放回扫帚');
+  if(target?.kind==='clean-hook'&&key==='E')return intent('setFixtureUse',[target.id],p.broomHook!=null?'放回物品':'拿起扫帚');
+  if(target?.kind==='clean-bin'&&key==='E')return intent('setFixtureUse',[target.id],'获取物品',true);
+  if(target?.kind==='clean-drawer'&&key==='E')return intent('setFixtureUse',[target.id],target.open?'关闭抽屉':'打开抽屉');
+  if(target?.kind==='clean-stock'&&key==='E')return intent('setFixtureUse',[target.id],'拿起');
+  if(target?.kind==='ground-item'&&target.litter&&key==='E'&&!carrying)return intent('takeGroundItem',[target.id],'拿起');
+ }
  if(target?.kind==='radio'&&radioAvailable(s.map,s.stage)&&reachesRadio(s.map,p,s.radioCorner)){
   const power=radioPowerFor(s.role,s.radio);
-  if(power===true&&key==='E')return intent('setFixtureUse',['radio'],'换歌',true);
+  if(power===true&&key==='E')return intent('setFixtureUse',['radio'],s.cleanup?'打开捣蛋音乐':'换歌',true);
   if(power===false&&(key==='E'||key==='Q'&&s.teacher?.carriedId==null))return intent('changeRadio',[false],'关闭播音器');
   if(key==='E')return null;
  }

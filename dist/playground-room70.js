@@ -1,5 +1,5 @@
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
-import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-117&rev=213';
+import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-117&rev=215';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {createDeskItem} from './game-actors.js?v=campus-117&rev=206';
@@ -345,7 +345,7 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  unitBox.dispose();
  for(const {material,geometries:parts,bucket}of batches.values()){
   const geometry=ownGeo(mergeGeometries(parts,false));for(const p of parts)p.dispose();
-  const mesh=new T.Mesh(geometry,material);mesh.name='playground-batch-'+bucket+'-'+material.uuid.slice(0,6);const skyline=bucket==='city-window'||bucket==='city-shell';mesh.castShadow=!skyline&&bucket!=='fence';mesh.receiveShadow=!skyline;geometry.computeBoundingBox();geometry.computeBoundingSphere();group.add(mesh);
+  const mesh=new T.Mesh(geometry,material);mesh.name='playground-batch-'+bucket+'-'+material.uuid.slice(0,6);const skyline=bucket==='city-window'||bucket==='city-shell';mesh.castShadow=!skyline;mesh.receiveShadow=!skyline;geometry.computeBoundingBox();geometry.computeBoundingSphere();group.add(mesh);
  }
  group.userData.layoutEvidence=layout.evidence;group.userData.independentOutdoor=true;
  function updateVending(time,stock){

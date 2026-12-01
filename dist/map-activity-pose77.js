@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {barById,toiletBowl} from './map-activities77.js?v=campus-117&rev=213';
+import {barById,toiletBowl} from './map-activities77.js?v=campus-117&rev=215';
 import {createFingerRig,handFrame} from './hand-motion.js?v=campus-117&rev=200';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Q=()=>new T.Quaternion();
 // A held plunger uses the same shaft and two wrist contacts as a working
@@ -16,8 +16,32 @@ export function plungerOrigin(a){
  const yaw=a.bodyYaw??0;
  return V(b.x+.05*Math.sin(yaw),.22+(a.lift||0)+(a.kind==='plunge'?.065*Math.sin(a.age*Math.PI*4):0),b.z+.05*Math.cos(yaw));
 }
+export function broomFrame(a){
+ const yaw=a.bodyYaw||0,forward=V(Math.sin(yaw),0,Math.cos(yaw)),across=V(Math.cos(yaw),0,-Math.sin(yaw));
+ const at=V(a.x,a.base||0,a.z),sweep=a.target!=null;
+ let origin,axis;
+ if(sweep){
+  origin=V(a.target.x,.025,a.target.z).addScaledVector(across,.06+.10*Math.sin(a.age*5.6));
+  const grip=at.clone().addScaledVector(forward,.41).addScaledVector(across,-.35);grip.y+=1.04;
+  axis=grip.sub(origin).normalize();
+ }else{
+  // In the reference the bristles point up while the pupil carries the broom.
+  origin=at.clone().addScaledVector(forward,.52).addScaledVector(across,a.occupied?.37:.20);origin.y+=a.occupied?.47:1.45;
+  axis=V(0,-1,0).addScaledVector(across,-.24).addScaledVector(forward,-.20).normalize();
+ }
+ const blade=sweep?forward.clone().addScaledVector(across,.25):across;
+ const x=blade.addScaledVector(axis,-blade.dot(axis)).normalize();
+ const rotation=Q().setFromRotationMatrix(new T.Matrix4().makeBasis(x,axis,x.clone().cross(axis)));
+ return {origin,rotation,axis};
+}
 export function activityHandTargets(activity){
  if(!activity)return null;
+ if(activity.kind==='broom'){
+  if(activity.occupied)return null;
+  const {origin,axis}=broomFrame(activity);
+  const left=origin.clone().addScaledVector(axis,activity.target?.51:.62);
+  return activity.target?{Left:left,Right:origin.clone().addScaledVector(axis,.93)}:{Left:left};
+ }
  if(activity.kind==='hang'){const b=barById(activity.id);return b?{Left:V(b.x-.025,b.height-.115,b.z-.23),Right:V(b.x-.025,b.height-.115,b.z+.23)}:null;}
  const origin=plungerOrigin(activity);if(!origin)return null;
  const yaw=activity.bodyYaw||0,side=V(Math.cos(yaw),0,-Math.sin(yaw));
@@ -39,7 +63,8 @@ export function createMapActivityPose(group,bones){
  return{restore(){for(const[b,q]of saved)b.quaternion.copy(q);saved.clear();for(const[b,p]of positions)b.position.copy(p);positions.clear();},apply(activity){
   const targets=activityHandTargets(activity);if(!targets)return;
   group.updateMatrixWorld(true);
-  for(const side of ['Left','Right']){
+  if(activity.kind==='broom'&&activity.target&&bones.Spine){save(bones.Spine);bones.Spine.rotateX(.15);group.updateMatrixWorld(true);}
+  for(const side of Object.keys(targets)){
    reach(side,targets[side]);const hand=bones[side+'Hand'],frame=handFrame(bones,side);if(frame){const along=activity.kind==='hang'?V(0,1,0):V(side==='Left'?1:-1,0,0),dorsal=activity.kind==='hang'?V(-1,0,0):V(0,0,1),delta=frameQuaternion(along.applyAxisAngle(V(0,1,0),activity.kind==='hang'?0:activity.bodyYaw||0),dorsal.applyAxisAngle(V(0,1,0),activity.kind==='hang'?0:activity.bodyYaw||0)).multiply(frameQuaternion(frame.along,frame.normal).invert()),parent=hand.parent.getWorldQuaternion(Q());save(hand);hand.quaternion.premultiply(parent.clone().invert().multiply(delta).multiply(parent));}
    for(const digit of rigs[side].digits){save(digit.bone);digit.bone.quaternion.copy(digit.rest).multiply(Q().setFromAxisAngle(digit.axis,digit.finger==='Thumb'?.52:[.65,1.1,.85][digit.n-1]));}
   }

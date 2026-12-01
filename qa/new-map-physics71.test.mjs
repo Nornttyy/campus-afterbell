@@ -23,7 +23,7 @@ test('special maps keep genuine actor places without synthesizing ordinary desks
   const volumes=enclosureVolumes(map,c);for(const v of c.furnitureVolumes)assert.equal(volumes.filter(s=>s===v).length,1,'furniture appears once in projectile enclosure');
   if(map==='playground')for(const s of c.seats){assert.equal(s.standing,true);assert.equal(blocked(s.x,s.z,.18,c),false);}
  }
- assert.equal(CAMPUS_MAPS.length,12);
+ assert.equal(CAMPUS_MAPS.length,13);
 });
 
 test('current cubicle and cabinet angles update movement, sight and projectile caches independently',()=>{

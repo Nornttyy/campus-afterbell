@@ -59,7 +59,7 @@ export function createCrawlPose(group,bones){
   if(saved.size)restore();
   const rewind=reset||(lastTime!==null&&time<lastTime);lastTime=time;
   if(rewind){blend=active?1:0;transitionFrom=transitionTo=blend;transitionAge=1;phase=0;travel=0;gaitWeight=active&&speed>.015?1:0;}
-  else{const goal=active?1:0;if(goal!==transitionTo){transitionFrom=blend;transitionTo=goal;transitionAge=0;}const duration=goal===1?.10:.65;transitionAge=Math.min(duration,transitionAge+Math.max(0,dt));blend=T.MathUtils.lerp(transitionFrom,transitionTo,T.MathUtils.smoothstep(transitionAge,0,duration));}
+  else{const goal=active?1:0;if(goal!==transitionTo){transitionFrom=blend;transitionTo=goal;transitionAge=0;}const duration=.10;transitionAge=Math.min(duration,transitionAge+Math.max(0,dt));blend=T.MathUtils.lerp(transitionFrom,transitionTo,T.MathUtils.smoothstep(transitionAge,0,duration));}
   if(blend<.0001&&!active){blend=0;return;}
   const amount=clamp(Number(speed)||0,0,1.8),cycle=STRIDE/STANCE;
   gaitWeight=T.MathUtils.damp(gaitWeight,active&&amount>.015?1:0,12,Math.max(0,dt));

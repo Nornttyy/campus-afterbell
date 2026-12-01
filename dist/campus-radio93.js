@@ -1,4 +1,4 @@
-import {CLASSROOM,floorHeight,teachingRoomHeight} from './classroom-layout.js?v=campus-117&rev=213';
+import {CLASSROOM,floorHeight,teachingRoomHeight} from './classroom-layout.js?v=campus-117&rev=215';
 import {DORM_ROOMS,DORM_ROOM_BOUNDS,dormPoint} from './dorm-layout70.js?v=campus-95&rev=202';
 import {POOL_HALL} from './pool-layout.js?v=campus-117&rev=180';
 import {radioBeats} from './radio-beats156.js?v=campus-117&rev=194';
@@ -59,6 +59,7 @@ export function radioAnchor(map,corner=0){
   const room=DORM_ROOMS[index],p=dormPoint(room,back?2.38:-2.38,9.51);
   return {...p,y:DORM_ROOM_BOUNDS.height-.54,yaw:room.yaw+Math.PI};
  }
+ if(map==='cleanup')return {x:7.09,y:3.06,z:-5.24,yaw:-Math.PI/2};
  if(map==='bus')return BUS.speaker;
  const b=map==='pool'?POOL_HALL:CLASSROOM;
  const x=east?b.maxX-.43:b.minX+.43,z=back?b.maxZ-.095:b.minZ+.095;

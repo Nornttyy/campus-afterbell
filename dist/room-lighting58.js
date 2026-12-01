@@ -17,6 +17,7 @@ export const DAY_SUN_SCALE=.75;
 // the floor. Keep the direct beam on its existing scale, including outdoors.
 const classroom={ambient:4.72,sky:'#f7f7f8',ground:'#ede7dd',fill:.84,teaching:.86,sunColor:'#fff0df',ceiling:'#d7d7d8'};
 const mapDay={
+ cleanup:{...classroom,ambient:3.72,sky:'#ffe0c4',ground:'#cbac96',sunColor:'#ffbb79',fill:.70,teaching:.71,ceiling:'#dabfae'},
  classroom:{...classroom,ceiling:'#d7cabe'},
  tiered:{...classroom,ambient:5.03,ground:'#eee8dd',fill:.91,teaching:.94},
  computer:{ambient:4.77,sky:'#f5f8fa',ground:'#e7e9e5',fill:.90,teaching:.85,sunColor:'#f9f4e9',ceiling:'#dcdfe1'},

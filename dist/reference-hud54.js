@@ -1,4 +1,4 @@
-import {attacks} from './teacher-attacks129.js?v=campus-117&rev=213';
+import {attacks} from './teacher-attacks129.js?v=campus-117&rev=215';
 import {readControls,keyLabel} from './control-settings64.js?v=campus-93';
 // Presentation consumes authoritative scores; names and points are never
 // invented from an animation or inferred from the number of eaten objects.
@@ -56,7 +56,7 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
    const model=hud54Model(s),signature=JSON.stringify(model.rows);ranking.hidden=s.stage!=='class';
    if(signature!==lastRank){lastRank=signature;rankList.replaceChildren(...model.rows.map((p,i)=>{const li=make('li');li.dataset.self=String(p.isSelf);li.append(make('span','rank-place',(i+1)+'.'),make('span','rank-name',p.name),make('strong','rank-points',Math.floor(p.points+1e-8)));return li;}));}
    const p=s.player,carrying=s.drawer.drawnSlot!=null,pen=carrying&&s.selected==='pen',reading=p.seated&&p.bookRaised&&!carrying;
-   const heldKey=JSON.stringify([carrying,reading,s.selected,p.penWriting,p.caught,p.seated,s.paused,s.stage,s.teacher?.variant,s.role,s.map,p.crouched,p.onBed,p.lying,mobile,bindings().keys]);
+   const heldKey=JSON.stringify([carrying,reading,s.selected,p.penWriting,p.caught,p.seated,s.paused,s.stage,s.teacher?.variant,s.role,s.map,p.crouched,p.onBed,p.lying,p.broomHook,mobile,bindings().keys]);
    if(heldKey!==lastHeld){lastHeld=heldKey;held.replaceChildren();held.hidden=p.caught||s.paused;if(!held.hidden){
     if(p.onBed)held.append(keyLine(keyLabel(key.crawl),p.lying?'坐起':'躺下'));
     if(!p.seated){
@@ -66,6 +66,7 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
      held.append(keyLine('鼠标',s.teacher.variant==='doubao'?'横劈':'扔粉笔'));
      if(s.stage==='class'){skill.replaceChildren(keyLine(keyLabel(key.skill),s.teacher.variant==='doubao'?'竖劈':'黑板擦'),skillText,bar);held.append(skill);}
     }
+    if(s.cleanup&&p.broomHook!=null&&!carrying)held.append(keyLine('鼠标','清扫'),keyLine('Q','放回扫帚'));
     if(carrying||reading){if(pen)held.append(keyLine('E',p.penWriting?'转笔':'写字'));else if(!reading)held.append(keyLine('鼠标',s.selected==='bananaPeel'?'松开投掷':['smoke','flash','ink'].includes(s.selected)?'投掷':'使用'));held.append(keyLine('Q','放回'));}}}
    skill.hidden=s.role!=='teacher'||s.stage!=='class'||s.status!=='playing';
    if(!skill.hidden){

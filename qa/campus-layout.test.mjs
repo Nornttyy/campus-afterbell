@@ -63,7 +63,7 @@ test('chalk geometry follows the enlarged partitions, open door headers, lectern
 });
 
 test('school maps preserve corridor/office roofs and give the outdoor playground open sky',()=>{
- assert.deepEqual(CAMPUS_MAPS,['playground','classroom','night','tiered','computer','toilet','hotpot','dorm','cafeteria','exam','bus','pool']);for(const map of CAMPUS_MAPS.filter(m=>m!=='bus')){const expected=map==='dorm'?DORM_BOUNDS.height:teachingRoomHeight(map);for(const [x,z,height]of[[map==='dorm'?4.1:0,0,expected],[9.2,0,CEILING_HEIGHT],[TEACHER_SPAWN.x,TEACHER_SPAWN.z,OFFICE.height]]){const roof=ceilingVolumes(map).find(v=>x>=v.minX&&x<=v.maxX&&z>=v.minZ&&z<=v.maxZ&&v.minY===height);assert.equal(Boolean(roof),map!=='playground'||x!==0);if(roof)assert.ok(enclosureVolumes(map).includes(roof));}}
+ assert.deepEqual(CAMPUS_MAPS,['playground','classroom','night','tiered','computer','toilet','hotpot','dorm','cafeteria','exam','cleanup','bus','pool']);for(const map of CAMPUS_MAPS.filter(m=>m!=='bus')){const expected=map==='dorm'?DORM_BOUNDS.height:teachingRoomHeight(map);for(const [x,z,height]of[[map==='dorm'?4.1:0,0,expected],[9.2,0,CEILING_HEIGHT],[TEACHER_SPAWN.x,TEACHER_SPAWN.z,OFFICE.height]]){const roof=ceilingVolumes(map).find(v=>x>=v.minX&&x<=v.maxX&&z>=v.minZ&&z<=v.maxZ&&v.minY===height);assert.equal(Boolean(roof),map!=='playground'||x!==0);if(roof)assert.ok(enclosureVolumes(map).includes(roof));}}
 });
 
 test('each floor variant supports a whole table and chair on the same local elevation',()=>{
@@ -92,7 +92,7 @@ test('rendered walls, floors, open floor controls and interactive furniture agre
  for(const [objects,count] of [[scene.getObjectsByProperty('name','campus-continuous-floor'),7],[['classroom','corridor','office'].map(part=>scene.getObjectByName('campus-ceiling-'+part)),3]]){assert.equal(objects.length,count);assert.ok(objects.every(Boolean));const boxes=objects.map(o=>new T.Box3().setFromObject(o,true));for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++)assert.equal(planarOverlap(boxes[i],boxes[j]),false,'coplanar school slabs overlap and flicker at the room seam');}
  const floorButtons=campus.liftPanel.children.filter(o=>o.userData.floorMap);
  assert.deepEqual(floorButtons.map(o=>o.userData.floorMap),OPEN_CAMPUS_MAPS);
- assert.deepEqual(floorButtons.map(o=>o.userData.floor),[1,2,3,4,5,6,7,8,9,10,0]);
+ assert.deepEqual(floorButtons.map(o=>o.userData.floor),[1,2,3,4,5,6,7,8,9,10,11,0]);
  const [left,right,nextRow]=floorButtons;const ground=floorButtons.find(o=>o.userData.floorMap==='bus');assert.ok(ground.position.y<left.position.y);assert.equal(ground.position.z,left.position.z);assert.ok(floorButtons.some(b=>b.userData.floor===7));assert.ok(left.position.y<nextRow.position.y);assert.equal(left.position.y,right.position.y);assert.ok(left.position.z>right.position.z);
  const t=campus.getTargets();assert.equal(t.doors.length,4);assert.deepEqual([...new Set(t.doors.map(d=>d.id))].sort(),['front','office','rear']);assert.equal(t.officeDesks.length,OFFICE_DESKS.length);assert.equal(t.officeChairs.length,OFFICE_CHAIRS.length);assert.equal(t.lockers.length,1);for(const target of[...t.doors,...t.officeDesks,...t.officeChairs,...t.lockers])target.object.traverse(o=>{if(o.isMesh&&o.userData.campusTarget)assert.equal(o.userData.animated,true);});
  const liftRay=new T.Raycaster(new T.Vector3(LIFT.x,1.6,CORRIDOR.maxZ-.6),new T.Vector3(0,0,1),0,1.4),closed={elevator:{doorClosed:true}},opened={elevator:{doorClosed:false}};

@@ -1,6 +1,6 @@
-import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-92&rev=213';
+import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-92&rev=215';
 import * as T from './vendor/three.module.js';
-import {CLASSROOM,CORRIDOR,OFFICE} from './classroom-layout.js?v=campus-117&rev=213';
+import {CLASSROOM,CORRIDOR,OFFICE} from './classroom-layout.js?v=campus-117&rev=215';
 
 // The three colour channels store window bounce near the floor, window bounce
 // at eye height, and diffuse light near the suspended hall tubes. One bilinear
@@ -33,19 +33,19 @@ function makeSeatShade(){
   data.fill(0);
   for(const seat of seats){
    const yaw=seat.yaw||0;
-   footprint(seat.deskX,seat.deskZ,yaw,.79,.65,.47);
-   footprint(seat.x,seat.z,yaw,.44,.42,.35);
+   footprint(seat.deskX,seat.deskZ,yaw,.79,.65,.54);
+   footprint(seat.x,seat.z,yaw,.44,.42,.43);
    for(const [cx,cz,fx,fz] of [[seat.deskX,seat.deskZ,.532,.325],[seat.x,seat.z,.225,.25]])
     for(const a of [-fx,fx])for(const b of [-fz,fz])
-     footprint(cx+Math.cos(yaw)*a+Math.sin(yaw)*b,cz-Math.sin(yaw)*a+Math.cos(yaw)*b,0,.10,.10,.46);
+     footprint(cx+Math.cos(yaw)*a+Math.sin(yaw)*b,cz-Math.sin(yaw)*a+Math.cos(yaw)*b,0,.105,.105,.58);
   }
   texture.needsUpdate=true;
  }
  return {texture,setSeats};
 }
-function makeDaySky(){
+function makeDaySky(afternoon=false){
  const w=256,h=128,pixels=new Uint8Array(w*h*4);
- const horizon=[231,237,229],zenith=[111,181,220];
+ const horizon=afternoon?[245,188,149]:[231,237,229],zenith=afternoon?[154,145,176]:[111,181,220];
  for(let y=0;y<h;y++){
   const altitude=Math.sin(((y+.5)/h-.5)*Math.PI);
   const rise=Math.pow(Math.max(0,altitude),.70);
@@ -58,7 +58,7 @@ function makeDaySky(){
   }
  }
  const sky=new T.DataTexture(pixels,w,h,T.RGBAFormat);
- sky.name='ordinary-classroom-day-sky';sky.mapping=T.EquirectangularReflectionMapping;
+ sky.name=afternoon?'class-cleaning-afternoon-sky':'ordinary-classroom-day-sky';sky.mapping=T.EquirectangularReflectionMapping;
  sky.colorSpace=T.SRGBColorSpace;sky.magFilter=sky.minFilter=T.LinearFilter;sky.needsUpdate=true;return sky;
 }
 
@@ -319,7 +319,7 @@ export function createClassroomDaylight(openings,lamps,assets){
   }
   material.customProgramCacheKey=()=>key+'-window-plan211-'+finish+'-'+finishSpec;material.needsUpdate=true;
  }
- return{get map(){return bounce.value;},get windowMask(){return transmission.value;},setWindowPlan,seatShade:seatShade.texture,setSeats:seatShade.setSeats,sky:makeDaySky(),bind,setOrdinary(value,classroomActive=false,upperSeats=false){ordinary.value=value;classroom.value=classroomActive;upperFloorSeats.value=upperSeats;},
+ return{get map(){return bounce.value;},get windowMask(){return transmission.value;},setWindowPlan,seatShade:seatShade.texture,setSeats:seatShade.setSeats,sky:makeDaySky(),afternoonSky:makeDaySky(true),bind,setOrdinary(value,classroomActive=false,upperSeats=false){ordinary.value=value;classroom.value=classroomActive;upperFloorSeats.value=upperSeats;},
   setActive(value){
    if(enabled.value===Boolean(value))return;
    enabled.value=Boolean(value);

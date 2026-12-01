@@ -1,19 +1,20 @@
+import {cleanupKey} from './cleanup215.js?v=campus-117&rev=215';
 import {actorEmote} from './social-actions93.js?v=campus-93';
 import {nextStudentAppearance} from './class-dismissal92.js?v=campus-102';
 import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=185';
 import {MEAL_COUNT,QUESTION_COUNT} from './upper-floors85.js?v=campus-92&rev=174';
-import {reachesSchoolDoor} from './door-interaction54.js?v=campus-117&rev=213';
+import {reachesSchoolDoor} from './door-interaction54.js?v=campus-117&rev=215';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {validComputerPlayback} from './computer-rules55.js?v=campus-96';
 import {DEFAULT_ROUND_SETTINGS,validRoundSettings} from './round-settings55.js?v=campus-117';
 import {movementScale,groundMoveSpeed} from './movement55.js?v=campus-117&rev=196';
 const randomToken=()=>Array.from(globalThis.crypto.getRandomValues(new Uint8Array(24)),n=>n.toString(16).padStart(2,'0')).join('');
 const newMemberId=()=>globalThis.crypto.randomUUID?.()??randomToken();
-import {ClassroomRound,CLASSROOM_ACTIONS,AI_WALK_SPEEDS,RESCUE_DURATION} from './classroom-rules.js?v=campus-117&rev=213';
-import {TeacherRound} from './teacher-rules.js?v=campus-117&rev=213';
-import * as Layout from './classroom-layout.js?v=campus-117&rev=213';
-import {playableCampusMap} from './campus-destinations.js?v=campus-117&rev=213';
-import {transferLiftPose,createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-117&rev=213';
+import {ClassroomRound,CLASSROOM_ACTIONS,AI_WALK_SPEEDS,RESCUE_DURATION} from './classroom-rules.js?v=campus-117&rev=215';
+import {TeacherRound} from './teacher-rules.js?v=campus-117&rev=215';
+import * as Layout from './classroom-layout.js?v=campus-117&rev=215';
+import {playableCampusMap} from './campus-destinations.js?v=campus-117&rev=215';
+import {transferLiftPose,createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-117&rev=215';
 
 const finite=n=>typeof n==='number'&&Number.isFinite(n);
 const variants=new Set(['boy','girl','glasses','ponytail']);
@@ -191,7 +192,7 @@ export class CampusRoom{
   if(command==='toggleDormDoor'&&(!Number.isInteger(args[0])||args[0]<1||args[0]>3))throw new RoomError(400,'无效宿舍');
   if(command==='toggleToiletDoor'&&(!Number.isInteger(args[0])||args[0]<0||args[0]>=this.sim.seats.length))throw new RoomError(400,'无效隔间');
   if(command==='startMapActivity'&&(!['hang','plunge'].includes(args[0])||(args[0]==='hang'?typeof args[1]!=='string':!Number.isInteger(args[1]))))throw new RoomError(400,'无效场景互动');
-  if(command==='setFixtureUse'&&(args.length!==1||args[0]!==null&&args[0]!=='radio'&&!/^playground-vending-[0-2]$/.test(args[0])))throw new RoomError(400,'无效按钮');
+  if(command==='setFixtureUse'&&(args.length!==1||args[0]!==null&&args[0]!=='radio'&&!cleanupKey(args[0])&&!/^playground-vending-[0-2]$/.test(args[0])))throw new RoomError(400,'无效按钮');
   if(['takeGroundItem','takeCoolerItem'].includes(command)&&(args.length!==1||!Number.isSafeInteger(args[0])||args[0]<0))throw new RoomError(400,'无效物品');
   if(['pressVendingButton','collectVendingFood'].includes(command)&&(!Array.isArray(args)||args.length!==1||typeof args[0]!=='string'||!/^playground-vending-[0-2]$/.test(args[0])))throw new RoomError(400,'无效售货机');
   if(command==='takePlaygroundFood'&&args[0]!==undefined&&!['snack','drink','burger'].includes(args[0]))throw new RoomError(400,'无效食品');
@@ -327,6 +328,7 @@ export class CampusRoom{
   member.connected=true;this._syncFieldPopulation();member.lastSeen=Date.now();
  }
  leave(member){
+  if(member.context?.player)member.context.player.broomHook=null;
   if(!this.members.has(member.id))return;this.disconnect(member);this.members.delete(member.id);
   if(member.role==='student'){
    this.sim._team.delete(member.studentId);const actor=this.sim.students[member.studentId];
