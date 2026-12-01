@@ -101,7 +101,7 @@ export function createFoleySamples(kind,{sampleRate=24000,variant=0}={}){
 const contexts=new WeakMap();
 const recordingFiles={
  tap:'menu-click179.wav','toilet-flush':'toilet-flush186.mp3',
- 'food-complete':'food-finish148.wav','use-crunch':'eating-clip216.wav','phone-notification':'phone-finish157.wav',
+ 'food-complete':'food-finish148.wav','use-crunch':'eating-clip216.wav','phone-notification':'phone-finish157.wav','bubble-release':'bubble-launch217.wav',
  'school-bell-in':'class-bell-in97.wav','school-bell-out':'class-bell-out96.wav',
  ...Object.fromEntries(Array.from({length:5},(_,i)=>['game-kill-'+(i+1),'game-confirm-'+(i+1)+'-97.wav'])),
  ...Object.fromEntries(Array.from({length:6},(_,i)=>['step-'+i,'teacher-step-'+i+'.wav']))

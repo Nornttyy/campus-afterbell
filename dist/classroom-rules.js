@@ -976,7 +976,7 @@ export class ClassroomRound{
     const {charge,radius,center}=this._mouthBubbleGeometry(actor);if(charge<=0)return false;
     if(actor.captivity!=='bound'){this._events.push({type:'gum-pop',studentId:actor.id,x:actor.x,y:center.y,z:actor.z});this._endMouthBubble(actor);return true;}
     const attached=this._touchMouthBubble(actor);
-    if(!attached&&radius>.01)this.bubbles.push({id:this._bubbleId++,kind:'orange',studentId:actor.id,attachedId:null,charge,sourceCharge:charge,radius,...center,origin:{...center},vx:Math.sin(actor.yaw)*2.4,vz:Math.cos(actor.yaw)*2.4,age:0,lifetime:6});
+    if(!attached&&radius>.01)this.bubbles.push({id:this._bubbleId++,kind:'orange',studentId:actor.id,attachedId:null,charge,sourceCharge:charge,radius,...center,origin:{...center},vx:Math.sin(actor.yaw)*4.08,vz:Math.cos(actor.yaw)*4.08,age:0,lifetime:6});
     this._endMouthBubble(actor);this._events.push({type:'bubble-release',studentId:actor.id,charge,attached,x:actor.x,y:center.y,z:actor.z});return true;
   }
   _advanceBoundBubble(actor,dt){
