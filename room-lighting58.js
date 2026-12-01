@@ -21,6 +21,7 @@ const mapDay={
  toilet:{ambient:4.42,sky:'#eef3f8',ground:'#dfe5e6',fill:.84,teaching:.77,sunColor:'#faf3e7',ceiling:'#d6dfe4'},
  exam:{...classroom,ambient:4.34,sky:'#f5f4f2',ground:'#ebe3d7',fill:.81,teaching:.82},
  cafeteria:{...classroom,ambient:4.35,sky:'#f6f3ef',ground:'#eddfd1',fill:.80,teaching:.80},
+ bus:{ambient:3.28,sky:'#e9eff3',ground:'#c5c1b5',fill:.59,teaching:.55,sunColor:'#fff0d8',ceiling:'#d6d7d0'},
  playground:{ambient:4.39,sky:'#eaf5ff',ground:'#e1e5d4',fill:.79,teaching:.76,sunColor:'#fff3dd',ceiling:'#dde2dc'}
 };
 export function applyDayMapLighting(map,{ambient,sun,fill,teachingFill,ceilingMaterial}){
