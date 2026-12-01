@@ -1,6 +1,6 @@
 import {BUS} from './bus-layout86.js?v=campus-94&rev=209';
-import {LIFT,isCampusMap,campusFloor,ELEVATOR_ENABLED,moveInRoom} from './classroom-layout.js?v=campus-117&rev=209';
-import {playableCampusMap} from './campus-destinations.js?v=campus-117&rev=209';
+import {LIFT,isCampusMap,campusFloor,ELEVATOR_ENABLED,moveInRoom} from './classroom-layout.js?v=campus-117&rev=213';
+import {playableCampusMap} from './campus-destinations.js?v=campus-117&rev=213';
 
 import {normalWalkSpeed,movementScale} from './movement55.js?v=campus-117&rev=196';
 

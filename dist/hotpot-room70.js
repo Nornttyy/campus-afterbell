@@ -1,7 +1,7 @@
 import {hotpotFood,setDish} from './hotpot-food94.js?v=campus-94&rev=206';
 import * as T from './vendor/three.module.js';
 
-import {CORRIDOR} from './classroom-layout.js?v=campus-117&rev=209';
+import {CORRIDOR} from './classroom-layout.js?v=campus-117&rev=213';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-94&rev=154';
 export {HOTPOT_TABLE_SIZE,HOTPOT_TABLE_HEIGHT,HOTPOT_TABLES,HOTPOT_SEATS,HOTPOT_SCREENS,HOTPOT_SOLIDS} from './hotpot-layout70.js?v=campus-94&rev=154';
 
@@ -32,7 +32,7 @@ const steamFragment=`uniform float uTime; varying vec2 vUv; varying float phase;
   gl_FragColor=vec4(.94,.94,.89,dot(ribbons,vec2(.16,.12))*fade*(.18+cloud));
  }`;
 
-export function createHotpotRoom({parent,box,rounded,mat,texture,bakeStatic,finishes={},menus=null,seats=null}){
+export function createHotpotRoom({daylight,parent,box,rounded,mat,texture,bakeStatic,finishes={},menus=null,seats=null}){
  const plan=diningPlanForSeats(seats);
  const group=new T.Group();group.name='hotpot-classroom-furniture';parent.add(group);
  const fixed=new T.Group();fixed.name='hotpot-fixed-furniture';group.add(fixed);
@@ -40,8 +40,13 @@ export function createHotpotRoom({parent,box,rounded,mat,texture,bakeStatic,fini
  const ownGeometry=g=>(ownedGeometries.add(g),g),material=(color,extra={})=>{const m=mat(color,extra);ownedMaterials.add(m);return m;};
  const render=(geo,m,p,root=fixed,rotation=null)=>{const mesh=new T.Mesh(geo,m);mesh.position.set(...p);if(rotation)mesh.rotation.set(...rotation);mesh.castShadow=true;mesh.receiveShadow=true;root.add(mesh);return mesh;};
  const grain=texture(512,256,(c,w,h)=>{c.fillStyle='#dda63e';c.fillRect(0,0,w,h);for(let i=0;i<112;i++){const y=(i*37.71)%h;c.strokeStyle=i%3?'rgba(126,64,19,.085)':'rgba(255,226,142,.16)';c.lineWidth=.5+(i%4)*.36;c.beginPath();c.moveTo(0,y);c.bezierCurveTo(w*.25,y+Math.sin(i)*4,w*.7,y+Math.cos(i)*5,w,y+Math.sin(i*.7)*3);c.stroke();}});ownedTextures.add(grain);grain.wrapS=grain.wrapT=T.RepeatWrapping;
- const wood=material(finishes.veneer?'#d3b49a':'#ffffff',{map:finishes.veneer||grain,roughness:.46}),edge=material('#a35d21',{roughness:.56}),pedestal=material('#8d391f',{roughness:.61}),screenWood=material('#985723',{roughness:.58}),screenLight=material('#bb7830',{roughness:.57}),steel=material('#b4afa0',{metalness:.62,roughness:.34}),silver=material('#d3cfc0',{metalness:.68,roughness:.29}),broth=material(finishes.broth?'#ffffff':'#a61713',{map:finishes.broth||null,roughness:.31,metalness:.03}),cabbage=material('#e8d9a0',{roughness:.67}),greens=material('#6e8d38',{roughness:.68});
+ const wood=material(finishes.veneer?'#e2c8ad':'#ffffff',{map:finishes.veneer||grain,roughness:.46}),edge=material('#a35d21',{roughness:.56}),pedestal=material('#8d391f',{roughness:.61}),screenWood=material('#985723',{roughness:.58}),screenLight=material('#bb7830',{roughness:.57}),potEnamel=material('#75443b',{metalness:.22,roughness:.39}),silver=material('#d3cfc0',{metalness:.68,roughness:.29}),broth=material(finishes.broth?'#ffffff':'#a61713',{map:finishes.broth||null,roughness:.225,metalness:0}),cabbage=material('#e8d9a0',{roughness:.67}),greens=material('#6e8d38',{roughness:.68});
+ silver.userData.campusReflection=.88;
+ broth.userData.campusReflection=.57;
+ // The oil film changes the reflection at the edge of the red broth.
+ if(finishes.broth){broth.bumpMap=finishes.broth;broth.bumpScale=.0014;}
  const soupTime={value:0};broth.onBeforeCompile=shader=>{shader.uniforms.hotpotTime=soupTime;shader.vertexShader='uniform float hotpotTime;\n'+shader.vertexShader;shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed.z += .0016 * sin(uv.x*19. + hotpotTime*1.5) * cos(uv.y*17. - hotpotTime);');};broth.customProgramCacheKey=()=> 'hotpot-broth70';
+ for(const m of [wood,edge,pedestal,screenWood,screenLight,potEnamel,silver,broth])daylight?.bind(m,'fixture');
  const tops=new Map(plan.tables.map(t=>t.size).filter((s,i,a)=>a.indexOf(s)===i).map(size=>[size,ownGeometry(chamferedSlab(size-.016,size-.016,.040,.13))]));
  const footGeo=ownGeometry(chamferedSlab(1.40,1.40,.10,.24)),capGeo=ownGeometry(chamferedSlab(.98,.98,.14,.17)),neckGeo=ownGeometry(new T.CylinderGeometry(.49,.64,.54,8)),bowlGeo=ownGeometry(new T.LatheGeometry([[0,0],[.58,0],[.65,.027],[.72,.13],[.765,.245],[.761,.265],[.735,.265],[.705,.135],[.63,.055],[.56,.028],[0,.028]].map(([x,y])=>new T.Vector2(x,y)),48)),rimGeo=ownGeometry(new T.TorusGeometry(.748,.015,6,48)),soupGeo=ownGeometry(new T.CircleGeometry(.719,48));
  const chilli=material('#9a2e1b',{roughness:.47}),leek=material('#799344',{roughness:.70});
@@ -57,7 +62,7 @@ export function createHotpotRoom({parent,box,rounded,mat,texture,bakeStatic,fini
   // Keep four real drawer openings under the shared top, not a solid apron
   // passing through the imported sliding drawers (whose top is .8104m).
   for(const side of[-1,1])for(const corner of[-t.size/2+.135,t.size/2-.135]){box(edge,[corner,.767,side*(t.size/2-.065)],[.24,.11,.06],null,table);box(edge,[side*(t.size/2-.065),.767,corner],[.06,.11,.24],null,table);}render(footGeo,pedestal,[0,.061,0],table);render(neckGeo,pedestal,[0,.370,0],table);render(capGeo,edge,[0,.700,0],table);box(edge,[0,.801,0],[.84,.052,.84],null,table);
-  const pot=new T.Group();pot.name='hotpot-pot-'+t.id;pot.position.y=.875;table.add(pot);render(bowlGeo,steel,[0,0,0],pot);render(rimGeo,silver,[0,.257,0],pot,[Math.PI/2,0,0]);const soup=render(soupGeo,broth,[0,.214,0],pot,[-Math.PI/2,0,0]);soup.userData.animated=true;
+  const pot=new T.Group();pot.name='hotpot-pot-'+t.id;pot.position.y=.875;table.add(pot);render(bowlGeo,potEnamel,[0,0,0],pot);render(rimGeo,silver,[0,.257,0],pot,[Math.PI/2,0,0]);const soup=render(soupGeo,broth,[0,.214,0],pot,[-Math.PI/2,0,0]);soup.userData.animated=true;
   for(let i=0;i<4;i++){const angle=i*2.1+t.id*.8,r=.13+(i%2)*.085;const strand=render(noodleGeo,cabbage,[Math.cos(angle)*r,.221,Math.sin(angle)*r],pot);strand.rotation.y=angle;}
   for(let i=0;i<3;i++)rounded(greens,[Math.sin(i*3+t.id)*.21,.226,Math.cos(i*3+t.id)*.19],[.08,.014,.055],.004,[0,i*.7,0],pot);
   for(let i=0;i<18;i++){

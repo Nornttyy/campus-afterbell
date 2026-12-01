@@ -1,7 +1,7 @@
-import {DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-117&rev=209';
+import {DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-117&rev=213';
 import * as T from './vendor/three.module.js';
 import {createDeskItem} from './game-actors.js?v=campus-117&rev=206';
-import {CORRIDOR} from './classroom-layout.js?v=campus-117&rev=209';
+import {CORRIDOR} from './classroom-layout.js?v=campus-117&rev=213';
 import {restDeskItem} from './prop-assets.js?v=campus-83';
 import {SERVING_BELTS,MEAL_COUNT,mealPortion,EXAM_QUESTIONS} from './upper-floors85.js?v=campus-92&rev=174';
 
@@ -13,7 +13,7 @@ export function paperQuestion(u,v){
  if(x<0||x>=2*columnWidth||y<0||y>=6*rowHeight)return null;
  return Math.floor(x/columnWidth)*6+Math.floor(y/rowHeight);
 }
-export function createUpperFloorView({scene,box,mat,texture,bakeStatic,drawerRecords}){
+export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,drawerRecords}){
  const root=new T.Group();root.name='upper-floor-furnishings';root.visible=false;scene.add(root);
  const wings={},portions=[],paperSeats=new Map(),cards=[],cardPrint=new Map(),paperPrint=new Map();
  const geometry=new Set(),own=g=>(geometry.add(g),g);
@@ -35,12 +35,20 @@ export function createUpperFloorView({scene,box,mat,texture,bakeStatic,drawerRec
  }
  function cafeteria(){
   const group=wing('cafeteria-serving-hall'),fixed=new T.Group();group.add(fixed);
-  const orange=mat('#e4a137'),steel=mat('#a6aca8',{metalness:.48,roughness:.38}),cream=mat('#ddd0bc',{roughness:.78}),lip=mat('#d98b4c',{roughness:.72});
+  const orange=mat('#e4a137'),steel=mat('#a6aca8',{metalness:.48,roughness:.38}),cream=mat('#ddd0bc',{roughness:.78}),lip=mat('#c97d41',{roughness:.50});
+  steel.userData.campusReflection=.83;
   const runner=texture(256,512,(c,w,h)=>{
-   c.fillStyle='#cfa483';c.fillRect(0,0,w,h);
+   // A soft edge shadow sits just inside the orange guides on the belt.
+   const belt=c.createLinearGradient(0,0,w,0);
+   for(const [u,color] of [[0,'#946e57'],[.035,'#b38b70'],[.11,'#c8a185'],[.89,'#c8a185'],[.965,'#b38b70'],[1,'#946e57']])belt.addColorStop(u,color);
+   c.fillStyle=belt;c.fillRect(0,0,w,h);
+   // Fine ribs travel with the belt. The fixed metal guides remain smooth.
+   c.fillStyle='rgba(70,52,43,.15)';
+   for(let y=0;y<h;y+=8)c.fillRect(0,y,w,1.1);
    c.fillStyle='#fff2de';c.beginPath();c.moveTo(w*.5,h*.16);c.lineTo(w*.87,h*.76);c.quadraticCurveTo(w*.88,h*.79,w*.84,h*.79);c.lineTo(w*.16,h*.79);c.quadraticCurveTo(w*.12,h*.79,w*.13,h*.76);c.closePath();c.fill();
   });runner.wrapT=T.RepeatWrapping;runner.repeat.y=8;beltTexture=runner;
   const beltMat=mat('#ffffff',{map:runner,roughness:.88});
+  for(const m of [beltMat,orange,steel,cream,lip])daylight?.bind(m,'fixture');
   for(const b of SERVING_BELTS){
    const center=(b.maxZ+b.minZ)/2,len=b.maxZ-b.minZ;
    box(cream,[b.x,b.top/2,center],[b.width-.08,b.top-.07,len-.03],null,fixed);
@@ -107,18 +115,21 @@ export function createUpperFloorView({scene,box,mat,texture,bakeStatic,drawerRec
   }return cardPrint.get(n);
  }
  function deskPaper(){
-  const group=wing('examination-room'),plane=own(new T.PlaneGeometry(paperWidth,paperDepth,12,6)),card=own(new T.PlaneGeometry(.20,.32)),clean=mat('#fff',{map:texture(1200,760,drawSheet)});
+  const group=wing('examination-room'),plane=own(new T.PlaneGeometry(paperWidth,paperDepth,12,6)),card=own(new T.PlaneGeometry(.20,.32)),clean=mat('#e9e7de',{map:texture(1200,760,drawSheet),roughness:.98});
   const leaf=plane.attributes.position;
   for(let i=0;i<leaf.count;i++){
    const x=leaf.getX(i)/(paperWidth*.5),y=leaf.getY(i)/(paperDepth*.5);
-   leaf.setZ(i,.001+.004*Math.abs(x)**6+.008*Math.max(0,x*y)**7);
+   const fold=.0034*Math.max(0,1-Math.abs(x)*4)*(1-.35*y*y);
+   leaf.setZ(i,.001+fold+.005*Math.abs(x)**6+.011*Math.max(0,x*y)**7);
   }
   plane.computeVertexNormals();
   const banner=printedMap('exam');
   // Extend the plain red margins while keeping the lettering at its printed aspect.
   banner.repeat.set(3.47/.34/(1080/378)*.55,.55);banner.offset.set((1-banner.repeat.x)/2,.225);
   face(group,mat('#fff',{map:banner}),0,3.64,8.696,3.47,.34,Math.PI);
-  const print=texture(1200,760,drawSheet);liveSheet=mat('#fff',{map:print});paperPrint.set('blank',clean);
+  const print=texture(1200,760,drawSheet);liveSheet=mat('#e9e7de',{map:print,roughness:.98});
+  for(const m of [clean,liveSheet])daylight?.bind(m,'fixture');
+  paperPrint.set('blank',clean);
   const cardBack=mat('#faf2da',{side:T.DoubleSide});
   for(let id=0;id<32;id++){
    const desk=new T.Group();group.add(desk);desk.name='exam-writing-place-'+id;

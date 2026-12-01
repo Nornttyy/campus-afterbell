@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.module.js';
 import {campusScene} from './campus-geometry54-helpers.mjs';
-import {CLASSROOM,CORRIDOR,OFFICE,LIFT,ALCOVE_ENTRY,ROLE_LOCKER,DOORS,OFFICE_CHAIRS,OFFICE_DESKS,LAB_DIVIDER,createLayoutContext,createSeatLayout,walkRoute} from '../dist/classroom-layout.js';
+import {CLASSROOM,CORRIDOR,OFFICE,LIFT,ALCOVE_ENTRY,ROLE_LOCKER,DOORS,OFFICE_CHAIRS,OFFICE_DESKS,schoolSeatPitch,LAB_DIVIDER,createLayoutContext,createSeatLayout,walkRoute} from '../dist/classroom-layout.js';
 import {DORM_ROOMS,dormPoint} from '../dist/dorm-layout70.js';
 import {chalkHit} from '../dist/teacher-rules.js';
 
@@ -44,6 +44,11 @@ test('lab divider height and rotation stop chalk between desks, leaving an open 
  for(const pattern of ['single','quads']){
   const seats=createSeatLayout(73,pattern,'computer'),ctx=createLayoutContext(seats,{map:'computer'});
   for(const seat of [seats[0],seats.at(-1)]){
+   const rear=ctx.furnitureVolumes.find(v=>v.id==='lab-divider-'+seat.id+'-rear');
+   const yaw=seat.yaw||0,depth=(LAB_DIVIDER.depth-LAB_DIVIDER.thickness)/2;
+   assert.ok(Math.abs((rear.minX+rear.maxX)/2-seat.deskX-Math.sin(yaw)*depth)<1e-6);
+   assert.ok(Math.abs((rear.minZ+rear.maxZ)/2-seat.deskZ-Math.cos(yaw)*depth)<1e-6);
+   assert.ok(schoolSeatPitch(seat)>.05&&schoolSeatPitch(seat)<.25);
    const target=ctx.furnitureVolumes.find(v=>v.id==='lab-divider-'+seat.id+'-1');
    assert.equal(target.minY,LAB_DIVIDER.bottom);assert.equal(target.maxY,LAB_DIVIDER.top);
    const x=(target.minX+target.maxX)/2,z=(target.minZ+target.maxZ)/2;

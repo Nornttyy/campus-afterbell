@@ -311,14 +311,21 @@ export function orientedVolume(x,z,yaw,width,depth,minY=0,maxY=.875){
  return V(x-hx,x+hx,z-hz,z+hz,minY,maxY);
 }
 // Shared by the visible lab screens, thrown objects and camera sight lines.
-export const LAB_DIVIDER=Object.freeze({side:.593,depth:.80,thickness:.026,bottom:.864,top:1.46});
+export const LAB_MONITOR=Object.freeze({scale:1.25,deskTop:.8625,forward:.05,screenY:.305,screenZ:-.037});
+export function schoolSeatPitch(seat){
+ if(seat.map!=='computer')return 0;
+ const m=LAB_MONITOR,distance=Math.hypot(seat.deskX-seat.x,seat.deskZ-seat.z)+m.forward+m.screenZ*m.scale;
+ return Math.atan2(1.43-m.deskTop-m.screenY*m.scale,distance)-.105;
+}
+export const LAB_DIVIDER=Object.freeze({side:.593,depth:.80,thickness:.026,bottom:.864,top:1.59});
 function labDividers(seats){
  if(mapKind(seats[0]?.map)!=='computer')return [];
  const d=LAB_DIVIDER;
- return seats.flatMap(s=>[-1,1].map(side=>{
-  const offset=side*d.side,yaw=s.yaw||0;
-  return {...orientedVolume(s.deskX+Math.cos(yaw)*offset,s.deskZ-Math.sin(yaw)*offset,yaw,d.thickness,d.depth,d.bottom,d.top),id:'lab-divider-'+s.id+'-'+side};
- }));
+ return seats.flatMap(s=>{
+  const yaw=s.yaw||0;
+  const panel=(x,z,width,depth,key)=>({...orientedVolume(s.deskX+Math.cos(yaw)*x+Math.sin(yaw)*z,s.deskZ-Math.sin(yaw)*x+Math.cos(yaw)*z,yaw,width,depth,d.bottom,d.top),id:'lab-divider-'+s.id+'-'+key});
+  return [panel(-d.side,0,d.thickness,d.depth,-1),panel(d.side,0,d.thickness,d.depth,1),panel(0,(d.depth-d.thickness)/2,2*d.side-d.thickness,d.thickness,'rear')];
+ });
 }
 export function deskSolids(seats=SEATS){
  if(seats[0]?.map==='bus')return [];

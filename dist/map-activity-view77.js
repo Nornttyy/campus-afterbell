@@ -1,8 +1,8 @@
 import * as T from './vendor/three.module.js';
 import {PLAYGROUND_LAYOUT} from './playground-layout70.js?v=campus-117&rev=196';
 import {TOILET_STALLS} from './toilet-layout70.js?v=campus-94&rev=208';
-import {toiletBowl} from './map-activities77.js?v=campus-117&rev=209';
-import {activityHandTargets,plungerPose,plungerOrigin} from './map-activity-pose77.js?v=campus-117&rev=209';
+import {toiletBowl} from './map-activities77.js?v=campus-117&rev=213';
+import {activityHandTargets,plungerPose,plungerOrigin} from './map-activity-pose77.js?v=campus-117&rev=213';
 import {handFrame} from './hand-motion.js?v=campus-117&rev=200';
 import {createDeskItem,setWasteModel} from './game-actors.js?v=campus-117&rev=206';
 import {BUS_RESTROOM} from './bus-layout86.js?v=campus-94&rev=209';

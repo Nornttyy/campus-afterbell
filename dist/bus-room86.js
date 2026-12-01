@@ -6,9 +6,9 @@ import {coachDistanceAt,COACH_BRAKE_SECONDS,ROAD_SECTION_LENGTH,sectionRandom} f
 import {createExcursionRoad} from './excursion-road91.js?v=campus-93';
 import {END_ORIGIN} from './campus-ends.js?v=campus-101&rev=189';
 import {BUS,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-94&rev=209';
-import {seatPads,stationBay,stationFrost,stationSunlight,coachSunlight,queuePrint} from './coach-finish93.js?v=campus-94&rev=210';
+import {seatPads,stationBay,stationFrost,stationSunlight,coachSunlight,queuePrint} from './coach-finish93.js?v=campus-94&rev=212';
 import {paintCityBays,paintFoliage} from './excursion-city93.js?v=campus-93';
-import {createToiletRoom} from './toilet-room70.js?v=campus-99&rev=208';
+import {createToiletRoom} from './toilet-room70.js?v=campus-99&rev=212';
 
 export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationDoorModel,roleLocker,schoolBell,hallLamp,boardInk,stationFloor,finishes={}}){
  const group=new T.Group();group.name='excursion-ground-floor';scene.add(group);group.visible=false;
@@ -46,7 +46,8 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   }
   const wall=(x,y,z,w,h,d)=>tiledSlab(plaster,x,y,z,w,h,d,1.05);
   function art(name){const tex=new T.TextureLoader().load(new URL('./assets/posters/'+name,import.meta.url).href,t=>{if(disposed)t.dispose();});tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;ownedTextures.push(tex);return tex;}
-  const felt=C(finishes.upholstery?'#ffecd9':'#b76831',.86,{map:finishes.upholstery||null,vertexColors:true});
+  const felt=C(finishes.upholstery?'#fff1df':'#b76831',.93,{map:finishes.upholstery||null,vertexColors:true});
+  felt.userData.campusReflection=.085;
   const grain=texture(256,256,(c,w,h)=>{
    c.fillStyle='#484c4e';c.fillRect(0,0,w,h);
    const random=sectionRandom(210,3);
@@ -56,7 +57,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
    }
   });
   grain.wrapS=grain.wrapT=T.RepeatWrapping;
-  const asphalt=C('#fff',.96,{map:grain}),floor=C('#f4f6f6',.72,{metalness:.19});
+  const asphalt=C('#fff',.96,{map:grain}),floor=C('#edf1f0',.88,{metalness:0});
   const tread=texture(192,192,(c,w,h)=>{
    c.fillStyle='#9ba8ac';c.fillRect(0,0,w,h);
    for(let y=-12;y<h+12;y+=24)for(let x=-12;x<w+12;x+=24){
@@ -64,6 +65,15 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
     c.strokeStyle='#a8b4b7';c.lineWidth=1;c.beginPath();c.ellipse(dx,y-.35,4.1,1.8,-.61,Math.PI,Math.PI*1.87);c.stroke();
    }
   });tread.wrapS=tread.wrapT=T.RepeatWrapping;tread.repeat.set(1,1);floor.map=tread;
+  const emboss=texture(192,192,(c,w,h)=>{
+   c.fillStyle='#505050';c.fillRect(0,0,w,h);
+   for(let y=-12;y<h+12;y+=24)for(let x=-12;x<w+12;x+=24){
+    const dx=x+(y%48===12?12:0);
+    c.fillStyle='#999';c.beginPath();c.ellipse(dx,y,5.2,2.8,-.61,0,Math.PI*2);c.fill();
+    c.fillStyle='#ddd';c.beginPath();c.ellipse(dx,y,3.9,1.6,-.61,0,Math.PI*2);c.fill();
+   }
+  });emboss.wrapS=emboss.wrapT=T.RepeatWrapping;emboss.colorSpace=T.NoColorSpace;
+  floor.bumpMap=emboss;floor.bumpScale=.0015;
   const body=BUS.body,L=BUS.low,U=BUS.high;
   // Station, painted skirting, glazed bays and triangular paper garlands.
   const floorStart=-6.905,floorEnd=BUS.station.maxZ-.10;
@@ -85,7 +95,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   meadow.wrapS=T.RepeatWrapping;meadow.repeat.x=(3.13/.75)/(768/160);
   const flower=C('#ffffff',.81,{map:meadow});
   const frost=texture(1536,208,stationFrost);
-  const windows=C('#e5eeee',.41,{map:frost,metalness:.12});
+  const windows=C('#f3f5f1',.43,{map:frost,metalness:.045});
   const glazing=C('#b3cacf',.39,{transparent:true,opacity:.76,depthWrite:false});
   const seal=C('#495956',.87);
   // Station meshes are batched in the stop's local coordinates. The shade
@@ -373,6 +383,25 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   const boardFace=C('#285647',.94);B(iron,9.15,L+1.36,far+.14,2.12,1.09,.07);sign(boardFace,9.15,L+1.36,far+.19,2.04,1.01);if(boardInk)sign(boardInk,9.15,L+1.36,far+.194,2.01,.99);
   const cabinetFace=C('#476366',.69),cabinetFrame=C('#42494c',.62);
   const pads=[seatPads(COACH_CUSHION['bus-seat'],false),seatPads(COACH_CUSHION['bus-table'],true)],ivory=C('#f3d9a7',.55);
+  // Side-window skylight reaches the upper seat backs before it reaches the
+  // footwell. Height and cross-coach distance are stable while the bus travels.
+  for(const material of [felt,ivory,cab]){
+   material.onBeforeCompile=shader=>{
+    shader.vertexShader='varying vec2 vCoachYZ;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+     vec4 seatPoint=vec4(transformed,1.0);
+     #ifdef USE_INSTANCING
+      seatPoint=instanceMatrix*seatPoint;
+     #endif
+     vCoachYZ=(modelMatrix*seatPoint).yz;`);
+    shader.fragmentShader='varying vec2 vCoachYZ;\n'+shader.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
+     if(vCoachYZ.x<${U.toFixed(3)}){
+      float sill=smoothstep(${(L+.25).toFixed(3)},1.92,vCoachYZ.x);
+      float nearGlass=smoothstep(.14,2.35,abs(vCoachYZ.y-(${midZ.toFixed(3)})));
+      reflectedLight.indirectDiffuse*=mix(vec3(.53,.57,.64),vec3(1.02,1.035,1.045),sill*(.62+.38*nearGlass));
+     }`);
+   };
+   material.customProgramCacheKey=()=>'coach-window-light211';
+  }
   for(const s of BUS_SEATS){const h=s.busDeck?U:L,g=new T.Group();g.position.set(s.x,h,s.z);g.rotation.y=s.yaw;vehicle.add(g);chairs.set(s.id,g);
    const cushion=COACH_CUSHION[s.surface],set=pads[Number(s.surface==='bus-table')],headY=s.busDeck?1.052:1.224;
    for(const [part,geo]of Object.entries(set))shape(geo,part==='piping'?ivory:felt,0,0,0,g);

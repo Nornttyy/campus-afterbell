@@ -7,12 +7,12 @@ import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSnapshot} from './school-door-motion65.js?v=campus-92&rev=185';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
-import {createCampusWallProps} from './campus-wall-props54.js?v=campus-117&rev=209';
-import {buildDesktop55} from './computer-hardware55.js?v=campus-117&rev=209';
+import {createCampusWallProps} from './campus-wall-props54.js?v=campus-117&rev=213';
+import {buildDesktop55} from './computer-hardware55.js?v=campus-117&rev=213';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-108&rev=200';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-117&rev=210';
-import {CLASS_TURN,turnedClass,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,floorHeight} from './classroom-layout.js?v=campus-117&rev=209';
-import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-117&rev=209';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-117&rev=213';
+import {CLASS_TURN,turnedClass,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,floorHeight} from './classroom-layout.js?v=campus-117&rev=213';
+import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-117&rev=213';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=189';
 const [OFFICE_DESK]=OFFICE_DESKS,[OFFICE_CHAIR]=OFFICE_CHAIRS;
 // Editable architecture based on the observed classroom/corridor, not a flat photo.
@@ -101,8 +101,9 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    }
    z=(start+end)/2;width=end-start;
   }
-  if(parent===facades[0]||parent===posterBay||side===2)openings.push({side,x,minZ:z-width/2,maxZ:z+width/2,bottom,top});
   const height=top-bottom,mid=(bottom+top)/2,inward=side===-1?1:-1,transom=top-(regular?.60:.50);
+  const bay=parent===posterBay?'poster':parent===standardBay?'standard':null;
+  openings.push({side,x,minZ:z-width/2,maxZ:z+width/2,bottom,top,transom,facade:bay?0:facades.indexOf(parent),bay});
   if(bottom>1.2){B(cream,[x,bottom/2,z],[.16,bottom,width],parent);}else B(wallGreen,[x,.54,z],[.16,1.08,width],parent);
   B(cream,[x,(top+CEILING_HEIGHT)/2,z],[.16,CEILING_HEIGHT-top,width],parent);
   for(const zz of [z-width/2,z,z+width/2])profile(x,mid,zz,height+.08,true,inward,parent);
@@ -666,7 +667,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  // Stair profile is shared by floorHeight, navigation support and the render.
  const tiered=new T.Group();tiered.name='tiered-classroom-floor';scene.add(tiered);tiered.visible=false;
  const riser=mat('#a8a59b',{map:surfaces?.floor||null,roughness:.87});
- const nosing=mat('#999d92',{metalness:.17,roughness:.56}),stepGroove=mat('#757a71',{roughness:.83});
+ const nosing=mat('#a8aaa1',{metalness:.36,roughness:.41}),stepGroove=mat('#626860',{roughness:.94});
  for(const t of floorTiles()){
   const width=t.maxX-t.minX,x=(t.minX+t.maxX)/2,z=(t.minZ+t.maxZ)/2,g=new T.BoxGeometry(width,t.height+.012,t.maxZ-t.minZ);
   const p=g.attributes.position,n=g.attributes.normal,u=g.attributes.uv;
@@ -730,8 +731,8 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  const switchX=OFFICE.doorMinX-.40;
  rounded(grilleBody,[switchX,1.31,OFFICE.minZ+.018],[.175,.160,.04],.008,null,office);
  for(const dx of [-.041,.041])B(rim,[switchX+dx,1.31,OFFICE.minZ+.047],[.059,.098,.022],office);
- const daylight=createClassroomDaylight(openings,hallLampCenters);
- assets.add(daylight.seatShade);assets.add(daylight.windowMask);assets.add(daylight.map);assets.add(daylight.sky);
+ const daylight=createClassroomDaylight(openings,hallLampCenters,assets);
+ assets.add(daylight.seatShade);assets.add(daylight.sky);
  for(const m of [cream,wallGreen,doorPaint])daylight.bind(m,'wall');
  for(const m of [blue,frameLip,frameGroove,skirting])daylight.bind(m,'frame');
  for(const m of [frostedGlass,upperGlass])daylight.bind(m,'glass');
@@ -864,6 +865,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   getTargets(){return targets;},setDoors,getDoorMotion:()=>schoolDoorSnapshot(schoolDoorMotion),
   setOfficeDrawer(open){drawerOpen=!!open;},
   setMap(map,liftDock=ends){
+   daylight.setWindowPlan(mapKind(map));
    if(lift.parent!==liftDock)liftDock.add(lift);
    showFloor(campusFloor(map));finish.set(mapKind(map));lettering.visible=mapKind(map)!=='exam';
    newspaperMaterial.map=['toilet','exam'].includes(mapKind(map))&&artwork.dayChalkboard?artwork.dayChalkboard:poster;

@@ -22,6 +22,15 @@ function shape(p,cut,sitting){
   p.y-=cut.drop*body*tail*(sitting?.18:1)*(.45+.55*front);
   p.x*=1+cut.width*body*(.57*ribs+.43*belly);
   p.z+=(z+.018)*cut.depth*body*ribs*(.52+.48*front);
+  // A dropped shoulder on a school tracksuit, full around the upper arm,
+  // then drawn in at the elbow. The wrist and neck stay on the authored rig.
+  const sleeve=smooth(ax,.115,.195)*(1-smooth(ax,.275,.345));
+  const shoulder=sleeve*smooth(y,.910,1.045)*(1-smooth(y,1.145,1.215));
+  p.y-=.028*shoulder;
+  p.x+=Math.sign(x)*.023*shoulder;
+  p.z+=(z+.010)*.18*shoulder;
+  const chest=body*smooth(y,.79,.94)*(1-smooth(y,1.10,1.20));
+  p.z+=.021*front*chest;
   // The track pants taper towards the socks. Keep both ankles on their
   // authored axes so the shoes and the resting feet still meet the rig.
   const shin=(sitting?0:1)*smooth(y,.16,.245)*(1-smooth(y,.46,cut.hem));

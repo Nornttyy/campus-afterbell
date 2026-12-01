@@ -7,10 +7,10 @@ const V=()=>new T.Vector3(),Q=()=>new T.Quaternion();
 // objects in physical units, and preserve the calibrated arm and palm/finger size.
 // Source meshes/clips are not rewritten; first-person user clips are separate.
 const schoolSeatFits={
- boy:     {lift:.039,forward:.140,ankleLift:.100,ankleForward:.180,paperLift:.043},
- girl:    {lift:.022,forward:.140,ankleLift:.160,ankleForward:.200,paperLift:.048},
- glasses: {lift:.054,forward:.120,ankleLift:.120,ankleForward:.200,paperLift:.038},
- ponytail:{lift:.018,forward:.140,ankleLift:.120,ankleForward:.180,paperLift:.049}
+ boy:     {lift:.039,forward:.140,ankleLift:.100,ankleForward:.180,paperLift:.043,readLean:.66,writeLean:1.38},
+ girl:    {lift:.022,forward:.140,ankleLift:.160,ankleForward:.200,paperLift:.048,readLean:1.36,writeLean:1.56},
+ glasses: {lift:.054,forward:.120,ankleLift:.120,ankleForward:.200,paperLift:.038,readLean:1.36,writeLean:1.56},
+ ponytail:{lift:.018,forward:.140,ankleLift:.120,ankleForward:.180,paperLift:.049,readLean:1.36,writeLean:1.56}
 };
 export function createStudentSize(group,model,bones,variant){
  const factor=STUDENT_PROPORTIONS.height/STUDENT_PROPORTIONS.sourceHeight;
@@ -64,7 +64,7 @@ export function createStudentSize(group,model,bones,variant){
    const resting=restDesk&&seated&&!crawling&&restraint==='free';
    const atChair=seated&&schoolChair&&!crawling&&restraint==='free';
    pairedBlend=reset?Number(pairedHands):T.MathUtils.damp(pairedBlend,Number(pairedHands),10,dt);
-   const lean=atChair?(studyPose==='writing'?1.35:studyPose==='reading'?.42:studyPose==='pen'?.65:0):0;
+   const lean=atChair?(studyPose==='writing'?seatFit.writeLean:studyPose==='reading'?seatFit.readLean:studyPose==='pen'?.65:0):0;
    chairBlend=reset?Number(atChair):T.MathUtils.damp(chairBlend,Number(atChair),12,dt);
    writingLean=reset||cutStudy?lean:T.MathUtils.damp(writingLean,lean,7,dt);
    const onPage=Number(atChair&&studyPose==='writing'&&Boolean(writingTip));

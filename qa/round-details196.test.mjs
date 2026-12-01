@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {campusScene} from './campus-geometry54-helpers.mjs';
 import * as T from '../dist/vendor/three.module.js';
 import {ClassroomRound} from '../dist/classroom-rules.js';
 import {toiletPlan,stallPoint} from '../dist/toilet-layout70.js';
@@ -7,7 +8,7 @@ import {advanceBoard} from '../dist/board-lesson93.js';
 import {PLAYGROUND_LAYOUT as field} from '../dist/playground-layout70.js';
 import {createRiggedStudent,STUDENT_ASSETS} from '../dist/student-assets.js';
 import {loadGeometry} from './gltf-geometry.mjs';
-import {applyDayMapLighting,DAY_SUN_SCALE} from '../dist/room-lighting58.js';
+import {applyRoomLighting,applyDayMapLighting,DAY_SUN_SCALE,ROOM_LIGHTING} from '../dist/room-lighting58.js';
 
 test('reopening a bot cubicle starts a fresh five-second timer, human and empty cubicles stay open',()=>{
  const r=new ClassroomRound({map:'toilet',seed:74});r.start();
@@ -84,11 +85,42 @@ for(const [variant,{file}] of Object.entries(STUDENT_ASSETS))test(variant+' obse
  actor.dispose();
 });
 test('each daylight floor gains diffuse light and reduces the sun by one quarter',()=>{
- const refs={ambient:new T.HemisphereLight(),sun:new T.DirectionalLight(),fill:new T.DirectionalLight(),teachingFill:new T.DirectionalLight(),ceilingMaterial:new T.MeshStandardMaterial()};
- for(const map of ['classroom','tiered','computer','toilet','cafeteria','exam','playground']){
+ const refs={scene:new T.Scene(),ambient:new T.HemisphereLight(),sun:new T.DirectionalLight(),fill:new T.DirectionalLight(),teachingFill:new T.DirectionalLight(),lampMat:new T.MeshStandardMaterial(),ceilingMaterial:new T.MeshStandardMaterial()};
+ refs.scene.background=new T.Color();refs.scene.fog=new T.Fog(0,1,10);
+ const previous={classroom:4.20,tiered:4.36,computer:4.42,toilet:4.42,hotpot:4.20,cafeteria:4.35,exam:4.34,playground:4.39,bus:3.28};
+ for(const [map,ambient] of Object.entries(previous)){
   applyDayMapLighting(map,refs);
-  assert.ok(refs.ambient.intensity>(map==='classroom'?3.82:4.02));
+  assert.ok(refs.ambient.intensity>ambient,map+' reflected daylight');
   assert.equal(refs.sun.intensity,(map==='classroom'?4.50:4.48)*DAY_SUN_SCALE);
+  applyRoomLighting(true,refs);
+  const night=ROOM_LIGHTING.night;
+  assert.equal(refs.ambient.intensity,night.ambient);assert.equal(refs.fill.intensity,night.fill);
+  assert.equal(refs.sun.intensity,night.sun);assert.equal(refs.ambient.groundColor.getHex(),new T.Color(night.ground).getHex());
  }
  assert.equal(DAY_SUN_SCALE,.75);
+});
+
+
+test('classroom window light follows the active facade without recompiling a bound material',()=>{
+ const {campus,dispose}=campusScene();
+ try{
+  const day=campus.daylight,wood=new T.MeshStandardMaterial();
+  day.bind(wood,'fixture');
+  const shader={uniforms:{},vertexShader:T.ShaderLib.standard.vertexShader,fragmentShader:T.ShaderLib.standard.fragmentShader};
+  wood.onBeforeCompile(shader);
+  const window=shader.uniforms.campusWindow94,bounce=shader.uniforms.campusBounce88;
+  const openWidth=y=>{
+   const {data,width,height}=window.value.image,row=Math.floor(y/4.51*height);
+   let widthInPixels=0;
+   for(let x=0;x<width;x++)if(data[4*(row*width+x)]>128)widthInPixels++;
+   return widthInPixels;
+  };
+  campus.setMap('classroom');const classroom=window.value,sky=bounce.value;
+  const normalWidth=openWidth(1.95);assert.ok(normalWidth>100);
+  campus.setMap('tiered');assert.ok(openWidth(1.95)>100);assert.equal(openWidth(3.38),0);
+  campus.setMap('toilet');assert.equal(openWidth(1.95),0);assert.ok(openWidth(3.38)>0);assert.notEqual(bounce.value,sky);
+  campus.setMap('hotpot');assert.ok(openWidth(1.95)>0&&openWidth(1.95)<normalWidth);
+  campus.setMap('classroom');assert.equal(window.value,classroom);assert.equal(bounce.value,sky);
+  wood.dispose();
+ }finally{dispose();}
 });

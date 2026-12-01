@@ -23,9 +23,12 @@ function bobSurface(){
   for(const deg of ringAngles){
    const a=deg*Math.PI/180,side=smooth(Math.abs(deg),47,57);
    const notch=parts.reduce((h,cut)=>Math.max(h,.055*(1-smooth(Math.abs(deg-cut),0,3))),0);
-   const hem=T.MathUtils.lerp(1.523+notch,1.208+.013*Math.cos(a),side);
+   // The bob wraps forward at the cheeks and turns under the nape.
+   // Keep the temple opening in the same angular sector as the ear.
+   const nape=smooth(Math.abs(deg),96,166);
+   const hem=T.MathUtils.lerp(1.523+notch-.016*Math.sin(a),1.208+.013*Math.cos(a)+.047*nape,side);
    const topRadius=.298-.008*Math.cos(a);
-   const edgeRadius=.301-.021*side;
+   const edgeRadius=.301-.029*side-.034*nape;
    const profile=[
     [hem+.022,edgeRadius-.071,.50],[hem+.002,edgeRadius-.017,.38],
     [hem+.003,edgeRadius,.17],[hem+Math.min(.026,(1.616-hem)*.26),edgeRadius+.004,.06],
@@ -34,7 +37,9 @@ function bobSurface(){
     [T.MathUtils.lerp(hem,1.616,.70),T.MathUtils.lerp(edgeRadius,topRadius,.78)+.012*side,.005],
     [1.616,topRadius,0],[1.686,.267,0],[1.740,.212,0],[1.773,.143,0],[1.787,.068,0]
    ];
-   const [y,r,ao]=profile[row];
+   const [y,radius,ao]=profile[row];
+   const cheek=side*(1-nape)*(1-smooth(y,1.31,1.62));
+   const r=radius+.012*cheek*Math.cos(3*a+.5);
    const x=Math.sin(a)*r*(1+.016*Math.cos(4*a));
    const z=-.046+Math.cos(a)*r*(1+.014*Math.cos(4*a))+.018*smooth(y,1.62,1.78);
    ring.push(add([x,y,z],uvHair,ao));

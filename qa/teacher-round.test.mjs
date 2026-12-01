@@ -26,7 +26,10 @@ test('a miss cannot grant a grab and an ordinary NPC is not counted as a target'
 test('chalk collides with desks and computer cases instead of passing through',()=>{
  const s=SEATS[27],a={x:s.x,y:.73,z:s.deskZ+Math.cos(s.yaw)},b={x:s.x,y:.73,z:s.z};
  assert.equal(chalkHit(a,b,[{...s,seated:true}],[],'classroom')?.kind,'desk');
- const pc=createSeatLayout(73,null,'computer')[27];assert.equal(chalkHit({x:pc.x,y:1.2,z:pc.deskZ+1},{x:pc.x,y:1.2,z:pc.z},[{...pc,seated:true}],[],'computer')?.kind,'desk');
+ const pc=createSeatLayout(73,null,'computer')[27],along=offset=>({x:pc.deskX+Math.sin(pc.yaw)*offset,y:1.2,z:pc.deskZ+Math.cos(pc.yaw)*offset});
+ const hit=offset=>chalkHit(along(offset),along(.05),[{...pc,seated:true}],[],'computer');
+ assert.equal(hit(-.33)?.kind,'desk');assert.equal(hit(-.33)?.id,pc.id);
+ assert.equal(hit(.60)?.kind,'wall','the rear divider shields the monitor from behind');
 });
 test('smoke prevents grabbing; pause freezes chalk and reset clears captures',()=>{
  const r=setup(),s=r.students[[...r._team][0]];aim(r,s);r._stun(s);r.smokes=[{x:s.x,z:s.z+.7,radius:.6,density:1,remaining:10,age:0}];assert.equal(r.grabStudent(),false);

@@ -11,6 +11,10 @@ test('keyboard and mouse lie flat; monitor display stays in front of the real sc
  const {scene,variants}=fixture(),station=variants.stations.get(0),screen=variants.screens.get(0);scene.updateMatrixWorld(true);
  for(const name of['keyboard','mouse']){const o=station.getObjectByName('tripo67-'+name),b=bounds(o),size=b.getSize(V());assert.ok(size.y<.04,name+' stands upright');assert.ok(Math.abs(b.min.y-.8625)<1e-5,name+' floats on table');}
  const centre=screen.getWorldPosition(V()),origin=centre.clone().add(new T.Vector3(0,0,-1)),ray=new T.Raycaster(origin,centre.clone().sub(origin).normalize());const hits=ray.intersectObject(station,true);assert.equal(hits[0]?.object,screen,'screen hidden behind bezel/old procedural monitor');assert.equal(screen.geometry.parameters.width,MONITOR67.width);
+ const monitor=station.getObjectByName('tripo67-monitor');
+ assert.ok(screen.getWorldScale(V()).distanceTo(monitor.getWorldScale(V()))<1e-7);
+ assert.ok(screen.getWorldScale(V()).x>1.2);
+ assert.ok(centre.distanceTo(monitor.localToWorld(new T.Vector3(MONITOR67.x,MONITOR67.y,MONITOR67.z)))<1e-6);
  const tower=bounds(station.getObjectByName('tripo67-computer-tower')),drawer=variants.drawers.get(0);for(let i=0;i<60;i++){variants.updateDrawers({player:{id:0,seatId:0,seated:true},drawer:{open:true},students:[]},1/60);scene.updateMatrixWorld(true);assert.ok(!tower.intersectsBox(bounds(drawer.group)),'tower intersects sliding tray');}
  variants.dispose();
 });

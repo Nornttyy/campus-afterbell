@@ -1,25 +1,25 @@
-import {createBusRoom} from './bus-room86.js?v=campus-117&rev=210';
-import {createPoolRoom} from './pool-room.js?v=campus-117&rev=208';
+import {createBusRoom} from './bus-room86.js?v=campus-117&rev=212';
+import {createPoolRoom} from './pool-room.js?v=campus-117&rev=212';
 import {VisibleGroup} from './visible-group158.js?v=campus-117&rev=158';
-import {mountCooler} from './field-fixtures116.js?v=campus-117&rev=209';
-import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-117&rev=209';
-import {createUpperFloorView} from './upper-floor-view85.js?v=campus-117&rev=209';
-import {createToiletRoom} from './toilet-room70.js?v=campus-99&rev=208';
+import {mountCooler} from './field-fixtures116.js?v=campus-117&rev=213';
+import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-117&rev=213';
+import {createUpperFloorView} from './upper-floor-view85.js?v=campus-117&rev=213';
+import {createToiletRoom} from './toilet-room70.js?v=campus-99&rev=212';
 import {createDormRoom} from './dorm-room70.js?v=campus-95&rev=202';
-import {createPlaygroundRoom} from './playground-room70.js?v=campus-117&rev=209';
-import {createHotpotRoom} from './hotpot-room70.js?v=campus-117&rev=209';
+import {createPlaygroundRoom} from './playground-room70.js?v=campus-117&rev=213';
+import {createHotpotRoom} from './hotpot-room70.js?v=campus-117&rev=213';
 import {placeFurniture67,hasComputer67,MONITOR67} from './furniture-assets67.js?v=campus-99';
 import * as T from './vendor/three.module.js';
-import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-117&rev=209';
-import {buildLaptop55,buildComputerDrawer55} from './computer-hardware55.js?v=campus-117&rev=209';
-import {SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,BOARD,LECTERN,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-117&rev=209';
+import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-117&rev=213';
+import {buildLaptop55,buildComputerDrawer55} from './computer-hardware55.js?v=campus-117&rev=213';
+import {SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,BOARD,LECTERN,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-117&rev=213';
 
-export function createRoomVariants({scene,box,rounded,mat,texture,bakeStatic,batchHardware,boardInk,finishes={},menus=null,drawerRecords=null,screenContent=null,officeScreens=new Map(),coachFixtures}){
- const upper=createUpperFloorView({scene,box,mat,texture,bakeStatic,drawerRecords,finishes});
+export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeStatic,batchHardware,boardInk,finishes={},menus=null,drawerRecords=null,screenContent=null,officeScreens=new Map(),coachFixtures}){
+ const upper=createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,drawerRecords,finishes});
  const builders={
   bus:parent=>createBusRoom({scene:parent,box,rounded,mat,texture,bakeStatic,boardInk,finishes,...coachFixtures}),
-  hotpot:parent=>createHotpotRoom({parent,box,rounded,mat,texture,bakeStatic,finishes,menus,seats}),
-  toilet:parent=>createToiletRoom({parent,box,rounded,mat,texture,bakeStatic,batchHardware,finishes,layoutSeats:seats}),
+  hotpot:parent=>createHotpotRoom({daylight,parent,box,rounded,mat,texture,bakeStatic,finishes,menus,seats}),
+  toilet:parent=>createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeStatic,batchHardware,finishes,layoutSeats:seats}),
   dorm:parent=>createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finishes}),
   pool:parent=>createPoolRoom({parent,box,rounded,mat,texture,bakeStatic,boardInk}),
   playground:parent=>createPlaygroundRoom({parent,finishes,boardInk})
@@ -51,10 +51,14 @@ export function createRoomVariants({scene,box,rounded,mat,texture,bakeStatic,bat
   });
   const wire=mat('#343c39',{roughness:.82});
   cableGeometry=new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(.13,.866,.19),new T.Vector3(.23,.87,.22),new T.Vector3(.256,.869,.277),new T.Vector3(.303,.869,.328),new T.Vector3(.314,.868,.346)]),10,.004,5,false);
-  const shell=mat('#424b59',{roughness:.48}),keys=mat('#d5d9df',{roughness:.72}),base=mat('#909ba9',{metalness:.35,roughness:.48}),top=mat('#fff',{map:labTop,roughness:.55}),trim=mat('#607d7b',{roughness:.62}),shadow=mat('#27353d',{roughness:.85});
+  const shell=mat('#424b59',{roughness:.48}),keys=mat('#d5d9df',{roughness:.72}),base=mat('#909ba9',{metalness:.35,roughness:.48}),top=mat('#fff',{map:labTop,roughness:.77}),trim=mat('#607d7b',{roughness:.62}),shadow=mat('#27353d',{roughness:.85});
   const rail=mat('#317693',{roughness:.54}),frame=mat('#454d52',{metalness:.25,roughness:.55});
-  const frost=mat('#bebfbf',{transparent:true,opacity:.92,roughness:.82,depthWrite:false});
-  const stripe=mat('#93989c',{transparent:true,opacity:.88,roughness:.76,depthWrite:false});
+  const frost=mat('#b5b1a9',{roughness:.65});
+  const stripe=mat('#94928c',{transparent:true,opacity:.97,roughness:.42,depthWrite:false});
+  for(const m of [top,trim,base,frost,stripe])daylight?.bind(m,'fixture');
+  // The divider is etched glass. The denser bands occlude the next workstation; a narrow highlight separates
+  // frosted bands; the dense laminate below keeps a broad, quiet highlight.
+  frost.userData.campusReflection=.26;stripe.userData.campusReflection=.49;
   const imported=hasComputer67();
   const desktopMat=mat('#a2bec7',{emissive:'#85a0a7',emissiveIntensity:.25});screenGeo=new T.PlaneGeometry(imported?MONITOR67.width:.586,imported?MONITOR67.height:.326);
   for(const s of SEATS){
@@ -71,15 +75,20 @@ export function createRoomVariants({scene,box,rounded,mat,texture,bakeStatic,bat
     box(frame,[x,d.top+.007,0],[.032,.014,d.depth+.01],null,hardware);
     for(const z of [-d.depth/2,d.depth/2])box(frame,[x,(d.bottom+d.top)/2,z],[.033,d.top-d.bottom+.018,.014],null,hardware);
    }
-   if(imported){placeFurniture67(hardware,'computer-tower',.35,.002,0);placeFurniture67(hardware,'monitor',0,.8625,.17);placeFurniture67(hardware,'keyboard',-.08,.8625,-.19);placeFurniture67(hardware,'mouse',-.46,.8625,-.18);}else{
+   const backZ=(d.depth-d.thickness)/2,backWidth=2*d.side-d.thickness;
+   for(let i=0;i<7;i++)box(i%2?stripe:frost,[0,d.bottom+(i+.5)*band,backZ],[backWidth,band,d.thickness],null,hardware);
+   box(frame,[0,d.top+.007,backZ],[backWidth,.014,.032],null,hardware);
+   box(rail,[0,.844,backZ],[backWidth,.054,.04],null,hardware);
+   const m=LAB_MONITOR,display=new T.Group();display.position.set(0,m.deskTop,m.forward);display.scale.setScalar(m.scale);hardware.add(display);
+   if(imported){placeFurniture67(hardware,'computer-tower',.35,.002,0);placeFurniture67(display,'monitor');placeFurniture67(hardware,'keyboard',-.08,.8625,-.19);placeFurniture67(hardware,'mouse',-.46,.8625,-.18);}else{
    rounded(shell,[.40,.43,.15],[.22,.50,.43],.013,null,hardware);box(shadow,[.40,.43,-.071],[.17,.43,.009],null,hardware);for(let k=0;k<5;k++)box(base,[.40,.32+k*.035,-.077],[.13,.009,.006],null,hardware);box(keys,[.40,.59,-.078],[.025,.025,.008],null,hardware);
-   rounded(shell,[0,1.22,.17],[.66,.40,.092],.018,null,hardware);box(base,[0,.966,.17],[.075,.19,.075],null,hardware);rounded(base,[0,.873,.17],[.32,.022,.20],.008,null,hardware);
+   rounded(shell,[0,m.screenY,0],[.66,.40,.092],.018,null,display);box(base,[0,.095,0],[.075,.19,.075],null,display);rounded(base,[0,.011,0],[.32,.022,.20],.008,null,display);
    rounded(shell,[-.08,.88,-.19],[.58,.028,.16],.008,null,hardware);for(let r=0;r<3;r++)for(let k=0;k<11;k++)box(keys,[-.32+k*.046,.897,-.245+r*.045],[.035,.008,.029],null,hardware);rounded(shell,[.39,.886,-.18],[.08,.035,.12],.016,null,hardware);
    }
    hardware.add(new T.Mesh(cableGeometry,wire));
    rounded(wire,[.314,.864,.346],[.043,.007,.025],.003,null,hardware);
    // The screen sits in front of the bezel; it remains individually raycastable.
-   const screen=new T.Mesh(screenGeo,desktopMat);screen.position.set(0,imported?.8625+MONITOR67.y:1.22,imported?.17+MONITOR67.z:.122);screen.rotation.y=Math.PI;screen.userData.seatId=s.id;screen.userData.animated=true;station.add(screen);screens.set(s.id,screen);
+   const screen=new T.Mesh(screenGeo,desktopMat);screen.scale.setScalar(m.scale);screen.position.set(0,m.deskTop+m.scale*m.screenY,m.forward+m.scale*(imported?MONITOR67.z:-.048));screen.rotation.y=Math.PI;screen.userData.seatId=s.id;screen.userData.animated=true;station.add(screen);screens.set(s.id,screen);
    drawers.set(s.id,buildComputerDrawer55({parent:station,box,rounded,mat,id:`computer-drawer-${s.id}`,bakeStatic}));
    bakeStatic(hardware);
   }
