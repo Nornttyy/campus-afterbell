@@ -4,17 +4,19 @@ import * as T from './vendor/three.module.js';
 import {instanceRigidProps} from './rigid-instances.js?v=campus-83';
 import {coachDistanceAt,COACH_BRAKE_SECONDS} from './excursion-journey91.js?v=campus-93';
 import {createExcursionRoad} from './excursion-road91.js?v=campus-93';
-import {BUS,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-94&rev=208';
-import {seatPads,stationFrost,stationSunlight,coachSunlight,queuePrint} from './coach-finish93.js?v=campus-94&rev=208';
+import {END_ORIGIN} from './campus-ends.js?v=campus-101&rev=189';
+import {BUS,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-94&rev=209';
+import {seatPads,stationFrost,stationSunlight,coachSunlight,queuePrint} from './coach-finish93.js?v=campus-94&rev=209';
 import {paintCityBays,paintFoliage} from './excursion-city93.js?v=campus-93';
 import {createToiletRoom} from './toilet-room70.js?v=campus-99&rev=208';
 
-export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,liftPanel,stationDoorModel,roleLocker,schoolBell,hallLamp,boardInk,stationFloor,finishes={}}){
+export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationDoorModel,roleLocker,schoolBell,hallLamp,boardInk,stationFloor,finishes={}}){
  const group=new T.Group();group.name='excursion-ground-floor';scene.add(group);group.visible=false;
  const shells=[],chairs=new Map(),cabinets=new Map(),lockers=[],owned=[],ownedTextures=[],leaves=[],wheels=[];
  const world=new T.Group(),vehicle=new T.Group();world.name='excursion-route-world';vehicle.name='excursion-moving-coach';group.add(world);world.add(vehicle);
+ const liftDock=new T.Group();liftDock.name='station-lift-mount';
  let road=null,restroom=null;
- let stop=null,batches=null,built=false,bell=null,driverGate=null,stationLeaf=null,liftCopy=null,sky=null,doorAmount=1,liftAmount=1,driverAmount=1,disposed=false;
+ let stop=null,batches=null,built=false,bell=null,driverGate=null,stationLeaf=null,sky=null,doorAmount=1,driverAmount=1,disposed=false;
  function build(){
   if(built)return;built=true;
   const coach=new T.Group();stop=new T.Group();stop.name='excursion-origin-station';world.add(stop);vehicle.add(coach);shells.push(stop,coach);let fixed=stop;
@@ -51,10 +53,11 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,liftPane
   });tread.wrapS=tread.wrapT=T.RepeatWrapping;tread.repeat.set(1,1);floor.map=tread;
   const body=BUS.body,L=BUS.low,U=BUS.high;
   // Station, painted skirting, glazed bays and triangular paper garlands.
-  tiledSlab(stationFloor||plaster,9.82,-.08,1.02,5.24,.16,15.85,1.6);
-  const hallRoofY=3.63,hallRoofDepth=15.97,hallRoofThickness=.13,hallRoofEnd=1.02+hallRoofDepth/2;
+  const floorStart=-6.905,floorEnd=BUS.station.maxZ-.10;
+  tiledSlab(stationFloor||plaster,9.82,-.08,(floorStart+floorEnd)/2,5.24,.16,floorEnd-floorStart,1.6);
+  const hallRoofY=3.63,hallRoofDepth=15.97,hallRoofThickness=.13;
   B(plaster,9.82,hallRoofY,1.02,5.34,hallRoofThickness,hallRoofDepth);
-  groundPrint(texture(384,1024,stationSunlight),9.82,.010,.95,5.19,15.65);
+  groundPrint(texture(384,1024,stationSunlight),9.82,.010,.91,5.19,15.55);
   const meadow=texture(768,160,(c,w,h)=>{c.fillStyle='#f3ca42';c.fillRect(0,0,w,h);c.fillStyle='#80aa3c';c.beginPath();c.moveTo(0,h);for(let i=0;i<=w;i+=4)c.lineTo(i,124+11*Math.sin(i*Math.PI/128)+5*Math.sin(i*Math.PI/48));c.lineTo(w,h);c.fill();for(let i=0;i<22;i++){const x=(i*101)%w,y=141+Math.sin(i*2)*8;c.fillStyle='#fffcda';for(let j=0;j<5;j++){c.beginPath();c.arc(x+3*Math.cos(j*1.26),y+3*Math.sin(j*1.26),2,0,7);c.fill();}c.fillStyle='#eeb337';c.fillRect(x-1,y-1,2,2);}});
   meadow.wrapS=T.RepeatWrapping;meadow.repeat.x=(3.13/.75)/(768/160);
   const flower=C('#ffffff',.81,{map:meadow});
@@ -108,23 +111,16 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,liftPane
    if(hallLamp){const fitting=hallLamp.clone(true);fitting.position.set(9.83,-.94,z);fitting.rotation.y=Math.PI/2;fixed.add(fitting);}
    else {B(lip,9.83,3.46,z,.38,.10,1.39);B(lit,9.83,3.393,z,.31,.045,1.31);}
   }
-  const liftWall=C('#92a8b4',.57);
-  for(const [a,b]of [[7.18,9.5],[11.48,12.48]])B(plaster,(a+b)/2,1.79,8.8,b-a,3.58,.12);
-  const car=BUS.lift,carX=(car.minX+car.maxX)/2,carZ=(8.8+car.maxZ)/2,carW=car.maxX-car.minX,carD=car.maxZ-8.8;
-  // Carry the station roof over the shaft. The cabin keeps its own lower
-  // ceiling, with a recessed space above it visible from the landing.
-  const shaftRear=car.maxZ+.12,shaftWallTop=hallRoofY-hallRoofThickness/2;
-  B(plaster,carX,hallRoofY,(hallRoofEnd+shaftRear)/2,carW+.24,hallRoofThickness,shaftRear-hallRoofEnd);
-  B(liftWall,carX,shaftWallTop/2,car.maxZ+.06,carW+.24,shaftWallTop,.12);
-  B(liftWall,carX,-.08,carZ,carW,.16,carD);B(plaster,carX,3.20,carZ,carW,.10,carD);
-  for(const x of [car.minX-.06,car.maxX+.06])B(liftWall,x,shaftWallTop/2,carZ,.12,shaftWallTop,carD);
-  // The doorway and both sides of its approach are open. Metal only lines
-  // the flush sill and its two vertical reveals.
-  B(iron,carX,.005,8.81,1.98,.01,.17);
-  sign(groundFloor,8.36,2.10,8.728,.65,.62,Math.PI);
-  for(const x of [9.50,11.48])B(iron,x,1.46,8.80,.040,2.92,.15);
-  for(const side of [-1,1]){const o=B(liftWall,10.49+side*1.48,1.46,8.82,.98,2.89,.10,stop);o.userData.animated=true;leaves.push({o,side,lift:true});}
-  liftCopy=liftPanel.clone(true);liftPanel.updateWorldMatrix(true,false);liftPanel.matrixWorld.decompose(liftCopy.position,liftCopy.quaternion,liftCopy.scale);liftCopy.position.set(car.maxX-.032,1.52,9.66);liftCopy.rotation.set(0,Math.PI,0);stop.add(liftCopy);liftCopy.visible=true;liftCopy.traverse(o=>{if(o.isMesh)o.userData.animated=true;});
+  const car=BUS.lift,doorZ=BUS.station.maxZ,carX=(car.minX+car.maxX)/2,carW=car.maxX-car.minX;
+  const hallTop=hallRoofY-hallRoofThickness/2;
+  for(const [a,b] of [[7.18,car.minX],[car.maxX,12.48]])
+   B(plaster,(a+b)/2,hallTop/2,doorZ,b-a,hallTop,.20);
+  B(plaster,carX,(3.12+hallTop)/2,doorZ,carW,hallTop-3.12,.20);
+  sign(groundFloor,8.36,2.10,doorZ-.11,.65,.62,Math.PI);
+  // The school cabin stays at full scale. This mount is the same end-room
+  // frame on G, translated only along the corridor to meet the station wall.
+  liftDock.position.set(END_ORIGIN.x,0,END_ORIGIN.z+BUS_LIFT_OFFSET);
+  liftDock.rotation.y=Math.PI;stop.add(liftDock);
   if(schoolBell){
    bell=schoolBell.clone(true);bell.position.set(7.275-6.02,0,-4-2.60);bell.visible=true;stop.add(bell);
   }else{bell=R(red,7.32,1.52,-4,.13,.37,.37,.067,stop);bell.userData.animated=true;B(cream,7.25,1.52,-4,.12,.48,.48);}
@@ -359,11 +355,10 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,liftPane
   if(!group.visible)return;
   restroom.update(state,dt);
   const approach=(x,target,speed)=>T.MathUtils.damp(x,target,speed,Math.min(dt,.15));
-  doorAmount=approach(doorAmount,state.busDeparted?0:(state.doorMotion?.front?.amount??(state.frontDoorClosed?0:1)),8);liftAmount=approach(liftAmount,state.elevator?.doorClosed?0:1,9);driverAmount=approach(driverAmount,state.officeDoorClosed??state.officeLocked?0:1,8);
+  doorAmount=approach(doorAmount,state.busDeparted?0:(state.doorMotion?.front?.amount??(state.frontDoorClosed?0:1)),8);driverAmount=approach(driverAmount,state.officeDoorClosed??state.officeLocked?0:1,8);
   stationLeaf.rotation.y=-Math.PI/2*(state.doorMotion?.rear?.amount??(state.rearDoorClosed?0:1));
-  for(const {o,side,lift,knuckle}of leaves){
-   if(lift)o.position.x=10.49+side*(.49+liftAmount*liftAmount*(3-2*liftAmount)*.95);
-   else {o.rotation.y=-side*doorAmount*1.48;knuckle.rotation.y=-2*o.rotation.y;}
+  for(const {o,side,knuckle}of leaves){
+   o.rotation.y=-side*doorAmount*1.48;knuckle.rotation.y=-2*o.rotation.y;
   }
   driverGate.position.z=-12.12-driverAmount*2.71;
   // The station and road have fixed route coordinates; the coach and all its
@@ -382,5 +377,5 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,liftPane
   if(movingDrawer)batches.sync();
  }
  function dispose(){disposed=true;restroom?.dispose();road?.dispose();batches?.dispose();for(const geo of owned)geo.dispose();for(const t of ownedTextures)t.dispose();sky?.material.dispose();group.removeFromParent();}
- return {group,setActive,update,dispose,chairs,cabinets,lockers,shells,get restroom(){return restroom;},get bell(){return bell;},get liftPanel(){return liftCopy;}};
+ return {group,setActive,update,dispose,chairs,cabinets,lockers,shells,get restroom(){return restroom;},get bell(){return bell;},liftDock};
 }
