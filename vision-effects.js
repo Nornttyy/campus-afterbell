@@ -81,6 +81,18 @@ export function createVisionEffects(host){
   Object.assign(canvas.style,{position:'absolute',inset:'0',width:'100%',height:'100%',pointerEvents:'none',userSelect:'none',zIndex:'7'});
   host.appendChild(canvas);
   let alive=true,width=0,height=0,ratio=1,lastKey='',lastGumKind='',state=visionEffectState(null);
+  const impacts=new Map();
+  if(win?.Image)for(const [kind,file] of [['ink','ink'],['orange','gum'],['pink','pink']]){
+    const sprite=new win.Image();
+    sprite.onload=()=>{if(!alive)return;impacts.set(kind,sprite);lastKey='';draw();};
+    sprite.src=new URL('./assets/effects/'+file+'-hit215.webp',import.meta.url).href;
+  }
+  function paintImpact(kind){
+    const sprite=impacts.get(kind);if(!sprite)return false;
+    const scale=Math.min(width*.90/sprite.naturalWidth,height*.89/sprite.naturalHeight);
+    const w=sprite.naturalWidth*scale,h=sprite.naturalHeight*scale;
+    c.drawImage(sprite,(width-w)/2,(height-h)/2,w,h);return true;
+  }
   function resize(){
     if(!alive||!c||!inkContext)return false;
     const rect=host.getBoundingClientRect(),w=Math.max(1,Math.round(rect.width)),h=Math.max(1,Math.round(rect.height));
@@ -91,15 +103,15 @@ export function createVisionEffects(host){
   }
   function draw(){
     if(!alive||!c||!inkContext)return;
-    const dripAge=Math.floor(state.inkAge*24)/24,key=[width,height,state.flashAlpha.toFixed(4),state.flashBack,state.inkAlpha.toFixed(4),state.gumAlpha.toFixed(4),state.gumSize.toFixed(4),state.gumKind,dripAge].join('|');
+    const dripAge=impacts.has('ink')?0:Math.floor(state.inkAge*24)/24,key=[width,height,state.flashAlpha.toFixed(4),state.flashBack,state.inkAlpha.toFixed(4),state.gumAlpha.toFixed(4),state.gumSize.toFixed(4),state.gumKind,dripAge].join('|');
     if(key===lastKey)return;lastKey=key;c.clearRect(0,0,width,height);
     canvas.hidden=state.inkAlpha<=0&&state.flashAlpha<=0&&state.gumAlpha<=0;
     // A confirmed flash is opaque and covers the game HUD as well as the world.
     // Ink/gum retain their normal scene layer. Input and simulation keep running.
     canvas.style.zIndex=state.flashAlpha>0?'2147483646':'7';
     if(canvas.hidden)return;
-    if(state.inkAlpha>0){c.globalAlpha=state.inkAlpha;c.drawImage(ink,0,0,width,height);paintDrips(c,width,height,dripAge);}
-    if(state.gumAlpha>0){if(lastGumKind!==state.gumKind){paintInk(gumContext,width,height,state.gumKind);lastGumKind=state.gumKind;}c.globalAlpha=state.gumAlpha;c.drawImage(gum,0,0,width,height);}
+    if(state.inkAlpha>0){c.globalAlpha=state.inkAlpha;if(!paintImpact('ink')){c.drawImage(ink,0,0,width,height);paintDrips(c,width,height,dripAge);}}
+    if(state.gumAlpha>0){c.globalAlpha=state.gumAlpha;if(!paintImpact(state.gumKind)){if(lastGumKind!==state.gumKind){paintInk(gumContext,width,height,state.gumKind);lastGumKind=state.gumKind;}c.drawImage(gum,0,0,width,height);}}
     if(state.flashAlpha>0){
       c.globalAlpha=state.flashAlpha;c.fillStyle='#ffffff';
       if(state.flashBack){const r=Math.hypot(width,height)*.53,veil=c.createRadialGradient(width*.5,height*.5,0,width*.5,height*.5,r);veil.addColorStop(0,'rgba(255,251,229,.05)');veil.addColorStop(.56,'rgba(255,250,227,.12)');veil.addColorStop(1,'rgba(255,250,229,.62)');c.fillStyle=veil;}

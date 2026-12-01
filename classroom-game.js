@@ -1,18 +1,18 @@
 import {COMPUTER_GAMES} from './computer-rules55.js?v=campus-96';
-import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-117&rev=213';
+import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-117&rev=215';
 import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-95&rev=202';
 import {dishLabels} from './hotpot-food94.js?v=campus-94&rev=206';
 import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus-83&rev=173';
 import {readControls,actionForCode,keyLabel} from './control-settings64.js?v=campus-93';
-import {createReferenceHUD} from './reference-hud54.js?v=campus-111&rev=213';
-import {interactionIntent} from './interaction-intent54.js?v=campus-117&rev=213';
-import {createSessionUI} from './session-ui.js?v=campus-117&radio=2&rev=213';
+import {createReferenceHUD} from './reference-hud54.js?v=campus-111&rev=215';
+import {interactionIntent} from './interaction-intent54.js?v=campus-117&rev=215';
+import {createSessionUI} from './session-ui.js?v=campus-117&radio=2&rev=215';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';
-import {createVisionEffects} from './vision-effects.js?v=campus-111';
+import {createVisionEffects} from './vision-effects.js?v=campus-111&rev=215';
 
-import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-117&rev=213';
+import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-117&rev=215';
 import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
-import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-93&rev=213';
+import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-93&rev=215';
 
 // Input/UI only. Perception, movement and team results live in rules.
 export function createClassroomGame({scene,audio,onExit,round:providedRound=null,sessionFactory=createSessionUI}){
@@ -38,7 +38,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     if(playing!==lastVideoPlaying||playing&&now-lastVideoReport>=250){round.setComputerPlayback?.({playing,visible,mediaTime:Number.isFinite(mediaTime)&&mediaTime>=0?mediaTime:0});lastVideoPlaying=playing;lastVideoReport=now;}
   }
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-  function release(){if(round.snapshot().fixtureUse)round.setFixtureUse?.(null);if(round.map==='exam')round.setExamUse?.(null);if(round.player.mapActivity?.kind==='plunge')round.releaseMapActivity();stopVideoWatching();inputs.clear();round.hold(false);round.setRescue(null);round.setWriting?.(false);round.setDoorUse?.(false);}
+  function release(){if(sweeping||round.snapshot().fixtureUse)round.setFixtureUse?.(null);sweeping=false;if(round.map==='exam')round.setExamUse?.(null);if(round.player.mapActivity?.kind==='plunge')round.releaseMapActivity();stopVideoWatching();inputs.clear();round.hold(false);round.setRescue(null);round.setWriting?.(false);round.setDoorUse?.(false);}
   function setPosture(value){return round.player.id===-1?round.setSprint?.(value):round.setCrouch(value);}
   function stopMovement(){keys.clear();physicalKeys.clear();round.setMovement(0,0);setPosture(false);dragLook=false;}
   function unlock(){if(document.pointerLockElement===canvas)document.exitPointerLock();}
@@ -212,13 +212,13 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     ui.dataset.role=s.role;ui.dataset.map=s.map;
     const drawer=s.drawer,carrying=drawer.drawnSlot!==null,target=scene.getInteraction?.(),hover=target?.kind==='item'?target.slot:null;
     if(s.exam?.using&&(s.exam.copyTarget!=null?(target?.kind!=='exam-copy'||target.id!==s.exam.copyTarget):s.exam.mode==='paper'&&target?.kind!=='exam-question'))round.setExamUse?.(null);
-    if(s.fixtureUse&&(s.fixtureUse.id==='radio'?target?.kind!=='radio':target?.kind!=='vending'||target.id!==s.fixtureUse.id))round.setFixtureUse?.(null);
+    if(s.fixtureUse&&(s.fixtureUse.id==='radio'?target?.kind!=='radio':s.fixtureUse.id.startsWith('sweep-')?target?.kind!=='ground-item'||'sweep-'+target.id!==s.fixtureUse.id:!['vending','clean-bin'].includes(target?.kind)||target.id!==s.fixtureUse.id))round.setFixtureUse?.(null);
     ui.dataset.examReading=String(s.exam?.mode==='card');ui.dataset.drawerOpen=String(drawer.open);ui.dataset.selectedSlot=String(drawer.selectedSlot);ui.dataset.carrying=String(carrying);
     const openIntent=interactionIntent(s,target,'E'),closeIntent=interactionIntent(s,target,'Q');session.setActionLabels?.(openIntent,closeIntent);
     let actionText='';
     if(target?.kind==='computer')actionText=p.computer?.app==='desktop'?(session.touch?'使用 · 打开应用':'左键 打开应用'):p.computer?.app==='miner'?'左键 下钩':p.computer?.app==='tetris'?'左键 落底':'';
     else if(target?.kind==='bell')actionText='E 开始上课';
-    else if(target?.kind==='lift')actionText=s.elevator?.used?'本局电梯已使用':target.current?'当前楼层':s.elevator&&s.elevator.inside<s.elevator.total?`等待同学 ${s.elevator.inside}/${s.elevator.total}`:round.network&&round.room.selfId!==round.room.hostId?'等待房主选楼层':`E 前往 ${floorLabel(target.floor)} 层${target.map==='bus'?' · 秋游大巴':target.map==='cafeteria'?' · 自助食堂':target.map==='exam'?' · 考场':target.map==='pool'?' · 泳池':''}`;
+    else if(target?.kind==='lift')actionText=s.elevator?.used?'本局电梯已使用':target.current?'当前楼层':s.elevator&&s.elevator.inside<s.elevator.total?`等待同学 ${s.elevator.inside}/${s.elevator.total}`:round.network&&round.room.selfId!==round.room.hostId?'等待房主选楼层':`E 前往 ${floorLabel(target.floor)} 层${target.map==='bus'?' · 秋游大巴':target.map==='cafeteria'?' · 自助食堂':target.map==='exam'?' · 考场':target.map==='cleanup'?' · 大扫除':target.map==='pool'?' · 泳池':''}`;
     else if(target?.kind==='radio'&&!openIntent)actionText=s.radio?'播音中':'';
     else if(target?.kind==='locker')actionText='E 更衣柜';
     else if(s.surveillance?.viewing!=null)actionText='Q 关闭监控';
@@ -232,6 +232,8 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     else if(target?.kind==='hotpot'&&s.selected==='hotpotPlate'&&drawer.drawnSlot!=null)actionText='点击 下食材';
     else if(target?.kind==='hotpot'&&target.cooking&&drawer.drawnSlot==null)actionText='正在煮';
     else if(drawer.drawnSlot!=null&&s.selected==='hotpotBite')actionText='低头按住左键 食用';
+    else if(s.fixtureUse?.id.startsWith('sweep-'))actionText='';
+    else if(target?.litter&&p.broomHook!=null&&openIntent)actionText='E 拿起 · 按住左键 清扫';
     else if(openIntent)actionText=(openIntent.hold?'按住 ':'')+'E '+openIntent.label+(target?.kind==='item'?' '+(dishLabels[drawer.slots[target.slot]?.dish]||labels[drawer.slots[target.slot]?.action]||''):'');
     else if(closeIntent)actionText=(closeIntent.hold?'按住 ':'')+'Q '+closeIntent.label;
     else if(s.selected==='plunger'&&drawer.drawnSlot!=null)actionText='对准堵塞的马桶';
@@ -251,7 +253,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     const progress=s.fixtureUse?s.fixtureUse.progress:writing?s.teacher.writeProgress:s.exam?.using?s.exam.progress:plunging?s.player.mapActivity.progress:blowing?(bubble.kind==='orange'&&cycles>=4?1:cycles-Math.floor(cycles)):door?s.interaction.progress:rescuing?s.rescue.progress:s.actionProgress;
     const visible=!s.paused&&(s.fixtureUse||writing||s.exam?.using||plunging||blowing||door||rescuing||s.selected!=='pen'&&s.drawer.drawnSlot!==null&&!s.player.caught&&(s.holding||s.actionProgress>0));
     ring.hidden=!visible;ring.dataset.active=String(Boolean(s.fixtureUse)||writing||s.holding);ring.dataset.cycles=String(Math.floor(cycles));ring.setAttribute('aria-valuenow',String(Math.round(clamp(progress,0,1)*100)));
-    ring.setAttribute('aria-label',writing?'写板书进度':plunging?'疏通进度':blowing?'吹泡泡':door?'开关门':rescuing?'解救进度':s.fixtureUse?'按住按钮':'物品使用进度');ring.dataset.charged='false';
+    ring.setAttribute('aria-label',writing?'写板书进度':plunging?'疏通进度':blowing?'吹泡泡':door?'开关门':rescuing?'解救进度':s.fixtureUse?.id.startsWith('sweep-')?'清扫进度':s.fixtureUse?'按住按钮':'物品使用进度');ring.dataset.charged='false';
     const size=blowing?54+Math.min(bubble?.kind==='orange'?4:5,Math.floor(cycles))*13:54;ring.style.width=size+'px';ring.style.height=size+'px';$('#use-progress-fill').style.strokeDashoffset=String(100-clamp(progress,0,1)*100);
     ui.dataset.useProgress=String(progress);ui.dataset.holding=String(s.holding);ui.dataset.bubbleProgress=String(bubble?.progress||0);ui.dataset.bubbleCooldown=String(bubble?.cooldown||0);
   }
@@ -296,7 +298,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
   }
   function pause(value=true){if(!active||finished)return;release();stopMovement();round.pause(value);if(value){unlock();if(!pauseDialog.open)pauseDialog.showModal();}else{if(pauseDialog.open)pauseDialog.close();lock();}render(round.snapshot());}
   const canInput=()=>active&&!resultDialog.open&&!session.modal&&!round.paused&&(round.status==='playing'||finished&&continued);
-  let copyingExam=false;
+  let copyingExam=false,sweeping=false;
   function hold(id,value){if(!canInput())return;
     const state=round.snapshot();
     if((state.lobbyRole||state.role)==='teacher'){if(value)round.throwChalk();processEvents();render(round.snapshot());return;}
@@ -307,6 +309,10 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     }
     const exam=round.snapshot().exam;
     const copy=scene.getInteraction?.();
+    if(state.cleanup&&state.player.broomHook!=null&&state.drawer.drawnSlot==null){
+      if(value&&copy?.kind==='ground-item'&&copy.litter){sweeping=true;round.setFixtureUse('sweep-'+copy.id);return;}
+      if(!value&&(sweeping||state.fixtureUse?.id.startsWith('sweep-'))){sweeping=false;round.setFixtureUse(null);return;}
+    }
     if(exam&&((value&&copy?.kind==='exam-copy')||(!value&&(copyingExam||exam.copyTarget!=null)))){copyingExam=value;round.setExamCopy?.(value?copy.id:null);return;}
     if(exam?.mode){
       const target=scene.getInteraction?.();

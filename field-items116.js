@@ -1,6 +1,6 @@
-import {simulateLooseItems,distanceToItem} from './loose-rigid-body200.js?v=campus-117&rev=213';
-import {createSmokeProjectile} from './smoke-physics.js?v=campus-117&rev=213';
-import {actorEyePosition} from './classroom-layout.js?v=campus-117&rev=213';
+import {simulateLooseItems,distanceToItem} from './loose-rigid-body200.js?v=campus-117&rev=215';
+import {createSmokeProjectile} from './smoke-physics.js?v=campus-117&rev=215';
+import {actorEyePosition} from './classroom-layout.js?v=campus-117&rev=215';
 import {PLAYGROUND_LAYOUT,vendingPoint} from './playground-layout70.js?v=campus-117&rev=196';
 
 const foods=['snack','drink','burger','noodles','chips','gum'];
@@ -54,7 +54,7 @@ export function canPick(round,p,point){
  const distance=point.action?distanceToItem(eye,point,extent(point)):Math.hypot(eye.x-point.x,eye.y-point.y,eye.z-point.z);
  return distance<2.50&&round._clearWallSegment(p,point);
 }
-function equip(round,p,action,dish){
+export function equipLoose(round,p,action,dish){
  p._slots=[{id:0,action,dish,readyAt:Infinity,progress:0,temporary:true,heldBy:p.id}];
  p._selectedSlot=p._drawnSlot=0;p._heldSource={loose:true,...(dish?{dish}:{})};p._drawerOpen=false;
  p.action=action;p.progress=0;p.holding=false;p._usingOfficeStock=false;
@@ -64,7 +64,7 @@ export function takeLoose(round,id,p=round.player){
  const body=round.groundItems.get(id);
  if(!body||!canPick(round,p,body))return false;
  round.groundItems.delete(id);
- equip(round,p,body.action,body.dish);
+ equipLoose(round,p,body.action,body.dish);
  if(body.action==='plunger')p._heldSource.toolHome=body;
  if(body.action==='pen'){
   p._penTaken=true;p._penMode='twirling';p._penSeatId=body.penSeatId;
@@ -81,7 +81,7 @@ export function setCoolerOpen(round,open,id=0){
 export function takeCooler(round,id){
  if(round.map!=='playground'||!Number.isInteger(id)||id<0||id>=round.coolerSlots.length||!round.coolerLids[Math.floor(id/3)]||!canPick(round,round.player,coolerPoint(id)))return false;
  const slot=round.coolerSlots[id];if(!slot.action)return false;
- equip(round,round.player,slot.action,null);slot.action=null;slot.readyAt=round._sessionElapsed+3;return true;
+ equipLoose(round,round.player,slot.action,null);slot.action=null;slot.readyAt=round._sessionElapsed+3;return true;
 }
 export function spawnLoose(round,p,action,dish,dispenser=null){
  const id=round.nextGroundId++,body=createSmokeProjectile(p,id,0,round.map,round.layout);
