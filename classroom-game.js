@@ -166,11 +166,14 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     $('#result-actions').textContent=s.role==='teacher'?`找到 ${s.caughtCount} / ${s.teamSize} 位捣蛋同学`:Object.entries(s.completed).filter(([kind,count])=>count>0&&labels[kind]).map(([kind,count])=>`${labels[kind]} ${count}`).join(' · ');
     const retry=$('#retry-game');retry.textContent='继续';retry.disabled=false;referenceHUD.finish(s);if(!resultDialog.open)resultDialog.showModal();
   }
-  function processEvents(){const events=round.drainEvents();if(!events.length)return;const role=round.snapshot().role;for(const e of events){
+  let recordedDrinkSoundPlayed=false;
+  function processEvents(){if(round.player.action!=='drink'||!round.player.holding)recordedDrinkSoundPlayed=false;const events=round.drainEvents();if(!events.length)return;const role=round.snapshot().role;for(const e of events){
     if(e.recipientId!=null&&e.recipientId!==round.player.id)continue;
     const notice=referenceNotice(e,role);if(notice)feedback(notice.text,notice.kind);
     if(e.type==='chalk-hit')scene.playWorldEffect?.(e);
-    const sound=soundForEvent(e,round.player);if(sound)audio.effect?.(sound.kind,sound.gain);
+    const sound=soundForEvent(e,round.player);if(sound&&e.type!=='use-gulp')audio.effect?.(sound.kind,sound.gain);
+    if(e.type==='use-gulp'&&sound&&!recordedDrinkSoundPlayed){audio.effect?.('use-crunch',sound.gain);recordedDrinkSoundPlayed=true;}
+    if(e.type==='drink-complete'&&e.studentId===round.player.id)recordedDrinkSoundPlayed=false;
     if(e.type==='elevator-start'){release();audio.effect?.('lift-depart',.58);}
     if(e.type==='elevator-arrived'){options.map=e.map;audio.effect?.('lift-arrive',.46);}
     if(e.type==='school-bell'){audio.effect?.('school-bell-in');scene.playFeedback?.('bell');}
