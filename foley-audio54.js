@@ -154,10 +154,12 @@ export function playCampusFoley(audio,kind,intensity=1){
   }
   const source=context.createBufferSource(),gain=context.createGain();
   // The recorded finishing bite has a quiet master. Add 6 dB only to that sample.
-  const recordingGain=id==='food-complete'&&buffer===state.buffers.get(id)?2:id==='use-crunch'?1.15:id==='eraser-hit'?1.7:1;
+  const recordingGain=id==='food-complete'&&buffer===state.buffers.get(id)?2:id==='use-crunch'?1.15:['chalk-throw','chalk-hit','eraser-hit'].includes(id)?3.5:1;
   source.buffer=buffer;
-  gain.gain.value=volume*recordingGain;source.connect(gain);gain.connect(output);
-  source.onended=()=>{source.disconnect();gain.disconnect();state.active--;};
+  gain.gain.value=volume*recordingGain;source.connect(gain);
+  const limiter=['chalk-throw','chalk-hit','eraser-hit'].includes(id)&&context.createDynamicsCompressor?context.createDynamicsCompressor():null;
+  if(limiter){limiter.threshold.value=-2;limiter.knee.value=0;limiter.ratio.value=20;limiter.attack.value=.003;limiter.release.value=.08;gain.connect(limiter);limiter.connect(output);}else gain.connect(output);
+  source.onended=()=>{source.disconnect();gain.disconnect();limiter?.disconnect();state.active--;};
   state.active++;source.start(context.currentTime);
  }
  if(context.decodeAudioData&&recordingFiles[id]){
