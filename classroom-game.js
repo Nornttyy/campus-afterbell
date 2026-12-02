@@ -2,7 +2,7 @@ import {COMPUTER_GAMES} from './computer-rules55.js?v=campus-96';
 import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-117&rev=215';
 import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-95&rev=202';
 import {dishLabels} from './hotpot-food94.js?v=campus-94&rev=206';
-import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus-83&rev=224';
+import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus-83&rev=225';
 import {readControls,actionForCode,keyLabel} from './control-settings64.js?v=campus-93';
 import {createReferenceHUD} from './reference-hud54.js?v=campus-111&rev=223';
 import {interactionIntent} from './interaction-intent54.js?v=campus-117&rev=215';
@@ -171,7 +171,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     if(e.recipientId!=null&&e.recipientId!==round.player.id)continue;
     const notice=referenceNotice(e,role);if(notice)feedback(notice.text,notice.kind);
     if(e.type==='chalk-hit')scene.playWorldEffect?.(e);
-    const sound=soundForEvent(e,round.player);if(sound&&e.type!=='use-gulp')audio.effect?.(sound.kind,sound.gain,sound.delay||0);
+    const sound=soundForEvent(e,round.player);if(sound&&e.type!=='use-gulp')audio.effect?.(sound.kind,sound.gain);
     if(e.type==='use-gulp'&&sound&&!recordedDrinkSoundPlayed){audio.effect?.('use-crunch',sound.gain);recordedDrinkSoundPlayed=true;}
     if(e.type==='drink-complete'&&e.studentId===round.player.id)recordedDrinkSoundPlayed=false;
     if(e.type==='elevator-start'){release();audio.effect?.('lift-depart',.58);}
