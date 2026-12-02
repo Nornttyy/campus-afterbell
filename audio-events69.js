@@ -5,7 +5,7 @@ export function soundForEvent(event, player) {
   if(!player||event.recipientId!=null&&event.recipientId!==player.id)return null;
   if(!privateSounds.has(event.type)&&!publicSounds.has(event.type))return null;
   if(privateSounds.has(event.type)&&event.studentId!==player.id)return null;
-  const kind=event.type==='chalk'?'chalk-throw':event.type==='valorant-watch'?'game-kill-'+Math.max(1,Math.min(5,event.killIndex||1)):event.type;
+  const kind=event.type==='chalk'?'chalk-throw':event.type==='chalk-hit'&&event.projectile==='eraser'?'eraser-hit':event.type==='valorant-watch'?'game-kill-'+Math.max(1,Math.min(5,event.killIndex||1)):event.type;
   if(GLOBAL_SOUND_EVENTS.has(event.type))return {kind,gain:.8};
   if(privateSounds.has(event.type))return {kind,gain:event.type.startsWith('use-')?.38:.58};
   const distance=Number.isFinite(event.x)&&Number.isFinite(event.z)?Math.hypot(event.x-player.x,event.z-player.z):0;

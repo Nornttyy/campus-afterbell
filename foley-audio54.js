@@ -1,6 +1,6 @@
 // Recorded campus bells, footsteps and arcade confirmations share the effects bus with procedural Foley.
-const DURATIONS=Object.freeze({tap:.075,open:.20,back:.12,step:.22,'drawer-open':.49,'drawer-close':.35,'rear-door':.50,'lift-depart':.56,'lift-arrive':.92,'book-open':.34,'book-close':.24,'pen-pickup':.14,'pen-putdown':.16,'pen-write':.34,'pen-twirl':.30,pen:.30,chair:.39,phone:.10,snack:.42,burger:.38,banana:.35,garlic:.37,lunch:.39,drink:.46,blow:.54,bubble:.13,'gum-pop':.16,'gum-score':.13,'bubble-release':.24,'bubble-hit':.20,'bananaPeel-throw':.18,'banana-slip':.47,stunned:.34,burp:.53,'smoke-throw':.19,'smoke-impact':.20,'smoke-bloom':1.70,'flash-burst':.70,'ink-splash':.34,'chalk-hit':.16,caught:.25,warning:.19,complete:.23,bell:1.05});
-const ACTION_DURATIONS=Object.freeze({'toilet-flush':1.65,'toilet-cleared':.72,'school-bell-in':1.05,'school-bell-out':1.05,'use-crunch':.34,'use-gulp':.48,'food-complete':.24,'drink-complete':.24,'gum-inflate':.62,'chalk-throw':.18,'phone-notification':.55,'snake-food':.24,'snake-failed':.60,'game-kill-1':.45,'game-kill-2':.45,'game-kill-3':.45,'game-kill-4':.45,'game-kill-5':.60});
+const DURATIONS=Object.freeze({tap:.075,open:.20,back:.12,step:.22,'drawer-open':.49,'drawer-close':.35,'rear-door':.50,'lift-depart':.56,'lift-arrive':.92,'book-open':.34,'book-close':.24,'pen-pickup':.14,'pen-putdown':.16,'pen-write':.34,'pen-twirl':.30,pen:.30,chair:.39,phone:.10,snack:.42,burger:.38,banana:.35,garlic:.37,lunch:.39,drink:.46,blow:.54,bubble:.13,'gum-pop':.16,'gum-score':.13,'bubble-release':.24,'bubble-hit':.20,'bananaPeel-throw':.18,'banana-slip':.47,stunned:.34,burp:.53,'smoke-throw':.19,'smoke-impact':.20,'smoke-bloom':1.70,'flash-burst':.70,'ink-splash':.34,'chalk-hit':.28,'eraser-hit':1.098,caught:.25,warning:.19,complete:.23,bell:1.05});
+const ACTION_DURATIONS=Object.freeze({'toilet-flush':1.65,'toilet-cleared':.72,'school-bell-in':1.05,'school-bell-out':1.05,'use-crunch':.34,'use-gulp':.48,'food-complete':.24,'drink-complete':.24,'gum-inflate':.62,'chalk-throw':.52,'phone-notification':.55,'snake-food':.24,'snake-failed':.60,'game-kill-1':.45,'game-kill-2':.45,'game-kill-3':.45,'game-kill-4':.45,'game-kill-5':.60});
 export const FOLEY_KINDS=Object.freeze([...Object.keys(DURATIONS),...Object.keys(ACTION_DURATIONS)]);
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 
@@ -80,6 +80,7 @@ export function createFoleySamples(kind,{sampleRate=24000,variant=0}={}){
   case 'ink-splash':noise(0,.12,.57,{lo:120,hi:3100,decay:3,pulse:42});for(let k=0;k<5;k++){const at=.055+k*.042;impact(at,.065,.066,[245+k*17,537+k*23]);noise(at,.03,.12,{lo:700,hi:3400,decay:4});}break;
   case 'chalk-throw':noise(.005,.15,.27,{lo:320,hi:2400,decay:2,attack:.035});break;
   case 'chalk-hit':impact(0,.095,.38,[1120,1794,2810]);noise(0,.012,.14,{lo:700,hi:3000,decay:8});break;
+  case 'eraser-hit':impact(0,.16,.30,[78,173,386]);noise(.012,.22,.28,{lo:160,hi:2100,decay:3});break;
   case 'phone-notification':for(const [at,hz] of [[0,1175],[.10,1568],[.20,2093]])impact(at,.30,.22,[hz,hz*2.01]);break;
   case 'snake-food':impact(0,.12,.24,[523,1046]);impact(.10,.13,.25,[784,1568]);break;
   case 'snake-failed':for(const [at,hz] of [[0,392],[.14,330],[.28,262]])impact(at,.28,.23,[hz,hz*2]);break;
@@ -101,7 +102,7 @@ export function createFoleySamples(kind,{sampleRate=24000,variant=0}={}){
 const contexts=new WeakMap();
 const recordingFiles={
  tap:'menu-click179.wav','toilet-flush':'toilet-flush186.mp3',
- 'food-complete':'food-finish148.wav','use-crunch':'eating-clip216.wav','phone-notification':'phone-finish157.wav','bubble-release':'bubble-launch217.wav',
+ 'food-complete':'food-finish148.wav','use-crunch':'eating-clip216.wav','phone-notification':'phone-finish157.wav','bubble-release':'bubble-launch217.wav','chalk-throw':'chalk-throw-user20261202.m4a','chalk-hit':'chalk-hit-user20261202.m4a','eraser-hit':'eraser-hit-user20261202.m4a',
  'school-bell-in':'class-bell-in97.wav','school-bell-out':'class-bell-out96.wav',
  ...Object.fromEntries(Array.from({length:5},(_,i)=>['game-kill-'+(i+1),'game-confirm-'+(i+1)+'-97.wav'])),
  ...Object.fromEntries(Array.from({length:6},(_,i)=>['step-'+i,'teacher-step-'+i+'.wav']))
@@ -153,7 +154,7 @@ export function playCampusFoley(audio,kind,intensity=1){
   }
   const source=context.createBufferSource(),gain=context.createGain();
   // The recorded finishing bite has a quiet master. Add 6 dB only to that sample.
-  const recordingGain=id==='food-complete'&&buffer===state.buffers.get(id)?2:id==='use-crunch'?1.15:1;
+  const recordingGain=id==='food-complete'&&buffer===state.buffers.get(id)?2:id==='use-crunch'?1.15:id==='eraser-hit'?1.7:1;
   source.buffer=buffer;
   gain.gain.value=volume*recordingGain;source.connect(gain);gain.connect(output);
   source.onended=()=>{source.disconnect();gain.disconnect();state.active--;};

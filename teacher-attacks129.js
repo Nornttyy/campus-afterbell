@@ -22,6 +22,7 @@ export function castTeacherAttack(round,source,kind,aim=null){
     vz:Math.cos(yaw)*spec.speed*(eraser?Math.cos(pitch):1),yaw,age:0,windup:spec.windup,
     travelled:0,hitIds:[],throwerId:source.id,originX:source.x,originZ:source.z,busDeck:source.busDeck||0});
   round.teacher.attackKind=kind;round.teacher.attackAt=now;
+  if(eraser)round._events.push({type:'chalk-throw',projectile:'eraser',x:source.x,z:source.z});
   round.attackLockedUntil=now+spec.duration;
   if(primary)round._nextThrow=now+spec.cooldown;else round.skillReadyAt=now+spec.cooldown;
   source._emote=null;
