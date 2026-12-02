@@ -1,5 +1,5 @@
-import {ClassroomRound} from './classroom-rules.js?v=campus-117&rev=223';
-import {TeacherRound} from './teacher-rules.js?v=campus-117&rev=223';
+import {ClassroomRound} from './classroom-rules.js?v=campus-117&rev=224';
+import {TeacherRound} from './teacher-rules.js?v=campus-117&rev=224';
 import {playableCampusMap} from './campus-destinations.js?v=campus-117&rev=215';
 import {updateLayoutDoors,campusFloor} from './classroom-layout.js?v=campus-117&rev=215';
 import {transferLiftPose,createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-117&rev=215';
