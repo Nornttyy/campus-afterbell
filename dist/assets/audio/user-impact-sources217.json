@@ -1,27 +1,8 @@
 {
   "source": "User-provided screen recordings (2026-12-02)",
   "clips": [
-    {
-      "file": "chalk-throw-user20261202.m4a",
-      "recording": "6.15.36",
-      "sourceStart": 3.02,
-      "duration": 0.52,
-      "use": "chalk and eraser throw"
-    },
-    {
-      "file": "chalk-hit-user20261202.m4a",
-      "recording": "6.15.36",
-      "sourceStart": 3.5,
-      "duration": 0.28,
-      "use": "chalk impact"
-    },
-    {
-      "file": "eraser-hit-user20261202.m4a",
-      "recording": "5.47.05",
-      "sourceStart": 0,
-      "duration": 1.098,
-      "gain": 1.7,
-      "use": "eraser impact"
-    }
+    {"file": "chalk-throw-user20261202-3.10-3.54.m4a", "recording": "6.15.36", "sourceStart": 3.10, "duration": 0.44, "use": "teacher chalk and eraser throw"},
+    {"file": "chalk-hit-user20261202.m4a", "recording": "6.15.36", "sourceStart": 3.50, "duration": 0.28, "use": "chalk impact"},
+    {"file": "eraser-hit-user20261202.m4a", "recording": "5.47.05", "sourceStart": 0, "duration": 1.098, "gain": 1.7, "use": "eraser impact"}
   ]
 }
