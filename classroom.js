@@ -42,7 +42,7 @@ import {createBubbleEffects} from './bubble-effects.js?v=campus-111';
 import {CAMPUS_ARTWORK_SOURCES,loadCampusArtwork,prepareEntryArtwork} from './campus-artwork.js?v=campus-93&rev=190';
 import {buildReferenceCampus} from './reference-campus.js?v=campus-117&rev=215';
 import {TEACHER_EYE_HEIGHT} from './classroom-layout.js?v=campus-117&rev=215';
-import {createRoomVariants} from './room-variants.js?v=campus-117&rev=215';
+import {createRoomVariants} from './room-variants.js?v=campus-117&rev=218';
 import {COMPUTER_GAMES,withinComputerReach} from './computer-rules55.js?v=campus-96';
 import {createComputerScreenContent,desktopAppAtUV} from './computer-screen55.js?v=campus-96&rev=153';
 import * as THREE from './vendor/three.module.js';
@@ -556,7 +556,7 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
       fpEraser.visible=!female&&!stunned&&state.teacher.attackKind==='eraser'&&attackAge<.16;
       if(fpEraser.visible){grip.setCurl(.75);fpEraser.position.copy(grip.indexTip());}
       if(stunned){rightPalm.position.set(.22,-.40,-.48);rightPalm.rotation.set(-.25,.12,.1);grip.setCurl(.25);grip.opposeThumb(.3);}
-      
+
       fpTorch.visible=!stunned&&state.teacher.carriedId==null&&['night','dorm'].includes(mapKind(state.map));if(fpTorch.visible){const l=teacherHands.getHand('left');l.setCurl(.8);l.opposeThumb(.8);fpTorch.position.copy(l.indexTip()).add(new THREE.Vector3(0,-.01,0));fpTorch.rotation.x=-.5;}
       fpChalk.visible=!stunned&&state.teacher.carriedId==null&&(writing||throwing&&age<.20);
       if(fpChalk.visible){
