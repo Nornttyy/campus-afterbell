@@ -26,7 +26,7 @@ import {assetsForOpenMaps,playableCampusMap} from './campus-destinations.js?v=ca
 import {createHandAnimationRuntime} from './hand-animation-runtime59.js?v=campus-117&rev=199';
 import {PUBLISHED_HAND_ANIMATIONS} from './published-hand-animations61.js?v=campus-83';
 import {advanceDeskDrawer,drawerHandTarget,DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-117&rev=215';
-import {ROOM_LIGHTING,applyRoomLighting,applyDayMapLighting} from './room-lighting58.js?v=campus-92&rev=215';
+import {ROOM_LIGHTING,applyRoomLighting,applyDayMapLighting} from './room-lighting58.js?v=campus-92&rev=216';
 import {createRolePortraits,teacherLobbyActor} from './role-figures57.js?v=campus-83';
 import {gameplayFov} from './view-tuning55.js?v=campus-83';
 import {setCharacterNight,setCharacterClassroomDay} from './character-materials.js?v=campus-113&rev=215';
@@ -40,7 +40,7 @@ import {prefersMobileRendering,initialQuality,renderPixelRatio,createRenderBudge
 import {createItemEffects50} from './item-effects50.js?v=campus-111&rev=199';
 import {createBubbleEffects} from './bubble-effects.js?v=campus-111';
 import {CAMPUS_ARTWORK_SOURCES,loadCampusArtwork,prepareEntryArtwork} from './campus-artwork.js?v=campus-93&rev=190';
-import {buildReferenceCampus} from './reference-campus.js?v=campus-117&rev=215';
+import {buildReferenceCampus} from './reference-campus.js?v=campus-117&rev=216';
 import {TEACHER_EYE_HEIGHT} from './classroom-layout.js?v=campus-117&rev=215';
 import {createRoomVariants} from './room-variants.js?v=campus-117&rev=218';
 import {COMPUTER_GAMES,withinComputerReach} from './computer-rules55.js?v=campus-96';
@@ -282,14 +282,12 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
       const x=rand()*w,y=rand()*h,r=(i<2200?.6+rand()*2.2:3+rand()*8),n=4+Math.floor(rand()*3),col=colors[Math.floor(rand()*colors.length)];
       c.fillStyle=col;c.beginPath();for(let j=0;j<n;j++){const a=j/n*Math.PI*2,rr=r*(.65+rand()*.35);const xx=x+Math.cos(a)*rr,yy=y+Math.sin(a)*rr*.75;j?c.lineTo(xx,yy):c.moveTo(xx,yy);}c.closePath();c.fill();
     }
-    // Grout belongs to the surface texture, including the elevated terrace treads.
-    c.strokeStyle='#858c83';c.lineWidth=1.4;for(const q of [0,512,1024]){c.beginPath();c.moveTo(q,0);c.lineTo(q,h);c.moveTo(0,q);c.lineTo(w,q);c.stroke();}
   });
   const aggregateRepeat=surfaces ? .72 : 1;
   floorTexture.wrapS=floorTexture.wrapT=THREE.RepeatWrapping;floorTexture.repeat.set(aggregateRepeat,aggregateRepeat);
   const floorBump=surfaceHeight(floorTexture,assets,aggregateRepeat,aggregateRepeat);
   const floorMat=mat('#ffffff',{map:floorTexture,bumpMap:floorBump,bumpScale:surfaces?.00025:.004,roughness:.72});
-  const grout=surfaces?addTerrazzoGrout(floorMat):null;
+  const grout=addTerrazzoGrout(floorMat);
   const contactTexture=texture(128,128,(c,w,h)=>{const g=c.createRadialGradient(w/2,h/2,5,w/2,h/2,w/2);g.addColorStop(0,'rgba(49,54,48,.48)');g.addColorStop(.45,'rgba(49,54,48,.24)');g.addColorStop(1,'rgba(49,54,48,0)');c.fillStyle=g;c.fillRect(0,0,w,h);});
   const contactMat=new THREE.MeshBasicMaterial({map:contactTexture,transparent:true,depthWrite:false,opacity:.62});materials.add(contactMat);
   function contact(x,z,w=1.7,d=1.2,parent=room){const g=new THREE.PlaneGeometry(w,d);assets.add(g);const o=mesh(g,contactMat,[x,.004,z],[1,1,1],[-Math.PI/2,0,0],parent);o.castShadow=false;}
@@ -459,7 +457,7 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
   }
   // The windows admit directional sunlight; broad fill only keeps the shaded faces readable.
   const ambient=new THREE.HemisphereLight(ROOM_LIGHTING.day.sky,ROOM_LIGHTING.day.ground,ROOM_LIGHTING.day.ambient);scene.add(ambient);
-  const sun=new THREE.DirectionalLight('#fff2d7',4.2);sun.position.set(-17,7.4,7);sun.target.position.set(0,.65,-2);scene.add(sun,sun.target);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-19,right:19,top:16,bottom:-16,near:1,far:65});sun.shadow.bias=-.00015;sun.shadow.normalBias=.012;sun.shadow.radius=3.0;sun.shadow.intensity=.9;
+  const sun=new THREE.DirectionalLight('#fff2d7',4.2);sun.position.set(-17,7.4,7);sun.target.position.set(0,.65,-2);scene.add(sun,sun.target);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-19,right:19,top:16,bottom:-16,near:1,far:65});sun.shadow.bias=-.00008;sun.shadow.normalBias=.006;sun.shadow.radius=2.1;sun.shadow.intensity=.96;
   const fill=new THREE.DirectionalLight('#f4edda',ROOM_LIGHTING.day.fill);fill.position.set(5,4,6);scene.add(fill);
   canvas.dataset.lighting='bright-interior-80';
   // No flat additive rectangles: window mullions now create real sun/shadow shapes.
@@ -621,16 +619,16 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
     const night=playing&&isNightFloor(),active=playing&&!night;
     renderer.shadowMap.enabled=!night||quality!=='low';
     scene.background=baseBackground;
-    renderer.toneMappingExposure=active?(mapVariant==='cleanup'?1.04:1.18):1.04;
     applyRoomLighting(night,{ambient,sun,fill,teachingFill,lampMat,ceilingMaterial,scene});
     setCampusNight(night);firstPersonView.setNight(night);
     setCharacterClassroomDay(active,sun);setCharacterNight(scene,night,active);
     campus.daylight.setOrdinary(active&&['classroom','computer','tiered','cleanup'].includes(mapVariant),active&&['classroom','cleanup'].includes(mapKind(mapVariant)),active&&['exam','cafeteria'].includes(mapVariant));
     campus.setDaylight(active);
-    if(active)scene.background=mapVariant==='cleanup'?campus.daylight.afternoonSky:campus.daylight.sky;
+    if(active)scene.background=mapVariant==='cleanup'?campus.daylight.afternoonSky:mapVariant==='playground'?campus.daylight.fieldSky:mapVariant==='bus'?campus.daylight.coachSky:['computer','toilet'].includes(mapVariant)?campus.daylight.coolSky:campus.daylight.sky;
     if(grout)grout.moonlight.value=night&&mapVariant==='night'?1:0;
     contactMat.opacity=active?.80:.62;
-    if(active)applyDayMapLighting(mapKind(mapVariant),{ambient,sun,fill,teachingFill,ceilingMaterial});
+    const dayProfile=active?applyDayMapLighting(mapKind(mapVariant),{ambient,sun,fill,teachingFill,ceilingMaterial}):null;
+    renderer.toneMappingExposure=active?(dayProfile?.exposure??1.10):1.04;
     if(grout)grout.value=active?.69:.22;
   }
   function setMap(value){
