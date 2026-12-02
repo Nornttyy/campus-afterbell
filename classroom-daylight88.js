@@ -1,4 +1,4 @@
-import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-92&rev=216';
+import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-92&rev=229';
 import * as T from './vendor/three.module.js';
 import {CLASSROOM,CORRIDOR,OFFICE} from './classroom-layout.js?v=campus-117&rev=215';
 

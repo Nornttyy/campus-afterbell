@@ -26,10 +26,10 @@ import {assetsForOpenMaps,playableCampusMap} from './campus-destinations.js?v=ca
 import {createHandAnimationRuntime} from './hand-animation-runtime59.js?v=campus-117&rev=199';
 import {PUBLISHED_HAND_ANIMATIONS} from './published-hand-animations61.js?v=campus-83';
 import {advanceDeskDrawer,drawerHandTarget,DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-117&rev=215';
-import {ROOM_LIGHTING,applyRoomLighting,applyDayMapLighting} from './room-lighting58.js?v=campus-92&rev=216';
+import {ROOM_LIGHTING,applyRoomLighting,applyDayMapLighting} from './room-lighting58.js?v=campus-92&rev=229';
 import {createRolePortraits,teacherLobbyActor} from './role-figures57.js?v=campus-83';
 import {gameplayFov} from './view-tuning55.js?v=campus-83';
-import {setCharacterNight,setCharacterClassroomDay} from './character-materials.js?v=campus-113&rev=215';
+import {setCharacterNight,setCharacterClassroomDay} from './character-materials.js?v=campus-113&rev=216';
 import {createStaminaVision} from './stamina-vision55.js?v=campus-83';
 import {createChalkPowder} from './chalk-powder55.js?v=campus-83&rev=166';
 import {createSurveillanceView} from './surveillance-view54.js?v=campus-117&rev=215';
@@ -40,7 +40,7 @@ import {prefersMobileRendering,initialQuality,renderPixelRatio,createRenderBudge
 import {createItemEffects50} from './item-effects50.js?v=campus-111&rev=199';
 import {createBubbleEffects} from './bubble-effects.js?v=campus-111';
 import {CAMPUS_ARTWORK_SOURCES,loadCampusArtwork,prepareEntryArtwork} from './campus-artwork.js?v=campus-93&rev=190';
-import {buildReferenceCampus} from './reference-campus.js?v=campus-117&rev=216';
+import {buildReferenceCampus} from './reference-campus.js?v=campus-117&rev=217';
 import {TEACHER_EYE_HEIGHT} from './classroom-layout.js?v=campus-117&rev=215';
 import {createRoomVariants} from './room-variants.js?v=campus-117&rev=218';
 import {COMPUTER_GAMES,withinComputerReach} from './computer-rules55.js?v=campus-96';

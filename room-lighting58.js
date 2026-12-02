@@ -5,7 +5,9 @@ export const ROOM_LIGHTING=Object.freeze({
 });
 export function applyRoomLighting(night,{ambient,sun,fill,teachingFill,lampMat,ceilingMaterial,scene}){
  const p=ROOM_LIGHTING[night?'night':'day'];
- ambient.intensity=p.ambient;sun.intensity=p.sun;fill.intensity=p.fill;teachingFill.intensity=p.teaching;lampMat.emissiveIntensity=p.lamp;
+ const day=night?1:1.12;
+ const diffuse=night?1:1.18;
+ ambient.intensity=p.ambient*day;sun.intensity=p.sun;fill.intensity=p.fill*diffuse;teachingFill.intensity=p.teaching*diffuse;lampMat.emissiveIntensity=p.lamp;
  ambient.color.set(p.sky);ambient.groundColor.set(p.ground);sun.color.set(p.sunColor);ceilingMaterial.color.set(p.ceiling);scene.background.set(p.background);scene.fog.color.set(p.fog);
  return p;
 }
@@ -30,8 +32,8 @@ const mapDay={
 };
 export function applyDayMapLighting(map,{ambient,sun,fill,teachingFill,ceilingMaterial}){
  const profile=mapDay[map]||classroom;
- ambient.color.set(profile.sky);ambient.groundColor.set(profile.ground);ambient.intensity=profile.ambient;
- fill.intensity=profile.fill;teachingFill.intensity=profile.teaching;
+ ambient.color.set(profile.sky);ambient.groundColor.set(profile.ground);ambient.intensity=profile.ambient*1.12;
+ fill.intensity=profile.fill*1.18;teachingFill.intensity=profile.teaching*1.18;
  sun.color.set(profile.sunColor);sun.intensity=(profile.direct??4.45)*DAY_SUN_SCALE;
  ceilingMaterial.color.set(profile.ceiling);
  return profile;
