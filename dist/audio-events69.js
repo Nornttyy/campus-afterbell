@@ -9,7 +9,7 @@ export function soundForEvent(event, player) {
   if(GLOBAL_SOUND_EVENTS.has(event.type))return {kind,gain:.8};
   if(privateSounds.has(event.type))return {kind,gain:event.type.startsWith('use-')?.38:.58};
   const distance=Number.isFinite(event.x)&&Number.isFinite(event.z)?Math.hypot(event.x-player.x,event.z-player.z):0;
-  return distance<14?{kind,gain:Math.max(.06,(1-distance/14)**1.3)*.8}:null;
+  return distance<14?{kind,gain:Math.max(.06,(1-distance/14)**1.3)*.8,delay:kind==='chalk-throw'?.1:0}:null;
 }
 
 // Only the teacher creates contacts. Keeping the track in world metres also

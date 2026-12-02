@@ -2,7 +2,7 @@ import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
 import {RULE_FIELDS,validTuning,tuningForm,readTuning} from './round-tuning93.js?v=campus-117';
 import {setupControlSettings} from './control-settings64.js?v=campus-93';
 import {prefersMobileRendering,initialQuality} from './render-budget67.js?v=campus-83&rev=158';
-import {playCampusFoley,warmCampusFoley} from './foley-audio54.js?v=campus-101&rev=223';
+import {playCampusFoley,warmCampusFoley} from './foley-audio54.js?v=campus-101&rev=224';
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const KEY = 'campus-afterbell-settings-v1';
@@ -44,7 +44,7 @@ class MenuAudio {
   get muted(){return settings.muted||settings.sfx===0;}
   apply(){if(!this.context)return;this.fx.gain.setTargetAtTime(settings.muted?0:settings.sfx/100*.55,this.context.currentTime,.025);}
   click(){if(this.context&&!settings.muted)playCampusFoley(this,'tap');}
-  effect(kind,volume=1){if(this.context&&!settings.muted)playCampusFoley(this,kind,volume);}
+  effect(kind,volume=1,delay=0){if(this.context&&!settings.muted)playCampusFoley(this,kind,volume,delay);}
   async pause(){if(this.context?.state==='running')try{await this.context.suspend();}catch{}}
   dispose(){this.context?.close();}
 }
@@ -205,7 +205,7 @@ function ensureWorld(){
   worldPromise=(async()=>{
     let prepared=null;
     try{
-      const [module,controller]=await Promise.all([import('./classroom.js?v=campus-117&entry=3&rev=223'),import('./classroom-game.js?v=campus-117&radio=2&rev=223')]);
+      const [module,controller]=await Promise.all([import('./classroom.js?v=campus-117&entry=3&rev=223'),import('./classroom-game.js?v=campus-117&radio=2&rev=224')]);
       if(disposed)return null;
       loadStep(38,'正在加载场景与同学');prepared=await module.createClassroom($('#classroom'),{active:false,snapEntry:true,onProgress:(fraction,label)=>loadStep(38+Math.round(55*fraction),label)});
       if(disposed){prepared.dispose();return null;}

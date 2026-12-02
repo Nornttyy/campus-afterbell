@@ -131,12 +131,12 @@ export function warmCampusFoley(audio){
  return state.ready;
 }
 
-export function playCampusFoley(audio,kind,intensity=1){
+export function playCampusFoley(audio,kind,intensity=1,delay=0){
  if(!DURATIONS[kind]&&!ACTION_DURATIONS[kind])return false;
  const context=audio?.context,output=audio?.fx;
  const volume=clamp(Number(intensity)||0,0,1);
  if(!context||!output||context.state==='closed'||!volume)return true;
- const state=contextState(context),now=context.currentTime;
+ const state=contextState(context),now=context.currentTime,startAt=now+clamp(Number(delay)||0,0,2);
  const minGap=kind==='step'?.09:kind.startsWith('pen-')?.05:.035;
  if(state.active>=20||now-(state.last.get(kind)??-100)<minGap)return true;
  state.last.set(kind,now);
@@ -155,13 +155,13 @@ export function playCampusFoley(audio,kind,intensity=1){
   }
   const source=context.createBufferSource(),gain=context.createGain();
   // The recorded finishing bite has a quiet master. Add 6 dB only to that sample.
-  const recordingGain=id==='food-complete'&&buffer===state.buffers.get(id)?2:id==='use-crunch'?1.15:id==='chalk-throw'?7:['chalk-hit','eraser-hit'].includes(id)?10.5:1;
+  const recordingGain=id==='food-complete'&&buffer===state.buffers.get(id)?2:id==='use-crunch'?1.15:id==='chalk-throw'?7:id==='chalk-hit'?10.5:id==='eraser-hit'?15.75:1;
   source.buffer=buffer;
   gain.gain.value=volume*recordingGain;source.connect(gain);
   const limiter=['chalk-throw','chalk-hit','eraser-hit'].includes(id)&&context.createDynamicsCompressor?context.createDynamicsCompressor():null;
   if(limiter){limiter.threshold.value=-2;limiter.knee.value=0;limiter.ratio.value=20;limiter.attack.value=.003;limiter.release.value=.08;gain.connect(limiter);limiter.connect(output);}else gain.connect(output);
   source.onended=()=>{source.disconnect();gain.disconnect();limiter?.disconnect();state.active--;};
-  state.active++;source.start(context.currentTime);
+  state.active++;source.start(Math.max(context.currentTime,startAt));
  }
  if(context.decodeAudioData&&recordingFiles[id]){
   const ready=state.buffers.get(id);
