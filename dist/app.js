@@ -2,7 +2,7 @@ import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
 import {RULE_FIELDS,validTuning,tuningForm,readTuning} from './round-tuning93.js?v=campus-117';
 import {setupControlSettings} from './control-settings64.js?v=campus-93';
 import {prefersMobileRendering,initialQuality} from './render-budget67.js?v=campus-83&rev=158';
-import {playCampusFoley,warmCampusFoley} from './foley-audio54.js?v=campus-101&rev=221';
+import {playCampusFoley,warmCampusFoley} from './foley-audio54.js?v=campus-101&rev=222';
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const KEY = 'campus-afterbell-settings-v1';
