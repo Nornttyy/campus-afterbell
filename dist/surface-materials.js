@@ -40,11 +40,11 @@ export function addTerrazzoGrout(material){
    '#include <worldpos_vertex>\nvTerrazzoPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
   shader.fragmentShader='uniform float schoolMoonlight; varying vec3 vTerrazzoPosition; uniform float terrazzoJointStrength;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
    #ifdef USE_MAP
-    vec2 slabUv=vTerrazzoPosition.xz/.81;
+    vec2 slabUv=vTerrazzoPosition.xz/1.62;
     vec2 cellEdge=min(fract(slabUv),1.0-fract(slabUv));
     vec2 antialias=max(fwidth(slabUv),vec2(0.0001));
     vec2 seam=(1.0-smoothstep(vec2(0.0013),vec2(0.0013)+antialias,cellEdge))
-                   *min(vec2(1.0),vec2(.009)/antialias);
+                   *min(vec2(1.0),vec2(.003)/antialias);
     float slabTone=fract(sin(mod(dot(floor(slabUv),vec2(13.1,27.7)),6.283))*476.48);
     diffuseColor.rgb*=(.967+.045*slabTone)*(1.0-terrazzoJointStrength*max(seam.x,seam.y));
    #endif`).replace('#include <aomap_fragment>',`#include <aomap_fragment>
@@ -57,7 +57,7 @@ export function addTerrazzoGrout(material){
      reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.014,.024,.051)*moonPatch;
     }`);
  };
- material.customProgramCacheKey=()=> 'terrazzo-grout-88';
+ material.customProgramCacheKey=()=> 'terrazzo-grout-89';
  return strength;
 }
 
