@@ -17,21 +17,22 @@ export const DAY_SUN_SCALE=.75;
 // the floor. Keep the direct beam on its existing scale, including outdoors.
 const classroom={ambient:4.72,sky:'#f7f7f8',ground:'#ede7dd',fill:.84,teaching:.86,sunColor:'#fff0df',ceiling:'#d7d7d8'};
 const mapDay={
- cleanup:{...classroom,ambient:3.72,sky:'#ffe0c4',ground:'#cbac96',sunColor:'#ffbb79',fill:.70,teaching:.71,ceiling:'#dabfae'},
- classroom:{...classroom,ceiling:'#d7cabe'},
- tiered:{...classroom,ambient:5.03,ground:'#eee8dd',fill:.91,teaching:.94},
- computer:{ambient:4.77,sky:'#f5f8fa',ground:'#e7e9e5',fill:.90,teaching:.85,sunColor:'#f9f4e9',ceiling:'#dcdfe1'},
- toilet:{ambient:4.84,sky:'#f3f5f5',ground:'#e1e6e5',fill:.88,teaching:.82,sunColor:'#faf3e7',ceiling:'#dce0df'},
- hotpot:{...classroom,ambient:4.96,ground:'#efe2d3',fill:.92,teaching:.84},
- exam:{...classroom,ambient:4.91,sky:'#f8f7f4',ground:'#ece5da',fill:.88,teaching:.86},
- cafeteria:{...classroom,ambient:4.94,sky:'#f8f6f2',ground:'#f0e3d7',fill:.90,teaching:.88},
- bus:{ambient:4.03,sky:'#f0f3f5',ground:'#d9d6cb',fill:.75,teaching:.68,sunColor:'#fff0d8',ceiling:'#deded6'},
- playground:{ambient:4.76,sky:'#f1f8ff',ground:'#e6ead6',fill:.86,teaching:.79,sunColor:'#fff3dd',ceiling:'#dde2dc'}
+ cleanup:{...classroom,ambient:3.20,sky:'#ead1bc',ground:'#b59b84',sunColor:'#ffd09b',fill:.46,teaching:.49,ceiling:'#cbb49e',direct:4.05,exposure:1.07},
+ classroom:{...classroom,ambient:4.00,sky:'#edf0ef',ground:'#d0c8bb',fill:.62,teaching:.68,sunColor:'#fff0dc',ceiling:'#d3cbbd',direct:4.50,exposure:1.14},
+ tiered:{...classroom,ambient:4.08,sky:'#edf0f1',ground:'#d0cbc0',fill:.65,teaching:.69,direct:4.35,exposure:1.13},
+ computer:{ambient:3.84,sky:'#e5edf1',ground:'#c6cfce',fill:.59,teaching:.62,sunColor:'#edf3f1',ceiling:'#c9d2d2',direct:4.25,exposure:1.12},
+ toilet:{ambient:3.56,sky:'#e3eaeb',ground:'#bdc8c8',fill:.50,teaching:.53,sunColor:'#edf2ef',ceiling:'#c1cbca',direct:4.00,exposure:1.10},
+ hotpot:{...classroom,ambient:3.96,sky:'#eee8df',ground:'#d0c0ad',fill:.61,teaching:.57,sunColor:'#fff0dc',ceiling:'#d1c1ae',direct:4.35,exposure:1.12},
+ exam:{...classroom,ambient:3.96,sky:'#efeeeb',ground:'#d0c8bd',fill:.59,teaching:.63,sunColor:'#fff1df',ceiling:'#d0cbc1',direct:4.30,exposure:1.12},
+ cafeteria:{...classroom,ambient:4.00,sky:'#f0e8df',ground:'#d6c6b6',fill:.62,teaching:.63,sunColor:'#fff0dc',ceiling:'#d6cabe',direct:4.35,exposure:1.12},
+ bus:{ambient:3.55,sky:'#e2edf1',ground:'#c1c5bd',fill:.58,teaching:.50,sunColor:'#fff1d9',ceiling:'#cdd2cc',direct:5.00,exposure:1.11},
+ playground:{ambient:3.62,sky:'#dcecf3',ground:'#c0c9ae',fill:.62,teaching:.50,sunColor:'#fff3dc',ceiling:'#cbd4cb',direct:5.20,exposure:1.11}
 };
 export function applyDayMapLighting(map,{ambient,sun,fill,teachingFill,ceilingMaterial}){
  const profile=mapDay[map]||classroom;
  ambient.color.set(profile.sky);ambient.groundColor.set(profile.ground);ambient.intensity=profile.ambient;
  fill.intensity=profile.fill;teachingFill.intensity=profile.teaching;
- sun.color.set(profile.sunColor);sun.intensity=(map==='classroom'?4.50:4.48)*DAY_SUN_SCALE;
+ sun.color.set(profile.sunColor);sun.intensity=(profile.direct??4.45)*DAY_SUN_SCALE;
  ceilingMaterial.color.set(profile.ceiling);
+ return profile;
 }

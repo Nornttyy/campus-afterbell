@@ -10,7 +10,7 @@ import * as T from './vendor/three.module.js';
 import {createCampusWallProps} from './campus-wall-props54.js?v=campus-117&rev=215';
 import {buildDesktop55} from './computer-hardware55.js?v=campus-117&rev=215';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-108&rev=200';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-117&rev=215';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-117&rev=216';
 import {CLASS_TURN,turnedClass,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,floorHeight} from './classroom-layout.js?v=campus-117&rev=215';
 import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-117&rev=215';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=189';
@@ -732,7 +732,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  rounded(grilleBody,[switchX,1.31,OFFICE.minZ+.018],[.175,.160,.04],.008,null,office);
  for(const dx of [-.041,.041])B(rim,[switchX+dx,1.31,OFFICE.minZ+.047],[.059,.098,.022],office);
  const daylight=createClassroomDaylight(openings,hallLampCenters,assets);
- assets.add(daylight.seatShade);assets.add(daylight.sky);assets.add(daylight.afternoonSky);
+ assets.add(daylight.seatShade);assets.add(daylight.sky);assets.add(daylight.afternoonSky);assets.add(daylight.fieldSky);assets.add(daylight.coachSky);assets.add(daylight.coolSky);
  for(const m of [cream,wallGreen,doorPaint])daylight.bind(m,'wall');
  for(const m of [blue,frameLip,frameGroove,skirting])daylight.bind(m,'frame');
  for(const m of [frostedGlass,upperGlass])daylight.bind(m,'glass');

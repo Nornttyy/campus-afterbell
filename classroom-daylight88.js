@@ -1,4 +1,4 @@
-import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-92&rev=215';
+import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-92&rev=216';
 import * as T from './vendor/three.module.js';
 import {CLASSROOM,CORRIDOR,OFFICE} from './classroom-layout.js?v=campus-117&rev=215';
 
@@ -43,9 +43,9 @@ function makeSeatShade(){
  }
  return {texture,setSeats};
 }
-function makeDaySky(afternoon=false){
+function makeDaySky(afternoon=false,palette=null){
  const w=256,h=128,pixels=new Uint8Array(w*h*4);
- const horizon=afternoon?[245,188,149]:[231,237,229],zenith=afternoon?[154,145,176]:[111,181,220];
+ const horizon=palette?.horizon??(afternoon?[245,188,149]:[231,237,229]),zenith=palette?.zenith??(afternoon?[154,145,176]:[111,181,220]);
  for(let y=0;y<h;y++){
   const altitude=Math.sin(((y+.5)/h-.5)*Math.PI);
   const rise=Math.pow(Math.max(0,altitude),.70);
@@ -144,14 +144,14 @@ const finishes={
   float facesWindow=max(0.0,dot(normal,mat3(viewMatrix)*normalize(vec3(-17.0,6.75,2.4))));
   diffuseColor.rgb*=mix(vec3(.80,.84,.89),vec3(1.08,1.055,1.015),aperture*facesWindow);
   `,
- wall:`diffuseColor.rgb*=mix(vec3(.86,.83,.77),vec3(1.05,1.015,.94),day88);
+  wall:`diffuseColor.rgb*=mix(vec3(.86,.83,.77),vec3(1.02,.995,.92),day88);
   if(ordinaryClass103&&!hall88){
    // One axis is on the wall, the other measures distance to its return.
    float endWall=max(min(p88.x-${f(CLASSROOM.minX)},${f(CLASSROOM.maxX)}-p88.x),min(p88.z-${f(CLASSROOM.minZ)},${f(CLASSROOM.maxZ)}-p88.z));
    float cove=1.0-smoothstep(.08,.62,4.10-p88.y);
    if(classroomDay){
     float floorBounce=smoothstep(.15,1.65,p88.y)*(1.0-smoothstep(2.3,3.95,p88.y));
-    diffuseColor.rgb*=mix(vec3(.85,.84,.82),vec3(1.11,1.07,1.01),day88)*mix(.96,1.035,floorBounce);
+    diffuseColor.rgb*=mix(vec3(.85,.84,.82),vec3(1.06,1.035,.98),day88)*mix(.95,1.02,floorBounce);
    }
    diffuseColor.rgb*=vec3(1.02,.985,.965)*mix(.81,1.0,smoothstep(.0,.85,endWall))*(1.0-.19*cove);
   }
@@ -161,14 +161,14 @@ const finishes={
    diffuseColor.rgb*=mix(.83,1.0,end88)*mix(.89,1.0,cove88);
   }
   diffuseColor.rgb*=1.0-.095*(1.0-smoothstep(.06,.65,p88.y));`,
- frame:`diffuseColor.rgb*=mix(vec3(.75,.74,.66),vec3(.92,.89,.84),day88);
+ frame:`diffuseColor.rgb*=mix(vec3(.75,.74,.66),vec3(.90,.87,.82),day88);
   if(classroomDay&&!hall88&&p88.y>.75){
    float grey=dot(diffuseColor.rgb,vec3(.21,.72,.07));
    diffuseColor.rgb=mix(vec3(grey),diffuseColor.rgb,.72);
    float upFacing=max(0.0,dot(normal,mat3(viewMatrix)*vec3(0.0,1.0,0.0)));
-   diffuseColor.rgb*=mix(.87,1.16,upFacing);
+   diffuseColor.rgb*=mix(.87,1.09,upFacing);
   }`,
- floor:`diffuseColor.rgb*=mix(vec3(.65,.74,.73),vec3(.99,1.00,.98),day88);
+ floor:`diffuseColor.rgb*=mix(vec3(.65,.74,.73),vec3(.95,.97,.95),day88);
   diffuseColor.rgb*=mix(.88,1.0,field88.a);
   if(!hall88){
    float pool=windowTransmission94(p88,ordinaryClass103?3.75:2.8)*${f(DAY_SUN_SCALE)};
@@ -184,7 +184,7 @@ const finishes={
     }
     float grey=dot(diffuseColor.rgb,vec3(.27,.60,.13));
     diffuseColor.rgb=mix(vec3(grey),diffuseColor.rgb,.40)*vec3(1.17,1.085,1.055);
-    diffuseColor.rgb*=mix(vec3(.74,.77,.81),vec3(1.29,1.26,1.22),pool)*(1.0-belowDesk*.78);
+    diffuseColor.rgb*=mix(vec3(.74,.77,.81),vec3(1.18,1.15,1.10),pool)*(1.0-belowDesk*.78);
     if(classroomDay){
      // Offsetting the projected footprint toward the light leaves a soft
      // shadow on the aisle side of each real desk, including in rotated rows.
@@ -193,7 +193,7 @@ const finishes={
      diffuseColor.rgb*=mix(.96,1.075,pool)*(1.0-.38*penumbra);
     }
    }else{
-    diffuseColor.rgb*=mix(vec3(.88,.91,.96),vec3(1.13,1.10,1.065),pool);
+    diffuseColor.rgb*=mix(vec3(.88,.91,.96),vec3(1.07,1.045,1.01),pool);
     if(upperFloorSeats){
      vec2 uv=(p88.xz-vec2(${f(CLASSROOM.minX)},${f(CLASSROOM.minZ)}))/vec2(${f(CLASSROOM.maxX-CLASSROOM.minX)},${f(CLASSROOM.maxZ-CLASSROOM.minZ)});
      diffuseColor.rgb*=1.0-.55*texture2D(seatShade,uv).r;
@@ -228,7 +228,7 @@ const finishes={
     diffuseColor.rgb*=mix(vec3(.72,.75,.76),vec3(1.01,.99,.97),smoothstep(.02,1.55,toWall));
    }
    vec3 perimeter=mix(vec3(.80,.82,.80),vec3(.88,.90,.91),field88.a);
-   diffuseColor.rgb*=perimeter*mix(.84,1.12,day88)*mix(.78,1.0,field88.a);
+   diffuseColor.rgb*=perimeter*mix(.84,1.06,day88)*mix(.78,1.0,field88.a);
    if(ordinaryClass103)diffuseColor.rgb*=vec3(.97,1.0,1.015)*mix(.79,1.0,smoothstep(.02,1.05,min(min(p88.x-${f(CLASSROOM.minX)},${f(CLASSROOM.maxX)}-p88.x),min(p88.z-${f(CLASSROOM.minZ)},${f(CLASSROOM.maxZ)}-p88.z))));
   }`,
  glass:`vec2 border88=min(vPaneUv88,1.0-vPaneUv88);
@@ -295,10 +295,10 @@ export function createClassroomDaylight(openings,lamps,assets){
      }`)
     .replace('#include <aomap_fragment>',`#include <aomap_fragment>
      if(campusDay88&&inside88){
-      reflectedLight.indirectDiffuse*=mix(vec3(.69,.73,.79),vec3(1.15,1.13,1.09),day88);
+      reflectedLight.indirectDiffuse*=mix(vec3(.69,.73,.79),vec3(1.08,1.055,1.02),day88);
       if(ordinaryClass103&&!hall88){
        // A cool shadow at the far aisle, a soft warm return from the courtyard.
-       reflectedLight.indirectDiffuse*=mix(vec3(.88,.935,.99),vec3(1.10,1.065,1.015),day88);
+       reflectedLight.indirectDiffuse*=mix(vec3(.88,.935,.99),vec3(1.04,1.025,.99),day88);
       }
       ${portableSun}
      }`);
@@ -319,7 +319,7 @@ export function createClassroomDaylight(openings,lamps,assets){
   }
   material.customProgramCacheKey=()=>key+'-window-plan211-'+finish+'-'+finishSpec;material.needsUpdate=true;
  }
- return{get map(){return bounce.value;},get windowMask(){return transmission.value;},setWindowPlan,seatShade:seatShade.texture,setSeats:seatShade.setSeats,sky:makeDaySky(),afternoonSky:makeDaySky(true),bind,setOrdinary(value,classroomActive=false,upperSeats=false){ordinary.value=value;classroom.value=classroomActive;upperFloorSeats.value=upperSeats;},
+ return{get map(){return bounce.value;},get windowMask(){return transmission.value;},setWindowPlan,seatShade:seatShade.texture,setSeats:seatShade.setSeats,sky:makeDaySky(),afternoonSky:makeDaySky(true),fieldSky:makeDaySky(false,{horizon:[225,237,224],zenith:[38,189,211]}),coachSky:makeDaySky(false,{horizon:[224,231,227],zenith:[77,165,204]}),coolSky:makeDaySky(false,{horizon:[225,235,237],zenith:[91,169,204]}),bind,setOrdinary(value,classroomActive=false,upperSeats=false){ordinary.value=value;classroom.value=classroomActive;upperFloorSeats.value=upperSeats;},
   setActive(value){
    if(enabled.value===Boolean(value))return;
    enabled.value=Boolean(value);
