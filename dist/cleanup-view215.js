@@ -4,13 +4,19 @@ import {broomHooks,cleaningBins} from './cleanup215.js?v=campus-117&rev=215';
 import {broomFrame} from './map-activity-pose77.js?v=campus-117&rev=215';
 import {createDeskItem} from './game-actors.js?v=campus-117&rev=206';
 
-let broomAsset;
+let broomAsset,binAsset;
 function loadBroom(){
  return broomAsset??=new GLTFLoader().loadAsync(new URL('./assets/models/cleanup-broom215.glb',import.meta.url).href).then(({scene})=>{
   scene.scale.setScalar(1.38);
   scene.traverse(mesh=>{if(mesh.isMesh)mesh.castShadow=mesh.receiveShadow=true;});
   return scene;
  }).catch(error=>{broomAsset=null;throw error;});
+}
+function loadCleaningBin(){
+ return binAsset??=new GLTFLoader().loadAsync(new URL('./assets/models/cleanup-bin218.glb',import.meta.url).href).then(({scene})=>{
+  scene.traverse(mesh=>{if(mesh.isMesh)mesh.castShadow=mesh.receiveShadow=true;});
+  return scene;
+ }).catch(error=>{binAsset=null;throw error;});
 }
 
 // One rigid brush template for the rack, the user's hands and every other student.
@@ -60,21 +66,26 @@ export function createCleanupView(parent){
  const pictogram=icon(),sign=shape(new T.PlaneGeometry(.25,.25)),bagContents=shape(new T.IcosahedronGeometry(.15,0));
  const bins=cleaningBins.map(p=>{
   const body=new T.Group();body.position.set(p.x,0,p.z);body.rotation.y=p.yaw;group.add(body);
-  box(body,darkGreen,0,.095,0,.64,.10,.5);
+  const fallback=new T.Group();fallback.name='cleanup-bin-fallback';body.add(fallback);
+  box(fallback,darkGreen,0,.095,0,.64,.10,.5);
   for(const side of [-1,1]){
-   box(body,binGreen,0,.533,side*.272,.72,.89,.038);
-   box(body,binGreen,side*.351,.533,0,.042,.89,.55);
-   const wheel=attach(body,shape(new T.CylinderGeometry(.087,.087,.05,12)),rubber,side*.325,.093,-.235);wheel.rotation.z=Math.PI/2;
+   box(fallback,binGreen,0,.533,side*.272,.72,.89,.038);
+   box(fallback,binGreen,side*.351,.533,0,.042,.89,.55);
+   const wheel=attach(fallback,shape(new T.CylinderGeometry(.087,.087,.05,12)),rubber,side*.325,.093,-.235);wheel.rotation.z=Math.PI/2;
   }
-  attach(body,liner,bag,0,0,0);box(body,plastic,0,.725,0,.63,.05,.47);
+  attach(fallback,liner,bag,0,0,0);box(fallback,plastic,0,.725,0,.63,.05,.47);
   for(const [i,m]of [mat(0xa78c61),plastic,mat(0xb0a8a0)].entries()){
-   const wad=attach(body,bagContents,m,(i-1)*.16,.80,.055-i%2*.14);wad.scale.set(1,.71,.95);wad.rotation.z=i*.7;
+   const wad=attach(fallback,bagContents,m,(i-1)*.16,.80,.055-i%2*.14);wad.scale.set(1,.71,.95);wad.rotation.z=i*.7;
   }
-  attach(body,sign,pictogram,0,.59,.295);
-  const lid=new T.Group();lid.position.set(0,1.008,-.31);body.add(lid);
+  attach(fallback,sign,pictogram,0,.59,.295);
+  const lid=new T.Group();lid.position.set(0,1.008,-.31);fallback.add(lid);
   box(lid,rim,0,0,.31,.79,.053,.65);box(lid,binGreen,0,.037,.31,.72,.052,.58);box(lid,darkGreen,0,.071,.51,.20,.022,.05);
-  return {body,lid};
+  return {body,fallback,lid};
  });
+ loadCleaningBin().then(source=>{
+  if(disposed)return;
+  for(const {body,fallback} of bins){const model=source.clone(true);model.name='cleanup-green-bin-import';body.add(model);fallback.visible=false;}
+ }).catch(error=>console.warn('Classroom cleanup bin could not load',error));
  const held=new Map(),stock=new Map();
  function update(state,dt){
   const users=state.students||[],owned=new Set(users.map(p=>p.broomHook).filter(i=>i!=null));
