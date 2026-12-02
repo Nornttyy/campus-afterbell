@@ -96,6 +96,8 @@ const passengerWithoutDesk=(map,actor)=>map==='bus'&&actor.seated&&!actor._offic
 // Durations here are local playability tuning; the cut source clips do not
 // establish door travel, cupboard refill or vending cooldown seconds.
 export const ROOM_INTERACTION_TUNING=Object.freeze({doorRate:8,cabinetRate:10,vendingCooldown:3});
+const CLASSROOM_DOOR_MAPS=new Set(['classroom','night','tiered','computer','toilet','hotpot','cafeteria','exam','cleanup']);
+const usesClassroomDoorPair=map=>CLASSROOM_DOOR_MAPS.has(mapKind(map));
 export function seatPropVolume(seat,base=0,computer=false){
  const m=LAB_MONITOR,yaw=seat.yaw||0,forward=computer?m.forward:-.28;
  return orientedVolume(seat.deskX+Math.sin(yaw)*forward,seat.deskZ+Math.cos(yaw)*forward,yaw,computer?.66*m.scale:.68,computer?.096*m.scale:.04,base+(computer?m.deskTop+(m.screenY-.20)*m.scale:.88),base+(computer?m.deskTop+(m.screenY+.20)*m.scale:1.35));
@@ -169,7 +171,7 @@ export class ClassroomRound{
     this.chalkStamina=chalkStamina===true;this.target=valid(target)&&target>0?Math.min(target,100000):DEVELOPMENT_TUNING.target;this.reset();
   }
   reset(seed){
-    if(seed!==undefined)this.seed=seedNumber(seed);this._rng=this.seed;this._drawerRng=(this.seed^0xA341316C)>>>0;this.seats=createSeatLayout(this.seed,null,this.map);this.layout=createLayoutContext(this.seats);this.board=boardForMap(this.map);this.posts=detentionForMap(this.map);this.toiletDoors=Object.fromEntries(this.seats.filter(s=>s.surface==='toilet').map(s=>[s.id,0]));this._toiletDoorTargets={...this.toiletDoors};this._stallCloseAt=new Map();this.toiletCabinets={};this.dormCabinets={};this.dormDoors=Object.fromEntries(mapKind(this.map)==='dorm'?DORM_ROOMS.map(r=>[r.id,1]):[]);this._dormDoorTargets={...this.dormDoors};this._dormVisits={};this._inspectionVisits={};this._dormNavigation=null;this.toiletClogs={};this.toiletFlushes={};this.officeSlotsByDesk=new Map(OFFICE_DESKS.map(d=>[d.id,[{id:0,action:'lunch',readyAt:0,progress:0}]]));this.officeSlots=this.officeSlotsByDesk.get(OFFICE_DESK.id);
+    if(seed!==undefined)this.seed=seedNumber(seed);this._rng=this.seed;this._drawerRng=(this.seed^0xA341316C)>>>0;this.seats=createSeatLayout(this.seed,null,this.map);this.layout=createLayoutContext(this.seats,usesClassroomDoorPair(this.map)?{rearDoorClosed:true,frontDoorClosed:false}:{});this.board=boardForMap(this.map);this.posts=detentionForMap(this.map);this.toiletDoors=Object.fromEntries(this.seats.filter(s=>s.surface==='toilet').map(s=>[s.id,0]));this._toiletDoorTargets={...this.toiletDoors};this._stallCloseAt=new Map();this.toiletCabinets={};this.dormCabinets={};this.dormDoors=Object.fromEntries(mapKind(this.map)==='dorm'?DORM_ROOMS.map(r=>[r.id,1]):[]);this._dormDoorTargets={...this.dormDoors};this._dormVisits={};this._inspectionVisits={};this._dormNavigation=null;this.toiletClogs={};this.toiletFlushes={};this.officeSlotsByDesk=new Map(OFFICE_DESKS.map(d=>[d.id,[{id:0,action:'lunch',readyAt:0,progress:0}]]));this.officeSlots=this.officeSlotsByDesk.get(OFFICE_DESK.id);
     this.status='ready';this.paused=false;this.elapsed=0;this.duration=this._defaultDuration;this.stage='class';this._stageElapsed=0;this._sessionElapsed=0;this.fieldMarchAt=0;this.busDepartureAt=null;this.busBrakeAt=null;this._dismissal=null;this._finalCaught=null;this._finishSceneTime=null;this._preparationLeft=0;this._seatingRoutes=new Map();this._seatingStarts=new Map();this._teacherEntryRoute=null;this._teacherEntryLength=0;this.score=0;this.strikes=0;this.wrongGrabs=0;this.resultReason=null;
     this.skillReadyAt=0;this.attackLockedUntil=0;this.radioCorner=(Math.imul(this.seed^0x5bd1e995,0x85ebca6b)>>>16)&3;this.radio=null;this.radioAtFinish=null;this._radioActivation=0;this._radioNextAt=0;this._jumpers=new Map();
     this.groundItems=new Map();this.fixtureUses=new Map();this.nextGroundId=1;this.coolerLids=PLAYGROUND_LAYOUT.coolers.map(()=>false);this.coolerSlots=this.coolerLids.flatMap(()=>["drink","chips","burger"].map(action=>({action})));this.vendingStock={};
@@ -427,10 +429,11 @@ export class ClassroomRound{
     this.stage='seating';this._stageElapsed=0;this._preparationLeft=CLASS_START_TIMING.seating;
     Object.assign(this.teacher,teacherSpawnFor(this.map),{phase:'watching',intent:'wait',looking:false});
     if(this.player.id===-1){this._endJump(this.player);Object.assign(this.player,teacherSpawnFor(this.map));}
-    queueLayoutDoors(this.layout,{officeLocked:true,officeDoorClosed:true,rearDoorClosed:false,frontDoorClosed:false});this._movement={x:0,z:0};
+    const classroomDoors=usesClassroomDoorPair(this.map)?{rearDoorClosed:true,frontDoorClosed:false}:{rearDoorClosed:false,frontDoorClosed:false};
+    queueLayoutDoors(this.layout,{officeLocked:true,officeDoorClosed:true,...classroomDoors});this._movement={x:0,z:0};
     const arrivals=this.students.filter(actor=>!actor.isPlayer&&!actor.networkHuman&&!actor.seated);
     if(mapKind(this.map)==='dorm')for(const r of DORM_ROOMS)this._dormDoorTargets[r.id]=true;
-    const entryLayout=createLayoutContext(this.seats,{posts:this.posts,officeLocked:true,toiletDoors:this.toiletDoors});
+    const entryLayout=createLayoutContext(this.seats,{posts:this.posts,officeLocked:true,toiletDoors:this.toiletDoors,...(usesClassroomDoorPair(this.map)?{rearDoorClosed:true,frontDoorClosed:false}:{})});
     if(this.map==='playground'){this.fieldMarchAt=this._sessionElapsed;startFieldWalkers(this);}
     const scheduled=(this.map==='playground'?[]:arrivals).map(actor=>{
       actor._targetSeatId=actor.homeSeatId??actor.id;

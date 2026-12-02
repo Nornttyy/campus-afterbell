@@ -10,7 +10,7 @@ import {createSessionUI} from './session-ui.js?v=campus-117&radio=2&rev=215';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';
 import {createVisionEffects} from './vision-effects.js?v=campus-111&rev=215';
 
-import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-117&rev=223';
+import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-117&rev=224';
 import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
 import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-93&rev=215';
 
