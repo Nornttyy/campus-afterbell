@@ -139,7 +139,7 @@ export function playCampusFoley(audio,kind,intensity=1){
  if(state.active>=20||now-(state.last.get(kind)??-100)<minGap)return true;
  state.last.set(kind,now);
  const count=state.counts.get(kind)||0,variant=count%6;state.counts.set(kind,count+1);
- const id=kind==='step'?'step-'+variant:kind==='drink-complete'?'food-complete':kind==='use-gulp'?'use-crunch':kind;
+ const id=kind==='step'?'step-'+variant:kind==='drink-complete'?'food-complete':kind;
  function play(buffer){
   if(state.active>=20||context.state==='closed'||audio.muted)return;
   if(!buffer){
