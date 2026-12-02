@@ -4,7 +4,7 @@ import {actorFloorHeight,actorBodyVolume,clearWallSegment} from './classroom-lay
 export const attacks=Object.freeze({
   horizontal:{cooldown:2.2,duration:2.2,windup:.78,fade:.75,speed:7,range:2.6,width:1.05,height:.55},
   vertical:{cooldown:20,duration:2.3,windup:.77,fade:.85,speed:8,range:6.2,width:1.18,height:1.35},
-  eraser:{cooldown:15,duration:.5,windup:.16,speed:13,range:15,radius:1.8}
+  eraser:{cooldown:15,duration:.5,windup:.16,speed:26,range:15,radius:1.8}
 });
 
 export function castTeacherAttack(round,source,kind,aim=null){

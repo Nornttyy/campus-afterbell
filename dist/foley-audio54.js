@@ -102,7 +102,8 @@ export function createFoleySamples(kind,{sampleRate=24000,variant=0}={}){
 const contexts=new WeakMap();
 const recordingFiles={
  tap:'menu-click179.wav','toilet-flush':'toilet-flush186.mp3',
- 'food-complete':'food-finish148.wav','use-crunch':'eating-clip216.wav','phone-notification':'phone-finish157.wav','bubble-release':'bubble-launch217.wav','chalk-throw':'chalk-throw-user20261202.m4a','chalk-hit':'chalk-hit-user20261202.m4a','eraser-hit':'eraser-hit-user20261202.m4a',
+ 'food-complete':'food-finish148.wav','use-crunch':'eating-clip216.wav','phone-notification':'phone-finish157.wav','bubble-release':'bubble-launch217.wav',
+ 'chalk-throw':'chalk-throw-user20261202.m4a','chalk-hit':'chalk-hit-user20261202.m4a','eraser-hit':'eraser-hit-user20261202.m4a',
  'school-bell-in':'class-bell-in97.wav','school-bell-out':'class-bell-out96.wav',
  ...Object.fromEntries(Array.from({length:5},(_,i)=>['game-kill-'+(i+1),'game-confirm-'+(i+1)+'-97.wav'])),
  ...Object.fromEntries(Array.from({length:6},(_,i)=>['step-'+i,'teacher-step-'+i+'.wav']))
@@ -154,7 +155,7 @@ export function playCampusFoley(audio,kind,intensity=1){
   }
   const source=context.createBufferSource(),gain=context.createGain();
   // The recorded finishing bite has a quiet master. Add 6 dB only to that sample.
-  const recordingGain=id==='food-complete'&&buffer===state.buffers.get(id)?2:id==='use-crunch'?1.15:['chalk-throw','chalk-hit','eraser-hit'].includes(id)?3.5:1;
+  const recordingGain=id==='food-complete'&&buffer===state.buffers.get(id)?2:id==='use-crunch'?1.15:id==='chalk-throw'?7:['chalk-hit','eraser-hit'].includes(id)?10.5:1;
   source.buffer=buffer;
   gain.gain.value=volume*recordingGain;source.connect(gain);
   const limiter=['chalk-throw','chalk-hit','eraser-hit'].includes(id)&&context.createDynamicsCompressor?context.createDynamicsCompressor():null;

@@ -1,14 +1,14 @@
 import {chalkStaminaCost,canThrowWithStamina} from './round-settings55.js?v=campus-117';
 import {createSurveillance,surveillanceSnapshot,deploySurveillance,viewSurveillance,closeSurveillance} from './surveillance54.js?v=campus-117&rev=215';
-import {ClassroomRound,chalkHit} from './classroom-rules.js?v=campus-117&rev=221';
+import {ClassroomRound,chalkHit} from './classroom-rules.js?v=campus-117&rev=223';
 import {teacherViewHeight} from './camera-height58.js?v=campus-83';
 import {DETENTION,teacherSpawnFor,TEACHER_SPAWN,BOARD,mapKind,OFFICE_CHAIR,clearWallSegment,actorFloorHeight} from './classroom-layout.js?v=campus-117&rev=215';
 
 // Shared with the AI teacher: a visible projectile must hit before it can stun.
-export {chalkHit,segmentBox} from './classroom-rules.js?v=campus-117&rev=221';
+export {chalkHit,segmentBox} from './classroom-rules.js?v=campus-117&rev=223';
 
 import {BOARD_SECONDS} from './board-lesson93.js?v=campus-93&rev=196';
-import {castTeacherAttack} from './teacher-attacks129.js?v=campus-117&rev=221';
+import {castTeacherAttack} from './teacher-attacks129.js?v=campus-117&rev=223';
 export class TeacherRound extends ClassroomRound{
   reset(seed){
     this.surveillance=createSurveillance();
@@ -59,7 +59,7 @@ export class TeacherRound extends ClassroomRound{
     if(!canThrowWithStamina(this)){if(!this._restrained(this.player))this._events.push({type:'stamina-low'});return false;}
     if(this._writing)this.setWriting(false);
     const p=this.player,cp=Math.cos(p.pitch),d={x:Math.sin(p.yaw)*cp,y:-Math.sin(p.pitch),z:Math.cos(p.yaw)*cp};
-    this.chalks.push({id:this._chalkId++,throwerId:p.id,x:p.x,y:actorFloorHeight(p,this.map)+teacherViewHeight(p),z:p.z,vx:d.x*16,vy:d.y*16,vz:d.z*16,age:0});
+    this.chalks.push({id:this._chalkId++,throwerId:p.id,x:p.x,y:actorFloorHeight(p,this.map)+teacherViewHeight(p),z:p.z,vx:d.x*28.8,vy:d.y*28.8,vz:d.z*28.8,age:0});
     this.teacher.stamina=Math.max(0,this.teacher.stamina-chalkStaminaCost(this));this.player._emote=null;this._lastThrow=this._sessionElapsed;this._nextThrow=this._sessionElapsed+this.tuning.chalkInterval/1000;this._events.push({type:'chalk-throw',x:this.player.x,z:this.player.z});return true;
   }
   aimedStudent(range=9){
