@@ -2,7 +2,7 @@ import {COMPUTER_GAMES} from './computer-rules55.js?v=campus-96';
 import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-117&rev=215';
 import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-95&rev=202';
 import {dishLabels} from './hotpot-food94.js?v=campus-94&rev=206';
-import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus-83&rev=173';
+import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus-83&rev=221';
 import {readControls,actionForCode,keyLabel} from './control-settings64.js?v=campus-93';
 import {createReferenceHUD} from './reference-hud54.js?v=campus-111&rev=215';
 import {interactionIntent} from './interaction-intent54.js?v=campus-117&rev=215';
@@ -10,7 +10,7 @@ import {createSessionUI} from './session-ui.js?v=campus-117&radio=2&rev=215';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';
 import {createVisionEffects} from './vision-effects.js?v=campus-111&rev=215';
 
-import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-117&rev=217';
+import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-117&rev=221';
 import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
 import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-93&rev=215';
 
