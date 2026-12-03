@@ -3,7 +3,7 @@ import {POOL_HALL,POOL_SEATS,POOL_BOARD,POOL_POSTS,POOL_WALLS,POOL_FIXTURES,pool
 import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,moveOnBus} from './bus-layout86.js?v=campus-94&rev=209';
 import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-92&rev=174';
 import {STUDENT_PROPORTIONS} from './student-proportions73.js?v=campus-83';
-import {hotpotLayout,diningPlanForSeats} from './hotpot-layout70.js?v=campus-94&rev=154';
+import {hotpotLayout,diningPlanForSeats} './hotpot-layout70.js?v=campus-94&rev=155';
 import {toiletPlan,toiletPlanForSeats,toiletDynamicSolids} from './toilet-layout70.js?v=campus-94&rev=208';
 import {DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_BOUNDS,DORM_ROOMS,DORM_ROOM_RECTS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,dormDoorSolids,DORM_WATCH,DORM_POSTS,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-95&rev=202';
 import {playgroundForPlayers,PLAYGROUND_SEATS,PLAYGROUND_LAYOUT,PLAYGROUND_SOLIDS,PLAYGROUND_BOARD,PLAYGROUND_POSTS,playgroundFloorHeight,playgroundWalkable} from './playground-layout70.js?v=campus-117&rev=196';
@@ -22,7 +22,10 @@ export const LIFT=Object.freeze({...endBounds(liftPlan),...endPoint(liftPlan.x,l
 // Local classroom plans have their board at +Z. Turn both desks and end-wall
 // fittings about the room centre so a seated pupil has the hall on the right.
 export const CLASS_TURN=Object.freeze({x:CLASSROOM.minX+CLASSROOM.maxX,z:CLASSROOM.minZ+CLASSROOM.maxZ});
-export const turnedClass=map=>['classroom','night','cleanup'].includes(mapKind(map));
+// All indoor teaching maps share the ordinary classroom's direction: the board
+// is at the same end of the room and the board-side/rear door is the entry.
+// Other purpose-built rooms (toilet, cafeteria, dorm, etc.) retain their own axes.
+export const turnedClass=map=>['classroom','night','cleanup','tiered','computer','hotpot','exam'].includes(mapKind(map));
 // The unused inner bay starts after the classroom ends, on the way to the lift.
 export const ALCOVE_ENTRY=Object.freeze({wallX:CORRIDOR.minX,stopX:CORRIDOR.minX-.75,
  minZ:CLASSROOM.maxZ+.68,maxZ:CORRIDOR.maxZ-.80,height:3.42});
@@ -67,8 +70,8 @@ export function createSeatLayout(seed=73,arrangement=null,map='classroom'){
  if(map==='pool')return POOL_SEATS;
  if(map==='bus')return BUS_ALL_SEATS;
  if(mapKind(map)==='cafeteria')return CAFETERIA_SEATS;
- if(mapKind(map)==='exam')return examSeats(seed);
- if(mapKind(map)==='hotpot')return hotpotLayout(seed).seats;
+ if(mapKind(map)==='exam')return examSeats(seed,turnedClass(map));
+ if(mapKind(map)==='hotpot')return hotpotLayout(seed,turnedClass(map)).seats;
  if(mapKind(map)==='toilet')return toiletPlan(seed).seats;
  if(mapKind(map)==='dorm')return DORM_SEATS;
  if(mapKind(map)==='playground')return PLAYGROUND_SEATS;
@@ -120,14 +123,16 @@ export function createSeatLayout(seed=73,arrangement=null,map='classroom'){
  const seats=raw.map((s,id)=>Object.freeze({...s,...(mapKind(map)==='cleanup'?{standing:true,hideBook:true,hidePen:true}:{}),id,row:Math.floor(id/6),col:id%6,x:s.deskX-Math.sin(s.yaw)*.78,z:s.deskZ-Math.cos(s.yaw)*.78,pattern,map:mapKind(map)}));
  return Object.freeze(seats);
 }
-function examSeats(seed){
+function examSeats(seed,turn=false){
  const variant=(Number(seed)>>>0)%4,seats=[];
  const wide=variant!==1;
  const xs=wide?(variant===2?[-5.5,-4.24,-2.42,-1.16,1.05,2.31,4.24,5.5]:[-5.50,-3.98,-2.46,-.94,.94,2.46,3.98,5.5]):[-4.83,-1.65,1.65,4.83];
  const zs=wide?[-7.50,-3.72,.06,3.84]:[-7.70,-5.91,-4.12,-2.33,-.54,1.25,3.04,4.83];
  for(const [row,z] of zs.entries())for(const [col,baseX] of xs.entries()){
   const x=baseX+(variant===3?(row%2?.36:-.24):0);
-  seats.push(Object.freeze({id:seats.length,deskX:x,deskZ:z,x,z:z-.78,yaw:0,row,col,pattern:['exam-rows','exam-columns','exam-pairs','exam-staggered'][variant],map:'exam',hideBook:true,hidePen:true}));
+  const seat={id:seats.length,deskX:x,deskZ:z,x,z:z-.78,yaw:0,row,col,pattern:['exam-rows','exam-columns','exam-pairs','exam-staggered'][variant],map:'exam',hideBook:true,hidePen:true};
+  if(turn){seat.deskX=CLASS_TURN.x-seat.deskX;seat.deskZ=CLASS_TURN.z-seat.deskZ;seat.x=CLASS_TURN.x-seat.x;seat.z=CLASS_TURN.z-seat.z;seat.yaw=Math.PI;}
+  seats.push(Object.freeze(seat));
  }
  return Object.freeze(seats);
 }

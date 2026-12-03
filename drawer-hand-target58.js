@@ -1,4 +1,4 @@
-import {mapKind,OFFICE_DESKS} from './classroom-layout.js?v=campus-117&rev=215';
+import {mapKind,OFFICE_DESKS} './classroom-layout.js?v=campus-117&rev=216';
 
 export const DESK_DRAWER_TRAVEL=.40;
 export const LAB_DRAWER_TRAVEL=.36;

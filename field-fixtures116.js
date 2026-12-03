@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {coolerPoint,GROUND_ITEM_SCALE} from './field-items116.js?v=campus-117&rev=215';
+import {coolerPoint,GROUND_ITEM_SCALE} './field-items116.js?v=campus-117&rev=216';
 import {createDeskItem,setWasteModel} from './game-actors.js?v=campus-117&rev=206';
 import {restDeskItem} from './prop-assets.js?v=campus-83';
 import {setDish} from './hotpot-food94.js?v=campus-94&rev=206';

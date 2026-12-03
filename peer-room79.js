@@ -1,4 +1,4 @@
-import {NetworkRound,RoomConnectionError,readRoomPacket} from './network-client.js?v=campus-117&rev=215';
+import {NetworkRound,RoomConnectionError,readRoomPacket} './network-client.js?v=campus-117&rev=216';
 import {openRoomPeer,keepRoomRegistered} from './room-signaling.js?v=campus-100&rev=158';
 
 const TIMEOUT=25000;
