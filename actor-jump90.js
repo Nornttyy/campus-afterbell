@@ -1,4 +1,4 @@
-import {floorHeight,jumpHeadroom} from './classroom-layout.js?v=campus-244&rev=244';
+import {floorHeight,jumpHeadroom} from './classroom-layout.js?v=campus-245&rev=245';
 // Local tuning. The original's launch speed and gravity have not been measured.
 export const JUMP_SPEED=4.6, JUMP_GRAVITY=17;
 export function freeToJump(actor){

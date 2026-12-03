@@ -1,4 +1,4 @@
-import {isCampusMap,mapKind,CAMPUS_MAPS} from './classroom-layout.js?v=campus-244&rev=244';
+import {isCampusMap,mapKind,CAMPUS_MAPS} from './classroom-layout.js?v=campus-245&rev=245';
 // Keep the authored floor numbers so reopening a destination does not move any other map.
 export const OPEN_CAMPUS_MAPS=Object.freeze(CAMPUS_MAPS.filter(map=>map!=='pool'));
 

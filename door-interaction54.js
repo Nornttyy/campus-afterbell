@@ -1,5 +1,5 @@
-import {DOORS} from './classroom-layout.js?v=campus-244&rev=244';
-import {OFFICE} from './classroom-layout.js?v=campus-244&rev=244';
+import {DOORS} from './classroom-layout.js?v=campus-245&rev=245';
+import {OFFICE} from './classroom-layout.js?v=campus-245&rev=245';
 import {schoolDoorSegments,schoolDoorMotionBlocked,SCHOOL_DOOR_IDS} from './school-door-motion65.js?v=campus-92&rev=185';
 // Aim at the actual animated leaf, not an invisible doorway centre.
 export function reachesSchoolDoor(player,layout,id='rear'){
