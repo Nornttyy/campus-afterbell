@@ -5,12 +5,12 @@ import {createFacialEffects} from './facial-effects64.js?v=campus-109&rev=202';
 import {requireModelBudget} from './model-budget64.js';
 import {createCapturePose} from './capture-poses.js?v=campus-83';
 import * as THREE from './vendor/three.module.js';
-import {normalWalkCycleRate} from './movement55.js?v=campus-245&rev=245';
+import {normalWalkCycleRate} from './movement55.js?v=campus-246&rev=246';
 import {cloneCharacter as cloneSkin} from './clone-character57.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-111&rev=182';
-import {createCrawlPose} from './crawl-pose.js?v=campus-245&rev=245';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-245&rev=245';
-import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-245&rev=245';
+import {createCrawlPose} from './crawl-pose.js?v=campus-246&rev=246';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-246&rev=246';
+import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-246&rev=246';
 import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-105&rev=199';
 
 export async function loadTeacherModel(){

@@ -1,5 +1,5 @@
-import {advertiseRoom} from './public-rooms243.js?v=campus-245&rev=245';
-import {NetworkRound,RoomConnectionError,readRoomPacket} from './network-client.js?v=campus-245&rev=245';
+import {advertiseRoom} from './public-rooms243.js?v=campus-246&rev=246';
+import {NetworkRound,RoomConnectionError,readRoomPacket} from './network-client.js?v=campus-246&rev=246';
 import {openRoomPeer,keepRoomRegistered} from './room-signaling.js?v=campus-100&rev=158';
 
 const TIMEOUT=25000;
@@ -49,7 +49,7 @@ class PeerRound extends NetworkRound{
  async leave(){try{await super.leave();}finally{this.transport?.close();}}
 }
 function attachHost(peer,options){
- const transport=new Transport(peer),worker=new Worker(new URL('./peer-room-worker79.js?v=campus-245&rev=245',import.meta.url),{type:'module'}),connections=new Map();
+ const transport=new Transport(peer),worker=new Worker(new URL('./peer-room-worker79.js?v=campus-246&rev=246',import.meta.url),{type:'module'}),connections=new Map();
  worker.postMessage({type:'init',options});
  transport.send=packet=>worker.postMessage({...packet,client:'host'});
  worker.onmessage=({data:{client,packet}})=>{

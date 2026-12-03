@@ -7,12 +7,12 @@ import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSnapshot} from './school-door-motion65.js?v=campus-92&rev=185';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
-import {createCampusWallProps} from './campus-wall-props54.js?v=campus-245&rev=245';
-import {buildDesktop55} from './computer-hardware55.js?v=campus-245&rev=245';
+import {createCampusWallProps} from './campus-wall-props54.js?v=campus-246&rev=246';
+import {buildDesktop55} from './computer-hardware55.js?v=campus-246&rev=246';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-108&rev=219';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-245&rev=245';
-import {CLASS_TURN,turnedClass,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,floorHeight} from './classroom-layout.js?v=campus-245&rev=245';
-import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-245&rev=245';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-246&rev=246';
+import {CLASS_TURN,turnedClass,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,floorHeight} from './classroom-layout.js?v=campus-246&rev=246';
+import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-246&rev=246';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=189';
 const [OFFICE_DESK]=OFFICE_DESKS,[OFFICE_CHAIR]=OFFICE_CHAIRS;
 // Editable architecture based on the observed classroom/corridor, not a flat photo.
@@ -23,6 +23,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  const bellZ=START_BELL_POSITION.z;
  const plaster=surfaces?.wall||texture(512,512,(c,w,h)=>{c.fillStyle='#e9e7dc';c.fillRect(0,0,w,h);let seed=71;for(let i=0;i<9000;i++){seed=(seed*16807)%2147483647;const x=seed%w;seed=(seed*16807)%2147483647;const y=seed%h;c.fillStyle=i%3?'rgba(119,119,100,.025)':'rgba(255,255,245,.13)';c.fillRect(x,y,1+i%2,1);}});
  const blue=mat('#748e8f',{metalness:.12,roughness:.48}),edge=mat('#aabdbb',{metalness:.18,roughness:.49}),cream=mat(surfaces?'#f2eee2':'#f6eddb',{map:plaster,bumpMap:surfaces?surfaceHeight(plaster,assets):null,bumpScale:.0007,roughness:.86}),glass=mat('#a9d9ea',{transparent:true,opacity:.065,depthWrite:false,roughness:.10});
+ const sashPaint=mat('#748e8f',{metalness:.12,roughness:.48});
  const officeDay={value:true};
  const officePaint=staffroomFinish(mat('#d7cfb6',{map:plaster,roughness:.91}),'wall',officeDay);
  const frostedGlass=mat('#a4d9eb',{transparent:true,opacity:.48,depthWrite:false,roughness:.55,metalness:0}),upperGlass=mat('#b2dce6',{transparent:true,opacity:.38,depthWrite:false,roughness:.38});
@@ -47,7 +48,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   // Rotate the same section on the opposite wall; a negative scale would
   // invert its triangle winding when the scene is baked into static geometry.
   if(!vertical)x-=inward*.0163; // Horizontal rails sit in a separate glazing channel.
-  const frame=mesh(frameSection,blue,[x,y,z],[.75,.70,length],null,parent);frame.rotation.y=inward<0?Math.PI:0;if(vertical)frame.rotateX(Math.PI/2);
+  const frame=mesh(frameSection,sashPaint,[x,y,z],[.75,.70,length],null,parent);frame.rotation.y=inward<0?Math.PI:0;if(vertical)frame.rotateX(Math.PI/2);
   const dims=vertical?[.005,length,.020]:[.005,.020,length];B(frameGroove,[x+inward*.061,y,z],dims,parent);
   const lip=vertical?[.006,length,.007]:[.006,.007,length],p=vertical?[x+inward*.076,y,z-.028]:[x+inward*.076,y-.028,z];B(frameLip,p,lip,parent);
  }
@@ -117,12 +118,12 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    const paneWidth=width*.5-(regular?.12:.16),paneHeight=high-low,cy=(low+high)/2,px=x+inward*(bay===0?.030:.004);
    // The old 43mm sash rails stopped 20mm short of the structural mullions.
    // Join the physical profiles; do not conceal the opening with extra glass.
-   for(const edgeZ of [zz-paneWidth/2,zz+paneWidth/2]){B(blue,[px,cy,edgeZ],[.052,paneHeight+rail,rail],parent);B(frameLip,[px+inward*.030,cy,edgeZ-rail*.37],[.007,paneHeight,.007],parent);}
-   for(const y of [low,high])B(blue,[px-inward*.0025,y,zz],[.052,rail,paneWidth-rail],parent);
+   for(const edgeZ of [zz-paneWidth/2,zz+paneWidth/2]){B(sashPaint,[px,cy,edgeZ],[.052,paneHeight+rail,rail],parent);B(frameLip,[px+inward*.030,cy,edgeZ-rail*.37],[.007,paneHeight,.007],parent);}
+   for(const y of [low,high])B(sashPaint,[px-inward*.0025,y,zz],[.052,rail,paneWidth-rail],parent);
    const pane=B(side===1?(isTop?upperGlass:frostedGlass):glass,[px-inward*.010,cy,zz],[.012,paneHeight-rail+.004,paneWidth-rail+.004],parent);pane.castShadow=false;pane.name=side===1?'pale-blue-interior-pane':'clear-exterior-pane';
    if(!isTop){rounded(frameGroove,[px+inward*.052,cy-.07,zz+(bay===0?1:-1)*(paneWidth/2-.07)],[.030,.13,.022],.005,null,parent);for(const track of [-.025,.025])B(frameGroove,[x+inward*(.035+track),bottom+.034,zz],[.008,.008,paneWidth],parent);}
   }
-  B(blue,[x+inward*.090,bottom-.070,z],[.30,.060,width+.16],parent);B(frameLip,[x+inward*.218,bottom-.055,z],[.035,.020,width+.16],parent);B(frameGroove,[x+inward*.095,bottom-.105,z],[.27,.012,width+.10],parent);
+  B(sashPaint,[x+inward*.090,bottom-.070,z],[.30,.060,width+.16],parent);B(frameLip,[x+inward*.218,bottom-.055,z],[.035,.020,width+.16],parent);B(frameGroove,[x+inward*.095,bottom-.105,z],[.27,.012,width+.10],parent);
   // Sill end caps and sash fasteners have actual thickness, visible at the
   // player's low viewing angle. They never project beyond the current sill.
   for(const zz of[z-width/2-.06,z+width/2+.06]){
@@ -132,11 +133,11 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    cylinder(edge,[x+inward*.081,y,zz],[.008,.005,.008],[0,0,Math.PI/2],parent);
   }
   if(top<3.2){
-   B(blue,[x+inward*.020,top+.075,z],[.19,.115,width+.15],parent);
+   B(sashPaint,[x+inward*.020,top+.075,z],[.19,.115,width+.15],parent);
    B(frameGroove,[x+inward*.103,top+.070,z],[.012,.029,width+.12],parent);
-   B(blue,[x+inward*.035,top+.160,z],[.225,.055,width+.19],parent);
+   B(sashPaint,[x+inward*.035,top+.160,z],[.225,.055,width+.19],parent);
    B(frameLip,[x+inward*.140,top+.191,z],[.018,.012,width+.19],parent);
-   B(blue,[x+inward*.020,top+.216,z],[.19,.035,width+.15],parent);
+   B(sashPaint,[x+inward*.020,top+.216,z],[.19,.035,width+.15],parent);
   }
   if(side===-1&&bottom<1.5)for(const s of [-1,1]){
    const g=new T.PlaneGeometry(.37,height-.04,10,10);assets.add(g);const a=g.attributes.position;
@@ -870,6 +871,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    newspaperMaterial.map=['toilet','exam'].includes(mapKind(map))&&artwork.dayChalkboard?artwork.dayChalkboard:poster;
    newspaper.scale.x=newspaperScale*fitPrint(5.38,2.28,newspaperMaterial.map===artwork.dayChalkboard?1060/450:1881/836)[0]/5.38;
    const turn=turnedClass(map);
+   sashPaint.color.set(['classroom','cleanup','tiered','computer','exam'].includes(mapKind(map))?'#3c6072':'#748e8f');
    for(const group of [teachingFixtures,rearFixtures]){
     group.rotation.y=turn?Math.PI:0;
     group.position.set(turn?CLASS_TURN.x:0,0,turn?CLASS_TURN.z:0);
