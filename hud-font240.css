@@ -1,0 +1,4 @@
+@font-face{font-family:ZCOOLHUD240;src:url('./assets/fonts/ZCOOLKuaiLe-Regular.ttf') format('truetype');font-weight:400;font-display:swap}
+:root{--game-ui-font:'ZCOOLHUD240',sans-serif}
+#menu,#menu *,#play-ui,#play-ui *,dialog,dialog *,#toast{font-family:'ZCOOLHUD240',sans-serif!important}
+#menu *,#play-ui *,dialog *,#toast{-webkit-text-stroke:.9px #050505!important;paint-order:stroke fill}
