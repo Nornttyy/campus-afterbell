@@ -1,5 +1,5 @@
 import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-117&rev=196';
-import {fitRestingHands} from './student-rest-hands184.js?v=campus-243&rev=243';
+import {fitRestingHands} from './student-rest-hands184.js?v=campus-244&rev=244';
 import {useStudentHandSkin} from './first-person-skin112.js?v=campus-113&rev=161';
 import {fitUniform} from './uniform-detail102.js?v=campus-109&rev=212';
 import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
@@ -11,26 +11,26 @@ import {requireModelBudget} from './model-budget64.js';
 import {WRITING_PROPS} from './writing-props58.js?v=campus-83';
 import {WRITING_GRIPS,PAGE_GRIPS} from './writing-grips58.js?v=campus-83&rev=200';
 import {THIRD_PALM_PROFILES} from './third-palm-profiles55.js?v=campus-83';
-import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-243&rev=243';
+import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-244&rev=244';
 import {createCapturePose} from './capture-poses.js?v=campus-83';
-import {createToiletSeatPose} from './toilet-seat78.js?v=campus-243&rev=243';
-import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-243&rev=243';
-import {createBedPose} from './bed-pose78.js?v=campus-243&rev=243';
-import {createMapActivityPose} from './map-activity-pose77.js?v=campus-243&rev=243';
+import {createToiletSeatPose} from './toilet-seat78.js?v=campus-244&rev=244';
+import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-244&rev=244';
+import {createBedPose} from './bed-pose78.js?v=campus-244&rev=244';
+import {createMapActivityPose} from './map-activity-pose77.js?v=campus-244&rev=244';
 import * as T from './vendor/three.module.js';
-import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-243&rev=243';
+import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-244&rev=244';
 import {propContact} from './prop-assets.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-111&rev=182';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-243&rev=243';
-import {createCrawlPose} from './crawl-pose.js?v=campus-243&rev=243';
-import {createStudentGestures} from './student-gestures.js?v=campus-243&rev=243';
-import {createSeatedHandClearance} from './seated-hand-clearance.js?v=campus-243&rev=243';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-244&rev=244';
+import {createCrawlPose} from './crawl-pose.js?v=campus-244&rev=244';
+import {createStudentGestures} from './student-gestures.js?v=campus-244&rev=244';
+import {createSeatedHandClearance} from './seated-hand-clearance.js?v=campus-244&rev=244';
 import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-105&rev=199';
 import {createSchoolPen,SCHOOL_PEN,createPenFingerContact,penTwirlQuaternion} from './pen-motion.js?v=campus-117&rev=191';
 import {createStudentFaceShape} from './student-face-shape75.js?v=campus-83';
 import {createStudentEyes} from './student-eyes56.js?v=campus-109&rev=202';
 import {createStudyBook,writingPageY} from './study-book58.js?v=campus-110&rev=200';
-import {normalWalkCycleRate} from './movement55.js?v=campus-243&rev=243';
+import {normalWalkCycleRate} from './movement55.js?v=campus-244&rev=244';
 import {writingStroke,thirdPersonPenTime} from './study-motion64.js?v=campus-108';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 export const STUDENT_ASSETS=Object.freeze({
@@ -344,7 +344,7 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
   return nib.add(stroke);
  }
  function posePenTwirl(dt,reset,enabled){
-  penTwirlBlend=reset||enabled&&!isSeated?Number(enabled):T.MathUtils.damp(penTwirlBlend,enabled?1:0,7.2,dt);
+  penTwirlBlend=Number(enabled);
   if(enabled&&penTwirlBlend>.99)penTwirlAge+=dt;
   if(penTwirlBlend<.0001||captivity!=='free'||crawling)return;
   const phase=thirdPersonPenTime(penTwirlAge)*Math.PI*2/1.6;
@@ -430,7 +430,7 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
   const hasDesk=seatSurface!=='toilet'&&seatSurface!=='bus-seat'&&!passengerRest;
   const study=isSeated&&hasDesk&&captivity==='free'&&!mapActivity?(bookPose.active?'reading':mood==='writing'||writingPen?'writing':null):null;
   const seatPose=study||(isSeated&&!held&&['listening','resting'].includes(mood)?'listening':null);
-  const cut=seatPose!==previousStudy&&(seatPose==='reading'||previousStudy==='reading'||Boolean(seatPose&&previousStudy));
+  const cut=seatPose!==previousStudy;
   previousStudy=seatPose;
   const onPaper=Number(Boolean(writingFit)&&study==='writing');
   pageGripWeight=reset||cut?onPaper:T.MathUtils.damp(pageGripWeight,onPaper,8,dt);
@@ -472,7 +472,7 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
   poseThrow(dt,reset);poseWholeGrip(itemKind,dt,reset,captivity==='free'&&Boolean(foods[itemKind]?.userData.propAsset)&&(held||(weights.Snack||0)>.01));posePenTwirl(dt,reset,heldPen&&!writingPen&&captivity==='free');crawlPose.apply({active:crawling&&!isSeated&&captivity==='free',time:t,dt,speed:moving,reset});
   activeDesk=isSeated&&captivity==='free'&&!held&&!heldPen&&!bookPose.active&&!mapActivity&&!seatDrawerOpen&&!onBed&&['resting','listening','computer-idle'].includes(mood)?restDesk:null;
   poseHeadLook(dt,reset||cut,study);
-  bodySize?.apply({restDesk:activeDesk,cutStudy:cut,seated:isSeated,crawling,restraint:captivity,dt,reset,tableSupport:hasDesk&&!FOOD_ITEM_KINDS.includes(itemKind)&&!throwable&&itemKind!=='phone',pairedHands:itemKind==='phone',schoolChair,emptyLeft:held?0:weights.Idle,emptyRight:standingPen?0:weights.Idle+weights.Carry,writingTip,studyPose:study??poseMood,lookYaw:headLook.yaw,deskArms:hasDesk&&!held&&(mood==='resting'||mood==='listening'||mood==='writing'||mood==='computer'||mood==='computer-idle')});seatedClearance?.apply({seated:isSeated&&hasDesk&&!bookPose.active,crawling,restraint:captivity,transition:1-Math.max(...Object.values(weights)),settledSupport:Math.max(weights.Sit||0,weights.Write||0)>.999999});toiletPose.apply({active:isSeated&&seatSurface==='toilet'&&captivity==='free',carrying:held});
+  bodySize?.apply({restDesk:activeDesk,cutStudy:cut,seated:isSeated,crawling,restraint:captivity,dt,reset,tableSupport:hasDesk&&!FOOD_ITEM_KINDS.includes(itemKind)&&!throwable&&itemKind!=='phone',pairedHands:itemKind==='phone',schoolChair,emptyLeft:held?0:weights.Idle,emptyRight:standingPen?0:weights.Idle+weights.Carry,writingTip,studyPose:study??poseMood,lookYaw:headLook.yaw,deskArms:hasDesk&&!held&&(mood==='resting'||mood==='listening'||mood==='writing'||mood==='computer'||mood==='computer-idle')});seatedClearance?.apply({seated:isSeated&&hasDesk&&!bookPose.active,crawling,restraint:captivity,transition:1-Math.max(...Object.values(weights)),phone:itemKind==='phone',settledSupport:!cut&&Math.max(weights.Sit||0,weights.Write||0)>.999999});toiletPose.apply({active:isSeated&&seatSurface==='toilet'&&captivity==='free',carrying:held});
   coachPose?.apply({surface:seatSurface,seated:isSeated,captivity,resting:passengerRest,carrying:held,twoHands:bookPose.active||itemKind==='phone'||heldPen,drawerOpen:seatDrawerOpen&&!held,time:t,dt,reset});
   mapPose.apply(mapActivity);bedPose.apply({onBed,lying,time:t,dt,reset,carrying:held,using});group.updateMatrixWorld(true);group.getWorldQuaternion(inv).invert();
   const serving=held&&captivity==='free'&&foods[itemKind]?.userData.foodStyle

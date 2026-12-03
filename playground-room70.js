@@ -1,10 +1,10 @@
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
-import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-243&rev=243';
+import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-244&rev=244';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
-import {createDeskItem} from './game-actors.js?v=campus-243&rev=243';
-import {practiceHurdles,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-243&rev=243';
-export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-243&rev=243';
+import {createDeskItem} from './game-actors.js?v=campus-244&rev=244';
+import {practiceHurdles,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-244&rev=244';
+export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-244&rev=244';
 
 // The reference has an OPEN sports ground, not desks standing on a green floor.
 // The track, platform and vending machines share their placement with the rules.
@@ -33,7 +33,7 @@ function surfaceTexture(type){
  }
  const size=256,data=new Uint8Array(size*size*4);let seed=92713;
  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)|0;return(seed>>>0)/4294967296;};
- const base=type==='track'?[173,69,48]:type==='grass'?[119,147,47]:type==='concrete'?[187,185,167]:[150,99,51];
+ const base=type==='track'?[173,69,48]:type==='grass'?[119,147,47]:type==='concrete'?[187,185,167]:[194,150,96];
  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
   const fine=(random()-.5)*(type==='track'?24:type==='grass'?17:12);
   const broad=type==='grass'?Math.sin(x*.038+y*.012)*4+Math.cos(x*.11-y*.035)*2:type==='wood'?Math.sin(x*.14+Math.sin(y*.02)*2)*12:0;
@@ -188,18 +188,13 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   for(const y of[2.16,4.14])box(steel,[px,y,pz],alongZ?[.04,.04,len]:[len,.04,.04]);
  }
  const gate=layout.entrance;
- const paneWidth=2.65,paneZ=gate.maxZ+.22+paneWidth/2,paneX=gate.x-.085;
- // A single broad frosted corridor window sits directly to the right of the doorway.
- box(frame,[paneX,1.25,paneZ],[.055,1.48,paneWidth+.08]);
- box(lightGlass,[paneX-.036,1.25,paneZ],[.035,1.41,paneWidth]);
- for(const z of [paneZ-paneWidth/2,paneZ,paneZ+paneWidth/2])
-  box(steel,[paneX-.061,1.25,z],[.035,1.45,.04]);
- box(steel,[paneX-.06,1.69,paneZ],[.03,.045,paneWidth]);
+ const paneWidth=1.72,paneZ=gate.maxZ+.19+paneWidth/2,paneX=gate.x-.085;
+ box(white,[paneX,1.12,paneZ],[.065,1.70,paneWidth+.10]);
 
  box(cap,[gate.x,2.10,gate.z],[.21,.10,gate.width+.06]);
  panel(fence,[gate.x,3.12,gate.z],gate.width,2,Math.PI/2,1.20,'fence');
  box(steel,[gate.x,4.14,gate.z],[.04,.04,gate.width+.04]);
- const platformWhite=mat('#dcdcd5',{roughness:.92}),stepEdge=mat('#babbb5',{roughness:.84});
+ const platformWhite=mat('#b2ac9d',{roughness:.92}),stepEdge=mat('#949180',{roughness:.84});
  for(const step of layout.steps){
   box(platformWhite,[step.x,(step.top+step.bottom)/2,step.z],[step.width,step.top-step.bottom,step.depth]);
   box(stepEdge,[step.x,step.top-.018,step.z-step.depth/2-.006],[step.width,.036,.026]);
@@ -268,6 +263,7 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   p[1]=Math.max(bottom+h/2,Math.min(top-h/2,p[1]));
   return panel(material,p,w,h,yaw);
  }
+ wallPoster(colors[3],[paneX-.037,1.14,paneZ],paneWidth,1.46,-Math.PI/2);
  const bannerZ=layout.vending[0].z-2.3,station=layout.supplySign;
  wallPoster(print('advance'),[b.minX+.023,1.30,bannerZ],4.55,1.35,Math.PI/2);
  wallPoster(stationPrint,[station.x,station.y,station.z],station.width,station.height,station.yaw);
@@ -331,7 +327,7 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
    [b.minX-9,b.maxZ-13,7.8,5.4,15.2],[b.minX-17,b.maxZ-4,6.1,4.8,12],
    [t.cx+11.2,b.minZ-11,5.8,4.6,15.8],[t.cx+6.8,b.minZ-13,4.5,4.3,9.6],
    [t.cx+7,b.maxZ+12,7.4,6.2,21],[t.cx+.8,b.maxZ+15,5.3,4.8,12.5],
-   [b.maxX+12,t.cz+24,7.1,6.1,21.4]
+   [b.maxX+12,t.cz-20,7.1,6.1,21.4]
   ].map(([x,z,w,d,h],seed)=>({x,z,w,d,h,seed}));
   const towerBox=(material,position,size)=>add(unitBox,material,position,[0,0,0],size,'city-shell');
   for(const a of buildings){

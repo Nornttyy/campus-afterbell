@@ -1,5 +1,5 @@
 import {GRIP_GROUPS,GRIP_ITEMS,FINGERS,newPropGrip,newHandGrip,savedGrip,readGrips,gripSides,applyGripEdits,validateGripSet} from './item-grips.js?v=campus-117&rev=206';
-import {createGripPreview} from './grip-preview.js?v=campus-243&rev=243';
+import {createGripPreview} from './grip-preview.js?v=campus-244&rev=244';
 
 const $=id=>document.getElementById(id),draftKey='campus.gripDraft.v1';
 let edits={},id='drink',side='left',finger='Thumb',number=1,mode='joints',preview,ready=false;
