@@ -1,7 +1,7 @@
 import {createSkinContact} from './skin-contact68.js';
 import {createDeskSkinSupport} from './desk-rest189.js?v=campus-117&rev=190';
 import {Matrix4,Quaternion,Vector3} from './vendor/three.module.js';
-import {handFrame} from './hand-motion.js?v=campus-243&rev=243';
+import {handFrame} from './hand-motion.js?v=campus-244&rev=244';
 
 // Use the skin pads of the first-person mesh, which have different thickness
 // from the full-body model. Cache bind-space samples on first use.

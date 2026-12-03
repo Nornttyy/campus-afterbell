@@ -7,12 +7,12 @@ import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSnapshot} from './school-door-motion65.js?v=campus-92&rev=185';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
-import {createCampusWallProps} from './campus-wall-props54.js?v=campus-243&rev=243';
-import {buildDesktop55} from './computer-hardware55.js?v=campus-243&rev=243';
+import {createCampusWallProps} from './campus-wall-props54.js?v=campus-244&rev=244';
+import {buildDesktop55} from './computer-hardware55.js?v=campus-244&rev=244';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-108&rev=219';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-243&rev=243';
-import {CLASS_TURN,turnedClass,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,floorHeight} from './classroom-layout.js?v=campus-243&rev=243';
-import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-243&rev=243';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-244&rev=244';
+import {CLASS_TURN,turnedClass,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,floorHeight} from './classroom-layout.js?v=campus-244&rev=244';
+import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-244&rev=244';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=189';
 const [OFFICE_DESK]=OFFICE_DESKS,[OFFICE_CHAIR]=OFFICE_CHAIRS;
 // Editable architecture based on the observed classroom/corridor, not a flat photo.
@@ -266,16 +266,22 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  for(const x of[-2.77,2.77])rounded(edge,[x,1.302,-9.82],[.026,.034,.20],.004,null,rearDisplays);
  // Nine sheets on each board. Each sheet uses its complete printed artwork.
  const notices=[
-  [38,35,240,180,'duty'],[312,38,214,149,'schedule'],[583,55,208,255,'charter'],
-  [80,253,190,151,'notice'],[308,235,234,220,'hours'],[585,362,175,230,'library'],
-  [784,343,134,230,'rota'],[88,448,210,142,'activities'],[326,484,210,108,'lost']
+  [8,50,229,214,'duty'],
+  [254,66,190,176,'schedule'],
+  [684,349,139,255,'charter'],
+  [12,308,222,208,'notice'],
+  [262,292,148,134,'hours'],
+  [549,411,103,193,'library'],
+  [434,439,86,166,'rota'],
+  [257,472,147,138,'activities'],
+  [468,236,152,135,'lost']
  ];
  B(frameGroove,[-4.46,2.64,-9.965],[3.3,2.28,.07],rearDisplays);
  B(mat('#458e78',{roughness:1}),[-4.46,2.64,-9.92],[3.18,2.16,.022],rearDisplays);
  for(const x of[-6.09,-2.83])rounded(edge,[x,2.64,-9.898],[.045,2.28,.06],.006,null,rearDisplays);
  for(const y of[1.52,3.76])rounded(edge,[-4.46,y,-9.898],[3.22,.04,.06],.006,null,rearDisplays);
- const printAspects={duty:4/3,schedule:1.5,charter:307/384,notice:384/307,hours:1,library:.75,rota:230/384,activities:1.5,lost:2,
-  daily:461/768,study:461/768,nospar:.75,thanks:.75,antibully:.75};
+ const printAspects={duty:1.065,schedule:1.079,charter:0.543,notice:1.067,hours:1.104,library:0.536,rota:0.517,activities:1.06,lost:1.122,
+  daily:94/140,study:96/159,nospar:.75,thanks:.75,antibully:.75};
  const pinMaterial=mat('#c2ac78',{metalness:.24,roughness:.38});
  function pinNotices(parent,boardWidth,boardHeight){
   for(const [i,[x,y,w,h,key]] of notices.entries()){

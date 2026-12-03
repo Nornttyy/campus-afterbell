@@ -1,4 +1,4 @@
-import {CampusRoom,RoomError} from './room-simulation.js?v=campus-243&rev=243';
+import {CampusRoom,RoomError} from './room-simulation.js?v=campus-244&rev=244';
 import {diffNetworkState} from './network-state65.js?v=campus-83';
 import {validCommand,validVoice} from './room-validation79.js?v=campus-83';
 

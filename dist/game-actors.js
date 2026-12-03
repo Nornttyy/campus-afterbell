@@ -14,7 +14,7 @@ import * as THREE from './vendor/three.module.js';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
 import {clonePropAsset,propContact} from './prop-assets.js?v=campus-83';
 import {createFirstPersonHandMotion,sampleFoodGesture,fitFirstPersonSurface,firstPersonBookContacts} from './first-person-hand-motion.js?v=campus-117&rev=200';
-import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-243&rev=243';
+import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-244&rev=244';
 export {loadPropAssets} from './prop-assets.js?v=campus-83';
 
 // Independent gameplay actors. Teacher coordinates: ground y=0, front +Z.
@@ -705,10 +705,8 @@ export function createDeskHands({createHand,gripForItem}={}){
     const clear=ease(extension,0,.16),lower=ease(extension,.16,.32),reach=ease(extension,.30,.48),pull=ease(extension,.48,.72),grip=ease(extension,.42,.70),use=ease(extension,.70,1),p=clamp(Number(progress)||0,0,1);
     lowCarry=smooth(lowCarry,holding?0:1,dt,3);
     const writing=active==='pen'&&engaged&&seated&&penWriting;
-    penWriteBlend=smooth(penWriteBlend,writing||examPen?1:0,dt,9);
-    // Finish the grip change before restarting the roll. Spinning the target
-    // through a half-turn during slerp switches its shortest arc and snaps.
-    if(active==='pen'&&engaged&&!penWriting&&!examPen&&penWriteBlend<.01)penAge+=dt;
+    penWriteBlend=writing||examPen?1:0;
+    if(active==='pen'&&engaged&&!penWriteBlend)penAge+=dt;
     if(engaged&&(holding||writing)&&use>.94)useTime+=dt;else if(extension<.05)useTime=0;
     using=smooth(using,engaged&&(holding||writing)?1:0,dt,14);
     const eating=active!=='hotpotPlate'&&active!=='foodWaste'&&FOOD_ITEM_KINDS.includes(active)&&engaged&&holding&&(effectiveEating===null||effectiveEating||active==='gum');

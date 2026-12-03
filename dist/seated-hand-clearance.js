@@ -21,7 +21,7 @@ export function createSeatedHandClearance(group,bones){
   for(const row of byBone.values())for(const index of new Set(row.indices))samples[row.side].push({mesh,index,sample:createSkinContact(mesh,index)});
  });
  const point=V(),inverse=new T.Matrix4();
- function measure(side,padding){
+ function measure(side,padding,phone){
   let lift=0;
   for(const sample of samples[side]){
    sample.sample(point).applyMatrix4(inverse);
@@ -30,7 +30,7 @@ export function createSeatedHandClearance(group,bones){
    // cached support vertices; settled authored writing contact stays exact.
    // A short clearance ramp behind the solid edge anticipates finger rotation
    // instead of waiting for the first vertex to enter the slab and snapping up.
-   const height=top+padding-2.5*Math.max(0,edge-point.z);lift=Math.max(lift,height-point.y);
+   const height=(phone?.8775:top)+padding-2.5*Math.max(0,(phone?.35564:edge)-point.z);lift=Math.max(lift,height-point.y);
   }
   return lift;
  }
@@ -44,13 +44,13 @@ export function createSeatedHandClearance(group,bones){
  }
  return{
   restore(){for(const[b,q]of saved)b.quaternion.copy(q);saved.clear();},
-  apply({seated,crawling,restraint,transition=0,settledSupport=false}){
+  apply({seated,crawling,restraint,transition=0,settledSupport=false,phone=false}){
    if(!seated||crawling||restraint!=='free'||settledSupport)return;
    // Calibrated Sit/Write endpoints already have exact page/table contact.
    // Most classroom actors stay there, so they incur no per-frame skin scan.
    group.updateMatrixWorld(true);inverse.copy(group.matrixWorld).invert();
    for(let pass=0;pass<3;pass++){
-    const padding=.003+Math.min(.009,transition*.16),left=measure('Left',padding),right=measure('Right',padding);
+    const padding=phone?0:.006+Math.min(.009,transition*.16),left=measure('Left',padding,phone),right=measure('Right',padding,phone);
     if(Math.max(left,right)<.00005)break;
     if(left>.00005)raise('Left',left+.0001);
     if(right>.00005)raise('Right',right+.0001);

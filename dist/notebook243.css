@@ -33,9 +33,9 @@ html body #play-ui #session-settings * {
  font-family:var(--school-text)!important;color:var(--book-ink)!important;-webkit-text-fill-color:var(--book-ink)!important;
  -webkit-text-stroke:0!important;text-shadow:none!important;letter-spacing:.045em;font-weight:400;
 }
-dialog:is(#session-settings,#room-dialog) {width:min(1100px,94vw);max-height:94dvh;overflow:auto;}
+dialog:is(#session-settings,#room-dialog) {width:min(1390px,92vw);max-height:96dvh;overflow:auto;}
 dialog:is(#session-settings,#room-dialog)[open] {display:flex;flex-direction:column;gap:clamp(8px,1.6vh,18px);}
-#session-settings[open] {height:min(740px,92dvh);}
+#session-settings[open] {height:min(940px,96dvh);}
 #session-settings .book-tabs,#room-dialog .book-tabs {display:flex;flex:none;align-self:stretch;gap:6px;background:var(--stripe);padding:0 50px 0 0;border-bottom:1px solid #ded8c5;}
 .book-tabs button {background:#e8e2ceaa;border:0;border-radius:12px 12px 0 0;padding:.45em 1.35em;font-size:clamp(15px,2vw,26px);}
 .book-tabs button[aria-pressed="true"] {background:#fffcf2;box-shadow:inset 0 2px #cec4a4;}
@@ -49,7 +49,7 @@ html body :is(#session-settings,#room-dialog) button.book-close {position:absolu
 .book-roster {flex:1;min-height:105px;overflow:auto;border:2px solid #e7e1ce;border-radius:20px;padding:10px 6%;background:radial-gradient(#d3c69f20 1px,transparent 2.5px) 0 0/8px 8px,#fcf9ec;}
 .book-roster h3 {font-size:clamp(16px,1.9vw,25px);margin:4px 0 13px;text-align:center;}
 #session-roster {margin:0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:6px 3%;}
-#session-roster li {display:flex;align-items:center;gap:10px;overflow-wrap:anywhere;background:#fffcf4;border-bottom:1px solid #e9e4d4;padding:8px 10px;font-size:clamp(13px,1.45vw,21px);}
+#session-roster li {display:flex;align-items:center;gap:10px;overflow-wrap:anywhere;background:#fffcf4;border-bottom:1px solid #e9e4d4;padding:8px 10px;font-size:clamp(14px,1.75vw,25px);}
 .book-avatar {object-fit:cover;display:grid;place-items:center;width:1.8em;height:1.8em;flex:none;background:#e1dfc3;border-radius:4px;}
 .book-rules-page {overflow:auto;min-height:0;}
 #session-settings[data-page="room"] .book-rules-page,#session-settings[data-page="rules"] .book-room-page,
@@ -76,9 +76,14 @@ html body #play-ui #session-settings .book-close {color:white!important;-webkit-
 
 .roster-tools{display:flex;margin-left:auto;align-items:center;gap:.15em}
 html body #play-ui #session-settings .roster-tools button{font-family:system-ui,sans-serif!important;background:none;border:0;box-shadow:none;line-height:1;padding:.16em;color:#796659!important;font-size:1.05em}
+.roster-tools svg {display:block;width:1.12em;height:1.12em;fill:currentColor;}
 .roster-tools button:disabled{opacity:.35} #room-compose{display:flex;gap:.4em;align-items:center;padding:8px 0}
 #room-compose label{display:flex;align-items:center;gap:.3em;min-width:0;flex:1}#room-compose input{min-width:0;flex:1}
 #room-notes:empty{display:none}#room-notes{font-size:14px;padding:.6em;background:#f5f0df;overflow-wrap:anywhere}
+
+dialog:is(#session-settings,#room-dialog)::backdrop{background:rgb(34 31 23/.12);backdrop-filter:none}
+body:has(#session-settings[open]) #pause-dialog {visibility:hidden}
+body:has(#session-settings[open]) #pause-dialog::backdrop {background:transparent;backdrop-filter:none}
 
 /* The page starts below the two protruding index tabs. */
 html body dialog:is(#session-settings,#room-dialog)[open] {

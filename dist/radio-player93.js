@@ -1,4 +1,4 @@
-import {radioAvailable,radioSong,setRadioClock} from './campus-radio93.js?v=campus-243&rev=243';
+import {radioAvailable,radioSong,setRadioClock} from './campus-radio93.js?v=campus-244&rev=244';
 const fieldMarch={id:'field-march'};
 export function createRadioUI(doc,muted){
  const audio=doc.createElement('audio');audio.preload='none';audio.loop=true;audio.volume=.38;

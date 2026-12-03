@@ -23,7 +23,7 @@ export function createPlaygroundLayout(options={}){
  const spacing=(steps[2].width-1.45)/3;
  const posts=rows.flatMap((count,row)=>Array.from({length:count},(_,column)=>Object.freeze({
   id:(row?rows[0]:0)+column,x:cx+(column-(count-1)/2)*spacing,
-  z:stageZ+(postCount===1?0:(row?1:-1)*1.13),y:steps[2].top,height:2.12,radius:.064,yaw:Math.PI
+  z:stageZ+(postCount===1?0:(row?1:-1)*1.13),y:steps[2].top,height:2.12,radius:.103,yaw:Math.PI
  })));
  const boardZ=cz+stageDepth/2+2.20;
  const board=Object.freeze({id:'playground-teacher-board',x:cx,z:boardZ,y:1.40,width:3.8,height:1.46,yaw:Math.PI,writePosition:Object.freeze({x:cx,z:boardZ-.79,y:0,yaw:0})});

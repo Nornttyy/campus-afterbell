@@ -48,7 +48,7 @@ test('stopping, resuming, pausing and switching food preserve continuous real wr
  }
 });
 
-test('first-person pen rolls at the real right index, then continuously settles into page writing without resizing',()=>{
+test('first-person pen rolls at the real right index, then cuts directly to page writing without resizing',()=>{
  const h=make(),pen=h.group.getObjectByName('red-school-pen');let time=0;
  for(let i=0;i<120;i++)h.update(time+=DT,{action:'pen',carrying:true,freeLook:true});
  const hand=h.getHand('right');let previous=null;const angles=[],tips=[];
@@ -57,21 +57,21 @@ test('first-person pen rolls at the real right index, then continuously settles 
   const contact=V(0,pen.userData.pen.gripY,-pen.userData.pen.gripRadius).applyMatrix4(pen.matrixWorld),index=hand.indexTip().applyMatrix4(hand.group.matrixWorld),p=pen.getWorldPosition(V()),q=pen.getWorldQuaternion(Q());
   assert.ok(p.distanceTo(index)<.10,'pen leaves the finger region');
   assert.deepEqual(pen.scale.toArray(),[1,1,1]);
-  if(previous){assert.ok(p.distanceTo(previous.p)<.045,'mode change throws pen out of hand');assert.ok(q.angleTo(previous.q)<.50,'pen mode change snaps');}previous={p,q};
-  if(f<120)angles.push(q);if(f>=240&&f<300){const tip=V(0,-.0875,0).applyMatrix4(pen.matrixWorld),page=writingPageY(tip.x)-1.43;assert.ok(Math.abs(tip.y-page)<.001);tips.push(tip);}
+  if(previous&&f!==120&&f!==300){assert.ok(p.distanceTo(previous.p)<.045,'pen jumps within one mode');assert.ok(q.angleTo(previous.q)<.50,'pen rotation jumps within one mode');}previous={p,q};
+  if(f<120)angles.push(q);if(writing){const tip=V(0,-.0875,0).applyMatrix4(pen.matrixWorld),page=writingPageY(tip.x)-1.43;assert.ok(Math.abs(tip.y-page)<.001);tips.push(tip);}
  }
  assert.ok(angles.some(q=>q.angleTo(angles[0])>2.8),'pen never completes a turn');assert.ok(tips.some(p=>p.distanceTo(tips[0])>.02),'writing is static');
 });
 
-for(const [variant,{file}]of Object.entries(STUDENT_ASSETS))test(`${variant}: third-person pen twirls above desk and transitions back to the authored page contact`,async()=>{
+for(const [variant,{file}]of Object.entries(STUDENT_ASSETS))test(`${variant}: third-person pen twirls above the desk and cuts straight to the authored page contact`,async()=>{
  const a=createRiggedStudent(await loadGeometry(file+'.glb'),{variant,seated:true}),pencil=a.group.getObjectByName('held-writing-pencil');a.setMood('pen');let time=0,previous=null;
  const lengths=new Map(Object.values(a.bones).map(b=>[b,b.position.clone()])),rotations=[];
  for(let f=0;f<480;f++){
   const writing=f>=240;a.setMotion({seated:true,carrying:true,heldAction:'pen',using:false,penWriting:writing,penTwirling:!writing});a.update(time+=DT);a.group.updateMatrixWorld(true);
-  const p=pencil.getWorldPosition(V()),q=pencil.getWorldQuaternion(Q());if(previous&&f>15){assert.ok(p.distanceTo(previous.p)<.05,'twirl/write transition jumps');assert.ok(q.angleTo(previous.q)<.5,'twirl/write snaps its pencil');}previous={p,q};
+  const p=pencil.getWorldPosition(V()),q=pencil.getWorldQuaternion(Q());if(previous&&f>15&&f!==240){assert.ok(p.distanceTo(previous.p)<.05,'pen jumps inside one action');assert.ok(q.angleTo(previous.q)<.5,'pen snaps inside one action');}previous={p,q};
   assert.deepEqual(pencil.scale.toArray(),[1,1,1]);assert.equal(a.group.getObjectByName('red-school-pen'),undefined,'duplicate food pen');
   if(f>90&&f<235){rotations.push(q);for(const y of [-.129,.115]){const end=V(0,y,0).applyMatrix4(pencil.matrixWorld);assert.ok(end.y>.89,`rotating pen enters desk: ${end.y}`);}}
-  if(f>400){const nib=V(0,-.129,0).applyMatrix4(pencil.matrixWorld),page=writingPageY(nib.x);assert.ok(Math.abs(nib.y-page)<.003,'writing no longer reaches page');}
+  if(f>=240){assert.equal(a.diagnostics().pen.blend,0);const nib=V(0,-.129,0).applyMatrix4(pencil.matrixWorld),page=writingPageY(nib.x);assert.ok(Math.abs(nib.y-page)<.003,'writing no longer reaches page');}
  }
  assert.ok(rotations.some(q=>q.angleTo(rotations[0])>2.8),'remote pen does not turn');for(const [b,p]of lengths)assert.ok(b.position.distanceTo(p)<.00002);a.dispose();
 });

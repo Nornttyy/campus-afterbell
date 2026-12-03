@@ -1,5 +1,5 @@
-import {createRadioUI} from './radio-player93.js?v=campus-243&rev=243';
-import {RULE_FIELDS,tuningForm,readTuning} from './round-tuning93.js?v=campus-243&rev=243';
+import {createRadioUI} from './radio-player93.js?v=campus-244&rev=244';
+import {RULE_FIELDS,tuningForm,readTuning} from './round-tuning93.js?v=campus-244&rev=244';
 import {SOCIAL_ACTIONS,canEmote} from './social-actions93.js?v=campus-93';
 import {readControls,applyTouchStyle,actionForCode,usesTouchControls} from './control-settings64.js?v=campus-93';
 // Browser input and presentation only; score, inventory and Snake live on the server.
@@ -51,6 +51,12 @@ export function createSessionUI({root,commands}){
    if(!text||!recipient)return;commands.roomSocial?.('message',recipient,text);
    $('#room-note-text').value='';$('#room-compose').hidden=true;recipient=null;
   });
+  const socialIconPaths={
+   friend:'M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM1 21v-2c0-4 3.6-6.5 8-6.5 4.2 0 7.8 2.5 7.8 6.5v2ZM18.5 5h2v3h3v2h-3v3h-2v-3h-3V8h3Z',
+   accepted:'m3 12 3-3 4 4 8-9 3 3-11 12Z',
+   message:'M4 3h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H9l-6 4v-4H2V5a2 2 0 0 1 2-2Zm2.2 6.2a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8Zm5.7 0a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8Zm5.7 0a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8Z',
+   remove:'M15 2h5a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h-5v-3h4V5h-4ZM9 5l8 7-8 7v-4.8H2V9.8h7Z'
+  };
   function paintRoster(room,player){
    const members=room?.members||[{id:'solo',name:player?.name||'我',connected:true}];
    const key=JSON.stringify([room?.hostId,members.map(m=>[m.id,m.name,m.connected,m.character,m.friendSent,m.friendReceived]),room?.notes?.at(-1)?.seq,room?.selfId]);
@@ -65,12 +71,14 @@ export function createSessionUI({root,commands}){
     if(!room)continue;
     const self=m.id===room.selfId,tools=document.createElement('span');tools.className='roster-tools';row.append(tools);
     function button(icon,label,run,disabled=false){
-     const b=document.createElement('button');b.type='button';b.textContent=icon;b.title=label;b.setAttribute('aria-label',label+' · '+m.name);b.disabled=self||!m.connected||disabled;b.onclick=run;tools.append(b);
+     const b=document.createElement('button');b.type='button';
+     const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+     svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');path.setAttribute('d',socialIconPaths[icon]);path.setAttribute('fill-rule','evenodd');svg.append(path);b.append(svg);b.title=label;b.setAttribute('aria-label',label+' · '+m.name);b.disabled=self||!m.connected||disabled;b.onclick=run;tools.append(b);
     }
     const friend=m.friendSent&&m.friendReceived;
-    button(friend?'✓':'♙',friend?'已是房间好友':m.friendReceived?'接受好友请求':m.friendSent?'好友请求已发送':'添加房间好友',()=>commands.roomSocial?.('friend',m.id),m.friendSent);
-    button('✉','发私信',()=>{recipient=m.id;$('#room-recipient').textContent='给 '+m.name;$('#room-compose').hidden=false;$('#room-note-text').focus();});
-    if(room.selfId===room.hostId)button('⇥','移出房间',()=>{if(window.confirm('将'+m.name+'移出房间？'))commands.roomSocial?.('remove',m.id);});
+    button(friend?'accepted':'friend',friend?'已是房间好友':m.friendReceived?'接受好友请求':m.friendSent?'好友请求已发送':'添加房间好友',()=>commands.roomSocial?.('friend',m.id),m.friendSent);
+    button('message','发私信',()=>{recipient=m.id;$('#room-recipient').textContent='给 '+m.name;$('#room-compose').hidden=false;$('#room-note-text').focus();});
+    if(room.selfId===room.hostId)button('remove','移出房间',()=>{if(window.confirm('将'+m.name+'移出房间？'))commands.roomSocial?.('remove',m.id);});
    }
    const notes=$('#room-notes');notes.textContent='';
    for(const msg of room?.notes||[]){const line=document.createElement('div');line.textContent=msg.from===room.selfId?'我 → '+(members.find(m=>m.id===msg.to)?.name||'同学')+'：'+msg.text:msg.name+'：'+msg.text;notes.append(line);}

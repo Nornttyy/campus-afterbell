@@ -1,7 +1,7 @@
-import {putPlungerBack} from './field-items116.js?v=campus-243&rev=243';
+import {putPlungerBack} from './field-items116.js?v=campus-244&rev=244';
 import {BUS_RESTROOM,BUS} from './bus-layout86.js?v=campus-94&rev=209';
 import {POOL_SEATS} from './pool-layout.js?v=campus-117&rev=180';
-import {PLAYGROUND_LAYOUT} from './playground-layout70.js?v=campus-243&rev=243';
+import {PLAYGROUND_LAYOUT} from './playground-layout70.js?v=campus-244&rev=244';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {TOILET_STALLS,stallPoint} from './toilet-layout70.js?v=campus-94&rev=208';
 // Plunging shares the requested interaction duration with food and rescue.
