@@ -1,6 +1,6 @@
 /* Classroom HUD. The world remains the background; only meaningful controls
    receive a paper surface. No recorded-video subtitles or watermark assets. */
-#play-ui{--hud-cream:#fffbe7;--hud-ink:#25231b;font-family:var(--game-ui-font);font-weight:500}
+#play-ui{--hud-cream:#fffbe7;--hud-ink:#25231b;font-family:var(--game-ui-font);font-weight:400}
 #play-ui .play-top{inset:0;display:block;pointer-events:none;padding:0}
 #play-ui .round-goal{position:absolute;top:max(2.8vh,env(safe-area-inset-top));left:1.8%;width:33%;min-width:0;padding:0;background:none;border:0;box-shadow:none;border-radius:0;display:flex;flex-direction:column-reverse;gap:6px}
 #play-ui .round-goal>div:first-child{gap:3px;color:#fff;line-height:1;text-shadow:0 2px 2px #24261c99}
