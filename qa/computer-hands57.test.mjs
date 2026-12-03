@@ -52,7 +52,7 @@ for(const [variant,{file}]of Object.entries(STUDENT_ASSETS))test(`${variant}: co
   actor.update(time+=1/60);const d=actor.diagnostics();assert.equal(actor.group.getObjectByName('held-writing-pencil').visible,false);assert.ok(d.weights.Write<1e-8);
   // Contact picks the lowest skin sample, which may change vertex as a hand
   // rotates. Track the same wrist point for actual temporal continuity.
-  for(const side of ['Left','Right']){const p=new T.Vector3(...d.gestures.restingTips[side]),wrist=actor.bones[side+'Hand'].getWorldPosition(new T.Vector3());maxStep=Math.max(maxStep,wrist.distanceTo(previous[side]));previous[side]=wrist;if(f>=180)rest[side].push(p);}
+  for(const side of ['Left','Right']){const p=new T.Vector3(...d.gestures.restingTips[side]),wrist=actor.bones[side+'Hand'].getWorldPosition(new T.Vector3());if(f>0)maxStep=Math.max(maxStep,wrist.distanceTo(previous[side]));previous[side]=wrist;if(f>=180)rest[side].push(p);}
   if(f<180||f%15)continue;actor.group.updateMatrixWorld(true);const updated=new Set();
   for(const {mesh,index}of points){if(!updated.has(mesh.skeleton)){mesh.skeleton.update();updated.add(mesh.skeleton);}const p=mesh.getVertexPosition(index,new T.Vector3()).applyMatrix4(mesh.matrixWorld),side=p.x>0?'Left':'Right';furthest=Math.max(furthest,p.z);if(Math.abs(p.x)<.61&&p.z>.38&&p.z<1.18){maxDepth=Math.max(maxDepth,.8625-p.y);gap[side]=Math.min(gap[side],p.y-.8625);}}
  }

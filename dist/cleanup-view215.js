@@ -1,8 +1,8 @@
 import * as T from './vendor/three.module.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
-import {broomHooks,cleaningBins} from './cleanup215.js?v=campus-117&rev=215';
-import {broomFrame} from './map-activity-pose77.js?v=campus-117&rev=217';
-import {createDeskItem} from './game-actors.js?v=campus-117&rev=206';
+import {broomHooks,cleaningBins} from './cleanup215.js?v=campus-243&rev=243';
+import {broomFrame} from './map-activity-pose77.js?v=campus-243&rev=243';
+import {createDeskItem} from './game-actors.js?v=campus-243&rev=243';
 
 let broomAsset,binAsset;
 function loadBroom(){
@@ -13,7 +13,7 @@ function loadBroom(){
  }).catch(error=>{broomAsset=null;throw error;});
 }
 function loadCleaningBin(){
- return binAsset??=new GLTFLoader().loadAsync(new URL('./assets/models/cleanup-bin218.glb',import.meta.url).href).then(({scene})=>{
+ return binAsset??=new GLTFLoader().loadAsync(new URL('./assets/models/cleanup-bin218.glb?v=243',import.meta.url).href).then(({scene})=>{
   scene.traverse(mesh=>{if(mesh.isMesh)mesh.castShadow=mesh.receiveShadow=true;});
   return scene;
  }).catch(error=>{binAsset=null;throw error;});
@@ -80,17 +80,33 @@ export function createCleanupView(parent){
   attach(fallback,sign,pictogram,0,.59,.295);
   const lid=new T.Group();lid.position.set(0,1.008,-.31);fallback.add(lid);
   box(lid,rim,0,0,.31,.79,.053,.65);box(lid,binGreen,0,.037,.31,.72,.052,.58);box(lid,darkGreen,0,.071,.51,.20,.022,.05);
-  return {body,fallback,lid};
+  return {body,fallback,lid,importedLid:null};
  });
  loadCleaningBin().then(source=>{
   if(disposed)return;
-  for(const {body,fallback} of bins){const model=source.clone(true);model.name='cleanup-green-bin-import';body.add(model);fallback.visible=false;}
+  for(const bin of bins){
+   const model=source.clone(true);
+   model.name='cleanup-green-bin-import';
+   bin.importedLid=model.getObjectByName('bin-hinge');
+   bin.importedLid.rotation.x=Math.PI/2;
+   const foldedBag=attach(model,liner,bag,0,.012,.014);
+   foldedBag.scale.set(.61,.687,.80);
+   const contents=attach(model,bagContents,plastic,0,.646,.045);
+   contents.scale.set(1.05,.38,.87);
+   bin.body.add(model);
+   bin.fallback.visible=false;
+  }
  }).catch(error=>console.warn('Classroom cleanup bin could not load',error));
  const held=new Map(),stock=new Map();
  function update(state,dt){
   const users=state.students||[],owned=new Set(users.map(p=>p.broomHook).filter(i=>i!=null));
   hooks.forEach((h,i)=>h.tool.visible=!owned.has(i));
-  bins.forEach(({lid},i)=>{const age=state.sceneElapsed-state.cleanup?.bins[i];lid.rotation.x=T.MathUtils.damp(lid.rotation.x,age>=0&&age<3?-1.88:0,9,dt);});
+  bins.forEach(({lid,importedLid},i)=>{
+   const opened=state.cleanup?.bins[i],age=opened==null?Infinity:state.sceneElapsed-opened;
+   const angle=age>=0&&age<3?-1.74:0;
+   lid.rotation.x=T.MathUtils.damp(lid.rotation.x,angle,12,dt);
+   if(importedLid)importedLid.rotation.x=Math.PI/2+lid.rotation.x;
+  });
   for(const tool of held.values())tool.visible=false;
   for(const actor of users){
    const pose=actor.broomPose;if(!pose||actor.visible===false)continue;

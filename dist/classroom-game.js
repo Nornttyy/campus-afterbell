@@ -1,18 +1,18 @@
 import {COMPUTER_GAMES} from './computer-rules55.js?v=campus-96';
-import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-117&rev=217';
+import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-243&rev=243';
 import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-95&rev=202';
 import {dishLabels} from './hotpot-food94.js?v=campus-94&rev=206';
 import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus-83&rev=225';
 import {readControls,actionForCode,keyLabel} from './control-settings64.js?v=campus-93';
-import {createReferenceHUD} from './reference-hud54.js?v=campus-111&rev=225';
-import {interactionIntent} from './interaction-intent54.js?v=campus-117&rev=217';
-import {createSessionUI} from './session-ui.js?v=campus-117&radio=2&rev=217';
+import {createReferenceHUD} from './reference-hud54.js?v=campus-243&rev=243';
+import {interactionIntent} from './interaction-intent54.js?v=campus-243&rev=243';
+import {createSessionUI} from './session-ui.js?v=campus-243&rev=243';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';
 import {createVisionEffects} from './vision-effects.js?v=campus-111&rev=215';
 
-import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-117&rev=226';
+import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-243&rev=243';
 import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
-import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-93&rev=217';
+import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-243&rev=243';
 // Input/UI only. Perception, movement and team results live in rules.
 export function createClassroomGame({scene,audio,onExit,round:providedRound=null,sessionFactory=createSessionUI}){
   let round=providedRound||createSoloRound(),externalRound=providedRound,options={role:'student',map:'classroom'};
@@ -128,7 +128,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
       .finally(()=>{if(queuedBell===requested)queuedBell=null;});
     return true;
   }
-  const session=sessionFactory({root:ui,commands:{bedPosture:()=>{const p=round.snapshot().player;if(!p.onBed)return false;if(canInput())round.setBedLying(!p.lying);return true;},computerStick,skill:()=>{if(canInput())round.teacherSkill?.();},silent:()=>audio.muted===true,bell:startClassWhenReady,mic:toggleMic,emote:id=>round.setEmote?.(id),configure:settings=>round.configureRound?.(settings),preference:chooseRole,previews:()=>scene.getRolePreviews?.(),suspend:()=>{release();stopMovement();round.pause(true);},resumeLook:()=>{round.pause(false);render(round.snapshot());lock();},unlock,stopComputer:()=>round.stopComputer?.(),app:name=>round.computerApp?.(name),direction:dir=>round.computerSelect?.(dir),look:(dx,dy)=>look(dx,dy),jump:()=>{if(canInput()&&!session.computer)round.jump();},interact:()=>take(),return:()=>putBack(),returnEnd:()=>round.setDoorUse?.(false),interactEnd:()=>{round.setFixtureUse?.(null);if(round.player.mapActivity?.kind==='plunge')round.releaseMapActivity();round.setRescue(null);round.setDoorUse?.(false);round.setWriting?.(false);},hold:value=>hold('touch',value),cancel:()=>release()}});
+  const session=sessionFactory({root:ui,commands:{roomSocial:(...args)=>round.roomSocial?.(...args),bedPosture:()=>{const p=round.snapshot().player;if(!p.onBed)return false;if(canInput())round.setBedLying(!p.lying);return true;},computerStick,skill:()=>{if(canInput())round.teacherSkill?.();},silent:()=>audio.muted===true,bell:startClassWhenReady,mic:toggleMic,emote:id=>round.setEmote?.(id),configure:settings=>round.configureRound?.(settings),preference:chooseRole,previews:()=>scene.getRolePreviews?.(),suspend:()=>{release();stopMovement();round.pause(true);},resumeLook:()=>{round.pause(false);render(round.snapshot());lock();},unlock,stopComputer:()=>round.stopComputer?.(),app:name=>round.computerApp?.(name),direction:dir=>round.computerSelect?.(dir),look:(dx,dy)=>look(dx,dy),jump:()=>{if(canInput()&&!session.computer)round.jump();},interact:()=>take(),return:()=>putBack(),returnEnd:()=>round.setDoorUse?.(false),interactEnd:()=>{round.setFixtureUse?.(null);if(round.player.mapActivity?.kind==='plunge')round.releaseMapActivity();round.setRescue(null);round.setDoorUse?.(false);round.setWriting?.(false);},hold:value=>hold('touch',value),cancel:()=>release()}});
   function chooseRole(role){
     if(role!=='student'&&role!=='teacher')return false;
     const variant='male';

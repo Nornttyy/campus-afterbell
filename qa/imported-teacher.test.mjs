@@ -35,14 +35,14 @@ test('imported teacher has five playable clips and grounded finite skinned geome
     }
   }
 });
-test('clip changes remain continuous and move the actual hand to the board',async()=>{
+test('writing cuts to the board pose before the writing stroke continues',async()=>{
   const a=await actor(),hand=a.getHand('right'),p=new T.Vector3();
   for(let i=0;i<60;i++)a.update(i/60,{phase:'watching'});
   const start=hand.getWorldPosition(new T.Vector3());let previous=start.clone(),maxStep=0;
   for(let i=60;i<180;i++){
     a.update(i/60,{phase:'board'});hand.getWorldPosition(p);maxStep=Math.max(maxStep,p.distanceTo(previous));previous.copy(p);
   }
-  assert.ok(maxStep/PROPORTIONS.height<.14/PROPORTIONS.sourceHeight,`Hand snapped ${maxStep} m`);
+  assert.ok(maxStep/PROPORTIONS.height>.14/PROPORTIONS.sourceHeight,`Hand did not switch to the writing pose, displacement ${maxStep} m`);
   assert.ok(p.y>start.y+.25,'Writing clip did not raise actual hand');
   assert.ok(p.z>start.z+.12,'Writing hand did not reach forward');
   const root=a.group.position.clone();a.setGesture({card:false,cast:.85});a.update(3,{phase:'watching'});

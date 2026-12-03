@@ -60,13 +60,13 @@ for(const [variant,{file}]of Object.entries(STUDENT_ASSETS)){
 
 }
 
-for(const [variant,{file}]of Object.entries(STUDENT_ASSETS))test(`${variant}: interrupting phone use and returning to writing does not snap or leave a stale grip`,async()=>{
+for(const [variant,{file}]of Object.entries(STUDENT_ASSETS))test(`${variant}: interrupting phone use and returning to writing cuts on the first frame and clears the previous grip`,async()=>{
  const actor=createRiggedStudent(await loadGeometry(file+'.glb'),{variant,seated:true}),reference=createRiggedStudent(await loadGeometry(file+'.glb'),{variant,seated:true});let time=0;
  const pose=()=>Object.fromEntries(['Left','Right'].map(side=>[side,{p:actor.bones[side+'Hand'].getWorldPosition(V()),q:actor.bones[side+'Hand'].getWorldQuaternion(new T.Quaternion())}]));
  actor.setMood('writing');time=tick(actor,time);let previous=pose();
  for(const [mood,frames]of [['phone',7],['writing',120],['phone',150],['writing',150]]){
   actor.setMood(mood);actor.setMotion({seated:true,carrying:false});
-  for(let i=0;i<frames;i++){actor.update(time+=DT);actor.group.updateMatrixWorld(true);const next=pose();for(const side of ['Left','Right']){assert.ok(next[side].p.distanceTo(previous[side].p)<.055,`${side} hand jumps when ${mood} is interrupted`);assert.ok(next[side].q.angleTo(previous[side].q)<.50,`${side} wrist snaps when changing to ${mood}`);assert.ok(next[side].p.toArray().every(Number.isFinite));}previous=next;}
+  for(let i=0;i<frames;i++){actor.update(time+=DT);actor.group.updateMatrixWorld(true);const next=pose();for(const side of ['Left','Right']){if(i>0)assert.ok(next[side].p.distanceTo(previous[side].p)<.055,`${side} hand jumps when ${mood} is interrupted`);if(i>0)assert.ok(next[side].q.angleTo(previous[side].q)<.50,`${side} wrist snaps when changing to ${mood}`);assert.ok(next[side].p.toArray().every(Number.isFinite));}previous=next;}
  }
  reference.setMood('writing');let referenceTime=0;for(let f=0;f<Math.round(time/DT);f++)reference.update(referenceTime+=DT);reference.group.updateMatrixWorld(true);
  for(const side of ['Left','Right']){const actual=actor.bones[side+'Hand'],expected=reference.bones[side+'Hand'];assert.ok(actual.getWorldPosition(V()).distanceTo(expected.getWorldPosition(V()))<.001,'stale gesture offsets writing contact');assert.ok(actual.getWorldQuaternion(new T.Quaternion()).angleTo(expected.getWorldQuaternion(new T.Quaternion()))<.01,'stale phone wrist persists in writing');}

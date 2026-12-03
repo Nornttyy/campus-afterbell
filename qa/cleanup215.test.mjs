@@ -78,7 +78,7 @@ test('music keeps scoring while a pupil with a broom searches the bin, and reset
  assert.ok(room.sim.score>score);assert.equal(room.sim.groundItems.size,count+1);
  assert.equal(room.command(one,'setFixtureUse',['bin-1']),false);assert.equal(room.snapshot(one).player.broomHook,3);
  room.sim.reset(85);assert.equal(room.sim.radio,null);assert.equal(room.sim.score,0);assert.equal(room.sim.fixtureUses.size,0);assert.equal(room.sim.cleanup.cleaned,0);
- assert.ok(room.sim.cleanup.bins.every(t=>t<=-cleanupRules.binCooldown));assert.ok([...room.sim.groundItems.values()].every(i=>i.litterSite));
+ assert.ok(room.sim.cleanup.bins.every(t=>t===null));assert.ok([...room.sim.groundItems.values()].every(i=>i.litterSite));
 });
 test('a student can release a bound teammate while keeping the broom',()=>{
  const {room,one,two}=openRoom();room.sim.stage='class';tool(room,one,2);
@@ -105,3 +105,14 @@ for(const [target,score,detained] of [[150,99,7],[150,150,3],[80,80,3]]){
   assert.equal(student.caughtCount,detained);assert.equal(student.score,score);assert.equal(student.resultReason,detained===7?'all-caught':'mischief');assert.equal(teacher.score,student.score);
  });
 }
+
+test('a long bin cooldown starts on the first search, and the broom returns only to its own rack',()=>{
+ const {room,one}=openRoom();const p=one.context.player;
+ room.sim.tuning.binCooldown=2000;tool(room,one,3);
+ aim(p,cleaningBins[1],.9,0);
+ assert.equal(room.command(one,'setFixtureUse',['return-broom']),false);
+ assert.equal(room.command(one,'setFixtureUse',['bin-1']),true);
+ room.tick(2.1);assert.equal(room.command(one,'setFixtureUse',['bin-1']),false);
+ aim(p,broomHooks[3],.8,0);assert.equal(room.command(one,'setFixtureUse',['return-broom']),true);
+ assert.equal(p.broomHook,null);
+});

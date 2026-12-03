@@ -82,7 +82,7 @@ test('rendered walls, floors, open floor controls and interactive furniture agre
  const campus=buildReferenceCampus({scene,room,M,mat,mesh,box,rounded,cylinder,texture,assets,materials,floorMat:base});campus.enclosure.visible=true;campus.attachUpperArchitecture();scene.updateMatrixWorld(true);
  const hit=(p,d,filter=o=>!o.material.transparent)=>new T.Raycaster(new T.Vector3(...p),new T.Vector3(...d),0,3).intersectObject(scene,true).find(h=>h.object.material&&filter(h.object));
  for(const z of[-9.9,-8.1,-7.4,0,3.2,11.7])assert.ok(Math.abs(hit([10,3.25,z],[1,0,0]).point.x-CORRIDOR.maxX)<.12,`outer wall hole at ${z}`);
- assert.ok(Math.abs(hit([8,1.52,START_BELL_POSITION.z],[-1,0,0]).point.x-7.40)<1e-5);assert.ok(hit([8,2,-.46],[-1,0,0],o=>o.name==='pale-blue-interior-pane'&&o.material.transparent&&o.material.opacity===.48));
+ assert.ok(Math.abs(hit([8,1.52,START_BELL_POSITION.z],[-1,0,0]).point.x-7.40)<1e-5);assert.ok(hit([8,2,-3.81],[-1,0,0],o=>o.name==='pale-blue-interior-pane'&&o.material.transparent&&o.material.opacity===.48));
  const midZ=(ALCOVE_ENTRY.minZ+ALCOVE_ENTRY.maxZ)/2;
  assert.equal(hit([9.5,2,midZ],[-1,0,0]),undefined,'side opening must be clear');
  assert.ok(hit([9.5,ALCOVE_ENTRY.height+.20,midZ],[-1,0,0]),'solid lintel above the new opening');

@@ -12,7 +12,7 @@ test('room options accept both endpoints, reject malformed values and survive ro
   assert.throws(()=>r.configureRound(p,settings),/房主/);r.begin(h);r.sim._finish('lost','timeout');r.rematch(h);assert.deepEqual(r.snapshot(h).settings,settings);
   const solo=createSoloRound(settings);solo.start({gathering:true});const teacher=switchSoloRole(solo,'teacher');assert.deepEqual(teacher.snapshot().settings,settings);
  }
- for(const bad of[{target:19},{target:161},{duration:299},{duration:1201},{chalkStamina:'true'},{chalkStamina:8},{target:20.5}])assert.equal(validRoundSettings({duration:600,target:120,...bad}),false);
+ for(const bad of[{target:0},{target:Infinity},{duration:-1},{duration:NaN},{chalkStamina:'true'},{chalkStamina:8},{target:null}])assert.equal(validRoundSettings({duration:600,target:120,...bad}),false);
 });
 
 test('an accepted chalk costs exactly eight only when enabled; misses, cooldown and insufficient stamina cannot charge again',()=>{

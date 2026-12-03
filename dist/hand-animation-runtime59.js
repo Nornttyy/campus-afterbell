@@ -105,8 +105,8 @@ export function createHandAnimationRuntime({storage=defaultStorage(),eventTarget
   reload,getDocument:()=>document?JSON.parse(JSON.stringify(document)):null,
   sample(state={},time=0){if(disposed)return null;const now=Number.isFinite(time)?time:0,elapsed=lastTime===null?0:Math.max(0,now-lastTime),dt=Math.min(.1,elapsed);if(lastTime!==null&&now<lastTime)reset();lastTime=now;const requested=selectHandAnimationClip(state),clip=requested&&document?.clips[requested];
    if(blocked(state)&&!clip){reset();lastTime=now;return null;}
-   if(clip){if(activeId!==requested||activeClip!==clip){transitionPose=lastPose;transitionAge=0;activeId=requested;activeClip=clip;clipTime=0;}else clipTime+=elapsed;weight=Math.min(1,weight+dt/Math.max(.001,fadeDuration));}
-   else weight=Math.max(0,weight-dt/Math.max(.001,fadeDuration));
+   if(clip){if(activeId!==requested||activeClip!==clip){transitionPose=fadeDuration>0?lastPose:null;transitionAge=0;activeId=requested;activeClip=clip;clipTime=0;}else clipTime+=elapsed;weight=fadeDuration<=0?1:Math.min(1,weight+dt/Math.max(.001,fadeDuration));}
+   else weight=fadeDuration<=0?0:Math.max(0,weight-dt/Math.max(.001,fadeDuration));
    if(!activeClip||weight<=0){if(!clip)reset();lastTime=now;return null;}
    const sampleTime=activeClip.loop?clipTime%activeClip.duration:Math.min(clipTime,activeClip.duration);
    let sampled=sampleHandAnimationClip(activeClip,sampleTime);

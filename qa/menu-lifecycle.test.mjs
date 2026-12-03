@@ -119,7 +119,7 @@ test('menu has no student selection and every new entry gets a random student, s
 test('static hosting creates through the fixed peer transport without any server URL field',async()=>{
  assert.doesNotMatch(html,/id="room-server"|id="room-server-options"/);
  const f=fixture({}, {endpoint:''});f.click('#enter-classroom');await flush();
- assert.equal(f.el('#room-player-fields').hidden,false);assert.equal(f.el('#room-settings').hidden,false);
+ assert.equal(f.el('#room-player-fields').hidden,false);assert.equal(f.el('#room-settings').hidden,true);
  f.pending[0].resolve();await flush();f.click('#room-enter');await flush();
  assert.equal(f.calls.connections,1);assert.equal(f.calls.connectionOptions.endpoint,undefined);
  assert.equal(f.calls.starts.length,1);assert.notEqual(f.calls.starts[0].solo,true);
@@ -144,7 +144,7 @@ test('room creation owns duration and target, while joining cannot configure ano
   assert.match(html,/<dialog id="room-dialog"[\s\S]*id="room-settings"[\s\S]*id="round-minutes"[\s\S]*id="round-goal"/);
   const f=fixture({role:'teacher',map:'night',duration:900,target:80});
   f.click('#enter-classroom');await flush();
-  assert.equal(f.el('#room-settings').hidden,false);
+  assert.equal(f.el('#room-settings').hidden,true);
   assert.equal(Number(f.el('#round-minutes').value),15);assert.equal(Number(f.el('#round-goal').value),80);
   // Submit directly while the final field is still focused (no change/blur).
   f.el('#round-minutes').value='20';f.el('#round-goal').value='45';
@@ -153,13 +153,13 @@ test('room creation owns duration and target, while joining cannot configure ano
   assert.equal(f.calls.connectionOptions.rolePreference,'student');assert.equal(f.calls.connectionOptions.map,'classroom');
   f.game.exit();f.click('#enter-classroom');
   f.el('#room-code').value='123456';f.el('#room-code').dispatchEvent(new Event('input'));
-  assert.equal(f.el('#room-settings').hidden,false);assert.equal(f.el('#round-minutes').disabled,false);
+  assert.equal(f.el('#room-settings').hidden,true);assert.equal(f.el('#round-minutes').disabled,false);
   f.click('#room-enter');await flush();assert.equal(f.calls.connectionOptions.code,'','hidden autofill cannot change a create request into a join');
   f.game.exit();f.click('#enter-classroom');f.click('#room-join-tab');
   assert.equal(f.el('#room-settings').hidden,true);assert.equal(f.el('#round-minutes').disabled,true);
   f.el('#room-code').value='123456';f.el('#room-dialog').close();f.click('#enter-classroom');
   assert.equal(f.el('#room-code').value,'');assert.equal(f.el('#room-create-tab').attrs['aria-pressed'],'true');
-  assert.equal(f.el('#room-settings').hidden,false);assert.equal(f.el('#round-goal').disabled,false);
+  assert.equal(f.el('#room-settings').hidden,true);assert.equal(f.el('#round-goal').disabled,false);
 });
 
 
@@ -189,7 +189,7 @@ test('closing a retry cancels that connection; a late response cannot take over 
 });
 test('an invalid advanced rule explains why no room opened and can be corrected in place',async()=>{
  const f=fixture();f.click('#enter-classroom');await flush();f.pending[0].resolve();await flush();
- f.el('#room-rule-chalkCost').value='100';f.click('#room-enter');await flush();
+ f.el('#room-rule-chalkCost').value='-1';f.click('#room-enter');await flush();
  assert.equal(f.calls.connections,0);assert.equal(f.el('#room-error').hidden,false);
  assert.equal(f.el('#room-settings').querySelector('.room-advanced').open,true);
  f.el('#room-rule-chalkCost').value='9';f.click('#room-enter');await flush();

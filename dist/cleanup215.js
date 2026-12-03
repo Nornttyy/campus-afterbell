@@ -14,15 +14,22 @@ function placeLitter(round,site){
  item.litterSite=site;site.next=Infinity;return item;
 }
 export function createCleanup(round){
- const sites=round.seats.filter((_,i)=>i%2===0).map(seat=>({x:seat.x+.20*Math.cos(seat.yaw),z:seat.z-.20*Math.sin(seat.yaw)}));
+ const sites=round.seats.filter((_,i)=>i%2===0).map(seat=>{
+  const side=round._random()<.5?-.73:.73;
+  return {x:seat.deskX+side*Math.cos(seat.yaw),z:seat.deskZ-side*Math.sin(seat.yaw)};
+ });
  sites.push({x:-5.94,z:-4.65},{x:-5.82,z:-4.02},{x:-6.11,z:-.61},{x:-5.97,z:-2.32},{x:.12,z:2.2},{x:7.93,z:4.9},{x:8.34,z:-3.7});
  for(const site of sites){site.dish=wrappers[Math.floor(round._random()*wrappers.length)];placeLitter(round,site);}
- return {sites,bins:[-100,-100],drawers:{},cleaned:0};
+ return {sites,bins:[null,null],drawers:{},cleaned:0};
 }
 export function cleanupKey(id){return typeof id==='string'&&/^(sweep-[1-9]\d{0,9}|bin-[01]|hook-[0-7]|return-broom|clean-(?:drawer|stock)-\d{1,2})$/.test(id);}
-export function cleanDuration(id){return id?.startsWith('sweep-')?cleanupRules.sweepSeconds:cleanupRules.binSeconds;}
+export function cleanDuration(id,tuning={}){
+ if(id?.startsWith('sweep-'))return tuning.sweepSeconds??cleanupRules.sweepSeconds;
+ if(id?.startsWith('bin-'))return tuning.binSeconds??cleanupRules.binSeconds;
+ return 2;
+}
 export function removeLitter(round,item){
- if(item?.litterSite)item.litterSite.next=round._sessionElapsed+cleanupRules.litterRespawn;
+ if(item?.litterSite)item.litterSite.next=round._sessionElapsed+(round.tuning?.litterRespawn??cleanupRules.litterRespawn);
 }
 export function restockLitter(round){
  for(const site of round.cleanup.sites)if(site.next<=round._sessionElapsed)placeLitter(round,site);
@@ -34,14 +41,14 @@ function lookingAt(p,point,eye,slack){
 }
 export function cleanupTarget(round,p,id,eye){
  if(!round.cleanup||p.id<0||!round._inputAllowed()||round.stage==='dismissal'||p.seated||round._restrained(p))return null;
- if(id==='return-broom')return p.broomHook!=null?p:null;
+ if(id==='return-broom'){if(p.broomHook==null)return null;id='hook-'+p.broomHook;}
  const index=Number(id.split('-').at(-1));
  let point,slack=.88;
  if(id.startsWith('sweep-')){
   point=round.groundItems.get(index);if(p.broomHook==null||p._drawnSlot!=null||!point?.litterSite)return null;
   slack=.975;
  }else if(id.startsWith('bin-')){
-  point=cleaningBins[index];if(round._sessionElapsed<round.cleanup.bins[index]+cleanupRules.binCooldown)return null;
+  point=cleaningBins[index];if(round.cleanup.bins[index]!=null&&round._sessionElapsed<round.cleanup.bins[index]+(round.tuning?.binCooldown??cleanupRules.binCooldown))return null;
  }else if(id.startsWith('hook-')){
   point=broomHooks[index];if(round.students.some(s=>s!==p&&s.broomHook===index)||p.broomHook!=null&&p.broomHook!==index)return null;
  }else if(id.startsWith('clean-drawer-')||id.startsWith('clean-stock-')){
@@ -60,6 +67,11 @@ export function finishCleaning(round,p,id,point){
  const bin=id.startsWith('bin-');
  if(bin){round.cleanup.bins[Number(id.slice(4))]=round._sessionElapsed;}
  else{if(!round.groundItems.delete(point.id))return;removeLitter(round,point);round.cleanup.cleaned++;}
+ const points=round.tuning?.scorePerBag??cleanupRules.scorePerBag;
+ if(!bin&&points>0&&round.stage==='class'&&round._team.has(p.id)){
+  round._creditScore(p,points);
+  if(round.score>=round.target)round._finish('won','mischief');
+ }
  const where=bin?{x:point.x+.55*Math.sin(point.yaw),z:point.z+.55*Math.cos(point.yaw)}:point;
  floorItem(round,where,finds[Math.floor(round._random()*finds.length)]);
  round._events.push({type:bin?'cleanup-bin':'cleanup-find',recipientId:p.id});

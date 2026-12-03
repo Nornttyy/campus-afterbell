@@ -1,5 +1,5 @@
 import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-117&rev=196';
-import {fitRestingHands} from './student-rest-hands184.js?v=campus-184&rev=200';
+import {fitRestingHands} from './student-rest-hands184.js?v=campus-243&rev=243';
 import {useStudentHandSkin} from './first-person-skin112.js?v=campus-113&rev=161';
 import {fitUniform} from './uniform-detail102.js?v=campus-109&rev=212';
 import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
@@ -11,26 +11,26 @@ import {requireModelBudget} from './model-budget64.js';
 import {WRITING_PROPS} from './writing-props58.js?v=campus-83';
 import {WRITING_GRIPS,PAGE_GRIPS} from './writing-grips58.js?v=campus-83&rev=200';
 import {THIRD_PALM_PROFILES} from './third-palm-profiles55.js?v=campus-83';
-import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-117&rev=200';
+import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-243&rev=243';
 import {createCapturePose} from './capture-poses.js?v=campus-83';
-import {createToiletSeatPose} from './toilet-seat78.js?v=campus-117&rev=205';
-import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-117&rev=209';
-import {createBedPose} from './bed-pose78.js?v=campus-117&rev=205';
-import {createMapActivityPose} from './map-activity-pose77.js?v=campus-117&rev=217';
+import {createToiletSeatPose} from './toilet-seat78.js?v=campus-243&rev=243';
+import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-243&rev=243';
+import {createBedPose} from './bed-pose78.js?v=campus-243&rev=243';
+import {createMapActivityPose} from './map-activity-pose77.js?v=campus-243&rev=243';
 import * as T from './vendor/three.module.js';
-import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-117&rev=206';
+import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-243&rev=243';
 import {propContact} from './prop-assets.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-111&rev=182';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-113&rev=215';
-import {createCrawlPose} from './crawl-pose.js?v=campus-117&rev=215';
-import {createStudentGestures} from './student-gestures.js?v=campus-117&rev=200';
-import {createSeatedHandClearance} from './seated-hand-clearance.js?v=campus-83';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-243&rev=243';
+import {createCrawlPose} from './crawl-pose.js?v=campus-243&rev=243';
+import {createStudentGestures} from './student-gestures.js?v=campus-243&rev=243';
+import {createSeatedHandClearance} from './seated-hand-clearance.js?v=campus-243&rev=243';
 import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-105&rev=199';
 import {createSchoolPen,SCHOOL_PEN,createPenFingerContact,penTwirlQuaternion} from './pen-motion.js?v=campus-117&rev=191';
 import {createStudentFaceShape} from './student-face-shape75.js?v=campus-83';
 import {createStudentEyes} from './student-eyes56.js?v=campus-109&rev=202';
 import {createStudyBook,writingPageY} from './study-book58.js?v=campus-110&rev=200';
-import {normalWalkCycleRate} from './movement55.js?v=campus-117&rev=196';
+import {normalWalkCycleRate} from './movement55.js?v=campus-243&rev=243';
 import {writingStroke,thirdPersonPenTime} from './study-motion64.js?v=campus-108';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 export const STUDENT_ASSETS=Object.freeze({
@@ -438,12 +438,12 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
   currentPenOffset.lerpVectors(pencilRest.position,seatedPenOffset,pageGripWeight);
   const standingPen=!isSeated&&heldPen&&captivity==='free';
   const carriesInLeft=held&&!standingPen;
-  const target=passengerRest?'Idle':isSeated?(itemKind==='phone'?'Phone':heldPen?'Write':idleCarry?(THROWABLE_ITEM_KINDS.includes(itemKind)?'Sit':'Snack'):(mapping[poseMood]||'Sit')):(moving>.03?(carriesInLeft?'WalkCarry':'Walk'):(carriesInLeft?'Carry':'Idle')),alpha=reset||cut?1:1-Math.exp(-dt*10);
+  const target=passengerRest?'Idle':isSeated?(itemKind==='phone'?'Phone':heldPen?'Write':idleCarry?(THROWABLE_ITEM_KINDS.includes(itemKind)?'Sit':'Snack'):(mapping[poseMood]||'Sit')):(moving>.03?(carriesInLeft?'WalkCarry':'Walk'):(carriesInLeft?'Carry':'Idle'));
   const run=trackRun&&!isSeated&&!crawling&&captivity==='free'?T.MathUtils.smoothstep(moving,2.10,3.05):0;
   const desiredRate=metric?(1+.46*run)*normalWalkCycleRate('student',moving,nominalWalkSpeed):T.MathUtils.clamp(moving/nominalWalkSpeed,.1,3.8);walkRate=reset?desiredRate:T.MathUtils.damp(walkRate,desiredRate,16,dt);
   for(const [name,a]of Object.entries(actions)){
    if(reset)a.time=(seed*.17)%a.getClip().duration;
-   weights[name]=T.MathUtils.lerp(weights[name],name===target?1:0,alpha);a.setEffectiveWeight(weights[name]);
+   weights[name]=name===target?1:0;a.setEffectiveWeight(weights[name]);
    // The source duration already contains cadence. Role travel speed is
    // normalized separately, never used to multiply the full gait faster.
    const fixedPose=name==='Phone'||name==='Snack'&&(idleCarry||observerHolding);

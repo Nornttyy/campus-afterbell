@@ -1,5 +1,5 @@
 import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
-import {RULE_FIELDS,validTuning,tuningForm,readTuning} from './round-tuning93.js?v=campus-117';
+import {RULE_FIELDS,validTuning,tuningForm,readTuning} from './round-tuning93.js?v=campus-243&rev=243';
 import {setupControlSettings} from './control-settings64.js?v=campus-93';
 import {prefersMobileRendering,initialQuality} from './render-budget67.js?v=campus-83&rev=158';
 import {playCampusFoley,warmCampusFoley} from './foley-audio54.js?v=campus-101&rev=225';
@@ -14,7 +14,7 @@ try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch {}
 const volume = (value, fallback) => Number.isFinite(+value) ? Math.min(100,Math.max(0,+value)) : fallback;
 const settings = { ...defaults,crosshairSize:Number.isInteger(saved.crosshairSize)?Math.max(2,Math.min(20,saved.crosshairSize)):5,sfx:volume(saved.sfx,55), muted:typeof saved.muted==='boolean'?saved.muted:false, quality:initialQuality(saved.quality,mobileRendering), motion:typeof saved.motion==='boolean'?saved.motion:defaults.motion };
 let scene, game, sceneReady=false, worldPromise=null, disposed=false, openingButton=null, entryCharacter='boy',entryMode='online',entryRequest=0,roomConnecting=null;
-let roundOptions={duration:Number.isInteger(saved.duration)&&saved.duration>=300&&saved.duration<=1200?saved.duration:600,target:Number.isInteger(saved.target)&&saved.target>=20&&saved.target<=160?saved.target:120,role:'student',map:'classroom',chalkStamina:saved.chalkStamina===true,maxPlayers:Number.isInteger(saved.maxPlayers)&&saved.maxPlayers>=2&&saved.maxPlayers<=8?saved.maxPlayers:8};
+let roundOptions={duration:Number.isFinite(saved.duration)&&saved.duration>0?saved.duration:600,target:Number.isFinite(saved.target)&&saved.target>0?saved.target:120,role:'student',map:'classroom',chalkStamina:saved.chalkStamina===true,maxPlayers:Number.isInteger(saved.maxPlayers)&&saved.maxPlayers>=2&&saved.maxPlayers<=8?saved.maxPlayers:8};
 Object.assign(settings,{duration:roundOptions.duration,target:roundOptions.target,chalkStamina:roundOptions.chalkStamina,maxPlayers:roundOptions.maxPlayers});
 $('#room-settings').insertAdjacentHTML?.('beforeend',tuningForm('room-rule'));
 roundOptions.tuning=validTuning(saved.tuning)&&saved.tuning?{...saved.tuning}:{};
@@ -80,10 +80,12 @@ for(const type of ['sfx'])$('#'+type+'-volume').addEventListener('input',e=>{set
 $('#crosshair-size').addEventListener('input',e=>{settings.crosshairSize=Number(e.target.value);applyCrosshairSize();persist();});
 function commitRoomSettings(){
   const tuning=readTuning($,'room-rule');if(!tuning)return false;
+  const duration=Number($('#round-minutes').value)*60,target=Number($('#round-goal').value);
+  if(!Number.isFinite(duration)||duration<=0||!Number.isFinite(target)||target<=0)return false;
   roundOptions.tuning=tuning;settings.tuning={...tuning};
   roundOptions.maxPlayers=Math.round(Math.max(2,Math.min(8,Number($('#round-players').value)||8)));settings.maxPlayers=roundOptions.maxPlayers;
-  roundOptions.duration=Math.round(Math.max(5,Math.min(20,Number($('#round-minutes').value)||10)))*60;
-  roundOptions.target=Math.round(Math.max(20,Math.min(160,Number($('#round-goal').value)||120)));
+  roundOptions.duration=duration;
+  roundOptions.target=target;
   roundOptions.chalkStamina=$('#round-chalk-stamina').checked;settings.chalkStamina=roundOptions.chalkStamina;settings.duration=roundOptions.duration;settings.target=roundOptions.target;syncRoundOptions();persist();return true;
 }
 for(const id of ['#round-minutes','#round-goal','#round-chalk-stamina','#round-players',...RULE_FIELDS.map(f=>'#room-rule-'+f.key)])$(id)?.addEventListener('change',commitRoomSettings);
@@ -94,7 +96,7 @@ document.addEventListener('fullscreenchange',()=>{$('#fullscreen').setAttribute(
 function prepareEntry(mode){
   if(disposed||game?.active)return;
   cancelRoomConnection();entryMode=mode;entryRequest++;
-  roomEntryKind='create';$('#room-code').value='';
+  setEntryPage('room');roomEntryKind='create';$('#room-code').value='';
   syncRoundOptions();syncRoomCreation();$('#room-character').textContent='入场随机';
   $('.room-connect').hidden=mode==='solo';$('#room-title').textContent=mode==='solo'?'单人游戏':'多人教室';
   $('#room-error').hidden=true;$('#room-solo').hidden=mode==='solo';syncServerNotice();
@@ -120,13 +122,35 @@ $('#exit-menu').addEventListener('click',()=>location.assign('./exit.html'));
 $('#enter-classroom').addEventListener('click',startGame);
 $('#enter-solo').addEventListener('click',startSolo);
 let roomEntryKind='create';
+function setEntryPage(page){
+ const dialog=$('#room-dialog');dialog.dataset.page=page;
+ for(const b of dialog.querySelectorAll('[data-page]'))b.setAttribute('aria-pressed',String(b.dataset.page===page));
+}
+for(const b of $$('#room-dialog [data-page]'))b.addEventListener('click',()=>{setEntryPage(b.dataset.page);syncRoomCreation();});
+let browseRequest=null;
+$('#public-refresh').addEventListener('click',async()=>{
+ browseRequest?.abort();const request=new AbortController();browseRequest=request;
+ const list=$('#public-list');list.textContent='正在查找…';
+ try{
+  const {browsePublicRooms}=await import('./public-rooms243.js?v=campus-243&rev=243');
+  const entries=await browsePublicRooms(request.signal);
+  if(request.signal.aborted)return;
+  list.textContent=entries.length?'':'目前没有可见的公开房间';
+  for(const room of entries){const b=document.createElement('button');b.textContent=room.title+' · '+room.code;b.onclick=()=>{$('#room-code').value=room.code;$('#room-enter').click();};list.append(b);}
+ }catch{if(!request.signal.aborted)list.textContent='公开房间服务暂时无法连接';}
+});
 function cancelRoomConnection(){
-  roomConnecting?.abort();roomConnecting=null;
+  browseRequest?.abort();roomConnecting?.abort();roomConnecting=null;
 }
 $('#room-dialog').addEventListener('close',()=>{if(!$('#room-dialog').open)cancelRoomConnection();});
 function syncRoomCreation(){
   const joining=entryMode==='online'&&roomEntryKind==='join';
-  $('#room-settings').hidden=entryMode!=='online'||joining;
+  const isRules=$('#room-dialog').dataset.page==='rules';
+  $('#room-settings').hidden=entryMode!=='online'||joining||!isRules;
+  $('.room-connect').hidden=entryMode!=='online'||isRules;
+  $('#create-book-options').hidden=joining;
+  $('#public-browser').hidden=!joining;
+  $('#room-dialog [data-page="rules"]').disabled=joining||entryMode!=='online';
   $('#room-code-label').hidden=roomEntryKind!=='join';
   $('#room-create-tab').setAttribute('aria-pressed',String(roomEntryKind==='create'));
   $('#room-join-tab').setAttribute('aria-pressed',String(roomEntryKind==='join'));
@@ -157,7 +181,7 @@ $('#room-enter').addEventListener('click',async()=>{
   const button=$('#room-enter'),error=$('#room-error'),request=entryRequest;
   if(!joining&&!commitRoomSettings()){
     const rules=$('#room-settings').querySelector('.room-advanced');
-    if(rules)rules.open=true;
+    if(rules)rules.open=true;setEntryPage('rules');syncRoomCreation();
     error.textContent='请检查更多规则中的数值，再创建房间。';error.hidden=false;return;
   }
   const connection=new AbortController();roomConnecting=connection;button.disabled=true;button.textContent='连接中…';error.hidden=true;
@@ -165,8 +189,8 @@ $('#room-enter').addEventListener('click',async()=>{
     const prepared=ensureWorld();
     prepared.then(world=>{if(!world)connection.abort();});
     entryCharacter=randomStudent();
-    const {connectPeerRoom:connectCampusRoom}=await import('./peer-room79.js?v=campus-117&rev=226');
-    const online=await connectCampusRoom({code,name:$('#room-name').value.trim()||'同学',character:entryCharacter,rolePreference:roundOptions.role,map:roundOptions.map,maxPlayers:roundOptions.maxPlayers,settings:{duration:roundOptions.duration,target:roundOptions.target,chalkStamina:roundOptions.chalkStamina,tuning:roundOptions.tuning},signal:connection.signal,onRetry:()=>{if(roomConnecting===connection)button.textContent='正在重连…';},onError:e=>toast(typeof e==='string'?e:e.message)});
+    const {connectPeerRoom:connectCampusRoom}=await import('./peer-room79.js?v=campus-243&rev=243');
+    const online=await connectCampusRoom({code,name:$('#room-name').value.trim()||'同学',character:entryCharacter,rolePreference:roundOptions.role,map:roundOptions.map,maxPlayers:roundOptions.maxPlayers,settings:{title:$('#create-room-title').value.trim()||($('#room-name').value.trim()||'同学')+'的房间',bellAccess:$('#create-bell-access').value,visibility:$('#create-visibility').value,duration:roundOptions.duration,target:roundOptions.target,chalkStamina:roundOptions.chalkStamina,tuning:roundOptions.tuning},signal:connection.signal,onRetry:()=>{if(roomConnecting===connection)button.textContent='正在重连…';},onError:e=>toast(typeof e==='string'?e:e.message)});
     let released=false;
     const release=()=>{if(!released){released=true;online.leave();}};
     if(connection.signal.aborted){release();return;}
@@ -205,7 +229,7 @@ function ensureWorld(){
   worldPromise=(async()=>{
     let prepared=null;
     try{
-      const [module,controller]=await Promise.all([import('./classroom.js?v=campus-118&entry=4&rev=233'),import('./classroom-game.js?v=campus-117&radio=2&rev=228')]);
+      const [module,controller]=await Promise.all([import('./classroom.js?v=campus-243&rev=243'),import('./classroom-game.js?v=campus-243&rev=243')]);
       if(disposed)return null;
       loadStep(38,'正在加载场景与同学');prepared=await module.createClassroom($('#classroom'),{active:false,snapEntry:true,onProgress:(fraction,label)=>loadStep(38+Math.round(55*fraction),label)});
       if(disposed){prepared.dispose();return null;}

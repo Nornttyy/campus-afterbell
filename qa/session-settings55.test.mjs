@@ -49,8 +49,8 @@ test('starting from an actively edited field carries the last value even before 
 
 test('invalid intermediate input is kept for editing and cannot start or send bad settings',()=>{
  const f=fixture();try{
-  for(const value of['','4','20.5','21']){f.type('#session-duration',value);f.tab('#session-duration');f.update();f.clickStart();assert.equal(f.el('#session-duration').value,value);assert.equal(f.queue.length,0);assert.equal(f.el('#session-duration').reported,true);}
-  f.type('#session-duration','20');f.tab('#session-duration');f.type('#session-target','19');f.tab('#session-target');const count=f.queue.length;f.clickStart();assert.equal(f.queue.length,count);assert.equal(f.el('#session-target').reported,true);
+  for(const value of['','0','-1','Infinity']){f.type('#session-duration',value);f.tab('#session-duration');f.update();f.clickStart();assert.equal(f.el('#session-duration').value,value);assert.equal(f.queue.length,0);assert.equal(f.el('#session-duration').reported,true);}
+  f.type('#session-duration','20');f.tab('#session-duration');f.type('#session-target','-1');f.tab('#session-target');const count=f.queue.length;f.clickStart();assert.equal(f.queue.length,count);assert.equal(f.el('#session-target').reported,true);
  }finally{f.close();}
 });
 
@@ -64,7 +64,7 @@ test('non-host stays read-only, and leaving the lobby clears previous round draf
 test('atomic Start rejects guest and malformed settings without starting, and ignores duplicate started commands',()=>{
  const room=new CampusRoom({code:'553002',seed:73}),host=room.join({}),guest=room.join({});
  assert.throws(()=>room.command(guest,'startBell',[{duration:300,target:30}]),/房主/);
- for(const settings of[{duration:299,target:30},{duration:1201,target:30},{duration:600,target:161},{duration:'300',target:30},null])assert.throws(()=>room.command(host,'startBell',[settings]),/5–20/);
+ for(const settings of[{duration:0,target:30},{duration:Infinity,target:30},{duration:600,target:0},{duration:'300',target:30},null])assert.throws(()=>room.command(host,'startBell',[settings]),/规则无效/);
  assert.equal(room.sim.stage,'gathering');assert.deepEqual(room.settings,{duration:600,target:120});
  assert.equal(room.command(host,'startBell',[{duration:300,target:30}]),true);assert.equal(room.command(host,'startBell',[{duration:1200,target:120}]),false);assert.deepEqual(room.settings,{duration:300,target:30});
 });

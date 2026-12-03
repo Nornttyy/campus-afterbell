@@ -5,12 +5,12 @@ import {createFacialEffects} from './facial-effects64.js?v=campus-109&rev=202';
 import {requireModelBudget} from './model-budget64.js';
 import {createCapturePose} from './capture-poses.js?v=campus-83';
 import * as THREE from './vendor/three.module.js';
-import {normalWalkCycleRate} from './movement55.js?v=campus-117&rev=196';
+import {normalWalkCycleRate} from './movement55.js?v=campus-243&rev=243';
 import {cloneCharacter as cloneSkin} from './clone-character57.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-111&rev=182';
-import {createCrawlPose} from './crawl-pose.js?v=campus-117&rev=215';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-113&rev=215';
-import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-117&rev=200';
+import {createCrawlPose} from './crawl-pose.js?v=campus-243&rev=243';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-243&rev=243';
+import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-243&rev=243';
 import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-105&rev=199';
 
 export async function loadTeacherModel(){
@@ -206,9 +206,9 @@ export function createRiggedTeacher(gltf){
     const target={Idle:1-moving-write,Walk:moving,Write:write,Card:0,Throw:0};
     if(gesture.card){Object.keys(target).forEach(k=>target[k]=k==='Card'?1:0);}
     else if(gesture.cast>0){Object.keys(target).forEach(k=>target[k]=k==='Throw'?1:0);}
-    const alpha=reset?1:1-Math.exp(-dt*12);
+
     for(const [name,action] of Object.entries(actions)){
-      weights[name]=THREE.MathUtils.lerp(weights[name]||0,target[name]||0,alpha);
+      weights[name]=target[name]||0;
       action.setEffectiveWeight(weights[name]);
       if(reset)action.time=0;
     }
@@ -225,6 +225,7 @@ export function createRiggedTeacher(gltf){
     sitOnOfficeChair(seated&&phase!=='stunned',dt,reset,restDesk);
     // Look offset is applied after sampling, never accumulated into the bind pose.
     const yawTarget=Number.isFinite(lookYaw)?lookYaw:THREE.MathUtils.clamp(look,-.5,.5);
+    const alpha=reset?1:1-Math.exp(-dt*12);
     lookValue+=Math.atan2(Math.sin(yawTarget-lookValue),Math.cos(yawTarget-lookValue))*alpha;lookPitchValue=THREE.MathUtils.lerp(lookPitchValue,Number(lookPitch)||0,alpha);
     const characterRotation=group.getWorldQuaternion(new THREE.Quaternion()),headParent=bones.Head.parent.getWorldQuaternion(new THREE.Quaternion());
     lookRotation.setFromEuler(new THREE.Euler(lookPitchValue,lookValue,0,'YXZ')).premultiply(characterRotation).multiply(characterRotation.clone().invert());

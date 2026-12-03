@@ -4,7 +4,7 @@ const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Q=()=>new T.Quaternion();
 // DeskBody's actual metre-space top is .87496; its rear edge is -.42436
 // from a desk centre .78 ahead of the seated actor. Work in actor space so
 // reversed seats and raised classroom floors receive the identical correction.
-const top=.8775,edge=.35564;
+const top=.879,edge=.33;
 export function createSeatedHandClearance(group,bones){
  const saved=new Map(),samples={Left:[],Right:[]},meshes=[],directions=[];
  for(let x=-2;x<=2;x++)for(let y=-2;y<=2;y++)for(let z=-2;z<=2;z++)if(x||y||z)directions.push(V(x,y,z).normalize());
@@ -50,7 +50,7 @@ export function createSeatedHandClearance(group,bones){
    // Most classroom actors stay there, so they incur no per-frame skin scan.
    group.updateMatrixWorld(true);inverse.copy(group.matrixWorld).invert();
    for(let pass=0;pass<3;pass++){
-    const padding=Math.min(.012,transition*.16),left=measure('Left',padding),right=measure('Right',padding);
+    const padding=.003+Math.min(.009,transition*.16),left=measure('Left',padding),right=measure('Right',padding);
     if(Math.max(left,right)<.00005)break;
     if(left>.00005)raise('Left',left+.0001);
     if(right>.00005)raise('Right',right+.0001);

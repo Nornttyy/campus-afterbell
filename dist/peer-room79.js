@@ -1,4 +1,5 @@
-import {NetworkRound,RoomConnectionError,readRoomPacket} from './network-client.js?v=campus-117&rev=217';
+import {advertiseRoom} from './public-rooms243.js?v=campus-243&rev=243';
+import {NetworkRound,RoomConnectionError,readRoomPacket} from './network-client.js?v=campus-243&rev=243';
 import {openRoomPeer,keepRoomRegistered} from './room-signaling.js?v=campus-100&rev=158';
 
 const TIMEOUT=25000;
@@ -15,6 +16,7 @@ class Transport{
    const request=this.requests.get(packet.id);if(!request)return;clearTimeout(request.timer);this.requests.delete(packet.id);
    if(packet.error)request.reject(new RoomConnectionError(packet.error.message,{status:packet.error.status}));else request.resolve(packet.result);return;
   }
+  if(packet.type==='removed'){this.fail('房主已将你移出房间。');return;}
   if(packet.type==='closed'){this.fail('房主已离开，房间已结束。');return;}
   if(this.listener)this.listener(packet);else if(this.queue.length<60)this.queue.push(packet);
  }
@@ -33,11 +35,11 @@ class Transport{
 }
 class PeerRound extends NetworkRound{
  constructor({transport,result,...callbacks}){
-  super({endpoint:'',result,...callbacks});this.transport=transport;this._connected=true;
+  super({endpoint:'',result,...callbacks});this.transport=transport;transport.setDirectory?.(result.room);this._connected=true;
   transport.subscribe(packet=>{
    if(this._closed)return;
    try{const state=readRoomPacket(packet.payload,packet.type,this.room,this._state);
-    if(packet.type==='state'||packet.type==='patch'){if(state.sequence>=this._sequence)this._receiveState(state);}
+    if(packet.type==='state'||packet.type==='patch'){if(state.sequence>=this._sequence){this._receiveState(state);transport.setDirectory?.(state.room);}}
     else if(packet.type==='voice')this.voice.receive(state).catch(()=>this._onError('语音连接失败，请重试。'));
    }catch(error){this._terminate(error);transport.close();}
   },error=>this._terminate(error));
@@ -47,7 +49,7 @@ class PeerRound extends NetworkRound{
  async leave(){try{await super.leave();}finally{this.transport?.close();}}
 }
 function attachHost(peer,options){
- const transport=new Transport(peer),worker=new Worker(new URL('./peer-room-worker79.js?v=campus-117&rev=225',import.meta.url),{type:'module'}),connections=new Map();
+ const transport=new Transport(peer),worker=new Worker(new URL('./peer-room-worker79.js?v=campus-243&rev=243',import.meta.url),{type:'module'}),connections=new Map();
  worker.postMessage({type:'init',options});
  transport.send=packet=>worker.postMessage({...packet,client:'host'});
  worker.onmessage=({data:{client,packet}})=>{
@@ -57,6 +59,13 @@ function attachHost(peer,options){
  };
  worker.onerror=()=>transport.fail('房间运行中断，请重新创建。');
  const stopRegistering=keepRoomRegistered(peer);
+ let stopListing=null,listing=null;
+ transport.setDirectory=room=>{
+  listing=room;
+  const list=room.settings?.visibility==='public'&&room.stage==='gathering'&&room.members.length<room.maxPlayers;
+  if(list&&!stopListing)stopListing=advertiseRoom(globalThis.Peer,()=>listing);
+  if(!list&&stopListing){stopListing();stopListing=null;}
+ };
  peer.on('connection',connection=>{
   if(connections.size>=8||connections.has(connection.peer)){connection.close();return;}connections.set(connection.peer,connection);
   const cleanup=()=>{clearTimeout(joinTimer);if(connections.get(connection.peer)!==connection)return;connections.delete(connection.peer);worker.postMessage({type:'disconnect',client:connection.peer});};
@@ -70,7 +79,7 @@ function attachHost(peer,options){
   connection.on('close',cleanup);connection.on('error',closeConnection);
  });
  peer.on('error',()=>{}); // Existing RTC sessions survive signaling outages.
- transport.cleanup=()=>{stopRegistering();for(const c of connections.values()){if(c.open)c.send({type:'closed'});c.close();}connections.clear();worker.terminate();};
+ transport.cleanup=()=>{stopListing?.();stopRegistering();for(const c of connections.values()){if(c.open)c.send({type:'closed'});c.close();}connections.clear();worker.terminate();};
  return transport;
 }
 function attachGuest(peer,connection){

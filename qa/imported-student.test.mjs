@@ -133,14 +133,14 @@ test('standing held objects follow horizontal turns but stay in the same world p
 });
 
 
-for(const variant of ['boy','girl'])test(`${variant}: seated pelvis lowers, knees bend, and standing transition is continuous`,async()=>{
+for(const variant of ['boy','girl'])test(`${variant}: seated pelvis lowers, knees bend, and sitting switches on the first frame`,async()=>{
  const gltf=await loadGeometry(`student-${variant}-v3.glb`),a=createRiggedStudent(gltf,{variant,seated:false});
  a.setMood('resting');a.setMotion({seated:false});let t=0;
  for(let i=0;i<60;i++)a.update(t+=1/30);
  const stand=a.bones.Hips.getWorldPosition(new T.Vector3()).y;
  a.setMotion({seated:true});let previous=stand,maxStep=0;
  for(let i=0;i<60;i++){a.update(t+=1/30);const y=a.bones.Hips.getWorldPosition(new T.Vector3()).y;maxStep=Math.max(maxStep,Math.abs(y-previous));previous=y;}
- assert.ok(stand-previous>.14,'pelvis animation was lost on export');assert.ok(maxStep<.065,'sit pose snapped');
+ assert.ok(stand-previous>.14,'pelvis animation was lost on export');assert.ok(maxStep>.14,'sitting must cut directly to lowered hips');
  const points=['LeftUpLeg','LeftLeg','LeftFoot'].map(n=>a.bones[n].getWorldPosition(new T.Vector3()));
  const bend=points[0].clone().sub(points[1]).angleTo(points[2].clone().sub(points[1]));
  assert.ok(bend<2.6&&bend>1,'knee remains almost straight or folds backward');
