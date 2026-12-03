@@ -34,6 +34,30 @@ function diningLayout(rows,pattern,screenZ){
 const pairs=[[-3.10,2],[3.20,2]],small=[[-3.10,1],[3.20,1]];
 const four=diningLayout([[-6.4,pairs],[1.5,pairs]],'hotpot-four',-2.5);
 const seven=diningLayout([[-6.90,pairs],[-1.97,[[-4.32,1],[.22,1],[4.77,1]]],[3.20,small]],'hotpot-seven',.64);
-export function hotpotLayout(seed=73){return (Number(seed)>>>0)%2===0?seven:four;}
-export function diningPlanForSeats(seats){return seats?.[0]?.pattern===seven.pattern?seven:four;}
+// Dining furniture, seats and collision volumes turn together with the other
+// classroom fixtures. These values mirror CLASS_TURN in classroom-layout.js.
+const CLASS_TURN=Object.freeze({x:.55,z:-1.20});
+const turnPoint=p=>({...p,x:CLASS_TURN.x-p.x,z:CLASS_TURN.z-p.z});
+const turnBox=v=>({...v,minX:CLASS_TURN.x-v.maxX,maxX:CLASS_TURN.x-v.minX,minZ:CLASS_TURN.z-v.maxZ,maxZ:CLASS_TURN.z-v.minZ});
+function turnPlan(plan){
+ const seats=plan.seats.map(s=>Object.freeze({...s,...turnPoint({x:s.x,z:s.z}),deskX:CLASS_TURN.x-s.deskX,deskZ:CLASS_TURN.z-s.deskZ,yaw:(s.yaw+Math.PI)%(Math.PI*2),direction:'ordinary'}));
+ const turned={
+  pattern:plan.pattern,
+  tables:Object.freeze(plan.tables.map(t=>Object.freeze({...t,...turnPoint(t)}))),
+  seats:Object.freeze(seats),
+  screens:Object.freeze(plan.screens.map(s=>Object.freeze({...s,...turnPoint(s),yaw:(s.yaw+Math.PI)%(Math.PI*2)}))),
+  solids:Object.freeze(plan.solids.map(v=>Object.freeze(turnBox(v)))),
+  walk:Object.freeze(plan.walk.map(v=>Object.freeze(turnBox(v))))
+ };
+ return Object.freeze(turned);
+}
+const fourTurned=turnPlan(four),sevenTurned=turnPlan(seven);
+export function hotpotLayout(seed=73,turn=false){
+ const plan=(Number(seed)>>>0)%2===0?seven:four;
+ return turn?(plan===seven?sevenTurned:fourTurned):plan;
+}
+export function diningPlanForSeats(seats){
+ const isSeven=seats?.[0]?.pattern===seven.pattern,turn=seats?.[0]?.direction==='ordinary';
+ return turn?(isSeven?sevenTurned:fourTurned):(isSeven?seven:four);
+}
 export const {tables:HOTPOT_TABLES,seats:HOTPOT_SEATS,screens:HOTPOT_SCREENS,solids:HOTPOT_SOLIDS,walk:HOTPOT_WALK_SOLIDS}=four;
