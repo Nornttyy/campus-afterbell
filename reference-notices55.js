@@ -1,4 +1,4 @@
-import {CORRIDOR,LIFT,mapKind} from './classroom-layout.js?v=campus-117&rev=217';
+import {CORRIDOR,LIFT,mapKind} from './classroom-layout.js?v=campus-243&rev=243';
 // Only in-game notices verified in the supplied screenshots / reference audit.
 // Never forward server text, AI observations or debug events into subtitles.
 export function referenceNotice(event, role) {

@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
-import {SURVEILLANCE_MOUNTS,surveillanceMounts} from './surveillance54.js?v=campus-117&rev=217';
-import {floorHeight} from './classroom-layout.js?v=campus-117&rev=217';
+import {SURVEILLANCE_MOUNTS,surveillanceMounts} from './surveillance54.js?v=campus-243&rev=243';
+import {floorHeight} from './classroom-layout.js?v=campus-243&rev=243';
 import {createSmokeEffects} from './smoke-effects.js?v=campus-88&rev=158';
 
 export function createSurveillanceView(scene,renderer,{beforeRender=null,glassInView=null}={}){

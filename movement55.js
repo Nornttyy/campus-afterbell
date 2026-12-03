@@ -1,4 +1,4 @@
-import {onRunningTrack} from './playground-layout70.js?v=campus-117&rev=196';
+import {onRunningTrack} from './playground-layout70.js?v=campus-243&rev=243';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
 export const BACKWARD_SPEED_RATIO=.6;
 // One normal pace per role, shared by humans and AI. Arrival deadlines never
@@ -50,6 +50,7 @@ export function spendTeacherMovement(teacher,before,dt,tuning){
  // across stops/direction changes, making 30/60/120Hz yield identical costs.
  if(distance<1e-7||distance>dt*8+.01)return 0;
  const secondsPerPoint=(isBackward(teacher,dx,dz)?tuning?.backDrainMs??600:tuning?.forwardDrainMs??200)/1000;
+ if(secondsPerPoint===0)return 0;
  teacher._movementFatigue=(teacher._movementFatigue||0)+dt/secondsPerPoint;
  const points=Math.floor(teacher._movementFatigue+1e-9);
  teacher._movementFatigue=Math.max(0,teacher._movementFatigue-points);

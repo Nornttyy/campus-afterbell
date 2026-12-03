@@ -1,19 +1,19 @@
-import {createCleanupView} from './cleanup-view215.js?v=campus-117&rev=220';
-import {createBusRoom} from './bus-room86.js?v=campus-118&rev=213';
+import {createCleanupView} from './cleanup-view215.js?v=campus-243&rev=243';
+import {createBusRoom} from './bus-room86.js?v=campus-243&rev=243';
 import {createPoolRoom} from './pool-room.js?v=campus-117&rev=212';
 import {VisibleGroup} from './visible-group158.js?v=campus-117&rev=158';
-import {mountCooler} from './field-fixtures116.js?v=campus-117&rev=217';
-import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-117&rev=217';
-import {createUpperFloorView} from './upper-floor-view85.js?v=campus-117&rev=217';
+import {mountCooler} from './field-fixtures116.js?v=campus-243&rev=243';
+import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-243&rev=243';
+import {createUpperFloorView} from './upper-floor-view85.js?v=campus-243&rev=243';
 import {createToiletRoom} from './toilet-room70.js?v=campus-99&rev=212';
 import {createDormRoom} from './dorm-room70.js?v=campus-95&rev=202';
-import {createPlaygroundRoom} from './playground-room70.js?v=campus-117&rev=217';
-import {createHotpotRoom} from './hotpot-room70.js?v=campus-117&rev=217';
+import {createPlaygroundRoom} from './playground-room70.js?v=campus-243&rev=243';
+import {createHotpotRoom} from './hotpot-room70.js?v=campus-243&rev=243';
 import {placeFurniture67,hasComputer67,MONITOR67} from './furniture-assets67.js?v=campus-99';
 import * as T from './vendor/three.module.js';
-import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-117&rev=217';
-import {buildLaptop55,buildComputerDrawer55} from './computer-hardware55.js?v=campus-117&rev=217';
-import {SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,BOARD,LECTERN,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-117&rev=217';
+import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-243&rev=243';
+import {buildLaptop55,buildComputerDrawer55} from './computer-hardware55.js?v=campus-243&rev=243';
+import {SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,BOARD,LECTERN,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-243&rev=243';
 export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeStatic,batchHardware,boardInk,finishes={},menus=null,drawerRecords=null,screenContent=null,officeScreens=new Map(),coachFixtures}){
  const upper=createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,drawerRecords,finishes});
  const builders={
@@ -137,7 +137,7 @@ export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeS
    if(upper.root.visible)upper.update(state,dt);
    const active=rooms[currentMap]?.view;
    if(active){
-    if(currentMap==='playground'){active.update(state?.sceneElapsed??state?.elapsed??0,state?.vendingStock,state?.posts);coolers.forEach((cart,i)=>cart.update(state?.coolerSlots?.slice(i*3,i*3+3),state?.coolerLids?.[i]??(i===0&&state?.coolerOpen),dt));}
+    if(currentMap==='playground'){active.update(state?.sceneElapsed??state?.elapsed??0,state?.vendingStock,state?.posts,state?.seed);coolers.forEach((cart,i)=>cart.update(state?.coolerSlots?.slice(i*3,i*3+3),state?.coolerLids?.[i]??(i===0&&state?.coolerOpen),dt));}
     else if(currentMap==='hotpot')active.update(state?.elapsed||0,state?.hotpots||[]);
     else active.update(state||{},dt);
    }

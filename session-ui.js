@@ -1,10 +1,10 @@
-import {createRadioUI} from './radio-player93.js?v=campus-117&radio=2&rev=217';
-import {RULE_FIELDS,tuningForm,readTuning} from './round-tuning93.js?v=campus-117';
+import {createRadioUI} from './radio-player93.js?v=campus-243&rev=243';
+import {RULE_FIELDS,tuningForm,readTuning} from './round-tuning93.js?v=campus-243&rev=243';
 import {SOCIAL_ACTIONS,canEmote} from './social-actions93.js?v=campus-93';
 import {readControls,applyTouchStyle,actionForCode,usesTouchControls} from './control-settings64.js?v=campus-93';
 // Browser input and presentation only; score, inventory and Snake live on the server.
 export function createSessionUI({root,commands}){
-  const host=document.createElement('div');host.id='session-ui';host.innerHTML=`<aside class="room-badge"><b id="session-code"></b><span id="session-count"></span><button id="session-mic" aria-label="打开麦克风">麦克风关</button></aside><section id="session-lobby" hidden><b id="session-status"></b><button id="session-bell">开始上课</button></section><dialog id="locker-dialog" class="sheet"><div class="sheet-top"><h2>更衣柜</h2><button id="locker-back">返回</button></div><div class="locker-choices"><button id="locker-student" data-choice="student"><img id="locker-student-image" alt="学生模型" hidden><span>学生</span></button><button id="locker-teacher" data-choice="teacher"><img id="locker-teacher-image" alt="老师模型" hidden><span>男老师</span></button></div></dialog><dialog id="session-settings" class="sheet"><h2>房间设置</h2><div class="round-values"><label>时长 <input id="session-duration" type="number" min="5" max="20" step="1" value="10"> 分钟</label><label>捣蛋目标 <input id="session-target" type="number" min="20" max="160" step="1" value="120"></label><label class="chalk-setting"><input id="session-chalk-stamina" type="checkbox"> 粉笔消耗体力</label><label id="session-capacity-label">人数上限 <input id="session-capacity" type="number" min="2" max="8" value="8"></label></div>${tuningForm('live-rule')}<button id="session-settings-close" class="primary-button">返回</button></dialog><section id="touch-controls" hidden><div id="touch-stick" aria-label="移动"><i></i></div><div id="touch-look" aria-label="拖动转向"></div><button id="touch-emote" aria-label="做动作">动作</button><div class="touch-actions"><button id="touch-e">拿取</button><button id="touch-q">返回</button><button id="touch-use">使用</button><button id="touch-crawl">爬行</button><button id="touch-skill" hidden>技能</button><button id="touch-jump">跳跃</button></div></section><dialog id="actions-dialog" class="sheet campus-actions"><h3>动作</h3><div class="action-choices">${Object.entries(SOCIAL_ACTIONS).map(([id,label],i)=>`<button class="paper-button" data-social="${id}"><small>${i+1}</small>${label}</button>`).join('')}<button class="paper-button" data-social="">收起动作</button></div></dialog>`;root.append(host);
+  const host=document.createElement('div');host.id='session-ui';host.innerHTML=`<aside class="room-badge"><b id="session-code"></b><span id="session-count"></span><button id="session-mic" aria-label="打开麦克风">麦克风关</button></aside><section id="session-lobby" hidden><b id="session-status"></b><button id="session-bell">开始上课</button></section><dialog id="locker-dialog" class="sheet"><div class="sheet-top"><h2>更衣柜</h2><button id="locker-back">返回</button></div><div class="locker-choices"><button id="locker-student" data-choice="student"><img id="locker-student-image" alt="学生模型" hidden><span>学生</span></button><button id="locker-teacher" data-choice="teacher"><img id="locker-teacher-image" alt="老师模型" hidden><span>男老师</span></button></div></dialog><dialog id="session-settings" class="sheet" aria-label="房间设置" data-page="room"><nav class="book-tabs" aria-label="设置页面"><button id="live-room-tab" aria-pressed="true">房间设置</button><button id="live-rules-tab" aria-pressed="false">规则设置</button></nav><button id="session-settings-close" class="book-close" aria-label="保存并关闭">×</button><header class="book-heading"><input id="session-room-title" maxlength="36" aria-label="房间名称" value="同学的房间"></header><section class="book-room-page"><div class="book-line"><button id="book-rules-link">规则　　自定义规则 ↗</button><label>上课铃权限<select id="session-bell-access"><option value="all">所有玩家</option><option value="host">仅房主</option></select></label></div><section class="book-roster"><h3>房间内玩家</h3><ul id="session-roster"></ul><form id="room-compose" hidden><label><span id="room-recipient"></span><input id="room-note-text" maxlength="160" autocomplete="off" required></label><button type="submit">发送</button><button type="button" id="room-note-cancel">取消</button></form><div id="room-notes" aria-live="polite"></div></section><div class="book-line"><label id="session-capacity-label">玩家上限 <input id="session-capacity" type="range" min="2" max="8" value="8"><output id="book-capacity">8</output></label><label id="visibility-label">公开模式<select id="session-visibility"><option value="private">私人</option><option value="public">公开</option></select></label></div></section><section class="book-rules-page"><div class="round-values"><label>上课时长（分钟）<input id="session-duration" type="number" min="0" step="any" required value="10"></label><label>捣蛋目标<input id="session-target" type="number" min="0" step="any" required value="120"></label><label class="chalk-setting"><input id="session-chalk-stamina" type="checkbox"> 粉笔消耗体力</label></div>${tuningForm('live-rule')}</section></dialog><section id="touch-controls" hidden><div id="touch-stick" aria-label="移动"><i></i></div><div id="touch-look" aria-label="拖动转向"></div><button id="touch-emote" aria-label="做动作">动作</button><div class="touch-actions"><button id="touch-e">拿取</button><button id="touch-q">返回</button><button id="touch-use">使用</button><button id="touch-crawl">爬行</button><button id="touch-skill" hidden>技能</button><button id="touch-jump">跳跃</button></div></section><dialog id="actions-dialog" class="sheet campus-actions"><h3>动作</h3><div class="action-choices">${Object.entries(SOCIAL_ACTIONS).map(([id,label],i)=>`<button class="paper-button" data-social="${id}"><small>${i+1}</small>${label}</button>`).join('')}<button class="paper-button" data-social="">收起动作</button></div></dialog>`;root.append(host);
   const elements=new Map();
   const $=selector=>{
     if(!elements.has(selector))elements.set(selector,host.querySelector(selector));
@@ -13,6 +13,7 @@ export function createSessionUI({root,commands}){
   const listen=(el,event,fn)=>{el.addEventListener(event,fn);cleanups.push(()=>el.removeEventListener(event,fn));},cleanups=[];
   let radio;
   const ensureRadio=()=>radio??=createRadioUI(document,()=>Boolean(commands.silent?.()));
+  listen($('#session-capacity'),'input',()=>{$('#book-capacity').textContent=$('#session-capacity').value;});
   let microphoneError='',computer=false,touchSide=0,touchForward=0,crawl=false,stickId=null,lookId=null,lookPoint=null;
   let settingsOwner=null,settingsStage=null,settingsEditable=true,lockerAllowed=false;const settingsDraft=new Map();
   let actionAllowed=false;
@@ -35,18 +36,66 @@ export function createSessionUI({root,commands}){
    else if(actionForCode(e.code,readControls())==='emote'){e.preventDefault();e.stopPropagation();closeActions();}
   });
   listen(actionDialog,'cancel',e=>{e.preventDefault();closeActions();});
-  let roomCapacity=null,hasTuning=false;
-  const settingInputs=['#session-duration','#session-target','#session-chalk-stamina','#session-capacity',...RULE_FIELDS.map(f=>'#live-rule-'+f.key)];
+  let roomCapacity=null,hasTuning=false,bellAllowed=false,currentRoom=null,rosterKey=null;
+  function bookPage(page){
+   $('#session-settings').setAttribute('data-page',page);
+   $('#live-room-tab').setAttribute('aria-pressed',String(page==='room'));
+   $('#live-rules-tab').setAttribute('aria-pressed',String(page==='rules'));
+  }
+  listen($('#live-room-tab'),'click',()=>bookPage('room'));
+  for(const id of ['#live-rules-tab','#book-rules-link'])listen($(id),'click',()=>bookPage('rules'));
+  let recipient=null;
+  listen($('#room-note-cancel'),'click',()=>{recipient=null;$('#room-compose').hidden=true;});
+  listen($('#room-compose'),'submit',event=>{
+   event.preventDefault();const text=$('#room-note-text').value.trim();
+   if(!text||!recipient)return;commands.roomSocial?.('message',recipient,text);
+   $('#room-note-text').value='';$('#room-compose').hidden=true;recipient=null;
+  });
+  function paintRoster(room,player){
+   const members=room?.members||[{id:'solo',name:player?.name||'我',connected:true}];
+   const key=JSON.stringify([room?.hostId,members.map(m=>[m.id,m.name,m.connected,m.character,m.friendSent,m.friendReceived]),room?.notes?.at(-1)?.seq,room?.selfId]);
+   if(key===rosterKey)return;rosterKey=key;
+   const list=$('#session-roster');list.textContent='';
+   for(const m of members){
+    const row=document.createElement('li'),avatar=document.createElement('img'),name=document.createElement('span');
+    const portrait=['boy','girl','ponytail','glasses'].includes(m.character)?m.character:'boy';
+    avatar.className='book-avatar';avatar.alt='';avatar.src=new URL('./assets/portraits/'+portrait+'.webp',import.meta.url).href;
+    name.textContent=m.name+(m.id===(room?.hostId||'solo')?'（房主）':'')+(m.connected===false?'（离线）':'');
+    row.append(avatar);row.append(name);list.append(row);
+    if(!room)continue;
+    const self=m.id===room.selfId,tools=document.createElement('span');tools.className='roster-tools';row.append(tools);
+    function button(icon,label,run,disabled=false){
+     const b=document.createElement('button');b.type='button';b.textContent=icon;b.title=label;b.setAttribute('aria-label',label+' · '+m.name);b.disabled=self||!m.connected||disabled;b.onclick=run;tools.append(b);
+    }
+    const friend=m.friendSent&&m.friendReceived;
+    button(friend?'✓':'♙',friend?'已是房间好友':m.friendReceived?'接受好友请求':m.friendSent?'好友请求已发送':'添加房间好友',()=>commands.roomSocial?.('friend',m.id),m.friendSent);
+    button('✉','发私信',()=>{recipient=m.id;$('#room-recipient').textContent='给 '+m.name;$('#room-compose').hidden=false;$('#room-note-text').focus();});
+    if(room.selfId===room.hostId)button('⇥','移出房间',()=>{if(window.confirm('将'+m.name+'移出房间？'))commands.roomSocial?.('remove',m.id);});
+   }
+   const notes=$('#room-notes');notes.textContent='';
+   for(const msg of room?.notes||[]){const line=document.createElement('div');line.textContent=msg.from===room.selfId?'我 → '+(members.find(m=>m.id===msg.to)?.name||'同学')+'：'+msg.text:msg.name+'：'+msg.text;notes.append(line);}
+   if(recipient&&!members.some(m=>m.id===recipient&&m.connected)){recipient=null;$('#room-compose').hidden=true;}
+  }
+  const settingInputs=['#session-duration','#session-target','#session-chalk-stamina','#session-capacity','#session-room-title','#session-bell-access','#session-visibility',...RULE_FIELDS.map(f=>'#live-rule-'+f.key)];
   function readSettings(){
     const duration=Number($('#session-duration').value),target=Number($('#session-target').value);
-    if(!Number.isInteger(duration)||duration<5||duration>20){$('#session-duration').reportValidity?.();return null;}
-    if(!Number.isInteger(target)||target<20||target>160){$('#session-target').reportValidity?.();return null;}
+    if(!Number.isFinite(duration*60)||duration<=0){$('#session-duration').reportValidity?.();return null;}
+    if(!Number.isFinite(target)||target<=0){$('#session-target').reportValidity?.();return null;}
     const tuning=readTuning($,'live-rule');if(!tuning)return null;
     const capacity=Number($('#session-capacity').value);
     if(roomCapacity!==null&&(!Number.isInteger(capacity)||capacity<Number($('#session-capacity').min)||capacity>8)){$('#session-capacity').reportValidity?.();return null;}
-    return{duration:duration*60,target,chalkStamina:Boolean($('#session-chalk-stamina').checked),...(hasTuning||Object.keys(tuning).length?{tuning}:{}),...(roomCapacity!==null&&capacity!==roomCapacity?{capacity}:{})};
+    const settings={duration:duration*60,target,chalkStamina:Boolean($('#session-chalk-stamina').checked)};
+    if(hasTuning||Object.keys(tuning).length)settings.tuning=tuning;
+    if(roomCapacity!==null&&capacity!==roomCapacity)settings.capacity=capacity;
+    if(currentRoom){
+      const fields=[['title','#session-room-title','同学的房间'],['bellAccess','#session-bell-access','host'],['visibility','#session-visibility','private']];
+      for(const [key,id,fallback] of fields){
+        if(currentRoom.settings?.[key]!==undefined||settingsDraft.has(id))settings[key]=$(id).value.trim()||fallback;
+      }
+    }
+    return settings;
   }
-  function startBell(){if(!settingsEditable)return false;const settings=readSettings();return settings?commands.bell(settings):false;}
+  function startBell(){if(!bellAllowed)return false;if(!settingsEditable)return commands.bell();const settings=readSettings();return settings?commands.bell(settings):false;}
   listen($('#session-bell'),'click',startBell);listen($('#session-mic'),'click',()=>commands.mic());
   function closeLocker(){if($('#locker-dialog').open)$('#locker-dialog').close();commands.resumeLook?.();}
   for(const b of host.querySelectorAll('[data-choice]'))listen(b,'click',()=>{if(!lockerAllowed)return;if(commands.preference(b.dataset.choice)!==false)closeLocker();});
@@ -55,7 +104,7 @@ export function createSessionUI({root,commands}){
   listen($('#locker-dialog'),'keydown',e=>{if(actionForCode(e.code,readControls())==='return'&&!e.repeat){e.preventDefault();e.stopPropagation();closeLocker();}});
   const settingsButton=document.createElement('button');settingsButton.id='session-settings-open';settingsButton.className='paper-button';settingsButton.textContent='房间设置';settingsButton.hidden=true;
   document.querySelector?.('#pause-dialog')?.append?.(settingsButton);
-  function openSettings(){if(!settingsEditable)return false;clearTouchInput();commands.unlock?.();$('#session-settings').showModal();return true;}
+  function openSettings(){if(!lockerAllowed)return false;bookPage('room');clearTouchInput();commands.unlock?.();$('#session-settings').showModal();return true;}
   listen(settingsButton,'click',openSettings);
   function closeSettings(){if(settingsEditable){const settings=readSettings();if(!settings)return;commands.configure?.(settings);}$('#session-settings').close();}
   listen($('#session-settings-close'),'click',closeSettings);
@@ -116,7 +165,9 @@ export function createSessionUI({root,commands}){
   tap('#touch-jump',()=>{if(touch&&!computer)commands.jump?.();});
   tap('#touch-crawl',()=>{if(commands.bedPosture?.()){crawl=false;return;}crawl=!crawl;$('#touch-crawl').setAttribute('aria-pressed',String(crawl));});
   return{openActions,get touch(){return touch;},startBell,openSettings,setActionLabels(open,close){$('#touch-e').textContent=open?.label||'交互';$('#touch-q').textContent=close?.label||'返回';},get modal(){return actionDialog.open||$('#locker-dialog').open||$('#session-settings').open;},setMicrophoneError(message){microphoneError=String(message||'');$('#session-mic').title=microphoneError;},axes:()=>({side:touchSide,forward:touchForward,crawl}),get computer(){return computer;},openLocker(){if(!lockerAllowed)return false;clearTouchInput();commands.suspend?.();commands.unlock();const previews=commands.previews?.();for(const role of ['student','teacher'])if(previews?.[role]){const image=$('#locker-'+role+'-image');image.src=previews[role];image.hidden=false;}$('#locker-dialog').showModal();return true;},update(s,round){if(s.radio||s.map==='playground'&&['seating','class'].includes(s.stage))ensureRadio().update(s);else radio?.update(s);actionAllowed=s.status==='playing'&&['gathering','class'].includes(s.stage)&&canEmote(s.player)&&!s.paused;
-  $('#touch-emote').hidden=!actionAllowed;if(!actionAllowed&&actionDialog.open)actionDialog.close();if(s.paused)clearTouchInput();const r=round.room;$('.room-badge').hidden=!r;$('#session-code').textContent=r?'房间 '+r.code:'';$('#session-count').textContent=r?`${r.members.length} / ${r.maxPlayers||8}`:'';$('#session-mic').textContent=microphoneError?'麦克风不可用':round.voice?.enabled?'麦克风开':'麦克风关';$('#session-mic').setAttribute('aria-label',round.voice?.enabled?'关闭麦克风':'打开麦克风');const lobby=s.stage==='gathering';$('#session-lobby').hidden=!lobby||!r;$('#session-status').textContent=lobby&&r?(r.members.length<2?'等待同学加入':'在更衣柜选择身份'):'';const settings=r?.settings||s.settings||{duration:600,target:120},editable=lobby&&s.status==='playing'&&s.elevator?.phase!=='travel'&&(!r||r.hostId===r.selfId);lockerAllowed=lobby&&s.status==='playing'&&s.elevator?.phase!=='travel';settingsButton.hidden=!editable;for(const role of ['student','teacher'])$('#locker-'+role).setAttribute('aria-pressed',String((s.lobbyRole||s.role)===role));if(!editable&&$('#session-settings').open)$('#session-settings').close();if(!lockerAllowed&&$('#locker-dialog').open)closeLocker();if(settingsOwner!==round||!editable||settingsStage!=='gathering'&&lobby)settingsDraft.clear();settingsOwner=round;settingsStage=s.stage;settingsEditable=editable;roomCapacity=r?.maxPlayers??null;hasTuning=Boolean(settings.tuning);
+  $('#touch-emote').hidden=!actionAllowed;if(!actionAllowed&&actionDialog.open)actionDialog.close();if(s.paused)clearTouchInput();const r=round.room;$('.room-badge').hidden=!r;$('#session-code').textContent=r?'房间 '+r.code:'';$('#session-count').textContent=r?`${r.members.length} / ${r.maxPlayers||8}`:'';$('#session-mic').textContent=microphoneError?'麦克风不可用':round.voice?.enabled?'麦克风开':'麦克风关';$('#session-mic').setAttribute('aria-label',round.voice?.enabled?'关闭麦克风':'打开麦克风');const lobby=s.stage==='gathering';$('#session-lobby').hidden=!lobby||!r;$('#session-status').textContent=lobby&&r?(r.members.length<2?'等待同学加入':'在更衣柜选择身份'):'';const settings=r?.settings||s.settings||{duration:600,target:120},editable=lobby&&s.status==='playing'&&s.elevator?.phase!=='travel'&&(!r||r.hostId===r.selfId);lockerAllowed=lobby&&s.status==='playing'&&s.elevator?.phase!=='travel';currentRoom=r;bellAllowed=editable||Boolean(s.startBellAvailable);settingsButton.hidden=!lockerAllowed;paintRoster(r,s.player);
+    for(const id of ['#session-room-title','#session-bell-access','#session-visibility','#session-capacity'])$(id).disabled=!editable;
+    $('#visibility-label').hidden=!r;$('#book-capacity').textContent=settingsDraft.get('#session-capacity')||String(r?.maxPlayers||8);for(const role of ['student','teacher'])$('#locker-'+role).setAttribute('aria-pressed',String((s.lobbyRole||s.role)===role));if(!lockerAllowed&&$('#session-settings').open)$('#session-settings').close();if(!lockerAllowed&&$('#locker-dialog').open)closeLocker();if(settingsOwner!==round||!editable||settingsStage!=='gathering'&&lobby)settingsDraft.clear();settingsOwner=round;settingsStage=s.stage;settingsEditable=editable;roomCapacity=r?.maxPlayers??null;hasTuning=Boolean(settings.tuning);
     $('#session-capacity-label').hidden=roomCapacity===null;$('#session-capacity').min=String(Math.max(2,r?.members?.length||2));
-    for(const[id,value]of[...RULE_FIELDS.map(f=>['#live-rule-'+f.key,settings.tuning?.[f.key]??f.initial]),['#session-capacity',roomCapacity??8],['#session-duration',settings.duration/60],['#session-target',settings.target],['#session-chalk-stamina',settings.chalkStamina===true]]){const input=$(id);input.readOnly=!editable;if(id==='#session-chalk-stamina'){input.disabled=!editable;if(!settingsDraft.has(id))input.checked=value;}else if(!settingsDraft.has(id)&&document.activeElement!==input&&String(input.value)!==String(value))input.value=value;}$('#session-bell').hidden=!r||r.hostId!==r.selfId;$('#session-bell').disabled=!!r&&r.members.length<2;computer=!!s.player.computerActive;activeApp=s.player.computer?.app||'desktop';$('#touch-e').hidden=computer;$('#touch-q').hidden=computer;$('#touch-use').textContent=computer?({desktop:'打开',miner:'下钩',tetris:'落底',snake:'重玩'}[activeApp]||'使用'):'使用';const skillButton=$('#touch-skill');skillButton.hidden=computer||s.role!=='teacher'||s.stage!=='class';skillButton.disabled=(s.teacher?.skillCooldown||0)>0;skillButton.textContent=(s.teacher?.variant==='doubao'?'竖劈':'黑板擦')+(skillButton.disabled?' '+Math.ceil(s.teacher.skillCooldown)+'秒':'');$('#touch-jump').hidden=computer;$('#touch-crawl').hidden=computer;$('#touch-crawl').textContent=s.player.onBed?(s.player.lying?'坐起':'躺下'):s.role==='teacher'?'奔跑':'爬行';paused=!!s.paused;$('#touch-controls').hidden=!touch||paused;},reset(){radio?.reset();clearTouchInput();settingsDraft.clear();settingsOwner=null;settingsStage=null;settingsEditable=true;lockerAllowed=false;settingsButton.hidden=true;microphoneError='';$('#session-mic').title='';touchSide=touchForward=0;crawl=false;stickId=lookId=null;lookPoint=null;stick.firstElementChild.style.transform='';$('#touch-crawl').setAttribute('aria-pressed','false');computer=false;host.querySelectorAll('dialog[open]').forEach(d=>d.close());},dispose(){radio?.dispose();clearTouchInput();cleanups.forEach(f=>f());settingsButton.remove();host.remove();}};
+    for(const[id,value]of[['#session-room-title',settings.title||(r?.members?.find(m=>m.id===r.hostId)?.name||'同学')+'的房间'],['#session-bell-access',settings.bellAccess||'host'],['#session-visibility',settings.visibility||'private'],...RULE_FIELDS.map(f=>['#live-rule-'+f.key,settings.tuning?.[f.key]??f.initial]),['#session-capacity',roomCapacity??8],['#session-duration',settings.duration/60],['#session-target',settings.target],['#session-chalk-stamina',settings.chalkStamina===true]]){const input=$(id);input.readOnly=!editable;if(id==='#session-chalk-stamina'){input.disabled=!editable;if(!settingsDraft.has(id))input.checked=value;}else if(!settingsDraft.has(id)&&document.activeElement!==input&&String(input.value)!==String(value))input.value=value;}$('#session-bell').hidden=!r||!bellAllowed;$('#session-bell').disabled=!!r&&r.members.length<2;computer=!!s.player.computerActive;activeApp=s.player.computer?.app||'desktop';$('#touch-e').hidden=computer;$('#touch-q').hidden=computer;$('#touch-use').textContent=computer?({desktop:'打开',miner:'下钩',tetris:'落底',snake:'重玩'}[activeApp]||'使用'):'使用';const skillButton=$('#touch-skill');skillButton.hidden=computer||s.role!=='teacher'||s.stage!=='class';skillButton.disabled=(s.teacher?.skillCooldown||0)>0;skillButton.textContent=(s.teacher?.variant==='doubao'?'竖劈':'黑板擦')+(skillButton.disabled?' '+Math.ceil(s.teacher.skillCooldown)+'秒':'');$('#touch-jump').hidden=computer;$('#touch-crawl').hidden=computer;$('#touch-crawl').textContent=s.player.onBed?(s.player.lying?'坐起':'躺下'):s.role==='teacher'?'奔跑':'爬行';paused=!!s.paused;$('#touch-controls').hidden=!touch||paused;},reset(){radio?.reset();clearTouchInput();settingsDraft.clear();settingsOwner=null;settingsStage=null;settingsEditable=true;lockerAllowed=false;settingsButton.hidden=true;microphoneError='';$('#session-mic').title='';touchSide=touchForward=0;crawl=false;stickId=lookId=null;lookPoint=null;stick.firstElementChild.style.transform='';$('#touch-crawl').setAttribute('aria-pressed','false');computer=false;host.querySelectorAll('dialog[open]').forEach(d=>d.close());},dispose(){radio?.dispose();clearTouchInput();cleanups.forEach(f=>f());settingsButton.remove();host.remove();}};
 }

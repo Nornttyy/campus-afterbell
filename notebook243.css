@@ -1,0 +1,102 @@
+:root {
+ --school-text: "PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+ --book-ink: #564b40;
+ --paper: #fffcf2;
+ --stripe: repeating-linear-gradient(132deg,transparent 0 5px,#d8d4bf44 5px 8px);
+}
+/* Keep HUD lettering legible against the world. Paper panels carry printed ink. */
+html body #play-ui, html body #play-ui *, html body #menu button,html body #menu button * {
+ font-family:var(--school-text)!important;font-weight:400!important;font-variant-numeric:slashed-zero;
+}
+dialog:is(#session-settings,#room-dialog,#settings-dialog,#play-entry-dialog,#pause-dialog,#credits-dialog) {
+ --gutter:clamp(32px,6vw,92px);
+ box-sizing:border-box;border:1px solid #c8c3ab;border-radius:17px;
+ background:linear-gradient(90deg,#f6efd3 0 var(--gutter),var(--paper) var(--gutter));
+ color:var(--book-ink)!important;box-shadow:0 6px 0 #91877199,0 16px 44px #201e1c32;
+ padding:20px clamp(18px,4vw,52px) 24px calc(var(--gutter) + clamp(12px,3.2vw,46px));
+}
+dialog:is(#session-settings,#room-dialog,#settings-dialog,#play-entry-dialog,#pause-dialog,#credits-dialog)::before {
+ content:"";position:absolute;inset:18px auto 14px 0;width:var(--gutter);pointer-events:none;
+ --ring:clamp(44px,8.6vh,80px);
+ background:radial-gradient(ellipse 8px 10px at 51% calc(var(--ring) / 2),#797769 88%,transparent),transparent;
+ background-size:100% var(--ring);
+}
+dialog:is(#session-settings,#room-dialog,#settings-dialog,#play-entry-dialog,#pause-dialog,#credits-dialog)::after {
+ content:"";position:absolute;pointer-events:none;top:18px;bottom:14px;left:0;width:calc(var(--gutter)*.53);
+ --ring:clamp(44px,8.6vh,80px);
+ background:radial-gradient(ellipse 6px 5px at calc(100% - 6px) calc(var(--ring) / 2),#fffdf2 94%,transparent),linear-gradient(to bottom,transparent calc(var(--ring) / 2 - 5px),#fffdf2 calc(var(--ring) / 2 - 5px) calc(var(--ring) / 2 + 4px),#c9c2a7 calc(var(--ring) / 2 + 5px),transparent calc(var(--ring) / 2 + 7px)) left center / calc(100% - 5px) 100% no-repeat;
+ background-size:100% var(--ring),calc(100% - 5px) var(--ring);background-repeat:repeat-y;
+}
+html body :is(#play-ui,#menu,body) dialog:is(#session-settings,#room-dialog,#settings-dialog,#play-entry-dialog,#pause-dialog,#credits-dialog),
+html body dialog:is(#session-settings,#room-dialog,#settings-dialog,#play-entry-dialog,#pause-dialog,#credits-dialog) *,
+html body #play-ui #session-settings * {
+ font-family:var(--school-text)!important;color:var(--book-ink)!important;-webkit-text-fill-color:var(--book-ink)!important;
+ -webkit-text-stroke:0!important;text-shadow:none!important;letter-spacing:.045em;font-weight:400;
+}
+dialog:is(#session-settings,#room-dialog) {width:min(1100px,94vw);max-height:94dvh;overflow:auto;}
+dialog:is(#session-settings,#room-dialog)[open] {display:flex;flex-direction:column;gap:clamp(8px,1.6vh,18px);}
+#session-settings[open] {height:min(740px,92dvh);}
+#session-settings .book-tabs,#room-dialog .book-tabs {display:flex;flex:none;align-self:stretch;gap:6px;background:var(--stripe);padding:0 50px 0 0;border-bottom:1px solid #ded8c5;}
+.book-tabs button {background:#e8e2ceaa;border:0;border-radius:12px 12px 0 0;padding:.45em 1.35em;font-size:clamp(15px,2vw,26px);}
+.book-tabs button[aria-pressed="true"] {background:#fffcf2;box-shadow:inset 0 2px #cec4a4;}
+html body :is(#session-settings,#room-dialog) button.book-close {position:absolute;top:8px;right:9px;width:37px;height:37px;padding:0;border-radius:8px;border:2px solid #963f4b;background:#df6174;color:white!important;-webkit-text-fill-color:white!important;font:bold 32px/1 sans-serif!important;box-shadow:0 2px #803742;display:grid;place-content:center;}
+.book-heading {background:var(--stripe);display:flex;align-items:center;justify-content:center;padding:8px;margin:0;}
+.book-heading input,.book-heading h2 {text-align:center;background:var(--paper);border:2px solid #e5dfcd;border-radius:99px;padding:.32em 1.1em;max-width:94%;font-size:clamp(17px,2vw,27px);margin:0;}
+.book-room-page {display:flex;flex:1;min-height:0;flex-direction:column;gap:clamp(9px,2vh,22px);}
+.book-line {display:grid;grid-template-columns:1fr 1fr;gap:5%;align-items:center;}
+.book-line>*,#create-book-options label {border:2px solid #e5dfce;border-radius:24px;padding:.3em .9em;background:var(--stripe),#fffcf2;display:flex;align-items:center;justify-content:space-between;min-width:0;font-size:clamp(12px,1.55vw,20px);}
+.book-line select,.book-line input,#create-book-options select {min-width:0;max-width:60%;border:0;background:#fffcf1;font:inherit;accent-color:#91ab64;}
+.book-roster {flex:1;min-height:105px;overflow:auto;border:2px solid #e7e1ce;border-radius:20px;padding:10px 6%;background:radial-gradient(#d3c69f20 1px,transparent 2.5px) 0 0/8px 8px,#fcf9ec;}
+.book-roster h3 {font-size:clamp(16px,1.9vw,25px);margin:4px 0 13px;text-align:center;}
+#session-roster {margin:0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:6px 3%;}
+#session-roster li {display:flex;align-items:center;gap:10px;overflow-wrap:anywhere;background:#fffcf4;border-bottom:1px solid #e9e4d4;padding:8px 10px;font-size:clamp(13px,1.45vw,21px);}
+.book-avatar {object-fit:cover;display:grid;place-items:center;width:1.8em;height:1.8em;flex:none;background:#e1dfc3;border-radius:4px;}
+.book-rules-page {overflow:auto;min-height:0;}
+#session-settings[data-page="room"] .book-rules-page,#session-settings[data-page="rules"] .book-room-page,
+#session-settings [hidden],#room-dialog [hidden]{display:none!important;}
+#session-settings .room-advanced,#room-dialog .room-advanced {background:#f4f0df;padding:10px 16px;border-radius:12px;}
+#session-settings .round-values,#room-dialog .round-options {background:transparent;border-color:#dcd5bf;}
+#room-dialog .room-connect {margin:0;}
+#create-book-options,#room-player-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;}
+#create-book-options {margin-top:12px;}
+#create-book-options input {width:60%;min-width:0;}
+#room-dialog .room-load {min-height:0;margin:0;}
+#public-list {display:flex;flex-wrap:wrap;gap:8px;}
+@media(max-width:600px){#session-roster{grid-template-columns:1fr}.book-line{gap:5px}.book-line>*{padding:.25em .45em}.book-heading input{width:90%}#session-settings[open]{height:90dvh}}
+@media(max-height:520px){#session-settings[open]{height:94dvh}.book-roster{min-height:44px}dialog:is(#session-settings,#room-dialog){padding-top:8px;padding-bottom:8px}.book-heading{padding:2px}.book-heading h2{font-size:16px}}
+
+html body dialog:is(#session-settings,#room-dialog,#settings-dialog,#pause-dialog,#play-entry-dialog,#credits-dialog)[open] {
+ opacity:1!important;animation:none!important;transition:none!important;background-color:var(--paper)!important;
+}
+html body #play-ui #session-settings .book-tabs button,html body #room-dialog .book-tabs button {
+ border:0;box-shadow:none;border-radius:13px 13px 0 0;background:transparent;font-size:clamp(17px,2.2vw,28px);padding:.25em 1.4em;
+}
+html body #play-ui #session-settings .book-tabs [aria-pressed="true"],html body #room-dialog .book-tabs [aria-pressed="true"] {background:#f1ead6;box-shadow:inset 0 2px #ded5be;}
+html body #play-ui #session-settings .book-close {color:white!important;-webkit-text-fill-color:white!important;}
+
+.roster-tools{display:flex;margin-left:auto;align-items:center;gap:.15em}
+html body #play-ui #session-settings .roster-tools button{font-family:system-ui,sans-serif!important;background:none;border:0;box-shadow:none;line-height:1;padding:.16em;color:#796659!important;font-size:1.05em}
+.roster-tools button:disabled{opacity:.35} #room-compose{display:flex;gap:.4em;align-items:center;padding:8px 0}
+#room-compose label{display:flex;align-items:center;gap:.3em;min-width:0;flex:1}#room-compose input{min-width:0;flex:1}
+#room-notes:empty{display:none}#room-notes{font-size:14px;padding:.6em;background:#f5f0df;overflow-wrap:anywhere}
+
+/* The page starts below the two protruding index tabs. */
+html body dialog:is(#session-settings,#room-dialog)[open] {
+ --tab-band:clamp(29px,5.7vh,50px);
+ border:0;border-radius:16px;padding-top:0;box-shadow:none;
+ background:linear-gradient(90deg,#f6efd3 var(--gutter),var(--paper) var(--gutter)) 0 var(--tab-band) / 100% calc(100% - var(--tab-band)) no-repeat!important;
+ filter:drop-shadow(0 4px 2px #4b412c33);
+}
+html body :is(#session-settings,#room-dialog)::before,html body :is(#session-settings,#room-dialog)::after {top:calc(var(--tab-band) + 7px);}
+html body #play-ui #session-settings .book-tabs,html body #room-dialog .book-tabs {
+ margin:0 0 -1.5vh;min-height:var(--tab-band);align-items:stretch;
+ background:none;padding-left:2%;border:0;
+}
+html body #play-ui #session-settings .book-tabs button,html body #room-dialog .book-tabs button {
+ background:#665b4e85;color:#fff!important;-webkit-text-fill-color:#fff!important;
+}
+html body #play-ui #session-settings .book-tabs [aria-pressed="true"],html body #room-dialog .book-tabs [aria-pressed="true"] {
+ background:var(--paper);color:var(--book-ink)!important;-webkit-text-fill-color:var(--book-ink)!important;box-shadow:none;
+}
+html body :is(#session-settings,#room-dialog) button.book-close {top:calc(var(--tab-band) - 14px);}
+@media (max-height:520px){html body #play-ui #session-settings .book-tabs,html body #room-dialog .book-tabs{margin-bottom:-3px}}

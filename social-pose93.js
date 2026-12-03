@@ -15,7 +15,7 @@ export function createSocialPose(actor){
  function pose(emote,clock,dt){
   if(!emote&&!last)return;
   if(emote){if(last?.start!==emote.start||last?.id!==emote.id)blend=0;last=emote;}
-  blend=T.MathUtils.damp(blend,emote?1:0,16,Math.min(.1,dt));
+  blend=emote?1:0;
   if(!emote&&blend<.015){last=null;blend=0;return;}
   actor.group.getWorldQuaternion(body);
   const age=Math.max(0,clock-last.start),p=age*Math.PI*2/(last.id==='step'?1.30:1.72);

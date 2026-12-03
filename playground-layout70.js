@@ -6,17 +6,16 @@ import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
 const volume=(id,minX,maxX,minZ,maxZ,minY=0,maxY=2.2,extra={})=>Object.freeze({id,minX,maxX,minZ,maxZ,minY,maxY,...extra});
 const finite=(value,fallback)=>Number.isFinite(value)?value:fallback;
 export function createPlaygroundLayout(options={}){
- const maxX=finite(options.maxX,7.20),maxZ=finite(options.maxZ,8.80);
- const width=Math.max(12,finite(options.width,maxX-finite(options.minX,-32.8)));
- const length=Math.max(width+2,finite(options.length,maxZ-finite(options.minZ,-59.2)));
+ const maxX=finite(options.maxX,7.20),anchorZ=finite(options.entranceZ,7);
+ const width=Math.max(12,finite(options.width,options.minX==null?56:maxX-options.minX));
+ const length=Math.max(width+2,finite(options.length,options.minZ==null?95.2:finite(options.maxZ,8.80)-options.minZ));
+ const maxZ=finite(options.maxZ,anchorZ+length/2);
  const minX=maxX-width,minZ=maxZ-length,cx=(minX+maxX)/2,cz=(minZ+maxZ)/2;
- const entranceZ=Math.min(maxZ-1.0,Math.max(minZ+1.0,finite(options.entranceZ,7.0)));
- const entranceWidth=1.72,entranceMin=entranceZ-entranceWidth/2,entranceMax=entranceZ+entranceWidth/2;
- const rearZ=Math.max(minZ+1,Math.min(entranceMin-2,-8));
- const rearEntrance=Object.freeze({x:maxX,z:rearZ,minZ:rearZ-.86,maxZ:rearZ+.86,width:1.72});
- const laneCount=3,laneWidth=1.00,outerRadius=width/2-2.35,innerRadius=outerRadius-laneCount*laneWidth;
+ const entranceZ=Math.min(maxZ-1,Math.max(minZ+1,anchorZ));
+ const entranceWidth=1.60,entranceMin=entranceZ-entranceWidth/2,entranceMax=entranceZ+entranceWidth/2;
+ const laneCount=4,laneWidth=1.00,outerRadius=width/2-2.35,innerRadius=outerRadius-laneCount*laneWidth;
  const straightHalf=length/2-2.35-outerRadius;
- const track=Object.freeze({cx,cz,outerRadius,innerRadius,straightHalf,laneCount,laneWidth,lineWidth:.07});
+ const track=Object.freeze({cx,cz,outerRadius,innerRadius,straightHalf,laneCount,laneWidth,lineWidth:.07,runout:Math.min(8,outerRadius*.36)});
  const stageZ=cz,stageWidth=Math.min(9.8,innerRadius*1.7),stageDepth=5.1;
  const steps=Array.from({length:3},(_,i)=>Object.freeze({id:'playground-stage-'+i,x:cx,z:stageZ,width:stageWidth-i*.34,depth:stageDepth-i*.34,bottom:i*.18,top:(i+1)*.18}));
  const postCount=Math.min(8,Math.max(1,Math.round(finite(options.postCount,8))));
@@ -46,7 +45,7 @@ export function createPlaygroundLayout(options={}){
   const centerY=bottom+(notice.height+.12)/2;
   notices[i]=Object.freeze({...notice,bottom,centerY,postHeight:bottom+notice.height+.12});
  }
- const speaker=Object.freeze({x:cx,z:cz-straightHalf*.82,y:1.18,poleHeight:5.1,yaw:0});
+ const speaker=Object.freeze({x:cx,z:minZ+5.4,y:1.18,poleHeight:5.1,yaw:0});
  const bars=[];
  const colliders=[
   volume(board.id,board.x-board.width/2-.05,board.x+board.width/2+.05,board.z-.06,board.z+.06,board.y-board.height/2-.05,board.y+board.height/2+.05),
@@ -58,8 +57,7 @@ export function createPlaygroundLayout(options={}){
   volume('playground-west-wall',minX-.15,minX,minZ-.15,maxZ+.15),
   volume('playground-north-wall',minX,maxX+.15,minZ-.15,minZ),
   volume('playground-south-wall',minX,maxX+.15,maxZ,maxZ+.15),
-  volume('playground-east-wall-a',maxX,maxX+.15,minZ,rearEntrance.minZ),
-  volume('playground-east-wall-middle',maxX,maxX+.15,rearEntrance.maxZ,entranceMin),
+  volume('playground-east-wall-a',maxX,maxX+.15,minZ,entranceMin),
   volume('playground-east-wall-b',maxX,maxX+.15,entranceMax,maxZ),
   ...steps.map(s=>volume(s.id,s.x-s.width/2,s.x+s.width/2,s.z-s.depth/2,s.z+s.depth/2,s.bottom,s.top,{walkable:true,kind:'step'})),
   ...posts.map(p=>volume('playground-post-'+p.id,p.x-p.radius,p.x+p.radius,p.z-p.radius,p.z+p.radius,p.y,p.y+p.height,{kind:'post'})),
@@ -73,7 +71,7 @@ export function createPlaygroundLayout(options={}){
    })
   ])
  ];
- return Object.freeze({cooler,coolers,supplySign,speaker,bounds:Object.freeze({minX,maxX,minZ,maxZ,width,length}),rearEntrance,track,steps:Object.freeze(steps),posts:Object.freeze(posts),board,bars:Object.freeze(bars),vending:Object.freeze(vending),notices:Object.freeze(notices),colliders:Object.freeze(colliders),entrance:Object.freeze({x:maxX,z:entranceZ,minZ:entranceMin,maxZ:entranceMax,width:entranceWidth,yaw:-Math.PI/2}),connector:Object.freeze({minX:maxX,maxX:maxX+.20,minZ:entranceMin,maxZ:entranceMax}),evidence:'reference-ratio reconstruction from 0300/0310/0340; exact dimensions unmeasured'});
+ return Object.freeze({cooler,coolers,supplySign,speaker,bounds:Object.freeze({minX,maxX,minZ,maxZ,width,length}),track,steps:Object.freeze(steps),posts:Object.freeze(posts),board,bars:Object.freeze(bars),vending:Object.freeze(vending),notices:Object.freeze(notices),colliders:Object.freeze(colliders),entrance:Object.freeze({x:maxX,z:entranceZ,minZ:entranceMin,maxZ:entranceMax,width:entranceWidth,yaw:-Math.PI/2}),connector:Object.freeze({minX:maxX,maxX:maxX+.20,minZ:entranceMin,maxZ:entranceMax}),evidence:'reference-ratio reconstruction from 0300/0310/0340; exact dimensions unmeasured'});
 }
 // Shared points on the front of the cabinet, in metres. Picking and reach
 // checks use the same points for every orientation of the cabinet.
@@ -102,13 +100,26 @@ export const PLAYGROUND_BOARD=PLAYGROUND_LAYOUT.board;
 // outdoor desks. They have no rendered chair, desktop or seating collider.
 // Assemble near the entry at normal walking speed; enlarging the sports field
 // must not force the arrival queue to sprint or teleport before class starts.
-export const PLAYGROUND_SEATS=Object.freeze([5.8,4.5,3.2,1.9,.6,-.7].flatMap((z,row)=>[-4.3,-1.8,.7,3.2].map((x,col)=>{
+export const PLAYGROUND_SEATS=Object.freeze([5.8,4.5,3.2,1.9,.6,-.7].flatMap((z,row)=>[-4.3,-1.8,1.45,3.2].map((x,col)=>{
  const id=row*4+col;
  return Object.freeze({id,row,col,x,z,deskX:x,deskZ:z,yaw:0,map:'playground',pattern:'outdoor-standing',standing:true,hideBook:true,hidePen:true});
 })));
+export function practiceHurdles(seed=0,layout=PLAYGROUND_LAYOUT){
+ const {track}=layout,side=(seed&1)?1:-1;
+ const z=track.cz+side*(track.straightHalf+track.outerRadius*.65);
+ const offset=((seed>>>1)%3-1)*1.15;
+ return [-1,0,1].map((i)=>({x:track.cx+offset+i*3.2,z,width:1.85,height:.78}));
+}
+export function hurdleSolids(seed){
+ return practiceHurdles(seed).flatMap((h,i)=>[
+  volume('practice-bar-'+i,h.x-h.width/2,h.x+h.width/2,h.z-.035,h.z+.035,h.height-.07,h.height),
+  ...[-1,1].map(sign=>{const x=h.x+sign*(h.width/2-.07);return volume('practice-stand-'+i+'-'+sign,x-.07,x+.07,h.z-.16,h.z+.16,0,h.height);})
+ ]);
+}
 export function onRunningTrack(x,z,track=PLAYGROUND_LAYOUT.track){
  const r=Math.hypot(x-track.cx,Math.max(0,Math.abs(z-track.cz)-track.straightHalf));
- return r>=track.innerRadius&&r<=track.outerRadius;
+ const west=track.cx-x,along=track.cz-z-track.straightHalf;
+ return (r>=track.innerRadius&&r<=track.outerRadius)||(along>=0&&along<=track.runout&&west>=track.innerRadius&&west<=track.outerRadius);
 }
 export function playgroundFloorHeight(x,z,layout=PLAYGROUND_LAYOUT){let y=0;for(const s of layout.steps)if(Math.abs(x-s.x)<=s.width/2&&Math.abs(z-s.z)<=s.depth/2)y=Math.max(y,s.top);return y;}
-export function playgroundWalkable(x,z,r=.18,layout=PLAYGROUND_LAYOUT){const b=layout.bounds,c=layout.connector;return(x>=b.minX+r&&x<=b.maxX-r&&z>=b.minZ+r&&z<=b.maxZ-r)||(x>=b.maxX-r-.01&&x<=c.maxX+r&&[c,layout.rearEntrance].some(g=>z>=g.minZ+r&&z<=g.maxZ-r));}
+export function playgroundWalkable(x,z,r=.18,layout=PLAYGROUND_LAYOUT){const b=layout.bounds,c=layout.connector;return(x>=b.minX+r&&x<=b.maxX-r&&z>=b.minZ+r&&z<=b.maxZ-r)||(x>=b.maxX-r-.01&&x<=c.maxX+r&&z>=c.minZ+r&&z<=c.maxZ-r);}
