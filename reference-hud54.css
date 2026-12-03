@@ -1,6 +1,6 @@
 /* Classroom HUD. The world remains the background; only meaningful controls
    receive a paper surface. No recorded-video subtitles or watermark assets. */
-#play-ui{--hud-cream:#fffbe7;--hud-ink:#25231b;font-family:Campus,sans-serif;font-weight:400}
+#play-ui{--hud-cream:#fffbe7;--hud-ink:#25231b;font-family:var(--game-ui-font);font-weight:400}
 #play-ui .play-top{inset:0;display:block;pointer-events:none;padding:0}
 #play-ui .round-goal{position:absolute;top:max(2.8vh,env(safe-area-inset-top));left:1.8%;width:33%;min-width:0;padding:0;background:none;border:0;box-shadow:none;border-radius:0;display:flex;flex-direction:column-reverse;gap:6px}
 #play-ui .round-goal>div:first-child{gap:3px;color:#fff;line-height:1;text-shadow:0 2px 2px #24261c99}
@@ -33,7 +33,7 @@
 #pause-dialog.reference-pause button:active,#pause-dialog.reference-pause .controls-guide summary:active{transform:translateY(2px);box-shadow:0 2px 0 #9e9b73}
 #pause-dialog.reference-pause .controls-guide{margin:0;font:inherit}#pause-dialog.reference-pause .controls-guide summary{list-style:none}#pause-dialog.reference-pause .controls-guide summary::-webkit-details-marker{display:none}
 #pause-dialog.reference-pause .controls-guide p{white-space:pre-line;margin:10px -30px 0;padding:18px;background:#fffbe8;border-radius:8px;color:#464936;font-size:16px;line-height:1.65;max-height:40vh;overflow:auto;box-shadow:0 4px 0 #9e9b73}
-#result-dialog.reference-result{width:min(580px,90vw);max-height:85dvh;overflow:visible;margin:auto;padding:38px 30px 20px!important;background:#fffce9!important;border:0!important;border-radius:14px!important;box-shadow:0 7px 0 #b8b58b,0 12px 30px #18231933!important;font-family:Campus,sans-serif;color:#37392c}
+#result-dialog.reference-result{width:min(580px,90vw);max-height:85dvh;overflow:visible;margin:auto;padding:38px 30px 20px!important;background:#fffce9!important;border:0!important;border-radius:14px!important;box-shadow:0 7px 0 #b8b58b,0 12px 30px #18231933!important;font-family:var(--game-ui-font);color:#37392c}
 .reference-result .result-bell,.reference-result #result-actions{display:none}
 #result-dialog.reference-result #result-title{display:flex;gap:.14em;justify-content:center;margin:-75px -35px 6px;font-size:clamp(38px,6vw,76px);line-height:1.1;color:#fff;font-weight:400;paint-order:stroke fill;-webkit-text-stroke:8px #25231c;filter:drop-shadow(0 3px 0 #fffbe9);text-shadow:0 5px 0 #25231c;transform:rotate(-3deg)}
 .reference-result .winner-victory{color:#ffa043;transform:rotate(3deg)}
@@ -185,7 +185,7 @@ body:not(.playing) #school-radio-player{top:auto;bottom:max(18px,env(safe-area-i
 #play-ui .stamina-track{width:clamp(12px,1.5vw,24px)}
 #play-ui .stamina-meter>div:first-child{left:1.6em;font-size:clamp(14px,2.7vh,31px)}
 #result-dialog.reference-result{box-sizing:border-box;width:min(92vw,92vh,870px);max-height:85dvh;padding:clamp(18px,4.5vh,50px) 3% 2.1vh!important;background:#fffcf2!important;color:#211e17;border-radius:clamp(12px,3vh,30px)!important;box-shadow:none!important}
-#result-dialog.reference-result #result-title{margin:-.98em -.1em .1em;gap:.01em;font:400 clamp(35px,15.2vh,156px)/1.08 Campus,sans-serif;letter-spacing:-.07em;text-shadow:0 .075em #211b14;transform:rotate(-2deg);-webkit-text-stroke:.13em #1c1916;filter:drop-shadow(.035em 0 #fff) drop-shadow(-.035em 0 #fff) drop-shadow(0 .04em #fff)}
+#result-dialog.reference-result #result-title{margin:-.98em -.1em .1em;gap:.01em;font:400 clamp(35px,15.2vh,156px)/1.08 var(--game-ui-font);letter-spacing:-.07em;text-shadow:0 .075em #211b14;transform:rotate(-2deg);-webkit-text-stroke:.13em #1c1916;filter:drop-shadow(.035em 0 #fff) drop-shadow(-.035em 0 #fff) drop-shadow(0 .04em #fff)}
 .winner-team{color:#fff9dc}.reference-result .winner-victory{color:#ff7947}
 #result-dialog.reference-result #result-detail{font-size:clamp(15px,3.3vh,34px);padding:.08em 2.9em;clip-path:polygon(2% 2%,98% 0,96% 18%,100% 32%,97% 52%,100% 81%,96% 98%,1% 100%,3% 77%,0 60%,3% 47%,0 22%,4% 18%)}
 .result-summary{gap:2%;margin:1.25vh 0 1.7vh}
