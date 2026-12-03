@@ -211,11 +211,11 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   const roadGrain=grain.clone();roadGrain.repeat.set(ROAD_SECTION_LENGTH,15.4);ownedTextures.push(roadGrain);
   road=createExcursionRoad(world,{asphalt:C('#fff',.96,{map:roadGrain}),facade:finishes.facade,cityAtlas,leaves:texture(256,256,paintFoliage)});
   road.update(0,0);
-  fixed=coach;
+  const coachShell=new T.Group();coachShell.name='coach-shell-and-passenger-cabin';coach.add(coachShell);fixed=coachShell;
   // Wheel arches, laminated glass, sloping cab windscreen and double belt line.
   const min=body.minX,max=body.maxX,near=body.maxZ,far=body.minZ,midZ=(near+far)/2;
   B(night,3.35,.43,midZ,19.58,.32,4.69);tiledSlab(floor,3.35,L-.085,midZ,20.09,.17,5.04,.72);
-  groundPrint(texture(1280,384,coachSunlight),(min+max)/2,L+.005,midZ,max-min-.06,near-far-.08,coach);
+  groundPrint(texture(1280,384,coachSunlight),(min+max)/2,L+.005,midZ,max-min-.06,near-far-.08,coachShell);
   const tintGlass=C('#32314a',.48,{transparent:true,opacity:.66,side:T.FrontSide,depthWrite:false}),gasket=C('#30333c',.66),belt=C('#32313b',.61),skirt=C('#3d4950',.67);
   function skirtPanel(a,b,z,dir){
    if(b-a<.02)return;const outline=new T.Shape();outline.moveTo(a,1.22);outline.lineTo(b,1.22);outline.lineTo(b,.45);
@@ -341,8 +341,11 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
    leaves.push({o:jamb,knuckle,side});
    for(const y of [.37,1.10])rod(iron,[10.05+side*.91,y,-9.80],[10.05+side*.91,y+.42,near-.06],.028);
   }
-  // Driver and bathroom are real separate spaces on the lower deck.
-  B(cream,11.12,L+1.24,-14.66,.11,2.43,2.27);driverGate=new T.Group();driverGate.position.set(11.13,L,-12.12);vehicle.add(driverGate);
+  // Keep the driver's compartment as a separate assembly inside the coach.
+  // Its door remains a movable module while the surrounding shell stays fixed.
+  const cockpit=new T.Group();cockpit.name='coach-driver-cockpit-assembly';coach.add(cockpit);
+  const pads=[seatPads(COACH_CUSHION['bus-seat'],false),seatPads(COACH_CUSHION['bus-table'],true)],ivory=C('#f3d9a7',.55);
+  B(cream,11.12,L+1.24,-14.66,.11,2.43,2.27,cockpit);driverGate=new T.Group();driverGate.name='coach-driver-partition-door';driverGate.position.set(11.13,L,-12.12);vehicle.add(driverGate);
   const driverLabel=label('驾驶室','#edf4fa','#244f85',103),staffOnly=label('非工作人员勿入','#efece2','#34414a',76);
   for(const [a,b]of [[-1.35,-.57],[.57,1.35]])B(cream,0,1.14,(a+b)/2,.11,2.28,b-a,driverGate);
   B(cream,0,.58,0,.11,1.16,1.14,driverGate);B(cream,0,2.14,0,.11,.29,1.14,driverGate);
@@ -351,18 +354,30 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   sign(driverLabel,-.068,1.005,0,.92,.29,-Math.PI/2,driverGate);sign(staffOnly,-.069,.822,0,.74,.116,-Math.PI/2,driverGate);
   for(let i=0;i<7;i++)B(lip,-.064,.20+i*.039,0,.022,.011,1.02,driverGate);
   for(const z of [-1.13,1.13]){B(iron,-.064,.959,z,.023,.21,.055,driverGate);B(night,-.079,.959,z,.012,.163,.027,driverGate);}
-  B(frame,11.054,L+2.31,-12.12,.14,.10,2.67);B(glazing,11.12,L+2.425,-12.12,.07,.123,2.53);
+  const doorBlue=C('#668ca5',.43,{metalness:.08}),doorTrim=C('#dce6e5',.49,{metalness:.12});
+  B(doorBlue,-.066,.49,0,.018,.48,.98,driverGate);B(doorBlue,.066,.49,0,.018,.48,.98,driverGate);
+  B(doorTrim,-.079,.49,0,.012,.035,1.0,driverGate);B(doorTrim,.079,.49,0,.012,.035,1.0,driverGate);
+  R(iron,-.088,.83,.405,.028,.145,.045,.012,driverGate);R(iron,.088,.83,-.405,.028,.145,.045,.012,driverGate);
+  B(frame,11.054,L+2.31,-12.12,.14,.10,2.67,cockpit);B(glazing,11.12,L+2.425,-12.12,.07,.123,2.53,cockpit);
   bakeStatic(driverGate);
-  // Driver faces the windscreen. The instruments sit above the wheel rim.
-  const upholstery=C('#4c5a60',.87),dash=C('#39484c',.66);
+  // Reuse the same shaped upholstery and piping as passenger seats, then add
+  // a proper pedestal and arm supports instead of assembling the seat from boxes.
+  const driverSeat=new T.Group();driverSeat.name='driver-seat-module';driverSeat.position.set(12.26,L,-14.69);driverSeat.rotation.y=Math.PI/2;cockpit.add(driverSeat);
+  const driverPads=seatPads({top:.55,width:.66,depth:.64,centerZ:0},false);
+  for(const [part,geo]of Object.entries(driverPads))shape(geo,part==='piping'?ivory:felt,0,0,0,driverSeat);
+  R(night,0,.078,0,.46,.075,.43,.04,driverSeat);
+  shape(new T.CylinderGeometry(.055,.086,.29,14),iron,0,.265,0,driverSeat);
+  for(const side of [-1,1]){
+   B(iron,side*.17,.115,0,.045,.035,.38,driverSeat);
+   R(night,side*.365,.655,-.005,.105,.065,.43,.025,driverSeat);
+   B(iron,side*.365,.525,-.175,.035,.215,.045,driverSeat);
+  }
+  // Layered fascia, framed gauges and reachable controls make the front cabin
+  // read as one assembled station instead of unrelated primitive props.
+  const dash=C('#39484c',.66),controls=new T.Group();controls.name='driver-instrument-and-controls';cockpit.add(controls);
   const dx=12.26,dz=-14.69;
-  B(skirt,dx,L+.20,dz,.38,.37,.43);
-  R(upholstery,dx,L+.47,dz,.62,.17,.64,.07);
-  R(upholstery,dx-.29,L+.85,dz,.16,.76,.57,.07,coach,[0,0,.10]);
-  R(upholstery,dx-.33,L+1.28,dz,.15,.20,.34,.055);
-  for(const side of [-1,1])R(night,dx-.09,L+.67,dz+side*.34,.38,.065,.065,.025);
-  R(dash,12.97,L+.84,midZ,.64,.35,near-far-.44,.09);
-  R(gasket,12.80,L+1.08,dz,.43,.22,1.16,.055);
+  R(dash,12.97,L+.84,midZ,.64,.35,near-far-.44,.09,controls);
+  R(gasket,12.80,L+1.08,dz,.43,.22,1.16,.055,controls);
   const instruments=texture(512,160,(c,w,h)=>{
    c.fillStyle='#263135';c.fillRect(0,0,w,h);
    for(const [cx,ratio] of [[101,.38],[250,.55],[409,.27]]){
@@ -371,18 +386,31 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
     const a=2.35+4.7*ratio;c.strokeStyle='#f88d57';c.lineWidth=4;c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.cos(a)*43,cy+Math.sin(a)*43);c.stroke();
    }
   });
-  sign(C('#fff',.58,{map:instruments}),12.576,L+1.10,dz,1.01,.209,-Math.PI/2);
-  const wheelGroup=new T.Group();wheelGroup.position.set(12.46,L+1.04,dz);wheelGroup.rotation.z=-.55;coach.add(wheelGroup);
+  for(const side of [-1,1]){
+   B(night,12.568,L+1.10,dz+side*.555,.035,.315,.038,controls);
+   B(iron,12.568,L+1.10,dz+side*.526,.038,.255,.018,controls);
+  }
+  B(night,12.568,L+1.267,dz,.035,.035,1.13,controls);B(night,12.568,L+.933,dz,.035,.035,1.13,controls);
+  sign(C('#fff',.58,{map:instruments}),12.576,L+1.10,dz,1.01,.209,-Math.PI/2,controls);
+  for(const ventZ of [dz-.89,dz+.89]){
+   R(night,12.63,L+1.10,ventZ,.12,.18,.32,.025,controls);
+   for(let i=0;i<3;i++)B(iron,12.565,L+1.045+i*.052,ventZ,.025,.012,.24,controls);
+  }
+  const wheelGroup=new T.Group();wheelGroup.name='steering-wheel-module';wheelGroup.position.set(12.46,L+1.04,dz);wheelGroup.rotation.z=-.55;controls.add(wheelGroup);
   const rim=shape(new T.TorusGeometry(.237,.025,8,32),night,0,0,0,wheelGroup);rim.rotation.y=Math.PI/2;
   rod(skirt,[.23,0,0],[0,0,0],.041,wheelGroup);
   for(const a of [-1.57,.48,2.66])rod(night,[0,0,0],[0,.23*Math.sin(a),.23*Math.cos(a)],.020,wheelGroup);
   R(night,-.016,0,0,.072,.111,.136,.025,wheelGroup);
-  for(const [i,z] of [-14.96,-14.65].entries())B(skirt,12.64,L+.16,z,.11,.05,i?.12:.16,coach,[0,0,-.33]);
-  for(let i=0;i<5;i++)R(i===4?red:night,12.84,L+1.032,-13.72+i*.094,.11,.033,.068,.012);
-  for(const z of [-14.15,-12.21]){rod(gasket,[13.27,L+1.09,z],[12.99,L+1.72,z-.48],.016);rod(night,[13.08,L+1.55,z-.67],[12.91,L+1.92,z-.36],.023);}
+  for(const [i,z] of [-14.96,-14.65].entries())B(skirt,12.64,L+.16,z,.11,.05,i?.12:.16,controls,[0,0,-.33]);
+  for(let i=0;i<5;i++)R(i===4?red:night,12.84,L+1.032,-13.72+i*.094,.11,.033,.068,.012,controls);
+  for(const z of [-14.15,-12.21]){rod(gasket,[13.27,L+1.09,z],[12.99,L+1.72,z-.48],.016,controls);rod(night,[13.08,L+1.55,z-.67],[12.91,L+1.92,z-.36],.023,controls);}
+  R(night,12.59,L+.18,dz+.57,.20,.15,.23,.035,controls);
+  rod(iron,[12.59,L+.245,dz+.57],[12.52,L+.50,dz+.57],.024,controls,10);
+  R(night,12.52,L+.535,dz+.57,.083,.075,.085,.03,controls);
+  R(night,12.79,L+.04,dz,.46,.045,.59,.018,controls);
+  for(const pedalZ of [dz-.19,dz+.19])R(iron,12.78,L+.13,pedalZ,.18,.045,.105,.018,controls,[0,0,-.18]);
   const boardFace=C('#285647',.94);B(iron,9.15,L+1.36,far+.14,2.12,1.09,.07);sign(boardFace,9.15,L+1.36,far+.19,2.04,1.01);if(boardInk)sign(boardInk,9.15,L+1.36,far+.194,2.01,.99);
   const cabinetFace=C('#476366',.69),cabinetFrame=C('#42494c',.62);
-  const pads=[seatPads(COACH_CUSHION['bus-seat'],false),seatPads(COACH_CUSHION['bus-table'],true)],ivory=C('#f3d9a7',.55);
   // Side-window skylight reaches the upper seat backs before it reaches the
   // footwell. Height and cross-coach distance are stable while the bus travels.
   for(const material of [felt,ivory,cab]){
@@ -442,7 +470,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   // shadow casters. Distant buildings drift only after the door actually closes.
   const skyTex=new T.TextureLoader().load(new URL('./assets/materials/outing-sky119.webp',import.meta.url).href);skyTex.colorSpace=T.SRGBColorSpace;ownedTextures.push(skyTex);
   const skyM=new T.MeshBasicMaterial({map:skyTex,side:T.BackSide,fog:false,depthWrite:false,toneMapped:false});sky=shape(new T.SphereGeometry(151,50,24),skyM,2,0,-10,group);sky.castShadow=false;sky.receiveShadow=false;sky.renderOrder=-100;
-  bakeStatic(stop);bakeStatic(coach);
+  bakeStatic(stop);bakeStatic(coachShell);bakeStatic(cockpit);
   restroom=createToiletRoom({parent:vehicle,box,rounded,mat,texture,bakeStatic,finishes,plan:BUS_RESTROOM,standaloneFloor:false});
   restroom.group.position.y=L;
   const furniture=[...chairs.values(),...[...cabinets.values()].map(c=>c.target)];
