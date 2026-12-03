@@ -1,5 +1,5 @@
-import {createRadioUI} from './radio-player93.js?v=campus-244&rev=244';
-import {RULE_FIELDS,tuningForm,readTuning} from './round-tuning93.js?v=campus-244&rev=244';
+import {createRadioUI} from './radio-player93.js?v=campus-245&rev=245';
+import {RULE_FIELDS,tuningForm,readTuning} from './round-tuning93.js?v=campus-245&rev=245';
 import {SOCIAL_ACTIONS,canEmote} from './social-actions93.js?v=campus-93';
 import {readControls,applyTouchStyle,actionForCode,usesTouchControls} from './control-settings64.js?v=campus-93';
 // Browser input and presentation only; score, inventory and Snake live on the server.
@@ -72,8 +72,7 @@ export function createSessionUI({root,commands}){
     const self=m.id===room.selfId,tools=document.createElement('span');tools.className='roster-tools';row.append(tools);
     function button(icon,label,run,disabled=false){
      const b=document.createElement('button');b.type='button';
-     const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
-     svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');path.setAttribute('d',socialIconPaths[icon]);path.setAttribute('fill-rule','evenodd');svg.append(path);b.append(svg);b.title=label;b.setAttribute('aria-label',label+' · '+m.name);b.disabled=self||!m.connected||disabled;b.onclick=run;tools.append(b);
+     b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="'+socialIconPaths[icon]+'"/></svg>';b.title=label;b.setAttribute('aria-label',label+' · '+m.name);b.disabled=self||!m.connected||disabled;b.onclick=run;tools.append(b);
     }
     const friend=m.friendSent&&m.friendReceived;
     button(friend?'accepted':'friend',friend?'已是房间好友':m.friendReceived?'接受好友请求':m.friendSent?'好友请求已发送':'添加房间好友',()=>commands.roomSocial?.('friend',m.id),m.friendSent);

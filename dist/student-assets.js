@@ -1,5 +1,5 @@
 import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-117&rev=196';
-import {fitRestingHands} from './student-rest-hands184.js?v=campus-244&rev=244';
+import {fitRestingHands} from './student-rest-hands184.js?v=campus-245&rev=245';
 import {useStudentHandSkin} from './first-person-skin112.js?v=campus-113&rev=161';
 import {fitUniform} from './uniform-detail102.js?v=campus-109&rev=212';
 import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
@@ -11,26 +11,26 @@ import {requireModelBudget} from './model-budget64.js';
 import {WRITING_PROPS} from './writing-props58.js?v=campus-83';
 import {WRITING_GRIPS,PAGE_GRIPS} from './writing-grips58.js?v=campus-83&rev=200';
 import {THIRD_PALM_PROFILES} from './third-palm-profiles55.js?v=campus-83';
-import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-244&rev=244';
+import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-245&rev=245';
 import {createCapturePose} from './capture-poses.js?v=campus-83';
-import {createToiletSeatPose} from './toilet-seat78.js?v=campus-244&rev=244';
-import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-244&rev=244';
-import {createBedPose} from './bed-pose78.js?v=campus-244&rev=244';
-import {createMapActivityPose} from './map-activity-pose77.js?v=campus-244&rev=244';
+import {createToiletSeatPose} from './toilet-seat78.js?v=campus-245&rev=245';
+import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-245&rev=245';
+import {createBedPose} from './bed-pose78.js?v=campus-245&rev=245';
+import {createMapActivityPose} from './map-activity-pose77.js?v=campus-245&rev=245';
 import * as T from './vendor/three.module.js';
-import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-244&rev=244';
+import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-245&rev=245';
 import {propContact} from './prop-assets.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-111&rev=182';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-244&rev=244';
-import {createCrawlPose} from './crawl-pose.js?v=campus-244&rev=244';
-import {createStudentGestures} from './student-gestures.js?v=campus-244&rev=244';
-import {createSeatedHandClearance} from './seated-hand-clearance.js?v=campus-244&rev=244';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-245&rev=245';
+import {createCrawlPose} from './crawl-pose.js?v=campus-245&rev=245';
+import {createStudentGestures} from './student-gestures.js?v=campus-245&rev=245';
+import {createSeatedHandClearance} from './seated-hand-clearance.js?v=campus-245&rev=245';
 import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-105&rev=199';
 import {createSchoolPen,SCHOOL_PEN,createPenFingerContact,penTwirlQuaternion} from './pen-motion.js?v=campus-117&rev=191';
 import {createStudentFaceShape} from './student-face-shape75.js?v=campus-83';
 import {createStudentEyes} from './student-eyes56.js?v=campus-109&rev=202';
 import {createStudyBook,writingPageY} from './study-book58.js?v=campus-110&rev=200';
-import {normalWalkCycleRate} from './movement55.js?v=campus-244&rev=244';
+import {normalWalkCycleRate} from './movement55.js?v=campus-245&rev=245';
 import {writingStroke,thirdPersonPenTime} from './study-motion64.js?v=campus-108';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 export const STUDENT_ASSETS=Object.freeze({
@@ -508,13 +508,10 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
    group.updateMatrixWorld(true);const spin=grips.right.getWorldQuaternion(new T.Quaternion()).invert().multiply(group.getWorldQuaternion(new T.Quaternion())).multiply(penTwirlQuaternion(thirdPersonPenTime(penTwirlAge))).multiply(schoolPen.quaternion.clone().invert()),contact=V(-SCHOOL_PEN.gripRadius,SCHOOL_PEN.gripY,0).applyQuaternion(schoolPen.quaternion).add(schoolPen.position),index=grips.right.worldToLocal(penFinger());
    pencil.position.lerp(index.sub(contact.applyQuaternion(spin)),penTwirlBlend);pencil.quaternion.slerp(spin,penTwirlBlend);
    if(penTwirlBlend>.65){
-    // Blend support continuously while the wrist rotates between writing
-    // and twirling, rather than snapping it on at the settled-pose threshold.
-    // A horizontal pen rolls over the real upper finger skin; rotating a
-    // fixed side contact made its far end cut through the neighbouring knuckle.
-    group.updateMatrixWorld(true);const center=schoolPen.getWorldPosition(V()),up=V(0,1,0).applyQuaternion(group.getWorldQuaternion(new T.Quaternion())),axis=V(0,1,0).transformDirection(schoolPen.matrixWorld),across=V().crossVectors(axis,up).normalize(),updated=new Set();let lift=0;
-    for(const {mesh,index}of penHandSamples){if(!updated.has(mesh.skeleton)){mesh.skeleton.update();updated.add(mesh.skeleton);}const offset=mesh.getVertexPosition(index,V()).applyMatrix4(mesh.matrixWorld).sub(center),along=offset.dot(axis),side=offset.dot(across),radius=along<-.016?SCHOOL_PEN.gripRadius:.0094;if(Math.abs(along)>.082||Math.abs(side)>radius)continue;lift=Math.max(lift,offset.dot(up)+Math.sqrt(radius*radius-side*side)+.0005);}
-    if(lift>0)pencil.position.add(up.multiplyScalar(lift*T.MathUtils.smoothstep(penTwirlBlend,.65,.99)).applyQuaternion(grips.right.getWorldQuaternion(new T.Quaternion()).invert()));
+    // Seat the rotating shaft against the upper surface of the fingers.
+    group.updateMatrixWorld(true);const center=schoolPen.getWorldPosition(V()),up=V(0,1,0).applyQuaternion(group.getWorldQuaternion(new T.Quaternion())),axis=V(0,1,0).transformDirection(schoolPen.matrixWorld),across=V().crossVectors(axis,up).normalize(),updated=new Set();let lift=-Infinity;
+    for(const {mesh,index}of penHandSamples){if(!updated.has(mesh.skeleton)){mesh.skeleton.update();updated.add(mesh.skeleton);}const offset=mesh.getVertexPosition(index,V()).applyMatrix4(mesh.matrixWorld).sub(center),along=offset.dot(axis),side=offset.dot(across),radius=along<-.016?SCHOOL_PEN.gripRadius:.0094;if(Math.abs(along)>.082||Math.abs(side)>radius)continue;lift=Math.max(lift,offset.dot(up)+Math.sqrt(radius*radius-side*side)-.00035);}
+    if(Number.isFinite(lift))pencil.position.add(up.multiplyScalar(lift*T.MathUtils.smoothstep(penTwirlBlend,.65,.99)).applyQuaternion(grips.right.getWorldQuaternion(new T.Quaternion()).invert()));
    }
   }
   pencil.visible=!bookPose.active&&captivity==='free'&&(heldPen||isSeated&&hasDesk&&mood==='writing'&&(weights.Write||0)>.6);

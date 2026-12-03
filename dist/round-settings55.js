@@ -1,4 +1,4 @@
-import {validTuning} from './round-tuning93.js?v=campus-244&rev=244';
+import {validTuning} from './round-tuning93.js?v=campus-245&rev=245';
 export const DEFAULT_ROUND_SETTINGS=Object.freeze({duration:600,target:120});
 export function validRoundSettings(value){return !!value&&typeof value==='object'&&!Array.isArray(value)&&Number.isFinite(value.duration)&&value.duration>0&&Number.isFinite(value.target)&&value.target>0&&(value.visibility===undefined||['private','public'].includes(value.visibility))&&(value.title===undefined||typeof value.title==='string'&&value.title.trim().length>0&&value.title.length<=36)&&(value.bellAccess===undefined||['host','all'].includes(value.bellAccess))&&validTuning(value.tuning)&&(value.capacity===undefined||Number.isInteger(value.capacity)&&value.capacity>=2&&value.capacity<=8)&&(value.chalkStamina===undefined||typeof value.chalkStamina==='boolean');}
 
