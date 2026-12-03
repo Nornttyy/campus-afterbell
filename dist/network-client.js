@@ -1,9 +1,9 @@
-import {freeToJump,JUMP_SPEED,jumpBounds,stepJump} from './actor-jump90.js?v=campus-246&rev=246';
-import {createLayoutContext,updateLayoutDoors,updateSpecialFurnitureCollisions,moveInRoom} from './classroom-layout.js?v=campus-246&rev=246';
-import {groundMoveSpeed,movementScale} from './movement55.js?v=campus-246&rev=246';
-import {moveElevatorPassenger} from './elevator-session.js?v=campus-246&rev=246';
+import {freeToJump,JUMP_SPEED,jumpBounds,stepJump} from './actor-jump90.js?v=campus-247&rev=247';
+import {createLayoutContext,updateLayoutDoors,updateSpecialFurnitureCollisions,moveInRoom} from './classroom-layout.js?v=campus-247&rev=247';
+import {groundMoveSpeed,movementScale} from './movement55.js?v=campus-247&rev=247';
+import {moveElevatorPassenger} from './elevator-session.js?v=campus-247&rev=247';
 import {applyNetworkDelta} from './network-state65.js?v=campus-83';
-import {playableCampusMap} from './campus-destinations.js?v=campus-246&rev=246';
+import {playableCampusMap} from './campus-destinations.js?v=campus-247&rev=247';
 // Server-authoritative room adapter. No client command can assign scores,
 // positions, inventory, another player's identity or the room's teacher.
 const NO_ROOM_SERVICE='这个地址没有多人房间服务，请先玩单人模式，或填写已部署的联机服务器地址。';

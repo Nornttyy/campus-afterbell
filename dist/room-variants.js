@@ -1,19 +1,19 @@
-import {createCleanupView} from './cleanup-view215.js?v=campus-246&rev=246';
-import {createBusRoom} from './bus-room86.js?v=campus-246&rev=246';
+import {createCleanupView} from './cleanup-view215.js?v=campus-247&rev=247';
+import {createBusRoom} from './bus-room86.js?v=campus-247&rev=247';
 import {createPoolRoom} from './pool-room.js?v=campus-117&rev=212';
 import {VisibleGroup} from './visible-group158.js?v=campus-117&rev=158';
-import {mountCooler} from './field-fixtures116.js?v=campus-246&rev=246';
-import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-246&rev=246';
-import {createUpperFloorView} from './upper-floor-view85.js?v=campus-246&rev=246';
+import {mountCooler} from './field-fixtures116.js?v=campus-247&rev=247';
+import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-247&rev=247';
+import {createUpperFloorView} from './upper-floor-view85.js?v=campus-247&rev=247';
 import {createToiletRoom} from './toilet-room70.js?v=campus-99&rev=212';
 import {createDormRoom} from './dorm-room70.js?v=campus-95&rev=202';
-import {createPlaygroundRoom} from './playground-room70.js?v=campus-246&rev=246';
-import {createHotpotRoom} from './hotpot-room70.js?v=campus-246&rev=246';
+import {createPlaygroundRoom} from './playground-room70.js?v=campus-247&rev=247';
+import {createHotpotRoom} from './hotpot-room70.js?v=campus-247&rev=247';
 import {placeFurniture67,hasComputer67,MONITOR67} from './furniture-assets67.js?v=campus-99';
 import * as T from './vendor/three.module.js';
-import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-246&rev=246';
-import {buildLaptop55,buildComputerDrawer55} from './computer-hardware55.js?v=campus-246&rev=246';
-import {SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,BOARD,LECTERN,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-246&rev=246';
+import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-247&rev=247';
+import {buildLaptop55,buildComputerDrawer55} from './computer-hardware55.js?v=campus-247&rev=247';
+import {SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,BOARD,LECTERN,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-247&rev=247';
 export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeStatic,batchHardware,boardInk,finishes={},menus=null,drawerRecords=null,screenContent=null,officeScreens=new Map(),coachFixtures}){
  const upper=createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,drawerRecords,finishes});
  const builders={

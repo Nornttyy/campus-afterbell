@@ -1,10 +1,10 @@
 import * as T from './vendor/three.module.js';
-import {PLAYGROUND_LAYOUT} from './playground-layout70.js?v=campus-246&rev=246';
+import {PLAYGROUND_LAYOUT} from './playground-layout70.js?v=campus-247&rev=247';
 import {TOILET_STALLS} from './toilet-layout70.js?v=campus-94&rev=208';
-import {toiletBowl} from './map-activities77.js?v=campus-246&rev=246';
-import {activityHandTargets,plungerPose,plungerOrigin} from './map-activity-pose77.js?v=campus-246&rev=246';
-import {handFrame} from './hand-motion.js?v=campus-246&rev=246';
-import {createDeskItem,setWasteModel} from './game-actors.js?v=campus-246&rev=246';
+import {toiletBowl} from './map-activities77.js?v=campus-247&rev=247';
+import {broomPalm,shaftContact,activityHandTargets,plungerPose,plungerOrigin} from './map-activity-pose77.js?v=campus-247&rev=247';
+import {handFrame} from './hand-motion.js?v=campus-247&rev=247';
+import {createDeskItem,setWasteModel} from './game-actors.js?v=campus-247&rev=247';
 import {BUS_RESTROOM} from './bus-layout86.js?v=campus-94&rev=209';
 import {POOL_SEATS} from './pool-layout.js?v=campus-117&rev=180';
 import {setDish} from './hotpot-food94.js?v=campus-94&rev=206';
@@ -61,15 +61,13 @@ export function createMapActivityView(scene){
     hand.setCurl(.95);hand.group.updateWorldMatrix(true,true);const frame=handFrame(bones,side),wrist=bones[side+'Hand'];if(!frame||!wrist)continue;
     const along=a.kind==='hang'?new T.Vector3(0,1,0):new T.Vector3(side==='Left'?1:-1,0,0),dorsal=a.kind==='hang'?new T.Vector3(-1,0,0):new T.Vector3(0,0,1);
     if(a.kind!=='hang'){const up=new T.Vector3(0,1,0);along.applyAxisAngle(up,a.bodyYaw||0);dorsal.applyAxisAngle(up,a.bodyYaw||0);}
+    if(a.kind==='broom'){const grip=broomPalm(a,side);along.copy(grip.along);dorsal.copy(grip.back);hand.opposeThumb?.(.76);}
     const delta=frameQuaternion(along,dorsal).multiply(frameQuaternion(frame.along,frame.normal).invert()),parent=hand.group.parent.getWorldQuaternion(new T.Quaternion());
     hand.group.quaternion.copy(parent.clone().invert().multiply(delta).multiply(hand.group.getWorldQuaternion(new T.Quaternion())));hand.group.updateWorldMatrix(true,true);
     const destination=target.clone();if(a.kind==='hang')destination.add(new T.Vector3(-.05,-.01,0));
     const grasp=wrist.getWorldPosition(new T.Vector3());
-    if(a.kind==='broom'){
-      const knuckle=bones[side+'HandMiddle1'],finger=bones[side+'HandMiddle3'];
-      if(knuckle&&finger)grasp.copy(knuckle.getWorldPosition(new T.Vector3())).lerp(finger.getWorldPosition(new T.Vector3()),.54);
-    }
-    const offset=destination.sub(grasp),position=hand.group.getWorldPosition(new T.Vector3()).add(offset);hand.group.position.copy(hand.group.parent.worldToLocal(position));hand.opposeThumb?.(.75);
+    if(a.kind==='broom')grasp.copy(shaftContact(bones,side));
+    const offset=destination.sub(grasp),position=hand.group.getWorldPosition(new T.Vector3()).add(offset);hand.group.position.copy(hand.group.parent.worldToLocal(position));if(a.kind!=='broom')hand.opposeThumb?.(.75);
     if(a.kind!=='hang'&&a.kind!=='broom')hands.applyItemGrip?.('plunger',side.toLowerCase());
    }
    hands.group.updateMatrixWorld(true);

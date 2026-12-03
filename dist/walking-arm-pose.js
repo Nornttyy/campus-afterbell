@@ -52,10 +52,10 @@ export function createWalkingArmPose(group,bones){
     // torso the arm can swing closer to the body's direction of travel.
     const travel=Math.cos(ph);
     rotate(bones[side+'Arm'],0,0,1,sign*angle*(1-.14*travel*travel)*blend);
-    rotate(bones[side+'Arm'],1,0,0,(teacher?.12:group.userData.character==='glasses'?.25:.18)*travel*blend);
+    rotate(bones[side+'Arm'],1,0,0,(teacher?.075:group.userData.character==='glasses'?.25:.18)*travel*blend);
     // The elbow folds as the hand comes forward, then relaxes behind the hip.
     // A delayed wrist follows that arc instead of holding a rigid palm.
-    rotate(bones[side+'ForeArm'],1,0,0,-.23*(.5-.5*Math.cos(ph-.43))*blend);
+    rotate(bones[side+'ForeArm'],1,0,0,-.21*(.5-.5*Math.cos(ph-.43))*blend);
     rotate(bones[side+'Hand'],1,0,0,.055*Math.sin(ph-.55)*blend);
    }
    group.updateMatrixWorld(true);
