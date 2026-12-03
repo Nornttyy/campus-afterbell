@@ -1,5 +1,5 @@
-import {attacks} from './teacher-attacks129.js?v=campus-246&rev=246';
-import {readControls,keyLabel} from './control-settings64.js?v=campus-93';
+import {attacks} from './teacher-attacks129.js?v=campus-247&rev=247';
+import {readControls,keyLabel} from './control-settings64.js?v=campus-247&rev=247';
 // Presentation consumes authoritative scores; names and points are never
 // invented from an animation or inferred from the number of eaten objects.
 export function hud54Model(s){
@@ -64,7 +64,7 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
     }
     if(s.role==='teacher'){
      held.append(keyLine('鼠标',s.teacher.variant==='doubao'?'横劈':'扔粉笔'));
-     if(s.stage==='class'){skill.replaceChildren(keyLine(keyLabel(key.skill),s.teacher.variant==='doubao'?'竖劈':'黑板擦'),skillText,bar);held.append(skill);}
+     if(s.stage==='class'){skill.replaceChildren(keyLine(mobile?'技能':keyLabel(key.skill),s.teacher.variant==='doubao'?'竖劈':'黑板擦'),skillText,bar);held.append(skill);}
     }
     if(s.cleanup&&p.broomHook!=null&&!carrying)held.append(keyLine('鼠标','清扫'),keyLine('Q','放回扫帚'));
     if(carrying||reading){if(pen)held.append(keyLine('E',p.penWriting?'转笔':'写字'));else if(!reading)held.append(keyLine('鼠标',s.selected==='bananaPeel'?'松开投掷':['smoke','flash','ink'].includes(s.selected)?'投掷':'使用'));held.append(keyLine('Q','放回'));}}}

@@ -187,7 +187,7 @@ function createInteriors(head,variant){
  const transform=new T.Matrix4(),regions=STUDENT_EYE_REGIONS[variant];
  for(const [i,region] of regions.entries()){
   const [cx,cy,profile]=SCLERA_PATCHES[variant][i];
-  const radius=variant==='boy'?.018:variant==='ponytail'?.0185:.018,z=region.center[2]-.40*(profile[0]-region.center[2]);
+  const radius=variant==='ponytail'?.0145:.014,z=region.center[2]-.40*(profile[0]-region.center[2]);
   transform.makeScale(radius,radius,radius).setPosition(cx,region.center[1]-.002,z);
   eyes.setMatrixAt(i,transform);optics['eyeBall'+i].value.set(cx,region.center[1]-.002,z,radius);
  }

@@ -1,10 +1,10 @@
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
-import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-246&rev=246';
+import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-247&rev=247';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
-import {createDeskItem} from './game-actors.js?v=campus-246&rev=246';
-import {practiceHurdles,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-246&rev=246';
-export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-246&rev=246';
+import {createDeskItem} from './game-actors.js?v=campus-247&rev=247';
+import {practiceHurdles,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-247&rev=247';
+export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-247&rev=247';
 
 // The reference has an OPEN sports ground, not desks standing on a green floor.
 // The track, platform and vending machines share their placement with the rules.
@@ -43,7 +43,7 @@ function surfaceTexture(type){
 }
 function paintedTexture(kind){
  if(typeof document==='undefined')return null;
- const printFile={station:'./assets/posters/field-station243.webp',icecart:'./assets/posters/cooler-sign243.webp',advance:'./assets/posters/field-onward243.webp',sun:'./assets/posters/field-onward243.webp',exercise:'./assets/posters/field-aspire243.webp',campus:'./assets/posters/field-campus243.webp',rules:'./assets/posters/field-events243.webp',sports:'./assets/posters/field-civility243.webp','vending-shelf':'./assets/materials/playground-vending84.webp',campaigns:'./assets/posters/athletics-meet91.webp'}[kind];
+ const printFile={station:'./assets/posters/station190.webp',icecart:'./assets/posters/icecart190.webp',advance:'./assets/posters/advance190.webp',sun:'./assets/posters/sun190.webp',exercise:'./assets/posters/exercise190.webp',campus:'./assets/posters/campus190.webp',rules:'./assets/posters/rules190.webp',sports:'./assets/posters/playground-sports73-lossless93.webp','vending-shelf':'./assets/materials/playground-vending84.webp',campaigns:'./assets/posters/athletics-meet91.webp'}[kind];
  if(printFile){
   const map=new T.TextureLoader().load(new URL(printFile,import.meta.url).href);
   if(map){map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;}

@@ -249,7 +249,7 @@ export function fitUniform(model,variant){
    for(let i=0;i<positions.count;i++){
     point.fromBufferAttribute(positions,i).applyMatrix4(mesh.matrixWorld);
     const torso=T.MathUtils.smoothstep(point.y,.57,.77)*(1-T.MathUtils.smoothstep(point.y,1.08,1.23))*(1-T.MathUtils.smoothstep(Math.abs(point.x),.19,.29));
-    point.x*=1+.09*torso;point.z*=1+.075*torso;point.applyMatrix4(inverse);positions.setXYZ(i,point.x,point.y,point.z);
+    point.x*=1+(variant==='ponytail'?.09:.15)*torso;point.z*=1+(variant==='ponytail'?.075:.12)*torso;point.applyMatrix4(inverse);positions.setXYZ(i,point.x,point.y,point.z);
    }
    positions.needsUpdate=true;geometry.computeBoundingSphere();
   }

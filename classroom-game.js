@@ -1,18 +1,18 @@
 import {COMPUTER_GAMES} from './computer-rules55.js?v=campus-96';
-import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-246&rev=246';
+import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-247&rev=247';
 import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-95&rev=202';
 import {dishLabels} from './hotpot-food94.js?v=campus-94&rev=206';
 import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus-83&rev=225';
-import {readControls,actionForCode,keyLabel} from './control-settings64.js?v=campus-93';
-import {createReferenceHUD} from './reference-hud54.js?v=campus-246&rev=246';
-import {interactionIntent} from './interaction-intent54.js?v=campus-246&rev=246';
-import {createSessionUI} from './session-ui.js?v=campus-246&rev=246';
+import {readControls,actionForCode,keyLabel} from './control-settings64.js?v=campus-247&rev=247';
+import {createReferenceHUD} from './reference-hud54.js?v=campus-247&rev=247';
+import {interactionIntent} from './interaction-intent54.js?v=campus-247&rev=247';
+import {createSessionUI} from './session-ui.js?v=campus-247&rev=247';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';
 import {createVisionEffects} from './vision-effects.js?v=campus-111&rev=215';
 
-import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-246&rev=246';
+import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-247&rev=247';
 import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
-import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-246&rev=246';
+import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-247&rev=247';
 // Input/UI only. Perception, movement and team results live in rules.
 export function createClassroomGame({scene,audio,onExit,round:providedRound=null,sessionFactory=createSessionUI}){
   let round=providedRound||createSoloRound(),externalRound=providedRound,options={role:'student',map:'classroom'};
@@ -344,7 +344,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
   }
   function putBack(){if(computerStation==null&&!session.computer)return applyIntent('Q');return false;}
   const heldInput=bindHeldUseInput({canvas,document,window,canInput:()=>canInput()&&controls.keys.use==='Mouse0',onHold:value=>hold('pointer',value),onRelease:release,onLock:lock});
-  canvas.addEventListener('contextmenu',e=>e.preventDefault());canvas.addEventListener('pointerdown',e=>{if(e.button===2&&canInput()){release();dragLook=true;dragX=e.clientX;dragY=e.clientY;}});window.addEventListener('pointerup',e=>{if(e.button===2)dragLook=false;});
+  canvas.addEventListener('contextmenu',e=>e.preventDefault());canvas.addEventListener('pointerdown',e=>{if(e.button===2&&canInput()){const s=round.snapshot();if((s.stage==='gathering'?s.lobbyRole||s.role:s.role)==='teacher'&&controls.keys.skill==='Mouse2'){round.teacherSkill?.();processEvents();render(round.snapshot());return;}release();dragLook=true;dragX=e.clientX;dragY=e.clientY;}});window.addEventListener('pointerup',e=>{if(e.button===2)dragLook=false;});
   document.addEventListener('mousemove',e=>{if(!canInput()||(!dragLook&&document.pointerLockElement!==canvas))return;const locked=document.pointerLockElement===canvas,dx=locked?e.movementX:e.clientX-dragX,dy=locked?e.movementY:e.clientY-dragY;dragX=e.clientX;dragY=e.clientY;look(dx,dy);});
   document.addEventListener('pointerlockchange',()=>{document.body.classList.toggle('mouse-locked',document.pointerLockElement===canvas);});
   $('#pause-game').addEventListener('click',()=>pause());$('#resume-game').addEventListener('click',()=>pause(false));

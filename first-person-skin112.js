@@ -80,3 +80,21 @@ export function handSkinShading(shader){
   diffuseColor.rgb=mix(wristPigment,sourceInk,handInk.x*(1.-handInk.y*blueCuff));
 `);
 }
+
+// The cut teacher cuff samples black suit pixels stretched over the wrist.
+// Fade those UVs to bare skin proximally, keeping the original rim geometry.
+const teacherWrists=new WeakMap(),teacherPaint=new WeakMap();
+export function useTeacherWristSkin(mesh){
+ const source=mesh.geometry;
+ if(!teacherWrists.has(source)){
+  const geometry=source.clone(),p=geometry.attributes.position,w=new Float32Array(p.count);
+  for(let i=0;i<p.count;i++)w[i]=smooth(p.getY(i),-.045,.005);
+  geometry.setAttribute('skinTextureWeight',new T.BufferAttribute(w,1));teacherWrists.set(source,geometry);
+ }
+ mesh.geometry=teacherWrists.get(source);
+ const original=mesh.material;
+ if(!teacherPaint.has(original)){
+  const paint=original.clone();paint.userData={...original.userData,handSkin:true};teacherPaint.set(original,paint);
+ }
+ mesh.material=teacherPaint.get(original);
+}

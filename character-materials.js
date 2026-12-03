@@ -1,5 +1,5 @@
-import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-246&rev=246';
-import {handSkinShading} from './first-person-skin112.js?v=campus-113&rev=161';
+import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-247&rev=247';
+import {handSkinShading} from './first-person-skin112.js?v=campus-247&rev=247';
 import * as T from './vendor/three.module.js';
 
 // Keep the authored colour texture, including palm-cap vertex colours.

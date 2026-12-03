@@ -1,10 +1,10 @@
 export const CONTROL_KEY='campus-controls-v1';
 const QA_CONTROL_KEY='campus-controls-qa-v1';
-export const ACTION_KEYS=Object.freeze({forward:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',interact:'KeyE',return:'KeyQ',crawl:'ShiftLeft',jump:'Space',skill:'KeyR',use:'Mouse0',mic:'KeyM',emote:'KeyB',pause:'Escape'});
+export const ACTION_KEYS=Object.freeze({forward:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',interact:'KeyE',return:'KeyQ',crawl:'ShiftLeft',jump:'Space',skill:'Mouse2',use:'Mouse0',mic:'KeyM',emote:'KeyB',pause:'Escape'});
 export const ACTION_LABELS=Object.freeze({forward:'前进',back:'后退',left:'左移',right:'右移',interact:'交互',return:'放回 / 返回',crawl:'爬行 / 奔跑',jump:'跳跃',skill:'老师技能',use:'使用',mic:'麦克风',emote:'动作',pause:'暂停'});
 export const TOUCH_DEFAULTS=Object.freeze({size:74,spacing:14,edge:22,bottom:24,leftHanded:false,sensitivity:1});
 const limits={size:[56,96],spacing:[8,28],edge:[8,80],bottom:[12,100],sensitivity:[.5,2]};
-export function validBinding(code){return typeof code==='string'&&/^(Key[A-Z]|Digit[0-9]|Arrow(Up|Down|Left|Right)|Space|Shift(Left|Right)|Mouse0|Escape)$/.test(code);}
+export function validBinding(code){return typeof code==='string'&&/^(Key[A-Z]|Digit[0-9]|Arrow(Up|Down|Left|Right)|Space|Shift(Left|Right)|Mouse[02]|Escape)$/.test(code);}
 export function normalizeControls(raw={}){
  const keys={...ACTION_KEYS},touch={...TOUCH_DEFAULTS};
  // Older profiles could already use Space. Give the new action an unclaimed key
@@ -15,13 +15,13 @@ export function normalizeControls(raw={}){
  // Apply each proposed mapping through the same swap operation used by the UI.
  // This keeps every action reachable even if stored data contains duplicates.
  for(const action of Object.keys(keys))if(validBinding(raw?.keys?.[action])){
-  const code=raw.keys[action];if(code==='Mouse0'&&action!=='use'||code==='Escape'&&action!=='pause')continue;
-  const old=keys[action],other=Object.keys(keys).find(k=>k!==action&&keys[k]===code);if(other&&['Mouse0','Escape'].includes(old))continue;keys[action]=code;if(other)keys[other]=old;
+  const code=action==='skill'&&raw.keys.skill==='KeyR'&&raw?.version!==2?'Mouse2':raw.keys[action];if(code==='Mouse2'&&action!=='skill'||code==='Mouse0'&&action!=='use'||code==='Escape'&&action!=='pause')continue;
+  const old=keys[action],other=Object.keys(keys).find(k=>k!==action&&keys[k]===code);if(other&&['Mouse0','Mouse2','Escape'].includes(old))continue;keys[action]=code;if(other)keys[other]=old;
  }
  for(const[name,[min,max]]of Object.entries(limits)){const n=Number(raw?.touch?.[name]);if(Number.isFinite(n))touch[name]=Math.min(max,Math.max(min,n));}
  touch.leftHanded=raw?.touch?.leftHanded===true;
  const inputMode=['desktop','mobile'].includes(raw?.inputMode)?raw.inputMode:'auto';
- return{keys,touch,inputMode};
+ return{version:2,keys,touch,inputMode};
 }
 export function usesTouchControls(mode,{coarse=false,fine=false,hover=false,touchPoints=0}={}){
  if(mode==='mobile')return true;
@@ -44,9 +44,9 @@ function freeJumpKey(keys){
  return ['KeyJ',...Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ',c=>'Key'+c)].find(k=>!used.has(k));
 }
 export function rebindControl(settings,action,code){
- if(!Object.hasOwn(ACTION_KEYS,action)||!validBinding(code)||code==='Mouse0'&&action!=='use'||code==='Escape'&&action!=='pause')return false;
+ if(!Object.hasOwn(ACTION_KEYS,action)||!validBinding(code)||code==='Mouse2'&&action!=='skill'||code==='Mouse0'&&action!=='use'||code==='Escape'&&action!=='pause')return false;
  const old=settings.keys[action],other=Object.keys(settings.keys).find(k=>k!==action&&settings.keys[k]===code);
- if(other&&['Mouse0','Escape'].includes(old)){
+ if(other&&['Mouse0','Mouse2','Escape'].includes(old)){
   if(other!=='jump')return false;
   settings.keys.jump=freeJumpKey(settings.keys);
  }else if(other)settings.keys[other]=old;
@@ -58,7 +58,7 @@ export function actionForCode(code,settings){
  if(action)return action;
  if((code==='ShiftLeft'||code==='ShiftRight')&&/^Shift/.test(settings.keys.crawl))return'crawl';return null;
 }
-export function keyLabel(code){return ({Mouse0:'鼠标左键',Space:'空格',ShiftLeft:'左 Shift',ShiftRight:'右 Shift',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Escape:'Esc'})[code]||String(code||'').replace(/^Key|^Digit/g,'');}
+export function keyLabel(code){return ({Mouse0:'鼠标左键',Mouse2:'鼠标右键',Space:'空格',ShiftLeft:'左 Shift',ShiftRight:'右 Shift',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Escape:'Esc'})[code]||String(code||'').replace(/^Key|^Digit/g,'');}
 export function applyTouchStyle(element,settings){
  if(!element)return;const t=settings.touch;const set=(key,value)=>element.style.setProperty?.(key,value);
  set('--touch-size',t.size+'px');set('--touch-gap',t.spacing+'px');set('--touch-edge',t.edge+'px');set('--touch-bottom',t.bottom+'px');
@@ -105,6 +105,7 @@ export function setupControlSettings({document=globalThis.document,window=global
  listen(window,'blur',cancelPending);listen(document,'visibilitychange',()=>{if(document.hidden)cancelPending();});
  // Rebinding Use back to the mouse is available without capturing UI clicks.
  const mouse=document.createElement('button');mouse.type='button';mouse.className='mouse-use-reset';mouse.textContent='使用：鼠标左键';listen(mouse,'click',()=>{rebindControl(settings,'use','Mouse0');pending=null;save();});host.querySelector('.binding-grid').append(mouse);
+ const skillMouse=document.createElement('button');skillMouse.type='button';skillMouse.textContent='老师技能：鼠标右键';listen(skillMouse,'click',()=>{rebindControl(settings,'skill','Mouse2');pending=null;save();});host.querySelector('.binding-grid').append(skillMouse);
  for(const input of inputs)listen(input,'input',()=>{cancelPending();settings.touch[input.dataset.touch]=input.type==='checkbox'?input.checked:Number(input.value);save();});
  listen(host.querySelector('#controls-reset'),'click',()=>{settings=normalizeControls();pending=null;status.textContent='已恢复默认';save();});
  listen(dialog,'close',()=>{pending=null;status.textContent='';render();});render();return{dispose(){cancelPending();cleanups.forEach(fn=>fn());}};
