@@ -6,6 +6,24 @@ import {STUDENT_ASSETS,createRiggedStudent} from '../dist/student-assets.js';
 import {loadGeometry} from './gltf-geometry.mjs';
 import {STUDENT_EYE_REGIONS,eyeSurfaceWeight} from '../dist/student-eyes56.js';
 
+test('the glasses student has one continuous cheek surface below the spectacle bridge',async()=>{
+ const gltf=await loadGeometry(STUDENT_ASSETS.glasses.file+'.glb');
+ gltf.scene.updateMatrixWorld(true);
+ const regions=[];
+ gltf.scene.traverse(m=>{if(m.isSkinnedMesh)regions.push([m,m.geometry.attributes.position]);});
+ const sculpt=createStudentFaceShape(gltf.scene,{variant:'glasses'});
+ const before=new T.Vector3(),after=new T.Vector3();let samples=0;
+ for(const [m,source] of regions)for(let i=0;i<source.count;i++){
+  before.fromBufferAttribute(source,i).applyMatrix4(m.matrixWorld);
+  if(Math.abs(before.x)>.030||before.y<1.341||before.y>1.374||before.z<.283)continue;
+  after.fromBufferAttribute(m.geometry.attributes.position,i).applyMatrix4(m.matrixWorld);
+  const cheek=.269-.145*(before.y-1.346)-.68*before.x**2;
+  assert.ok(Math.abs(after.z-cheek)<.0005,'the original nose tip still breaks the cheek profile');
+  samples++;
+ }
+ assert.ok(samples>5);sculpt.dispose();
+});
+
 for(const [variant,{file}]of Object.entries(STUDENT_ASSETS)){
  test(`${variant}: local facial sculpt preserves originals, eye surfaces, rig, UVs, hands and topology`,async()=>{
   const gltf=await loadGeometry(file+'.glb'),originals=new Map();gltf.scene.updateMatrixWorld(true);

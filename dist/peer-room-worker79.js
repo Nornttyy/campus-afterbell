@@ -1,4 +1,4 @@
-import {PeerRoomHost} from './peer-room-host79.js?v=campus-248&rev=248';
+import {PeerRoomHost} from './peer-room-host79.js?v=campus-249&rev=249';
 let host,timer,last;
 self.onmessage=({data:m})=>{
  if(m.type==='init'){

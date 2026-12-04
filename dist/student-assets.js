@@ -1,36 +1,36 @@
 import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-117&rev=196';
-import {fitRestingHands} from './student-rest-hands184.js?v=campus-248&rev=248';
-import {useStudentHandSkin,useTeacherWristSkin} from './first-person-skin112.js?v=campus-248&rev=248';
-import {fitUniform} from './uniform-detail102.js?v=campus-248&rev=248';
+import {fitRestingHands} from './student-rest-hands184.js?v=campus-249&rev=249';
+import {useStudentHandSkin,useTeacherWristSkin} from './first-person-skin112.js?v=campus-249&rev=249';
+import {fitUniform} from './uniform-detail102.js?v=campus-249&rev=249';
 import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
 import {servingFrames} from './serving-pose206.js?v=campus-206&rev=206';
 import {setHeldDish} from './hotpot-food94.js?v=campus-94&rev=206';
 import {createStudentSize} from './student-size73.js?v=campus-121&rev=213';
-import {createFacialEffects} from './facial-effects64.js?v=campus-248&rev=248';
+import {createFacialEffects} from './facial-effects64.js?v=campus-249&rev=249';
 import {requireModelBudget} from './model-budget64.js';
 import {WRITING_PROPS} from './writing-props58.js?v=campus-83';
 import {WRITING_GRIPS,PAGE_GRIPS} from './writing-grips58.js?v=campus-83&rev=200';
 import {THIRD_PALM_PROFILES} from './third-palm-profiles55.js?v=campus-83';
-import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-248&rev=248';
+import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-249&rev=249';
 import {createCapturePose} from './capture-poses.js?v=campus-83';
-import {createToiletSeatPose} from './toilet-seat78.js?v=campus-248&rev=248';
-import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-248&rev=248';
-import {createBedPose} from './bed-pose78.js?v=campus-248&rev=248';
-import {createMapActivityPose} from './map-activity-pose77.js?v=campus-248&rev=248';
+import {createToiletSeatPose} from './toilet-seat78.js?v=campus-249&rev=249';
+import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-249&rev=249';
+import {createBedPose} from './bed-pose78.js?v=campus-249&rev=249';
+import {createMapActivityPose} from './map-activity-pose77.js?v=campus-249&rev=249';
 import * as T from './vendor/three.module.js';
-import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-248&rev=248';
+import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-249&rev=249';
 import {propContact} from './prop-assets.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-111&rev=182';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-248&rev=248';
-import {createCrawlPose} from './crawl-pose.js?v=campus-248&rev=248';
-import {createStudentGestures} from './student-gestures.js?v=campus-248&rev=248';
-import {createSeatedHandClearance} from './seated-hand-clearance.js?v=campus-248&rev=248';
-import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-248&rev=248';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-249&rev=249';
+import {createCrawlPose} from './crawl-pose.js?v=campus-249&rev=249';
+import {createStudentGestures} from './student-gestures.js?v=campus-249&rev=249';
+import {createSeatedHandClearance} from './seated-hand-clearance.js?v=campus-249&rev=249';
+import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-249&rev=249';
 import {createSchoolPen,SCHOOL_PEN,createPenFingerContact,penTwirlQuaternion} from './pen-motion.js?v=campus-117&rev=191';
-import {createStudentFaceShape} from './student-face-shape75.js?v=campus-248&rev=248';
-import {createStudentEyes} from './student-eyes56.js?v=campus-248&rev=248';
+import {createStudentFaceShape} from './student-face-shape75.js?v=campus-249&rev=249';
+import {createStudentEyes} from './student-eyes56.js?v=campus-249&rev=249';
 import {createStudyBook,writingPageY} from './study-book58.js?v=campus-110&rev=200';
-import {normalWalkCycleRate} from './movement55.js?v=campus-248&rev=248';
+import {normalWalkCycleRate} from './movement55.js?v=campus-249&rev=249';
 import {writingStroke,thirdPersonPenTime} from './study-motion64.js?v=campus-108';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 export const STUDENT_ASSETS=Object.freeze({
@@ -148,25 +148,41 @@ function sculptFringe(model){
 }
 // Shape the existing forelock and crown in bind space, once for all instances.
 function sculptSweptHair(model){
+ const smooth=T.MathUtils.smoothstep;
+ function contour(p){
+  const {x,y,z}=p;
+  const crown=smooth(y,1.559,1.650);
+  const front=smooth(z,.10,.29);
+  // The front edge sits just outside the forehead. Bring the overshooting
+  // corner in as well as the tip, so the short cut reads from the side.
+  const corner=1-smooth(x,-.20,-.06);
+  p.z-=crown*front*(.040+.048*corner);
+  p.x-=crown*(Math.sign(x)*Math.max(0,Math.abs(x)-.195)*.62);
+  p.y-=.029*smooth(y,1.66,1.795)+.019*crown*front*(1-smooth(x,-.15,.10));
+  return p;
+ }
  model.updateMatrixWorld(true);
  model.traverse(mesh=>{
   if(!mesh.isSkinnedMesh)return;
-  const g=mesh.geometry,pos=g.attributes.position,rest=mesh.matrixWorld;
-  const inv=rest.clone().invert(),p=new T.Vector3();
+  const g=mesh.geometry,{position:pos,normal}=g.attributes,rest=mesh.matrixWorld;
+  const inv=rest.clone().invert(),intoHead=new T.Matrix3().getNormalMatrix(rest),outOfHead=new T.Matrix3().getNormalMatrix(inv);
+  const p=new T.Vector3(),next=new T.Vector3(),n=new T.Vector3(),u=new T.Vector3(),v=new T.Vector3();
   for(let i=0;i<pos.count;i++){
    p.fromBufferAttribute(pos,i).applyMatrix4(rest);
-   if(p.y<1.58)continue;
-   const front=T.MathUtils.smoothstep(p.z,.16,.31);
-   const crest=front*T.MathUtils.smoothstep(p.y,1.58,1.66);
-   const swept=1-T.MathUtils.smoothstep(p.x,-.08,.17);
-   const tip=T.MathUtils.smoothstep(p.z,.268,.328);
-   p.y+=crest*tip*(.003+.020*swept)-.020*T.MathUtils.smoothstep(p.y,1.67,1.79)*(1-front);
-   const part=1-T.MathUtils.smoothstep(Math.abs(p.x+.096-.39*(p.z-.24)),.006,.043);
-   p.z-=crest*(.046+.014*(1-swept)+.028*part);
-   p.y+=crest*tip*(.011*swept-.013*part);p.x-=crest*.009*swept;
-   p.applyMatrix4(inv);pos.setXYZ(i,p.x,p.y,p.z);
+   if(p.y<=1.559)continue;
+   contour(next.copy(p));
+   if(normal){
+    n.fromBufferAttribute(normal,i).applyMatrix3(intoHead).normalize();
+    u.set(0,1,0);if(Math.abs(n.y)>.9)u.set(0,0,1);
+    u.cross(n).normalize();v.crossVectors(n,u);
+    contour(u.multiplyScalar(.0005).add(p)).sub(next);
+    contour(v.multiplyScalar(.0005).add(p)).sub(next);
+    n.crossVectors(u,v).applyMatrix3(outOfHead).normalize();
+    normal.setXYZ(i,n.x,n.y,n.z);
+   }
+   next.applyMatrix4(inv);pos.setXYZ(i,next.x,next.y,next.z);
   }
-  pos.needsUpdate=true;g.computeBoundingSphere();
+  pos.needsUpdate=true;if(normal)normal.needsUpdate=true;g.computeBoundingBox();g.computeBoundingSphere();
  });
 }
 export async function loadStudentAssets({corridorEntry=false}={}){

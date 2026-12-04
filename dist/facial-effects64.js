@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {STUDENT_EYE_REGIONS} from './student-eyes56.js?v=campus-248&rev=248';
+import {STUDENT_EYE_REGIONS} from './student-eyes56.js?v=campus-249&rev=249';
 
 // Masks use the original model's metre-space rest pose, before skinning. They
 // therefore follow the head through sitting, struggling and floor stuns without
@@ -11,7 +11,7 @@ const profiles={
  glasses:{bounds:[1.16,1.65,.32,-.025],skin:'#ffc8a5'},
  teacher:{bounds:[1.48,2.04,.36,-.025],skin:'#ffdc71',eyes:[{center:[-.116,1.827,.219],radius:[.089,.107]},{center:[.114,1.827,.219],radius:[.089,.107]}]}
 };
-const hairPalette={boy:'#403b34',girl:'#906e83',ponytail:'#876e59',glasses:'#4d493e'};
+const hairPalette={boy:'#403b34',girl:'#623357',ponytail:'#6c4b39',glasses:'#494235'};
 // Rest-pose heights of the white shoulder yokes and midtones sampled on each
 // imported jacket. The sewn panels keep their shape when an arm is raised.
 const jackets={
@@ -162,7 +162,7 @@ vec2 lidMask(vec4 eye){
  float upper=smoothstep(-.56,.90,dot(flow,normalize(vec3(.40,.82,-.27))));
  float crest=smoothstep(.105,.252,p.z+.12*p.x)*smoothstep(1.48,1.62,p.y);
  float underside=1.-smoothstep(-.58,.65,n.y);
- hairColor=mix(vec3(.021,.017,.014),vec3(.157,.132,.102),upper);
+ hairColor=mix(vec3(.012,.009,.009),vec3(.078,.058,.047),upper);
  hairColor*=1.-crest*(.25+.44*underside);`:''}
  ${variant==='girl'||variant==='ponytail'?`float plane=smoothstep(-.45,.85,dot(n,normalize(vec3(.36,.83,.25))));
  hairColor*=.71+.32*plane;`:''}
@@ -182,7 +182,12 @@ vec2 lidMask(vec4 eye){
  ${variant==='glasses'?`// Only the front discs get this finish. Keep the frame, bridge and arms.
  float lensFront=smoothstep(.132,.194,p.z)*smoothstep(1.332,1.363,p.y)*(1.-smoothstep(1.52,1.558,p.y));
  float lens= lensFront*smoothstep(.21,.51,min(c.r,min(c.b,c.g)))*(1.-smoothstep(.038,.13,c.r-c.b));
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.931,.909,.800),lens);
+ // Continue the cheek pigment between the lenses. The atlas has a painted
+ // highlight and nostril shadow here even after the protruding vertices move.
+ float noseSkin=(1.-smoothstep(.030,.054,abs(p.x)))*smoothstep(1.316,1.341,p.y)*
+                (1.-smoothstep(1.375,1.385,p.y))*smoothstep(.250,.270,p.z);
+ diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.939,.541,.327),vec3(.965,.605,.393),smoothstep(1.318,1.385,p.y)),noseSkin);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.758,.748,.605),lens);
  float t=clamp((p.y-1.535)/.18,0.,1.);
  float gap=min(abs(p.x+.111-.031*t),abs(p.x-.035+.025*t));
  float part=(1.-smoothstep(.001,.004+.009*(1.-t),gap))*(1.-smoothstep(.50,1.,t))*smoothstep(.12,.19,p.z);
@@ -198,17 +203,18 @@ vec2 lidMask(vec4 eye){
  float lipDist=length(vec2(max(abs(mouthX)-.049,0.),p.y-strokeY))-.0029;
  float lipAA=max(fwidth(lipDist)*.60,.00045);
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.165,.058,.028),lipZone*(1.-smoothstep(-lipAA,lipAA,lipDist)));`:''}
- ${variant==='girl'?`// The little light-coloured bar belongs to this side of the bob.
+ ${variant==='girl'?`// The pale rabbit-shaped pin sits along the curved right temple.
  float temple=smoothstep(.185,.220,p.x)*smoothstep(1.526,1.548,p.y)*(1.-smoothstep(1.636,1.655,p.y))*
               smoothstep(-.012,.008,p.z)*(1.-smoothstep(.116,.135,p.z));
  diffuseColor.rgb=mix(diffuseColor.rgb,hairColor,temple);
- // The pale arrow follows the curvature of the original barrette.
- float z=p.z-.061, y=p.y-(1.603-.42*z);
- float stem=max(abs(y)-.0058,abs(z)-.033);
- float tip=max(abs(abs(y)-(.035-z)*.72)-.0038,abs(z-.026)-.012);
- float dist=min(stem,tip),aa=max(fwidth(dist),.00045);
- float pin=1.-smoothstep(-aa,aa,dist);
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.98,.79,.84),temple*pin);`:''}`:''}
+ float pinSide=smoothstep(.09,.14,p.x)*smoothstep(.083,.13,p.z)*hairMask;
+ vec2 pinPos=vec2(.72*(p.z-.169)-.69*(p.x-.176),p.y-1.595);
+ pinPos.y+=pinPos.x*.23;
+ float headPin=length((pinPos-vec2(.014,0.))/vec2(.022,.015))-1.;
+ float ear1=length(vec2((pinPos.x+.012)/.028,(pinPos.y-.012+.26*(pinPos.x+.012))/.0068))-1.;
+ float ear2=length(vec2((pinPos.x+.009)/.023,(pinPos.y-.025+.51*(pinPos.x+.009))/.0065))-1.;
+ float pin=characterStroke(min(headPin,min(ear1,ear2)));
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.996,.825,.857),pinSide*pin);`:''}`:''}
  ${variant==='teacher'?`float axis=1.680+.73*p.x*p.x;
  float band=(1.-smoothstep(.017,.024,abs(p.y-axis)))*(1.-smoothstep(.163,.188,abs(p.x)))*smoothstep(.142,.162,p.z);
  float stain=1.-smoothstep(.54,.96,c.r);
