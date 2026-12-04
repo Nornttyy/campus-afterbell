@@ -1,10 +1,10 @@
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
-import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-247&rev=247';
+import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-248&rev=248';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
-import {createDeskItem} from './game-actors.js?v=campus-247&rev=247';
-import {practiceHurdles,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-247&rev=247';
-export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-247&rev=247';
+import {createDeskItem} from './game-actors.js?v=campus-248&rev=248';
+import {practiceHurdles,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-248&rev=248';
+export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-248&rev=248';
 
 // The reference has an OPEN sports ground, not desks standing on a green floor.
 // The track, platform and vending machines share their placement with the rules.
@@ -105,10 +105,10 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
    vec2 metres=vMapUv*1.6;
    float patchMix=.64*turfPatch(metres*vec2(.97,1.26))+.36*turfPatch(metres*2.63+vec2(7.3,2.9));
    float wear=smoothstep(.14,.84,patchMix);
-   vec3 clippedGrass=mix(vec3(.139,.198,.026),diffuseColor.rgb,.57);
-   diffuseColor.rgb=clippedGrass*mix(vec3(.52,.56,.18),vec3(.82,.76,.33),wear);`);
- };grass.customProgramCacheKey=()=> 'school-turf214';
- const concrete=mat('#ffffff',{map:ownTexture(surfaceTexture('concrete')),roughness:.86}),wall=mat('#e9e4d3'),cap=mat('#c9cabc'),steel=mat('#516d6a',{metalness:.27,roughness:.6}),white=mat('#f0efdc'),wood=mat('#ffffff',{map:ownTexture(surfaceTexture('wood')),roughness:.75}),chalk=mat('#113f33'),frame=mat('#84958a',{metalness:.45,roughness:.42});
+   vec3 clippedGrass=mix(vec3(.165,.214,.025),diffuseColor.rgb,.57);
+   diffuseColor.rgb=clippedGrass*mix(vec3(.54,.55,.19),vec3(.91,.85,.34),wear);`);
+ };grass.customProgramCacheKey=()=> 'school-turf248';
+ const concrete=mat('#ffffff',{map:ownTexture(surfaceTexture('concrete')),roughness:.86}),wall=mat(finishes.wall?'#d2c9b4':'#c1b9a1',{map:finishes.wall||null,roughness:.94}),cap=mat('#aaad9d'),steel=mat('#516d6a',{metalness:.27,roughness:.6}),white=mat('#f0efdc'),wood=mat('#ffffff',{map:ownTexture(surfaceTexture('wood')),roughness:.75}),chalk=mat('#113f33'),frame=mat('#84958a',{metalness:.45,roughness:.42});
  // Let rubber aggregate show through the lane paint at the same metre-based UV as the track.
  track.bumpMap=track.map;track.bumpScale=.0022;
  const lanePaint=mat('#e8dfcb',{map:track.map,roughness:.92});
@@ -120,13 +120,21 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
    diffuseColor.rgb=mix(grain,diffuseColor.rgb,coverage);`);
  };
  lanePaint.customProgramCacheKey=()=> 'worn-track-markings101';
- for(const surface of [grass,track,lanePaint,concrete])receiveFieldSun(surface);
+ for(const surface of [grass,track,lanePaint,concrete,wall,cap])receiveFieldSun(surface);
  const fenceMap=ownTexture(paintedTexture('fence')),fence=mat('#ffffff',{map:fenceMap,side:T.DoubleSide,alphaTest:.25,roughness:.72,metalness:.12});
  const machineColors=[mat('#265b81',{roughness:.4}),mat('#e0ddd0',{roughness:.4}),mat('#c44631',{roughness:.4})],dark=mat('#263d46'),glass=mat('#7bb8be',{roughness:.25}),lightGlass=mat('#d3e5d6',{roughness:.28}),amber=mat('#e8b649'),blue=mat('#2799b7'),red=mat('#d84532'),yellow=mat('#d9bd3b');
  const unitBox=new T.BoxGeometry(1,1,1); // Geometry transforms are baked, never stretch a downloaded prop.
  const v=new T.Vector3(),q=new T.Quaternion(),s=new T.Vector3(),matrix=new T.Matrix4();
  function add(geometry,material,position=[0,0,0],rotation=[0,0,0],scale=[1,1,1],bucket='static'){
   const g=geometry.clone();q.setFromEuler(new T.Euler(...rotation));matrix.compose(v.set(...position),q,s.set(...scale));g.applyMatrix4(matrix);
+  if(material===wall&&material.map){
+   // Keep plaster grain at the same scale on a long wall, an end face and a short return.
+   const {position,normal,uv}=g.attributes;
+   for(let i=0;i<uv.count;i++){
+    const x=position.getX(i),y=position.getY(i),z=position.getZ(i);
+    uv.setXY(i,(Math.abs(normal.getX(i))>.5?z:x)/1.45,(Math.abs(normal.getY(i))>.5?z:y)/1.45);
+   }
+  }
   const key=material.uuid+':'+bucket;if(!batches.has(key))batches.set(key,{material,geometries:[],bucket});batches.get(key).geometries.push(g);return g;
  }
  const box=(m,p,size,rotation)=>add(unitBox,m,p,rotation||[0,0,0],size);
@@ -362,7 +370,11 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
     #ifdef USE_MAP
     float clearSky=smoothstep(.04,.46,diffuseColor.g-diffuseColor.r);
     float horizon=1.-smoothstep(.0,.27,abs(vMapUv.y-.50));
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.64,.85,.91),(.23+.14*horizon)*clearSky);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.50,.81,.9),(.10+.16*horizon)*clearSky);
+    // A cloud above a gap in the sky has a cooler underside.
+    vec3 below=texture2D(map,vMapUv-vec2(0.,.0035)).rgb;
+    float lowerEdge=(1.-clearSky)*smoothstep(.08,.60,below.g-below.r);
+    diffuseColor.rgb*=mix(vec3(1.),vec3(.85,.92,.97),lowerEdge);
     #endif`);
   };
   materials.add(skyMaterial);

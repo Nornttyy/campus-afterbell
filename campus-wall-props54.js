@@ -1,4 +1,4 @@
-import {START_BELL_POSITION} from './classroom-layout.js?v=campus-247&rev=247';
+import {START_BELL_POSITION} from './classroom-layout.js?v=campus-248&rev=248';
 import * as T from './vendor/three.module.js';
 
 // Locally modelled from the user's classroom door/front-wall screenshots.

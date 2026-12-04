@@ -1,10 +1,10 @@
 import * as T from './vendor/three.module.js';
-import {attacks} from './teacher-attacks129.js?v=campus-247&rev=247';
+import {attacks} from './teacher-attacks129.js?v=campus-248&rev=248';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {TEACHER_PROPORTIONS} from './teacher-proportions73.js?v=campus-83';
 
 import {cloneCharacter} from './clone-character57.js?v=campus-83';
-import {JUMP_SPEED,JUMP_GRAVITY} from './actor-jump90.js?v=campus-247&rev=247';
+import {JUMP_SPEED,JUMP_GRAVITY} from './actor-jump90.js?v=campus-248&rev=248';
 let template;
 
 function restRig(model){
@@ -64,7 +64,7 @@ export function mountDoubao(group){
    a.time=.40+T.MathUtils.clamp((JUMP_SPEED-t.jumpSpeed)/JUMP_GRAVITY,0,.55);a.timeScale=0;
   }
   mixer.update(dt);
-  const contextual=t.phase==='stunned'||t.seated||t.writing||t.carriedId!=null||t.emote;
+  const contextual=t.phase==='stunned'||t.seated||t.writing||t.carriedId!=null;
   if(pointer)pointer.visible=!contextual;
   if(contextual){
    // Apply the actor's existing seated, stun and interaction poses in rest-bone space.

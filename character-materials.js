@@ -1,5 +1,5 @@
-import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-247&rev=247';
-import {handSkinShading} from './first-person-skin112.js?v=campus-247&rev=247';
+import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-248&rev=248';
+import {handSkinShading} from './first-person-skin112.js?v=campus-248&rev=248';
 import * as T from './vendor/three.module.js';
 
 // Keep the authored colour texture, including palm-cap vertex colours.
@@ -8,9 +8,15 @@ const baseMaterials=new WeakMap();
 const nightMaterials=new WeakMap(),windowMaterials=new WeakMap(),dayMaterials=new WeakMap();
 const classroomDay={value:false};
 const daylightDirection={value:new T.Vector3(-17,6.75,2.4).normalize()};
-export function setCharacterClassroomDay(active,sun){
+const daySkyTint={value:new T.Color(1,1,1)},daySunTint={value:new T.Color(1,1,1)};
+export function setCharacterClassroomDay(active,sun,sky){
  classroomDay.value=Boolean(active);
- if(active&&sun)daylightDirection.value.subVectors(sun.position,sun.target.position).normalize();
+ if(active&&sun){
+  daylightDirection.value.subVectors(sun.position,sun.target.position).normalize();
+  daySunTint.value.setRGB(1,1,1).lerp(sun.color,.68);
+  daySkyTint.value.setRGB(1,1,1);
+  if(sky)daySkyTint.value.lerp(sky.color,.40);
+ }
 }
 function classroomShading(shader){
  shader.uniforms.classroomDay=classroomDay;shader.uniforms.daylightDirection=daylightDirection;
@@ -128,13 +134,14 @@ export function setCharacterNight(model,night=false,windowShadows=false){
     lit.toneMapped=false;lit.fog=false;
     lit.onBeforeCompile=function(shader,renderer){
      day.onBeforeCompile.call(this,shader,renderer);
-     shader.fragmentShader=shader.fragmentShader.replace('#include <shadowmap_pars_fragment>','#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>')
+     shader.uniforms.daySkyTint=daySkyTint;shader.uniforms.daySunTint=daySunTint;
+     shader.fragmentShader='uniform vec3 daySkyTint,daySunTint;\n'+shader.fragmentShader.replace('#include <shadowmap_pars_fragment>','#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>')
       .replace('vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;',`float sunVisibility=getShadowMask();
-       vec3 indirect=vec3(.79,.81,.84);
-       vec3 beam=(vec3(1.065)-indirect)*sunVisibility;
-       vec3 outgoingLight=diffuseColor.rgb*(1.06*indirect+${DAY_SUN_SCALE.toFixed(2)}*beam);`);
+       vec3 skyLight=vec3(.67,.70,.75)*daySkyTint;
+       vec3 directLightOnCloth=vec3(.60,.56,.48)*daySunTint*sunVisibility;
+       vec3 outgoingLight=diffuseColor.rgb*(skyLight+${DAY_SUN_SCALE.toFixed(2)}*directLightOnCloth);`);
     };
-    lit.customProgramCacheKey=()=>day.customProgramCacheKey()+'-map-sun211';
+    lit.customProgramCacheKey=()=>day.customProgramCacheKey()+'-map-sun248';
    }
    cache.set(day,lit);dayMaterials.set(lit,day);
    day.addEventListener('dispose',()=>{lit.dispose();cache.delete(day);dayMaterials.delete(lit);});

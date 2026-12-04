@@ -77,10 +77,6 @@
    its wall lettering unobstructed at the initial centre-facing camera. */
 #play-ui[data-stage="gathering"] .round-clock{left:1.8%;right:auto;transform:none}
 
-.campus-actions{max-width:min(390px,88vw);padding:20px 24px;color:#34342d;text-align:center}
-.campus-actions h3{margin:0 0 12px}.action-choices{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-.action-choices button{position:relative;min-height:48px;min-width:115px}.action-choices small{margin-right:8px;opacity:.56}
-#touch-emote{position:absolute;right:var(--touch-edge,22px);top:21%;min-width:48px;min-height:38px;z-index:2;touch-action:manipulation}
 
 #room-dialog:has(.room-advanced[open]),#session-settings{max-height:86dvh;overflow-y:auto;overscroll-behavior:contain}
 .room-advanced{grid-column:1/-1;width:100%;box-sizing:border-box;text-align:left;color:#38483f}
@@ -119,8 +115,6 @@ body:not(.playing) #school-radio-player{top:auto;bottom:max(18px,env(safe-area-i
 #session-ui .touch-actions #touch-jump{right:calc(100% + var(--gap))}
 #session-ui [data-left-handed=true] #touch-jump{left:calc(100% + var(--gap));right:auto}
 #session-ui #touch-use{outline:2px solid #fff9;outline-offset:2px}
-#session-ui #touch-emote{top:calc(env(safe-area-inset-top,0px) + 66px);right:calc(env(safe-area-inset-right,0px) + var(--touch-edge));min-height:44px}
-#session-ui [data-left-handed=true] #touch-emote{left:calc(env(safe-area-inset-left,0px) + var(--touch-edge));right:auto}
 #session-ui #touch-stick{width:clamp(84px,calc(var(--touch-size)*1.65),32dvh);height:clamp(84px,calc(var(--touch-size)*1.65),32dvh)}
 #session-ui #touch-stick i{width:45%;height:45%}
 
