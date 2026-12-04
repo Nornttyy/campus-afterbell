@@ -1,10 +1,10 @@
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
-import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-248&rev=248';
+import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-249&rev=249';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
-import {createDeskItem} from './game-actors.js?v=campus-248&rev=248';
-import {practiceHurdles,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-248&rev=248';
-export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-248&rev=248';
+import {createDeskItem} from './game-actors.js?v=campus-249&rev=249';
+import {practiceHurdles,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-249&rev=249';
+export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-249&rev=249';
 
 // The reference has an OPEN sports ground, not desks standing on a green floor.
 // The track, platform and vending machines share their placement with the rules.
@@ -105,9 +105,9 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
    vec2 metres=vMapUv*1.6;
    float patchMix=.64*turfPatch(metres*vec2(.97,1.26))+.36*turfPatch(metres*2.63+vec2(7.3,2.9));
    float wear=smoothstep(.14,.84,patchMix);
-   vec3 clippedGrass=mix(vec3(.165,.214,.025),diffuseColor.rgb,.57);
-   diffuseColor.rgb=clippedGrass*mix(vec3(.54,.55,.19),vec3(.91,.85,.34),wear);`);
- };grass.customProgramCacheKey=()=> 'school-turf248';
+   vec3 clippedGrass=mix(vec3(.133,.223,.028),diffuseColor.rgb,.49);
+   diffuseColor.rgb=clippedGrass*mix(vec3(.48,.57,.22),vec3(.82,.94,.39),wear);`);
+ };grass.customProgramCacheKey=()=> 'school-turf249';
  const concrete=mat('#ffffff',{map:ownTexture(surfaceTexture('concrete')),roughness:.86}),wall=mat(finishes.wall?'#d2c9b4':'#c1b9a1',{map:finishes.wall||null,roughness:.94}),cap=mat('#aaad9d'),steel=mat('#516d6a',{metalness:.27,roughness:.6}),white=mat('#f0efdc'),wood=mat('#ffffff',{map:ownTexture(surfaceTexture('wood')),roughness:.75}),chalk=mat('#113f33'),frame=mat('#84958a',{metalness:.45,roughness:.42});
  // Let rubber aggregate show through the lane paint at the same metre-based UV as the track.
  track.bumpMap=track.map;track.bumpScale=.0022;
@@ -361,22 +361,9 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   }
  }
  if(includeSky){
-  const panorama=typeof document==='undefined'?null:ownTexture(new T.TextureLoader().load(new URL('./assets/materials/track-sky119.webp',import.meta.url).href));
+  const panorama=typeof document==='undefined'?null:ownTexture(new T.TextureLoader().load(new URL('./assets/materials/playground-sky249.webp',import.meta.url).href));
   if(panorama)panorama.colorSpace=T.SRGBColorSpace;
-  const skyMaterial=new T.MeshBasicMaterial({map:panorama,side:T.BackSide,depthWrite:false,fog:false,toneMapped:false});
-  // Only haze the saturated open sky. The cloud whites in the panorama stay distinct.
-  skyMaterial.onBeforeCompile=shader=>{
-   shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-    #ifdef USE_MAP
-    float clearSky=smoothstep(.04,.46,diffuseColor.g-diffuseColor.r);
-    float horizon=1.-smoothstep(.0,.27,abs(vMapUv.y-.50));
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.50,.81,.9),(.10+.16*horizon)*clearSky);
-    // A cloud above a gap in the sky has a cooler underside.
-    vec3 below=texture2D(map,vMapUv-vec2(0.,.0035)).rgb;
-    float lowerEdge=(1.-clearSky)*smoothstep(.08,.60,below.g-below.r);
-    diffuseColor.rgb*=mix(vec3(1.),vec3(.85,.92,.97),lowerEdge);
-    #endif`);
-  };
+  const skyMaterial=new T.MeshBasicMaterial({map:panorama,side:T.BackSide,depthWrite:false,fog:false});
   materials.add(skyMaterial);
   const sky=new T.Mesh(ownGeo(new T.SphereGeometry(90,32,16)),skyMaterial);sky.position.set(t.cx,0,t.cz);sky.name='playground-outdoor-sky';sky.renderOrder=-10;group.add(sky);
  }

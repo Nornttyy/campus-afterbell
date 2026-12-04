@@ -1,5 +1,5 @@
-import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-248&rev=248';
-import {handSkinShading} from './first-person-skin112.js?v=campus-248&rev=248';
+import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-249&rev=249';
+import {handSkinShading} from './first-person-skin112.js?v=campus-249&rev=249';
 import * as T from './vendor/three.module.js';
 
 // Keep the authored colour texture, including palm-cap vertex colours.
@@ -9,13 +9,17 @@ const nightMaterials=new WeakMap(),windowMaterials=new WeakMap(),dayMaterials=ne
 const classroomDay={value:false};
 const daylightDirection={value:new T.Vector3(-17,6.75,2.4).normalize()};
 const daySkyTint={value:new T.Color(1,1,1)},daySunTint={value:new T.Color(1,1,1)};
+const skyShare={value:.55};
 export function setCharacterClassroomDay(active,sun,sky){
  classroomDay.value=Boolean(active);
  if(active&&sun){
   daylightDirection.value.subVectors(sun.position,sun.target.position).normalize();
   daySunTint.value.setRGB(1,1,1).lerp(sun.color,.68);
   daySkyTint.value.setRGB(1,1,1);
-  if(sky)daySkyTint.value.lerp(sky.color,.40);
+  if(sky){
+   daySkyTint.value.lerp(sky.color,.52);
+   skyShare.value=T.MathUtils.clamp(sky.intensity/(sun.intensity+sky.intensity),.30,.71);
+  }
  }
 }
 function classroomShading(shader){
@@ -49,8 +53,7 @@ function classroomShading(shader){
    // and skin hues; the broad wrap gives the chin and sleeve a shaded side.
    vec3 col=diffuseColor.rgb;
    float cloth=smoothstep(.07,.29,col.b-max(col.r,col.g))*smoothstep(.12,.46,col.b);
-   diffuseColor.rgb=mix(col,vec3(col.r*.80+.037*col.b,col.g*.90+.114*col.b,col.b*.90),cloth);
-
+   diffuseColor.rgb=mix(col,vec3(col.r*.84+.009*col.b,col.g*.82+.032*col.b,col.b*.98),cloth);
   }`);
  // Apply shading after the eye, hair and shirt pigments have been restored.
  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
@@ -65,9 +68,9 @@ function classroomShading(shader){
    vec3 paint=diffuseColor.rgb;
    float skin=smoothstep(.11,.30,paint.r-paint.b)*smoothstep(.035,.12,paint.g-paint.b);
    float blue=smoothstep(.07,.25,paint.b-paint.r)*smoothstep(.08,.40,paint.b);
-   vec3 sky=mix(vec3(.57,.62,.68),vec3(1.15,1.115,1.065),facing);
+   vec3 sky=mix(vec3(.57,.615,.69),vec3(1.16,1.12,1.065),facing);
    sky+=down*vec3(.052,.036,.022);
-   sky+=skin*(1.-facing)*vec3(.09,.034,.008);
+   sky+=skin*(1.-facing)*vec3(.12,.040,.005);
    float textile=pow(max(dot(n,win),0.),4.)*blue;
    outgoingLight=outgoingLight*sky+textile*vec3(.012,.018,.024);
   }
@@ -131,17 +134,20 @@ export function setCharacterNight(model,night=false,windowShadows=false){
    lit.onBeforeCompile=day.onBeforeCompile;lit.customProgramCacheKey=day.customProgramCacheKey;
    if(night)lit.defines={...lit.defines,CAMPUS_NIGHT:1};
    if(!night){
-    lit.toneMapped=false;lit.fog=false;
+    // The direct-to-canvas path uses the same display transform as the compositor.
+    lit.fog=false;
     lit.onBeforeCompile=function(shader,renderer){
      day.onBeforeCompile.call(this,shader,renderer);
-     shader.uniforms.daySkyTint=daySkyTint;shader.uniforms.daySunTint=daySunTint;
-     shader.fragmentShader='uniform vec3 daySkyTint,daySunTint;\n'+shader.fragmentShader.replace('#include <shadowmap_pars_fragment>','#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>')
+     shader.uniforms.daySkyTint=daySkyTint;shader.uniforms.daySunTint=daySunTint;shader.uniforms.skyShare=skyShare;
+     shader.uniforms.campusActorSunDir=daylightDirection;
+     shader.fragmentShader='uniform vec3 daySkyTint,daySunTint,campusActorSunDir; uniform float skyShare;\n'+shader.fragmentShader.replace('#include <shadowmap_pars_fragment>','#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>')
       .replace('vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;',`float sunVisibility=getShadowMask();
-       vec3 skyLight=vec3(.67,.70,.75)*daySkyTint;
-       vec3 directLightOnCloth=vec3(.60,.56,.48)*daySunTint*sunVisibility;
+       vec3 skyLight=(.27+.69*skyShare)*vec3(.98,1.,1.07)*daySkyTint;
+       float fromWindow=smoothstep(-.38,.86,dot(normal,mat3(viewMatrix)*campusActorSunDir));
+       vec3 directLightOnCloth=(1.-skyShare)*vec3(1.50,1.44,1.34)*daySunTint*sunVisibility*(.27+.73*fromWindow);
        vec3 outgoingLight=diffuseColor.rgb*(skyLight+${DAY_SUN_SCALE.toFixed(2)}*directLightOnCloth);`);
     };
-    lit.customProgramCacheKey=()=>day.customProgramCacheKey()+'-map-sun248';
+    lit.customProgramCacheKey=()=>day.customProgramCacheKey()+'-map-sun249';
    }
    cache.set(day,lit);dayMaterials.set(lit,day);
    day.addEventListener('dispose',()=>{lit.dispose();cache.delete(day);dayMaterials.delete(lit);});

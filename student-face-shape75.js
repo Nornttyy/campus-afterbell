@@ -12,6 +12,12 @@ const profiles = {
 };
 const smooth=(a,b,x)=>{const t=T.MathUtils.clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 const cache=new WeakMap();
+// Side profiles of the bare cheek descend from z=.275 below the glasses
+// to .263 below the bridge. Blend the central patch into that same surface.
+function spectacleCheek(x,y,z){
+ const face=smooth(.242,.260,z);
+ return face*(1-smooth(.034,.059,Math.abs(x)))*smooth(1.316,1.340,y)*(1-smooth(1.375,1.385,y));
+}
 
 export function sculptStudentFace(point,variant,target=new T.Vector3()){
  const s=profiles[variant];target.copy(point);if(!s)return target;
@@ -30,9 +36,13 @@ export function sculptStudentFace(point,variant,target=new T.Vector3()){
  target.z+=(s.front-z)*.64*smooth(s.front-.045,s.front+.012,z)*jaw;
  const mouth=(1-smooth(.48,1,Math.hypot(x/s.mouthWidth,(y-s.mouthY)/s.mouthHeight)))*smooth(s.front-.035,s.front,z);
  target.y-=(y-s.mouthY)*s.mouthFlatten*mouth;
- // Flatten the small spherical nose, keeping its silhouette and UV colour.
- const nose=(1-smooth(.25,1,Math.hypot(x/.031,(y-s.noseY)/.026)))*smooth(s.noseZ-.006,s.noseZ+.012,z);
- target.z-=s.noseDepth*nose;
+ if(variant==='glasses'){
+  const cheek=.269-.145*(y-1.346)-.68*x*x;
+  target.z-=Math.max(0,target.z-cheek)*spectacleCheek(x,y,z);
+ }else{
+  const nose=(1-smooth(.25,1,Math.hypot(x/.031,(y-s.noseY)/.026)))*smooth(s.noseZ-.006,s.noseZ+.012,z);
+  target.z-=s.noseDepth*nose;
+ }
  return target;
 }
 
@@ -53,7 +63,12 @@ function prepare(geometry,rest,variant){
     sculptStudentFace(a,variant,a);sculptStudentFace(b,variant,b);columns[axis].subVectors(a,b).multiplyScalar(.5/epsilon);
    }
    jacobian.set(columns[0].x,columns[1].x,columns[2].x,columns[0].y,columns[1].y,columns[2].y,columns[0].z,columns[1].z,columns[2].z);
-   inverseTranspose.copy(jacobian).invert().transpose();normal.fromBufferAttribute(n,i).applyMatrix3(toRestNormal).normalize().applyMatrix3(inverseTranspose).applyMatrix3(toLocalNormal).normalize();
+   inverseTranspose.copy(jacobian).invert().transpose();normal.fromBufferAttribute(n,i).applyMatrix3(toRestNormal).normalize().applyMatrix3(inverseTranspose).normalize();
+   if(variant==='glasses'){
+    const joined=spectacleCheek(point.x,point.y,point.z)*smooth(.0003,.004,point.z-next.z);
+    if(joined>0)normal.lerp(columns[0].set(1.36*point.x,.145,1).normalize(),joined);
+   }
+   normal.applyMatrix3(toLocalNormal).normalize();
    n.setXYZ(i,normal.x,normal.y,normal.z);
   }
   next.applyMatrix4(local);p.setXYZ(i,next.x,next.y,next.z);
