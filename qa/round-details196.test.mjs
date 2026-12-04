@@ -84,19 +84,23 @@ for(const [variant,{file}] of Object.entries(STUDENT_ASSETS))test(variant+' obse
  }
  actor.dispose();
 });
-test('each daylight floor gains diffuse light and reduces the sun by one quarter',()=>{
+test('each daylight floor retains its own indirect light and three quarters of its direct sun after a blackout',()=>{
  const refs={scene:new T.Scene(),ambient:new T.HemisphereLight(),sun:new T.DirectionalLight(),fill:new T.DirectionalLight(),teachingFill:new T.DirectionalLight(),lampMat:new T.MeshStandardMaterial(),ceilingMaterial:new T.MeshStandardMaterial()};
  refs.scene.background=new T.Color();refs.scene.fog=new T.Fog(0,1,10);
- const previous={classroom:4.20,tiered:4.36,computer:4.42,toilet:4.42,hotpot:4.20,cafeteria:4.35,exam:4.34,playground:4.39,bus:3.28};
- for(const [map,ambient] of Object.entries(previous)){
-  applyDayMapLighting(map,refs);
-  assert.ok(refs.ambient.intensity>ambient,map+' reflected daylight');
-  assert.equal(refs.sun.intensity,(map==='classroom'?4.50:4.48)*DAY_SUN_SCALE);
+ const day=new Map();
+ for(const map of ['classroom','tiered','computer','toilet','hotpot','cafeteria','exam','playground','bus','cleanup']){
+  const profile=applyDayMapLighting(map,refs);
+  assert.ok(refs.ambient.intensity>ROOM_LIGHTING.night.ambient);
+  assert.equal(refs.sun.intensity,profile.direct*DAY_SUN_SCALE);
+  day.set(map,{ambient:refs.ambient.intensity,sun:refs.sun.color.clone(),ceiling:refs.ceilingMaterial.color.clone()});
   applyRoomLighting(true,refs);
   const night=ROOM_LIGHTING.night;
   assert.equal(refs.ambient.intensity,night.ambient);assert.equal(refs.fill.intensity,night.fill);
   assert.equal(refs.sun.intensity,night.sun);assert.equal(refs.ambient.groundColor.getHex(),new T.Color(night.ground).getHex());
  }
+ assert.ok(day.get('classroom').ambient>day.get('playground').ambient);
+ assert.ok(day.get('cleanup').sun.b<day.get('classroom').sun.b);
+ assert.ok(day.get('toilet').ceiling.b>day.get('hotpot').ceiling.b);
  assert.equal(DAY_SUN_SCALE,.75);
 });
 

@@ -1,5 +1,5 @@
-import {createSmokeProjectile,stepSmokeProjectile} from './smoke-physics.js?v=campus-247&rev=247';
-import {enclosureVolumes,OFFICE_SOLIDS,floorTiles,floorHeight,actorEyePosition as effectEye,actorBodyVolume,mapKind} from './classroom-layout.js?v=campus-247&rev=247';
+import {createSmokeProjectile,stepSmokeProjectile} from './smoke-physics.js?v=campus-248&rev=248';
+import {enclosureVolumes,OFFICE_SOLIDS,floorTiles,floorHeight,actorEyePosition as effectEye,actorBodyVolume,mapKind} from './classroom-layout.js?v=campus-248&rev=248';
 // Local reconstruction parameters, not measured single-projectile durations.
 export const PROJECTILE_EFFECT_TUNING=Object.freeze({flashFuse:1.2,flashRange:8,flashWhite:4.5,flashFade:2.5,inkRange:2.2,inkDuration:7});
 const clamp=n=>Math.max(0,Math.min(1,n)),occluders=new Map();

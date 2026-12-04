@@ -43,12 +43,12 @@ test('a remote stun clears the owner input, exam, door and button progress for b
  const teacher=room.join({rolePreference:'teacher'}),guest=room.join({});room.begin(teacher);
  for(let i=0;i<301;i++)room.tick(.1);
  const r=room.sim,p=guest.context.player;
- Object.assign(p,{_examMode:'paper',_examUse:2,_examElapsed:1.8,_examAnswers:1,_emote:{id:'wave'},_drawerOpen:true});
+ Object.assign(p,{_examMode:'paper',_examUse:2,_examElapsed:1.8,_examAnswers:1,_drawerOpen:true});
  Object.assign(guest.context,{holding:true,_movement:{x:1,z:0}});guest.doorUse=true;guest.doorProgress=.8;
  r.fixtureUses.set(p,{id:'radio',elapsed:1.9});r._stun(p);room.tick(.05);
  assert.equal(guest.doorUse,false);assert.equal(guest.context.holding,false);
  assert.equal(p._examMode,null);assert.equal(p._examElapsed,0);assert.equal(p._examAnswers,1);
- assert.equal(p._emote,null);assert.equal(r.fixtureUses.has(p),false);
+ assert.equal(r.fixtureUses.has(p),false);
  for(const peer of [teacher,guest])assert.ok(room.snapshot(peer).students.find(s=>s.id===p.id).stunLeft>0);
 });
 test('a ground model sits on its base at the enlarged scale and leaves the world on pickup',()=>{

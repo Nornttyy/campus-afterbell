@@ -71,13 +71,11 @@ test('twenty-five real host settings validate units, survive a floor change and 
  const slot={action:'snack',progress:2};r.sim._completeAction(s,slot);assert.ok(Math.abs(slot.readyAt-r.sim.elapsed-8)<.001);
 });
 
-test('social poses persist while walking, replicate to peers and end on sitting or a stage change',()=>{
- const r=new CampusRoom({code:'939392',seed:6});const h=r.join({name:'甲'}),g=r.join({name:'乙'});
- assert.ok(r.command(g,'setEmote',['wave']));assert.equal(r.snapshot(h).students.find(s=>s.id===g.studentId).emote.id,'wave');
- assert.equal(r.command(g,'setEmote',['unknown']),false);r.command(g,'setMovement',[0,1]);assert.equal(r.snapshot(h).students.find(s=>s.id===g.studentId).emote.id,'wave');
- for(const id of ['edg','cross','rex']){assert.ok(r.command(g,'setEmote',[id]));r.tick(.1);assert.equal(r.snapshot(h).students.find(s=>s.id===g.studentId).emote.id,id);}
- g.context.player.seated=true;assert.equal(r.command(g,'setEmote',['step']),false);g.context.player.seated=false;
- assert.ok(r.command(g,'setEmote',['swing']));r.begin(h);assert.ok(!r.snapshot(g).player.emote);
+test('old emote commands do not affect a player or replicate to classmates',()=>{
+ const room=new CampusRoom({code:'939392',seed:6});
+ const host=room.join({name:'甲'}),guest=room.join({name:'乙'});
+ assert.throws(()=>room.command(guest,'setEmote',['cross']),/不支持的操作/);
+ assert.equal(Object.hasOwn(room.snapshot(host).students.find(s=>s.id===guest.studentId),'emote'),false);
 });
 
 test('the driver can reach both decks and the ordinary classroom retains its centre aisle',()=>{

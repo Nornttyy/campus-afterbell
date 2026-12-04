@@ -1,5 +1,5 @@
 import {teacherViewHeight} from './camera-height58.js?v=campus-83';
-import {actorFloorHeight,actorBodyVolume,clearWallSegment} from './classroom-layout.js?v=campus-247&rev=247';
+import {actorFloorHeight,actorBodyVolume,clearWallSegment} from './classroom-layout.js?v=campus-248&rev=248';
 export const attacks=Object.freeze({
   horizontal:{cooldown:2.2,duration:2.2,windup:.78,fade:.75,speed:7,range:2.6,width:1.05,height:.55},
   vertical:{cooldown:20,duration:2.3,windup:.77,fade:.85,speed:8,range:6.2,width:1.18,height:1.35},
@@ -24,7 +24,6 @@ export function castTeacherAttack(round,source,kind,aim=null){
   if(eraser)round._events.push({type:'chalk-throw',projectile:'eraser',x:source.x,z:source.z});
   round.attackLockedUntil=now+spec.duration;
   if(primary)round._nextThrow=now+spec.cooldown;else round.skillReadyAt=now+spec.cooldown;
-  source._emote=null;
   return true;
 }
 
