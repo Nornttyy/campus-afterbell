@@ -31,7 +31,8 @@
 </defs></svg>
 
 <main id="game">
-  <div class="menu-illustration" aria-hidden="true"><img src="./assets/menu-reference-33.jpg" alt="" fetchpriority="high" decoding="async"></div>
+  <div class="menu-illustration" aria-hidden="true"><img id="menu-art" data-source="./assets/menu-reference-33.jpg" alt="" fetchpriority="high" decoding="async"></div>
+  <script>if(location.hash!=='#play'){const art=document.getElementById('menu-art');art.src=art.dataset.source;}</script>
   <canvas id="classroom" tabindex="0" aria-label="教室游戏画面" hidden></canvas>
   <svg class="menu-paper" viewBox="0 0 560 1000" preserveAspectRatio="none" aria-hidden="true"><path fill="#f9d98e" d="M0 0H558C521 60 439 88 399 178S452 287 409 357S359 433 407 514S451 603 389 687S354 786 405 873S370 954 391 1000H0Z"/><path fill="#fff8dc" d="M0 0H512C476 57 398 91 362 174S415 289 371 358S322 435 369 515S413 603 351 687S316 786 367 873S332 954 353 1000H0Z"/></svg>
   <div class="screen-grain" aria-hidden="true"></div>
@@ -121,5 +122,6 @@
   <link rel="preload" as="image" crossorigin="anonymous" fetchpriority="low" href="./assets/materials/paint-plaster-34-lossless93.webp">
   <link rel="preload" as="image" crossorigin="anonymous" fetchpriority="low" href="./assets/materials/classroom-board-print259.webp">
 </template>
-<script type="module" src="./app.js?v=campus-259&amp;rev=259"></script>
+<script>if(location.hash==='#play')document.head.append(document.getElementById('world-imports').content);</script>
+<script type="module" src="./app.js?v=campus-259&amp;rev=259&amp;entry=2"></script>
 </body></html>
