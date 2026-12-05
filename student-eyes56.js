@@ -62,9 +62,9 @@ function repairPupilCaps(geometry,restFromLocal,variant){
 // it together. Leaving the rim at scan size produces a second outline when
 // the head turns. Relative sizes were compared at equal head width in play.
 const eyeFit={
- boy:{rx:.0845,ry:.0818,rz:.066,inset:.003,outset:.010},
- girl:{rx:.085,ry:.076,rz:.073,inset:.002},
- ponytail:{rx:.083,ry:.074,rz:.071,inset:.002}
+ boy:{rx:.0845,ry:.0818,rz:.066,inset:.003,outset:.010,pupilOutset:-.0032,pupilRadius:.0132,pupilRecess:.060},
+ girl:{rx:.085,ry:.076,rz:.073,inset:.002,pupilOutset:0,pupilRadius:.0164,pupilRecess:.055},
+ ponytail:{rx:.083,ry:.074,rz:.071,inset:.002,pupilOutset:.0037,pupilRadius:.0201,pupilRecess:.0535}
 };
 function fittedEyeX(variant,side,x){
  const shift=eyeFit[variant].outset??0;
@@ -168,13 +168,25 @@ function eyeShellMaterial(source,variant,rest,optics){
    // Sample the fixed sphere through the cornea. The refracted side view
    // must use the sphere at its actual depth, even when skin lies behind it.
    float pupilCoverage(vec4 sphere,vec3 origin,vec3 incident){
-    // Effective index ratio for this stylized forward-facing lens.
-    vec3 direction=refract(incident,vec3(0.,0.,1.),.46);
+    // In the recorded turns the near pupil stays near the middle while the
+    // far white narrows. Fit the ray through the fixed, recessed pupil.
+    float facing=-incident.z;
+    // In the last part of a turn the remaining dot crosses the leading
+    // edge of the white. Let that rim clip the dot before the back view.
+    float ratio=mix(.58,.92,smoothstep(.105,.34,facing));
+    vec3 direction=refract(incident,vec3(0.,0.,1.),ratio);
     vec3 offset=sphere.xyz-origin;
     float t=dot(offset,direction);
-    float d=length(offset-direction*t);
+    vec3 closest=offset-direction*t;
+    float d=length(closest);
     float aa=max(fwidth(d)*.68,sphere.w*.085);
-    return smoothstep(.06,.40,-incident.z)*step(0.,t)*(1.-smoothstep(sphere.w-aa,sphere.w+aa,d));
+    float disc=1.-smoothstep(sphere.w-aa,sphere.w+aa,d);
+    // At grazing yaw the bridge covers the far pupil from its inner edge.
+    // The near pupil remains visible alone until its own white turns away.
+    float side=sign(sphere.x);
+    float rim=sphere.w*mix(1.25,-1.25,smoothstep(.90,.975,incident.x*side));
+    float visible=1.-smoothstep(rim-aa,rim+aa,closest.x*side);
+    return disc*visible*step(0.,t)*smoothstep(.015,.095,facing);
    }
    uniform vec4 eyeArea0,eyeArea1; uniform vec2 eyeFront0,eyeFront1,eyeJoin;
    ${variant==='boy'?'uniform vec4 eyeSocket0,eyeSocket1;':''}
@@ -249,7 +261,7 @@ function eyeShellMaterial(source,variant,rest,optics){
    #endif
    #include <opaque_fragment>`);
  };
- mat.customProgramCacheKey=()=>source.customProgramCacheKey()+'-matte-eye254-'+variant;
+ mat.customProgramCacheKey=()=>source.customProgramCacheKey()+'-matte-eye256-'+variant;
  return mat;
 }
 // The pupils sit at the rear of the eye sockets. Their actual mesh centres
@@ -263,16 +275,17 @@ function createInteriors(head,variant){
  eyes.userData.characterSurface=true;eyes.frustumCulled=false;eyes.matrixAutoUpdate=false;
  eyes.matrix.copy(head.matrixWorld).invert();head.add(eyes);
  const optics={pupilColor:{value:material.color},eyeBindFromView:{value:new T.Matrix4()},eyeBall0:{value:new T.Vector4()},eyeBall1:{value:new T.Vector4()}};
- const transform=new T.Matrix4(),regions=STUDENT_EYE_REGIONS[variant];
- for(const [i,region] of regions.entries()){
-  const [cx,cy,profile]=SCLERA_PATCHES[variant][i];
+ const transform=new T.Matrix4();
+ const {rz,inset,pupilRadius,pupilRecess,pupilOutset}=eyeFit[variant];
+ for(const [i,[cx,cy,profile]] of SCLERA_PATCHES[variant].entries()){
   // In the boy's straight-on, resting gaze the dots sit just inside the
   // centres of the whites. Keep those centres fixed in the head's bind pose.
-  const x=fittedEyeX(variant,i,cx)-(boy?.03*cx:0);
+  const x=fittedEyeX(variant,i,cx)+(i?1:-1)*pupilOutset;
   const y=cy+(boy?.001:.003);
-  const radius=boy?.0132:.0125,z=region.center[2]-.40*(profile[0]-region.center[2]);
-  transform.makeScale(radius,radius,radius).setPosition(x,y,z);
-  eyes.setMatrixAt(i,transform);optics['eyeBall'+i].value.set(x,y,z,radius);
+  // Keep the front of the dark sphere recessed even on the larger pupils.
+  const whiteTip=profile[0]-.087-inset+rz,z=whiteTip-pupilRecess-pupilRadius;
+  transform.makeScale(pupilRadius,pupilRadius,pupilRadius).setPosition(x,y,z);
+  eyes.setMatrixAt(i,transform);optics['eyeBall'+i].value.set(x,y,z,pupilRadius);
  }
  eyes.visible=false;eyes.instanceMatrix.needsUpdate=true;
  return {optics,beforeDraw(camera){
