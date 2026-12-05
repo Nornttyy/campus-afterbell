@@ -150,14 +150,12 @@ function eyeShellMaterial(source,variant,rest,optics){
   // outer ends sit behind the equator and belong to the cheek, seen side-on.
   const seam=SCLERA_PATCHES[variant].map(([, ,cap])=>cap[0]-.087-eyeFit[variant].inset);
   shader.uniforms.eyeJoin={value:new T.Vector2(...seam)};
+  const {rx,ry}=eyeFit[variant];
   for(const [i,r] of regions.entries()){
+   const [x,y]=SCLERA_PATCHES[variant][i];
+   shader.uniforms['eyeSocket'+i]={value:new T.Vector4(fittedEyeX(variant,i,x),y,rx,ry)};
    shader.uniforms['eyeArea'+i]={value:new T.Vector4(fittedEyeX(variant,i,r.center[0]),r.center[1],...r.radius)};
    shader.uniforms['eyeFront'+i]={value:new T.Vector2(...r.front)};
-  }
-  if(variant==='boy'){
-   const {rx,ry}=eyeFit.boy;
-   for(const [i,[x,y]] of SCLERA_PATCHES.boy.entries())
-    shader.uniforms['eyeSocket'+i]={value:new T.Vector4(fittedEyeX(variant,i,x),y,rx,ry)};
   }
   shader.vertexShader='uniform mat4 eyeRestFromLocal; varying vec3 eyeRest,eyeView;\n'+shader.vertexShader;
   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\neyeRest=(eyeRestFromLocal*vec4(position,1.)).xyz;');
@@ -189,10 +187,10 @@ function eyeShellMaterial(source,variant,rest,optics){
     return disc*visible*step(0.,t)*smoothstep(.015,.095,facing);
    }
    uniform vec4 eyeArea0,eyeArea1; uniform vec2 eyeFront0,eyeFront1,eyeJoin;
-   ${variant==='boy'?'uniform vec4 eyeSocket0,eyeSocket1;':''}
+   uniform vec4 eyeSocket0,eyeSocket1;
    `+shader.fragmentShader;
   shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-   float eyeFinish=0.,eyeHeight=0.,eyeContact=0.;
+   float eyeFinish=0.,eyeHeight=0.,eyeContact=0.,socketContact=0.;
    {
    // The skin and the projecting whites meet in the source atlas. Recolour
    // the white texels on that surface, preserving the same edge from every
@@ -219,12 +217,17 @@ function eyeShellMaterial(source,variant,rest,optics){
    diffuseColor.rgb=mix(diffuseColor.rgb,skin,cheek);
    vec3 ivoryColor=mix(vec3(.936,.900,.881),vec3(.995,.982,.967),smoothstep(-.90,.65,offset.y));
    diffuseColor.rgb=mix(diffuseColor.rgb,ivoryColor,sclera);
+   // Contact belongs to bare skin at the equator of the fitted eye. Carry
+   // it past the cheek pigment repair so that repair cannot erase the rim.
+   vec4 socket=eyeRest.x<0.?eyeSocket0:eyeSocket1;
+   vec2 eyeXY=(eyeRest.xy-socket.xy)/socket.zw;
+   float ring=length(eyeXY);
+   socketContact=(1.-sclera)*(1.-smoothstep(.94,1.145,ring))*smoothstep(.66,.90,ring)*
+                 smoothstep(seam-.079,seam-.025,eyeRest.z)*(.68+.32*smoothstep(-.7,.7,eyeXY.y));
    ${variant==='boy'?`
    // A narrow fold of skin sits just outside each white in the frontal view.
    // Shade the socket in bind space so it stays on the face as the head turns.
-   vec4 socket=eyeRest.x<0.?eyeSocket0:eyeSocket1;
-   vec2 eyeXY=(eyeRest.xy-socket.xy)/socket.zw;
-   float skinFold=1.-smoothstep(.02,.17,abs(length(eyeXY)-1.));
+   float skinFold=1.-smoothstep(.02,.17,abs(ring-1.));
    skinFold*=(1.-sclera)*smoothstep(seam-.074,seam-.030,eyeRest.z)*smoothstep(.09,.23,pigment.g);
    diffuseColor.rgb*=mix(vec3(1.),vec3(.58,.43,.36),skinFold);
    `:''}
@@ -252,7 +255,7 @@ function eyeShellMaterial(source,variant,rest,optics){
      // Skin bounce colours the sunlit part under the fringe, only once.
      vec3 shade=vec3(.77,.727,.678)*(.80+.31*skyShare)*(.89+.11*up);
      float shelter=${fringe.toFixed(2)}*(.73+.27*(1.-towardsSun))*(.84+.16*up);
-     litWhite*=mix(vec3(1.),vec3(.78,.52,.315),shelter);
+     litWhite*=mix(vec3(1.),vec3(.92,.82,.70),shelter);
      vec3 light=mix(shade,litWhite,sunVisibility)*mix(vec3(1.),mix(daySkyTint,daySunTint,1.-skyShare),.22);
      vec3 matte=diffuseColor.rgb*light;
      matte*=mix(vec3(1.),vec3(.865,.79,.72),eyeContact);
@@ -261,7 +264,7 @@ function eyeShellMaterial(source,variant,rest,optics){
    #endif
    #include <opaque_fragment>`);
  };
- mat.customProgramCacheKey=()=>source.customProgramCacheKey()+'-matte-eye256-'+variant;
+ mat.customProgramCacheKey=()=>source.customProgramCacheKey()+'-matte-eye257-'+variant;
  return mat;
 }
 // The pupils sit at the rear of the eye sockets. Their actual mesh centres

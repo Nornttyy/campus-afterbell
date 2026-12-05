@@ -26,9 +26,17 @@ for(const variant of Object.keys(STUDENT_EYE_REGIONS))test(variant+' has two fix
  }
  assert.deepEqual(mesh.geometry.attributes.uv.array,oldUV);
  asset.scene.updateMatrixWorld(true);
+ const basic=T.ShaderLib.basic;
+ const shader={uniforms:{},vertexShader:basic.vertexShader,fragmentShader:basic.fragmentShader};
+ wall.material.onBeforeCompile(shader);
  for(let i=0;i<2;i++){
   const matrix=new T.Matrix4();balls.getMatrixAt(i,matrix);
   const center=v().setFromMatrixPosition(matrix),radius=v().setFromMatrixScale(matrix).x;
+  // An unset vec4 defaults to zero in WebGL. The shader still compiles, but
+  // the skin beside this particular student's eye loses its contact shadow.
+  const socket=shader.uniforms['eyeSocket'+i]?.value;
+  assert.ok(socket&&socket.z>3*radius&&socket.w>3*radius,'this eye needs its fitted socket radii');
+  assert.ok(Math.hypot(socket.x-center.x,socket.y-center.y)<radius,'contact must follow the corresponding eye');
   const hits=new T.Raycaster(v(center.x,center.y,1),v(0,0,-1)).intersectObject(wall,false);
   assert.ok(hits.length);assert.ok(hits[0].point.z-center.z-radius>.05,'the actual front of the dark sphere is at least 5 cm behind the white wall');
   assert.ok(center.z<STUDENT_EYE_REGIONS[variant][i].center[2],'pupil centre is in the rear half');

@@ -1,16 +1,16 @@
 import * as T from './vendor/three.module.js';
-import {sculptStudentFace} from './student-face-shape75.js?v=campus-256&rev=256';
-import {uniformCrestCenter} from './uniform-detail102.js?v=campus-256&rev=256';
-import {STUDENT_EYE_REGIONS} from './student-eyes56.js?v=campus-256&rev=256';
+import {sculptStudentFace} from './student-face-shape75.js?v=campus-257&rev=257';
+import {uniformCrestCenter} from './uniform-detail102.js?v=campus-257&rev=257';
+import {STUDENT_EYE_REGIONS} from './student-eyes56.js?v=campus-257&rev=257';
 
 // Masks use the original model's metre-space rest pose, before skinning. They
 // therefore follow the head through sitting, struggling and floor stuns without
 // placing a flat sticker in front of the face or tinting the shared shirt atlas.
 const profiles={
- boy:{bounds:[1.16,1.65,.32,-.025],skin:'#ffc8a5'},
- girl:{bounds:[1.16,1.64,.32,-.025],skin:'#ffd1b2'},
- ponytail:{bounds:[1.12,1.59,.31,-.025],skin:'#fbc9a4'},
- glasses:{bounds:[1.16,1.65,.32,-.025],skin:'#ffc8a5'},
+ boy:{cheekCenter:1.370,skinResponse:[1.015,.957,1.025],fringeCover:.35,bounds:[1.16,1.65,.32,-.025],skin:'#ffc8a5'},
+ girl:{cheekCenter:1.370,skinResponse:[1.025,1.065,1.01],fringeCover:1,bounds:[1.16,1.64,.32,-.025],skin:'#ffd1b2'},
+ ponytail:{cheekCenter:1.315,skinResponse:[1.025,.935,.79],fringeCover:.83,bounds:[1.12,1.59,.31,-.025],skin:'#fbc9a4'},
+ glasses:{cheekCenter:1.370,skinResponse:[1.,.97,.98],fringeCover:.70,bounds:[1.16,1.65,.32,-.025],skin:'#ffc8a5'},
  teacher:{bounds:[1.48,2.04,.36,-.025],skin:'#ffdc71',eyes:[{center:[-.116,1.827,.219],radius:[.089,.107]},{center:[.114,1.827,.219],radius:[.089,.107]}]}
 };
 // The centre of each resting mouth, sampled on the front of its source mesh.
@@ -339,34 +339,76 @@ vec2 lidMask(vec4 eye){
  face*=smoothstep(faceBounds.w,faceBounds.w+.025,faceRestPosition.z);
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.002,.0025,.003),face*faceInk);
 `);
-   if(variant==='glasses'){
-    // Each opaque pane faces slightly outward. Carry its plane with the
-    // head so turning into the sun brings the nearer or farther pane to light.
-    const paneVarying='#ifdef CAMPUS_DAY_LIGHT\nvarying vec3 paneNormalV;\n#endif\n';
-    shader.vertexShader=paneVarying+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+   if(hair){
+    // Use the underlying cheek curvature for daylight. The imported normals
+    // turn towards the bulging eyeball even on skin just outside its socket.
+    const glasses=variant==='glasses';
+    const varying='#ifdef CAMPUS_DAY_LIGHT\nvarying vec3 cheekNormalV;\n'+(glasses?'varying vec3 paneNormalV;\n':'')+'#endif\n';
+    shader.vertexShader=varying+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
      #ifdef CAMPUS_DAY_LIGHT
-      vec3 paneNormal=transpose(mat3(faceRestFromLocal))*vec3(sign(faceRestPosition.x)*.65,.09,1.);
+      mat3 headToView=transpose(mat3(faceRestFromLocal));
       #ifdef USE_SKINNING
-       paneNormal=mat3(skinMatrix)*paneNormal;
+       headToView=mat3(skinMatrix)*headToView;
       #endif
-      paneNormalV=normalize(normalMatrix*paneNormal);
+      headToView=normalMatrix*headToView;
+      vec3 cheek=faceRestPosition.xyz-vec3(0.,${profile.cheekCenter.toFixed(3)},-.030);
+      cheekNormalV=normalize(headToView*(cheek*vec3(4.6,4.2,3.7)));
+      ${glasses?'paneNormalV=normalize(headToView*vec3(sign(faceRestPosition.x)*.65,.09,1.));':''}
      #endif`);
-    shader.fragmentShader=paneVarying+shader.fragmentShader;
+    shader.fragmentShader=varying+shader.fragmentShader;
     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-     #ifndef CAMPUS_NIGHT
-      vec3 paneLight=vec3(.96);
-      #ifdef CAMPUS_DAY_LIGHT
-       float direct=smoothstep(-.27,.75,dot(normalize(paneNormalV),mat3(viewMatrix)*campusActorSunDir));
-       paneLight=mix(vec3(.72,.69,.60),vec3(1.07,1.04,.99),direct*sunVisibility);
-       paneLight*=mix(vec3(1.),mix(daySkyTint,daySunTint,1.-skyShare),.22);
-      #endif
-      outgoingLight=mix(outgoingLight,diffuseColor.rgb*paneLight,lens*(1.-faceInk));
+     #ifdef CAMPUS_DAY_LIGHT
+      float bareFace=faceSkinMask*(1.-hairMask)*(1.-cloth)*
+       smoothstep(faceBounds.x-.016,faceBounds.x+.026,p.y)*(1.-smoothstep(1.565,1.64,p.y))*smoothstep(-.105,.045,p.z);
+      // Include the skin which replaced the mouth's previous atlas swatch.
+      // The mouth ink and teeth already have their own diffuse pigments.
+      bareFace=max(bareFace,${variant==='boy'||glasses?'lipPatch':'lipZone'});
+      ${glasses?'bareFace=max(bareFace,noseSkin)*(1.-lens);':''}
+      vec3 sunDir=mat3(viewMatrix)*campusActorSunDir;
+      if(bareFace>0.){
+       vec3 surface=normalize(cheekNormalV);
+       float towardsSky=smoothstep(-.78,.84,dot(surface,viewMatrix[1].xyz));
+       float towardsWindow=smoothstep(-.66,.86,dot(surface,sunDir));
+       vec3 bounce=skyLight*mix(vec3(.91,.79,.77),vec3(1.14,1.08,1.045),towardsSky);
+       // An unobstructed window also lights a face outside the direct beam.
+       // Use its direction once, on the same continuous surface.
+       bounce*=mix(vec3(.90,.98,1.04),vec3(1.22,1.27,1.31),towardsWindow);
+       vec3 beam=daySunTint*((1.-skyShare)*sunVisibility*towardsWindow)*vec3(1.28,1.22,1.13);
+       float contact=1.-.15*smoothstep(.10,.72,cavity);
+       vec3 cheekLight=diffuseColor.rgb*(bounce+beam)*vec3(${profile.skinResponse.join(',')})*contact;
+       cheekLight*=mix(vec3(1.),vec3(.72,.54,.45),${profile.fringeCover.toFixed(2)}*sqrt(belowFringe));
+       ${source.userData.opticalShell?'cheekLight*=mix(vec3(1.),vec3(.66,.53,.45),socketContact);':''}
+       outgoingLight=mix(outgoingLight,cheekLight,bareFace*(1.-faceInk)*(1.-faceClosed));
+      }
+      // The crown catches one broad reflection. Its underside and side
+      // locks receive mostly sky light. Exclude the light barrette pigment.
+      float hairFinish=hairMask*(1.-smoothstep(.42,.70,max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b))));
+      if(hairFinish>0.){
+       vec3 surface=normalize(mix(normal,normalize(cheekNormalV),.24));
+       float upward=smoothstep(-.46,.90,dot(surface,viewMatrix[1].xyz));
+       float facing=smoothstep(-.18,.88,dot(surface,sunDir));
+       vec3 incident=skyLight*(.30+.43*upward)+daySunTint*((1.-skyShare)*sunVisibility*(.14+.86*facing));
+       vec3 halfway=sunDir+normalize(vViewPosition);
+       float sheen=smoothstep(.48,.98,dot(surface,halfway*inversesqrt(max(dot(halfway,halfway),.0001))));
+       vec3 reflection=(diffuseColor.rgb*.38+vec3(.012,.010,.010))*sheen*sheen*sunVisibility*daySunTint;
+       outgoingLight=mix(outgoingLight,diffuseColor.rgb*incident+reflection,hairFinish*(1.-faceInk));
+      }
      #endif
+     ${glasses?`#ifndef CAMPUS_NIGHT
+      vec3 paneColor=diffuseColor.rgb*.96;
+      #ifdef CAMPUS_DAY_LIGHT
+       float direct=smoothstep(-.35,.83,dot(normalize(paneNormalV),mat3(viewMatrix)*campusActorSunDir));
+       vec3 indirect=skyLight*vec3(1.045,1.095,1.10);
+       vec3 beam=daySunTint*((1.-skyShare)*sunVisibility*direct)*vec3(.50,.44,.23);
+       paneColor=vec3(.77,.77,.69)*(indirect+beam);
+      #endif
+      outgoingLight=mix(outgoingLight,paneColor,lens*(1.-faceInk));
+     #endif`:''}
      #include <opaque_fragment>`);
    }
 
    };
-   material.customProgramCacheKey=()=>cache()+'-'+paintPosition+'-face256-'+variant+(clip?'-barrette':'');owned.push(material);return material;
+   material.customProgramCacheKey=()=>cache()+'-'+paintPosition+'-face257-'+variant+(clip?'-barrette':'');owned.push(material);return material;
   };
   mesh.material=Array.isArray(mesh.material)?mesh.material.map(patch):patch(mesh.material);
  });
