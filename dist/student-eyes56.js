@@ -64,10 +64,24 @@ function repairPupilCaps(geometry,restFromLocal,variant){
 // Fit the original white, its coloured rim and the cheek immediately around
 // it together. Leaving the rim at scan size produces a second outline when
 // the head turns. Relative sizes were compared at equal head width in play.
+// Apertures and pigment offsets share the model's bind-space units. The
+// bob has rounder whites and a lower resting gaze than the brown ponytail.
 const eyeFit={
- boy:{rx:.0845,ry:.0818,rz:.058,inset:.003,outset:.010,pupilOutset:-.0032,pupilRadius:.0132},
- girl:{rx:.084,ry:.073,rz:.054,inset:.002,pupilOutset:0,pupilRadius:.0164},
- ponytail:{rx:.084,ry:.066,rz:.054,inset:.002,pupilOutset:0,pupilRadius:.0172}
+ boy:{
+  rx:.083,ry:.074,rz:.051,inset:.003,outset:.012,
+  ink:0x211a16,fringeShelter:.18,
+  pupilOutset:-.0032,pupilRadius:.0122,pupilDepth:.027,gazeX:-.004,gazeY:-.005,lookX:0,lookY:0
+ },
+ girl:{
+  rx:.074,ry:.075,rz:.048,inset:.002,outset:.0085,
+  ink:0x372a23,fringeShelter:.88,
+  pupilOutset:-.0055,pupilRadius:.0157,pupilDepth:.028,gazeX:.0075,gazeY:-.008,lookX:.007,lookY:.009
+ },
+ ponytail:{
+  rx:.074,ry:.068,rz:.046,inset:.002,outset:.0105,
+  ink:0x2e251f,fringeShelter:.45,
+  pupilOutset:-.009,pupilRadius:.0188,pupilDepth:.021,gazeX:-.001,gazeY:.008,lookX:.030,lookY:.018
+ }
 };
 function fittedEyeX(variant,side,x){
  const shift=eyeFit[variant].outset??0;
@@ -140,7 +154,7 @@ function prepareEyeShell(source,restFromLocal,variant){
  return {body,shell,count:new Set(outer).size,refs:0};
 }
 function eyeShellMaterial(source,variant,rest,optics){
- const regions=STUDENT_EYE_REGIONS[variant];
+ const {fringeShelter}=eyeFit[variant];
  const mat=source.clone();mat.name='student-milky-eye-wall';mat.transparent=false;
  // The shell includes adjacent skin triangles. Writing depth keeps the far eye
  // and skin behind the near sclera when their silhouettes overlap.
@@ -153,75 +167,69 @@ function eyeShellMaterial(source,variant,rest,optics){
   // outer ends sit behind the equator and belong to the cheek, seen side-on.
   const seam=SCLERA_PATCHES[variant].map(([, ,cap])=>cap[0]-.087-eyeFit[variant].inset);
   shader.uniforms.eyeJoin={value:new T.Vector2(...seam)};
-  const {rx,ry}=eyeFit[variant];
-  for(const [i,r] of regions.entries()){
-   const [x,y]=SCLERA_PATCHES[variant][i];
+  const {rx,ry,rz}=eyeFit[variant];
+  shader.uniforms.eyeDepth={value:rz};
+  for(const [i,[x,y]] of SCLERA_PATCHES[variant].entries()){
    shader.uniforms['eyeSocket'+i]={value:new T.Vector4(fittedEyeX(variant,i,x),y,rx,ry)};
-   shader.uniforms['eyeArea'+i]={value:new T.Vector4(fittedEyeX(variant,i,r.center[0]),r.center[1],...r.radius)};
-   shader.uniforms['eyeFront'+i]={value:new T.Vector2(...r.front)};
   }
   shader.vertexShader='uniform mat4 eyeRestFromLocal; varying vec3 eyeRest;\n'+shader.vertexShader;
   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\neyeRest=(eyeRestFromLocal*vec4(position,1.)).xyz;');
   shader.fragmentShader=`varying vec3 eyeRest;
    uniform vec4 eyeBall0,eyeBall1; uniform vec3 pupilColor;
-   // A matte dot belongs to the skinned front surface. Its footprint narrows
-   // with the head in profile, in exactly the same way as a mark on the cheek.
-   float pupilCoverage(vec4 stamp,vec3 surface){
-    float d=length(surface.xy-stamp.xy);
-    float aa=max(fwidth(d)*.60,.00035);
-    float front=smoothstep(stamp.z-.012,stamp.z-.006,surface.z);
-    return (1.-smoothstep(stamp.w-aa,stamp.w+aa,d))*front;
-   }
-   uniform vec4 eyeArea0,eyeArea1; uniform vec2 eyeFront0,eyeFront1,eyeJoin;
+   uniform vec3 eyeViewer; uniform vec2 eyeGaze;
    uniform vec4 eyeSocket0,eyeSocket1;
+   uniform vec2 eyeJoin;
+   uniform float eyeDepth;
+   // A fixed, shallow pigment disc is visible through an opening in the
+   // face. The thickness gives the dot its rounded outline at three quarters.
+   float pupilCoverage(vec4 pupil,vec3 surface){
+    vec3 ray=normalize(surface-eyeViewer);
+    vec3 axisScale=vec3(1.,1.,1./.64);
+    vec3 offset=(pupil.xyz-surface)*axisScale;
+    vec3 direction=normalize(ray*axisScale);
+    float travel=dot(offset,direction);
+    float distanceToInk=length(offset-direction*travel);
+    float aa=max(fwidth(distanceToInk)*.65,.00045);
+    float disc=1.-smoothstep(pupil.w-aa,pupil.w+aa,distanceToInk);
+    return disc*step(0.,travel)*smoothstep(.10,.30,-ray.z);
+   }
    `+shader.fragmentShader;
   shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-   float eyeFinish=0.,eyeHeight=0.,eyeContact=0.,socketContact=0.;
+   float eyeFinish=0.,eyeHeight=0.,socketContact=0.;
    {
-   // The skin and the projecting whites meet in the source atlas. Recolour
-   // the white texels on that surface, preserving the same edge from every
-   // angle. Only the old painted pupil at the centre needs a pigment repair.
-   vec4 area=eyeRest.x<0.?eyeArea0:eyeArea1;
-   vec2 front=eyeRest.x<0.?eyeFront0:eyeFront1;
-   vec2 offset=(eyeRest.xy-area.xy)/area.zw;
-   float radius=length(offset);
+   bool left=eyeRest.x<0.;
+   vec4 socket=left?eyeSocket0:eyeSocket1;
+   float join=left?eyeJoin.x:eyeJoin.y;
+   vec2 xy=(eyeRest.xy-socket.xy)/socket.zw;
+   float r=length(xy);
+   // Intersect the reshaped eye with a lid plane. One continuous edge on
+   // the skin replaces the irregular border baked into the scanned atlas.
+   float lid=join+eyeDepth*(.15+.08*xy.y*xy.y-.15*sign(socket.x)*xy.x);
+   float edge=min((1.-r)*min(socket.z,socket.w),eyeRest.z-lid);
+   float feather=max(fwidth(edge)*.70,.0012);
    vec3 pigment=diffuseColor.rgb;
-   float ivory=(1.-smoothstep(.085,.235,pigment.r-pigment.b))*
-               smoothstep(.12,.43,min(pigment.r,min(pigment.g,pigment.b)));
-   float repair=(1.-smoothstep(.38,.56,radius))*smoothstep(front.x-.005,front.x+.010,eyeRest.z);
-   float rim=(1.-smoothstep(1.31,1.59,radius))*smoothstep(front.x-.139,front.x-.112,eyeRest.z);
-   float lidHeight=clamp((eyeRest.y-area.y+.014)/area.w,-1.,1.);
-   float seam=(eyeRest.x<0.?eyeJoin.x:eyeJoin.y)-.009+.018*lidHeight*lidHeight;
-   float aa=max(fwidth(eyeRest.z)*.66,.0016);
-   float globe=smoothstep(seam-aa,seam+aa,eyeRest.z);
-   float nativeWhite=ivory*rim;
-   float sclera=max(repair,nativeWhite*globe);
+   float hair=(1.-smoothstep(.045,.19,max(pigment.r,pigment.g)))*smoothstep(.50,.82,xy.y);
+   float sclera=smoothstep(-feather,feather,edge)*(1.-hair);
+   float atlasWhite=(1.-smoothstep(.085,.235,pigment.r-pigment.b))*smoothstep(.13,.39,min(pigment.g,pigment.b));
+   float oldPatch=(1.-smoothstep(1.22,1.60,r))*smoothstep(join-.100,join-.078,eyeRest.z);
    vec3 skin=mix(vec3(.905,.470,.255),vec3(.958,.566,.336),smoothstep(1.21,1.48,eyeRest.y));
-   // Cover the light antialiased edge as well as the ivory centre of the
-   // stale UV patch. The dark sideburns and fringe keep their pigment.
-   float cheek=rim*smoothstep(.105,.26,max(pigment.g,pigment.b))*(1.-globe);
-   diffuseColor.rgb=mix(diffuseColor.rgb,skin,cheek);
-   vec3 ivoryColor=mix(vec3(.936,.900,.881),vec3(.995,.982,.967),smoothstep(-.90,.65,offset.y));
-   diffuseColor.rgb=mix(diffuseColor.rgb,ivoryColor,sclera);
-   // Contact belongs to bare skin at the equator of the fitted eye. Carry
-   // it past the cheek pigment repair so that repair cannot erase the rim.
-   vec4 socket=eyeRest.x<0.?eyeSocket0:eyeSocket1;
-   vec2 eyeXY=(eyeRest.xy-socket.xy)/socket.zw;
-   float ring=length(eyeXY);
-   socketContact=(1.-sclera)*(1.-smoothstep(.94,1.145,ring))*smoothstep(.66,.90,ring)*
-                 smoothstep(seam-.079,seam-.025,eyeRest.z)*(.68+.32*smoothstep(-.7,.7,eyeXY.y));
-   ${variant==='boy'?`
-   // A narrow fold of skin sits just outside each white in the frontal view.
-   // Shade the socket in bind space so it stays on the face as the head turns.
-   float skinFold=1.-smoothstep(.02,.17,abs(ring-1.));
-   skinFold*=(1.-sclera)*smoothstep(seam-.074,seam-.030,eyeRest.z)*smoothstep(.09,.23,pigment.g);
-   diffuseColor.rgb*=mix(vec3(1.),vec3(.77,.65,.55),skinFold);
-   `:''}
-   vec4 pupil=abs(eyeRest.x-eyeArea0.x)<abs(eyeRest.x-eyeArea1.x)?eyeBall0:eyeBall1;
+   // The scanned rim contains isolated dark texels as well as pale ones.
+   // Behind the new aperture this entire short side wall is cheek.
+   float socketWall=(1.-smoothstep(1.04,1.21,r))*smoothstep(join-.060,join-.032,eyeRest.z)*(1.-hair);
+   diffuseColor.rgb=mix(diffuseColor.rgb,skin,max(socketWall,atlasWhite*oldPatch)*(1.-sclera));
+   eyeHeight=clamp(xy.y,-1.,1.);
+   vec3 ivory=mix(vec3(.980,.904,.837),vec3(.998,.983,.959),smoothstep(-.90,.70,eyeHeight));
+   diffuseColor.rgb=mix(diffuseColor.rgb,ivory,sclera);
+   // A globe shelters the cheek below it. Let that shadow fade into the
+   // skin outside the white instead of outlining the entire eye.
+   float underEye=length(xy+vec2(0.,.10));
+   socketContact=(1.-sclera)*(1.-hair)*(1.-smoothstep(.94,1.20,underEye))*
+                 smoothstep(join-.088,join-.04,eyeRest.z)*(1.-smoothstep(-.70,.51,xy.y));
+   vec4 pupil=left?eyeBall0:eyeBall1;
+   pupil.xy+=eyeGaze;
    float pupilMask=pupilCoverage(pupil,eyeRest)*sclera;
    diffuseColor.rgb=mix(diffuseColor.rgb,pupilColor,pupilMask);
-   eyeFinish=sclera*(1.-pupilMask);eyeHeight=lidHeight;
-   eyeContact=(1.-smoothstep(.0015,.0215,eyeRest.z-seam))*(.67-.33*lidHeight);
+   eyeFinish=sclera*(1.-pupilMask);
    }
   `);
   // The photographed whites have a warm, broad underside. The blue cloth
@@ -233,51 +241,49 @@ function eyeShellMaterial(source,variant,rest,optics){
     if(exposedWhite>0.){
      float up=smoothstep(-.86,.65,eyeHeight);
      float towardsSun=smoothstep(-1.,.95,dot(normal,mat3(viewMatrix)*campusActorSunDir));
-     vec3 litWhite=mix(vec3(.84,.76,.732),vec3(1.014,.982,.960),.58*up+.42*towardsSun);
+     vec3 litWhite=mix(vec3(.996,.866,.795),vec3(1.042,1.025,1.002),.58*up+.42*towardsSun);
      // Shade under a desk or behind a classmate still receives open sky.
      // Skin bounce colours the sunlit part under the fringe, only once.
-     vec3 shade=vec3(.91,.875,.83)*(.86+.28*skyShare)*(.94+.06*up);
+     vec3 shade=vec3(1.020,.950,.902)*(.92+.28*skyShare)*(.94+.06*up);
      float fringeDistance=abs(eyeRest.y-${STUDENT_FRINGE_Y[variant].toFixed(3)});
-     float shelter=(1.-smoothstep(.005,.113,fringeDistance))*smoothstep(.08,.80,eyeHeight);
-     litWhite*=mix(vec3(1.),vec3(.94,.88,.81),shelter);
+     float shelter=(1.-smoothstep(.015,.163,fringeDistance))*(.40+.60*up)*${fringeShelter.toFixed(2)};
      vec3 light=mix(shade*campusHemisphereTint(up),litWhite*mix(campusHemisphereTint(up),daySunTint,1.-skyShare),sunVisibility);
-     vec3 matte=diffuseColor.rgb*light;
-     matte*=mix(vec3(1.),vec3(.93,.859,.81),eyeContact);
+     vec3 matte=diffuseColor.rgb*light*mix(vec3(1.),vec3(.96,.845,.730),shelter);
      outgoingLight=mix(outgoingLight,matte,.95*exposedWhite);
     }
    #endif
    #include <opaque_fragment>`);
  };
- mat.customProgramCacheKey=()=>source.customProgramCacheKey()+'-painted-eye259-'+variant;
+ mat.customProgramCacheKey=()=>source.customProgramCacheKey()+'-eye-aperture260-'+variant;
  return mat;
 }
 // Bind-space centres share the head pose with the scanned whites.
 function createInteriors(head,variant){
- const boy=variant==='boy';
  const geometry=new T.SphereGeometry(1,12,8);
- const material=new T.MeshBasicMaterial({color:boy?0x211a16:0x2b221e,toneMapped:false,fog:false});
+ const material=new T.MeshBasicMaterial({color:eyeFit[variant].ink,toneMapped:false,fog:false});
  const eyes=new T.InstancedMesh(geometry,material,2);eyes.name='student-eye-interiors';
  eyes.userData.characterSurface=true;eyes.frustumCulled=false;eyes.matrixAutoUpdate=false;
  eyes.matrix.copy(head.matrixWorld).invert();head.add(eyes);
- const optics={pupilColor:{value:material.color},eyeBall0:{value:new T.Vector4()},eyeBall1:{value:new T.Vector4()}};
+ const optics={eyeViewer:{value:new T.Vector3()},pupilColor:{value:material.color},eyeBall0:{value:new T.Vector4()},eyeBall1:{value:new T.Vector4()}};
  const transform=new T.Matrix4();
- const {rz,inset,pupilRadius,pupilOutset}=eyeFit[variant];
+ const {rz,inset,pupilRadius,pupilOutset,pupilDepth,gazeX,gazeY}=eyeFit[variant];
  for(const [i,[cx,cy,profile]] of SCLERA_PATCHES[variant].entries()){
-  // In the boy's straight-on, resting gaze the dots sit just inside the
-  // centres of the whites. Keep those centres fixed in the head's bind pose.
-  const x=fittedEyeX(variant,i,cx)+(i?1:-1)*pupilOutset;
-  const y=cy+(boy?.001:.003);
-  const z=profile[0]-.087-inset+rz;
+  const x=fittedEyeX(variant,i,cx)+(i?1:-1)*pupilOutset+gazeX;
+  const y=cy+gazeY;
+  const z=profile[0]-.087-inset+rz-pupilDepth;
   transform.makeScale(pupilRadius,pupilRadius,pupilRadius).setPosition(x,y,z);
   eyes.setMatrixAt(i,transform);optics['eyeBall'+i].value.set(x,y,z,pupilRadius);
  }
  eyes.visible=false;eyes.instanceMatrix.needsUpdate=true;
- return {optics,dispose(){eyes.removeFromParent();eyes.dispose();geometry.dispose();material.dispose();}};
+ return {optics,updateViewer(camera){
+  eyes.worldToLocal(optics.eyeViewer.value.setFromMatrixPosition(camera.matrixWorld));
+ },dispose(){eyes.removeFromParent();eyes.dispose();geometry.dispose();material.dispose();}};
 }
 
 export function createStudentEyes(model,{variant='boy',enabled=true}={}){
  const regions=enabled&&STUDENT_EYE_REGIONS[variant],entries=[];let disposed=false;
  if(!regions)return {dispose(){},diagnostics:()=>({enabled:false,reason:variant==='glasses'?'opaque-original-lenses':'unsupported-legacy-model',fixed:true,vertices:0})};
+ const gaze={value:new T.Vector2()},fit=eyeFit[variant];
  model.updateWorldMatrix(true,true);
  const targets=[];model.traverse(mesh=>{if(mesh.isSkinnedMesh)targets.push(mesh);});
  for(const mesh of targets){
@@ -285,15 +291,20 @@ export function createStudentEyes(model,{variant='boy',enabled=true}={}){
   let cache=geometryCache.get(source);if(!cache){cache=new Map();geometryCache.set(source,cache);}
   let part=cache.get(key);if(!part){part=prepareEyeShell(source,rest,variant);if(!part)continue;cache.set(key,part);}
   const head=mesh.skeleton.bones.find(b=>/Head$/.test(b.name));
-  const interiors=createInteriors(head,variant),material=eyeShellMaterial(mesh.material,variant,rest,interiors.optics);
+  const interiors=createInteriors(head,variant);
+  const material=eyeShellMaterial(mesh.material,variant,rest,{...interiors.optics,eyeGaze:gaze});
   const shell=new T.SkinnedMesh(part.shell,material);shell.name='student-sclera-shell';
+  shell.onBeforeRender=(_renderer,_scene,camera)=>interiors.updateViewer(camera);
   shell.bindMode=mesh.bindMode;shell.bind(mesh.skeleton,mesh.bindMatrix);
   shell.frustumCulled=false;shell.castShadow=mesh.castShadow;shell.userData.characterSurface=true;
   mesh.add(shell);mesh.geometry=part.body;part.refs++;
   entries.push({mesh,source,cache,key,part,shell,material,interiors});
  }
  return {
-  diagnostics:()=>({enabled:!!entries.length,fixed:true,vertices:entries.reduce((n,e)=>n+e.part.count,0),geometry:'matte-head-fixed-pigment'}),
+  // Both pupils use the direction the character is actually looking in.
+  // A spectator moving around a stationary head never changes this offset.
+  setGaze(yaw,pitch){gaze.value.set(fit.lookX*Math.sin(yaw),-fit.lookY*Math.sin(pitch));},
+  diagnostics:()=>({enabled:!!entries.length,fixed:true,vertices:entries.reduce((n,e)=>n+e.part.count,0),geometry:'matte-inset-pupil'}),
   dispose(){if(disposed)return;disposed=true;for(const e of entries){
    e.interiors.dispose();e.mesh.geometry=e.source;e.shell.removeFromParent();e.material.dispose();
    if(--e.part.refs===0){e.part.body.dispose();e.part.shell.dispose();e.cache.delete(e.key);}

@@ -9,7 +9,7 @@ import {applyDayMapLighting} from '../dist/room-lighting58.js';
 import {createRiggedStudent,STUDENT_ASSETS} from '../dist/student-assets.js';
 const load=variant=>loadGeometry(STUDENT_ASSETS[variant].file+'.glb');
 const v=(x,y,z)=>new T.Vector3(x,y,z);
-for(const variant of Object.keys(STUDENT_EYE_REGIONS))test(variant+' has two matte pupil marks on the continuous front of its eye whites',async()=>{
+for(const variant of Object.keys(STUDENT_EYE_REGIONS))test(variant+' has two recessed matte pupils behind a continuous white surface',async()=>{
  const asset=await load(variant);asset.scene.updateMatrixWorld(true);useCharacterBaseColor(asset.scene);
  let mesh;asset.scene.traverse(o=>{if(o.isSkinnedMesh)mesh=o;});
  const source=mesh.geometry,oldUV=source.attributes.uv.array,originalTriangles=source.index.count;
@@ -39,43 +39,65 @@ for(const variant of Object.keys(STUDENT_EYE_REGIONS))test(variant+' has two mat
   assert.ok(socket&&socket.z>3*radius&&socket.w>3*radius,'this eye needs its fitted socket radii');
   assert.ok(Math.hypot(socket.x-center.x,socket.y-center.y)<radius,'contact must follow the corresponding eye');
   const hits=new T.Raycaster(v(center.x,center.y,1),v(0,0,-1)).intersectObject(wall,false);
-  assert.ok(hits.length);assert.ok(Math.abs(hits[0].point.z-center.z)<.006,'ink must meet the actual fitted white');
+  assert.ok(hits.length);
+  const recess=hits[0].point.z-center.z;
+  assert.ok(recess>radius*.64+.006&&recess<.034,'the pigment must be under the white and clear of the back of the socket');
   assert.doesNotMatch(shader.fragmentShader,/refract\(|eyeBindFromView/,'moving the observer must not re-aim the eyes');
  }
  eyes.dispose();eyes.dispose();assert.equal(mesh.geometry,source);assert.ok(!asset.scene.getObjectByName(wall.name));assert.ok(!balls.parent);
 });
-// Frontal pupil diameter / white-globe width. Check each pair independently:
-// a shared radius made the ponytail and bob students read like the boy.
-const pupilWidths={boy:[.155,.195],girl:[.195,.235],ponytail:[.20,.254]};
-for(const [variant,[minWidth,maxWidth]] of Object.entries(pupilWidths))test(variant+' has the recorded frontal pupil proportions',async()=>{
+// Ratios measured on the face-on gameplay frames. Probe the fitted mesh at
+// the painted aperture rather than measuring the cheek behind the white.
+const proportions={
+ boy:{aspect:[.79,.96],pupil:[.12,.18]},
+ girl:{aspect:[.93,1.06],pupil:[.19,.24]},
+ ponytail:{aspect:[.85,.96],pupil:[.24,.29]}
+};
+for(const [variant,range] of Object.entries(proportions))test(variant+' has the recorded frontal pupil proportions',async()=>{
  const asset=await fittedStudent(STUDENT_ASSETS[variant].file,variant),eyes=createStudentEyes(asset.scene,{variant});
- const shell=asset.scene.getObjectByName('student-sclera-shell'),pupils=asset.scene.getObjectByName('student-eye-interiors');
+ const shell=asset.scene.getObjectByName('student-sclera-shell');
  asset.scene.updateMatrixWorld(true);
- const ray=new T.Raycaster(v(),v(0,0,-1)),matrix=new T.Matrix4();
- function depthAt(x,y){
-  ray.ray.origin.set(x,y,1);
-  return ray.intersectObject(shell,false)[0]?.point.z??0;
- }
+ const shader={uniforms:{},vertexShader:'',fragmentShader:''};shell.material.onBeforeCompile(shader);
+ const ray=new T.Raycaster(v(),v(0,0,-1));
  try{
   for(let i=0;i<2;i++){
-   pupils.getMatrixAt(i,matrix);
-   const centre=v().setFromMatrixPosition(matrix),diameter=2*v().setFromMatrixScale(matrix).x;
-   // Measure a contour on the actual globe, clear of the cheek behind it.
-   const depth=depthAt(centre.x,centre.y)-.035;
+   const socket=shader.uniforms['eyeSocket'+i].value,pupil=shader.uniforms['eyeBall'+i].value;
+   const join=shader.uniforms.eyeJoin.value.getComponent(i),depth=shader.uniforms.eyeDepth.value;
    function extent(dx,dy){
-    let inner=0,outer=.082;
-    for(let n=0;n<8;n++){
-     const at=(inner+outer)/2;
-     if(depthAt(centre.x+at*dx,centre.y+at*dy)>depth)inner=at;
-     else outer=at;
+    let inner=0,outer=.115;
+    for(let n=0;n<9;n++){
+     const at=(inner+outer)/2,x=dx*at/socket.z,y=dy*at/socket.w;
+     ray.ray.origin.set(socket.x+dx*at,socket.y+dy*at,1);
+     const hit=ray.intersectObject(shell,false)[0];
+     const lid=join+depth*(.15+.08*y*y-.15*Math.sign(socket.x)*x);
+     if(Math.hypot(x,y)<1&&hit&&hit.point.z>lid)inner=at;else outer=at;
     }
     return (inner+outer)/2;
    }
-   const width=extent(-1,0)+extent(1,0),height=extent(0,-1)+extent(0,1);
-   if(variant==='boy')assert.ok(height/width>.90&&height/width<1.05,'the frontal eye contour should be close to circular');
-   assert.ok(diameter/width>minWidth&&diameter/width<maxWidth,'the pupil should keep its characteristic size relative to the white');
+   const width=extent(-1,0)+extent(1,0),aspect=(extent(0,-1)+extent(0,1))/width;
+   assert.ok(aspect>range.aspect[0]&&aspect<range.aspect[1],'white height / width: '+aspect);
+   assert.ok(2*pupil.w/width>range.pupil[0]&&2*pupil.w/width<range.pupil[1],'pupil diameter / visible white width: '+2*pupil.w/width);
   }
  }finally{eyes.dispose();}
+});
+for(const variant of ['girl','ponytail'])test(variant+' keeps the same resting gaze as a spectator circles the face',async()=>{
+ const student=createRiggedStudent(await load(variant),{variant,seated:true});
+ try{
+  const shell=student.group.getObjectByName('student-sclera-shell');
+  const shader={uniforms:{},vertexShader:'',fragmentShader:''};shell.material.onBeforeCompile(shader);
+  const {eyeGaze,eyeViewer,eyeBall0,eyeBall1}=shader.uniforms;
+  assert.ok(variant==='girl'?eyeBall0.value.y<shader.uniforms.eyeSocket0.value.y:eyeBall0.value.y>shader.uniforms.eyeSocket0.value.y);
+  student.setMotion({seated:true,lookYaw:-.65,lookPitch:.16,restraint:'free'});
+  for(let n=0;n<40;n++)student.update(n/30,1/30);
+  assert.ok(eyeGaze.value.x<0&&eyeGaze.value.y<0,'the pupil pair should follow the character looking aside and down');
+  const aim=eyeGaze.value.clone(),anchors=[eyeBall0.value.clone(),eyeBall1.value.clone()];
+  const camera=new T.PerspectiveCamera();
+  camera.position.set(-1.5,1.5,1);camera.updateMatrixWorld();shell.onBeforeRender(null,null,camera);
+  const previous=eyeViewer.value.clone();
+  camera.position.x=1.5;camera.updateMatrixWorld();shell.onBeforeRender(null,null,camera);
+  assert.ok(previous.distanceTo(eyeViewer.value)>1,'the observer must move in eye space');
+  assert.deepEqual(eyeGaze.value,aim);assert.deepEqual([eyeBall0.value,eyeBall1.value],anchors);
+ }finally{student.dispose();}
 });
 test('the classroom mesh includes the old painted eye corners in the cheek repair on both sides',async()=>{
  const asset=await fittedStudent(STUDENT_ASSETS.boy.file,'boy');

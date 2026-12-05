@@ -1,5 +1,5 @@
-import {DESK_DRAWER_TRAVEL,LAB_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-259&rev=259';
-import {mapKind,floorHeight,OFFICE_DESKS} from './classroom-layout.js?v=campus-259&rev=259';
+import {DESK_DRAWER_TRAVEL,LAB_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-260&rev=260';
+import {mapKind,floorHeight,OFFICE_DESKS} from './classroom-layout.js?v=campus-260&rev=260';
 // The visible trays extend beyond the desktop when pulled out. These bounds
 // follow that extension; seat spacing and the imported models are unchanged.
 function box(x,z,yaw,minX,maxX,minZ,maxZ,minY,maxY){

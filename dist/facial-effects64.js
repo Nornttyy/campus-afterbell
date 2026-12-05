@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js';
-import {sculptStudentFace} from './student-face-shape75.js?v=campus-259&rev=259';
-import {uniformCrestCenter} from './uniform-detail102.js?v=campus-259&rev=259';
-import {STUDENT_EYE_REGIONS,STUDENT_FRINGE_Y} from './student-eyes56.js?v=campus-259&rev=259';
+import {sculptStudentFace} from './student-face-shape75.js?v=campus-260&rev=260';
+import {uniformCrestCenter} from './uniform-detail102.js?v=campus-260&rev=260';
+import {STUDENT_EYE_REGIONS,STUDENT_FRINGE_Y} from './student-eyes56.js?v=campus-260&rev=260';
 
 // Masks use the original model's metre-space rest pose, before skinning. They
 // therefore follow the head through sitting, struggling and floor stuns without
@@ -401,7 +401,7 @@ vec2 lidMask(vec4 eye){
        float contact=1.-.15*smoothstep(.10,.72,cavity);
        vec3 cheekLight=diffuseColor.rgb*(bounce+beam)*contact;
        cheekLight*=mix(vec3(1.),vec3(.72,.54,.45),${profile.fringeCover.toFixed(2)}*sqrt(belowFringe));
-       ${source.userData.opticalShell?'cheekLight*=mix(vec3(1.),vec3(.66,.53,.45),socketContact);':''}
+       ${source.userData.opticalShell?'cheekLight*=mix(vec3(1.),vec3(.86,.745,.66),socketContact);':''}
        outgoingLight=mix(outgoingLight,cheekLight,bareFace*(1.-faceInk)*(1.-faceClosed));
       }
       // The crown catches one broad reflection. Its underside and side
