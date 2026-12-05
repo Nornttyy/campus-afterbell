@@ -35,8 +35,11 @@ for(const variant of Object.keys(STUDENT_EYE_REGIONS))test(variant+' has two fix
  }
  eyes.dispose();eyes.dispose();assert.equal(mesh.geometry,source);assert.ok(!asset.scene.getObjectByName(wall.name));assert.ok(!balls.parent);
 });
-test('the boy has nearly round whites and small visible pupils when seen face on',async()=>{
- const asset=await fittedStudent(STUDENT_ASSETS.boy.file,'boy'),eyes=createStudentEyes(asset.scene,{variant:'boy'});
+// Frontal pupil diameter / white-globe width. Check each pair independently:
+// a shared radius made the ponytail and bob students read like the boy.
+const pupilWidths={boy:[.155,.195],girl:[.195,.235],ponytail:[.25,.30]};
+for(const [variant,[minWidth,maxWidth]] of Object.entries(pupilWidths))test(variant+' has the recorded frontal pupil proportions',async()=>{
+ const asset=await fittedStudent(STUDENT_ASSETS[variant].file,variant),eyes=createStudentEyes(asset.scene,{variant});
  const shell=asset.scene.getObjectByName('student-sclera-shell'),pupils=asset.scene.getObjectByName('student-eye-interiors');
  asset.scene.updateMatrixWorld(true);
  const ray=new T.Raycaster(v(),v(0,0,-1)),matrix=new T.Matrix4();
@@ -60,8 +63,8 @@ test('the boy has nearly round whites and small visible pupils when seen face on
     return (inner+outer)/2;
    }
    const width=extent(-1,0)+extent(1,0),height=extent(0,-1)+extent(0,1);
-   assert.ok(height/width>.90&&height/width<1.05,'the frontal eye contour should be close to circular');
-   assert.ok(diameter/width>.155&&diameter/width<.205,'the dot must read at normal viewing distance');
+   if(variant==='boy')assert.ok(height/width>.90&&height/width<1.05,'the frontal eye contour should be close to circular');
+   assert.ok(diameter/width>minWidth&&diameter/width<maxWidth,'the pupil should keep its characteristic size relative to the white');
   }
  }finally{eyes.dispose();}
 });

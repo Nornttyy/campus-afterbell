@@ -1,6 +1,7 @@
 import * as T from './vendor/three.module.js';
-import {uniformCrestCenter} from './uniform-detail102.js?v=campus-255&rev=255';
-import {STUDENT_EYE_REGIONS} from './student-eyes56.js?v=campus-255&rev=255';
+import {sculptStudentFace} from './student-face-shape75.js?v=campus-256&rev=256';
+import {uniformCrestCenter} from './uniform-detail102.js?v=campus-256&rev=256';
+import {STUDENT_EYE_REGIONS} from './student-eyes56.js?v=campus-256&rev=256';
 
 // Masks use the original model's metre-space rest pose, before skinning. They
 // therefore follow the head through sitting, struggling and floor stuns without
@@ -12,6 +13,8 @@ const profiles={
  glasses:{bounds:[1.16,1.65,.32,-.025],skin:'#ffc8a5'},
  teacher:{bounds:[1.48,2.04,.36,-.025],skin:'#ffdc71',eyes:[{center:[-.116,1.827,.219],radius:[.089,.107]},{center:[.114,1.827,.219],radius:[.089,.107]}]}
 };
+// The centre of each resting mouth, sampled on the front of its source mesh.
+const mouthAnchors={boy:[1.288,.247],glasses:[1.285,.278],girl:[1.295,.220],ponytail:[1.250,.214]};
 const hairPalette={boy:'#403b34',girl:'#a1859a',ponytail:'#6c4b39',glasses:'#423d38'};
 // Rest-pose heights of the white shoulder yokes and midtones sampled on each
 // imported jacket. The sewn panels keep their shape when an arm is raised.
@@ -108,7 +111,11 @@ export function createFacialEffects(model,{variant='boy',barrette=null}={}){
  // Gaze regions deliberately cover only the pupil/front. A closed eyelid must
  // cover the full sclera, including its bottom rim and curved side surface.
  const eyeRegions=rawEyes.map(eye=>({center:[eye.center[0],eye.center[1]-(variant==='teacher'?.003:.012),eye.center[2]],radius:eye.radius.map(v=>v*(variant==='teacher'?1.12:1.38))}));
- const palette=hairPalette[variant];
+ const palette=hairPalette[variant],mouthAnchor=mouthAnchors[variant];
+ let mouthHeight=mouthAnchor?.[0];
+ if(mouthAnchor&&model.getObjectByProperty('isSkinnedMesh',true)?.geometry.userData.studentFace75){
+  mouthHeight=sculptStudentFace(new T.Vector3(0,...mouthAnchor),variant).y;
+ }
  const uniforms={...(palette?{hairTone:{value:new T.Color(palette)}}:{}),...(barrette?{barretteMap:{value:barrette}}:{}),faceClosed:{value:0},faceInk:{value:0},faceBounds:{value:new T.Vector4(...profile.bounds)},faceSkin:{value:new T.Color(profile.skin)},faceEyeL:{value:new T.Vector4(...(eyeRegions[0]?[...eyeRegions[0].center.slice(0,2),...eyeRegions[0].radius]:[0,0,0,0]))},faceEyeR:{value:new T.Vector4(...(eyeRegions[1]?[...eyeRegions[1].center.slice(0,2),...eyeRegions[1].radius]:[0,0,0,0]))}};
  model.updateWorldMatrix(true,true);
  model.traverse(mesh=>{
@@ -120,6 +127,10 @@ export function createFacialEffects(model,{variant='boy',barrette=null}={}){
   const garmentBones=new T.Vector4(index('Spine'),index('LeftForeArm'),index('RightShoulder'),index('RightForeArm'));
   const rest=mesh.matrixWorld.clone(),normalFromLocal=new T.Matrix3().getNormalMatrix(rest);
   const paintPosition=mesh.geometry.hasAttribute('campusPaintPosition')?'campusPaintPosition':'position';
+  // xyz locates the original atlas mark. The spare component follows the
+  // finished cheek, so flattening a scanned lip cannot kink the new line.
+  const facePosition=`faceRestPosition=faceRestFromLocal*vec4(${paintPosition},1.);`+
+   (mouthAnchor?`faceRestPosition.w=(faceRestFromLocal*vec4(position,1.)).y-${mouthHeight.toFixed(5)};`:'');
   const patch=source=>{
    const material=source.clone(),previous=source.onBeforeCompile,cache=source.customProgramCacheKey.bind(source);
    // All student skin and uniforms are closed outer surfaces. Casting from
@@ -127,9 +138,9 @@ export function createFacialEffects(model,{variant='boy',barrette=null}={}){
    if(variant!=='teacher')material.shadowSide=T.BackSide;
    material.onBeforeCompile=shader=>{
     previous.call(source,shader);Object.assign(shader.uniforms,uniforms,{faceRestFromLocal:{value:rest},hairNormalFromLocal:{value:normalFromLocal},garmentBones:{value:garmentBones},uniformTone:{value:new T.Color(jackets[variant]?.[1]||'#dce5d1')},uniformYoke:{value:jackets[variant]?.[0]||0}});
-    shader.vertexShader=(paintPosition==='position'?'':'attribute vec3 campusPaintPosition;\n')+'uniform vec4 garmentBones; varying float garmentWeight; varying vec3 faceRestPosition, hairNormal;\nuniform mat4 faceRestFromLocal; uniform mat3 hairNormalFromLocal;\n'+shader.vertexShader;
-    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 armBones=step(garmentBones.x-.5,skinIndex)*(1.-step(garmentBones.y+.5,skinIndex))+step(garmentBones.z-.5,skinIndex)*(1.-step(garmentBones.w+.5,skinIndex));garmentWeight=dot(armBones+vec4(1.)-step(vec4(.5),skinIndex),skinWeight);faceRestPosition=(faceRestFromLocal*vec4('+paintPosition+',1.)).xyz;hairNormal=hairNormalFromLocal*normal;');
-    shader.fragmentShader=`varying float garmentWeight; uniform vec3 uniformTone; uniform float uniformYoke; varying vec3 faceRestPosition, hairNormal;
+    shader.vertexShader=(paintPosition==='position'?'':'attribute vec3 campusPaintPosition;\n')+'uniform vec4 garmentBones; varying float garmentWeight; varying vec4 faceRestPosition; varying vec3 hairNormal;\nuniform mat4 faceRestFromLocal; uniform mat3 hairNormalFromLocal;\n'+shader.vertexShader;
+    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 armBones=step(garmentBones.x-.5,skinIndex)*(1.-step(garmentBones.y+.5,skinIndex))+step(garmentBones.z-.5,skinIndex)*(1.-step(garmentBones.w+.5,skinIndex));garmentWeight=dot(armBones+vec4(1.)-step(vec4(.5),skinIndex),skinWeight);'+facePosition+'hairNormal=hairNormalFromLocal*normal;');
+    shader.fragmentShader=`varying float garmentWeight; uniform vec3 uniformTone; uniform float uniformYoke; varying vec4 faceRestPosition; varying vec3 hairNormal;
 ${hair?'uniform vec3 hairTone;':''}
 ${clip?'uniform sampler2D barretteMap;':''}
 uniform float faceClosed;uniform float faceInk;uniform vec4 faceBounds;
@@ -147,7 +158,7 @@ vec2 lidMask(vec4 eye){
 }
 `+shader.fragmentShader;
     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
- vec3 p=faceRestPosition,c=diffuseColor.rgb;
+ vec3 p=faceRestPosition.xyz,c=diffuseColor.rgb;
  float cloth=smoothstep(.58,.93,garmentWeight);
  { ${garmentFragment(variant)} }
  { ${garmentDetailFragment(variant)} }
@@ -231,8 +242,8 @@ vec2 lidMask(vec4 eye){
  float edgeWrap=smoothstep(.104,.222,abs(p.x))*(1.-smoothstep(faceBounds.x+.092,faceBounds.x+.22,p.y));
  float faceArea=smoothstep(faceBounds.x-.024,faceBounds.x+.010,p.y)*(1.-smoothstep(1.56,1.64,p.y))*smoothstep(-.018,.099,p.z);
  float chinTurn=smoothstep(.12,.86,-normalize(hairNormal).y)*(1.-smoothstep(1.28,1.39,p.y));
- float contact=faceSkinMask*(1.-hairMask)*faceArea*clamp(.46*underJaw+.27*belowFringe+.18*edgeWrap+.29*chinTurn,0.,.70);
- diffuseColor.rgb*=mix(vec3(1.),vec3(.56,.373,.291),contact);
+ float cheekShelter=(1.-hairMask)*faceArea*clamp(.46*underJaw+.27*belowFringe+.18*edgeWrap+.29*chinTurn,0.,.70);
+ diffuseColor.rgb*=mix(vec3(1.),vec3(.56,.373,.291),faceSkinMask*cheekShelter);
  ${variant==='glasses'?`// Only the front discs get this finish. Keep the frame, bridge and arms.
  float lensFront=smoothstep(.132,.194,p.z)*smoothstep(1.332,1.363,p.y)*(1.-smoothstep(1.52,1.558,p.y));
  float lens= lensFront*smoothstep(.21,.51,min(c.r,min(c.b,c.g)))*(1.-smoothstep(.038,.13,c.r-c.b));
@@ -251,31 +262,44 @@ vec2 lidMask(vec4 eye){
  // Place the expression on the skinned face so it turns and is occluded
  // with the lip. Feather into the surrounding skin beyond the scanned mouth.
  float mx=p.x+.0035,my=p.y-${variant==='boy'?'1.288':'1.285'};
- float lipPatch=(1.-smoothstep(.062,.083,abs(mx)))*(1.-smoothstep(.014,.028,abs(my)))*smoothstep(.10,.16,p.z);
- vec3 lipSkin=mix(vec3(.937,.552,.351),vec3(.974,.602,.396),smoothstep(-.025,.026,my));
+ float lipPatch=(1.-smoothstep(.071,.086,abs(mx)))*(1.-smoothstep(.014,.028,abs(my)))*smoothstep(.10,.16,p.z);
+ vec3 lipSkin=cheekTint*mix(vec3(1.),vec3(.56,.373,.291),cheekShelter);
  diffuseColor.rgb=mix(diffuseColor.rgb,lipSkin,lipPatch);
  ${variant==='boy'?`
- float u=mx/.047;
- float mouthY=my-.0020*u*u;
- float opening=(pow(pow(abs(u),3.)+pow(abs(mouthY/.0133),3.),1./3.)-1.)*.012;
- float toothTop=abs(mouthY-.0060)-.0036;
- float teeth=max(abs(mx+.001)-.038,max(toothTop,.00065-abs(mx+.006)));
- vec3 mouthInk=mix(vec3(.060,.020,.012),vec3(.88,.817,.69),characterStroke(teeth));
+ // The open mouth is wide and shallow. Its upper edge and the three
+ // rounded tooth tips rise together towards the centre of the face.
+ float u=mx/.061;
+ float mouthY=faceRestPosition.w-(.0020-.0048*u*u);
+ float opening=(pow(pow(abs(u),3.)+pow(abs(mouthY/.0184),3.),1./3.)-1.)*.0184;
+ float toothX=mx-clamp(floor(mx/.0345+.5),-1.,1.)*.0345;
+ vec2 tooth=vec2(toothX/.0188,(mouthY-.0161)/.0141);
+ float teeth=(length(tooth)-1.)*.0141;
+ vec3 mouthInk=mix(vec3(.024,.010,.010),vec3(.95,.88,.79),characterStroke(teeth));
  diffuseColor.rgb=mix(diffuseColor.rgb,mouthInk,lipPatch*characterStroke(opening));`:`
- float curve=.0102*(mx/.049)*(mx/.049)+.017*mx;
- float smile=length(vec2(max(abs(mx)-.051,0.),my-curve))-.0032;
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.265,.099,.047),lipPatch*characterStroke(smile));`}`:''}
+ float u=mx/.064;
+ float curve=.0090*u*u+.012*mx;
+ float smile=length(vec2(max(abs(mx)-.064,0.),faceRestPosition.w-curve))-.0046;
+ diffuseColor.rgb=mix(diffuseColor.rgb,lipSkin*vec3(.54,.46,.40),lipPatch*characterStroke(smile));`}`:''}
  ${variant==='girl'||variant==='ponytail'?`
- // On the two girls the lip reads as one short pen-like stroke from a desk away.
- float mouthY=${variant==='girl'?'1.303':'1.250'};
  float mouthX=p.x+.004;
- float lipZone=(1.-smoothstep(.052,.068,abs(mouthX)))*(1.-smoothstep(.012,.022,abs(p.y-mouthY)))*smoothstep(.09,.13,p.z);
- float oldLip=smoothstep(.10,.28,c.r-c.g)*(1.-smoothstep(.43,.65,c.g));
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.974,.603,.407),oldLip*lipZone);
- float strokeY=mouthY+.025*mouthX-.26*mouthX*mouthX;
- float lipDist=length(vec2(max(abs(mouthX)-.049,0.),p.y-strokeY))-.0029;
- float lipAA=max(fwidth(lipDist)*.60,.00045);
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.165,.058,.028),lipZone*(1.-smoothstep(-lipAA,lipAA,lipDist)));`:''}
+ float oldMouthY=${variant==='girl'?'1.303':'1.250'};
+ float lipZone=(1.-smoothstep(.053,.071,abs(mouthX)))*(1.-smoothstep(.012,.023,abs(p.y-oldMouthY)))*smoothstep(.09,.13,p.z);
+ // Restore the cheek across the whole old atlas mark. Replacing only its
+ // darker texels leaves a light rectangle above the new pale mouth.
+ vec3 lipSkin=cheekTint*mix(vec3(1.),vec3(.56,.373,.291),cheekShelter);
+ diffuseColor.rgb=mix(diffuseColor.rgb,lipSkin,lipZone);
+ ${variant==='girl'?`
+ // The bob-haired student's resting mouth is a short, pale peach arc.
+ float u=mouthX/.0305;
+ float lipDist=length(vec2(max(abs(mouthX)-.0305,0.),faceRestPosition.w+.0028*u*u))-.0029;
+ vec3 lipInk=diffuseColor.rgb*vec3(.96,.74,.66);`:`
+ // The ponytailed student's dark line spans most of the distance between her eyes.
+ float u=mouthX/.091;
+ float lipDist=length(vec2(max(abs(mouthX)-.091,0.),faceRestPosition.w+.0018*u*u))-.0050;
+ vec3 lipInk=vec3(.205,.065,.029);`}
+ float lipAA=max(fwidth(lipDist)*.65,.0012);
+ float stroke=(1.-smoothstep(-lipAA,lipAA,lipDist))*(1.-.20*smoothstep(.78,1.,abs(u)));
+ diffuseColor.rgb=mix(diffuseColor.rgb,lipInk,smoothstep(.09,.13,p.z)*stroke);`:''}
  ${variant==='girl'&&clip?`// Project the tiny printed clip around the right temple in bind space.
  // The same pixel follows the head through all animation and lighting states.
  float arc=atan(p.x,p.z+.046);
@@ -342,7 +366,7 @@ vec2 lidMask(vec4 eye){
    }
 
    };
-   material.customProgramCacheKey=()=>cache()+'-'+paintPosition+'-face252-'+variant+(clip?'-barrette':'');owned.push(material);return material;
+   material.customProgramCacheKey=()=>cache()+'-'+paintPosition+'-face256-'+variant+(clip?'-barrette':'');owned.push(material);return material;
   };
   mesh.material=Array.isArray(mesh.material)?mesh.material.map(patch):patch(mesh.material);
  });

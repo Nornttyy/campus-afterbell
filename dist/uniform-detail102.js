@@ -1,8 +1,8 @@
 // Small skinned garment fittings, authored in the original Tripo bind-pose metres.
 // Colours sample the character's own atlas. Each classmate clone shares one mesh.
 import * as T from './vendor/three.module.js';
-import {refitSchoolBob} from './student-hair109.js?v=campus-255&rev=255';
-import {fitStudentBody} from './student-body183.js?v=campus-255&rev=255';
+import {refitSchoolBob} from './student-hair109.js?v=campus-256&rev=256';
+import {fitStudentBody} from './student-body183.js?v=campus-256&rev=256';
 import {repairJacketWeights} from './character-jacket106.js';
 
 const fits={
