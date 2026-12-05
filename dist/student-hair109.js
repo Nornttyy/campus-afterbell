@@ -10,32 +10,33 @@ function bobSurface(){
  const uvHair=[.2280826,.0921907],uvEar=[.8317871,.17456055];
  const smooth=T.MathUtils.smoothstep;
  const add=(p,uv,ao)=>{points.push(...p);tones.push(...uv);occlusion.push(ao);return points.length/3-1;};
- const angles=new Set(Array.from({length:36},(_,i)=>10*i-180));
+ const angles=new Set(Array.from({length:30},(_,i)=>12*i-180).filter(a=>Math.abs(a)<65||Math.abs(a)>105));
  const parts=[-31,-8,22];
  for(const cut of parts)for(const offset of [-3,0,3])angles.add(cut+offset);
  for(const edge of [-57,-50,-47,47,50,57])angles.add(edge);
+ for(let d=65;d<=105;d+=10){angles.add(d);angles.add(-d);}
  const ringAngles=[...angles].sort((a,b)=>a-b);
- const rings=[],ears=[];
+ const rings=[];
  // A single continuous cap, with thickness around its straight hem. At the
  // temples the hem turns down from the bangs to the side panels.
- for(let row=0;row<12;row++){
+ for(let row=0;row<11;row++){
   const ring=[];
   for(const deg of ringAngles){
    const a=deg*Math.PI/180,side=smooth(Math.abs(deg),47,57);
-   const notch=parts.reduce((h,cut)=>Math.max(h,.010*(1-smooth(Math.abs(deg-cut),0,3))),0);
+   const notch=parts.reduce((h,cut)=>Math.max(h,.009*(1-smooth(Math.abs(deg-cut),0,3))),0);
    // The bob wraps forward at the cheeks and turns under the nape.
    // Keep the temple opening in the same angular sector as the ear.
    const nape=smooth(Math.abs(deg),96,166);
-   const hem=T.MathUtils.lerp(1.523+notch-.016*Math.sin(a),1.208+.013*Math.cos(a)+.047*nape,side);
+   const hem=T.MathUtils.lerp(1.553+notch-.009*Math.sin(a),1.206+.023*smooth(Math.abs(deg),57,105)+.078*nape,side);
    const topRadius=.298-.008*Math.cos(a);
-   const edgeRadius=.301-.029*side-.034*nape;
+   const edgeRadius=.297-.035*side-.021*nape;
    const profile=[
     [hem+.022,edgeRadius-.071,.50],[hem+.002,edgeRadius-.017,.38],
     [hem+.003,edgeRadius,.17],[hem+Math.min(.018,(1.616-hem)*.095),edgeRadius+.004,.06],
     [T.MathUtils.lerp(hem,1.616,.20),T.MathUtils.lerp(edgeRadius,topRadius,.36)+.011*side,.065],
     [T.MathUtils.lerp(hem,1.616,.435),T.MathUtils.lerp(edgeRadius,topRadius,.59)+.014*side,.018],
     [T.MathUtils.lerp(hem,1.616,.70),T.MathUtils.lerp(edgeRadius,topRadius,.78)+.009*side,.005],
-    [1.616,topRadius,0],[1.686,.267,0],[1.740,.212,0],[1.773,.143,0],[1.787,.068,0]
+    [1.616,topRadius,0],[1.678,.273,0],[1.725,.221,0],[1.754,.136,0]
    ];
    const [y,radius,ao]=profile[row];
    const cheek=side*(1-nape)*(1-smooth(y,1.31,1.62));
@@ -48,43 +49,66 @@ function bobSurface(){
    const below=rings.at(-1);
    for(let i=0;i<ring.length;i++){
     const j=(i+1)%ring.length;
-    if(row===5&&(ringAngles[i]===80||ringAngles[i]===-90)){
-     ears.push({corners:[below[i],below[j],ring[j],ring[i]],sign:Math.sign(ringAngles[i])});
-    }else indices.push(below[i],below[j],ring[i],below[j],ring[j],ring[i]);
+    const left=ringAngles[i],right=ringAngles[j];
+    const aperture=(left>=65&&right<=105||left>=-105&&right<=-65)&&right>left;
+    if((row===5||row===6)&&aperture)continue;
+    indices.push(below[i],below[j],ring[i],below[j],ring[j],ring[i]);
    }
   }
   rings.push(ring);
  }
  const underneath=add([0,1.295,-.048],uvHair,.58),first=rings[0];
  for(let i=0;i<first.length;i++)indices.push(first[i],underneath,first[(i+1)%first.length]);
- const crown=add([0,1.793,-.027],uvHair,0),last=rings.at(-1);
+ const crown=add([0,1.770,-.027],uvHair,0),last=rings.at(-1);
  for(let i=0;i<last.length;i++)indices.push(last[i],last[(i+1)%last.length],crown);
- // Build the ear inside an opening in the side panel. All four edges of the
- // opening share their actual hair vertices; the skin rolls back under its lip.
- const outline=[[.17,.07],[.73,.05],[.93,.20],[.91,.72],[.77,.93],[.28,.95],[.07,.81],[.07,.26]];
- for(const {corners,sign} of ears){
+ // Rebuild the side panel around the ear. Each perimeter point is shared
+ // with the surrounding hair. The helix rolls out in front of the opening
+ // and shades a shallow concha, with a narrower, hanging lobe below.
+ for(const sign of [-1,1]){
+  const firstDegree=sign<0?-105:65;
+  const start=ringAngles.indexOf(firstDegree),segments=4;
+  const around=[];
+  for(let u=0;u<=segments;u++)around.push([u,0]);
+  around.push([segments,1]);
+  for(let u=segments;u>=0;u--)around.push([u,2]);
+  around.push([0,1]);
+  const boundary=around.map(([u,v])=>rings[4+v][start+u]);
+  const outline=around.map(([u,v])=>{
+   const a=Math.atan2(v-1,2*u/segments-1);
+   return [Math.cos(a),Math.sin(a)];
+  });
   const patch=(u,v,depth,uv,ao)=>{
-   const [bl,br,tr,tl]=corners;
-   const p=[0,1,2].map(k=>T.MathUtils.lerp(T.MathUtils.lerp(points[3*bl+k],points[3*br+k],u),T.MathUtils.lerp(points[3*tl+k],points[3*tr+k],u),v));
-   p[0]+=sign*depth;
-   return add(p,uv,ao);
+   const col=Math.min(Math.floor(u*segments),segments-1),row=Math.min(Math.floor(2*v),1);
+   const fu=u*segments-col,fv=2*v-row,left=start+col;
+   const lo=rings[4+row],hi=rings[5+row];
+   const pos=[0,1,2].map(k=>T.MathUtils.lerp(
+    T.MathUtils.lerp(points[3*lo[left]+k],points[3*lo[left+1]+k],fu),
+    T.MathUtils.lerp(points[3*hi[left]+k],points[3*hi[left+1]+k],fu),fv));
+   const a=(firstDegree+40*u)*Math.PI/180;
+   pos[0]+=Math.sin(a)*depth;pos[2]+=Math.cos(a)*depth;
+   return add(pos,uv,ao);
   };
-  const join=(a,b)=>{
-   for(let i=0;i<8;i++){
-    const j=(i+1)%8;
-    if(a[i]!==a[j])indices.push(a[i],a[j],b[i]);
-    indices.push(a[j],b[j],b[i]);
+  const loop=(scale,depth,uv,shade,forward=0,up=0)=>outline.map(([dx,dy])=>{
+   const lobe=Math.max(0,-dy),front=-sign*dx;
+   const u=.50+sign*.075+scale*(.192*(1-.21*lobe)*dx-sign*.065*dy)-sign*forward;
+   const v=.54+scale*(.340*dy)+up;
+   return patch(u,v,depth(dx,dy,front),uv,shade(dx,dy,front));
+  });
+  const join=(outer,inner)=>{
+   for(let i=0;i<outer.length;i++){
+    const j=(i+1)%outer.length;
+    indices.push(outer[i],outer[j],inner[i],outer[j],inner[j],inner[i]);
    }
   };
-  const boundary=[0,1,1,2,2,3,3,0].map(i=>corners[i]);
-  const cut=outline.map(([u,v])=>patch(u,v,-.001,uvHair,.16));
-  const inner=outline.map(([u,v])=>patch(.5+(u-.5)*.95,.5+(v-.5)*.94,-.010,uvHair,.45));
-  join(boundary,cut);join(cut,inner);
-  const flesh=outline.map(([u,v])=>patch(.5+(u-.5)*.95,.5+(v-.5)*.94,.001,uvEar,.18+.10*v));
-  const lobe=outline.map(([u,v])=>patch(.46+(u-.5)*.73,.44+(v-.5)*.72,.014,uvEar,.050+.048*v));
-  join(flesh,lobe);
-  const centre=patch(.43,.39,.020,uvEar,.028);
-  for(let i=0;i<8;i++)indices.push(lobe[i],lobe[(i+1)%8],centre);
+  const wall=loop(.985,()=>-.009,uvHair,()=>.40);
+  join(boundary,wall);
+  const root=loop(.985,()=>-.009,uvEar,()=>.34);
+  const helix=loop(.91,(x,y,front)=>.027+.006*Math.max(0,y)+.012*front,uvEar,()=>.045);
+  const fold=loop(.60,(x,y,front)=>.023+.012*front,uvEar,()=>.055,-.011,-.011);
+  const basin=loop(.32,(x,y)=>.013-.004*y,uvEar,()=>.26,-.021,.016);
+  join(root,helix);join(helix,fold);join(fold,basin);
+  const center=patch(.50+sign*.094,.548,.011,uvEar,.23);
+  for(let i=0;i<basin.length;i++)indices.push(basin[i],basin[(i+1)%basin.length],center);
  }
  const surface=new T.BufferGeometry();
  surface.setAttribute('position',new T.Float32BufferAttribute(points,3));

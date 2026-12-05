@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.module.js';
 import {loadGeometry} from './gltf-geometry.mjs';
+import {fittedStudent} from './fitted-student199.mjs';
 import {STUDENT_EYE_REGIONS,createStudentEyes} from '../dist/student-eyes56.js';
 import {useCharacterBaseColor,setCharacterNight} from '../dist/character-materials.js';
 import {createRiggedStudent,STUDENT_ASSETS} from '../dist/student-assets.js';
@@ -34,6 +35,25 @@ for(const variant of Object.keys(STUDENT_EYE_REGIONS))test(variant+' has two fix
  }
  eyes.dispose();eyes.dispose();assert.equal(mesh.geometry,source);assert.ok(!asset.scene.getObjectByName(wall.name));assert.ok(!balls.parent);
 });
+test('the classroom mesh includes the old painted eye corners in the cheek repair on both sides',async()=>{
+ const asset=await fittedStudent(STUDENT_ASSETS.boy.file,'boy');
+ let body;asset.scene.traverse(mesh=>{if(mesh.isSkinnedMesh)body=mesh;});
+ const eyes=createStudentEyes(asset.scene,{variant:'boy'}),shell=asset.scene.getObjectByName('student-sclera-shell');
+ asset.scene.updateMatrixWorld(true);
+ try{
+  const shader={uniforms:{},vertexShader:'',fragmentShader:''};shell.material.onBeforeCompile(shader);
+  for(const side of [-1,1]){
+   // These side-on rays hit the temple texels that remained white even
+   // after correcting the forward-facing eye on the classroom mesh.
+   const join=shader.uniforms.eyeJoin.value.getComponent(side<0?0:1);
+   for(const z of [.130,.139,.147]){
+    const [hit]=new T.Raycaster(v(side,1.43,z),v(-side,0,0)).intersectObjects([body,shell],false);
+    assert.equal(hit?.object,shell,'the rear UV edge must use the same material as the cornea');
+    assert.ok(hit.point.z<join-.02,'the former white edge should lie on the cheek side of the join');
+   }
+  }
+ }finally{eyes.dispose();}
+});
 test('animated heads and different viewing angles never move the pupils within their sockets',async()=>{
  const a=createRiggedStudent(await load('boy'),{variant:'boy',seated:false});
  try{
@@ -46,6 +66,11 @@ test('animated heads and different viewing angles never move the pupils within t
   }
   const day=wall.material;setCharacterNight(a.group,true);assert.ok(wall.material.isMeshLambertMaterial&&balls.material.isMeshLambertMaterial);
   assert.equal(wall.material.onBeforeCompile,day.onBeforeCompile);
+  assert.equal(wall.material.defines.CAMPUS_DAY_LIGHT,undefined);
+  setCharacterNight(a.group,false,true);
+  const shader={uniforms:{},vertexShader:'',fragmentShader:''};wall.material.onBeforeCompile(shader);
+  assert.equal(wall.material.defines.CAMPUS_DAY_LIGHT,1);
+  assert.ok(shader.uniforms.campusActorSunDir&&shader.uniforms.skyShare&&shader.uniforms.eyeBall0);
  }finally{a.dispose();}
 });
 test('the spectacled student keeps the original opaque lenses',async()=>{

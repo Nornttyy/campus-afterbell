@@ -3,13 +3,24 @@ import * as T from './vendor/three.module.js';
 // Metres on the four imported bind poses. The open jackets have a lower shirt
 // tail; the zipped jackets carry more of their volume around the ribbed hem.
 const cuts={
-  boy:      {hem:.673,drop:.090,width:.36,depth:.29},
+  boy:      {hem:.673,drop:.090,width:.36,depth:.29,panelDepth:.188},
   girl:     {hem:.698,drop:.091,width:.25,depth:.24},
-  glasses:  {hem:.670,drop:.101,width:.267,depth:.32},
+  glasses:  {hem:.670,drop:.101,width:.267,depth:.32,panelDepth:.199},
   ponytail: {hem:.670,drop:.096,width:.277,depth:.29}
 };
 const smooth=T.MathUtils.smoothstep;
 
+// The open jacket surrounds one uninterrupted T-shirt. Follow the outline of
+// the measured shirt front near the waist, including its return under the hem.
+function shirtFront(x,y,cut){
+  const height=smooth(y,.67,1.13);
+  return cut.panelDepth-.094*height*height-1.50*x*x;
+}
+function shirtWeight(x,y,z,cut){
+  const edge=.156-.033*smooth(y,.68,1.10);
+  return smooth(z,shirtFront(x,y,cut)-.046,shirtFront(x,y,cut)-.018)*
+    smooth(y,.644,.665)*(1-smooth(y,1.065,1.126))*(1-smooth(Math.abs(x),edge-.019,edge+.003));
+}
 function shape(p,cut,sitting){
   const x=p.x,y=p.y,z=p.z,ax=Math.abs(x);
   if(y<.16||y>1.22)return p;
@@ -32,6 +43,10 @@ function shape(p,cut,sitting){
   p.z+=(z+.010)*.18*shoulder;
   const chest=body*smooth(y,.79,.94)*(1-smooth(y,1.10,1.20));
   p.z+=.021*front*chest;
+  if(cut.panelDepth&&y>.644&&y<1.126&&z>0){
+    const w=shirtWeight(x,y,z,cut);
+    p.z+=T.MathUtils.clamp(shirtFront(x,y,cut)-z,-.025,.025)*.94*w;
+  }
   // The track pants taper towards the socks. Keep both ankles on their
   // authored axes so the shoes and the resting feet still meet the rig.
   const shin=(sitting?0:1)*smooth(y,.16,.245)*(1-smooth(y,.46,cut.hem));
@@ -48,11 +63,6 @@ export function fitStudentBody(mesh,variant){
   const p=new T.Vector3(),result=new T.Vector3(),n=new T.Vector3(),u=new T.Vector3(),v=new T.Vector3();
   const alongU=new T.Vector3(),alongV=new T.Vector3(),panelNormal=new T.Vector3();
   const open=variant==='boy'||variant==='glasses';
-  function panelWeight(p){
-    const edge=.135-.035*smooth(p.y,.68,1.11);
-    return smooth(p.z,.043,.098)*smooth(p.y,.654,.704)*(1-smooth(p.y,1.082,1.139))*
-      (1-smooth(Math.abs(p.x),edge-.018,edge+.018));
-  }
   function build(sitting){
     const vertices=position.clone(),normals=normal.clone();
     for(let i=0;i<position.count;i++){
@@ -69,8 +79,8 @@ export function fitStudentBody(mesh,variant){
       if(open){
         // The open jacket surrounds one broad cotton panel. Its front shares a
         // smooth normal across UV cuts while the piping keeps its authored edge.
-        const w=panelWeight(p);
-        if(w>0)n.lerp(panelNormal.set(3.6*p.x,1.3*(p.y-.91),1).normalize(),.94*w);
+        const w=shirtWeight(p.x,p.y,p.z,cut);
+        if(w>0)n.lerp(panelNormal.set(3.0*p.x,1.04*(p.y-.89),1).normalize(),.98*w);
       }
       n.applyMatrix3(toLocal).normalize();
       normals.setXYZ(i,n.x,n.y,n.z);
@@ -82,7 +92,7 @@ export function fitStudentBody(mesh,variant){
   const ao=geometry.attributes.campusOcclusion;
   if(open&&ao)for(let i=0;i<position.count;i++){
     p.fromBufferAttribute(position,i).applyMatrix4(rest);
-    const w=panelWeight(p);
+    const w=shirtWeight(p.x,p.y,p.z,cut);
     if(w>0){
       const shade=.052+.10*(1-smooth(p.y,.65,.75))+.09*smooth(p.y,1.045,1.14);
       ao.setX(i,T.MathUtils.lerp(ao.getX(i),shade,.94*w));

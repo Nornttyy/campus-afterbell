@@ -134,6 +134,7 @@ export function setCharacterNight(model,night=false,windowShadows=false){
    lit.onBeforeCompile=day.onBeforeCompile;lit.customProgramCacheKey=day.customProgramCacheKey;
    if(night)lit.defines={...lit.defines,CAMPUS_NIGHT:1};
    if(!night){
+    lit.defines={...lit.defines,CAMPUS_DAY_LIGHT:1};
     // The direct-to-canvas path uses the same display transform as the compositor.
     lit.fog=false;
     lit.onBeforeCompile=function(shader,renderer){
