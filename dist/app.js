@@ -149,7 +149,10 @@ $('#public-refresh').addEventListener('click',async()=>{
 function cancelRoomConnection(){
   browseRequest?.abort();roomConnecting?.abort();roomConnecting=null;
 }
-$('#room-dialog').addEventListener('close',()=>{if(!$('#room-dialog').open)cancelRoomConnection();});
+$('#room-dialog').addEventListener('close',()=>{
+ if($('#room-dialog').open)return;
+ cancelRoomConnection();if($('#classroom').hidden&&!game?.active)restoreMenuArt();
+});
 function syncRoomCreation(){
   const joining=entryMode==='online'&&roomEntryKind==='join';
   const isRules=$('#room-dialog').dataset.page==='rules';
@@ -222,7 +225,12 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)audio.pause
 applySettings();
 
 const loadStep=(width,label)=>{$('#room-load-fill').style.width=width+'%';$('#room-load-status').textContent=label;};
+function restoreMenuArt(){
+  const art=$('#menu-art');
+  if(art?.dataset.source&&!art.getAttribute('src'))art.src=art.dataset.source;
+}
 function showMenu(){
+  restoreMenuArt();
   scene?.setActive(false);$('#classroom').hidden=true;
   $('#start-menu').focus({preventScroll:true});
 }
@@ -267,7 +275,8 @@ function scheduleMenuWarmup(){
   if(typeof requestIdleCallback==='function')requestIdleCallback(warmAtMenu,{timeout:900});
   else requestAnimationFrame(()=>setTimeout(warmAtMenu,120));
 }
-if(document.readyState==='complete')scheduleMenuWarmup();
+if(window.location?.hash==='#play')startSolo();
+else if(document.readyState==='complete')scheduleMenuWarmup();
 else window.addEventListener('load',scheduleMenuWarmup,{once:true});
 document.body.classList.add('menu-ready');
 window.addEventListener('pagehide',e=>{if(!e.persisted){disposed=true;menuNotices.reset();cancelRoomConnection();controlSettings?.dispose();game?.dispose();scene?.dispose();audio.dispose();}});

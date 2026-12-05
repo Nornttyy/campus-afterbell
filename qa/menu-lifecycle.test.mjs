@@ -23,7 +23,7 @@ function fixture(saved={},options={}){
   nodes.get('#classroom').hidden=true;
   const data={role:['student','teacher'],map:['classroom','night','tiered','computer'],character:[...html.matchAll(/data-character="([^"]+)"/g)].map(match=>match[1]),quality:['high','low']};
   const dataNodes=Object.fromEntries(Object.entries(data).map(([k,values])=>[k,values.map(v=>new Element('',{[k]:v}))]));
-  const doc=new EventTarget(),win=new EventTarget();doc.body=new Element();doc.documentElement=new Element();
+  const doc=new EventTarget(),win=new EventTarget();doc.body=new Element();doc.documentElement=new Element();win.location={hash:options.directPlay?'#play':''};
   doc.querySelector=s=>{if(s==='dialog[open]')return[...nodes.values()].find(n=>n.open&&n.id.endsWith('-dialog'))||null;if(!nodes.has(s))nodes.set(s,new Element(s));return nodes.get(s);};
   doc.querySelectorAll=s=>{if(s==='dialog[open]')return[...nodes.values()].filter(n=>n.open&&n.id.endsWith('-dialog'));const data=s.match(/^\[data-(\w+)\]$/);if(data)return dataNodes[data[1]];return s.split(',').map(v=>doc.querySelector(v.trim()));};
   const calls={imports:[],creates:[],controllers:0,starts:[],active:[],characters:[],soundCues:[],saved:[],disposed:0,errors:[],connections:0,leaves:0},pending=[];
@@ -59,6 +59,14 @@ test('the mode picker opens immediately while the room warms; credits and settin
  }
  f.click('#start-menu');f.click('#enter-classroom');await flush();
  assert.equal(f.el('#play-entry-dialog').open,false);assert.equal(f.el('#room-dialog').open,true);
+});
+
+test('a direct play link enters the real solo round without a second click or a room connection',async()=>{
+ const f=fixture({},{directPlay:true});
+ await flush();assert.equal(f.calls.creates.length,1);assert.equal(f.calls.starts.length,0);
+ f.pending[0].resolve();await flush();
+ assert.equal(f.calls.starts.length,1);assert.equal(f.calls.connections,0);
+ assert.equal(f.el('#classroom').hidden,false);assert.equal(f.el('#room-dialog').open,false);
 });
 
 test('sound cue preference is retired even with an old stored preference',async()=>{
