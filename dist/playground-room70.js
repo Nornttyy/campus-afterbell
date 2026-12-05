@@ -1,8 +1,8 @@
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
-import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-257&rev=257';
+import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-258&rev=258';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
-import {createDeskItem} from './game-actors.js?v=campus-257&rev=257';
+import {createDeskItem} from './game-actors.js?v=campus-258&rev=258';
 import {practiceHurdles,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-249&rev=249';
 export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-249&rev=249';
 

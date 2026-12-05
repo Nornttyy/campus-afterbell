@@ -4,7 +4,8 @@ import * as T from '../dist/vendor/three.module.js';
 import {loadGeometry} from './gltf-geometry.mjs';
 import {fittedStudent} from './fitted-student199.mjs';
 import {STUDENT_EYE_REGIONS,createStudentEyes} from '../dist/student-eyes56.js';
-import {useCharacterBaseColor,setCharacterNight} from '../dist/character-materials.js';
+import {useCharacterBaseColor,setCharacterNight,setCharacterClassroomDay} from '../dist/character-materials.js';
+import {applyDayMapLighting} from '../dist/room-lighting58.js';
 import {createRiggedStudent,STUDENT_ASSETS} from '../dist/student-assets.js';
 const load=variant=>loadGeometry(STUDENT_ASSETS[variant].file+'.glb');
 const v=(x,y,z)=>new T.Vector3(x,y,z);
@@ -117,4 +118,36 @@ test('animated heads and different viewing angles never move the pupils within t
 test('the spectacled student keeps the original opaque lenses',async()=>{
  const asset=await load('glasses');const eyes=createStudentEyes(asset.scene,{variant:'glasses'});
  assert.equal(eyes.diagnostics().reason,'opaque-original-lenses');assert.equal(asset.scene.getObjectByName('student-eye-interiors'),undefined);eyes.dispose();
+});
+
+test('both girls share the active map daylight on their faces and eye whites when the floor changes',async()=>{
+ const lights={ambient:new T.HemisphereLight(),sun:new T.DirectionalLight(),fill:{},teachingFill:{},ceilingMaterial:{color:new T.Color()}};
+ const students=await Promise.all(['girl','ponytail'].map(async variant=>createRiggedStudent(await load(variant),{variant})));
+ try{
+  const surfaces=students.flatMap(student=>{
+   setCharacterNight(student.group,false,true);
+   const shell=student.group.getObjectByName('student-sclera-shell');
+   return [shell.parent,shell].map(mesh=>{
+    const shader={uniforms:{},vertexShader:T.ShaderLib.lambert.vertexShader,fragmentShader:T.ShaderLib.lambert.fragmentShader};
+    mesh.material.onBeforeCompile(shader);
+    return shader.uniforms;
+   });
+  });
+  const common=surfaces[0];
+  for(const s of surfaces)for(const key of ['dayGroundTint','daySkyTint','daySunTint','skyShare','campusActorSunDir']){
+   assert.ok(common[key],key);assert.equal(s[key],common[key],key);
+  }
+  let previousGround;
+  for(const map of ['classroom','hotpot','classroom']){
+   applyDayMapLighting(map,lights);
+   setCharacterClassroomDay(true,lights.sun,lights.ambient);
+   const ground=common.dayGroundTint.value;
+   if(previousGround)assert.ok(!previousGround.equals(ground),'reused material retained the previous room tint');
+   previousGround=ground.clone();
+   assert.ok(ground.equals(new T.Color(1,1,1).lerp(lights.ambient.groundColor,.60)));
+   assert.ok(common.daySkyTint.value.equals(new T.Color(1,1,1).lerp(lights.ambient.color,.52)));
+  }
+ }finally{
+  setCharacterClassroomDay(false);students.forEach(student=>student.dispose());
+ }
 });

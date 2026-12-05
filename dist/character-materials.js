@@ -8,16 +8,17 @@ const baseMaterials=new WeakMap();
 const nightMaterials=new WeakMap(),windowMaterials=new WeakMap(),dayMaterials=new WeakMap();
 const classroomDay={value:false};
 const daylightDirection={value:new T.Vector3(-17,6.75,2.4).normalize()};
-const daySkyTint={value:new T.Color(1,1,1)},daySunTint={value:new T.Color(1,1,1)};
+const daySkyTint={value:new T.Color(1,1,1)},dayGroundTint={value:new T.Color(1,1,1)},daySunTint={value:new T.Color(1,1,1)};
 const skyShare={value:.55};
 export function setCharacterClassroomDay(active,sun,sky){
  classroomDay.value=Boolean(active);
  if(active&&sun){
   daylightDirection.value.subVectors(sun.position,sun.target.position).normalize();
   daySunTint.value.setRGB(1,1,1).lerp(sun.color,.68);
-  daySkyTint.value.setRGB(1,1,1);
+  daySkyTint.value.setRGB(1,1,1);dayGroundTint.value.setRGB(1,1,1);skyShare.value=.55;
   if(sky){
    daySkyTint.value.lerp(sky.color,.52);
+   dayGroundTint.value.lerp(sky.groundColor??sky.color,.60);
    skyShare.value=T.MathUtils.clamp(sky.intensity/(sun.intensity+sky.intensity),.30,.71);
   }
  }
@@ -139,16 +140,21 @@ export function setCharacterNight(model,night=false,windowShadows=false){
     lit.fog=false;
     lit.onBeforeCompile=function(shader,renderer){
      day.onBeforeCompile.call(this,shader,renderer);
-     shader.uniforms.daySkyTint=daySkyTint;shader.uniforms.daySunTint=daySunTint;shader.uniforms.skyShare=skyShare;
+     shader.uniforms.daySkyTint=daySkyTint;shader.uniforms.dayGroundTint=dayGroundTint;shader.uniforms.daySunTint=daySunTint;shader.uniforms.skyShare=skyShare;
      shader.uniforms.campusActorSunDir=daylightDirection;
-     shader.fragmentShader='uniform vec3 daySkyTint,daySunTint,campusActorSunDir; uniform float skyShare;\n'+shader.fragmentShader.replace('#include <shadowmap_pars_fragment>','#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>')
+     shader.fragmentShader=`uniform vec3 daySkyTint,dayGroundTint,daySunTint,campusActorSunDir;
+      uniform float skyShare;
+      vec3 campusHemisphereTint(float upward){
+       return mix(dayGroundTint,daySkyTint,upward);
+      }
+     `+shader.fragmentShader.replace('#include <shadowmap_pars_fragment>','#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>')
       .replace('vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;',`float sunVisibility=getShadowMask();
        vec3 skyLight=(.27+.69*skyShare)*vec3(.98,1.,1.07)*daySkyTint;
        float fromWindow=smoothstep(-.38,.86,dot(normal,mat3(viewMatrix)*campusActorSunDir));
        vec3 directLightOnCloth=(1.-skyShare)*vec3(1.50,1.44,1.34)*daySunTint*sunVisibility*(.27+.73*fromWindow);
        vec3 outgoingLight=diffuseColor.rgb*(skyLight+${DAY_SUN_SCALE.toFixed(2)}*directLightOnCloth);`);
     };
-    lit.customProgramCacheKey=()=>day.customProgramCacheKey()+'-map-sun249';
+    lit.customProgramCacheKey=()=>day.customProgramCacheKey()+'-map-day258';
    }
    cache.set(day,lit);dayMaterials.set(lit,day);
    day.addEventListener('dispose',()=>{lit.dispose();cache.delete(day);dayMaterials.delete(lit);});

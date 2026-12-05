@@ -1,16 +1,16 @@
 import * as T from './vendor/three.module.js';
-import {sculptStudentFace} from './student-face-shape75.js?v=campus-257&rev=257';
-import {uniformCrestCenter} from './uniform-detail102.js?v=campus-257&rev=257';
-import {STUDENT_EYE_REGIONS} from './student-eyes56.js?v=campus-257&rev=257';
+import {sculptStudentFace} from './student-face-shape75.js?v=campus-258&rev=258';
+import {uniformCrestCenter} from './uniform-detail102.js?v=campus-258&rev=258';
+import {STUDENT_EYE_REGIONS,STUDENT_FRINGE_Y} from './student-eyes56.js?v=campus-258&rev=258';
 
 // Masks use the original model's metre-space rest pose, before skinning. They
 // therefore follow the head through sitting, struggling and floor stuns without
 // placing a flat sticker in front of the face or tinting the shared shirt atlas.
 const profiles={
- boy:{cheekCenter:1.370,skinResponse:[1.015,.957,1.025],fringeCover:.35,bounds:[1.16,1.65,.32,-.025],skin:'#ffc8a5'},
- girl:{cheekCenter:1.370,skinResponse:[1.025,1.065,1.01],fringeCover:1,bounds:[1.16,1.64,.32,-.025],skin:'#ffd1b2'},
- ponytail:{cheekCenter:1.315,skinResponse:[1.025,.935,.79],fringeCover:.83,bounds:[1.12,1.59,.31,-.025],skin:'#fbc9a4'},
- glasses:{cheekCenter:1.370,skinResponse:[1.,.97,.98],fringeCover:.70,bounds:[1.16,1.65,.32,-.025],skin:'#ffc8a5'},
+ boy:{cheekCenter:1.370,skin:'#ffc8a5',fringeCover:.35,bounds:[1.16,1.65,.32,-.025]},
+ girl:{cheekCenter:1.370,skin:'#ffd1b2',fringeCover:1,bounds:[1.16,1.64,.32,-.025]},
+ ponytail:{cheekCenter:1.315,skin:'#fbc9a4',fringeCover:.83,bounds:[1.12,1.59,.31,-.025]},
+ glasses:{cheekCenter:1.370,skin:'#ffc8a5',fringeCover:.70,bounds:[1.16,1.65,.32,-.025]},
  teacher:{bounds:[1.48,2.04,.36,-.025],skin:'#ffdc71',eyes:[{center:[-.116,1.827,.219],radius:[.089,.107]},{center:[.114,1.827,.219],radius:[.089,.107]}]}
 };
 // The centre of each resting mouth, sampled on the front of its source mesh.
@@ -205,6 +205,11 @@ vec2 lidMask(vec4 eye){
  hairColor*=1.-crest*(.25+.44*underside);`:''}
  ${variant==='girl'||variant==='ponytail'?`float plane=smoothstep(-.45,.85,dot(n,normalize(vec3(.36,.83,.25))));
  hairColor*=.71+.32*plane;`:''}
+ ${variant==='ponytail'?`#ifdef CAMPUS_DAY_LIGHT
+  // The broad brown fringe in the shared desk shot keeps a muted midtone.
+  float midtone=dot(hairColor,vec3(.72,.19,.09));
+  hairColor=mix(hairColor,vec3(midtone),.48);
+ #endif`:''}
  ${variant==='girl'?`// Leave 60% of the old #623357 pigment against white (display sRGB #a1859a).
  float topLight=smoothstep(1.29,1.71,p.y);
  // The fringe turns under above the eyes. Keep its lower edge darker than
@@ -213,6 +218,10 @@ vec2 lidMask(vec4 eye){
  float fringeShade=(1.-smoothstep(.81,1.00,angle))*(1.-smoothstep(1.555,1.702,p.y));
  float sidePlane=smoothstep(.85,1.24,angle)*(1.-smoothstep(1.66,2.40,angle))*smoothstep(1.26,1.49,p.y);
  hairColor=hairTone*mix(.81,1.08,topLight)*(1.-.64*fringeShade)*(1.+.10*sidePlane);
+ #ifdef CAMPUS_DAY_LIGHT
+  vec3 plum=mix(vec3(.122,.033,.095),hairTone,.53+.16*topLight);
+  hairColor=plum*mix(.91,1.01,topLight)*(1.-.34*fringeShade)*(1.+.03*sidePlane);
+ #endif
  // Three tapered splits align with the actual cuts in the lower fringe.
  float az=atan(p.x,p.z+.046);
  float rise=clamp((p.y-(1.551-.009*sin(az)))/.108,0.,1.);
@@ -231,13 +240,22 @@ vec2 lidMask(vec4 eye){
  float faceSkinMask=smoothstep(.07,.18,c.r-c.g)*smoothstep(.025,.11,c.g-c.b)*smoothstep(.22,.52,c.r);
  float cheekFront=smoothstep(.032,.105,p.z)*smoothstep(faceBounds.x-.008,faceBounds.x+.075,p.y)*
                   (1.-smoothstep(1.53,1.59,p.y))*(1.-smoothstep(.196,.260,abs(p.x)));
- vec3 cheekTint=mix(vec3(.905,.470,.255),vec3(.958,.566,.336),smoothstep(1.21,1.48,p.y));
+ float cheekHeight=p.y;
+ #ifdef CAMPUS_DAY_LIGHT
+  cheekHeight+=1.370-${profile.cheekCenter.toFixed(3)};
+ #endif
+ vec3 cheekTint=mix(vec3(.905,.470,.255),vec3(.958,.566,.336),smoothstep(1.21,1.48,cheekHeight));
+ #ifdef CAMPUS_DAY_LIGHT
+  // One complexion pigment for the cheek, its socket and the skin around
+  // the mouth. Sunlight and reflected light are properties of the map.
+  cheekTint*=(faceSkin/faceSkin.r)/vec3(1.,.584,.376);
+ #endif
  diffuseColor.rgb=mix(diffuseColor.rgb,cheekTint,.95*faceSkinMask*cheekFront*(1.-hairMask));
  // Hair and the projecting cheek cast narrow contact shadows. They follow
  // the head through its poses, including when the player faces away from the sun.
  float underJaw=(1.-smoothstep(faceBounds.x+.022,faceBounds.x+.111,p.y))*
                 smoothstep(faceBounds.x-.023,faceBounds.x+.009,p.y);
- float belowFringe=(1.-smoothstep(.004,.075,abs(p.y-${variant==='ponytail'?'1.448':variant==='girl'?'1.554':'1.555'})))*
+ float belowFringe=(1.-smoothstep(.004,.075,abs(p.y-${STUDENT_FRINGE_Y[variant].toFixed(3)})))*
                    (1.-smoothstep(.140,.230,abs(p.x)))*smoothstep(.082,.164,p.z);
  float edgeWrap=smoothstep(.104,.222,abs(p.x))*(1.-smoothstep(faceBounds.x+.092,faceBounds.x+.22,p.y));
  float faceArea=smoothstep(faceBounds.x-.024,faceBounds.x+.010,p.y)*(1.-smoothstep(1.56,1.64,p.y))*smoothstep(-.018,.099,p.z);
@@ -306,7 +324,12 @@ vec2 lidMask(vec4 eye){
  vec2 clipUv=vec2(.5+(arc-.74)/.63,.5+(p.y-1.682+.016*(arc-.74))/.047);
  // A transparent gutter lets the sampler interpolate through the decal edge.
  vec4 clipPaint=texture2D(barretteMap,clipUv);
- diffuseColor.rgb=mix(diffuseColor.rgb,clipPaint.rgb,clipPaint.a*hairMask);
+ float clipCoverage=clipPaint.a*hairMask;
+ #ifdef CAMPUS_DAY_LIGHT
+  vec2 clipMargin=min(clipUv,1.-clipUv);
+  clipCoverage*=smoothstep(0.,.028,min(clipMargin.x,clipMargin.y));
+ #endif
+ diffuseColor.rgb=mix(diffuseColor.rgb,clipPaint.rgb,clipCoverage);
  float stud=length(vec2((arc-1.14)*.285,p.y-1.485));
  float backing=characterStroke(stud-.013);
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.59,.32,.13),hairMask*backing);
@@ -369,13 +392,14 @@ vec2 lidMask(vec4 eye){
        vec3 surface=normalize(cheekNormalV);
        float towardsSky=smoothstep(-.78,.84,dot(surface,viewMatrix[1].xyz));
        float towardsWindow=smoothstep(-.66,.86,dot(surface,sunDir));
-       vec3 bounce=skyLight*mix(vec3(.91,.79,.77),vec3(1.14,1.08,1.045),towardsSky);
+       vec3 bounce=(.79+.72*skyShare)*campusHemisphereTint(towardsSky);
+       bounce*=mix(vec3(.96,.96,.98),vec3(1.11,1.09,1.05),towardsSky);
        // An unobstructed window also lights a face outside the direct beam.
        // Use its direction once, on the same continuous surface.
-       bounce*=mix(vec3(.90,.98,1.04),vec3(1.22,1.27,1.31),towardsWindow);
+       bounce*=mix(vec3(.91,.97,1.01),vec3(1.16,1.19,1.20),towardsWindow);
        vec3 beam=daySunTint*((1.-skyShare)*sunVisibility*towardsWindow)*vec3(1.28,1.22,1.13);
        float contact=1.-.15*smoothstep(.10,.72,cavity);
-       vec3 cheekLight=diffuseColor.rgb*(bounce+beam)*vec3(${profile.skinResponse.join(',')})*contact;
+       vec3 cheekLight=diffuseColor.rgb*(bounce+beam)*contact;
        cheekLight*=mix(vec3(1.),vec3(.72,.54,.45),${profile.fringeCover.toFixed(2)}*sqrt(belowFringe));
        ${source.userData.opticalShell?'cheekLight*=mix(vec3(1.),vec3(.66,.53,.45),socketContact);':''}
        outgoingLight=mix(outgoingLight,cheekLight,bareFace*(1.-faceInk)*(1.-faceClosed));
@@ -387,12 +411,18 @@ vec2 lidMask(vec4 eye){
        vec3 surface=normalize(mix(normal,normalize(cheekNormalV),.24));
        float upward=smoothstep(-.46,.90,dot(surface,viewMatrix[1].xyz));
        float facing=smoothstep(-.18,.88,dot(surface,sunDir));
-       vec3 incident=skyLight*(.30+.43*upward)+daySunTint*((1.-skyShare)*sunVisibility*(.14+.86*facing));
+       vec3 incident=(.61+.54*skyShare)*campusHemisphereTint(upward)*(.81+.29*upward);
+       incident+=daySunTint*((1.-skyShare)*sunVisibility*(.09+.77*facing));
        vec3 halfway=sunDir+normalize(vViewPosition);
        float sheen=smoothstep(.48,.98,dot(surface,halfway*inversesqrt(max(dot(halfway,halfway),.0001))));
        vec3 reflection=(diffuseColor.rgb*.38+vec3(.012,.010,.010))*sheen*sheen*sunVisibility*daySunTint;
        outgoingLight=mix(outgoingLight,diffuseColor.rgb*incident+reflection,hairFinish*(1.-faceInk));
       }
+      ${variant==='girl'&&clip?`if(clipCoverage>0.){
+       float upward=smoothstep(-.65,.85,dot(normal,viewMatrix[1].xyz));
+       vec3 pinLight=campusHemisphereTint(upward)*(.81+.38*skyShare)+daySunTint*((1.-skyShare)*.39*sunVisibility);
+       outgoingLight=mix(outgoingLight,clipPaint.rgb*pinLight,clipCoverage*(1.-faceInk));
+      }`:''}
      #endif
      ${glasses?`#ifndef CAMPUS_NIGHT
       vec3 paneColor=diffuseColor.rgb*.96;
@@ -408,7 +438,7 @@ vec2 lidMask(vec4 eye){
    }
 
    };
-   material.customProgramCacheKey=()=>cache()+'-'+paintPosition+'-face257-'+variant+(clip?'-barrette':'');owned.push(material);return material;
+   material.customProgramCacheKey=()=>cache()+'-'+paintPosition+'-face258-'+variant+(clip?'-barrette':'');owned.push(material);return material;
   };
   mesh.material=Array.isArray(mesh.material)?mesh.material.map(patch):patch(mesh.material);
  });

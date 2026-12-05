@@ -1,5 +1,8 @@
 import * as T from './vendor/three.module.js';
 
+// Height of the lower fringe over the forehead in the original bind pose.
+export const STUDENT_FRINGE_Y=Object.freeze({boy:1.555,girl:1.554,ponytail:1.448,glasses:1.555});
+
 // Eye dimensions are measured in the authored bind pose, before gameplay scaling.
 export const STUDENT_EYE_REGIONS = Object.freeze({
  boy: [
@@ -243,7 +246,6 @@ function eyeShellMaterial(source,variant,rest,optics){
   // The photographed whites have a warm, broad underside. The blue cloth
   // lighting produces a steely crescent here. Use the map sun and its shadow
   // for the whites, with local skin bounce and shelter under long bangs.
-  const fringe=variant==='girl'?.96:variant==='ponytail'?.47:.08;
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
    #ifdef CAMPUS_DAY_LIGHT
     float exposedWhite=eyeFinish*smoothstep(.53,.82,min(diffuseColor.b,diffuseColor.g));
@@ -253,10 +255,11 @@ function eyeShellMaterial(source,variant,rest,optics){
      vec3 litWhite=mix(vec3(.765,.627,.549),vec3(1.099,1.043,1.014),.58*up+.42*towardsSun);
      // Shade under a desk or behind a classmate still receives open sky.
      // Skin bounce colours the sunlit part under the fringe, only once.
-     vec3 shade=vec3(.77,.727,.678)*(.80+.31*skyShare)*(.89+.11*up);
-     float shelter=${fringe.toFixed(2)}*(.73+.27*(1.-towardsSun))*(.84+.16*up);
+     vec3 shade=vec3(.91,.875,.83)*(.86+.28*skyShare)*(.94+.06*up);
+     float fringeDistance=abs(eyeRest.y-${STUDENT_FRINGE_Y[variant].toFixed(3)});
+     float shelter=(1.-smoothstep(.005,.113,fringeDistance))*smoothstep(.08,.80,eyeHeight);
      litWhite*=mix(vec3(1.),vec3(.92,.82,.70),shelter);
-     vec3 light=mix(shade,litWhite,sunVisibility)*mix(vec3(1.),mix(daySkyTint,daySunTint,1.-skyShare),.22);
+     vec3 light=mix(shade*campusHemisphereTint(up),litWhite*mix(campusHemisphereTint(up),daySunTint,1.-skyShare),sunVisibility);
      vec3 matte=diffuseColor.rgb*light;
      matte*=mix(vec3(1.),vec3(.865,.79,.72),eyeContact);
      outgoingLight=mix(outgoingLight,matte,.95*exposedWhite);
@@ -264,7 +267,7 @@ function eyeShellMaterial(source,variant,rest,optics){
    #endif
    #include <opaque_fragment>`);
  };
- mat.customProgramCacheKey=()=>source.customProgramCacheKey()+'-matte-eye257-'+variant;
+ mat.customProgramCacheKey=()=>source.customProgramCacheKey()+'-matte-eye258-'+variant;
  return mat;
 }
 // The pupils sit at the rear of the eye sockets. Their actual mesh centres
