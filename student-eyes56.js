@@ -216,17 +216,20 @@ function eyeShellMaterial(source,variant,rest,optics){
      float up=smoothstep(-.86,.65,eyeHeight);
      float towardsSun=smoothstep(-1.,.95,dot(normal,mat3(viewMatrix)*campusActorSunDir));
      vec3 litWhite=mix(vec3(.765,.627,.549),vec3(1.099,1.043,1.014),.58*up+.42*towardsSun);
-     vec3 shade=vec3(.78,.67,.60)*(.69+.42*skyShare);
-     vec3 sunlight=mix(shade,litWhite,sunVisibility)*mix(vec3(1.),mix(daySkyTint,daySunTint,1.-skyShare),.26);
-     float shelter=${fringe.toFixed(2)}*(.73+.27*(1.-towardsSun*sunVisibility))*(.84+.16*up);
-     vec3 matte=diffuseColor.rgb*sunlight*mix(vec3(1.),vec3(.78,.52,.315),shelter);
+     // Shade under a desk or behind a classmate still receives open sky.
+     // Skin bounce colours the sunlit part under the fringe, only once.
+     vec3 shade=vec3(.77,.727,.678)*(.80+.31*skyShare)*(.89+.11*up);
+     float shelter=${fringe.toFixed(2)}*(.73+.27*(1.-towardsSun))*(.84+.16*up);
+     litWhite*=mix(vec3(1.),vec3(.78,.52,.315),shelter);
+     vec3 light=mix(shade,litWhite,sunVisibility)*mix(vec3(1.),mix(daySkyTint,daySunTint,1.-skyShare),.22);
+     vec3 matte=diffuseColor.rgb*light;
      matte*=mix(vec3(1.),vec3(.865,.79,.72),eyeContact);
      outgoingLight=mix(outgoingLight,matte,.95*exposedWhite);
     }
    #endif
    #include <opaque_fragment>`);
  };
- mat.customProgramCacheKey=()=>source.customProgramCacheKey()+'-matte-eye252-'+variant;
+ mat.customProgramCacheKey=()=>source.customProgramCacheKey()+'-matte-eye253-'+variant;
  return mat;
 }
 // The pupils sit at the rear of the eye sockets. Their actual mesh centres
