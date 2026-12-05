@@ -39,7 +39,8 @@ for(const [variant,{file}]of Object.entries(STUDENT_ASSETS)){
     v.fromBufferAttribute(p,i).applyMatrix4(s.matrix);w.fromBufferAttribute(q,i).applyMatrix4(s.matrix);
     assert.ok(w.toArray().every(Number.isFinite));
     const delta=v.distanceTo(w);
-    if(v.y<1.135||v.y>1.385||v.z<.045||Math.abs(v.x)>.27)assert.ok(delta<1e-9,'sculpt escaped lower face');
+    const belowBridge=variant==='glasses'&&Math.abs(v.x)<.045&&v.y<1.414&&v.z>.235;
+    if(v.y<1.135||(v.y>1.385&&!belowBridge)||v.z<.045||Math.abs(v.x)>.27)assert.ok(delta<1e-9,'sculpt escaped lower face');
     if(STUDENT_EYE_REGIONS[variant]?.some(r=>eyeSurfaceWeight(v,r)>.01))assert.ok(delta<1e-7,'eye white/pupil was distorted');
     if(delta>1e-7)assert.ok(delta<.04,'unexpected facial displacement');
    }

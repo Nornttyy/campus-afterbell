@@ -105,3 +105,21 @@ for(const [variant,file]of cases){
   }finally{a.actor.dispose();}
  });
 }
+
+test('the plum bob keeps its calibrated pigment and small barrette through day and night',async()=>{
+ const source=await loadGeometry('student-girl-v4.glb');
+ const barrette=new T.Texture(),actor=createRiggedStudent(source,{variant:'girl',barrette});
+ try{
+  const skin=skinMeshes(actor.group).find(mesh=>!mesh.material.userData.opticalShell);
+  const shell=actor.group.getObjectByName('student-sclera-shell');
+  for(const night of [false,true]){
+   setCharacterNight(actor.group,night);
+   const shader=compile(skin.material);
+   assert.equal(shader.uniforms.hairTone.value.getHex(),0xa1859a);
+   assert.equal(shader.uniforms.barretteMap.value,barrette);
+   assert.equal(skin.material.shadowSide,T.BackSide);
+   assert.ok(shader.fragmentShader.includes('texture2D(barretteMap,clipUv)'));
+   assert.ok(!compile(shell.material).fragmentShader.includes('texture2D(barretteMap,clipUv)'));
+  }
+ }finally{actor.dispose();barrette.dispose();}
+});

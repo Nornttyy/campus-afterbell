@@ -18,6 +18,8 @@ function sit(r,id){const s=r.seats[id];Object.assign(r.player,{x:s.x,z:s.z});ass
 for(const map of ['classroom','computer7'])test(`${map}: carrying exits with E, walking alone is quiet, low-head eating consumes the original slot and refills it after three seconds`,()=>{
  const r=quiet(map),p=r.player,origin=p.seatId,slots=p._slots,item=take(r),intent=interactionIntent(r.snapshot(),{kind:'desk'},'E');
  assert.equal(intent.method,'interact');assert.equal(r[intent.method](...intent.args),'stood');assert.equal(p._slots,slots);assert.equal(p._drawnSlot,0);assert.equal(item.heldBy,p.id);assert.equal(p._drawerOpen,false);
+ const observed=r.snapshot().students.find(student=>student.id===p.id);
+ assert.equal(observed.carrying,true);assert.equal(observed.heldAction,'burger','a walking observer sees the item that was actually taken');
  Object.assign(p,{x:8.8,z:2});r.setMovement(0,.4);r.step(.4);assert.equal(r.score,0);assert.equal(item.progress,0);
  r.setLook(0,0);r.hold(true);r.step(.5);assert.equal(item.progress,0);assert.equal(r.snapshot().player.eating,false);
  r.setLook(0,1.20);r.step(1);assert.ok(item.progress>.32);r.hold(false);assert.equal(item.progress,0);

@@ -15,8 +15,9 @@ const cache=new WeakMap();
 // Side profiles of the bare cheek descend from z=.275 below the glasses
 // to .263 below the bridge. Blend the central patch into that same surface.
 function spectacleCheek(x,y,z){
- const face=smooth(.242,.260,z);
- return face*(1-smooth(.034,.059,Math.abs(x)))*smooth(1.316,1.340,y)*(1-smooth(1.375,1.385,y));
+ const face=smooth(.235,.251,z);
+ const width=.055-.015*smooth(1.37,1.403,y);
+ return face*(1-smooth(width-.016,width,Math.abs(x)))*smooth(1.305,1.337,y)*(1-smooth(1.400,1.414,y));
 }
 
 export function sculptStudentFace(point,variant,target=new T.Vector3()){
@@ -37,8 +38,8 @@ export function sculptStudentFace(point,variant,target=new T.Vector3()){
  const mouth=(1-smooth(.48,1,Math.hypot(x/s.mouthWidth,(y-s.mouthY)/s.mouthHeight)))*smooth(s.front-.035,s.front,z);
  target.y-=(y-s.mouthY)*s.mouthFlatten*mouth;
  if(variant==='glasses'){
-  const cheek=.269-.145*(y-1.346)-.68*x*x;
-  target.z-=Math.max(0,target.z-cheek)*spectacleCheek(x,y,z);
+  const cheek=.269-.145*(y-1.346)-.68*x*x-.006*smooth(1.374,1.405,y);
+  target.z=T.MathUtils.lerp(target.z,cheek,spectacleCheek(x,y,z));
  }else{
   const nose=(1-smooth(.25,1,Math.hypot(x/.031,(y-s.noseY)/.026)))*smooth(s.noseZ-.006,s.noseZ+.012,z);
   target.z-=s.noseDepth*nose;
@@ -47,7 +48,7 @@ export function sculptStudentFace(point,variant,target=new T.Vector3()){
 }
 
 function prepare(geometry,rest,variant){
- const copy=geometry.clone(),p=copy.attributes.position,n=copy.attributes.normal;
+ const copy=geometry.clone(),p=copy.attributes.position,n=copy.attributes.normal,occlusion=copy.attributes.campusOcclusion;
  const local=rest.clone().invert(),toRestNormal=new T.Matrix3().getNormalMatrix(rest),toLocalNormal=new T.Matrix3().getNormalMatrix(local);
  const point=new T.Vector3(),next=new T.Vector3(),normal=new T.Vector3(),columns=[new T.Vector3(),new T.Vector3(),new T.Vector3()];
  const jacobian=new T.Matrix3(),inverseTranspose=new T.Matrix3(),epsilon=.0001,changedIndices=[];let changed=0,maxDisplacement=0;
@@ -64,9 +65,28 @@ function prepare(geometry,rest,variant){
    }
    jacobian.set(columns[0].x,columns[1].x,columns[2].x,columns[0].y,columns[1].y,columns[2].y,columns[0].z,columns[1].z,columns[2].z);
    inverseTranspose.copy(jacobian).invert().transpose();normal.fromBufferAttribute(n,i).applyMatrix3(toRestNormal).normalize().applyMatrix3(inverseTranspose).normalize();
+   // A single soft plane spans the cheek. Preserve the turn under the chin
+   // and around the ear rather than lighting each reduced triangle separately.
+   const lower=profiles[variant],ax=Math.abs(point.x);
+   const bare=smooth(lower.bottom+.024,lower.bottom+.064,point.y)*
+    (1-smooth(lower.top-.034,lower.top+.004,point.y))*
+    smooth(.069,.137,point.z)*(1-smooth(.152,.218,ax));
+   if(bare>0){
+    const curvature=columns[0].set(4.5*point.x,3.9*(point.y-lower.top),1).normalize();
+    normal.lerp(curvature,.87*bare).normalize();
+    if(occlusion)occlusion.setX(i,T.MathUtils.lerp(occlusion.getX(i),.051+.083*(1-smooth(lower.bottom,lower.top,point.y)),.85*bare));
+   }
    if(variant==='glasses'){
-    const joined=spectacleCheek(point.x,point.y,point.z)*smooth(.0003,.004,point.z-next.z);
-    if(joined>0)normal.lerp(columns[0].set(1.36*point.x,.145,1).normalize(),joined);
+    const joined=spectacleCheek(point.x,point.y,point.z);
+    if(joined>0){
+     const t=T.MathUtils.clamp((point.y-1.374)/.031,0,1);
+     normal.lerp(columns[0].set(1.36*point.x,.145+(.036/.031)*t*(1-t),1).normalize(),joined);
+     // The old nose cast a baked ring onto the cheek, including the UV seam.
+     if(occlusion){
+      const shade=.064+.13*smooth(1.347,1.408,point.y);
+      occlusion.setX(i,T.MathUtils.lerp(occlusion.getX(i),shade,joined));
+     }
+    }
    }
    normal.applyMatrix3(toLocalNormal).normalize();
    n.setXYZ(i,normal.x,normal.y,normal.z);

@@ -2,6 +2,7 @@ import {createDeskSkinSupport} from './desk-rest189.js?v=campus-117&rev=190';
 import * as T from './vendor/three.module.js';
 import {TEXTBOOK,writingPageY} from './study-book58.js?v=campus-110&rev=200';
 import {STUDENT_PROPORTIONS} from './student-proportions73.js?v=campus-83';
+import {STANDING_SLEEVE_ANGLE} from './walking-arm-pose.js?v=campus-251&rev=251';
 const V=()=>new T.Vector3(),Q=()=>new T.Quaternion();
 // Retarget the accepted pose to a shorter body. Keep the furniture and held
 // objects in physical units, and preserve the calibrated arm and palm/finger size.
@@ -30,7 +31,7 @@ export function createStudentSize(group,model,bones,variant){
  const armRoots=['LeftArm','RightArm'].map(n=>bones[n]),armScales=armRoots.map(b=>b.scale.clone());
  const armOffsets=armRoots.map(()=>V());let shouldersShifted=false;
  const spread=V(),shoulderWorld=V(),basis=Q(),outAxis=V(),armParent=Q(),outTurn=Q();
- const sleeveClearance={boy:.17,girl:.152,glasses:.212,ponytail:.197}[variant]??0;
+ const sleeveClearance=STANDING_SLEEVE_ANGLE[variant]??0;
  function save(b){if(!saved.has(b))saved.set(b,b.quaternion.clone());}
  function aim(a,b,target){const from=b.getWorldPosition(V()).sub(a.getWorldPosition(V())).normalize(),to=target.clone().sub(a.getWorldPosition(V())).normalize(),parent=a.parent.getWorldQuaternion(Q()),turn=Q().setFromUnitVectors(from,to);save(a);a.quaternion.premultiply(parent.clone().invert().multiply(turn).multiply(parent));a.updateWorldMatrix(false,true);}
  function limb(a,b,end,target,rotation,palmAlong=null,deskPole=null,poleWeight=0){

@@ -16,6 +16,13 @@ for(const variant of Object.keys(STUDENT_EYE_REGIONS))test(variant+' has two fix
  assert.equal(wall.material.depthWrite,true,'adjacent skin triangles must respect the visible eye surface');
  assert.equal(mesh.geometry.index.count+wall.geometry.index.count,originalTriangles);
  assert.equal(wall.geometry.attributes.position,mesh.geometry.attributes.position);
+ assert.equal(wall.geometry.attributes.normal,mesh.geometry.attributes.normal);
+ assert.deepEqual(wall.geometry.attributes.skinWeight.array,source.attributes.skinWeight.array);
+ const n=v(),normals=wall.geometry.attributes.normal;
+ for(const k of new Set(wall.geometry.index.array)){
+  const length=n.fromBufferAttribute(normals,k).length();
+  assert.ok(Math.abs(length-1)<.003,'the fitted wall should keep continuous unit normals');
+ }
  assert.deepEqual(mesh.geometry.attributes.uv.array,oldUV);
  asset.scene.updateMatrixWorld(true);
  for(let i=0;i<2;i++){

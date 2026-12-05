@@ -6,6 +6,7 @@ import {createRiggedTeacher} from '../dist/imported-actors.js';
 import {AI_WALK_SPEEDS} from '../dist/classroom-rules.js';
 import {normalWalkCycleRate,NORMAL_WALK_SPEEDS} from '../dist/movement55.js';
 import {loadGeometry} from './gltf-geometry.mjs';
+import {fittedStudent} from './fitted-student199.mjs';
 
 // Count actual limb reversals after mixer blending settles. Merely extending
 // the clip duration does not slow cadence if speed-matching cancels it out.
@@ -76,3 +77,52 @@ for(const role of ['student','teacher'])test(`${role}: slower/backward and faste
  assert.ok(steps[0]<steps[1]&&steps[2]>steps[1]);
  assert.ok(steps[0]>=steps[1]*.88&&steps[2]<=steps[1]*1.10,'world-speed changes reintroduced rapid limb cycling');
 });
+
+for(const variant of [...Object.keys(STUDENT_ASSETS),'teacher']){
+ const teacher=variant==='teacher';
+ const create=async()=>teacher?createRiggedTeacher(await loadGeometry('teacher-v2.glb')):
+  createRiggedStudent(await fittedStudent(STUDENT_ASSETS[variant].file,variant),{variant,seated:false,seed:0});
+ function frame(actor,index,options){
+  actor.setMood?.('resting');actor.setMotion?.({seated:false,...options});
+  actor.update(index/60,{phase:'patrol',...options});
+ }
+ const position=(actor,joint)=>actor.group.worldToLocal(actor.bones[joint].getWorldPosition(new T.Vector3()));
+
+ test(variant+' reverses the same step on retreat without restarting the cycle',async()=>{
+  const actor=await create(),steps=[],speed=1.32;
+  for(let i=0;i<=29;i++){frame(actor,i,{speed});steps.push(position(actor,'LeftFoot'));}
+  for(let i=1;i<=28;i++){
+   frame(actor,29+i,{speed,backwards:true});
+   assert.ok(position(actor,'LeftFoot').distanceTo(steps[29-i])<.002,'reverse step lost its previous contact');
+  }
+  actor.dispose();
+ });
+
+ test(variant+' folds the airborne leg on a run and retains the supporting ankle height',async()=>{
+  const actor=await create(),walkSpeed=teacher?2.2:1.8,runSpeed=teacher?3.35:3.10;
+  let contact=Infinity,walkPeak=-Infinity,runPeak=-Infinity,highestSupport=-Infinity;
+  for(let i=0;i<240;i++){
+   const running=i>=120;
+   frame(actor,i,{speed:running?runSpeed:walkSpeed,sprinting:running,trackRun:running});
+   const left=position(actor,'LeftFoot').y,right=position(actor,'RightFoot').y;
+   if(running){highestSupport=Math.max(highestSupport,Math.min(left,right));runPeak=Math.max(runPeak,left,right);}
+   else{contact=Math.min(contact,left,right);walkPeak=Math.max(walkPeak,left,right);}
+  }
+  assert.ok(highestSupport-contact<.009,'the planted ankle lifts with the swing leg');
+  assert.ok(runPeak-walkPeak>.035,'running is visually the same pose as walking');
+  actor.dispose();
+ });
+
+ if(!teacher)test(variant+' keeps the empty wrist swinging on the same beat when carrying an item',async()=>{
+  const free=await create(),held=await create();let swingMin=Infinity,swingMax=-Infinity,maxError=0;
+  for(let i=0;i<96;i++){
+   frame(free,i,{speed:1.8});frame(held,i,{speed:1.8,carrying:true,heldAction:'flash',using:false});
+   const empty=position(free,'RightHand'),withItem=position(held,'RightHand');
+   swingMin=Math.min(swingMin,withItem.z);swingMax=Math.max(swingMax,withItem.z);
+   maxError=Math.max(maxError,Math.abs(empty.z-withItem.z));
+  }
+  assert.ok(swingMax-swingMin>.29,'free arm held at the stomach during a one-handed carry');
+  assert.ok(maxError<.065,'carrying restarted or changed the beat of the free hand');
+  free.dispose();held.dispose();
+ });
+}

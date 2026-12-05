@@ -34,6 +34,21 @@ test('spawn, pause, seating, captivity, teleport and time reset do not produce w
   sample=sampleActorMotion(sample,actor,0);assert.equal(sample.speed,0,'new round retained previous stride');
 });
 
+test('the same world displacement uses the facing direction on backwards, sideways and duplicate frames',()=>{
+  const actor={x:0,z:0,yaw:Math.PI/2,seated:false};
+  let sample=sampleActorMotion(null,actor,0);
+  actor.x=-.03;sample=sampleActorMotion(sample,actor,DT);
+  assert.ok(Math.abs(sample.speed-1.8)<1e-6);
+  assert.equal(sample.backwards,true);
+  assert.equal(sampleActorMotion(sample,actor,DT).backwards,true);
+  actor.z=.03;sample=sampleActorMotion(sample,actor,2*DT);
+  assert.equal(sample.backwards,false);
+  actor.yaw=-Math.PI/2;actor.x-=.03;sample=sampleActorMotion(sample,actor,3*DT);
+  assert.equal(sample.backwards,false);
+  sample=sampleActorMotion(sample,actor,4*DT);
+  assert.equal(sample.speed,0);assert.equal(sample.backwards,false);
+});
+
 test('real classroom arrivals yield physical walk speed and zero speed after sitting',()=>{
   const round=new ClassroomRound({seed:73});round.start({gathering:true});round.startBell();
   const samples=new Map();let moving=0,stopped=0,seated=0,peak=0;

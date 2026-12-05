@@ -61,9 +61,11 @@ function repairPupilCaps(geometry,restFromLocal,variant){
 // Seat the existing bulb into the cheek, retaining a round, white profile.
 function shapeSclera(geometry,points,restFromLocal,variant,weights){
  const positions=geometry.attributes.position,inverse=restFromLocal.clone().invert(),local=new T.Vector3();
- const normal=geometry.attributes.normal,n=new T.Vector3();
+ const [bobStart,bobEnd]=geometry.userData.bobVertexRange||[0,0];
+ const normal=geometry.attributes.normal,n=new T.Vector3(),radial=new T.Vector3(),round=new T.Vector3();
  const toRest=new T.Matrix3().getNormalMatrix(restFromLocal),toLocal=new T.Matrix3().getNormalMatrix(inverse);
  for(let i=0;i<points.length;i++){
+  if(i>=bobStart&&i<bobEnd)continue;
   const p=points[i];
   for(const [side,r] of STUDENT_EYE_REGIONS[variant].entries()){
    const [cx,cy]=SCLERA_PATCHES[variant][side];
@@ -71,14 +73,29 @@ function shapeSclera(geometry,points,restFromLocal,variant,weights){
    const weight=(1-smooth(.99,1.43,radius))*smooth(r.center[2]-.026,r.center[2]+.01,p.z);
    if(weight<=0)continue;
    weights[2*i+side]=Math.max(weight,weights[2*i+side]);
-   local.copy(p);local.y-=.12*(p.y-cy)*weight;
+   // Project the existing eyeball onto a smooth fitted surface. Limit travel
+   // to five millimetres and taper at the boundary with skin or bangs.
+   const centerZ=SCLERA_PATCHES[variant][side][2][0]-.087;
+   radial.set((p.x-cx)/.092,(p.y-cy)/.086,(p.z-centerZ)/.087);
+   const length=radial.length();
+   const sphereWeight=(1-smooth(.95,1.32,radius))*smooth(centerZ-.010,centerZ+.028,p.z);
+   radial.multiplyScalar(1/Math.max(length,.001));
+   round.set(radial.x/.092,radial.y/.086,radial.z/.087).normalize();
+   const delta=T.MathUtils.clamp(1-length,-.056,.056)*sphereWeight;
+   local.set(p.x+.092*radial.x*delta,p.y+.086*radial.y*delta,p.z+.087*radial.z*delta);
+   local.y-=.09*(p.y-cy)*weight;
    const depth=Math.max(0,p.z-r.center[2]);
    local.z-=.16*depth*weight;
    if(normal){
     n.fromBufferAttribute(normal,i).applyMatrix3(toRest);
-    n.y/=1-.12*weight;
+    n.y/=1-.09*weight;
     if(depth>0)n.z/=1-.16*weight;
-    n.applyMatrix3(toLocal).normalize();normal.setXYZ(i,n.x,n.y,n.z);
+    // The selected atlas patch includes the lateral wall of the bulb. Blend
+    // its scan normals into one ellipsoid and retain the cheek at the rim.
+    n.normalize().lerp(round,sphereWeight*.93).applyMatrix3(toLocal).normalize();
+    normal.setXYZ(i,n.x,n.y,n.z);
+    const ao=geometry.attributes.campusOcclusion;
+    if(ao)ao.setX(i,ao.getX(i)*(1-.94*sphereWeight));
    }
    local.applyMatrix4(inverse);positions.setXYZ(i,local.x,local.y,local.z);break;
   }
@@ -98,9 +115,11 @@ function prepareEyeShell(source,restFromLocal,variant){
  shapeSclera(body,points,restFromLocal,variant,weights);
  body.setAttribute('studentEyeWeights',new T.BufferAttribute(weights,2));
  const outer=[],opaque=[],idx=body.index.array;
+ const [bobStart,bobEnd]=source.userData.bobVertexRange||[0,0];
  const rim=(v,r)=>Math.hypot((v.x-r.center[0])/r.radius[0],(v.y-r.center[1])/r.radius[1])<1.46&&v.z>r.center[2]-.071;
  for(let i=0;i<idx.length;i+=3){
   const a=idx[i],b=idx[i+1],c=idx[i+2];
+  if(a>=bobStart&&a<bobEnd){opaque.push(a,b,c);continue;}
   const eyeFace=regions.some(r=>[a,b,c].some(v=>rim(points[v],r)))||
     regions.some(r=>eyeSurfaceWeight(p.copy(points[a]).add(points[b]).add(points[c]).multiplyScalar(1/3),r)>0);
   (eyeFace?outer:opaque).push(a,b,c);
@@ -134,7 +153,7 @@ function eyeShellMaterial(source,regions,rest,optics){
    // must use the sphere at its actual depth, even when skin lies behind it.
    float pupilCoverage(vec4 sphere,vec3 origin,vec3 incident){
     // Effective index ratio for this stylized forward-facing lens.
-    vec3 direction=refract(incident,vec3(0.,0.,1.),.63);
+    vec3 direction=refract(incident,vec3(0.,0.,1.),.46);
     vec3 offset=sphere.xyz-origin;
     float t=dot(offset,direction);
     float d=length(offset-direction*t);
@@ -171,7 +190,7 @@ function eyeShellMaterial(source,regions,rest,optics){
    diffuseColor.rgb=mix(diffuseColor.rgb,pupilColor,pupilMask);
   `);
  };
- mat.customProgramCacheKey=()=>source.customProgramCacheKey()+'-milky-eye202';
+ mat.customProgramCacheKey=()=>source.customProgramCacheKey()+'-milky-eye251';
  return mat;
 }
 // The pupils sit at the rear of the eye sockets. Their actual mesh centres
@@ -187,11 +206,11 @@ function createInteriors(head,variant){
  const transform=new T.Matrix4(),regions=STUDENT_EYE_REGIONS[variant];
  for(const [i,region] of regions.entries()){
   const [cx,cy,profile]=SCLERA_PATCHES[variant][i];
-  const radius=variant==='ponytail'?.0145:.014,z=region.center[2]-.40*(profile[0]-region.center[2]);
-  transform.makeScale(radius,radius,radius).setPosition(cx,region.center[1]-.002,z);
-  eyes.setMatrixAt(i,transform);optics['eyeBall'+i].value.set(cx,region.center[1]-.002,z,radius);
+  const radius=variant==='boy'?.0112:.0131,z=region.center[2]-.40*(profile[0]-region.center[2]);
+  transform.makeScale(radius,radius,radius).setPosition(cx,cy+.003,z);
+  eyes.setMatrixAt(i,transform);optics['eyeBall'+i].value.set(cx,cy+.003,z,radius);
  }
- eyes.instanceMatrix.needsUpdate=true;
+ eyes.visible=false;eyes.instanceMatrix.needsUpdate=true;
  return {optics,beforeDraw(camera){
   optics.eyeBindFromView.value.copy(eyes.matrixWorld).invert().multiply(camera.matrixWorld);
  },dispose(){eyes.removeFromParent();eyes.dispose();geometry.dispose();material.dispose();}};

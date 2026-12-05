@@ -1,6 +1,6 @@
 import {createSkinContact} from './skin-contact68.js';
 import * as T from './vendor/three.module.js';
-import {handFrame,createFingerRig} from './hand-motion.js?v=campus-249&rev=249';
+import {handFrame,createFingerRig} from './hand-motion.js?v=campus-251&rev=251';
 import {TEXTBOOK,studyBookPose} from './study-book58.js?v=campus-110&rev=200';
 import {createPenFingerContact} from './pen-motion.js?v=campus-117&rev=191';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Q=()=>new T.Quaternion();
@@ -29,13 +29,15 @@ const readingGrip={
 
 // Reading lengthens the two arm segments along their rig axes to reach the desk.
 export function createStudentGestures(group,bones,clips,attachments){
- const saved=new Map(),previous=new Map(),samplers={},sideBlend={Left:0,Right:0};let blend=0,typingBlend=0,lastMood=null,settled=0;
+ const saved=new Map(),previous=new Map(),sideBlend={Left:0,Right:0};let blend=0,typingBlend=0,lastMood=null,settled=0;
  const readingLengths=new Map();
  const managed=Object.entries(bones).filter(([name])=>armName.test(name)).map(([,b])=>b);
- for(const name of ['Idle','Walk','Sit']){
-  const clip=clips.find(c=>c.name===name);samplers[name]=clip?.tracks.filter(t=>t.name.endsWith('.quaternion')).map(track=>{
-   const name=track.name.slice(0,-11).replace(/^mixamorig[:_]?/,'');return {bone:bones[name],name,sample:track.createInterpolant()};
-  }).filter(s=>s.bone&&armName.test(s.name))||[];
+ const seatedHands={Left:[],Right:[]};
+ for(const track of clips.find(clip=>clip.name==='Sit')?.tracks??[]){
+  const name=track.name.replace(/^mixamorig[:_]?/,'').replace(/\.quaternion$/,'');
+  if(track.name.endsWith('.quaternion')&&armName.test(name)&&bones[name]){
+   seatedHands[name.startsWith('Left')?'Left':'Right'].push([bones[name],Q().fromArray(track.createInterpolant().evaluate(0))]);
+  }
  }
  const fingerRig=createFingerRig(group,bones,'Right');
  const typingRigs={Left:createFingerRig(group,bones,'Left'),Right:fingerRig},typingTips={Left:[],Right:[]};
@@ -66,7 +68,7 @@ export function createStudentGestures(group,bones,clips,attachments){
   const y=along.clone().normalize(),z=dorsal.clone().addScaledVector(y,-dorsal.dot(y)).normalize(),x=V().crossVectors(y,z).normalize(),target=Q().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z)),wrist=bones[side+'Hand'],parent=wrist.parent.getWorldQuaternion(Q());
   wrist.quaternion.premultiply(parent.clone().invert().multiply(target.multiply(current.invert())).multiply(parent));wrist.updateWorldMatrix(false,true);
  }
- function freeHand(side,seated,moving,walkTime){for(const s of samplers[seated?'Sit':moving>.03?'Walk':'Idle'])if(s.name.startsWith(side))s.bone.quaternion.fromArray(s.sample.evaluate(seated?0:walkTime));group.updateMatrixWorld(true);}
+ function restSeatedHand(side){for(const [bone,rotation] of seatedHands[side])bone.quaternion.copy(rotation);group.updateMatrixWorld(true);}
  function hold(side,{seated,mood,time,lowSnack=false,nearCenter=false}){
   const shoulder=bones[side+'Arm'].getWorldPosition(V()),elbow=bones[side+'ForeArm'].getWorldPosition(V()),wrist=bones[side+'Hand'].getWorldPosition(V()),reach=shoulder.distanceTo(elbow)+elbow.distanceTo(wrist),root=group.worldToLocal(shoulder.clone()),sign=side==='Left'?1:-1;
   const food=['snack','drink','burger'].includes(mood);
@@ -209,7 +211,7 @@ export function createStudentGestures(group,bones,clips,attachments){
    for(const [bone,rotation] of saved)bone.quaternion.copy(rotation);
    saved.clear();
   },
-  apply({time,dt,reset,seated,mood,carrying,moving,restraint,walkTime=0,bookPose=null,lowSnack=false}){
+  apply({time,dt,reset,seated,mood,carrying,restraint,bookPose=null,lowSnack=false}){
    if(mood!==lastMood){reset=true;lastMood=mood;settled=0;}else settled+=dt;
    const typing=seated&&mood==='computer',computerIdle=seated&&mood==='computer-idle',reading=seated&&mood==='reading'&&(bookPose?.active??true),thinking=seated&&['thinking','chat','hero'].includes(mood),ordinary=typing||computerIdle||reading||thinking||['phone','snack','drink','burger'].includes(mood),active=restraint==='free'&&ordinary&&(seated||carrying);
    if(restraint!=='free'){previous.clear();blend=typingBlend=0;sideBlend.Left=sideBlend.Right=0;return;}
@@ -221,16 +223,19 @@ export function createStudentGestures(group,bones,clips,attachments){
    const lean=typing?1:.45*readingReach;
    typingBlend=reset?lean:T.MathUtils.damp(typingBlend,lean,computerIdle?4:15,dt);
    if(typingBlend>.0001)deskLean(typingBlend,readingReach);
-   for(const side of ['Left','Right']){const owned=active&&(typing||computerIdle||reading||thinking||side==='Left'||!seated||mood==='phone');sideBlend[side]=reset?(owned?1:0):T.MathUtils.damp(sideBlend[side],owned?1:0,15,dt);}
+   for(const side of ['Left','Right']){
+    const owned=active&&(typing||computerIdle||reading||thinking||side==='Left'||seated&&mood==='phone');
+    sideBlend[side]=reset||(!seated&&side==='Right')?Number(owned):T.MathUtils.damp(sideBlend[side],Number(owned),15,dt);
+   }
    if(!active&&blend<.0001){for(const b of managed)previous.set(b,b.quaternion.clone());return;}
    for(const b of managed)saved.set(b,b.quaternion.clone());
    if(active){
     if(typing)keyboard(time);
     else if(computerIdle)computerRest();
     else if(reading)readBook(time,bookPose);
-    else if(thinking){freeHand('Left',true,0,0);freeHand('Right',true,0,0);}
+    else if(thinking){restSeatedHand('Left');restSeatedHand('Right');}
     else {hold('Left',{seated,mood,time,lowSnack,nearCenter:mood==='phone'&&seated});
-     if(mood==='phone'||!seated)freeHand('Right',seated,moving,walkTime);
+     if(mood==='phone'&&seated)restSeatedHand('Right');
     }
    }
    // Follow continuously on entry, interruption and return. Never reset the

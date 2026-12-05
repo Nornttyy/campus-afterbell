@@ -22,7 +22,7 @@ function bobSurface(){
   const ring=[];
   for(const deg of ringAngles){
    const a=deg*Math.PI/180,side=smooth(Math.abs(deg),47,57);
-   const notch=parts.reduce((h,cut)=>Math.max(h,.055*(1-smooth(Math.abs(deg-cut),0,3))),0);
+   const notch=parts.reduce((h,cut)=>Math.max(h,.010*(1-smooth(Math.abs(deg-cut),0,3))),0);
    // The bob wraps forward at the cheeks and turns under the nape.
    // Keep the temple opening in the same angular sector as the ear.
    const nape=smooth(Math.abs(deg),96,166);
@@ -31,17 +31,17 @@ function bobSurface(){
    const edgeRadius=.301-.029*side-.034*nape;
    const profile=[
     [hem+.022,edgeRadius-.071,.50],[hem+.002,edgeRadius-.017,.38],
-    [hem+.003,edgeRadius,.17],[hem+Math.min(.026,(1.616-hem)*.26),edgeRadius+.004,.06],
-    [T.MathUtils.lerp(hem,1.616,.20),T.MathUtils.lerp(edgeRadius,topRadius,.36)+.017*side,.065],
-    [T.MathUtils.lerp(hem,1.616,.435),T.MathUtils.lerp(edgeRadius,topRadius,.59)+.021*side,.018],
-    [T.MathUtils.lerp(hem,1.616,.70),T.MathUtils.lerp(edgeRadius,topRadius,.78)+.012*side,.005],
+    [hem+.003,edgeRadius,.17],[hem+Math.min(.018,(1.616-hem)*.095),edgeRadius+.004,.06],
+    [T.MathUtils.lerp(hem,1.616,.20),T.MathUtils.lerp(edgeRadius,topRadius,.36)+.011*side,.065],
+    [T.MathUtils.lerp(hem,1.616,.435),T.MathUtils.lerp(edgeRadius,topRadius,.59)+.014*side,.018],
+    [T.MathUtils.lerp(hem,1.616,.70),T.MathUtils.lerp(edgeRadius,topRadius,.78)+.009*side,.005],
     [1.616,topRadius,0],[1.686,.267,0],[1.740,.212,0],[1.773,.143,0],[1.787,.068,0]
    ];
    const [y,radius,ao]=profile[row];
    const cheek=side*(1-nape)*(1-smooth(y,1.31,1.62));
-   const r=radius+.012*cheek*Math.cos(3*a+.5);
-   const x=Math.sin(a)*r*(1+.016*Math.cos(4*a));
-   const z=-.046+Math.cos(a)*r*(1+.014*Math.cos(4*a))+.018*smooth(y,1.62,1.78);
+   const r=radius+.003*cheek*Math.cos(3*a+.5);
+   const x=Math.sin(a)*r*(1+.005*Math.cos(4*a));
+   const z=-.046+Math.cos(a)*r*(1+.005*Math.cos(4*a))+.018*smooth(y,1.62,1.78);
    ring.push(add([x,y,z],uvHair,ao));
   }
   if(rings.length){
@@ -80,15 +80,29 @@ function bobSurface(){
   const cut=outline.map(([u,v])=>patch(u,v,-.001,uvHair,.16));
   const inner=outline.map(([u,v])=>patch(.5+(u-.5)*.95,.5+(v-.5)*.94,-.010,uvHair,.45));
   join(boundary,cut);join(cut,inner);
-  const flesh=outline.map(([u,v])=>patch(.5+(u-.5)*.95,.5+(v-.5)*.94,-.010,uvEar,.23+.14*v));
-  const lobe=outline.map(([u,v])=>patch(.46+(u-.5)*.73,.44+(v-.5)*.72,-.003,uvEar,.065+.075*v));
+  const flesh=outline.map(([u,v])=>patch(.5+(u-.5)*.95,.5+(v-.5)*.94,.001,uvEar,.18+.10*v));
+  const lobe=outline.map(([u,v])=>patch(.46+(u-.5)*.73,.44+(v-.5)*.72,.014,uvEar,.050+.048*v));
   join(flesh,lobe);
-  const centre=patch(.45,.42,.001,uvEar,.03);
+  const centre=patch(.43,.39,.020,uvEar,.028);
   for(let i=0;i<8;i++)indices.push(lobe[i],lobe[(i+1)%8],centre);
  }
  const surface=new T.BufferGeometry();
  surface.setAttribute('position',new T.Float32BufferAttribute(points,3));
  surface.setIndex(indices);surface.computeVertexNormals();
+ // The tight fringe cuts and the broad panels meet at very unequal triangles.
+ // Use the radial profile for the outer cloth-like sweep instead of letting
+ // the larger triangle on one side tilt the highlight along each seam.
+ const normals=surface.attributes.normal,positions=surface.attributes.position;
+ const prev=new T.Vector3(),next=new T.Vector3(),direction=new T.Vector3(),n=new T.Vector3();
+ for(let row=3;row<rings.length;row++)for(let j=0;j<ringAngles.length;j++){
+  const a=ringAngles[j]*Math.PI/180,k=rings[row][j];
+  prev.fromBufferAttribute(positions,rings[row-1][j]);
+  next.fromBufferAttribute(positions,row+1<rings.length?rings[row+1][j]:crown);
+  direction.subVectors(next,prev);
+  const slope=-(direction.x*Math.sin(a)+direction.z*Math.cos(a))/Math.max(.008,direction.y);
+  n.set(Math.sin(a),slope,Math.cos(a)).normalize();
+  normals.setXYZ(k,n.x,n.y,n.z);
+ }
  return {surface,tones,occlusion};
 }
 
@@ -130,5 +144,5 @@ export function refitSchoolBob(mesh){
   g.setAttribute(name,values);
  }
  for(const id of surface.index.array)kept.push(original+id);
- g.setIndex(kept);g.computeBoundingBox();g.computeBoundingSphere();surface.dispose();g.userData.schoolBob=true;
+ g.setIndex(kept);g.computeBoundingBox();g.computeBoundingSphere();surface.dispose();g.userData.schoolBob=true;g.userData.bobVertexRange=[original,original+count];
 }
