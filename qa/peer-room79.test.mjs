@@ -32,3 +32,37 @@ test('voice signaling cannot impersonate another room member or target outsiders
  assert.equal(emitted[0].packet.payload.from,b.room.selfId);
  assert.throws(()=>host.request('guest','/api/voice',{to:'outsider',kind:'mute',payload:{muted:true}}),/无效/);
 });
+
+test('reconnecting a guest retains its seat and token and invalidates the old channel',()=>{
+ const host=new PeerRoomHost(options,()=>{});
+ host.request('host','/join',{name:'房主'});
+ const guest=host.request('old','/join',{name:'原来的同学',character:'girl'});
+ assert.throws(()=>host.request('stranger','/resume',{token:'invalid'}),{status:401});
+ const resumed=host.request('new','/resume',{token:guest.token});
+ host.detach('old'); // Close notification can arrive after takeover.
+ assert.equal(resumed.state.room.selfId,guest.room.selfId);
+ assert.equal(resumed.state.room.members.length,2);
+ assert.equal(host.clients.get('new').character,'girl');
+ assert.throws(()=>host.request('old','/api/command',{name:'setMovement',args:[1,0]}),{status:401});
+ host.detach('new');
+ assert.equal(host.room.members.size,2);
+ host.expireLeases(Date.now()+46000);
+ assert.throws(()=>host.request('late','/resume',{token:guest.token}),{status:401});
+ assert.equal(host.room.members.size,1);
+});
+test('a slow guest resumes with a full current snapshot while the host keeps receiving updates',()=>{
+ const emitted=[];
+ const host=new PeerRoomHost(options,(client,p)=>emitted.push({client,...p}));
+ host.request('host','/join',{});
+ const guest=host.request('guest','/join',{});
+ host.setStreamPaused('guest',true);
+ for(let i=0;i<8;i++)host.tick(1/30);
+ assert.ok(emitted.some(p=>p.client==='host'));assert.ok(emitted.every(p=>p.client!=='guest'));
+ host.setStreamPaused('guest',false);
+ for(let i=0;i<4;i++)host.tick(1/30);
+ const [full,patch]=emitted.filter(p=>p.client==='guest');
+ assert.equal(full.type,'state');assert.equal(full.payload.room.selfId,guest.room.selfId);
+ assert.equal(patch.type,'patch');assert.equal(patch.payload.baseSequence,full.payload.sequence);
+ host.request('guest','/api/leave',{});
+ assert.throws(()=>host.request('rejoin','/resume',{token:guest.token}),{status:401});
+});

@@ -49,10 +49,13 @@ test('opening the illustrated menu performs no 3D imports or classroom construct
   assert.match(html,/class="menu-illustration"[\s\S]*assets\/menu-reference-33\.jpg/);
 });
 
-test('start opens the mode picker without loading the world; credits and settings return to the menu',async()=>{
+test('the mode picker opens immediately while the room warms; credits and settings stay independent',async()=>{
  const f=fixture();
  for(const [button,dialog] of [['#open-credits','#credits-dialog'],['#open-settings','#settings-dialog'],['#start-menu','#play-entry-dialog']]){
-  f.click(button);assert.equal(f.el(dialog).open,true);assert.deepEqual(f.calls.imports,[]);f.el(dialog).close();
+  f.click(button);assert.equal(f.el(dialog).open,true);
+  if(button==='#start-menu')assert.deepEqual(f.calls.imports.map(v=>v.split('?')[0]),['./classroom.js','./classroom-game.js']);
+  else assert.deepEqual(f.calls.imports,[]);
+  assert.equal(f.calls.starts.length,0);f.el(dialog).close();
  }
  f.click('#start-menu');f.click('#enter-classroom');await flush();
  assert.equal(f.el('#play-entry-dialog').open,false);assert.equal(f.el('#room-dialog').open,true);

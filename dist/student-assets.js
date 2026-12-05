@@ -1,34 +1,34 @@
 import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-117&rev=196';
-import {fitRestingHands} from './student-rest-hands184.js?v=campus-258&rev=258';
+import {fitRestingHands} from './student-rest-hands184.js?v=campus-259&rev=259';
 import {useStudentHandSkin,useTeacherWristSkin} from './first-person-skin112.js?v=campus-249&rev=249';
-import {fitUniform} from './uniform-detail102.js?v=campus-258&rev=258';
+import {fitUniform} from './uniform-detail102.js?v=campus-259&rev=259';
 import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
 import {servingFrames} from './serving-pose206.js?v=campus-206&rev=206';
 import {setHeldDish} from './hotpot-food94.js?v=campus-94&rev=206';
-import {createStudentSize} from './student-size73.js?v=campus-258&rev=258';
-import {createFacialEffects} from './facial-effects64.js?v=campus-258&rev=258';
+import {createStudentSize} from './student-size73.js?v=campus-259&rev=259';
+import {createFacialEffects} from './facial-effects64.js?v=campus-259&rev=259';
 import {requireModelBudget} from './model-budget64.js';
 import {WRITING_PROPS} from './writing-props58.js?v=campus-83';
 import {WRITING_GRIPS,PAGE_GRIPS} from './writing-grips58.js?v=campus-83&rev=200';
 import {THIRD_PALM_PROFILES} from './third-palm-profiles55.js?v=campus-83';
-import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-258&rev=258';
+import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-259&rev=259';
 import {createCapturePose} from './capture-poses.js?v=campus-83';
-import {createToiletSeatPose} from './toilet-seat78.js?v=campus-258&rev=258';
-import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-258&rev=258';
-import {createBedPose} from './bed-pose78.js?v=campus-258&rev=258';
-import {createMapActivityPose} from './map-activity-pose77.js?v=campus-258&rev=258';
+import {createToiletSeatPose} from './toilet-seat78.js?v=campus-259&rev=259';
+import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-259&rev=259';
+import {createBedPose} from './bed-pose78.js?v=campus-259&rev=259';
+import {createMapActivityPose} from './map-activity-pose77.js?v=campus-259&rev=259';
 import * as T from './vendor/three.module.js';
-import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-258&rev=258';
+import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-259&rev=259';
 import {propContact} from './prop-assets.js?v=campus-83';
-import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-111&rev=182';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-258&rev=258';
-import {createCrawlPose} from './crawl-pose.js?v=campus-258&rev=258';
-import {createStudentGestures} from './student-gestures.js?v=campus-258&rev=258';
+import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-259&rev=259';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-259&rev=259';
+import {createCrawlPose} from './crawl-pose.js?v=campus-259&rev=259';
+import {createStudentGestures} from './student-gestures.js?v=campus-259&rev=259';
 import {createSeatedHandClearance} from './seated-hand-clearance.js?v=campus-249&rev=249';
-import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-258&rev=258';
+import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-259&rev=259';
 import {createSchoolPen,SCHOOL_PEN,createPenFingerContact,penTwirlQuaternion} from './pen-motion.js?v=campus-117&rev=191';
-import {createStudentFaceShape} from './student-face-shape75.js?v=campus-258&rev=258';
-import {createStudentEyes} from './student-eyes56.js?v=campus-258&rev=258';
+import {createStudentFaceShape} from './student-face-shape75.js?v=campus-259&rev=259';
+import {createStudentEyes} from './student-eyes56.js?v=campus-259&rev=259';
 import {createStudyBook,writingPageY} from './study-book58.js?v=campus-110&rev=200';
 import {normalWalkCycleRate} from './movement55.js?v=campus-249&rev=249';
 import {writingStroke,thirdPersonPenTime} from './study-motion64.js?v=campus-108';
@@ -195,8 +195,12 @@ function loadBarrette(){
 }
 export async function loadStudentAssets({corridorEntry=false}={}){
  const loader=new GLTFLoader(),sources={},pending=new Map();
+ const handManager=new T.LoadingManager().setURLModifier(url=>url.endsWith('/shared-91f9bbacccfcbac153d1.jpg')?
+   new URL('./assets/materials/teacher-hands259.webp',import.meta.url).href:url);
+ const handLoader=new GLTFLoader(handManager);
  async function load(file){
-  const model=await loader.loadAsync(new URL(`./assets/models/${file}.glb?v=mesh-64`,import.meta.url).href);
+  const source=file.startsWith('teacher-hand-')?handLoader:loader;
+  const model=await source.loadAsync(new URL(`./assets/models/${file}.glb?v=mesh-64`,import.meta.url).href);
   requireModelBudget(model,file);return model;
  }
  function prepare(variant){
@@ -215,7 +219,7 @@ export async function loadStudentAssets({corridorEntry=false}={}){
  const variants=Object.keys(STUDENT_ASSETS);
  const [hands]=await Promise.all([
   Promise.all(['ponytail-hand-left-v2','ponytail-hand-right-v2','teacher-hand-left-v1','teacher-hand-right-v1'].map(load)),
-  Promise.all((corridorEntry?['boy']:variants).map(prepare))
+  Promise.all((corridorEntry?[]:variants).map(prepare))
  ]);
  return {prepare,has:variant=>Boolean(sources[variant]),prepareAll:()=>Promise.all(variants.map(prepare)),
  createStudent:(options={})=>{const variant=normalizeStudentVariant(options.variant,options),source=sources[variant];return createRiggedStudent({scene:cloneSkin(source.scene),animations:source.animations},{...options,variant,barrette:source.barrette,metric:true,motionProfile:source.parser.json.asset.extras.characters40,asset:STUDENT_ASSETS[variant].file});},createHand:(side,scale)=>createRiggedPalm(hands[side<0?0:1],side,scale),createTeacherHand:(side,scale)=>{const hand=createRiggedPalm(hands[side<0?2:3],side,scale,'teacher');hand.group.userData.characterRole='teacher';hand.group.userData.asset=side<0?'teacher-hand-left-v1':'teacher-hand-right-v1';return hand;}};

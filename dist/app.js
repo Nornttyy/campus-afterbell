@@ -93,6 +93,13 @@ $('#motion-toggle').addEventListener('change',e=>{settings.motion=e.target.check
 $('#sound-toggle').addEventListener('click',()=>{settings.muted=!settings.muted;syncSound();persist();});
 $('#fullscreen').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else toast('当前浏览器暂不支持全屏');}catch{toast('当前窗口无法全屏，请在浏览器中打开');}});
 document.addEventListener('fullscreenchange',()=>{$('#fullscreen').setAttribute('aria-label',document.fullscreenElement?'退出全屏':'全屏');});
+function warmWorldImports(){
+  const hints=$('#world-imports')?.content;
+  if(hints?.childElementCount)document.head.append(hints);
+}
+const playButton=$('#start-menu');
+playButton.addEventListener('click',ensureWorld);
+for(const event of ['pointerenter','pointerdown','focus','click'])playButton.addEventListener(event,warmWorldImports,{once:true});
 function prepareEntry(mode){
   if(disposed||game?.active)return;
   cancelRoomConnection();entryMode=mode;entryRequest++;
@@ -132,7 +139,7 @@ $('#public-refresh').addEventListener('click',async()=>{
  browseRequest?.abort();const request=new AbortController();browseRequest=request;
  const list=$('#public-list');list.textContent='正在查找…';
  try{
-  const {browsePublicRooms}=await import('./public-rooms243.js?v=campus-249&rev=249');
+  const {browsePublicRooms}=await import('./public-rooms243.js?v=campus-259&rev=259');
   const entries=await browsePublicRooms(request.signal);
   if(request.signal.aborted)return;
   list.textContent=entries.length?'':'目前没有可见的公开房间';
@@ -189,7 +196,7 @@ $('#room-enter').addEventListener('click',async()=>{
     const prepared=ensureWorld();
     prepared.then(world=>{if(!world)connection.abort();});
     entryCharacter=randomStudent();
-    const {connectPeerRoom:connectCampusRoom}=await import('./peer-room79.js?v=campus-258&rev=258');
+    const {connectPeerRoom:connectCampusRoom}=await import('./peer-room79.js?v=campus-259&rev=259');
     const online=await connectCampusRoom({code,name:$('#room-name').value.trim()||'同学',character:entryCharacter,rolePreference:roundOptions.role,map:roundOptions.map,maxPlayers:roundOptions.maxPlayers,settings:{title:$('#create-room-title').value.trim()||($('#room-name').value.trim()||'同学')+'的房间',bellAccess:$('#create-bell-access').value,visibility:$('#create-visibility').value,duration:roundOptions.duration,target:roundOptions.target,chalkStamina:roundOptions.chalkStamina,tuning:roundOptions.tuning},signal:connection.signal,onRetry:()=>{if(roomConnecting===connection)button.textContent='正在重连…';},onError:e=>toast(typeof e==='string'?e:e.message)});
     let released=false;
     const release=()=>{if(!released){released=true;online.leave();}};
@@ -223,13 +230,12 @@ function ensureWorld(){
   if(disposed)return Promise.resolve(null);
   if(sceneReady)return Promise.resolve(scene);
   if(worldPromise)return worldPromise;
-  const hints=$('#world-imports')?.content;
-  if(hints?.childElementCount)document.head.append(hints);
+  warmWorldImports();
   $('#room-enter').disabled=true;$('#room-enter').textContent='准备中…';$('#room-load').dataset.state='loading';loadStep(12,'正在准备教室');syncServerNotice();
   worldPromise=(async()=>{
     let prepared=null;
     try{
-      const [module,controller]=await Promise.all([import('./classroom.js?v=campus-258&rev=258'),import('./classroom-game.js?v=campus-258&rev=258')]);
+      const [module,controller]=await Promise.all([import('./classroom.js?v=campus-259&rev=259'),import('./classroom-game.js?v=campus-259&rev=259')]);
       if(disposed)return null;
       loadStep(38,'正在加载场景与同学');prepared=await module.createClassroom($('#classroom'),{active:false,snapEntry:true,onProgress:(fraction,label)=>loadStep(38+Math.round(55*fraction),label)});
       if(disposed){prepared.dispose();return null;}
@@ -247,5 +253,21 @@ function ensureWorld(){
   })();
   return worldPromise;
 }
+// On the game site the menu is already a chance to prepare the real corridor.
+function warmAtMenu(){
+  if(disposed||document.hidden||navigator.connection?.saveData)return;
+  ensureWorld().then(world=>{
+    if(!world||disposed||game?.active)return;
+    const prime=()=>{if(!disposed&&!document.hidden&&!game?.active&&$('#classroom').hidden)world.primeEntryGraphics();};
+    if(typeof requestIdleCallback==='function')requestIdleCallback(prime);
+    else requestAnimationFrame(prime);
+  });
+}
+function scheduleMenuWarmup(){
+  if(typeof requestIdleCallback==='function')requestIdleCallback(warmAtMenu,{timeout:900});
+  else requestAnimationFrame(()=>setTimeout(warmAtMenu,120));
+}
+if(document.readyState==='complete')scheduleMenuWarmup();
+else window.addEventListener('load',scheduleMenuWarmup,{once:true});
 document.body.classList.add('menu-ready');
 window.addEventListener('pagehide',e=>{if(!e.persisted){disposed=true;menuNotices.reset();cancelRoomConnection();controlSettings?.dispose();game?.dispose();scene?.dispose();audio.dispose();}});

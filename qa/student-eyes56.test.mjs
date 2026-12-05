@@ -9,7 +9,7 @@ import {applyDayMapLighting} from '../dist/room-lighting58.js';
 import {createRiggedStudent,STUDENT_ASSETS} from '../dist/student-assets.js';
 const load=variant=>loadGeometry(STUDENT_ASSETS[variant].file+'.glb');
 const v=(x,y,z)=>new T.Vector3(x,y,z);
-for(const variant of Object.keys(STUDENT_EYE_REGIONS))test(variant+' has two fixed spheres behind a continuous white shell',async()=>{
+for(const variant of Object.keys(STUDENT_EYE_REGIONS))test(variant+' has two matte pupil marks on the continuous front of its eye whites',async()=>{
  const asset=await load(variant);asset.scene.updateMatrixWorld(true);useCharacterBaseColor(asset.scene);
  let mesh;asset.scene.traverse(o=>{if(o.isSkinnedMesh)mesh=o;});
  const source=mesh.geometry,oldUV=source.attributes.uv.array,originalTriangles=source.index.count;
@@ -39,14 +39,14 @@ for(const variant of Object.keys(STUDENT_EYE_REGIONS))test(variant+' has two fix
   assert.ok(socket&&socket.z>3*radius&&socket.w>3*radius,'this eye needs its fitted socket radii');
   assert.ok(Math.hypot(socket.x-center.x,socket.y-center.y)<radius,'contact must follow the corresponding eye');
   const hits=new T.Raycaster(v(center.x,center.y,1),v(0,0,-1)).intersectObject(wall,false);
-  assert.ok(hits.length);assert.ok(hits[0].point.z-center.z-radius>.05,'the actual front of the dark sphere is at least 5 cm behind the white wall');
-  assert.ok(center.z<STUDENT_EYE_REGIONS[variant][i].center[2],'pupil centre is in the rear half');
+  assert.ok(hits.length);assert.ok(Math.abs(hits[0].point.z-center.z)<.006,'ink must meet the actual fitted white');
+  assert.doesNotMatch(shader.fragmentShader,/refract\(|eyeBindFromView/,'moving the observer must not re-aim the eyes');
  }
  eyes.dispose();eyes.dispose();assert.equal(mesh.geometry,source);assert.ok(!asset.scene.getObjectByName(wall.name));assert.ok(!balls.parent);
 });
 // Frontal pupil diameter / white-globe width. Check each pair independently:
 // a shared radius made the ponytail and bob students read like the boy.
-const pupilWidths={boy:[.155,.195],girl:[.195,.235],ponytail:[.25,.30]};
+const pupilWidths={boy:[.155,.195],girl:[.195,.235],ponytail:[.20,.254]};
 for(const [variant,[minWidth,maxWidth]] of Object.entries(pupilWidths))test(variant+' has the recorded frontal pupil proportions',async()=>{
  const asset=await fittedStudent(STUDENT_ASSETS[variant].file,variant),eyes=createStudentEyes(asset.scene,{variant});
  const shell=asset.scene.getObjectByName('student-sclera-shell'),pupils=asset.scene.getObjectByName('student-eye-interiors');
