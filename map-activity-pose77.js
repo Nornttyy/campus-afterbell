@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
-import {barById,toiletBowl} from './map-activities77.js?v=campus-256&rev=256';
-import {createFingerRig,handFrame} from './hand-motion.js?v=campus-256&rev=256';
+import {barById,toiletBowl} from './map-activities77.js?v=campus-257&rev=257';
+import {createFingerRig,handFrame} from './hand-motion.js?v=campus-257&rev=257';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Q=()=>new T.Quaternion();
 // A held plunger uses the same shaft and two wrist contacts as a working
 // plunger. Only the working tool is anchored to the bowl and pumps vertically.
