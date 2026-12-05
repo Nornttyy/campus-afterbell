@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {createFingerRig,handFrame} from './hand-motion.js?v=campus-249&rev=249';
+import {createFingerRig,handFrame} from './hand-motion.js?v=campus-251&rev=251';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Q=()=>new T.Quaternion();
 
 // A separate bed pose, evaluated after desk, walk and size retargeting.
@@ -39,7 +39,7 @@ export function createBedPose(group,bones,variant='boy'){
    group.updateMatrixWorld(true);
    // Rest the lower shoulder on the mattress and support the head sideways
    // on the pillow; bend around the anatomical front axis, not bone-local X.
-   const neckAngle={boy:-.755,glasses:-.735,girl:-.95,ponytail:-.715}[variant]??-.755;
+   const neckAngle={boy:-.795,glasses:-.775,girl:-.95,ponytail:-.715}[variant]??-.755;
    if(lying)for(const name of ['Neck','Head']){const b=bones[name];if(!b)continue;save(b);const parent=b.parent.getWorldQuaternion(Q()),axis=V(0,0,1).applyQuaternion(group.getWorldQuaternion(Q()));b.quaternion.premultiply(parent.clone().invert().multiply(Q().setFromAxisAngle(axis,neckAngle*.5*weight)).multiply(parent));group.updateMatrixWorld(true);}
    for(const side of ['Left','Right']){
     const sign=side==='Left'?1:-1,arm=bones[side+'Arm'],elbow=bones[side+'ForeArm'],hand=bones[side+'Hand'];

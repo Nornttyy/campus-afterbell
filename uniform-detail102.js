@@ -1,8 +1,8 @@
 // Small skinned garment fittings, authored in the original Tripo bind-pose metres.
 // Colours sample the character's own atlas. Each classmate clone shares one mesh.
 import * as T from './vendor/three.module.js';
-import {refitSchoolBob} from './student-hair109.js?v=campus-109&rev=212';
-import {fitStudentBody} from './student-body183.js?v=campus-183&rev=212';
+import {refitSchoolBob} from './student-hair109.js?v=campus-251&rev=251';
+import {fitStudentBody} from './student-body183.js?v=campus-251&rev=251';
 import {repairJacketWeights} from './character-jacket106.js';
 
 const fits={
@@ -83,6 +83,7 @@ function softenSilhouettes(mesh,variant){
  const {position,normal,skinIndex,skinWeight}=mesh.geometry.attributes;
  const bones=mesh.skeleton.bones,teacher=variant==='teacher';
  const joint=teacher?'ForeArm':'Hand';
+ const [bobStart,bobEnd]=mesh.geometry.userData.bobVertexRange||[0,0];
  const anchors=bones.filter(b=>b.name.endsWith('Left'+joint)||b.name.endsWith('Right'+joint)).map(b=>b.getWorldPosition(new T.Vector3()));
  const sleeveJoint=bones.map(b=>teacher?/Arm$/.test(b.name):/ForeArm$/.test(b.name));
  const inverse=mesh.matrixWorld.clone().invert(),toLocal=new T.Matrix3().getNormalMatrix(inverse);
@@ -90,6 +91,7 @@ function softenSilhouettes(mesh,variant){
  for(let i=0;i<position.count;i++){
   const p=new T.Vector3().fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld);
   points.push(p);
+  if(i>=bobStart&&i<bobEnd)continue;
   const crown=teacher?0:T.MathUtils.smoothstep(p.y,variant==='ponytail'?1.53:1.59,variant==='ponytail'?1.63:1.69);
   let cloth=0;
   if(anchors.some(a=>a.distanceToSquared(p)<.15*.15)){
@@ -177,7 +179,7 @@ function fitStudentDetails(mesh,variant){
   if(variant!=='girl'&&x>.210&&y>1.20&&y<1.50&&Math.abs(z+.030)<.16){
    const above=variant==='ponytail'?1.29:1.35;
    const lobe=smooth(x,.214,.288)*(1-smooth(Math.abs(z+.025),.060,.15))*(1-smooth(Math.abs(y-above),.071,.115));
-   point.x-=Math.sign(point.x)*.027*lobe;point.y+=(above-y)*.22*lobe;
+   point.x-=Math.sign(point.x)*.009*lobe;point.y+=(above-y)*.22*lobe;
   }
   if(x>.27&&y<1.0&&y>.64){
    const t=.48*x-.877*y-edge;

@@ -1,19 +1,19 @@
-import {cleanupKey} from './cleanup215.js?v=campus-249&rev=249';
+import {cleanupKey} from './cleanup215.js?v=campus-251&rev=251';
 import {nextStudentAppearance} from './class-dismissal92.js?v=campus-102';
 import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=185';
 import {MEAL_COUNT,QUESTION_COUNT} from './upper-floors85.js?v=campus-92&rev=174';
-import {reachesSchoolDoor} from './door-interaction54.js?v=campus-249&rev=249';
+import {reachesSchoolDoor} from './door-interaction54.js?v=campus-251&rev=251';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {validComputerPlayback} from './computer-rules55.js?v=campus-96';
 import {DEFAULT_ROUND_SETTINGS,validRoundSettings} from './round-settings55.js?v=campus-249&rev=249';
 import {movementScale,groundMoveSpeed} from './movement55.js?v=campus-249&rev=249';
 const randomToken=()=>Array.from(globalThis.crypto.getRandomValues(new Uint8Array(24)),n=>n.toString(16).padStart(2,'0')).join('');
 const newMemberId=()=>globalThis.crypto.randomUUID?.()??randomToken();
-import {ClassroomRound,CLASSROOM_ACTIONS,AI_WALK_SPEEDS,RESCUE_DURATION} from './classroom-rules.js?v=campus-249&rev=249';
-import {TeacherRound} from './teacher-rules.js?v=campus-249&rev=249';
-import * as Layout from './classroom-layout.js?v=campus-249&rev=249';
-import {playableCampusMap} from './campus-destinations.js?v=campus-249&rev=249';
-import {transferLiftPose,createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-249&rev=249';
+import {ClassroomRound,CLASSROOM_ACTIONS,AI_WALK_SPEEDS,RESCUE_DURATION} from './classroom-rules.js?v=campus-251&rev=251';
+import {TeacherRound} from './teacher-rules.js?v=campus-251&rev=251';
+import * as Layout from './classroom-layout.js?v=campus-251&rev=251';
+import {playableCampusMap} from './campus-destinations.js?v=campus-251&rev=251';
+import {transferLiftPose,createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-251&rev=251';
 const finite=n=>typeof n==='number'&&Number.isFinite(n);
 const variants=new Set(['boy','girl','glasses','ponytail']);
 const cleanName=value=>String(value||'同学').replace(/[\u0000-\u001f<>]/g,'').slice(0,16)||'同学';
@@ -325,7 +325,7 @@ export class CampusRoom{
   if(state.lobbyRole==='teacher')state.teacher.variant=member.teacherVariant||'male';
   state.inputAck={jump:member.jumpSequence||0,look:member.lookSequence||0,move:member.moveSequence||0,movement:{...member.context._movement}};state.player.name=member.name;state.player.character=member.character;
   const selfId=member.role==='teacher'?-1:member.studentId;
-  state.students=state.students.map(p=>{const actor=this.sim.students[p.id],carrying=actor._drawnSlot!=null&&!this.sim._restrained(actor),heldAction=carrying?actor._slots[actor._drawnSlot]?.action||actor.action:null;return{...p,previewTeacherVariant:state.stage==='gathering'?[...this.members.values()].find(m=>m.studentId===p.id)?.teacherVariant:null,previewRole:state.stage==='gathering'?[...this.members.values()].find(m=>m.studentId===p.id)?.rolePreference:null,carrying,heldAction,drawerOpen:Boolean(actor._drawerOpen&&!actor._usingOfficeStock),penTaken:Boolean(actor._penTaken||actor._examMode==='paper'),isPlayer:p.id===selfId,isTeammate:this.sim._team.has(p.id)&&p.id!==selfId,networkHuman:Boolean(actor.networkHuman),character:actor.character||actor.variant};});
+  state.students=state.students.map(p=>{const actor=this.sim.students[p.id];return{...p,previewTeacherVariant:state.stage==='gathering'?[...this.members.values()].find(m=>m.studentId===p.id)?.teacherVariant:null,previewRole:state.stage==='gathering'?[...this.members.values()].find(m=>m.studentId===p.id)?.rolePreference:null,drawerOpen:Boolean(actor._drawerOpen&&!actor._usingOfficeStock),penTaken:Boolean(actor._penTaken||actor._examMode==='paper'),isPlayer:p.id===selfId,isTeammate:this.sim._team.has(p.id)&&p.id!==selfId,networkHuman:Boolean(actor.networkHuman),character:actor.character||actor.variant};});
 
   state.teacher.networkHuman=Boolean(this.teacherMember);state.teacher.name=this.teacherMember?.name||'老师';
   state.teacher.seated=Boolean(this.teacherActor.seated);state.teacher.seatYaw=this.teacherActor.seatYaw;state.teacher.officeChair=Boolean(this.teacherActor._officeChair);state.teacher.officeDeskId=this.teacherActor._officeDeskId||null;

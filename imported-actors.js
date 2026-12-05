@@ -1,17 +1,17 @@
 import {createDeskSkinSupport} from './desk-rest189.js?v=campus-117&rev=190';
-import {fitUniform} from './uniform-detail102.js?v=campus-249&rev=249';
+import {fitUniform} from './uniform-detail102.js?v=campus-251&rev=251';
 import {TEACHER_PROPORTIONS} from './teacher-proportions73.js?v=campus-83';
-import {createFacialEffects} from './facial-effects64.js?v=campus-249&rev=249';
+import {createFacialEffects} from './facial-effects64.js?v=campus-251&rev=251';
 import {requireModelBudget} from './model-budget64.js';
 import {createCapturePose} from './capture-poses.js?v=campus-83';
 import * as THREE from './vendor/three.module.js';
-import {normalWalkCycleRate} from './movement55.js?v=campus-249&rev=249';
+import {normalWalkCycleRate,NORMAL_WALK_SPEEDS,TEACHER_RUN_SPEED} from './movement55.js?v=campus-249&rev=249';
 import {cloneCharacter as cloneSkin} from './clone-character57.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-111&rev=182';
-import {createCrawlPose} from './crawl-pose.js?v=campus-249&rev=249';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-249&rev=249';
-import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-249&rev=249';
-import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-249&rev=249';
+import {createCrawlPose} from './crawl-pose.js?v=campus-251&rev=251';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-251&rev=251';
+import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-251&rev=251';
+import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-251&rev=251';
 
 export async function loadTeacherModel(){
   const url=new URL('./assets/models/teacher-v2.glb?v=mesh-64',import.meta.url);
@@ -192,7 +192,7 @@ export function createRiggedTeacher(gltf){
     }
     group.updateMatrixWorld(true);
   }
-  function update(time,{restDesk=null,jumpHeight=0,inkLeft=0,walking=0,speed=null,look=0,lookYaw=null,lookPitch=0,phase='board',crawling=false,seated=false}={}){
+  function update(time,{restDesk=null,jumpHeight=0,inkLeft=0,walking=0,speed=null,sprinting=false,backwards=false,look=0,lookYaw=null,lookPitch=0,phase='board',crawling=false,seated=false}={}){
     // The teacher never crawls, including stale motion snapshots or editor input.
     crawling=false;
     const reset=lastTime===null||time<lastTime;
@@ -212,8 +212,10 @@ export function createRiggedTeacher(gltf){
       action.setEffectiveWeight(weights[name]);
       if(reset)action.time=0;
     }
+    const run=metric&&sprinting&&moving?THREE.MathUtils.smoothstep(speed,NORMAL_WALK_SPEEDS.teacher,TEACHER_RUN_SPEED):0;
     const requestedRate=Number.isFinite(speed)?metric?normalWalkCycleRate('teacher',speed,nominalWalkSpeed):THREE.MathUtils.clamp(Math.max(0,speed)/nominalWalkSpeed,.1,3.8):.55+moving*.45;
-    walkRate=reset?requestedRate:THREE.MathUtils.damp(walkRate,requestedRate,16,dt);actions.Walk.setEffectiveTimeScale(walkRate);
+    walkRate=moving?requestedRate*(1+.42*run):0;
+    actions.Walk.setEffectiveTimeScale(backwards?-walkRate:walkRate);
     actions.Throw.paused=true;actions.Throw.time=THREE.MathUtils.clamp(gesture.cast,0,1)*actions.Throw.getClip().duration;
     for(const [bone,q]of groundPose)bone.quaternion.copy(q);groundPose.clear();
     capturePose.restore();crawlPose.restore();
@@ -221,7 +223,7 @@ export function createRiggedTeacher(gltf){
     walkingArms?.restore();
     for(const [bone,rotation]of poseSaved)bone.quaternion.copy(rotation);poseSaved.clear();handMotion.restore();mixer.update(dt);
     handMotion.apply({time,dt,reset,seated:write>.35,mood:write>.35?'writing':'resting',moving,carrying:false});settleNeckPose(time,dt);
-    walkingArms?.apply({jumpHeight,occupiedSide:neckContact?'Left':null,weight:weights.Walk||0,seated,crawling,restraint:phase==='stunned'?'stunned':'free',teacher:true,walkTime:actions.Walk.time,cycleDuration:actions.Walk.getClip().duration});
+    walkingArms?.apply({jumpHeight,run,occupiedSide:neckContact?'Left':null,weight:weights.Walk||0,seated,crawling,restraint:phase==='stunned'?'stunned':'free',teacher:true,walkTime:actions.Walk.time,cycleDuration:actions.Walk.getClip().duration});
     sitOnOfficeChair(seated&&phase!=='stunned',dt,reset,restDesk);
     // Look offset is applied after sampling, never accumulated into the bind pose.
     const yawTarget=Number.isFinite(lookYaw)?lookYaw:THREE.MathUtils.clamp(look,-.5,.5);

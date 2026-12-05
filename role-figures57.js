@@ -26,5 +26,5 @@ export function createRolePortraits({student,teacher}){
  };
 }
 export function teacherLobbyActor(actor){
- let motion={speed:0};return{...actor,setMood(){},setMotion(value){motion=value;},update(time){actor.update(time,{phase:'watching',speed:motion.speed||0,seated:false,crawling:motion.crawling,lookYaw:motion.lookYaw,lookPitch:motion.lookPitch});}};
+ let motion={speed:0};return{...actor,setMood(){},setMotion(value){motion=value;},update(time){actor.update(time,{phase:'watching',speed:motion.speed||0,sprinting:motion.sprinting,backwards:motion.backwards,seated:false,crawling:motion.crawling,lookYaw:motion.lookYaw,lookPitch:motion.lookPitch});}};
 }

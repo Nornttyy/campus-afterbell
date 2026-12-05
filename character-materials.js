@@ -127,7 +127,7 @@ export function setCharacterNight(model,night=false,windowShadows=false){
   let lit=cache.get(day);
   if(!lit){
    lit=new T.MeshLambertMaterial();
-   for(const key of ['map','alphaMap','vertexColors','side','transparent','opacity','alphaTest','alphaHash','depthWrite','depthTest','blending','premultipliedAlpha','polygonOffset','polygonOffsetFactor','polygonOffsetUnits'])lit[key]=day[key];
+   for(const key of ['map','alphaMap','vertexColors','side','shadowSide','transparent','opacity','alphaTest','alphaHash','depthWrite','depthTest','blending','premultipliedAlpha','polygonOffset','polygonOffsetFactor','polygonOffsetUnits'])lit[key]=day[key];
    lit.color.copy(day.color);lit.emissive.set(0);lit.toneMapped=true;lit.fog=true;
    lit.name=day.name+(night?'-night':'-window');lit.userData={...day.userData,characterNight:night};
    lit.defaultAttributeValues={campusOcclusion:[0]};

@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {STUDENT_EYE_REGIONS} from './student-eyes56.js?v=campus-249&rev=249';
+import {STUDENT_EYE_REGIONS} from './student-eyes56.js?v=campus-251&rev=251';
 
 // Masks use the original model's metre-space rest pose, before skinning. They
 // therefore follow the head through sitting, struggling and floor stuns without
@@ -11,7 +11,7 @@ const profiles={
  glasses:{bounds:[1.16,1.65,.32,-.025],skin:'#ffc8a5'},
  teacher:{bounds:[1.48,2.04,.36,-.025],skin:'#ffdc71',eyes:[{center:[-.116,1.827,.219],radius:[.089,.107]},{center:[.114,1.827,.219],radius:[.089,.107]}]}
 };
-const hairPalette={boy:'#403b34',girl:'#623357',ponytail:'#6c4b39',glasses:'#494235'};
+const hairPalette={boy:'#403b34',girl:'#a1859a',ponytail:'#6c4b39',glasses:'#423d38'};
 // Rest-pose heights of the white shoulder yokes and midtones sampled on each
 // imported jacket. The sewn panels keep their shape when an arm is raised.
 const jackets={
@@ -85,18 +85,30 @@ function garmentFragment(variant){
  diffuseColor.rgb=mix(diffuseColor.rgb,sleeve,outer);
  float back=(1.-smoothstep(-.042,.034,p.z))*(1.-smoothstep(.19,.24,ax));
  float yokeBack=cloth*back*smoothstep(.886,.91,p.y)*(1.-smoothstep(1.117,1.154,p.y));
- diffuseColor.rgb=mix(diffuseColor.rgb,sleeve,yokeBack);`;
+ diffuseColor.rgb=mix(diffuseColor.rgb,sleeve,yokeBack);
+ ${variant==='boy'||variant==='glasses'?`
+ // A broad cotton T-shirt between the open jacket edges. The source scan
+ // has directional crease shadows painted across this otherwise plain panel.
+ float lower=1.-smoothstep(.68,1.14,p.y);
+ float halfShirt=mix(.094,.135,lower);
+ float shirtFace=cloth*(1.-smoothstep(.060,.18,c.r-c.b))*smoothstep(.036,.089,p.z)*smoothstep(.634,.664,p.y)*
+                 (1.-smoothstep(1.112+.36*ax,1.137+.36*ax,p.y));
+ float shirtEdge=1.-smoothstep(halfShirt-.006,halfShirt,ax);
+ vec3 cotton=mix(vec3(.844,.836,.820),vec3(.954,.946,.925),smoothstep(.049,.159,p.z));
+ diffuseColor.rgb=mix(diffuseColor.rgb,cotton,shirtFace*shirtEdge*.91);`:''}`;
 }
-export function createFacialEffects(model,{variant='boy'}={}){
+export function createFacialEffects(model,{variant='boy',barrette=null}={}){
  const profile=profiles[variant]||profiles.boy,rawEyes=profile.eyes||STUDENT_EYE_REGIONS[variant]||[],owned=[];
  // Gaze regions deliberately cover only the pupil/front. A closed eyelid must
  // cover the full sclera, including its bottom rim and curved side surface.
  const eyeRegions=rawEyes.map(eye=>({center:[eye.center[0],eye.center[1]-(variant==='teacher'?.003:.012),eye.center[2]],radius:eye.radius.map(v=>v*(variant==='teacher'?1.12:1.38))}));
- const hair=hairPalette[variant];
- const uniforms={...(hair?{hairTone:{value:new T.Color(hair)}}:{}),faceClosed:{value:0},faceInk:{value:0},faceBounds:{value:new T.Vector4(...profile.bounds)},faceSkin:{value:new T.Color(profile.skin)},faceEyeL:{value:new T.Vector4(...(eyeRegions[0]?[...eyeRegions[0].center.slice(0,2),...eyeRegions[0].radius]:[0,0,0,0]))},faceEyeR:{value:new T.Vector4(...(eyeRegions[1]?[...eyeRegions[1].center.slice(0,2),...eyeRegions[1].radius]:[0,0,0,0]))}};
+ const palette=hairPalette[variant];
+ const uniforms={...(palette?{hairTone:{value:new T.Color(palette)}}:{}),...(barrette?{barretteMap:{value:barrette}}:{}),faceClosed:{value:0},faceInk:{value:0},faceBounds:{value:new T.Vector4(...profile.bounds)},faceSkin:{value:new T.Color(profile.skin)},faceEyeL:{value:new T.Vector4(...(eyeRegions[0]?[...eyeRegions[0].center.slice(0,2),...eyeRegions[0].radius]:[0,0,0,0]))},faceEyeR:{value:new T.Vector4(...(eyeRegions[1]?[...eyeRegions[1].center.slice(0,2),...eyeRegions[1].radius]:[0,0,0,0]))}};
  model.updateWorldMatrix(true,true);
  model.traverse(mesh=>{
   if(!mesh.isSkinnedMesh)return;
+  const hair=palette;
+  const clip=hair&&barrette&&!mesh.material.userData?.opticalShell;
   const joints=mesh.skeleton.bones;
   const index=name=>joints.findIndex(b=>b.name.replace(/^mixamorig[:_]?/,'')===name);
   const garmentBones=new T.Vector4(index('Spine'),index('LeftForeArm'),index('RightShoulder'),index('RightForeArm'));
@@ -104,12 +116,16 @@ export function createFacialEffects(model,{variant='boy'}={}){
   const paintPosition=mesh.geometry.hasAttribute('campusPaintPosition')?'campusPaintPosition':'position';
   const patch=source=>{
    const material=source.clone(),previous=source.onBeforeCompile,cache=source.customProgramCacheKey.bind(source);
+   // All student skin and uniforms are closed outer surfaces. Casting from
+   // the back faces removes triangle-shaped self-shadow acne on their fronts.
+   if(variant!=='teacher')material.shadowSide=T.BackSide;
    material.onBeforeCompile=shader=>{
     previous.call(source,shader);Object.assign(shader.uniforms,uniforms,{faceRestFromLocal:{value:rest},hairNormalFromLocal:{value:normalFromLocal},garmentBones:{value:garmentBones},uniformTone:{value:new T.Color(jackets[variant]?.[1]||'#dce5d1')},uniformYoke:{value:jackets[variant]?.[0]||0}});
     shader.vertexShader=(paintPosition==='position'?'':'attribute vec3 campusPaintPosition;\n')+'uniform vec4 garmentBones; varying float garmentWeight; varying vec3 faceRestPosition, hairNormal;\nuniform mat4 faceRestFromLocal; uniform mat3 hairNormalFromLocal;\n'+shader.vertexShader;
     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 armBones=step(garmentBones.x-.5,skinIndex)*(1.-step(garmentBones.y+.5,skinIndex))+step(garmentBones.z-.5,skinIndex)*(1.-step(garmentBones.w+.5,skinIndex));garmentWeight=dot(armBones+vec4(1.)-step(vec4(.5),skinIndex),skinWeight);faceRestPosition=(faceRestFromLocal*vec4('+paintPosition+',1.)).xyz;hairNormal=hairNormalFromLocal*normal;');
     shader.fragmentShader=`varying float garmentWeight; uniform vec3 uniformTone; uniform float uniformYoke; varying vec3 faceRestPosition, hairNormal;
 ${hair?'uniform vec3 hairTone;':''}
+${clip?'uniform sampler2D barretteMap;':''}
 uniform float faceClosed;uniform float faceInk;uniform vec4 faceBounds;
 uniform vec4 faceEyeL;uniform vec4 faceEyeR;uniform vec3 faceSkin;
 float characterStroke(float distanceToEdge){
@@ -142,7 +158,13 @@ vec2 lidMask(vec4 eye){
  hairMask=violet*smoothstep(.96,1.04,faceRestPosition.y);`:''}
  hairMask*=1.-smoothstep(.055,.18,c.b-1.6*c.r);
  ${variant==='girl'?`float nape=smoothstep(1.21,1.27,p.y)*(1.-smoothstep(.00,.07,p.z));
- hairMask=max(hairMask,nape*(1.-smoothstep(.12,.26,c.g))*skinReject);`:''}
+ hairMask=max(hairMask,nape*(1.-smoothstep(.12,.26,c.g))*skinReject);
+ #ifdef USE_MAP
+  // All panels of the rebuilt bob use the same hair swatch. The ear and pin
+  // have their own pigment, independent of shadow or the atlas purple hue.
+  float bobSwatch=1.-smoothstep(.0003,.0012,distance(vMapUv,vec2(.2280826,.0921907)));
+  hairMask=max(hairMask,bobSwatch);
+ #endif`:''}
  hairMask*=1.-cloth;
  ${variant==='glasses'?'hairMask=max(hairMask,smoothstep(1.565,1.590,p.y)*(1.-cloth));':''}
  float value=dot(c,vec3(.30,.59,.11));
@@ -166,8 +188,14 @@ vec2 lidMask(vec4 eye){
  hairColor*=1.-crest*(.25+.44*underside);`:''}
  ${variant==='girl'||variant==='ponytail'?`float plane=smoothstep(-.45,.85,dot(n,normalize(vec3(.36,.83,.25))));
  hairColor*=.71+.32*plane;`:''}
- ${variant==='girl'?`float hemShade=1.-smoothstep(1.20,1.41,p.y);
- hairColor*=mix(vec3(1.),vec3(.80,.75,.84),hemShade);
+ ${variant==='girl'?`// Leave 60% of the old #623357 pigment against white (display sRGB #a1859a).
+ float topLight=smoothstep(1.29,1.71,p.y);
+ // The fringe turns under above the eyes. Keep its lower edge darker than
+ // the broad side lock while using exactly the same pigment on both panels.
+ float angle=abs(atan(p.x,p.z+.046));
+ float fringeShade=(1.-smoothstep(.77,.99,angle))*(1.-smoothstep(1.53,1.705,p.y));
+ float sidePlane=smoothstep(.85,1.24,angle)*(1.-smoothstep(1.66,2.40,angle))*smoothstep(1.26,1.49,p.y);
+ hairColor=hairTone*mix(.86,1.08,topLight)*(1.-.55*fringeShade)*(1.+.10*sidePlane);
  // Two tapered partings on the blunt fringe, drawn in the same pigment as its underside.
  float rise=clamp((p.y-1.48)/.145,0.,1.);
  float groove=min(abs(p.x+.087-.018*rise),abs(p.x-.061+.013*rise));
@@ -179,19 +207,45 @@ vec2 lidMask(vec4 eye){
  float complexion=smoothstep(.105,.28,c.r-c.g)*smoothstep(.045,.13,c.g-c.b)*smoothstep(.33,.65,c.r);
  vec3 warmSkin=mix(c,vec3(.990,.640,.435),.25);
  diffuseColor.rgb=mix(diffuseColor.rgb,warmSkin,complexion*(1.-hairMask));
+ // The imported eye and lip had different skin swatches along their UV cuts.
+ // Carry a single cheek pigment across these cuts; actual lights shape the face.
+ float faceSkinMask=smoothstep(.07,.18,c.r-c.g)*smoothstep(.025,.11,c.g-c.b)*smoothstep(.22,.52,c.r);
+ float cheekFront=smoothstep(.032,.105,p.z)*smoothstep(faceBounds.x-.008,faceBounds.x+.075,p.y)*
+                  (1.-smoothstep(1.53,1.59,p.y))*(1.-smoothstep(.196,.260,abs(p.x)));
+ vec3 cheekTint=mix(vec3(.926,.521,.320),vec3(.955,.575,.370),smoothstep(1.21,1.48,p.y));
+ diffuseColor.rgb=mix(diffuseColor.rgb,cheekTint,.95*faceSkinMask*cheekFront*(1.-hairMask));
  ${variant==='glasses'?`// Only the front discs get this finish. Keep the frame, bridge and arms.
  float lensFront=smoothstep(.132,.194,p.z)*smoothstep(1.332,1.363,p.y)*(1.-smoothstep(1.52,1.558,p.y));
  float lens= lensFront*smoothstep(.21,.51,min(c.r,min(c.b,c.g)))*(1.-smoothstep(.038,.13,c.r-c.b));
  // Continue the cheek pigment between the lenses. The atlas has a painted
  // highlight and nostril shadow here even after the protruding vertices move.
- float noseSkin=(1.-smoothstep(.030,.054,abs(p.x)))*smoothstep(1.316,1.341,p.y)*
-                (1.-smoothstep(1.375,1.385,p.y))*smoothstep(.250,.270,p.z);
+ float noseWidth=.057-.017*smoothstep(1.37,1.405,p.y);
+ float noseSkin=(1.-smoothstep(noseWidth-.015,noseWidth,abs(p.x)))*smoothstep(1.306,1.334,p.y)*
+                (1.-smoothstep(1.396,1.413,p.y))*smoothstep(.213,.239,p.z);
  diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.939,.541,.327),vec3(.965,.605,.393),smoothstep(1.318,1.385,p.y)),noseSkin);
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.758,.748,.605),lens);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.753,.746,.674),lens);
  float t=clamp((p.y-1.535)/.18,0.,1.);
  float gap=min(abs(p.x+.111-.031*t),abs(p.x-.035+.025*t));
  float part=(1.-smoothstep(.001,.004+.009*(1.-t),gap))*(1.-smoothstep(.50,1.,t))*smoothstep(.12,.19,p.z);
  diffuseColor.rgb*=1.-.61*part*hairMask;`:''}
+ ${variant==='boy'||variant==='glasses'?`
+ // Place the expression on the skinned face so it turns and is occluded
+ // with the lip. Feather into the surrounding skin beyond the scanned mouth.
+ float mx=p.x+.0035,my=p.y-${variant==='boy'?'1.288':'1.285'};
+ float lipPatch=(1.-smoothstep(.062,.083,abs(mx)))*(1.-smoothstep(.014,.028,abs(my)))*smoothstep(.10,.16,p.z);
+ vec3 lipSkin=mix(vec3(.937,.552,.351),vec3(.974,.602,.396),smoothstep(-.025,.026,my));
+ diffuseColor.rgb=mix(diffuseColor.rgb,lipSkin,lipPatch);
+ ${variant==='boy'?`
+ float u=mx/.047;
+ float mouthY=my-.0025*u*u;
+ float opening=(pow(pow(abs(u),3.)+pow(abs(mouthY/.0095),3.),1./3.)-1.)*.012;
+ float toothTop=abs(mouthY-.0043)-.00235;
+ float teeth=max(abs(mx+.001)-.038,max(toothTop,.0012-abs(mx+.006)));
+ vec3 mouthInk=mix(vec3(.060,.020,.012),vec3(.88,.817,.69),characterStroke(teeth));
+ diffuseColor.rgb=mix(diffuseColor.rgb,mouthInk,lipPatch*characterStroke(opening));`:`
+ float curve=.006*(mx/.049)*(mx/.049)+.018*mx;
+ float smile=length(vec2(max(abs(mx)-.048,0.),my-curve))-.0026;
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.265,.099,.047),lipPatch*characterStroke(smile));`}`:''}
  ${variant==='girl'||variant==='ponytail'?`
  // On the two girls the lip reads as one short pen-like stroke from a desk away.
  float mouthY=${variant==='girl'?'1.303':'1.250'};
@@ -203,18 +257,17 @@ vec2 lidMask(vec4 eye){
  float lipDist=length(vec2(max(abs(mouthX)-.049,0.),p.y-strokeY))-.0029;
  float lipAA=max(fwidth(lipDist)*.60,.00045);
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.165,.058,.028),lipZone*(1.-smoothstep(-lipAA,lipAA,lipDist)));`:''}
- ${variant==='girl'?`// The pale rabbit-shaped pin sits along the curved right temple.
- float temple=smoothstep(.185,.220,p.x)*smoothstep(1.526,1.548,p.y)*(1.-smoothstep(1.636,1.655,p.y))*
-              smoothstep(-.012,.008,p.z)*(1.-smoothstep(.116,.135,p.z));
- diffuseColor.rgb=mix(diffuseColor.rgb,hairColor,temple);
- float pinSide=smoothstep(.09,.14,p.x)*smoothstep(.083,.13,p.z)*hairMask;
- vec2 pinPos=vec2(.72*(p.z-.169)-.69*(p.x-.176),p.y-1.595);
- pinPos.y+=pinPos.x*.23;
- float headPin=length((pinPos-vec2(.014,0.))/vec2(.022,.015))-1.;
- float ear1=length(vec2((pinPos.x+.012)/.028,(pinPos.y-.012+.26*(pinPos.x+.012))/.0068))-1.;
- float ear2=length(vec2((pinPos.x+.009)/.023,(pinPos.y-.025+.51*(pinPos.x+.009))/.0065))-1.;
- float pin=characterStroke(min(headPin,min(ear1,ear2)));
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.996,.825,.857),pinSide*pin);`:''}`:''}
+ ${variant==='girl'&&clip?`// Project the tiny printed clip around the right temple in bind space.
+ // The same pixel follows the head through all animation and lighting states.
+ float arc=atan(p.x,p.z+.046);
+ vec2 clipUv=vec2(.5+(arc-.74)/.63,.5+(p.y-1.674+.016*(arc-.74))/.047);
+ // A transparent gutter lets the sampler interpolate through the decal edge.
+ vec4 clipPaint=texture2D(barretteMap,clipUv);
+ diffuseColor.rgb=mix(diffuseColor.rgb,clipPaint.rgb,clipPaint.a*hairMask);
+ float stud=length(vec2((arc-1.14)*.285,p.y-1.485));
+ float backing=characterStroke(stud-.013);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.59,.32,.13),hairMask*backing);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.99,.85,.64),hairMask*characterStroke(stud-.008));`:''}`:''}
  ${variant==='teacher'?`float axis=1.680+.73*p.x*p.x;
  float band=(1.-smoothstep(.017,.024,abs(p.y-axis)))*(1.-smoothstep(.163,.188,abs(p.x)))*smoothstep(.142,.162,p.z);
  float stain=1.-smoothstep(.54,.96,c.r);
@@ -245,7 +298,7 @@ vec2 lidMask(vec4 eye){
    }
 
    };
-   material.customProgramCacheKey=()=>cache()+'-'+paintPosition+'-face64-'+variant;owned.push(material);return material;
+   material.customProgramCacheKey=()=>cache()+'-'+paintPosition+'-face251-'+variant+(clip?'-barrette':'');owned.push(material);return material;
   };
   mesh.material=Array.isArray(mesh.material)?mesh.material.map(patch):patch(mesh.material);
  });

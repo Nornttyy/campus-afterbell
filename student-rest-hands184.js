@@ -1,5 +1,5 @@
 import {AnimationClip,Quaternion,Vector3} from './vendor/three.module.js';
-import {createFingerRig} from './hand-motion.js?v=campus-249&rev=249';
+import {createFingerRig} from './hand-motion.js?v=campus-251&rev=251';
 
 // Additional knuckle flexion on top of each rig's relaxed animation.
 // The middle and little fingers tuck further than the index.
@@ -39,11 +39,21 @@ export function fitRestingHands(clips,group,bones,variant){
     }
   }
   const q=new Quaternion();
+  const freeArmTracks=new Map();
+  for(const clip of clips.filter(c=>c.name==='Idle'||c.name==='Walk')){
+    const tracks=new Map(clip.tracks.filter(track=>/Right(Shoulder|Arm|ForeArm|Hand)/.test(track.name)).map(track=>[track.name,track]));
+    freeArmTracks.set(clip.name,{duration:clip.duration,tracks});
+  }
   const result=clips.map(clip=>{
     if(!['Idle','Walk','Carry','WalkCarry'].includes(clip.name))return clip;
     const carry=clip.name.endsWith('Carry');
     // Only copy the changed tracks; all actors using this rig share the result.
-    const tracks=clip.tracks.map(track=>{
+    // A one-handed carry owns the left grip. Sample the right arm from the
+    // matching empty-handed clip even for pickups without a special gesture.
+    const free=carry?freeArmTracks.get(clip.name==='WalkCarry'?'Walk':'Idle'):null;
+    const tracks=clip.tracks.map(authored=>{
+      let track=free?.tracks.get(authored.name)??authored;
+      if(track!==authored&&free.duration!==clip.duration)track=track.clone().scale(clip.duration/free.duration);
       const entry=offsets.get(track.name);
       if(!entry||(carry&&entry.side==='Left'))return track;
       const fitted=track.clone();

@@ -3,10 +3,10 @@ import * as T from './vendor/three.module.js';
 // Metres on the four imported bind poses. The open jackets have a lower shirt
 // tail; the zipped jackets carry more of their volume around the ribbed hem.
 const cuts={
-  boy:      {hem:.673,drop:.116,width:.20,depth:.26},
-  girl:     {hem:.698,drop:.095,width:.16,depth:.20},
-  glasses:  {hem:.670,drop:.137,width:.23,depth:.29},
-  ponytail: {hem:.670,drop:.107,width:.23,depth:.26}
+  boy:      {hem:.673,drop:.090,width:.36,depth:.29},
+  girl:     {hem:.698,drop:.091,width:.25,depth:.24},
+  glasses:  {hem:.670,drop:.101,width:.267,depth:.32},
+  ponytail: {hem:.670,drop:.096,width:.277,depth:.29}
 };
 const smooth=T.MathUtils.smoothstep;
 
@@ -20,7 +20,8 @@ function shape(p,cut,sitting){
   const front=smooth(z,-.063,.085);
   const tail=smooth(y,.32,cut.hem)*(1-smooth(y,cut.hem,1.13));
   p.y-=cut.drop*body*tail*(sitting?.18:1)*(.45+.55*front);
-  p.x*=1+cut.width*body*(.57*ribs+.43*belly);
+  // Volume sits at the lower hem; the collar and shoulders stay narrower.
+  p.x*=1+(cut.width-(1-front)*.085)*body*(.28*ribs+.72*belly);
   p.z+=(z+.018)*cut.depth*body*ribs*(.52+.48*front);
   // A dropped shoulder on a school tracksuit, full around the upper arm,
   // then drawn in at the elbow. The wrist and neck stay on the authored rig.
@@ -45,7 +46,13 @@ export function fitStudentBody(mesh,variant){
   const rest=mesh.matrixWorld,inverse=rest.clone().invert();
   const toWorld=new T.Matrix3().getNormalMatrix(rest),toLocal=new T.Matrix3().getNormalMatrix(inverse);
   const p=new T.Vector3(),result=new T.Vector3(),n=new T.Vector3(),u=new T.Vector3(),v=new T.Vector3();
-  const alongU=new T.Vector3(),alongV=new T.Vector3();
+  const alongU=new T.Vector3(),alongV=new T.Vector3(),panelNormal=new T.Vector3();
+  const open=variant==='boy'||variant==='glasses';
+  function panelWeight(p){
+    const edge=.135-.035*smooth(p.y,.68,1.11);
+    return smooth(p.z,.043,.098)*smooth(p.y,.654,.704)*(1-smooth(p.y,1.082,1.139))*
+      (1-smooth(Math.abs(p.x),edge-.018,edge+.018));
+  }
   function build(sitting){
     const vertices=position.clone(),normals=normal.clone();
     for(let i=0;i<position.count;i++){
@@ -58,13 +65,29 @@ export function fitStudentBody(mesh,variant){
       u.cross(n).normalize();v.crossVectors(n,u);
       shape(alongU.copy(p).addScaledVector(u,.0005),cut,sitting).sub(result);
       shape(alongV.copy(p).addScaledVector(v,.0005),cut,sitting).sub(result);
-      n.crossVectors(alongU,alongV).applyMatrix3(toLocal).normalize();
+      n.crossVectors(alongU,alongV).normalize();
+      if(open){
+        // The open jacket surrounds one broad cotton panel. Its front shares a
+        // smooth normal across UV cuts while the piping keeps its authored edge.
+        const w=panelWeight(p);
+        if(w>0)n.lerp(panelNormal.set(3.6*p.x,1.3*(p.y-.91),1).normalize(),.94*w);
+      }
+      n.applyMatrix3(toLocal).normalize();
       normals.setXYZ(i,n.x,n.y,n.z);
       result.applyMatrix4(inverse);vertices.setXYZ(i,result.x,result.y,result.z);
     }
     return {vertices,normals};
   }
   const standing=build(false),seated=build(true);
+  const ao=geometry.attributes.campusOcclusion;
+  if(open&&ao)for(let i=0;i<position.count;i++){
+    p.fromBufferAttribute(position,i).applyMatrix4(rest);
+    const w=panelWeight(p);
+    if(w>0){
+      const shade=.052+.10*(1-smooth(p.y,.65,.75))+.09*smooth(p.y,1.045,1.14);
+      ao.setX(i,T.MathUtils.lerp(ao.getX(i),shade,.94*w));
+    }
+  }
   // The lower jacket gathers above the thighs as the student sits. Both
   // shapes share UVs, weights, and topology, including the embroidered details.
   geometry.setAttribute('campusPaintPosition',position);
