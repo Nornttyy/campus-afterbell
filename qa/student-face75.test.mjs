@@ -4,6 +4,7 @@ import * as T from '../dist/vendor/three.module.js';
 import {createStudentFaceShape} from '../dist/student-face-shape75.js';
 import {STUDENT_ASSETS,createRiggedStudent} from '../dist/student-assets.js';
 import {loadGeometry} from './gltf-geometry.mjs';
+import {fittedStudent} from './fitted-student199.mjs';
 import {STUDENT_EYE_REGIONS,eyeSurfaceWeight} from '../dist/student-eyes56.js';
 
 test('the glasses student has one continuous cheek surface below the spectacle bridge',async()=>{
@@ -22,6 +23,41 @@ test('the glasses student has one continuous cheek surface below the spectacle b
   samples++;
  }
  assert.ok(samples>5);sculpt.dispose();
+});
+
+test('the classroom faces taper towards the chin while the bob and collar keep their shape',async()=>{
+ const mouthHeights={boy:1.289,glasses:1.264,girl:1.294,ponytail:1.255};
+ for(const [variant,mouth] of Object.entries(mouthHeights)){
+  const asset=await fittedStudent(STUDENT_ASSETS[variant].file,variant);
+  asset.scene.updateMatrixWorld(true);
+  const mesh=asset.scene.getObjectByProperty('isSkinnedMesh',true),source=mesh.geometry;
+  const sculpt=createStudentFaceShape(asset.scene,{variant});
+  try{
+   const from=new T.Vector3(),to=new T.Vector3(),[hairStart,hairEnd]=source.userData.bobVertexRange??[0,0];
+   let chinDrop=0,chinCount=0,cheekSpread=0,cheekCount=0;
+   for(let i=0;i<source.attributes.position.count;i++){
+    from.fromBufferAttribute(source.attributes.position,i).applyMatrix4(mesh.matrixWorld);
+    to.fromBufferAttribute(mesh.geometry.attributes.position,i).applyMatrix4(mesh.matrixWorld);
+    if((i>=hairStart&&i<hairEnd)||from.y<1.135){
+     assert.ok(from.equals(to),variant+' changed outside the face');
+     continue;
+    }
+    const x=Math.abs(from.x);
+    if(x<.057&&from.z>.131&&from.y>mouth-.092&&from.y<mouth-.026){
+     chinDrop+=from.y-to.y;chinCount++;
+    }
+    if(x>.128&&x<.194&&from.z>.118&&Math.abs(from.y-mouth)<.026){
+     cheekSpread+=Math.abs(to.x)-x;cheekCount++;
+    }
+   }
+   assert.ok(chinCount>5&&cheekCount>3,variant+' is missing the sampled jaw');
+   assert.ok(chinDrop/chinCount>.008,variant+' has lost the curve below the mouth');
+   const spread=cheekSpread/cheekCount;
+   assert.ok(spread<.020,variant+' has flared lower cheeks');
+   if(variant==='glasses')assert.ok(spread>0,'retain the fuller jaw below the lenses');
+   if(variant==='girl'||variant==='ponytail')assert.ok(spread<0,'the cheeks should draw inward');
+  }finally{sculpt.dispose();}
+ }
 });
 
 for(const [variant,{file}]of Object.entries(STUDENT_ASSETS)){

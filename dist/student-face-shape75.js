@@ -1,14 +1,24 @@
 import * as T from './vendor/three.module.js';
 
-// Local, reversible sculpt of the authored Tripo mesh. The reference students
-// have a broad, fairly flat lower face, rather than a tapered doll-like jaw.
-// Metre-space profiles are measured on the four shipping rest-pose meshes.
-// Eyes, hair, ears, neck, clothes, UVs and skin weights are deliberately retained.
+// Lower-face profiles in metres on the four authored rest-pose meshes.
+// The curve below the ears was fitted in frontal and three-quarter game views.
 const profiles = {
- boy:{bottom:1.175,top:1.356,halfWidth:.205,front:.215,mouthY:1.289,mouthWidth:.058,mouthHeight:.026,mouthFlatten:.45,noseY:1.355,noseZ:.240,noseDepth:.009},
- girl:{bottom:1.192,top:1.350,halfWidth:.203,front:.195,mouthY:1.294,mouthWidth:.048,mouthHeight:.020,mouthFlatten:.28,noseY:1.353,noseZ:.216,noseDepth:.004},
- ponytail:{bottom:1.145,top:1.309,halfWidth:.200,front:.184,mouthY:1.255,mouthWidth:.052,mouthHeight:.021,mouthFlatten:.22,noseY:1.299,noseZ:.205,noseDepth:.004},
- glasses:{bottom:1.151,top:1.338,halfWidth:.221,front:.254,mouthY:1.264,mouthWidth:.065,mouthHeight:.025,mouthFlatten:.18,noseY:1.344,noseZ:.287,noseDepth:.015}
+ boy:{
+  bottom:1.175,top:1.356,halfWidth:.205,front:.215,jawOffset:.001,chinDrop:.019,
+  mouthY:1.289,mouthWidth:.058,mouthHeight:.026,mouthFlatten:.45,noseY:1.355,noseZ:.240,noseDepth:.009
+ },
+ girl:{
+  bottom:1.192,top:1.350,halfWidth:.203,front:.195,jawOffset:-.022,chinDrop:.025,
+  mouthY:1.294,mouthWidth:.048,mouthHeight:.020,mouthFlatten:.28,noseY:1.353,noseZ:.216,noseDepth:.004
+ },
+ ponytail:{
+  bottom:1.145,top:1.309,halfWidth:.200,front:.184,jawOffset:-.011,chinDrop:.025,
+  mouthY:1.255,mouthWidth:.052,mouthHeight:.021,mouthFlatten:.22,noseY:1.299,noseZ:.205,noseDepth:.004
+ },
+ glasses:{
+  bottom:1.151,top:1.338,halfWidth:.221,front:.254,jawOffset:.015,chinDrop:.011,
+  mouthY:1.264,mouthWidth:.065,mouthHeight:.025,mouthFlatten:.18,noseY:1.344,noseZ:.287,noseDepth:.015
+ }
 };
 const smooth=(a,b,x)=>{const t=T.MathUtils.clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 const cache=new WeakMap();
@@ -20,7 +30,7 @@ function spectacleCheek(x,y,z){
  return face*(1-smooth(width-.016,width,Math.abs(x)))*smooth(1.305,1.337,y)*(1-smooth(1.400,1.414,y));
 }
 
-export function sculptStudentFace(point,variant,target=new T.Vector3()){
+export function sculptStudentFace(point,variant,target=new T.Vector3(),headWeight=1){
  const s=profiles[variant];target.copy(point);if(!s)return target;
  const {x,y,z}=point,ax=Math.abs(x);
  // Limit this sculpt to the lower front of the head. In particular the side
@@ -29,10 +39,12 @@ export function sculptStudentFace(point,variant,target=new T.Vector3()){
  const front=smooth(.045,.105,z)*(1-smooth(s.halfWidth+.012,s.halfWidth+.048,ax));
  const jaw=lower*front;
  const side=smooth(.035,.155,ax);
- const cheekWidth=variant==='boy'?.031:variant==='glasses'?.027:.023;
- target.x+=Math.sign(x)*cheekWidth*side*jaw;
- // Lower the curved corners, leaving the centre of the chin/neck junction.
- target.y-=.004*side*jaw;
+ target.x+=Math.sign(x)*s.jawOffset*side*jaw;
+ // Carry the mouth and chin together. Ease the drop away towards the ears
+ // and beneath the chin where the face turns into the neck.
+ const chin=smooth(s.bottom-.045,s.bottom+.006,y)*
+  (1-smooth(s.mouthY-.050,s.top,y))*(1-.68*smooth(.035,s.halfWidth,ax));
+ target.y-=s.chinDrop*front*chin;
  // Compress the rounded cheek profile into a broader front plane. Never
  // clamp depth: that creates a visible ridge at the lip and the side of jaw.
  target.z+=(s.front-z)*.64*smooth(s.front-.045,s.front+.012,z)*jaw;
@@ -45,16 +57,26 @@ export function sculptStudentFace(point,variant,target=new T.Vector3()){
   const nose=(1-smooth(.25,1,Math.hypot(x/.031,(y-s.noseY)/.026)))*smooth(s.noseZ-.006,s.noseZ+.012,z);
   target.z-=s.noseDepth*nose;
  }
+ if(headWeight<1)target.set(x+(target.x-x)*headWeight,y+(target.y-y)*headWeight,z+(target.z-z)*headWeight);
  return target;
 }
 
-function prepare(geometry,rest,variant){
+function prepare(geometry,rest,variant,headJoint){
  const copy=geometry.clone(),p=copy.attributes.position,n=copy.attributes.normal,occlusion=copy.attributes.campusOcclusion;
  const local=rest.clone().invert(),toRestNormal=new T.Matrix3().getNormalMatrix(rest),toLocalNormal=new T.Matrix3().getNormalMatrix(local);
  const point=new T.Vector3(),next=new T.Vector3(),normal=new T.Vector3(),columns=[new T.Vector3(),new T.Vector3(),new T.Vector3()];
  const jacobian=new T.Matrix3(),inverseTranspose=new T.Matrix3(),epsilon=.0001,changedIndices=[];let changed=0,maxDisplacement=0;
+ const [hairStart,hairEnd]=geometry.userData.bobVertexRange??[0,0];
+ const {skinIndex,skinWeight}=geometry.attributes;
  for(let i=0;i<p.count;i++){
-  point.fromBufferAttribute(p,i).applyMatrix4(rest);sculptStudentFace(point,variant,next);
+  if(i>=hairStart&&i<hairEnd)continue;
+  // The shirt collar and the underside of the chin overlap in bind space.
+  // The neck-to-head skin weights distinguish them even when the student nods.
+  let headWeight=0;
+  for(let j=0;j<4;j++)if(skinIndex.getComponent(i,j)===headJoint)headWeight+=skinWeight.getComponent(i,j);
+  headWeight=smooth(.32,.75,headWeight);
+  if(!headWeight)continue;
+  point.fromBufferAttribute(p,i).applyMatrix4(rest);sculptStudentFace(point,variant,next,headWeight);
   const displacement=point.distanceTo(next);if(displacement<1e-8)continue;
   changed++;changedIndices.push(i);maxDisplacement=Math.max(maxDisplacement,displacement);
   if(n){
@@ -62,7 +84,7 @@ function prepare(geometry,rest,variant){
    // smoothing across UV seams instead of recomputing hard seam normals.
    for(let axis=0;axis<3;axis++){
     const a=point.clone(),b=point.clone();a.setComponent(axis,a.getComponent(axis)+epsilon);b.setComponent(axis,b.getComponent(axis)-epsilon);
-    sculptStudentFace(a,variant,a);sculptStudentFace(b,variant,b);columns[axis].subVectors(a,b).multiplyScalar(.5/epsilon);
+    sculptStudentFace(a,variant,a,headWeight);sculptStudentFace(b,variant,b,headWeight);columns[axis].subVectors(a,b).multiplyScalar(.5/epsilon);
    }
    jacobian.set(columns[0].x,columns[1].x,columns[2].x,columns[0].y,columns[1].y,columns[2].y,columns[0].z,columns[1].z,columns[2].z);
    inverseTranspose.copy(jacobian).invert().transpose();normal.fromBufferAttribute(n,i).applyMatrix3(toRestNormal).normalize().applyMatrix3(inverseTranspose).normalize();
@@ -105,14 +127,16 @@ export function createStudentFaceShape(model,{variant='boy',enabled=true}={}){
   model.updateWorldMatrix(true,true);
   model.traverse(mesh=>{
    if(!mesh.isSkinnedMesh)return;
-   const original=mesh.geometry,rest=mesh.matrixWorld.clone(),key=variant+':'+rest.elements.join(',');
+   const headJoint=mesh.skeleton.bones.findIndex(bone=>/Head$/.test(bone.name));
+   if(headJoint<0)return;
+   const original=mesh.geometry,rest=mesh.matrixWorld.clone(),key=variant+':'+headJoint+':'+rest.elements.join(',');
    let variants=cache.get(original);if(!variants){variants=new Map();cache.set(original,variants);}
-   let prepared=variants.get(key);if(!prepared){prepared=prepare(original,rest,variant);variants.set(key,prepared);}
+   let prepared=variants.get(key);if(!prepared){prepared=prepare(original,rest,variant,headJoint);variants.set(key,prepared);}
    prepared.refs++;mesh.geometry=prepared.geometry;entries.push({mesh,original,prepared,variants,key});
   });
  }
  return {
-  diagnostics:()=>({enabled:entries.length>0,revision:75,changedVertices:entries.reduce((sum,e)=>sum+e.prepared.changed,0),maxDisplacement:Math.max(0,...entries.map(e=>e.prepared.maxDisplacement))}),
+  diagnostics:()=>({enabled:entries.length>0,revision:255,changedVertices:entries.reduce((sum,e)=>sum+e.prepared.changed,0),maxDisplacement:Math.max(0,...entries.map(e=>e.prepared.maxDisplacement))}),
   dispose(){if(disposed)return;disposed=true;for(const e of entries){e.mesh.geometry=e.original;if(--e.prepared.refs===0){e.prepared.geometry.dispose();e.variants.delete(e.key);}}}
  };
 }

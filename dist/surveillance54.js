@@ -1,5 +1,5 @@
 import {teacherViewHeight} from './camera-height58.js?v=campus-83';
-import {clearWallSegment,floorHeight,CLASSROOM} from './classroom-layout.js?v=campus-254&rev=254';
+import {clearWallSegment,floorHeight,CLASSROOM} from './classroom-layout.js?v=campus-255&rev=255';
 export const SURVEILLANCE_RULES=Object.freeze({unlockElapsed:180,cooldown:180,limit:2});
 export const SURVEILLANCE_MOUNTS=Object.freeze([
  Object.freeze({id:'front',x:CLASSROOM.minX+.35,y:3.18,z:CLASSROOM.maxZ-.22,target:Object.freeze({x:.5,y:1.3,z:-4.5})}),
