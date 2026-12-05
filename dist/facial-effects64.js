@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
-import {uniformCrestCenter} from './uniform-detail102.js?v=campus-253&rev=253';
-import {STUDENT_EYE_REGIONS} from './student-eyes56.js?v=campus-253&rev=253';
+import {uniformCrestCenter} from './uniform-detail102.js?v=campus-254&rev=254';
+import {STUDENT_EYE_REGIONS} from './student-eyes56.js?v=campus-254&rev=254';
 
 // Masks use the original model's metre-space rest pose, before skinning. They
 // therefore follow the head through sitting, struggling and floor stuns without

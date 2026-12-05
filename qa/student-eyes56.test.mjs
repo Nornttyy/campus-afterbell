@@ -35,6 +35,36 @@ for(const variant of Object.keys(STUDENT_EYE_REGIONS))test(variant+' has two fix
  }
  eyes.dispose();eyes.dispose();assert.equal(mesh.geometry,source);assert.ok(!asset.scene.getObjectByName(wall.name));assert.ok(!balls.parent);
 });
+test('the boy has nearly round whites and small visible pupils when seen face on',async()=>{
+ const asset=await fittedStudent(STUDENT_ASSETS.boy.file,'boy'),eyes=createStudentEyes(asset.scene,{variant:'boy'});
+ const shell=asset.scene.getObjectByName('student-sclera-shell'),pupils=asset.scene.getObjectByName('student-eye-interiors');
+ asset.scene.updateMatrixWorld(true);
+ const ray=new T.Raycaster(v(),v(0,0,-1)),matrix=new T.Matrix4();
+ function depthAt(x,y){
+  ray.ray.origin.set(x,y,1);
+  return ray.intersectObject(shell,false)[0]?.point.z??0;
+ }
+ try{
+  for(let i=0;i<2;i++){
+   pupils.getMatrixAt(i,matrix);
+   const centre=v().setFromMatrixPosition(matrix),diameter=2*v().setFromMatrixScale(matrix).x;
+   // Measure a contour on the actual globe, clear of the cheek behind it.
+   const depth=depthAt(centre.x,centre.y)-.035;
+   function extent(dx,dy){
+    let inner=0,outer=.082;
+    for(let n=0;n<8;n++){
+     const at=(inner+outer)/2;
+     if(depthAt(centre.x+at*dx,centre.y+at*dy)>depth)inner=at;
+     else outer=at;
+    }
+    return (inner+outer)/2;
+   }
+   const width=extent(-1,0)+extent(1,0),height=extent(0,-1)+extent(0,1);
+   assert.ok(height/width>.90&&height/width<1.05,'the frontal eye contour should be close to circular');
+   assert.ok(diameter/width>.155&&diameter/width<.205,'the dot must read at normal viewing distance');
+  }
+ }finally{eyes.dispose();}
+});
 test('the classroom mesh includes the old painted eye corners in the cheek repair on both sides',async()=>{
  const asset=await fittedStudent(STUDENT_ASSETS.boy.file,'boy');
  let body;asset.scene.traverse(mesh=>{if(mesh.isSkinnedMesh)body=mesh;});
