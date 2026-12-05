@@ -18,11 +18,11 @@ export const DAY_SUN_SCALE=.75;
 const classroom={ambient:4.72,sky:'#f7f7f8',ground:'#ede7dd',fill:.84,teaching:.86,sunColor:'#fff0df',ceiling:'#d7d7d8'};
 const mapDay={
  cleanup:{...classroom,ambient:3.12,sky:'#ebe2e4',ground:'#cbad90',sunColor:'#ffc777',fill:.37,teaching:.43,ceiling:'#cdbdb3',direct:4.54,exposure:1.14,fog:'#e7d6bf'},
- classroom:{...classroom,ambient:3.84,sky:'#f0f5f2',ground:'#d9d0bd',fill:.42,teaching:.52,sunColor:'#fff2d7',ceiling:'#d6d3c9',direct:4.88,exposure:1.18},
+ classroom:{...classroom,ambient:3.98,sky:'#eff3f6',ground:'#d9d2c7',fill:.44,teaching:.53,sunColor:'#fff0de',ceiling:'#d6d3c9',direct:4.88,exposure:1.18},
  tiered:{...classroom,ambient:3.78,sky:'#f2f4ee',ground:'#cec8b6',fill:.44,teaching:.49,sunColor:'#fff3dd',ceiling:'#dadad2',direct:4.75,exposure:1.17},
  computer:{ambient:3.62,sky:'#eef2f3',ground:'#bdc0bc',fill:.47,teaching:.54,sunColor:'#faf3df',ceiling:'#d6d5ca',direct:4.25,exposure:1.16},
  toilet:{ambient:3.52,sky:'#e7eff1',ground:'#bdc6c6',fill:.41,teaching:.48,sunColor:'#eef3ef',ceiling:'#c9d4d2',direct:4.00,exposure:1.13},
- hotpot:{...classroom,ambient:3.58,sky:'#f1ede5',ground:'#c9ac94',fill:.42,teaching:.48,sunColor:'#ffecd0',ceiling:'#d8ccbf',direct:4.66,exposure:1.16},
+ hotpot:{...classroom,ambient:3.82,sky:'#f3f1ed',ground:'#d6bc98',fill:.47,teaching:.51,sunColor:'#fff1d6',ceiling:'#d8ccbf',direct:4.66,exposure:1.16},
  exam:{...classroom,ambient:3.86,sky:'#eff2f3',ground:'#d2cbbc',fill:.54,teaching:.58,sunColor:'#fff3e2',ceiling:'#dcd7ce',direct:4.30,exposure:1.16},
  cafeteria:{...classroom,ambient:3.82,sky:'#f3eee6',ground:'#ccbba9',fill:.51,teaching:.57,sunColor:'#fff0d8',ceiling:'#dfd4c7',direct:4.35,exposure:1.15},
  bus:{ambient:3.28,sky:'#e3eff7',ground:'#c7c4b5',fill:.46,teaching:.44,sunColor:'#fff1d8',ceiling:'#d4d8d3',direct:5.00,exposure:1.15,fog:'#d6e4e7'},

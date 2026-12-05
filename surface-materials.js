@@ -7,14 +7,27 @@ export const CAMPUS_SURFACE_SOURCES=Object.freeze({
  turf:root+'field-turf91.webp',track:root+'track-granules91.webp',tile:root+'washroom-tile91.webp',cloth:root+'dorm-flannel91.webp',facade:root+'school-facade91.webp',upholstery:root+'coach-upholstery91.webp',broth:root+'hotpot-broth200.webp'
 });
 // Generated albedo stays free of painted scene shadows; scene lights supply them.
-export async function loadCampusSurfaces(files=CAMPUS_SURFACE_SOURCES){
+export async function loadCampusSurfaces(files=CAMPUS_SURFACE_SOURCES,{corridorEntry=false}={}){
  const loader=new T.TextureLoader();
  const entries=await Promise.all(Object.entries(files).map(async([key,file])=>{
-  const map=await loader.loadAsync(new URL(file,import.meta.url).href);
+  // The front board draws two 512px squares. The smaller file contains those exact pixels.
+  const entryBoard=corridorEntry&&key==='board';
+  const source=entryBoard?root+'classroom-board-print259.webp':file;
+  let map;
+  try{map=await loader.loadAsync(new URL(source,import.meta.url).href);}
+  catch(error){if(!entryBoard)throw error;map=await loader.loadAsync(new URL(file,import.meta.url).href);}
+  if(entryBoard)map.userData.fullGrain=new URL(file,import.meta.url).href;
   map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=key.startsWith('book')?T.ClampToEdgeWrapping:['wall','board'].includes(key)?T.MirroredRepeatWrapping:T.RepeatWrapping;
   map.anisotropy=4;return[key,map];
  }));
  return Object.fromEntries(entries);
+}
+
+export function restoreOfficeBoardGrain(board){
+ const source=board?.userData.fullGrain;
+ if(!source)return;
+ delete board.userData.fullGrain;
+ new T.ImageLoader().load(source,image=>{board.image=image;board.needsUpdate=true;},undefined,()=>{board.userData.fullGrain=source;});
 }
 
 export function surfaceHeight(source,assets,repeatX=1,repeatY=1){

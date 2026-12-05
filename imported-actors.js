@@ -1,17 +1,17 @@
 import {createDeskSkinSupport} from './desk-rest189.js?v=campus-117&rev=190';
-import {fitUniform} from './uniform-detail102.js?v=campus-258&rev=258';
+import {fitUniform} from './uniform-detail102.js?v=campus-259&rev=259';
 import {TEACHER_PROPORTIONS} from './teacher-proportions73.js?v=campus-83';
-import {createFacialEffects} from './facial-effects64.js?v=campus-258&rev=258';
+import {createFacialEffects} from './facial-effects64.js?v=campus-259&rev=259';
 import {requireModelBudget} from './model-budget64.js';
 import {createCapturePose} from './capture-poses.js?v=campus-83';
 import * as THREE from './vendor/three.module.js';
 import {normalWalkCycleRate,NORMAL_WALK_SPEEDS,TEACHER_RUN_SPEED} from './movement55.js?v=campus-249&rev=249';
 import {cloneCharacter as cloneSkin} from './clone-character57.js?v=campus-83';
-import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-111&rev=182';
-import {createCrawlPose} from './crawl-pose.js?v=campus-258&rev=258';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-258&rev=258';
-import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-258&rev=258';
-import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-258&rev=258';
+import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-259&rev=259';
+import {createCrawlPose} from './crawl-pose.js?v=campus-259&rev=259';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-259&rev=259';
+import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-259&rev=259';
+import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-259&rev=259';
 
 export async function loadTeacherModel(){
   const url=new URL('./assets/models/teacher-v2.glb?v=mesh-64',import.meta.url);
@@ -22,10 +22,24 @@ export async function loadTeacherModel(){
   const actor=create();actor.createClone=create;return actor;
 }
 
+import {schoolDrawerPack} from './inventory-packs160.js?v=campus-259&rev=259';
 import {finishSchoolFurniture} from './school-furniture91.js?v=campus-108&rev=212';
 
 export async function loadDeskModel(grain=null){
   const loader=new GLTFLoader(undefined,{gameMaterials:true});
+  // Both frames are built by finishSchoolFurniture. Only the authored drawer is rendered.
+  if(typeof window!=='undefined'&&typeof DecompressionStream==='function'){
+    try{
+      const part=await loader.parsePack(schoolDrawerPack);
+      const drawer=part.scene.getObjectByName('DeskDrawer');
+      if(!drawer)throw Error('Missing school drawer');
+      requireModelBudget(drawer,'desk drawer');
+      const furniture=finishSchoolFurniture({name:'DeskBody'},drawer,{name:'ChairBody'},await grain);
+      requireModelBudget(furniture.body,'school desk');requireModelBudget(furniture.chair,'school chair');
+      drawer.removeFromParent();
+      return furniture;
+    }catch(error){console.warn('Loading complete school furniture',error);}
+  }
   const [gltf,chairAsset]=await Promise.all(['desk-v2','chair-v2'].map(name=>loader.loadAsync(new URL(`./assets/models/${name}.glb?v=mesh-64`,import.meta.url).href)));
   requireModelBudget(gltf,'desk-v2');requireModelBudget(chairAsset,'chair-v2');
   const body=gltf.scene.getObjectByName('DeskBody'),drawer=gltf.scene.getObjectByName('DeskDrawer');

@@ -38,7 +38,7 @@ function waitForOpen(peer,target,signal,deadline){
   });
 }
 
-function waitToRetry(ms,signal){
+export function waitToRetry(ms,signal){
   return new Promise((resolve,reject)=>{
     const timer=setTimeout(()=>{signal?.removeEventListener('abort',abort);resolve();},ms);
     function abort(){clearTimeout(timer);signal?.removeEventListener('abort',abort);reject(cancelled());}
@@ -57,7 +57,10 @@ export async function openRoomPeer(Peer,{code='',signal,onRetry,deadline=perform
     if(signal?.aborted)throw cancelled();
     if(performance.now()>=deadline)throw failure('timeout',Boolean(code));
     const id=code?'campus-guest-'+crypto.getRandomValues(new Uint32Array(4)).join('-'):PREFIX+roomCode;
-    const peer=new Peer(id,{debug:0,config:{iceCandidatePoolSize:1,iceServers:[{urls:'stun:stun.cloudflare.com:3478'},{urls:'stun:stun.l.google.com:19302'}]}});
+    const service=globalThis.peerjs?.util?.defaultConfig;
+    const servers=service?.iceServers?.length?service.iceServers:[{urls:'stun:stun.l.google.com:19302'}];
+    const peer=new Peer(id,{debug:0,config:{...service,iceCandidatePoolSize:1,
+      iceServers:[{urls:'stun:stun.cloudflare.com:3478'},...servers]}});
     try{
       await waitForOpen(peer,peer,signal,deadline);
       let connection=null;

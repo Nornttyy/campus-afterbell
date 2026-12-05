@@ -1,5 +1,5 @@
 import {gameMeshes} from './game-models158.js?v=campus-117&rev=158';
-import {inventoryPacks} from './inventory-packs160.js?v=campus-117&rev=160';
+import {inventoryPacks} from './inventory-packs160.js?v=campus-259&rev=259';
 import {BufferAttribute,Mesh} from './vendor/three.module.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 

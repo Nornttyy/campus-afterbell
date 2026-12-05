@@ -22,5 +22,38 @@ export const inventoryPacks = {
   "phone-v67": [
     "phone-v67-mesh.0e1c19a092194b5c469a.glz",
     "phone-v67-finish.6aba79b387d08f751285.glz"
+  ],
+  "mouse-v67": [
+    "mouse-v67-mesh.33c1f341d89a639351c9.glz",
+    "mouse-v67-finish.0999c39ec868311e851a.glz"
+  ],
+  "keyboard-v67": [
+    "keyboard-v67-mesh.7f6548bfd5d2b91e24ca.glz",
+    "keyboard-v67-finish.99e31398cceff43d3ce1.glz"
+  ],
+  "computer-tower-v67": [
+    "computer-tower-v67-mesh.c844894cc50c99cbfced.glz",
+    "computer-tower-v67-finish.28368cdf5823da667d23.glz"
+  ],
+  "monitor-v67": [
+    "monitor-v67-mesh.35f4a270adca85109160.glz",
+    "monitor-v67-finish.f97b47cde04089093c0c.glz"
+  ],
+  "office-desk-v67": [
+    "office-desk-v67-mesh.bc4487c7bc43dc22adc6.glz",
+    "office-desk-v67-finish.3ce31e85110eb14aa208.glz"
+  ],
+  "office-chair-v67": [
+    "office-chair-v67-mesh.45dae60b5141f01615e0.glz",
+    "office-chair-v67-finish.3fa27d80090cf901457d.glz"
+  ],
+  "toilet-v78": [
+    "toilet-v78-mesh.ef3bbc15f60d3f20ce8e.glz",
+    "toilet-v78-finish.ef79666832a0711fcf47.glz"
+  ],
+  "pen-v67": [
+    "pen-v67-mesh.bd23b1f734d2b831c567.glz",
+    "pen-v67-finish.5088f877c57ea215b69c.glz"
   ]
 };
+export const schoolDrawerPack = "desk-drawer259.6ecf7c69c97325fcc9e4.glz";

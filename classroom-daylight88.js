@@ -1,6 +1,6 @@
-import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-249&rev=249';
+import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-259&rev=259';
 import * as T from './vendor/three.module.js';
-import {CLASSROOM,CORRIDOR,OFFICE} from './classroom-layout.js?v=campus-258&rev=258';
+import {CLASSROOM,CORRIDOR,OFFICE} from './classroom-layout.js?v=campus-259&rev=259';
 // The three colour channels store window bounce near the floor, window bounce
 // at eye height, and diffuse light near the suspended hall tubes. One bilinear
 // lookup covers the architecture on both desktop and touch devices.
@@ -152,7 +152,7 @@ const finishes={
    float cove=1.0-smoothstep(.08,.62,4.10-p88.y);
    if(classroomDay){
     float floorBounce=smoothstep(.15,1.65,p88.y)*(1.0-smoothstep(2.3,3.95,p88.y));
-    diffuseColor.rgb*=mix(vec3(.85,.84,.82),vec3(1.06,1.035,.98),day88)*mix(.95,1.02,floorBounce);
+    diffuseColor.rgb*=mix(vec3(.85,.875,.91),vec3(1.06,1.04,1.00),day88)*mix(.95,1.02,floorBounce);
    }
    diffuseColor.rgb*=vec3(1.02,.985,.965)*mix(.81,1.0,smoothstep(.0,.85,endWall))*(1.0-.19*cove);
   }
@@ -184,7 +184,7 @@ const finishes={
      // shadow on the aisle side of each real desk, including in rotated rows.
      vec2 shadowOffset=-directionToSun.xz*.23/max(.18,directionToSun.y)/vec2(${f(CLASSROOM.maxX-CLASSROOM.minX)},${f(CLASSROOM.maxZ-CLASSROOM.minZ)});
      float penumbra=texture2D(seatShade,seatUv-shadowOffset).r;
-     diffuseColor.rgb*=mix(.96,1.075,pool)*(1.0-.38*penumbra);
+     diffuseColor.rgb*=mix(.96,1.075,pool)*(1.0-.47*penumbra);
     }
    }else{
     diffuseColor.rgb*=mix(vec3(.88,.91,.96),vec3(1.07,1.045,1.01),pool);
