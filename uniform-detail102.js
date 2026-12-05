@@ -1,17 +1,24 @@
 // Small skinned garment fittings, authored in the original Tripo bind-pose metres.
 // Colours sample the character's own atlas. Each classmate clone shares one mesh.
 import * as T from './vendor/three.module.js';
-import {refitSchoolBob} from './student-hair109.js?v=campus-251&rev=251';
-import {fitStudentBody} from './student-body183.js?v=campus-251&rev=251';
+import {refitSchoolBob} from './student-hair109.js?v=campus-252&rev=252';
+import {fitStudentBody} from './student-body183.js?v=campus-252&rev=252';
 import {repairJacketWeights} from './character-jacket106.js';
 
 const fits={
- boy:{badge:[.136,1.038,.024,.031],zip:[.101,.698],palette:[ [.25214,.97129],[.25253,.96964],[.92092,.33274],[.67239,.91383],[.64916,.89361],[.63708,.95106] ]},
- girl:{badge:[.099,1.063,.022,.030],zip:[.001,1.146],palette:[ [.27259,.04877],[.28288,.05533],[.88883,.34727],[.54623,.11198],[.10418,.90447],[.19398,.66186] ]},
- glasses:{badge:[.143,1.018,.024,.031],zip:[.094,.699],palette:[ [.98608,.39412],[.92519,.12972],[.55234,.53658],[.70492,.05849],[.29870,.93510],[.30510,.93136] ]},
- ponytail:{badge:[.089,1.030,.026,.031],zip:[-.003,1.118],palette:[ [.29949,.13215],[.30248,.13566],[.28928,.75288],[.08936,.66417],[.38032,.63392],[.94675,.05240] ]},
+ boy:{badge:[.136,1.038,.014,.018],zip:[.101,.698],palette:[ [.25214,.97129],[.25253,.96964],[.92092,.33274],[.67239,.91383],[.64916,.89361],[.63708,.95106] ]},
+ girl:{badge:[.099,1.063,.013,.017],zip:[.001,1.146],palette:[ [.27259,.04877],[.28288,.05533],[.88883,.34727],[.54623,.11198],[.10418,.90447],[.19398,.66186] ]},
+ glasses:{badge:[.143,1.018,.014,.018],zip:[.094,.699],palette:[ [.98608,.39412],[.92519,.12972],[.55234,.53658],[.70492,.05849],[.29870,.93510],[.30510,.93136] ]},
+ ponytail:{badge:[.089,1.030,.014,.018],zip:[-.003,1.118],palette:[ [.29949,.13215],[.30248,.13566],[.28928,.75288],[.08936,.66417],[.38032,.63392],[.94675,.05240] ]},
  teacher:{palette:[null,null,null,[.05743,.20655],[.27143,.98442],[.05263,.19180]]}
 };
+
+const chestEase=variant=>variant==='ponytail'?.09:.15;
+export function uniformCrestCenter(variant){
+ const badge=fits[variant]?.badge;
+ // All four sewn crests lie within the full-width part of the fitted chest.
+ return badge?[badge[0]*(1+chestEase(variant)),badge[1]]:null;
+}
 
 function frontSampler(mesh){
  const g=mesh.geometry,p=g.attributes.position,points=[],faces=[];
@@ -179,7 +186,9 @@ function fitStudentDetails(mesh,variant){
   if(variant!=='girl'&&x>.210&&y>1.20&&y<1.50&&Math.abs(z+.030)<.16){
    const above=variant==='ponytail'?1.29:1.35;
    const lobe=smooth(x,.214,.288)*(1-smooth(Math.abs(z+.025),.060,.15))*(1-smooth(Math.abs(y-above),.071,.115));
-   point.x-=Math.sign(point.x)*.009*lobe;point.y+=(above-y)*.22*lobe;
+   // The original lobes sit low and project past the cheek in front view.
+   point.x+=Math.sign(point.x)*.026*lobe;
+   point.y+=((above-y)*.15-.009)*lobe;point.z+=.010*lobe;
   }
   if(x>.27&&y<1.0&&y>.64){
    const t=.48*x-.877*y-edge;
@@ -247,11 +256,11 @@ export function fitUniform(model,variant){
   }
   if(variant!=='teacher'){
    // Apply the same jacket fit to the stitched zipper, badge and original shirt.
-   const positions=geometry.attributes.position,point=new T.Vector3();
+   const positions=geometry.attributes.position,point=new T.Vector3(),width=chestEase(variant);
    for(let i=0;i<positions.count;i++){
     point.fromBufferAttribute(positions,i).applyMatrix4(mesh.matrixWorld);
     const torso=T.MathUtils.smoothstep(point.y,.57,.77)*(1-T.MathUtils.smoothstep(point.y,1.08,1.23))*(1-T.MathUtils.smoothstep(Math.abs(point.x),.19,.29));
-    point.x*=1+(variant==='ponytail'?.09:.15)*torso;point.z*=1+(variant==='ponytail'?.075:.12)*torso;point.applyMatrix4(inverse);positions.setXYZ(i,point.x,point.y,point.z);
+    point.x*=1+width*torso;point.z*=1+(variant==='ponytail'?.075:.12)*torso;point.applyMatrix4(inverse);positions.setXYZ(i,point.x,point.y,point.z);
    }
    positions.needsUpdate=true;geometry.computeBoundingSphere();
   }

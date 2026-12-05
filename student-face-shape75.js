@@ -29,7 +29,8 @@ export function sculptStudentFace(point,variant,target=new T.Vector3()){
  const front=smooth(.045,.105,z)*(1-smooth(s.halfWidth+.012,s.halfWidth+.048,ax));
  const jaw=lower*front;
  const side=smooth(.035,.155,ax);
- target.x+=Math.sign(x)*.020*side*jaw;
+ const cheekWidth=variant==='boy'?.031:variant==='glasses'?.027:.023;
+ target.x+=Math.sign(x)*cheekWidth*side*jaw;
  // Lower the curved corners, leaving the centre of the chin/neck junction.
  target.y-=.004*side*jaw;
  // Compress the rounded cheek profile into a broader front plane. Never

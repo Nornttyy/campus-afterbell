@@ -2,7 +2,7 @@ import {createDeskSkinSupport} from './desk-rest189.js?v=campus-117&rev=190';
 import * as T from './vendor/three.module.js';
 import {TEXTBOOK,writingPageY} from './study-book58.js?v=campus-110&rev=200';
 import {STUDENT_PROPORTIONS} from './student-proportions73.js?v=campus-83';
-import {STANDING_SLEEVE_ANGLE} from './walking-arm-pose.js?v=campus-251&rev=251';
+import {STANDING_SLEEVE_ANGLE} from './walking-arm-pose.js?v=campus-252&rev=252';
 const V=()=>new T.Vector3(),Q=()=>new T.Quaternion();
 // Retarget the accepted pose to a shorter body. Keep the furniture and held
 // objects in physical units, and preserve the calibrated arm and palm/finger size.
