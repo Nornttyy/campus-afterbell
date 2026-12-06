@@ -44,7 +44,11 @@ function bake(rooms){
     const dx=lamp.x-x,dy=lamp.y-y,dz=lamp.z-z;
     const rr=dx*dx+dy*dy+dz*dz;if(rr>85)continue;
     const inv=1/Math.sqrt(Math.max(.0025,rr));
-    const emission=indirect+(1-indirect)*clamp01(dy*inv);
+    const cosine=clamp01(dy*inv);
+    // The classroom fitting has a downward reflector. A normalised cosine
+    // squared lobe concentrates its existing flux beneath the two rows.
+    const directed=nearest.reflector?1.5*cosine*cosine:cosine;
+    const emission=indirect+(1-indirect)*directed;
     const cutoff=1-T.MathUtils.smoothstep(rr,41,85);
     const light=.5*nearest.power*emission*cutoff/(1.05+rr)*deskTransmission(desks,x,y,z,lamp.x,lamp.y,lamp.z);
     energy+=light;mx+=light*dx*inv;my+=light*dy*inv;mz+=light*dz*inv;
