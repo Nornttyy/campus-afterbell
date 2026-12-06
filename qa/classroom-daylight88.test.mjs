@@ -3,7 +3,34 @@ import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.module.js';
 import {CLASSROOM,CORRIDOR,DOORS,OFFICE_DESKS,START_BELL_POSITION} from '../dist/classroom-layout.js';
 import {createDayCastShadows} from '../dist/surface-materials.js';
+import {setCharacterClassroomDay,setCharacterNight} from '../dist/character-materials.js';
 import {campusScene} from './campus-geometry54-helpers.mjs';
+
+test('a moving character uses the current classroom window field and releases it on other floors',()=>{
+ const {campus,dispose}=campusScene(),daylight=campus.daylight;
+ const body=new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial());
+ const original=body.material;body.userData.characterSurface=true;
+ try{
+  setCharacterNight(body,false,true);
+  const shader={uniforms:{},vertexShader:T.ShaderLib.lambert.vertexShader,fragmentShader:T.ShaderLib.lambert.fragmentShader};
+  body.material.onBeforeCompile(shader);
+  const u=shader.uniforms;
+  for(const map of ['classroom','tiered','classroom']){
+   daylight.setWindowPlan(map);setCharacterClassroomDay(true,null,null,daylight);
+   assert.equal(u.actorWindowMap.value,daylight.map);
+   const {width,height,data}=daylight.map.image,uv=u.actorWindowUV.value;
+   function eyeLight(x,z){
+    return data[4*(Math.floor((uv.y*z+uv.w)*height)*width+Math.floor((uv.x*x+uv.z)*width))+1];
+   }
+   assert.ok(eyeLight(CLASSROOM.minX+.65,0)>eyeLight(1,0)+50,'a student by the windows receives more sky than one across the room');
+   assert.ok(u.actorRoom.value.z<CORRIDOR.minX);
+  }
+  setCharacterClassroomDay(true,null,null);
+  assert.equal(u.actorWindowsOn.value,false);assert.equal(u.actorWindowMap.value,null);
+  setCharacterClassroomDay(false,null,null,daylight);
+  assert.equal(u.actorWindowsOn.value,false);assert.equal(u.actorWindowMap.value,null);
+ }finally{setCharacterClassroomDay(false);body.geometry.dispose();original.dispose();dispose();}
+});
 
 test('ordinary classroom floor shade follows the physical desk and chair when a layout changes',()=>{
  const {campus,dispose}=campusScene();

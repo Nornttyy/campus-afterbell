@@ -36,7 +36,7 @@ function bake(rooms){
    const distance=distanceToRoom(x,r.minX,r.maxX)**2+distanceToRoom(z,r.minZ,r.maxZ)**2;
    if(distance<closest){nearest=r;closest=distance;}
   }
-  const desks=blockers.get(nearest),samples=emitters.get(nearest);
+  const desks=blockers.get(nearest),samples=emitters.get(nearest),indirect=nearest.housingSpill??.17;
   for(let iy=0;iy<h;iy++){
    const y=min.y+span.y*iy/(h-1);
    let energy=0,mx=0,my=0,mz=0;
@@ -44,7 +44,7 @@ function bake(rooms){
     const dx=lamp.x-x,dy=lamp.y-y,dz=lamp.z-z;
     const rr=dx*dx+dy*dy+dz*dz;if(rr>85)continue;
     const inv=1/Math.sqrt(Math.max(.0025,rr));
-    const emission=.17+.83*clamp01(dy*inv);
+    const emission=indirect+(1-indirect)*clamp01(dy*inv);
     const cutoff=1-T.MathUtils.smoothstep(rr,41,85);
     const light=.5*nearest.power*emission*cutoff/(1.05+rr)*deskTransmission(desks,x,y,z,lamp.x,lamp.y,lamp.z);
     energy+=light;mx+=light*dx*inv;my+=light*dy*inv;mz+=light*dz*inv;
@@ -68,7 +68,7 @@ const header=`
  uniform highp sampler3D schoolTubeField;
  uniform vec4 schoolTubeRoomA,schoolTubeRoomB,schoolClassBounds;
  uniform vec3 schoolTubeStep,schoolTubeBias;
- uniform float schoolStationOffset,schoolClassLift;
+ uniform float schoolStationOffset,schoolClassLift,schoolClassOutput;
  uniform vec3 schoolTubeHeights;
  bool inTubeRoom(vec2 p,vec4 b){return all(greaterThanEqual(p,b.xy))&&all(lessThanEqual(p,b.zw));}
 `;
@@ -81,7 +81,7 @@ export function createFluorescentLighting(campusRooms,assets){
  const uniforms={
   schoolTubesOn:{value:false},schoolTubeField:{value:null},schoolTubeRoomA:{value:new T.Vector4()},schoolTubeRoomB:{value:new T.Vector4()},
   schoolTubeStep:{value:new T.Vector3()},schoolTubeBias:{value:new T.Vector3()},schoolStationOffset:{value:0},schoolTubeHeights:{value:new T.Vector3()},
-  schoolClassBounds:{value:new T.Vector4()},schoolClassLift:{value:0}
+  schoolClassBounds:{value:new T.Vector4()},schoolClassLift:{value:0},schoolClassOutput:{value:1}
  };
  const bound=new WeakSet(),plans={campus:{rooms:campusRooms},station:null};
  let selected=null;
@@ -91,6 +91,7 @@ export function createFluorescentLighting(campusRooms,assets){
   if(!day||!plan)return;
   bounds(uniforms.schoolClassBounds.value,classroomLift!=null?plan.rooms[2]:null);
   uniforms.schoolClassLift.value=classroomLift??0;
+  uniforms.schoolClassOutput.value=map==='cleanup'?.68:1;
   if(!plan.field){plan.field=bake(plan.rooms);assets.add(plan.field.texture);}
   if(plan===selected)return;
   selected=plan;
@@ -124,6 +125,7 @@ export function createFluorescentLighting(campusRooms,assets){
       vec3 n=normal*mat3(viewMatrix);
       float direct=max(0.,dot(n,field.rgb*2.-1.));
       vec3 lamp=vec3(1.,.981,.924)*${cap.toFixed(1)}*field.a*(.23+.85*direct);
+      if(inClass)lamp*=schoolClassOutput;
       outgoingLight+=lamp*${m.isMeshStandardMaterial?'material.diffuseColor':'diffuseColor.rgb*.64'};
      }
     }

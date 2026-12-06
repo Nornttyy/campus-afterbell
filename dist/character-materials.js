@@ -1,4 +1,5 @@
-import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-264&rev=264';
+import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-265&rev=265';
+import {CLASSROOM} from './classroom-layout.js?v=campus-265&rev=265';
 import {handSkinShading} from './first-person-skin112.js?v=campus-249&rev=249';
 import * as T from './vendor/three.module.js';
 
@@ -10,8 +11,15 @@ const classroomDay={value:false};
 const daylightDirection={value:new T.Vector3(-17,6.75,2.4).normalize()};
 const daySkyTint={value:new T.Color(1,1,1)},dayGroundTint={value:new T.Color(1,1,1)},daySunTint={value:new T.Color(1,1,1)};
 const skyShare={value:.55};
-export function setCharacterClassroomDay(active,sun,sky){
+const windowLight={
+ actorWindowsOn:{value:false},actorWindowMap:{value:null},actorWindowUV:{value:new T.Vector4()},
+ actorRoom:{value:new T.Vector4(CLASSROOM.minX,CLASSROOM.minZ,CLASSROOM.maxX,CLASSROOM.maxZ)}
+};
+export function setCharacterClassroomDay(active,sun,sky,daylight=null){
  classroomDay.value=Boolean(active);
+ windowLight.actorWindowsOn.value=Boolean(active&&daylight);
+ windowLight.actorWindowMap.value=active&&daylight?daylight.map:null;
+ if(active&&daylight)windowLight.actorWindowUV.value.copy(daylight.worldToUV);
  if(active&&sun){
   daylightDirection.value.subVectors(sun.position,sun.target.position).normalize();
   daySunTint.value.setRGB(1,1,1).lerp(sun.color,.68);
@@ -142,19 +150,31 @@ export function setCharacterNight(model,night=false,windowShadows=false){
      day.onBeforeCompile.call(this,shader,renderer);
      shader.uniforms.daySkyTint=daySkyTint;shader.uniforms.dayGroundTint=dayGroundTint;shader.uniforms.daySunTint=daySunTint;shader.uniforms.skyShare=skyShare;
      shader.uniforms.campusActorSunDir=daylightDirection;
+     Object.assign(shader.uniforms,windowLight);
      shader.fragmentShader=`uniform vec3 daySkyTint,dayGroundTint,daySunTint,campusActorSunDir;
       uniform float skyShare;
+      uniform bool actorWindowsOn;
+      uniform sampler2D actorWindowMap;
+      uniform vec4 actorWindowUV,actorRoom;
+      vec3 localWindowFill;
+      vec3 actorWindowBounce(vec3 p){
+       if(!actorWindowsOn||any(lessThan(p.xz,actorRoom.xy))||any(greaterThan(p.xz,actorRoom.zw)))return vec3(1.);
+       vec2 field=texture2D(actorWindowMap,p.xz*actorWindowUV.xy+actorWindowUV.zw).rg;
+       float light=mix(field.r,field.g,smoothstep(.4,2.25,p.y));
+       return mix(vec3(.82,.85,.89),vec3(1.16,1.11,1.05),smoothstep(.09,.78,light));
+      }
       vec3 campusHemisphereTint(float upward){
-       return mix(dayGroundTint,daySkyTint,upward);
+       return mix(dayGroundTint,daySkyTint,upward)*localWindowFill;
       }
      `+shader.fragmentShader.replace('#include <shadowmap_pars_fragment>','#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>')
       .replace('vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;',`float sunVisibility=getShadowMask();
-       vec3 skyLight=(.27+.69*skyShare)*vec3(.98,1.,1.07)*daySkyTint;
+       localWindowFill=actorWindowBounce(cameraPosition-vViewPosition*mat3(viewMatrix));
+       vec3 skyLight=(.27+.69*skyShare)*vec3(.98,1.,1.07)*daySkyTint*localWindowFill;
        float fromWindow=smoothstep(-.38,.86,dot(normal,mat3(viewMatrix)*campusActorSunDir));
        vec3 directLightOnCloth=(1.-skyShare)*vec3(1.50,1.44,1.34)*daySunTint*sunVisibility*(.27+.73*fromWindow);
        vec3 outgoingLight=diffuseColor.rgb*(skyLight+${DAY_SUN_SCALE.toFixed(2)}*directLightOnCloth);`);
     };
-    lit.customProgramCacheKey=()=>day.customProgramCacheKey()+'-map-day258';
+    lit.customProgramCacheKey=()=>day.customProgramCacheKey()+'-map-day265';
    }
    cache.set(day,lit);dayMaterials.set(lit,day);
    day.addEventListener('dispose',()=>{lit.dispose();cache.delete(day);dayMaterials.delete(lit);});
