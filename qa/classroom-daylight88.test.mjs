@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.module.js';
-import {CLASSROOM,CORRIDOR,DOORS,START_BELL_POSITION} from '../dist/classroom-layout.js';
+import {CLASSROOM,CORRIDOR,DOORS,OFFICE_DESKS,START_BELL_POSITION} from '../dist/classroom-layout.js';
 import {createDayCastShadows} from '../dist/surface-materials.js';
 import {campusScene} from './campus-geometry54-helpers.mjs';
 
@@ -140,4 +140,47 @@ test('map transitions reuse the filtered sun shadow and release the daytime cont
   change(scene,0);assert.equal(shader.uniforms.campusCastShade.value,0);
   change(scene,.88);assert.equal(floor.onBeforeCompile,daylight);
  }finally{geometry.dispose();floor.dispose();glass.dispose();skyline.dispose();}
+});
+
+test('powered corridor and staffroom tubes light the facing wall and desk, with shelter below the desk',()=>{
+ const {campus,dispose}=campusScene(),m=new T.MeshStandardMaterial(),target=new T.Mesh(new T.BoxGeometry(),m);
+ try{
+  campus.fluorescents.bind(target);
+  const shader={uniforms:{},fragmentShader:T.ShaderLib.standard.fragmentShader};
+  m.onBeforeCompile(shader);
+  const u=shader.uniforms;
+  campus.fluorescents.activate(true,'classroom');
+  const {image}=u.schoolTubeField.value;
+  function probe(x,y,z){
+   const p=new T.Vector3(x,y,z).multiply(u.schoolTubeStep.value).add(u.schoolTubeBias.value);
+   const i=4*((Math.floor(p.z*image.depth)*image.height+Math.floor(p.y*image.height))*image.width+Math.floor(p.x*image.width));
+   return image.data.subarray(i,i+4);
+  }
+  const mid=(CORRIDOR.minX+CORRIDOR.maxX)/2,z=CORRIDOR.minZ+7.5;
+  assert.ok(probe(mid+1.16,2.7,z)[3]>probe(mid+1.16,2.7,z+2.25)[3]+25);
+  assert.ok(probe(CORRIDOR.minX+.05,1.8,z)[0]>160&&probe(CORRIDOR.maxX-.05,1.8,z)[0]<95,'incident light reaches opposite walls from opposite directions');
+  const desk=OFFICE_DESKS[0];
+  assert.ok(probe(desk.x,1.1,desk.z)[3]>probe(desk.x,.2,desk.z)[3]+35,'desktop shelters the floor');
+  assert.ok(probe(desk.x,.2,desk.z+1.65)[3]>probe(desk.x,.2,desk.z)[3]+20,'light reaches the floor beside the same desk');
+  assert.ok(u.schoolTubeRoomA.value.x>CLASSROOM.maxX,'the bright corridor ends at the actual wall');
+  assert.ok(u.schoolTubeHeights.value.y<u.schoolTubeHeights.value.x,'the lower staffroom ceiling closes its volume');
+ }finally{target.geometry.dispose();m.dispose();dispose();}
+});
+
+test('tube lighting follows the excursion station and switches off on unpowered floors',()=>{
+ const {campus,dispose}=campusScene(),m=new T.MeshLambertMaterial(),target=new T.Mesh(new T.BoxGeometry(),m);
+ try{
+  const lights=campus.fluorescents;lights.bind(target);lights.bind(target);
+  const shader={uniforms:{},fragmentShader:T.ShaderLib.lambert.fragmentShader};
+  m.onBeforeCompile(shader);const u=shader.uniforms;
+  lights.activate(true,'classroom');const campusField=u.schoolTubeField.value;
+  lights.registerStation({minX:7.2,maxX:12.44,minZ:-6.9,maxZ:8.9,height:3.57,power:8.6,lamps:[{x:9.83,y:3.20,z:2}]});
+  lights.activate(true,'bus');assert.notEqual(u.schoolTubeField.value,campusField);
+  lights.setStationOffset(-31);assert.equal(u.schoolStationOffset.value,-31);
+  lights.activate(false,'night');assert.equal(u.schoolTubesOn.value,false);
+  lights.activate(true,'classroom');assert.equal(u.schoolTubesOn.value,true);
+  assert.equal(u.schoolTubeField.value,campusField);assert.equal(u.schoolStationOffset.value,0);
+  lights.activate(false,'dorm');assert.equal(u.schoolTubesOn.value,false);
+  assert.equal((shader.fragmentShader.match(/texture\(schoolTubeField/g)||[]).length,1);
+ }finally{target.geometry.dispose();m.dispose();dispose();}
 });

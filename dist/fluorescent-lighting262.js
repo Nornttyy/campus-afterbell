@@ -1,0 +1,127 @@
+// Fixed tube irradiance in room coordinates, shared by architecture and moving
+// meshes. One trilinear lookup covers every fitting in the current room.
+import * as T from './vendor/three.module.js';
+
+const cap=3.0, halfTube=.585;
+const clamp01=value=>Math.max(0,Math.min(1,value));
+const distanceToRoom=(v,min,max)=>Math.max(min-v,0,v-max);
+
+function deskTransmission(desks,x,y,z,lampX,lampY,lampZ){
+ if(!desks.length||y>=.98)return 1;
+ const t=(.98-y)/(lampY-y),hitX=x+(lampX-x)*t,hitZ=z+(lampZ-z)*t;
+ for(const desk of desks){
+  const dx=hitX-desk.x,dz=hitZ-desk.z;
+  const outside=Math.max(Math.abs(dx*desk.cos-dz*desk.sin)-desk.width/2,
+                         Math.abs(dx*desk.sin+dz*desk.cos)-desk.depth/2);
+  if(outside<.12)return .13+.87*T.MathUtils.smoothstep(outside,-.12,.12);
+ }
+ return 1;
+}
+
+function bake(rooms){
+ const min=new T.Vector3(Math.min(...rooms.map(r=>r.minX))-.15,-.04,Math.min(...rooms.map(r=>r.minZ))-.15);
+ const max=new T.Vector3(Math.max(...rooms.map(r=>r.maxX))+.15,Math.max(...rooms.map(r=>r.height))+.07,Math.max(...rooms.map(r=>r.maxZ))+.15);
+ const span=max.clone().sub(min);
+ const w=Math.ceil(span.x/.40)+1,h=Math.ceil(span.y/.28)+1,d=Math.ceil(span.z/.40)+1;
+ const data=new Uint8Array(w*h*d*4);
+ const blockers=new Map(rooms.map(room=>[room,(room.desks||[]).map(desk=>({...desk,cos:Math.cos(desk.yaw),sin:Math.sin(desk.yaw)}))]));
+ for(let iz=0;iz<d;iz++)for(let ix=0;ix<w;ix++){
+  const x=min.x+span.x*ix/(w-1),z=min.z+span.z*iz/(d-1);
+  let nearest=rooms[0],closest=Infinity;
+  for(const r of rooms){
+   const distance=distanceToRoom(x,r.minX,r.maxX)**2+distanceToRoom(z,r.minZ,r.maxZ)**2;
+   if(distance<closest){nearest=r;closest=distance;}
+  }
+  const desks=blockers.get(nearest);
+  for(let iy=0;iy<h;iy++){
+   const y=min.y+span.y*iy/(h-1);
+   let energy=0,mx=0,my=0,mz=0;
+   for(const lamp of nearest.lamps)for(const offset of [-halfTube*.57,halfTube*.57]){
+    const dx=lamp.x-x,dy=lamp.y-y,dz=lamp.z+offset-z;
+    const rr=dx*dx+dy*dy+dz*dz;if(rr>85)continue;
+    const inv=1/Math.sqrt(Math.max(.0025,rr));
+    const emission=.17+.83*clamp01(dy*inv);
+    const cutoff=1-T.MathUtils.smoothstep(rr,41,85);
+    const light=.5*nearest.power*emission*cutoff/(1.05+rr)*deskTransmission(desks,x,y,z,lamp.x,lamp.y,lamp.z+offset);
+    energy+=light;mx+=light*dx*inv;my+=light*dy*inv;mz+=light*dz*inv;
+   }
+   const i=4*((iz*h+iy)*w+ix),scale=127.5/Math.max(.0001,energy);
+   data[i]=Math.round(127.5+mx*scale);data[i+1]=Math.round(127.5+my*scale);data[i+2]=Math.round(127.5+mz*scale);
+   data[i+3]=Math.round(255*(1-Math.exp(-energy/cap)));
+  }
+ }
+ const texture=new T.Data3DTexture(data,w,h,d);
+ texture.name='school-fluorescent-irradiance';texture.format=T.RGBAFormat;
+ texture.minFilter=texture.magFilter=T.LinearFilter;texture.needsUpdate=true;
+ // Texel centres correspond to measured points, including both ends of each wall.
+ const step=new T.Vector3((w-1)/(w*span.x),(h-1)/(h*span.y),(d-1)/(d*span.z));
+ const bias=new T.Vector3(.5/w,.5/h,.5/d).addScaledVector(min.clone().multiply(step),-1);
+ return {texture,step,bias};
+}
+
+const header=`
+ uniform bool schoolTubesOn;
+ uniform highp sampler3D schoolTubeField;
+ uniform vec4 schoolTubeRoomA,schoolTubeRoomB;
+ uniform vec3 schoolTubeStep,schoolTubeBias;
+ uniform float schoolStationOffset;
+ uniform vec2 schoolTubeHeights;
+ bool inTubeRoom(vec2 p,vec4 b){return all(greaterThanEqual(p,b.xy))&&all(lessThanEqual(p,b.zw));}
+`;
+function bounds(target,room){
+ if(room)target.set(room.minX-.045,room.minZ-.045,room.maxX+.045,room.maxZ+.045);
+ else target.set(1.,1.,-1.,-1.);
+}
+
+export function createFluorescentLighting(campusRooms,assets){
+ const uniforms={
+  schoolTubesOn:{value:false},schoolTubeField:{value:null},schoolTubeRoomA:{value:new T.Vector4()},schoolTubeRoomB:{value:new T.Vector4()},
+  schoolTubeStep:{value:new T.Vector3()},schoolTubeBias:{value:new T.Vector3()},schoolStationOffset:{value:0},schoolTubeHeights:{value:new T.Vector2()}
+ };
+ const bound=new WeakSet(),plans={campus:{rooms:campusRooms},station:null};
+ let selected=null;
+ function activate(day,map){
+  const plan=map==='bus'?plans.station:plans.campus;
+  uniforms.schoolTubesOn.value=Boolean(day&&plan);
+  if(!day||!plan)return;
+  if(!plan.field){plan.field=bake(plan.rooms);assets.add(plan.field.texture);}
+  if(plan===selected)return;
+  selected=plan;
+  const field=plan.field;uniforms.schoolTubeField.value=field.texture;
+  uniforms.schoolTubeStep.value=field.step;uniforms.schoolTubeBias.value=field.bias;
+  uniforms.schoolTubeHeights.value.set(plan.rooms[0].height+.035,(plan.rooms[1]?.height??0)+.035);
+  uniforms.schoolStationOffset.value=0;
+  bounds(uniforms.schoolTubeRoomA.value,plan.rooms[0]);bounds(uniforms.schoolTubeRoomB.value,plan.rooms[1]);
+ }
+ function bindMaterial(m){
+  if(!m||bound.has(m)||!(m.isMeshStandardMaterial||m.isMeshLambertMaterial)||m.userData.characterNight||
+     (m.transparent&&m.opacity<.55))return;
+  bound.add(m);
+  const previous=m.onBeforeCompile,key=m.customProgramCacheKey();
+  m.onBeforeCompile=function(shader,renderer){
+   previous.call(this,shader,renderer);
+   const installed=Boolean(shader.uniforms.schoolTubeField);
+   Object.assign(shader.uniforms,uniforms);
+   if(installed)return;
+   // vViewPosition includes batching, instancing and skinning. Reconstructing
+   // from it also works in the surveillance and handheld camera views.
+   shader.fragmentShader=header+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    if(schoolTubesOn){
+     vec3 p=cameraPosition-vViewPosition*mat3(viewMatrix);p.x-=schoolStationOffset;
+     if(p.y>-.035&&((p.y<schoolTubeHeights.x&&inTubeRoom(p.xz,schoolTubeRoomA))||
+         (p.y<schoolTubeHeights.y&&inTubeRoom(p.xz,schoolTubeRoomB)))){
+      vec4 field=texture(schoolTubeField,p*schoolTubeStep+schoolTubeBias);
+      vec3 n=normal*mat3(viewMatrix);
+      float direct=max(0.,dot(n,field.rgb*2.-1.));
+      vec3 lamp=vec3(1.,.981,.924)*${cap.toFixed(1)}*field.a*(.23+.85*direct);
+      outgoingLight+=lamp*${m.isMeshStandardMaterial?'material.diffuseColor':'diffuseColor.rgb*.64'};
+     }
+    }
+    #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey=()=>key+'-fluorescent262';m.needsUpdate=true;
+ }
+ function bind(root){root.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material])bindMaterial(m);});}
+ return {activate,bind,registerStation(room){plans.station={rooms:[room]};},
+  setStationOffset(x){if(selected===plans.station)uniforms.schoolStationOffset.value=x;}};
+}
