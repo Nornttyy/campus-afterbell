@@ -131,6 +131,49 @@ export function warmCampusFoley(audio){
  return state.ready;
 }
 
+// The recording belongs to the current local use, including while its bytes decode.
+// Game progress pauses when the student looks up and resets on button release.
+export function syncEatingFoley(audio,seconds,holding=seconds!=null){
+ const context=audio?.context;
+ if(!context)return;
+ const state=contextState(context),voice=state.eating;
+ const leadIn=.10;
+ if(seconds==null||seconds<leadIn||audio.muted||context.state!=='running'){
+  if(!holding)state.eatingOffset=0;
+  else if(voice)state.eatingOffset=voice.source?Math.min(voice.duration,voice.offset+Math.max(0,context.currentTime-voice.startedAt)):voice.duration;
+  if(voice?.source){
+   voice.gain.gain.setTargetAtTime(0,context.currentTime,.003);
+   voice.source.stop(context.currentTime+.012);
+  }
+  state.eating=null;
+  return;
+ }
+ if(voice)return;
+ const buffer=state.buffers.get('use-crunch');
+ if(!buffer){
+  if(context.decodeAudioData)loadRecording(context,state,'use-crunch');
+  return;
+ }
+ // A new bite starts at sample zero, even if its first rendered frame arrived
+ // late. Looking up with the button still held preserves what was actually heard.
+ const offset=state.eatingOffset||0;
+ if(offset>=buffer.duration)return;
+ const source=context.createBufferSource(),gain=context.createGain();
+ const current={source,gain,offset,duration:buffer.duration,startedAt:context.currentTime};
+ state.eating=current;
+ source.buffer=buffer;gain.gain.value=.38*1.15;
+ source.connect(gain);gain.connect(audio.fx);
+ source.onended=()=>{source.disconnect();gain.disconnect();current.source=null;};
+ source.start(context.currentTime,offset);
+}
+
+// A confirmed bite may finish between two rendering frames. Its remaining
+// samples can play out naturally, independent of the next button release.
+export function finishEatingFoley(audio){
+ const state=contexts.get(audio?.context);
+ if(state){state.eating=null;state.eatingOffset=0;}
+}
+
 export function playCampusFoley(audio,kind,intensity=1){
  if(!DURATIONS[kind]&&!ACTION_DURATIONS[kind])return false;
  const context=audio?.context,output=audio?.fx;

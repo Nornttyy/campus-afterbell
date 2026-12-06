@@ -19,12 +19,16 @@ function deskTransmission(desks,x,y,z,lampX,lampY,lampZ){
 }
 
 function bake(rooms){
- const min=new T.Vector3(Math.min(...rooms.map(r=>r.minX))-.15,-.04,Math.min(...rooms.map(r=>r.minZ))-.15);
+ const minY=-.04-Math.max(...rooms.map(r=>r.maxLift??0));
+ const min=new T.Vector3(Math.min(...rooms.map(r=>r.minX))-.15,minY,Math.min(...rooms.map(r=>r.minZ))-.15);
  const max=new T.Vector3(Math.max(...rooms.map(r=>r.maxX))+.15,Math.max(...rooms.map(r=>r.height))+.07,Math.max(...rooms.map(r=>r.maxZ))+.15);
  const span=max.clone().sub(min);
  const w=Math.ceil(span.x/.40)+1,h=Math.ceil(span.y/.28)+1,d=Math.ceil(span.z/.40)+1;
  const data=new Uint8Array(w*h*d*4);
  const blockers=new Map(rooms.map(room=>[room,(room.desks||[]).map(desk=>({...desk,cos:Math.cos(desk.yaw),sin:Math.sin(desk.yaw)}))]));
+ const emitters=new Map(rooms.map(room=>[room,room.lamps.flatMap(lamp=>[-1,1].map(sign=>({
+  x:lamp.x,y:lamp.y,z:lamp.z+sign*(lamp.halfLength??halfTube)*.57
+ })))]));
  for(let iz=0;iz<d;iz++)for(let ix=0;ix<w;ix++){
   const x=min.x+span.x*ix/(w-1),z=min.z+span.z*iz/(d-1);
   let nearest=rooms[0],closest=Infinity;
@@ -32,17 +36,17 @@ function bake(rooms){
    const distance=distanceToRoom(x,r.minX,r.maxX)**2+distanceToRoom(z,r.minZ,r.maxZ)**2;
    if(distance<closest){nearest=r;closest=distance;}
   }
-  const desks=blockers.get(nearest);
+  const desks=blockers.get(nearest),samples=emitters.get(nearest);
   for(let iy=0;iy<h;iy++){
    const y=min.y+span.y*iy/(h-1);
    let energy=0,mx=0,my=0,mz=0;
-   for(const lamp of nearest.lamps)for(const offset of [-halfTube*.57,halfTube*.57]){
-    const dx=lamp.x-x,dy=lamp.y-y,dz=lamp.z+offset-z;
+   for(const lamp of samples){
+    const dx=lamp.x-x,dy=lamp.y-y,dz=lamp.z-z;
     const rr=dx*dx+dy*dy+dz*dz;if(rr>85)continue;
     const inv=1/Math.sqrt(Math.max(.0025,rr));
     const emission=.17+.83*clamp01(dy*inv);
     const cutoff=1-T.MathUtils.smoothstep(rr,41,85);
-    const light=.5*nearest.power*emission*cutoff/(1.05+rr)*deskTransmission(desks,x,y,z,lamp.x,lamp.y,lamp.z+offset);
+    const light=.5*nearest.power*emission*cutoff/(1.05+rr)*deskTransmission(desks,x,y,z,lamp.x,lamp.y,lamp.z);
     energy+=light;mx+=light*dx*inv;my+=light*dy*inv;mz+=light*dz*inv;
    }
    const i=4*((iz*h+iy)*w+ix),scale=127.5/Math.max(.0001,energy);
@@ -62,10 +66,10 @@ function bake(rooms){
 const header=`
  uniform bool schoolTubesOn;
  uniform highp sampler3D schoolTubeField;
- uniform vec4 schoolTubeRoomA,schoolTubeRoomB;
+ uniform vec4 schoolTubeRoomA,schoolTubeRoomB,schoolClassBounds;
  uniform vec3 schoolTubeStep,schoolTubeBias;
- uniform float schoolStationOffset;
- uniform vec2 schoolTubeHeights;
+ uniform float schoolStationOffset,schoolClassLift;
+ uniform vec3 schoolTubeHeights;
  bool inTubeRoom(vec2 p,vec4 b){return all(greaterThanEqual(p,b.xy))&&all(lessThanEqual(p,b.zw));}
 `;
 function bounds(target,room){
@@ -76,20 +80,23 @@ function bounds(target,room){
 export function createFluorescentLighting(campusRooms,assets){
  const uniforms={
   schoolTubesOn:{value:false},schoolTubeField:{value:null},schoolTubeRoomA:{value:new T.Vector4()},schoolTubeRoomB:{value:new T.Vector4()},
-  schoolTubeStep:{value:new T.Vector3()},schoolTubeBias:{value:new T.Vector3()},schoolStationOffset:{value:0},schoolTubeHeights:{value:new T.Vector2()}
+  schoolTubeStep:{value:new T.Vector3()},schoolTubeBias:{value:new T.Vector3()},schoolStationOffset:{value:0},schoolTubeHeights:{value:new T.Vector3()},
+  schoolClassBounds:{value:new T.Vector4()},schoolClassLift:{value:0}
  };
  const bound=new WeakSet(),plans={campus:{rooms:campusRooms},station:null};
  let selected=null;
- function activate(day,map){
+ function activate(day,map,classroomLift=0){
   const plan=map==='bus'?plans.station:plans.campus;
   uniforms.schoolTubesOn.value=Boolean(day&&plan);
   if(!day||!plan)return;
+  bounds(uniforms.schoolClassBounds.value,classroomLift!=null?plan.rooms[2]:null);
+  uniforms.schoolClassLift.value=classroomLift??0;
   if(!plan.field){plan.field=bake(plan.rooms);assets.add(plan.field.texture);}
   if(plan===selected)return;
   selected=plan;
   const field=plan.field;uniforms.schoolTubeField.value=field.texture;
   uniforms.schoolTubeStep.value=field.step;uniforms.schoolTubeBias.value=field.bias;
-  uniforms.schoolTubeHeights.value.set(plan.rooms[0].height+.035,(plan.rooms[1]?.height??0)+.035);
+  uniforms.schoolTubeHeights.value.set(plan.rooms[0].height+.035,(plan.rooms[1]?.height??0)+.035,(plan.rooms[2]?.height??0)+.035);
   uniforms.schoolStationOffset.value=0;
   bounds(uniforms.schoolTubeRoomA.value,plan.rooms[0]);bounds(uniforms.schoolTubeRoomB.value,plan.rooms[1]);
  }
@@ -108,8 +115,11 @@ export function createFluorescentLighting(campusRooms,assets){
    shader.fragmentShader=header+shader.fragmentShader.replace('#include <opaque_fragment>',`
     if(schoolTubesOn){
      vec3 p=cameraPosition-vViewPosition*mat3(viewMatrix);p.x-=schoolStationOffset;
-     if(p.y>-.035&&((p.y<schoolTubeHeights.x&&inTubeRoom(p.xz,schoolTubeRoomA))||
+     bool inClass=inTubeRoom(p.xz,schoolClassBounds);
+     if(p.y>-.035&&((inClass&&p.y<schoolTubeHeights.z+schoolClassLift)||
+         (p.y<schoolTubeHeights.x&&inTubeRoom(p.xz,schoolTubeRoomA))||
          (p.y<schoolTubeHeights.y&&inTubeRoom(p.xz,schoolTubeRoomB)))){
+      if(inClass)p.y-=schoolClassLift;
       vec4 field=texture(schoolTubeField,p*schoolTubeStep+schoolTubeBias);
       vec3 n=normal*mat3(viewMatrix);
       float direct=max(0.,dot(n,field.rgb*2.-1.));

@@ -2,7 +2,7 @@ import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
 import {RULE_FIELDS,validTuning,tuningForm,readTuning} from './round-tuning93.js?v=campus-249&rev=249';
 import {setupControlSettings} from './control-settings64.js?v=campus-249&rev=249';
 import {prefersMobileRendering,initialQuality} from './render-budget67.js?v=campus-83&rev=158';
-import {playCampusFoley,warmCampusFoley} from './foley-audio54.js?v=campus-101&rev=225';
+import {playCampusFoley,warmCampusFoley,syncEatingFoley,finishEatingFoley} from './foley-audio54.js?v=campus-264&rev=264';
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const KEY = 'campus-afterbell-settings-v1';
@@ -45,6 +45,8 @@ class MenuAudio {
   apply(){if(!this.context)return;this.fx.gain.setTargetAtTime(settings.muted?0:settings.sfx/100*.55,this.context.currentTime,.025);}
   click(){if(this.context&&!settings.muted)playCampusFoley(this,'tap');}
   effect(kind,volume=1){if(this.context&&!settings.muted)playCampusFoley(this,kind,volume);}
+  eating(seconds,holding){syncEatingFoley(this,seconds,holding);}
+  finishEating(){finishEatingFoley(this);}
   async pause(){if(this.context?.state==='running')try{await this.context.suspend();}catch{}}
   dispose(){this.context?.close();}
 }
@@ -139,7 +141,7 @@ $('#public-refresh').addEventListener('click',async()=>{
  browseRequest?.abort();const request=new AbortController();browseRequest=request;
  const list=$('#public-list');list.textContent='正在查找…';
  try{
-  const {browsePublicRooms}=await import('./public-rooms243.js?v=campus-263&rev=263');
+  const {browsePublicRooms}=await import('./public-rooms243.js?v=campus-264&rev=264');
   const entries=await browsePublicRooms(request.signal);
   if(request.signal.aborted)return;
   list.textContent=entries.length?'':'目前没有可见的公开房间';
@@ -199,7 +201,7 @@ $('#room-enter').addEventListener('click',async()=>{
     const prepared=ensureWorld();
     prepared.then(world=>{if(!world)connection.abort();});
     entryCharacter=randomStudent();
-    const {connectPeerRoom:connectCampusRoom}=await import('./peer-room79.js?v=campus-263&rev=263');
+    const {connectPeerRoom:connectCampusRoom}=await import('./peer-room79.js?v=campus-264&rev=264');
     const online=await connectCampusRoom({code,name:$('#room-name').value.trim()||'同学',character:entryCharacter,rolePreference:roundOptions.role,map:roundOptions.map,maxPlayers:roundOptions.maxPlayers,settings:{title:$('#create-room-title').value.trim()||($('#room-name').value.trim()||'同学')+'的房间',bellAccess:$('#create-bell-access').value,visibility:$('#create-visibility').value,duration:roundOptions.duration,target:roundOptions.target,chalkStamina:roundOptions.chalkStamina,tuning:roundOptions.tuning},signal:connection.signal,onRetry:()=>{if(roomConnecting===connection)button.textContent='正在重连…';},onError:e=>toast(typeof e==='string'?e:e.message)});
     let released=false;
     const release=()=>{if(!released){released=true;online.leave();}};
@@ -243,7 +245,7 @@ function ensureWorld(){
   worldPromise=(async()=>{
     let prepared=null;
     try{
-      const [module,controller]=await Promise.all([import('./classroom.js?v=campus-263&rev=263'),import('./classroom-game.js?v=campus-263&rev=263')]);
+      const [module,controller]=await Promise.all([import('./classroom.js?v=campus-264&rev=264'),import('./classroom-game.js?v=campus-264&rev=264')]);
       if(disposed)return null;
       loadStep(38,'正在加载场景与同学');prepared=await module.createClassroom($('#classroom'),{active:false,snapEntry:true,onProgress:(fraction,label)=>loadStep(38+Math.round(55*fraction),label)});
       if(disposed){prepared.dispose();return null;}

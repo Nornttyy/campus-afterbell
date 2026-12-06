@@ -1,18 +1,19 @@
 import {COMPUTER_GAMES} from './computer-rules55.js?v=campus-96';
-import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-263&rev=263';
+import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-264&rev=264';
 import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-95&rev=202';
 import {dishLabels} from './hotpot-food94.js?v=campus-94&rev=206';
 import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus-83&rev=225';
 import {readControls,actionForCode,keyLabel} from './control-settings64.js?v=campus-249&rev=249';
-import {createReferenceHUD} from './reference-hud54.js?v=campus-263&rev=263';
-import {interactionIntent} from './interaction-intent54.js?v=campus-263&rev=263';
-import {createSessionUI} from './session-ui.js?v=campus-263&rev=263';
+import {createReferenceHUD} from './reference-hud54.js?v=campus-264&rev=264';
+import {interactionIntent} from './interaction-intent54.js?v=campus-264&rev=264';
+import {createSessionUI} from './session-ui.js?v=campus-264&rev=264';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';
+import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createVisionEffects} from './vision-effects.js?v=campus-111&rev=215';
 
-import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-263&rev=263';
+import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-264&rev=264';
 import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
-import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-263&rev=263';
+import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-264&rev=264';
 // Input/UI only. Perception, movement and team results live in rules.
 export function createClassroomGame({scene,audio,onExit,round:providedRound=null,sessionFactory=createSessionUI}){
   let round=providedRound||createSoloRound(),externalRound=providedRound,options={role:'student',map:'classroom'};
@@ -27,6 +28,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
   let hallNotice=createHallNotice();
   const roundNotices=createNoticeQueue($('#round-feedback'),'pop');
   let active=false,finished=false,continued=false,raf=0,last=0,lastHud=0,lastEffect=0;
+  let usePressedAt=0;
   const teacherFootsteps=createTeacherFootsteps();
   let yaw=0,pitch=0,dragLook=false,dragX=0,dragY=0,lastFriends='',lastTeacher=null,lastSeated=null;
   let lastVideoReport=-Infinity,lastVideoPlaying=false;
@@ -37,7 +39,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     if(playing!==lastVideoPlaying||playing&&now-lastVideoReport>=250){round.setComputerPlayback?.({playing,visible,mediaTime:Number.isFinite(mediaTime)&&mediaTime>=0?mediaTime:0});lastVideoPlaying=playing;lastVideoReport=now;}
   }
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-  function release(){if(sweeping||round.snapshot().fixtureUse)round.setFixtureUse?.(null);sweeping=false;if(round.map==='exam')round.setExamUse?.(null);if(round.player.mapActivity?.kind==='plunge')round.releaseMapActivity();stopVideoWatching();inputs.clear();round.hold(false);round.setRescue(null);round.setWriting?.(false);round.setDoorUse?.(false);}
+  function release(){audio.eating?.(null);if(sweeping||round.snapshot().fixtureUse)round.setFixtureUse?.(null);sweeping=false;if(round.map==='exam')round.setExamUse?.(null);if(round.player.mapActivity?.kind==='plunge')round.releaseMapActivity();stopVideoWatching();inputs.clear();round.hold(false);round.setRescue(null);round.setWriting?.(false);round.setDoorUse?.(false);}
   function setPosture(value){return round.player.id===-1?round.setSprint?.(value):round.setCrouch(value);}
   function stopMovement(){keys.clear();physicalKeys.clear();round.setMovement(0,0);setPosture(false);dragLook=false;}
   function unlock(){if(document.pointerLockElement===canvas)document.exitPointerLock();}
@@ -165,14 +167,13 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     $('#result-actions').textContent=s.role==='teacher'?`找到 ${s.caughtCount} / ${s.teamSize} 位捣蛋同学`:Object.entries(s.completed).filter(([kind,count])=>count>0&&labels[kind]).map(([kind,count])=>`${labels[kind]} ${count}`).join(' · ');
     const retry=$('#retry-game');retry.textContent='继续';retry.disabled=false;referenceHUD.finish(s);if(!resultDialog.open)resultDialog.showModal();
   }
-  let recordedDrinkSoundPlayed=false;
-  function processEvents(){if(round.player.action!=='drink'||!round.player.holding)recordedDrinkSoundPlayed=false;const events=round.drainEvents();if(!events.length)return;const role=round.snapshot().role;for(const e of events){
+  function processEvents(){const events=round.drainEvents();if(!events.length)return;const role=round.snapshot().role;for(const e of events){
     if(e.recipientId!=null&&e.recipientId!==round.player.id)continue;
     const notice=referenceNotice(e,role);if(notice)feedback(notice.text,notice.kind);
     if(e.type==='chalk-hit')scene.playWorldEffect?.(e);
-    const sound=soundForEvent(e,round.player);if(sound&&e.type!=='use-gulp')audio.effect?.(sound.kind,sound.gain);
-    if(e.type==='use-gulp'&&sound&&!recordedDrinkSoundPlayed){audio.effect?.('use-crunch',sound.gain);recordedDrinkSoundPlayed=true;}
-    if(e.type==='drink-complete'&&e.studentId===round.player.id)recordedDrinkSoundPlayed=false;
+    if((e.type==='food-complete'||e.type==='drink-complete')&&e.studentId===round.player.id)audio.finishEating?.();
+    const sound=soundForEvent(e,round.player);
+    if(sound&&e.type!=='use-crunch'&&e.type!=='use-gulp')audio.effect?.(sound.kind,sound.gain);
     if(e.type==='elevator-start'){release();audio.effect?.('lift-depart',.58);}
     if(e.type==='elevator-arrived'){options.map=e.map;audio.effect?.('lift-arrive',.46);}
     if(e.type==='school-bell'){audio.effect?.('school-bell-in');scene.playFeedback?.('bell');}
@@ -274,6 +275,9 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     // only a long foreground stall is bounded to avoid an unbounded catch-up.
     if(!active)return;raf=requestAnimationFrame(frame);const dt=Math.min(.25,Math.max(0,(now-last)/1000||0));last=now;movement();const s=round.step(dt);updateDrawerLook(s,dt);updateComputerFocus(s,now);reportVideoWatching(s,now);processEvents();renderUseProgress(s);vision?.update(s);
 
+    const using=inputs.size>0&&s.holding&&!s.paused&&s.status==='playing';
+    const eatingSeconds=using&&s.player.eating?Math.min(s.actionProgress*INTERACTION_SECONDS,Math.max(0,now-usePressedAt)/1000):null;
+    audio.eating?.(eatingSeconds,using);
     const hallMessage=hallNotice(s);if(hallMessage)feedback(hallMessage,'info');
     playFootsteps(s);
     if(now-lastHud>80){lastHud=now;render(s);}else scene.setGameplay(s);
@@ -302,7 +306,12 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
   function pause(value=true){if(!active||finished)return;release();stopMovement();round.pause(value);if(value){unlock();if(!pauseDialog.open)pauseDialog.showModal();}else{if(pauseDialog.open)pauseDialog.close();lock();}render(round.snapshot());}
   const canInput=()=>active&&!resultDialog.open&&!session.modal&&!round.paused&&(round.status==='playing'||finished&&continued);
   let copyingExam=false,sweeping=false;
-  function hold(id,value){if(!canInput())return;
+  function hold(id,value){
+    if(!value&&inputs.delete(id)){
+      if(!inputs.size){audio.eating?.(null);round.releaseUse();}
+      render(round.snapshot());return;
+    }
+    if(!canInput())return;
     const state=round.snapshot();
     if((state.lobbyRole||state.role)==='teacher'){if(value)round.throwChalk();processEvents();render(round.snapshot());return;}
     const monitor=scene.getAimedComputer?scene.getAimedComputer():scene.getInteraction?.();
@@ -324,7 +333,13 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
       if(!value||question!=null)round.setExamUse(value?question:null);
       render(round.snapshot());return;
     }
-    if(value&&round.player.burpReadyLeft>0){round.burp?.();return;}if(value){if(round.hold(true))inputs.add(id);}else{const wasHeld=inputs.delete(id);if(wasHeld&&!inputs.size)round.releaseUse();}render(round.snapshot());}
+    if(value&&round.player.burpReadyLeft>0){round.burp?.();return;}
+    if(value&&round.hold(true)){
+      if(!inputs.size)usePressedAt=performance.now();
+      inputs.add(id);
+    }
+    render(round.snapshot());
+  }
   function applyIntent(key){
     if(!active||finished||round.paused||round.status!=='playing')return false;
     const intent=interactionIntent(round.snapshot(),scene.getInteraction?.(),key);if(!intent)return false;
