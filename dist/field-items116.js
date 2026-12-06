@@ -1,6 +1,6 @@
-import {simulateLooseItems,distanceToItem} from './loose-rigid-body200.js?v=campus-266&rev=266';
-import {createSmokeProjectile} from './smoke-physics.js?v=campus-266&rev=266';
-import {actorEyePosition} from './classroom-layout.js?v=campus-266&rev=266';
+import {simulateLooseItems,distanceToItem} from './loose-rigid-body200.js?v=campus-270&rev=270';
+import {createSmokeProjectile} from './smoke-physics.js?v=campus-270&rev=270';
+import {actorEyePosition} from './classroom-layout.js?v=campus-270&rev=270';
 import {PLAYGROUND_LAYOUT,vendingPoint} from './playground-layout70.js?v=campus-249&rev=249';
 
 const foods=['snack','drink','burger','noodles','chips','gum'];

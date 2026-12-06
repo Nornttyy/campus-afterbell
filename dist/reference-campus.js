@@ -7,13 +7,13 @@ import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSnapshot} from './school-door-motion65.js?v=campus-92&rev=185';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
-import {createCampusWallProps} from './campus-wall-props54.js?v=campus-266&rev=266';
-import {buildDesktop55} from './computer-hardware55.js?v=campus-266&rev=266';
-import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-266&rev=266';
-import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-266&rev=266';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-266&rev=266';
-import {CLASS_TURN,turnedClass,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,floorHeight} from './classroom-layout.js?v=campus-266&rev=266';
-import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-266&rev=266';
+import {createCampusWallProps} from './campus-wall-props54.js?v=campus-270&rev=270';
+import {buildDesktop55} from './computer-hardware55.js?v=campus-270&rev=270';
+import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-270&rev=270';
+import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-270&rev=270';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-270&rev=270';
+import {CLASS_TURN,turnedClass,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,floorHeight} from './classroom-layout.js?v=campus-270&rev=270';
+import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-270&rev=270';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=189';
 const [OFFICE_DESK]=OFFICE_DESKS,[OFFICE_CHAIR]=OFFICE_CHAIRS;
 // Editable architecture based on the observed classroom/corridor, not a flat photo.
@@ -766,8 +766,8 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  // A courtyard with real building depth: the front face is piers and spandrels,
  // so each window has an open reveal instead of a pane pasted onto a slab.
  const school=new T.Group();school.name='courtyard-school-wings';room.add(school);
- const block=mat('#c4bfaa',{roughness:.89}),pier=mat('#aaa790',{roughness:.79}),ledge=mat('#d2cfba',{roughness:.76}),reveal=mat('#51655c',{roughness:.86}),windowMetal=mat('#779589',{metalness:.38,roughness:.35});
- const reflection=texture(256,256,(c,w,h)=>{const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#406a66');g.addColorStop(.57,'#678a7c');g.addColorStop(1,'#45685f');c.fillStyle=g;c.fillRect(0,0,w,h);c.fillStyle='rgba(210,229,211,.17)';c.beginPath();c.moveTo(12,25);c.lineTo(181,25);c.lineTo(245,87);c.lineTo(76,87);c.closePath();c.fill();c.fillStyle='rgba(36,62,55,.24)';c.fillRect(0,190,w,7);});
+ const block=mat('#eadfc6',{roughness:.89}),pier=mat('#ccab77',{roughness:.79}),ledge=mat('#f1e8d3',{roughness:.76}),reveal=mat('#697c7c',{roughness:.86}),windowMetal=mat('#9bbec6',{metalness:.38,roughness:.35});
+ const reflection=texture(256,256,(c,w,h)=>{const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#609eb8');g.addColorStop(.57,'#add6df');g.addColorStop(1,'#799fa7');c.fillStyle=g;c.fillRect(0,0,w,h);c.fillStyle='rgba(236,249,242,.35)';c.beginPath();c.moveTo(12,25);c.lineTo(181,25);c.lineTo(245,87);c.lineTo(76,87);c.closePath();c.fill();c.fillStyle='rgba(48,93,111,.16)';c.fillRect(0,190,w,7);});
  const pane=mat('#ffffff',{map:reflection,metalness:.20,roughness:.28});
  function schoolWing(x,z,rotation,bays=8){
   const wing=new T.Group();wing.name='school-wing';wing.position.set(x,0,z);wing.rotation.y=rotation;school.add(wing);
@@ -803,7 +803,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  // Low-detail opaque crowns establish the volume; shared cutout leaf sprays
  // soften the outline. This stays under 5k triangles for all eight trees.
  const branchMat=mat('#8a7857',{roughness:.96}),crownMat=mat('#ffffff',{vertexColors:true,roughness:1});
- const leafImage=texture(256,256,(c,w,h)=>{c.clearRect(0,0,w,h);for(let n=0;n<140;n++){const a=n*2.39996,r=Math.sqrt(n/140)*109,x=128+Math.cos(a)*r,y=128+Math.sin(a)*r*.83;c.fillStyle=['#568042','#76a34e','#94b35b','#709449'][n%4];c.beginPath();c.ellipse(x,y,7+n%5,4+n%3,a,0,Math.PI*2);c.fill();}}),leafMat=mat('#ffffff',{map:leafImage,alphaTest:.45,side:T.DoubleSide,roughness:1}),leafGeo=new T.PlaneGeometry(.83,.69);assets.add(leafGeo);
+ const leafImage=texture(256,256,(c,w,h)=>{c.clearRect(0,0,w,h);for(let n=0;n<140;n++){const a=n*2.39996,r=Math.sqrt(n/140)*109,x=128+Math.cos(a)*r,y=128+Math.sin(a)*r*.83;c.fillStyle=['#6f9c43','#8cba50','#bdd56b','#8bad4d'][n%4];c.beginPath();c.ellipse(x,y,7+n%5,4+n%3,a,0,Math.PI*2);c.fill();}}),leafMat=mat('#ffffff',{map:leafImage,alphaTest:.45,side:T.DoubleSide,roughness:1}),leafGeo=new T.PlaneGeometry(.83,.69);assets.add(leafGeo);
  function canopy(seed){
   const g=new T.SphereGeometry(1,12,6),p=g.attributes.position,colors=[],dark=new T.Color('#44643b'),light=new T.Color('#9eb958');
   for(let i=0;i<p.count;i++){
@@ -898,7 +898,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    newspaperMaterial.map=['toilet','exam'].includes(mapKind(map))&&artwork.dayChalkboard?artwork.dayChalkboard:poster;
    newspaper.scale.x=newspaperScale*fitPrint(5.38,2.28,newspaperMaterial.map===artwork.dayChalkboard?1060/450:1881/836)[0]/5.38;
    const turn=turnedClass(map);
-   sashPaint.color.set(['classroom','cleanup','tiered','computer','exam','hotpot'].includes(mapKind(map))?'#496864':'#748e8f');
+   sashPaint.color.set(['classroom','cleanup','tiered','computer','exam','hotpot'].includes(mapKind(map))?'#3c6072':'#748e8f');
    for(const group of [teachingFixtures,rearFixtures]){
     group.rotation.y=turn?Math.PI:0;
     group.position.set(turn?CLASS_TURN.x:0,0,turn?CLASS_TURN.z:0);
@@ -909,8 +909,6 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    // The slab still casts sunlight onto the room. Its indoor face is lit by
    // window bounce and the tubes; sampling its own sun shadow made it ripple.
    classroomCeiling.receiveShadow=!ordinary;
-   if(ordinary)boardEnamel.color.setRGB(1.95,.93,1.94);
-   else boardEnamel.color.setHex(0xffffff);
    const height=teachingRoomHeight(map),corniceBottom=height-(CEILING_HEIGHT-4.177);
    const headerScale=Math.min(1,(corniceBottom-3.49-.05)/.54);
    teachingHeader.scale.setScalar(headerScale);

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.module.js';
 import {CLASSROOM,CORRIDOR,DOORS,OFFICE_DESKS,START_BELL_POSITION} from '../dist/classroom-layout.js';
-import {createDayCastShadows} from '../dist/surface-materials.js';
+import {createPlaygroundRoom} from '../dist/playground-room70.js';
 import {setCharacterClassroomDay,setCharacterNight} from '../dist/character-materials.js';
 import {campusScene} from './campus-geometry54-helpers.mjs';
 
@@ -147,26 +147,27 @@ test('ordinary classroom prints occupy opposite solid window piers and the hall 
  }finally{dispose();}
 });
 
-test('map transitions reuse the filtered sun shadow and release the daytime contrast in darkness',()=>{
- const scene=new T.Scene(),geometry=new T.BoxGeometry(),floor=new T.MeshStandardMaterial();
- const glass=new T.MeshStandardMaterial({transparent:true}),skyline=new T.MeshStandardMaterial();
- const paneShader=glass.onBeforeCompile,cityShader=skyline.onBeforeCompile,original=floor.onBeforeCompile;
- const receiver=new T.Mesh(geometry,[floor,glass]),city=new T.Mesh(geometry,skyline);
- receiver.receiveShadow=true;scene.add(receiver,city);
+test('filtered field shadows stay on the four playing surfaces and leave the skyline and interior alone',()=>{
+ const field=createPlaygroundRoom({includeSky:false});
+ const {campus,dispose}=campusScene();
  try{
-  const change=createDayCastShadows();
-  change(scene,.88);
-  const daylight=floor.onBeforeCompile;
-  assert.notEqual(daylight,original);assert.equal(glass.onBeforeCompile,paneShader);assert.equal(skyline.onBeforeCompile,cityShader);
-  const shader={uniforms:{},fragmentShader:T.ShaderLib.standard.fragmentShader};
-  daylight.call(floor,shader);
-  const filtered=shader.fragmentShader.match(/getShadow\( directionalShadowMap\[ i \]/g);
-  assert.equal(filtered?.length,1,'main light and shaded fill must reuse the same filtered sample');
-  assert.match(shader.fragmentShader,/directLight\.color \*= campusSunVisibility/);
-  change(scene,.44);assert.equal(shader.uniforms.campusCastShade.value,.44);
-  change(scene,0);assert.equal(shader.uniforms.campusCastShade.value,0);
-  change(scene,.88);assert.equal(floor.onBeforeCompile,daylight);
- }finally{geometry.dispose();floor.dispose();glass.dispose();skyline.dispose();}
+  const materials=new Set();
+  field.group.traverse(o=>{if(o.isMesh&&!Array.isArray(o.material))materials.add(o.material);});
+  const receivers=[...materials].filter(m=>m.customProgramCacheKey().includes('field-sun'));
+  assert.equal(receivers.length,4);
+  for(const material of receivers){
+   const shader={uniforms:{},vertexShader:T.ShaderLib.standard.vertexShader,fragmentShader:T.ShaderLib.standard.fragmentShader};
+   material.onBeforeCompile(shader);
+   assert.equal(shader.fragmentShader.match(/getShadow\( directionalShadowMap\[ i \]/g)?.length,1);
+   assert.match(shader.fragmentShader,/directLight\.color \*= fieldSunVisibility/);
+  }
+  for(const stage of ['playground','classroom','night']){
+   campus.setMap(stage);
+   campus.enclosure.traverse(o=>{
+    if(o.isMesh)for(const m of [o.material].flat())assert.doesNotMatch(m.customProgramCacheKey(),/field-sun/);
+   });
+  }
+ }finally{field.dispose();dispose();}
 });
 
 test('powered corridor and staffroom tubes light the facing wall and desk, with shelter below the desk',()=>{

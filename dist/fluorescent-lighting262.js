@@ -130,12 +130,13 @@ export function createFluorescentLighting(campusRooms,assets){
       float direct=max(0.,dot(n,field.rgb*2.-1.));
       vec3 lamp=vec3(1.,.981,.924)*${cap.toFixed(1)}*field.a*(.23+.85*direct);
       if(inClass)lamp*=schoolClassOutput;
-      outgoingLight+=lamp*${m.isMeshStandardMaterial?'material.diffuseColor':'diffuseColor.rgb*.64'};
+      // Convert tube irradiance to diffuse radiance in the same units as the daylight pass.
+      outgoingLight+=lamp*RECIPROCAL_PI*${m.isMeshStandardMaterial?'material.diffuseColor':'diffuseColor.rgb*.64'};
      }
     }
     #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey=()=>key+'-fluorescent262';m.needsUpdate=true;
+  m.customProgramCacheKey=()=>key+'-fluorescent270';m.needsUpdate=true;
  }
  function bind(root){root.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material])bindMaterial(m);});}
  return {activate,bind,registerStation(room){plans.station={rooms:[room]};},
