@@ -1,6 +1,6 @@
-import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-260&rev=260';
+import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-261&rev=261';
 import * as T from './vendor/three.module.js';
-import {CLASSROOM,CORRIDOR,OFFICE} from './classroom-layout.js?v=campus-260&rev=260';
+import {CLASSROOM,CORRIDOR,OFFICE} from './classroom-layout.js?v=campus-261&rev=261';
 // The three colour channels store window bounce near the floor, window bounce
 // at eye height, and diffuse light near the suspended hall tubes. One bilinear
 // lookup covers the architecture on both desktop and touch devices.
@@ -32,11 +32,11 @@ function makeSeatShade(){
   data.fill(0);
   for(const seat of seats){
    const yaw=seat.yaw||0;
-   footprint(seat.deskX,seat.deskZ,yaw,.86,.69,.68);
-   footprint(seat.x,seat.z,yaw,.44,.42,.43);
+   footprint(seat.deskX,seat.deskZ,yaw,.82,.65,.79);
+   footprint(seat.x,seat.z,yaw,.42,.40,.55);
    for(const [cx,cz,fx,fz] of [[seat.deskX,seat.deskZ,.532,.325],[seat.x,seat.z,.225,.25]])
     for(const a of [-fx,fx])for(const b of [-fz,fz])
-     footprint(cx+Math.cos(yaw)*a+Math.sin(yaw)*b,cz-Math.sin(yaw)*a+Math.cos(yaw)*b,0,.105,.105,.58);
+     footprint(cx+Math.cos(yaw)*a+Math.sin(yaw)*b,cz-Math.sin(yaw)*a+Math.cos(yaw)*b,0,.103,.103,.76);
   }
   texture.needsUpdate=true;
  }
@@ -184,13 +184,13 @@ const finishes={
      // shadow on the aisle side of each real desk, including in rotated rows.
      vec2 shadowOffset=-directionToSun.xz*.23/max(.18,directionToSun.y)/vec2(${f(CLASSROOM.maxX-CLASSROOM.minX)},${f(CLASSROOM.maxZ-CLASSROOM.minZ)});
      float penumbra=texture2D(seatShade,seatUv-shadowOffset).r;
-     diffuseColor.rgb*=mix(.96,1.075,pool)*(1.0-.47*penumbra);
+     diffuseColor.rgb*=mix(.96,1.075,pool)*(1.0-.51*penumbra);
     }
    }else{
     diffuseColor.rgb*=mix(vec3(.88,.91,.96),vec3(1.07,1.045,1.01),pool);
     if(upperFloorSeats){
      vec2 uv=(p88.xz-vec2(${f(CLASSROOM.minX)},${f(CLASSROOM.minZ)}))/vec2(${f(CLASSROOM.maxX-CLASSROOM.minX)},${f(CLASSROOM.maxZ-CLASSROOM.minZ)});
-     diffuseColor.rgb*=1.0-.55*texture2D(seatShade,uv).r;
+     diffuseColor.rgb*=1.0-.65*texture2D(seatShade,uv).r;
     }
    }
   }`,
@@ -322,7 +322,7 @@ export function createClassroomDaylight(openings,lamps,assets){
      #include <opaque_fragment>`);
    };
   }
-  material.customProgramCacheKey=()=>key+'-window-light249-'+finish+'-'+finishSpec;material.needsUpdate=true;
+  material.customProgramCacheKey=()=>key+'-window-light261-'+finish+'-'+finishSpec;material.needsUpdate=true;
  }
  return{get map(){return bounce.value;},get windowMask(){return transmission.value;},setWindowPlan,seatShade:seatShade.texture,setSeats:seatShade.setSeats,sky:makeDaySky(),afternoonSky:makeDaySky(true),fieldSky:makeDaySky(false,{horizon:[225,237,224],zenith:[38,189,211]}),coachSky:makeDaySky(false,{horizon:[224,231,227],zenith:[77,165,204]}),coolSky:makeDaySky(false,{horizon:[225,235,237],zenith:[91,169,204]}),bind,setOrdinary(value,classroomActive=false,upperSeats=false){ordinary.value=value;classroom.value=classroomActive;upperFloorSeats.value=upperSeats;},
   setSun(sun){directionToSun.value.subVectors(sun.position,sun.target.position).normalize();},

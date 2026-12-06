@@ -1,8 +1,8 @@
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
-import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-260&rev=260';
+import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-261&rev=261';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
-import {createDeskItem} from './game-actors.js?v=campus-260&rev=260';
+import {createDeskItem} from './game-actors.js?v=campus-261&rev=261';
 import {practiceHurdles,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-249&rev=249';
 export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-249&rev=249';
 
@@ -64,24 +64,6 @@ function paintedTexture(kind){
 }
 function rectangleUV(geometry,width,height,scale){const uv=geometry.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*width/scale,uv.getY(i)*height/scale);return geometry;}
 
-// Keep the visible profile of the caster in the fill-lit turf and track. Reuse
-// Three's filtered directional shadow sample; the mobile path adds no texture reads.
-function receiveFieldSun(material){
- const prepare=material.onBeforeCompile,cacheKey=material.customProgramCacheKey();
- const sunPass=T.ShaderChunk.lights_fragment_begin.replace(
-  /(directLight\.color \*= )([^;]*getShadow\( directionalShadowMap\[ i \][^;]*);/,
-  'fieldSunVisibility = $2; directLight.color *= fieldSunVisibility;'
- );
- material.onBeforeCompile=function(shader,renderer){
-  prepare.call(this,shader,renderer);
-  shader.fragmentShader=shader.fragmentShader
-   .replace('#include <lights_fragment_begin>','float fieldSunVisibility=1.0;\n'+sunPass)
-   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
-    reflectedLight.indirectDiffuse *= mix(.22,1.0,fieldSunVisibility);`);
- };
- material.customProgramCacheKey=()=>cacheKey+'-field-sun198';
-}
-
 export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width,length,includeBackground=true,includeSky=true,finishes={},boardInk=null}={}){
  if(width!==undefined||length!==undefined)layout=createPlaygroundLayout({width,length});
  const group=new T.Group();group.name='playground70-independent-outdoor';if(parent)parent.add(group);
@@ -120,7 +102,6 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
    diffuseColor.rgb=mix(grain,diffuseColor.rgb,coverage);`);
  };
  lanePaint.customProgramCacheKey=()=> 'worn-track-markings101';
- for(const surface of [grass,track,lanePaint,concrete,wall,cap])receiveFieldSun(surface);
  const fenceMap=ownTexture(paintedTexture('fence')),fence=mat('#ffffff',{map:fenceMap,side:T.DoubleSide,alphaTest:.25,roughness:.72,metalness:.12});
  const machineColors=[mat('#265b81',{roughness:.4}),mat('#e0ddd0',{roughness:.4}),mat('#c44631',{roughness:.4})],dark=mat('#263d46'),glass=mat('#7bb8be',{roughness:.25}),lightGlass=mat('#d3e5d6',{roughness:.28}),amber=mat('#e8b649'),blue=mat('#2799b7'),red=mat('#d84532'),yellow=mat('#d9bd3b');
  const unitBox=new T.BoxGeometry(1,1,1); // Geometry transforms are baked, never stretch a downloaded prop.
