@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
-import {SURVEILLANCE_MOUNTS,surveillanceMounts} from './surveillance54.js?v=campus-268&rev=268';
-import {floorHeight} from './classroom-layout.js?v=campus-268&rev=268';
-import {createSmokeEffects} from './smoke-effects.js?v=campus-268&rev=268';
+import {SURVEILLANCE_MOUNTS,surveillanceMounts} from './surveillance54.js?v=campus-269&rev=269';
+import {floorHeight} from './classroom-layout.js?v=campus-269&rev=269';
+import {createSmokeEffects} from './smoke-effects.js?v=campus-269&rev=269';
 
 export function createSurveillanceView(scene,renderer,{beforeRender=null,glassInView=null}={}){
  const root=new THREE.Group();root.name='classroom-surveillance';scene.add(root);

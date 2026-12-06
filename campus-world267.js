@@ -1,29 +1,33 @@
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
-import {CLASSROOM,CORRIDOR,OFFICE,LIFT,DOORS,CEILING_HEIGHT,teachingRoomHeight} from './classroom-layout.js?v=campus-268&rev=268';
-import {OPEN_CAMPUS_MAPS} from './campus-destinations.js?v=campus-268&rev=268';
-import {DORM_CEILINGS,DORM_SHELL_SOLIDS,DORM_ROOM_BOUNDS} from './dorm-layout70.js?v=campus-268&rev=268';
-import {CORRIDOR_RETURN,DOOR_INFILL} from './authored-classroom267.js?v=campus-268&rev=268';
+import {CLASSROOM,CORRIDOR,OFFICE,LIFT,DOORS,CEILING_HEIGHT,teachingRoomHeight} from './classroom-layout.js?v=campus-269&rev=269';
+import {OPEN_CAMPUS_MAPS} from './campus-destinations.js?v=campus-269&rev=269';
+import {DORM_CEILINGS,DORM_SHELL_SOLIDS,DORM_ROOM_BOUNDS} from './dorm-layout70.js?v=campus-269&rev=269';
+import {CORRIDOR_RETURN,DOOR_INFILL} from './authored-classroom267.js?v=campus-269&rev=269';
 
 export const BUILDING_FLOORS=Object.freeze(OPEN_CAMPUS_MAPS.filter(id=>id!=='bus'&&id!=='playground'));
 // Elevator labels are gameplay destinations. Their world-space addresses all
 // use the ordinary classroom's entrance height, including the two remote maps.
 export const CAMPUS_ELEVATION=6.20;
-const rowPitch=56;
-export const TEACHING_ROW_WIDTH=34;
-// Centre the second row's windows in the clear gap between the neighbouring
-// lift and office. Both rows keep the ordinary room's board and window axes.
-const setbackZ=(LIFT.maxZ+rowPitch+OFFICE.minZ)/2;
-const sites={playground:[-480,CAMPUS_ELEVATION,0],bus:[480,CAMPUS_ELEVATION,0]};
-for(const [index,map] of BUILDING_FLOORS.entries()){
- const setback=index%2===1,z=Math.floor(index/2)*rowPitch+(setback?setbackZ:0);
- sites[map]=[setback?TEACHING_ROW_WIDTH:0,CAMPUS_ELEVATION,z];
-}
-export const CAMPUS_SITES=Object.freeze(Object.fromEntries(Object.entries(sites).map(([key,site])=>[key,Object.freeze(site)])));
-export const TEACHING_ROW_LENGTH=CAMPUS_SITES[BUILDING_FLOORS.at(-1)][2]-CAMPUS_SITES[BUILDING_FLOORS[0]][2];
+// Stable plan coordinates keep saved projects, the elevator and multiplayer
+// in agreement. Each cluster has its own setback and gap to the next one.
+const plots={
+ classroom:[0,0],computer:[36,-13],cleanup:[78,4],
+ night:[59,-54],tiered:[12,-72],dorm:[22,-125],
+ toilet:[9,53],cafeteria:[45,40],hotpot:[69,86],exam:[3,114],
+ playground:[-480,0],bus:[480,0]
+};
+export const CAMPUS_SITES=Object.freeze(Object.fromEntries(Object.entries(plots).map(
+ ([id,[x,z]])=>[id,Object.freeze([x,CAMPUS_ELEVATION,z])]
+)));
+const teachingPlots=BUILDING_FLOORS.map(id=>plots[id]);
+export const TEACHING_BOUNDS=Object.freeze({
+ minX:Math.min(...teachingPlots.map(p=>p[0])),maxX:Math.max(...teachingPlots.map(p=>p[0])),
+ minZ:Math.min(...teachingPlots.map(p=>p[1])),maxZ:Math.max(...teachingPlots.map(p=>p[1]))
+});
 
-// Neighbouring classrooms have their own shells. Reuse the real openings and
-// batch each material so their exteriors remain inexpensive from another room.
+// The editor overview uses the exterior openings. The occupied room supplies
+// its own detailed walls, in front of the ground-level foundation.
 function storeyShell(map,openings,paint,own){
  const group=new T.Group(),surfaceParts=new Map(),frameParts=new Map();let parts=surfaceParts;
  group.name='campus-envelope-'+map;
@@ -144,7 +148,7 @@ function storeyShell(map,openings,paint,own){
 
 export function createCampusWorld({scene,campus,room,variants,mat,surfaces,assets,bakeStatic}){
  const root=new T.Group();root.name='shared-school-campus';scene.add(root);
- const levels=new Map(),envelopes=new Map();
+ const levels=new Map(),envelopes=new Map(),plinths=new Map();
  const paint={wall:mat('#e1d9c4',{map:surfaces?.wall,roughness:.91}),frame:mat('#526b64',{roughness:.64}),
   sill:mat('#bcc2b7',{roughness:.78}),floor:mat('#a5a498',{map:surfaces?.dayTerrazzo,roughness:.86}),
   glass:mat('#597d84',{roughness:.34,metalness:.16})};
@@ -155,7 +159,7 @@ export function createCampusWorld({scene,campus,room,variants,mat,surfaces,asset
   const [x,,z]=CAMPUS_SITES[id];
   let plinth=i===0?base:base.clone();
   if(id==='dorm')plinth=storeyShell('dorm-foundation',campus.openings,paint,g=>assets.add(g)).envelope;
-  plinth.position.set(x,0,z);foundation.add(plinth);
+  plinth.position.set(x,0,z);foundation.add(plinth);plinths.set(id,plinth);
  }
  bakeStatic(campus.grounds);foundation.add(campus.grounds,campus.windowField);
  for(const map of OPEN_CAMPUS_MAPS){
@@ -163,7 +167,7 @@ export function createCampusWorld({scene,campus,room,variants,mat,surfaces,asset
   if(BUILDING_FLOORS.includes(map)){
    teaching.add(level);
    const {envelope,structure}=storeyShell(map,campus.openings,paint,g=>assets.add(g));
-   level.add(envelope,structure);envelopes.set(map,envelope);
+   envelope.visible=false;level.add(envelope,structure);envelopes.set(map,envelope);
   }else root.add(level);
   levels.set(map,level);
  }
@@ -171,17 +175,16 @@ export function createCampusWorld({scene,campus,room,variants,mat,surfaces,asset
  levels.get('computer').add(variants.group);
  const current=new T.Group();current.name='occupied-floor-interior';
  current.add(room,campus.enclosure,campus.tiered,...campus.facades,variants.upper.root);
- // Input, physics, AI and remote snapshots stay floor-local. Render the entire
- // campus relative to the occupied floor so those coordinates keep metre precision.
+ // Keep local physics coordinates as the player changes sites. Only the
+ // occupied building (including its base) participates in rendering and shadows.
  function enter(map){
   const level=levels.get(map);if(!level)return;
   level.add(current);root.position.copy(level.position).negate();
   teaching.visible=BUILDING_FLOORS.includes(map);
-  levels.get('playground').visible=map==='playground';
-  levels.get('bus').visible=map==='bus';
-  for(const [id,envelope] of envelopes)envelope.visible=id!==map;
+  for(const [id,site] of levels)site.visible=id===map;
+  for(const [id,plinth] of plinths)plinth.visible=id===map;
   root.updateMatrixWorld(true);
  }
  enter('classroom');
- return {root,teaching,foundation,levels,envelopes,enter,reset(){enter('classroom');}};
+ return {root,teaching,foundation,levels,envelopes,plinths,enter,reset(){enter('classroom');}};
 }
