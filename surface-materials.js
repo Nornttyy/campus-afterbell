@@ -3,7 +3,7 @@ import * as T from './vendor/three.module.js';
 const root='./assets/materials/';
 export const CAMPUS_SURFACE_SOURCES=Object.freeze({
  bookCover:root+'grade7-cover-107.webp',bookLeft:root+'lunyu-12-107.webp',bookRight:root+'laozi-4-107.webp',
- officeOak:root+'office-oak92.webp',floor:root+'classroom-aggregate91.webp',dayTerrazzo:root+'classroom-terrazzo249.webp',wall:root+'paint-plaster-34-lossless93.webp',board:root+'chalkboard-34-lossless93.webp',veneer:root+'maple-veneer91.webp',
+ officeOak:root+'office-oak92.webp',floor:root+'classroom-aggregate91.webp',wall:root+'paint-plaster-34-lossless93.webp',board:root+'chalkboard-34-lossless93.webp',veneer:root+'maple-veneer91.webp',
  turf:root+'field-turf91.webp',track:root+'track-granules91.webp',tile:root+'washroom-tile91.webp',cloth:root+'dorm-flannel91.webp',facade:root+'school-facade91.webp',upholstery:root+'coach-upholstery91.webp',broth:root+'hotpot-broth200.webp'
 });
 // Generated albedo stays free of painted scene shadows; scene lights supply them.
@@ -85,47 +85,6 @@ export function setWallSurfaceUV(object,assets,metres=1){
   else uv.setXY(i,x/metres,y/metres);
  }
  object.geometry=geometry;assets.add(geometry);return object;
-}
-
-// Three already samples the filtered sun shadow for direct diffuse light.
-// Keep that result for the skylight and fill beneath the same moving caster.
-const sunPass=T.ShaderChunk.lights_fragment_begin.replace(
- /(directLight\.color \*= )([^;]*getShadow\( directionalShadowMap\[ i \][^;]*);/,
- 'campusSunVisibility = $2; directLight.color *= campusSunVisibility;'
-);
-export function createDayCastShadows(){
- const strength={value:0},bound=new WeakSet();
- function bind(material){
-  if(!material?.isMeshStandardMaterial||material.transparent||bound.has(material))return;
-  bound.add(material);
-  const previous=material.onBeforeCompile,key=material.customProgramCacheKey();
-  material.onBeforeCompile=function(shader,renderer){
-   previous.call(this,shader,renderer);
-   if(!shader.fragmentShader.includes('#include <lights_fragment_begin>')||
-      !shader.fragmentShader.includes('#include <lights_fragment_end>'))return;
-   shader.uniforms.campusCastShade=strength;
-   const tint=material.userData.shadedDiffuseTint;
-   if(tint)shader.uniforms.shadedDiffuseTint={value:tint};
-   shader.fragmentShader=(tint?'uniform vec3 shadedDiffuseTint;\n':'')+'uniform float campusCastShade;\n'+shader.fragmentShader
-    .replace('#include <lights_fragment_begin>','float campusSunVisibility=1.0;\n'+sunPass)
-    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
-     float castShade=campusCastShade*(1.0-campusSunVisibility);
-     reflectedLight.indirectDiffuse*=1.0-castShade;
-     reflectedLight.directDiffuse*=1.0-castShade*(.38+.32*castShade);
-     ${tint?`vec3 pigment=mix(vec3(1.0),shadedDiffuseTint,castShade);
-      reflectedLight.indirectDiffuse*=pigment;reflectedLight.directDiffuse*=pigment;`:''}
-     reflectedLight.indirectSpecular*=1.0-.24*castShade;`);
-  };
-  material.customProgramCacheKey=()=>key+'-cast-shade261'+(material.userData.shadedDiffuseTint?'-tint':'');
-  material.needsUpdate=true;
- }
- return (scene,amount)=>{
-  strength.value=amount;
-  if(amount>0)scene.traverse(object=>{
-   if(!object.isMesh||!object.receiveShadow)return;
-   if(Array.isArray(object.material))object.material.forEach(bind);else bind(object.material);
-  });
- };
 }
 
 // Fixed architectural contact only attenuates indirect bounce. Sunlight and

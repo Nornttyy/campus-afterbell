@@ -1,17 +1,17 @@
 import {createDeskSkinSupport} from './desk-rest189.js?v=campus-117&rev=190';
-import {fitUniform} from './uniform-detail102.js?v=campus-266&rev=266';
+import {fitUniform} from './uniform-detail102.js?v=campus-270&rev=270';
 import {TEACHER_PROPORTIONS} from './teacher-proportions73.js?v=campus-83';
-import {createFacialEffects} from './facial-effects64.js?v=campus-266&rev=266';
+import {createFacialEffects} from './facial-effects64.js?v=campus-270&rev=270';
 import {requireModelBudget} from './model-budget64.js';
 import {createCapturePose} from './capture-poses.js?v=campus-83';
 import * as THREE from './vendor/three.module.js';
 import {normalWalkCycleRate,NORMAL_WALK_SPEEDS,TEACHER_RUN_SPEED} from './movement55.js?v=campus-249&rev=249';
 import {cloneCharacter as cloneSkin} from './clone-character57.js?v=campus-83';
-import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-266&rev=266';
-import {createCrawlPose} from './crawl-pose.js?v=campus-266&rev=266';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-266&rev=266';
-import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-266&rev=266';
-import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-266&rev=266';
+import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-270&rev=270';
+import {createCrawlPose} from './crawl-pose.js?v=campus-270&rev=270';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-270&rev=270';
+import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-270&rev=270';
+import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-270&rev=270';
 
 export async function loadTeacherModel(){
   const url=new URL('./assets/models/teacher-v2.glb?v=mesh-64',import.meta.url);
@@ -22,7 +22,7 @@ export async function loadTeacherModel(){
   const actor=create();actor.createClone=create;return actor;
 }
 
-import {schoolDrawerPack} from './inventory-packs160.js?v=campus-266&rev=266';
+import {schoolDrawerPack} from './inventory-packs160.js?v=campus-270&rev=270';
 import {finishSchoolFurniture} from './school-furniture91.js?v=campus-108&rev=212';
 
 export async function loadDeskModel(grain=null){

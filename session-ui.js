@@ -1,4 +1,4 @@
-import {createRadioUI} from './radio-player93.js?v=campus-266&rev=266';
+import {createRadioUI} from './radio-player93.js?v=campus-270&rev=270';
 import {RULE_FIELDS,tuningForm,readTuning} from './round-tuning93.js?v=campus-249&rev=249';
 import {readControls,applyTouchStyle,actionForCode,usesTouchControls} from './control-settings64.js?v=campus-249&rev=249';
 // Browser input and presentation only; score, inventory and Snake live on the server.

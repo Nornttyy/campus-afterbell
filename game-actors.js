@@ -1,6 +1,6 @@
 import {servingBase} from './serving-pose206.js?v=campus-206&rev=206';
 import {createGripLayer,createPropGripLayer,gripKey} from './item-grips.js?v=campus-117&rev=206';
-import {writingPageY} from './study-book58.js?v=campus-266&rev=266';
+import {writingPageY} from './study-book58.js?v=campus-270&rev=270';
 import {printedPacket,reverseHeldPanels} from './snack-pack111.js?v=campus-113&rev=171';
 import {labelColaCan} from './cola-label.js?v=campus-117&rev=178';
 import {openFoodShell} from './food-waste.js?v=campus-117&rev=176';
@@ -13,8 +13,8 @@ import {createHandSupport} from './hand-support55.js?v=campus-83';
 import * as THREE from './vendor/three.module.js';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
 import {clonePropAsset,propContact} from './prop-assets.js?v=campus-83';
-import {createFirstPersonHandMotion,sampleFoodGesture,fitFirstPersonSurface,firstPersonBookContacts} from './first-person-hand-motion.js?v=campus-266&rev=266';
-import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-266&rev=266';
+import {createFirstPersonHandMotion,sampleFoodGesture,fitFirstPersonSurface,firstPersonBookContacts} from './first-person-hand-motion.js?v=campus-270&rev=270';
+import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-270&rev=270';
 export {loadPropAssets} from './prop-assets.js?v=campus-83';
 
 // Independent gameplay actors. Teacher coordinates: ground y=0, front +Z.
