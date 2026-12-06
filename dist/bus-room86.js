@@ -3,14 +3,14 @@
 import * as T from './vendor/three.module.js';
 import {instanceRigidProps} from './rigid-instances.js?v=campus-83';
 import {coachDistanceAt,COACH_BRAKE_SECONDS,ROAD_SECTION_LENGTH,sectionRandom} from './excursion-journey91.js?v=campus-93';
-import {createExcursionRoad} from './excursion-road91.js?v=campus-93';
+import {createExcursionRoad} from './excursion-road91.js?v=campus-267&rev=267';
 import {END_ORIGIN} from './campus-ends.js?v=campus-101&rev=189';
-import {BUS,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-266&rev=266';
-import {seatPads,stationBay,stationFrost,stationSunlight,coachSunlight,queuePrint} from './coach-finish93.js?v=campus-266&rev=266';
-import {paintCityBays,paintFoliage} from './excursion-city93.js?v=campus-93';
-import {createToiletRoom} from './toilet-room70.js?v=campus-266&rev=266';
+import {BUS,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-267&rev=267';
+import {seatPads,stationBay,stationFrost,stationSunlight,coachSunlight,queuePrint} from './coach-finish93.js?v=campus-267&rev=267';
+import {paintCityBays,paintFoliage} from './excursion-city93.js?v=campus-267&rev=267';
+import {createToiletRoom} from './toilet-room70.js?v=campus-267&rev=267';
 
-export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationDoorModel,roleLocker,schoolBell,hallLamp,boardInk,stationFloor,fluorescents,finishes={}}){
+export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,batchHardware=instanceRigidProps,stationDoorModel,roleLocker,schoolBell,hallLamp,boardInk,stationFloor,fluorescents,finishes={}}){
  const group=new T.Group();group.name='excursion-ground-floor';scene.add(group);group.visible=false;
  const shells=[],chairs=new Map(),cabinets=new Map(),lockers=[],owned=[],ownedTextures=[],leaves=[],wheels=[];
  const world=new T.Group(),vehicle=new T.Group();world.name='excursion-route-world';vehicle.name='excursion-moving-coach';group.add(world);world.add(vehicle);
@@ -477,7 +477,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   restroom=createToiletRoom({parent:vehicle,box,rounded,mat,texture,bakeStatic,finishes,plan:BUS_RESTROOM,standaloneFloor:false});
   restroom.group.position.y=L;
   const furniture=[...chairs.values(),...[...cabinets.values()].map(c=>c.target)];
-  shells.push(...furniture);batches=instanceRigidProps(furniture,vehicle);
+  shells.push(...furniture);batches=batchHardware(furniture,vehicle);
  }
  function setActive(active){if(active)build();group.visible=active;if(active)batches?.sync();}
  function update(state,dt){

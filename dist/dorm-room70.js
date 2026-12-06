@@ -1,7 +1,7 @@
 import {createWallFinish} from './wall-finish190.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
-import {DORM_BUNKS,DORM_BEDS,DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_PILLOW,DORM_CABINET,DORM_ROOM_BOUNDS,DORM_ROOMS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,DORM_HALL_CABINETS,DORM_TABLES,dormDoorPose,dormDoorSolids,dormPoint,dormCabinetDoorPose,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-95&rev=202';
-export * from './dorm-layout70.js?v=campus-95&rev=202';
+import {DORM_BUNKS,DORM_BEDS,DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_PILLOW,DORM_CABINET,DORM_ROOM_BOUNDS,dormRoomDepth,DORM_ROOMS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,DORM_HALL_CABINETS,DORM_TABLES,dormDoorPose,dormDoorSolids,dormPoint,dormCabinetDoorPose,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-267&rev=267';
+export * from './dorm-layout70.js?v=campus-267&rev=267';
 
 const stateValue=(source,id,fallback)=>{const entry=source instanceof Map?source.get(id):source?.[id];return entry==null?fallback:typeof entry==='number'?Math.max(0,Math.min(1,entry)):typeof entry==='object'?!!entry.open:!!entry;};
 const damp=(a,b,dt)=>a+(b-a)*(1-Math.exp(-10*Math.max(0,Math.min(.1,Number.isFinite(dt)?dt:0))));
@@ -19,8 +19,8 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
  const plasterMap=texture(256,256,(c,w,h)=>{c.fillStyle='#dfdaca';c.fillRect(0,0,w,h);for(let i=0;i<1800;i++){c.fillStyle=i%2?'rgba(95,95,81,.035)':'rgba(255,255,245,.05)';c.fillRect((i*83.7)%w,(i*37.41)%h,1+i%3,1);}});textures.add(plasterMap);
  const plaster=material('#fff',{map:plasterMap,roughness:.92}),trim=material('#5b7f79',{roughness:.72}),paint=material('#a8bdb9',{roughness:.62}),steel=material('#a2b0a6',{metalness:.28,roughness:.55}),blue=material('#497d83',{roughness:.68}),curtainMat=material('#43878b',{roughness:.96,side:T.DoubleSide});
  const doors=new Map();
- const b=DORM_ROOM_BOUNDS,w=b.maxX-b.minX,d=b.maxZ-b.minZ;
- const floorGeo=own(new T.PlaneGeometry(w,d)),floorMat=material('#fff',{map:floorMap,roughness:.88}),ceilingMat=material('#677371',{roughness:.96}),pane=material('#659098',{roughness:.54,emissive:'#344c68',emissiveIntensity:.08});
+ const b=DORM_ROOM_BOUNDS,w=b.maxX-b.minX;
+ const floorMat=material('#fff',{map:floorMap,roughness:.88}),ceilingMat=material('#677371',{roughness:.96}),pane=material('#659098',{roughness:.54,emissive:'#344c68',emissiveIntensity:.08});
  floorMap.repeat.set(4,6);
  floorMat.onBeforeCompile=shader=>{
   shader.fragmentShader=shader.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
@@ -31,8 +31,10 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
    reflectedLight.indirectDiffuse*=mix(.74,1.0,smoothstep(.06,.28,min(roomUV.x,1.-roomUV.x)));`);
  };floorMat.customProgramCacheKey=()=> 'dorm-window-on-floor91';
  const hallPaint=material('#fff',{map:plasterMap,roughness:.92});
+ const windowGlass=material('#a8c4d3',{transparent:true,opacity:.18,depthWrite:false,roughness:.28});
  const finish=createWallFinish(textures);finish.set('dorm');finish.bind(hallPaint);
  for(const wall of [...DORM_SHELL_SOLIDS,...DORM_CORRIDOR_SOLIDS,...DORM_CEILINGS]){
+  if(wall.id.startsWith('dorm-room-')&&wall.id.endsWith('-end'))continue;
   const mesh=box(wall.id.includes('ceiling')?ceilingMat:wall.id.startsWith('dorm-hall-')||wall.id.includes('-entry-')?hallPaint:plaster,[(wall.minX+wall.maxX)/2,(wall.minY+wall.maxY)/2,(wall.minZ+wall.maxZ)/2],[wall.maxX-wall.minX,wall.maxY-wall.minY,wall.maxZ-wall.minZ],null,fixed);mesh.name=wall.id;
  }
  // Separate numbered rooms share the corridor; no shared walls across a doorway.
@@ -60,6 +62,9 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
  const doorPaint=material('#91b8bb',{roughness:.7}),doorDark=material('#466e75',{roughness:.68}),doorMetal=material('#b2beb6',{roughness:.44,metalness:.5}),numberGeo=own(new T.PlaneGeometry(.57,.57));
  for(const room of DORM_ROOMS){
   const interior=new T.Group();interior.name='dorm-interior-'+room.id;interior.position.set(room.x,0,room.z);interior.rotation.y=room.yaw;fixed.add(interior);
+  const d=dormRoomDepth(room),floorGeo=own(new T.PlaneGeometry(w,d));
+  const uv=floorGeo.attributes.uv;
+  for(let i=0;i<uv.count;i++)uv.setY(i,uv.getY(i)*d/b.maxZ);
   const floor=render(floorGeo,floorMat,[0,.009,d/2],interior,[-Math.PI/2,0,0]);floor.name='dorm-terrazzo-floor-'+room.id;floor.castShadow=false;
   // Fill the thickness of the portal with the same floor material.
   box(floorMat,[0,-.015,-.1],[1.6,.04,.2],null,interior);
@@ -67,9 +72,14 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
   box(trim,[0,.09,d-.015],[w,.18,.03],null,interior);
   for(const x of[-1.95,1.95]){box(trim,[x,.09,.015],[2.3,.18,.03],null,interior);}
   for(const x of[-.835,.835])box(blue,[x,1.53,-.1],[.07,3.06,.25],null,interior);box(blue,[0,3.065,-.1],[1.74,.07,.25],null,interior);
-  const windowGroup=new T.Group();windowGroup.name='dorm-end-window-'+room.id;windowGroup.position.set(0,1.99,d-.13);interior.add(windowGroup);
-  box(blue,[0,0,0],[3.38,2.12,.12],null,windowGroup);
-  for(const x of[-.81,.81])for(const y of[-.45,.46])box(pane,[x,y,-.073],[1.53,.84,.025],null,windowGroup);
+  const sill=.93,head=3.05,halfWindow=1.69;
+  box(plaster,[0,sill/2,d+.1],[w,sill,.20],null,interior);
+  box(plaster,[0,(b.height+head)/2,d+.1],[w,b.height-head,.20],null,interior);
+  for(const sign of [-1,1])box(plaster,[sign*(w/2+halfWindow)/2,(head+sill)/2,d+.1],[w/2-halfWindow,head-sill,.20],null,interior);
+  const windowGroup=new T.Group();windowGroup.name='dorm-end-window-'+room.id;windowGroup.position.set(0,1.99,d+.06);interior.add(windowGroup);
+  for(const x of [-1.65,1.65])box(blue,[x,0,0],[.08,2.12,.12],null,windowGroup);
+  for(const y of [-1.02,1.02])box(blue,[0,y,0],[3.22,.08,.12],null,windowGroup);
+  box(windowGlass,[0,0,0],[3.22,1.96,.018],null,windowGroup);
   box(paint,[0,0,-.103],[.045,2.02,.04],null,windowGroup);box(paint,[0,0,-.106],[3.28,.045,.045],null,windowGroup);box(paint,[0,-1.08,-.03],[3.53,.07,.28],null,windowGroup);
   for(const x of[-1.82,1.82]){const g=own(new T.PlaneGeometry(.58,2.48,18,1)),a=g.attributes.position;for(let i=0;i<a.count;i++)a.setZ(i,.042*Math.cos(a.getX(i)*57));g.computeVertexNormals();render(g,curtainMat,[x,-.08,-.18],windowGroup);}
   box(steel,[0,1.24,-.16],[4.26,.035,.035],null,windowGroup);
