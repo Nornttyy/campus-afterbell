@@ -1,6 +1,6 @@
-import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-269&rev=269';
+import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-266&rev=266';
 import * as T from './vendor/three.module.js';
-import {CLASSROOM,CORRIDOR,OFFICE} from './classroom-layout.js?v=campus-269&rev=269';
+import {CLASSROOM,CORRIDOR,OFFICE} from './classroom-layout.js?v=campus-266&rev=266';
 // The three colour channels store window bounce near the floor, window bounce
 // at eye height, and diffuse light near the suspended hall tubes. One bilinear
 // lookup covers the architecture on both desktop and touch devices.
@@ -214,10 +214,10 @@ const finishes={
    // grain but compress its contrast across the thin varnished face.
    vec3 grain=diffuseColor.rgb;
    float face=abs(dot(normal,mat3(viewMatrix)*vec3(0.0,1.0,0.0)));
-   float figure=.5+.25*sin(p88.x*4.8+p88.z*1.9)+.25*sin(p88.z*4.1-p88.x*2.6);
-   vec3 honey=mix(vec3(.76,.34,.046),vec3(.89,.47,.099),figure);
-   diffuseColor.rgb=mix(grain,honey,.62*face);
-   diffuseColor.rgb*=mix(vec3(.90,.76,.64),vec3(1.),face);
+   vec3 honey=vec3(.83,.34,.041);
+   diffuseColor.rgb=mix(grain,honey,.36*face);
+   // The pressed plywood on the front edge is much darker than its varnished top.
+   diffuseColor.rgb*=mix(vec3(.85,.65,.53),vec3(1.),face);
    if(classroomDay){
     float aperture=windowTransmission94(p88,2.2)*${f(DAY_SUN_SCALE)};
     diffuseColor.rgb*=mix(vec3(.91,.90,.87),vec3(1.17,1.14,1.05),aperture*face);
@@ -324,7 +324,7 @@ export function createClassroomDaylight(openings,lamps,assets){
       ${portableSun}
      }`);
   };
-  const finishSpec=finish==='furniture'?({'School-tubular-steel':.43,'School-drawer-enamel':.065,'School-maple':.14}[material.name]||0):0;
+  const finishSpec=finish==='furniture'?({'School-tubular-steel':.34,'School-drawer-enamel':.13,'School-maple':.075}[material.name]||0):0;
   if(finishSpec>0){
    const drawer=material.name==='School-drawer-enamel';
    const base=material.onBeforeCompile;
@@ -339,8 +339,7 @@ export function createClassroomDaylight(openings,lamps,assets){
        float downFacing=max(0.0,-dot(normal,viewMatrix[1].xyz));
        outgoingLight*=1.0-.17*gapsUnderTop-.21*downFacing;
       }`:''}
-      ${material.name==='School-maple'?`float broad=pow(max(0.,dot(ray,normalize(vec3(.83,.42,.19)))),3.);
-       outgoingLight+=vec3(1.,.91,.72)*${finishSpec.toFixed(3)}*(.38+.62*glancing)*broad;`:`outgoingLight+=vec3(.80,.91,1.0)*${finishSpec.toFixed(3)}*(.23+.77*glancing)*strip;`}
+      outgoingLight+=vec3(.80,.91,1.0)*${finishSpec.toFixed(3)}*(.23+.77*glancing)*strip;
      }
      #include <opaque_fragment>`);
    };

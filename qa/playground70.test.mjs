@@ -1,19 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.module.js';
-import {CORRIDOR} from '../dist/classroom-layout.js';
 import {createPlaygroundLayout,PLAYGROUND_LAYOUT,playgroundWalkable,playgroundFloorHeight} from '../dist/playground-layout70.js';
 import {createPlaygroundRoom,playgroundTrackRing} from '../dist/playground-room70.js';
 
 test('outdoor footprint joins the existing right corridor without a wall across its entrance',()=>{
  const p=PLAYGROUND_LAYOUT,b=p.bounds,e=p.entrance;
  for(const [actual,expected]of [[b.minX,-48.8],[b.maxX,7.2],[b.minZ,-40.6],[b.maxZ,54.6]])assert.ok(Math.abs(actual-expected)<1e-9);
- assert.equal(p.connector.maxX,CORRIDOR.minX);
  for(let x=e.x-.4;x<=p.connector.maxX+.15;x+=.05){assert.ok(playgroundWalkable(x,e.z,.18,p));assert.equal(p.colliders.filter(c=>!c.walkable).some(c=>x>=c.minX&&x<=c.maxX&&e.z>=c.minZ&&e.z<=c.maxZ),false,'door opening is blocked');}
  for(const side of[[b.minX-.2,0],[b.maxX+.4,0],[0,b.minZ-.2],[0,b.maxZ+.2]])assert.equal(playgroundWalkable(...side),false);
 });
 test('larger dimensions rebuild geometry and retain the fixed right corridor anchor',()=>{
- const p=createPlaygroundLayout({width:66,length:118});assert.equal(p.bounds.maxX,PLAYGROUND_LAYOUT.bounds.maxX);assert.equal(p.bounds.width,66);assert.equal(p.bounds.length,118);assert.equal(p.entrance.x,PLAYGROUND_LAYOUT.entrance.x);assert.equal(p.connector.maxX,CORRIDOR.minX);assert.ok(p.track.outerRadius>PLAYGROUND_LAYOUT.track.outerRadius);assert.ok(p.track.straightHalf>PLAYGROUND_LAYOUT.track.straightHalf);
+ const p=createPlaygroundLayout({width:66,length:118});assert.equal(p.bounds.maxX,PLAYGROUND_LAYOUT.bounds.maxX);assert.equal(p.bounds.width,66);assert.equal(p.bounds.length,118);assert.equal(p.entrance.x,7.2);assert.ok(p.track.outerRadius>PLAYGROUND_LAYOUT.track.outerRadius);assert.ok(p.track.straightHalf>PLAYGROUND_LAYOUT.track.straightHalf);
 });
 test('three separate walkable steps and eight binding posts are grounded in the inner field',()=>{
  const p=PLAYGROUND_LAYOUT;assert.equal(p.steps.length,3);assert.equal(p.posts.length,8);

@@ -2,7 +2,7 @@
 // section that has left the camera's range is redressed for the road ahead.
 import * as T from './vendor/three.module.js';
 import {ROAD_SECTION_LENGTH as LENGTH,ROAD_RADIUS,roadSectionAt,sectionRandom} from './excursion-journey91.js?v=campus-93';
-import {cityGlazing,leafCards,streetCrown} from './excursion-city93.js?v=campus-269&rev=269';
+import {cityGlazing,leafCards,streetCrown} from './excursion-city93.js?v=campus-93';
 
 const PLASTER=['#d9c6a7','#b5c8c7','#c7b0a0','#c0b5a4'];
 const TREE=['#51824d','#95a34a','#699147','#859946','#598458','#98a350'];

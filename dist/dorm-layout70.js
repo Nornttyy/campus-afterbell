@@ -1,4 +1,3 @@
-import {TEACHING_WEST_X} from './authored-classroom267.js?v=campus-269&rev=269';
 import {HALL} from './campus-ends.js?v=campus-101&rev=189';
 // Eight beds per room. Keep established seat IDs stable when adding the fourth room.
 export const DORM_ROOM_BOUNDS=Object.freeze({minX:-3.1,maxX:3.1,minZ:0,maxZ:9.62,height:3.45});
@@ -10,8 +9,7 @@ export const DORM_ROOMS=Object.freeze([
 ].map(Object.freeze));
 export function dormPoint(b,x,z){const c=Math.cos(b.yaw),s=Math.sin(b.yaw);return{x:b.x+c*x+s*z,z:b.z-s*x+c*z};}
 export function dormRoomPoint(id,x,z){const room=DORM_ROOMS.find(r=>r.id===Number(id));return room?dormPoint(room,x,z):null;}
-export const dormRoomDepth=room=>room.yaw<0?room.x-TEACHING_WEST_X:DORM_ROOM_BOUNDS.maxZ;
-export const DORM_BOUNDS=Object.freeze({minX:TEACHING_WEST_X,maxX:12.64+DORM_ROOM_BOUNDS.maxZ,minZ:-11.1,maxZ:5.9,height:3.45});
+export const DORM_BOUNDS=Object.freeze({minX:7.2-DORM_ROOM_BOUNDS.maxZ,maxX:12.64+DORM_ROOM_BOUNDS.maxZ,minZ:-11.1,maxZ:5.9,height:3.45});
 export const DORM_BED_SIZE=Object.freeze({length:2.46,width:1.32,lower:1.21,upper:2.46,frameTop:3.01});
 export const DORM_PILLOW=Object.freeze({x:-.84,z:0,width:.49,depth:.94,height:.135,aboveMattress:.028});
 // The head rests on its side facing across the aisle and slightly towards the feet.
@@ -37,16 +35,16 @@ export const DORM_SEATS=DORM_BEDS;
 const volume=(id,minX,maxX,minZ,maxZ,minY,maxY)=>Object.freeze({id,minX,maxX,minZ,maxZ,minY,maxY});
 function rotateVolume(v,b){const points=[[v.minX,v.minZ],[v.maxX,v.minZ],[v.minX,v.maxZ],[v.maxX,v.maxZ]].map(([x,z])=>dormPoint(b,x,z));return volume(v.id,Math.min(...points.map(p=>p.x)),Math.max(...points.map(p=>p.x)),Math.min(...points.map(p=>p.z)),Math.max(...points.map(p=>p.z)),v.minY,v.maxY);}
 const b=DORM_ROOM_BOUNDS;
-export const DORM_ROOM_RECTS=Object.freeze(DORM_ROOMS.map(r=>rotateVolume(volume('dorm-floor-'+r.id,b.minX,b.maxX,-.8,dormRoomDepth(r),0,b.height),r)));
+export const DORM_ROOM_RECTS=Object.freeze(DORM_ROOMS.map(r=>rotateVolume(volume('dorm-floor-'+r.id,b.minX,b.maxX,-.8,b.maxZ,0,b.height),r)));
 // Room walls leave a 1.6 m portal at local Z=0. Corridor infill is disjoint.
 export const DORM_SHELL_SOLIDS=Object.freeze(DORM_ROOMS.flatMap(r=>[
- volume('west',b.minX-.2,b.minX,-.2,dormRoomDepth(r)+.2,0,b.height),
- volume('east',b.maxX,b.maxX+.2,-.2,dormRoomDepth(r)+.2,0,b.height),
- volume('end',b.minX,b.maxX,dormRoomDepth(r),dormRoomDepth(r)+.2,0,b.height),
+ volume('west',b.minX-.2,b.minX,-.2,b.maxZ+.2,0,b.height),
+ volume('east',b.maxX,b.maxX+.2,-.2,b.maxZ+.2,0,b.height),
+ volume('end',b.minX,b.maxX,b.maxZ,b.maxZ+.2,0,b.height),
  volume('entry-left',b.minX,-.8,-.2,0,0,b.height),volume('entry-right',.8,b.maxX,-.2,0,0,b.height),
  volume('entry-header',-.8,.8,-.2,0,3.08,b.height)
 ].map(v=>rotateVolume({...v,id:'dorm-room-'+r.id+'-'+v.id},r))));
-export const DORM_CEILINGS=Object.freeze(DORM_ROOMS.map(r=>rotateVolume(volume('dorm-ceiling-'+r.id,b.minX-.2,b.maxX+.2,-.2,dormRoomDepth(r)+.2,b.height,b.height+.16),r)));
+export const DORM_CEILINGS=Object.freeze(DORM_ROOMS.map(r=>rotateVolume(volume('dorm-ceiling-'+r.id,b.minX-.2,b.maxX+.2,-.2,b.maxZ+.2,b.height,b.height+.16),r)));
 export const DORM_CEILING=DORM_CEILINGS[0];
 // Fill between actual room shells so changing a door never leaves a false wall.
 export const DORM_CORRIDOR_SOLIDS=Object.freeze(['left','right'].flatMap(side=>{

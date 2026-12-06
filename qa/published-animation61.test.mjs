@@ -102,13 +102,20 @@ test('special interactions and forbidden teacher crawling keep their own animati
  const r=runtime(memory());settle(r,{movement:0});assert.equal(settle(r,{movement:1},1).clipId,'student-walk');r.dispose();
 });
 
-test('published defaults are wired into the production scene, not into editor draft loading',async()=>{
+test('the production scene uses the published defaults and rejects invalid fallback data',async()=>{
  const scene=await readFile(new URL('../dist/classroom.js',import.meta.url),'utf8');
  assert.match(scene,/createHandAnimationRuntime\(\{fadeDuration:0,fallbackDocument:PUBLISHED_HAND_ANIMATIONS,bodyRelativeStanding:true\}\)/);
- const editor=await readFile(new URL('../dist/animation-editor59.js',import.meta.url),'utf8');
- assert.doesNotMatch(editor,/published-hand-animations61|PUBLISHED_HAND_ANIMATIONS/);
  const r=createHandAnimationRuntime({storage:memory(),fallbackDocument:{invalid:true}});
  assert.equal(settle(r,{movement:0}),null);r.dispose();
+});
+
+test('settings keep the item grip editor and the retired hand animation page is absent',async()=>{
+ const dist=new URL('../dist/',import.meta.url);
+ const menu=await readFile(new URL('index.html',dist),'utf8');
+ assert.match(menu,/href="\.\/grip-editor\.html"/);
+ assert.doesNotMatch(menu,/animation-editor/);
+ await readFile(new URL('grip-editor.html',dist));
+ await assert.rejects(readFile(new URL('animation-editor.html',dist)),{code:'ENOENT'});
 });
 
 test('editing an idle finger preserves its value and the independent published walk',()=>{
@@ -121,4 +128,26 @@ test('editing an idle finger preserves its value and the independent published w
  assert.equal(pose.left.fingers.Index,.42);
  assert.deepEqual(hands.getDocument().clips['student-walk'],published.clips['student-walk']);
  hands.dispose();
+});
+
+test('applying one food clip keeps old saved poses and the published walking clip',async()=>{
+ const {newItemHandClip,validateHandAnimationDocument}=await import('../dist/hand-animation-data59.js');
+ const {createHandAnimationRuntime,saveCurrentHandAnimation,saveHandAnimations}=await import('../dist/hand-animation-runtime59.js');
+ const {PUBLISHED_HAND_ANIMATIONS:base}=await import('../dist/published-hand-animations61.js');
+ let text=null;const store={getItem:()=>text,setItem:(_,v)=>{text=v;}};
+ const id='student-eat-food',food=newItemHandClip(id);
+ food.keyframes[0].left.position[0]=-.31;
+ const saved=await saveCurrentHandAnimation(id,food,store);
+ assert.ok(validateHandAnimationDocument(saved).ok);
+ assert.deepEqual(saved.clips['student-walk'],base.clips['student-walk']);
+ assert.deepEqual(saved.clips[id],food);
+ const runtime=createHandAnimationRuntime({storage:store,eventTarget:null,fallbackDocument:base});
+ const s={role:'student',carrying:true,foodItem:true,seated:true,drawerOpen:true};
+ assert.equal(runtime.sample(s,0),null);
+ assert.equal(runtime.sample({...s,eating:true},.2).clipId,id);
+ assert.equal(runtime.sample({...s,eating:true,caught:true},.3),null);
+ runtime.dispose();
+ const partial={...base,clips:{'student-walk':base.clips['student-walk']}};
+ saveHandAnimations(partial,store);const pair=await saveCurrentHandAnimation(id,food,store);
+ assert.deepEqual(Object.keys(pair.clips).sort(),[id,'student-walk']);
 });

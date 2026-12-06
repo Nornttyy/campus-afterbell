@@ -38,11 +38,7 @@ export function cityGlazing(atlas,fallback){
  // windows stable at the seam of a repeated atlas bay.
  material.onBeforeCompile=shader=>{
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float elevation; varying vec3 vElevation; varying vec2 vFace93;').replace('#include <uv_vertex>',`#include <uv_vertex>
-    #ifdef USE_INSTANCING
-     vec2 metres = vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz));
-    #else
-     vec2 metres = vec2(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz));
-    #endif
+    vec2 metres = vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz));
     vec2 bay = elevation < 1.5 ? vec2(1.85,2.42) : vec2(2.74,2.68);
     vFace93=uv;vElevation = vec3(uv * max(vec2(1.),floor(metres/bay+.5)),elevation);`);
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vElevation; varying vec2 vFace93;').replace('#include <map_fragment>',`
