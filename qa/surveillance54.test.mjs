@@ -4,19 +4,19 @@ import {TeacherRound} from '../dist/teacher-rules.js';
 import {ClassroomRound} from '../dist/classroom-rules.js';
 import {CampusRoom} from '../server/room-simulation.js';
 import {OPEN_CAMPUS_MAPS} from '../dist/campus-destinations.js';
-import {CLASSROOM,actorEyePosition,blocked,floorHeight} from '../dist/classroom-layout.js';
+import {CLASSROOM,START_BELL_POSITION,actorEyePosition,blocked,floorHeight} from '../dist/classroom-layout.js';
 import {teacherViewHeight} from '../dist/camera-height58.js';
-import {cameraOptics,mountFloor,restAngles,surveillanceMounts,advanceSurveillance,suspiciousStudent,rayFraction,CAMERA_TRAP} from '../dist/surveillance54.js';
+import {cameraControlApproach,cameraOptics,mountFloor,restAngles,surveillanceMounts,advanceSurveillance,suspiciousStudent,rayFraction,CAMERA_TRAP} from '../dist/surveillance54.js';
 import {interactionIntent} from '../dist/interaction-intent54.js';
 import {referenceNotice} from '../dist/reference-notices55.js';
 import {soundForEvent} from '../dist/audio-events69.js';
 import {loadGeometry} from './gltf-geometry.mjs';
 
 function aim(r,mount,pupil=r.player){
- const nx=Math.sin(mount.wallYaw),nz=Math.cos(mount.wallYaw);
- const x=mount.panel.x+nx*1.05,z=mount.panel.z+nz*1.05,eye=floorHeight(x,z,r.map,mount.busDeck)+teacherViewHeight({});
+ const point=cameraControlApproach(mount,r.layout);assert.ok(point,r.map+' approach to '+mount.id);
+ const {x,z}=point,dx=mount.panel.x-x,dz=mount.panel.z-z,eye=floorHeight(x,z,r.map,mount.busDeck)+teacherViewHeight({});
  Object.assign(pupil,{x,z,seated:false,captivity:'free',caught:false,busDeck:mount.busDeck||0,
-  yaw:Math.atan2(-nx,-nz),pitch:Math.atan2(eye-mountFloor(mount,r.map)-mount.panel.y,1.05)});
+  yaw:Math.atan2(dx,dz),pitch:Math.atan2(eye-mountFloor(mount,r.map)-mount.panel.y,Math.hypot(dx,dz))});
 }
 function lesson(map='classroom',tuning={}){
  const r=new TeacherRound({map,tuning,seed:73,target:100});r.start();r.stage='class';r.teacher.carriedId=null;return r;
@@ -40,7 +40,7 @@ test('each enabled map has reachable wall controls; four rooms in the dorm, no t
   assert.equal(mounts.length,map==='playground'?0:map==='dorm'?4:2,map);
   assert.equal(new Set(mounts.map(m=>m.id)).size,mounts.length);
   for(const m of mounts){
-   aim(r,m);assert.equal(blocked(r.player.x,r.player.z,.18,r.layout),false,map+' unavailable approach to '+m.id);
+   aim(r,m);assert.equal(blocked(r.player.x,r.player.z,.23,r.layout,m.busDeck),false,map+' unavailable approach to '+m.id);
    r.score=75;assert.ok(r.deploySurveillance(m.id),map+' '+m.id);
    r.surveillance.devices.length=0;count++;
   }
@@ -61,6 +61,24 @@ test('charges depend on score thresholds, accumulate, spend once, and reset at d
  r._finish('lost','timeout');assert.deepEqual(r.snapshot().surveillance.devices,[]);assert.equal(r.surveillance.earned,0);
  r.reset(32);assert.equal(r.surveillance.devices.length,0);assert.equal(r.snapshot().surveillance.charges,0);
 });
+
+test('teaching rooms mount both traps at the same height on opposite side-wall midpoints',()=>{
+ const z=(CLASSROOM.minZ+CLASSROOM.maxZ)/2;
+ for(const map of ['classroom','classroom2','night','tiered','computer','exam','cleanup','hotpot','cafeteria']){
+  const [window,hall]=surveillanceMounts(map);
+  assert.ok(Math.abs(window.x-CLASSROOM.minX)<.32);
+  assert.ok(Math.abs(hall.x-CLASSROOM.maxX)<.32);
+  assert.ok(Math.abs(hall.panel.z-START_BELL_POSITION.z)>.5);
+  assert.equal(mountFloor(window,map)+window.y,mountFloor(hall,map)+hall.y);
+  for(const m of [window,hall]){
+   assert.equal(m.z,z);
+   const {yaw,pitch}=restAngles(m),eye=cameraOptics(m,map,yaw,pitch);
+   assert.ok((m===window?eye.dx:-eye.dx)>.85&&eye.dy<0&&Math.abs(eye.dz)<1e-6);
+   const worldY=mountFloor(m,map)+m.y;
+   assert.ok(worldY>3.6&&worldY<4.0);
+  }
+ }
+});
 test('host trap settings work with custom targets and do not grant percentages beyond one hundred',()=>{
  const r=lesson('classroom',{trapUnlockPercent:40});r.target=50;r.score=19.99;assert.equal(r.snapshot().surveillance.available,false);
  r.score=20;assert.equal(r.snapshot().surveillance.charges,1);r.score=49;assert.equal(r.snapshot().surveillance.charges,2);assert.equal(r.snapshot().surveillance.nextPercent,null);
@@ -79,7 +97,7 @@ test('teacher must be close, looking at the correct control or camera, in class 
 test('only visible misconduct triggers a five second tracking alarm and no automatic capture',()=>{
  const {r,d,p}=withSubject();p._drawnSlot=null;sample(r,.01);assert.equal(d.alarmId,null);
  p._drawnSlot=0;sample(r,.5);assert.equal(d.alarmId,p.id);const first=d.alarmUntil;
- assert.ok(Math.abs(first-r.elapsed-5)<1e-6);const yaw=d.yaw;p.x+=.15;sample(r,.10);assert.notEqual(yaw,d.yaw);
+ assert.ok(Math.abs(first-r.elapsed-5)<1e-6);const yaw=d.yaw;p.z+=.15;sample(r,.10);assert.notEqual(yaw,d.yaw);
  for(let i=0;i<50;i++)sample(r,.1);
  assert.equal(d.alarmId,null);assert.equal(p.captivity,'free');
  assert.equal(r._events.filter(e=>e.type==='surveillance-alarm').length,1);

@@ -130,26 +130,32 @@ export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInV
       u.clock.value=s.age;u.life.value=s.remaining;u.density.value=s.density??1;u.seedOffset.value=s.id*3.137;
     }
   }
-  function render(scene,camera,quality='high'){
+  function render(scene,camera,quality='high',beams=null){
     camera.updateMatrixWorld();
     const frost=Boolean(glassInView?.(camera)),low=quality==='low';
-    if(!active&&low&&!frost){renderer.render(scene,camera);return;}
-    const colourTarget=!active&&low?glassOnly:opaque;
+    const showBeams=beams?.visibleFrom(camera),hasVolume=active>0||showBeams;
+    if(!hasVolume&&low&&!frost){renderer.render(scene,camera);return;}
+    const colourTarget=!hasVolume&&low?glassOnly:opaque;
     // Monitor feeds have physical render-target dimensions, independent of
     // the main canvas pixel ratio. Keep their buffers small and persistent.
     if(width>0&&height>0)size.set(width,height);else renderer.getDrawingBufferSize(size);
     if(colourTarget.width!==size.x||colourTarget.height!==size.y)colourTarget.setSize(size.x,size.y);
     const ratio=quality==='low'?.35:.5,w=Math.max(1,Math.floor(size.x*ratio)),h=Math.max(1,Math.floor(size.y*ratio));
-    if(active&&(mist.width!==w||mist.height!==h))mist.setSize(w,h);
+    if(hasVolume&&(mist.width!==w||mist.height!==h))mist.setSize(w,h);
     inverse.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse);
     composite.uniforms.colorMap.value=colourTarget.texture;composite.uniforms.depthMap.value=colourTarget.depthTexture;
     composite.uniforms.frostedGlass.value=frost;
-    composite.uniforms.projectionInverse.value.copy(camera.projectionMatrixInverse);composite.uniforms.projection.value.copy(camera.projectionMatrix);composite.uniforms.screenSize.value.copy(size);composite.uniforms.smokeActive.value=active?1:0;composite.uniforms.contactStrength.value=quality==='low'?0:.52;
+    composite.uniforms.projectionInverse.value.copy(camera.projectionMatrixInverse);composite.uniforms.projection.value.copy(camera.projectionMatrix);composite.uniforms.screenSize.value.copy(size);composite.uniforms.smokeActive.value=hasVolume?1:0;composite.uniforms.contactStrength.value=quality==='low'?0:.52;
     for(const mesh of pool)if(mesh.visible)mesh.material.uniforms.resolution.value.set(w,h);
     const target=renderer.getRenderTarget(),face=renderer.getActiveCubeFace?.()||0,mip=renderer.getActiveMipmapLevel?.()||0,auto=renderer.autoClear,alpha=renderer.getClearAlpha();renderer.getClearColor(clearColor);
     try{
       renderer.autoClear=true;renderer.setRenderTarget(colourTarget);renderer.render(scene,camera);
-      if(active){renderer.setRenderTarget(mist);renderer.setClearColor(0x000000,0);renderer.clear();renderer.render(volumeScene,camera);}
+      if(hasVolume){
+        renderer.setRenderTarget(mist);renderer.setClearColor(0x000000,0);renderer.clear();renderer.autoClear=false;
+        if(showBeams)beams.render(renderer,camera,colourTarget.depthTexture,w,h);
+        if(active)renderer.render(volumeScene,camera);
+        renderer.autoClear=true;
+      }
       renderer.setClearColor(clearColor,alpha);renderer.setRenderTarget(target,face,mip);renderer.render(screenScene,screenCamera);
     }finally{renderer.setClearColor(clearColor,alpha);renderer.setRenderTarget(target,face,mip);renderer.autoClear=auto;}
   }

@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
-import {createCameraFixtures} from './camera-trap-view271.js?v=campus-271&rev=271';
-import {createSmokeEffects} from './smoke-effects.js?v=campus-88&rev=158';
+import {createCameraFixtures} from './camera-trap-view271.js?v=campus-272&rev=272';
+import {createSmokeEffects} from './smoke-effects.js?v=campus-272&rev=272';
 
 export function createSurveillanceView(scene,renderer,{beforeRender=null,glassInView=null,layout=null}={}){
  const fixtures=createCameraFixtures(scene,layout);
@@ -39,11 +39,11 @@ export function createSurveillanceView(scene,renderer,{beforeRender=null,glassIn
    cleanup=beforeRender?.();m.device.visible=false;m.cone.visible=false;renderer.xr.enabled=false;renderer.autoClear=true;
    // setRenderTarget applies its own physical viewport and scissor. Calling
    // setViewport here would multiply 384×216 by the main renderer's DPR.
-   monitorSmoke.update(state.smokes||[]);renderer.setRenderTarget(linear);monitorSmoke.render(scene,camera,'low');
+   monitorSmoke.update(state.smokes||[]);renderer.setRenderTarget(linear);monitorSmoke.render(scene,camera,'low',fixtures.beams);
    outputMaterial.uniforms.exposure.value=renderer.toneMappingExposure??1;renderer.setRenderTarget(target);renderer.render(outputScene,outputCamera);renderer.readRenderTargetPixels(target,0,0,width,height,pixels);
    for(let y=0;y<height;y++)image.data.set(pixels.subarray((height-1-y)*width*4,(height-y)*width*4),y*width*4);
    context.putImageData(image,0,0);label.textContent=('监控 '+(fixtures.records.indexOf(m)+1))+'   Q 关闭';
   }finally{cleanup?.();m.device.visible=was;m.cone.visible=beamWas;renderer.setRenderTarget(old,face,mip);renderer.autoClear=oldAuto;renderer.xr.enabled=oldXR;}
  }
- return{update,prepare,render,intersectsSphere:sphere=>Boolean(pending&&frustum.intersectsSphere(sphere)),targets:(snapshot=state)=>fixtures.records.filter(r=>r.panel.visible).flatMap(r=>[r.panel,r.device].map(object=>({object,id:r.mount.id,installed:Boolean(snapshot?.surveillance?.devices.some(m=>m.id===r.mount.id)),ready:Boolean(snapshot?.surveillance?.available)}))),dispose(){if(disposed)return;disposed=true;pending=null;view.remove();cooldownLabel.remove();fixtures.dispose();monitorSmoke.dispose();linear.dispose();target.dispose();outputQuad.geometry.dispose();outputMaterial.dispose();}};
+ return{update,prepare,render,beams:fixtures.beams,intersectsSphere:sphere=>Boolean(pending&&frustum.intersectsSphere(sphere)),targets:(snapshot=state)=>fixtures.records.filter(r=>r.panel.visible).flatMap(r=>[r.panel,r.device].map(object=>({object,id:r.mount.id,installed:Boolean(snapshot?.surveillance?.devices.some(m=>m.id===r.mount.id)),ready:Boolean(snapshot?.surveillance?.available)}))),dispose(){if(disposed)return;disposed=true;pending=null;view.remove();cooldownLabel.remove();fixtures.dispose();monitorSmoke.dispose();linear.dispose();target.dispose();outputQuad.geometry.dispose();outputMaterial.dispose();}};
 }

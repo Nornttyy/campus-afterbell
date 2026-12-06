@@ -1,10 +1,10 @@
 import {teacherViewHeight} from './camera-height58.js?v=campus-83';
-import {actorEyePosition,clearWallSegment,floorHeight,mapKind,segmentBox,CLASSROOM} from './classroom-layout.js?v=campus-271&rev=271';
+import {actorEyePosition,blocked,clearWallSegment,floorHeight,mapKind,segmentBox,teachingRoomHeight,CLASSROOM} from './classroom-layout.js?v=campus-272&rev=272';
 import {BUS} from './bus-layout86.js?v=campus-270&rev=270';
 import {DORM_ROOMS,dormPoint} from './dorm-layout70.js?v=campus-95&rev=202';
 import {COMPUTER_GAMES} from './computer-rules55.js?v=campus-96';
 import {ITEM50_TUNING} from './item-rules50.js?v=campus-117';
-import {projectileVolumes} from './smoke-physics.js?v=campus-271&rev=271';
+import {projectileVolumes} from './smoke-physics.js?v=campus-272&rev=272';
 
 const rad=Math.PI/180,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const CAMERA_TRAP=Object.freeze({sweep:75*rad,speed:20*rad,rest:5,trackSpeed:120*rad,alarm:5,check:.5,halfAngle:15*rad,range:12});
@@ -15,11 +15,22 @@ function wallMount(id,wallX,wallZ,wallYaw,y,target,panelOffset=0,busDeck,panelHe
   panel:Object.freeze({x:wallX+nx*.04+nz*panelOffset,y:panelHeight,z:wallZ+nz*.04-nx*panelOffset}),...(busDeck==null?{}:{busDeck})});
 }
 const C=CLASSROOM;
-export const SURVEILLANCE_MOUNTS=Object.freeze([
- wallMount('front',C.minX+.62,C.maxZ,Math.PI,3.16,{x:-2.5,y:1.23,z:1.7}),
- wallMount('back',C.maxX-.62,C.minZ,0,3.16,{x:3,y:1.23,z:-3.4})
-]);
+function classroomSideMounts(map){
+ const z=(C.minZ+C.maxZ)/2,x=(C.minX+C.maxX)/2;
+ const height=Math.min(3.9,teachingRoomHeight(map)-.33);
+ const targetY=floorHeight(x,z,map)+1.23;
+ // Keep the existing device IDs in room snapshots. The brackets face inward
+ // from the central exterior window pier and the opposite corridor wall.
+ function onWall(id,wallX,yaw,panelOffset=0){
+  const base=floorHeight(wallX+Math.sin(yaw)*bracketDepth,z,map);
+  return wallMount(id,wallX,z,yaw,height-base,{x,y:targetY-base,z},panelOffset);
+ }
+ // The light switches are on the centre of the corridor-side pier.
+ return Object.freeze([onWall('front',C.minX,Math.PI/2),onWall('back',C.maxX,-Math.PI/2,.76)]);
+}
+export const SURVEILLANCE_MOUNTS=classroomSideMounts('classroom');
 const mountsByMap={
+ ...Object.fromEntries(['night','tiered','computer','hotpot','cafeteria','exam','cleanup'].map(map=>[map,classroomSideMounts(map)])),
  dorm:DORM_ROOMS.map(room=>{
   const wall=dormPoint(room,0,0),target=dormPoint(room,0,7.3);
   return wallMount('dorm-'+room.id,wall.x,wall.z,room.yaw,3.13,{...target,y:1.3},1.02);
@@ -31,6 +42,14 @@ const mountsByMap={
          wallMount('back',.28,C.minZ,0,2.68,{x:.28,y:1.15,z:.3})]
 };
 export const surveillanceMounts=map=>mountsByMap[mapKind(map)]||SURVEILLANCE_MOUNTS;
+export function cameraControlApproach(m,layout){
+ const nx=Math.sin(m.wallYaw),nz=Math.cos(m.wallYaw);
+ for(const [inward,along] of [[1.05,0],[.62,0],[.72,.72],[.72,-.72]]){
+  const at={x:m.panel.x+nx*inward+nz*along,z:m.panel.z+nz*inward-nx*along,busDeck:m.busDeck};
+  if(!blocked(at.x,at.z,.23,layout,m.busDeck)&&clearWallSegment(at,{...m.panel,busDeck:m.busDeck},layout))return at;
+ }
+ return null;
+}
 export const mountFloor=(m,map)=>m.busDeck!=null?(m.busDeck?BUS.high:BUS.low):floorHeight(m.x,m.z,map);
 export function restAngles(mount){
  const {x,y,z}=mount.target;
@@ -154,7 +173,7 @@ export function visitCameraControl(round,dt,speed){
   const candidates=surveillanceMounts(round.map).filter(m=>!store.devices.some(d=>d.id===m.id)&&
    (m.busDeck==null||m.busDeck===(t.busDeck||0))).sort((a,b)=>Math.hypot(a.x-t.x,a.z-t.z)-Math.hypot(b.x-t.x,b.z-t.z));
   for(const m of candidates){
-   const at={x:m.panel.x+Math.sin(m.wallYaw)*.9,z:m.panel.z+Math.cos(m.wallYaw)*.9,busDeck:m.busDeck};
+   const at=cameraControlApproach(m,round.layout);if(!at)continue;
    const route=round._walkRoute(t,at,.23);
    if(route.length||Math.hypot(t.x-at.x,t.z-at.z)<1){trip=store.aiTrip={m,route,until:round.elapsed+18};break;}
   }

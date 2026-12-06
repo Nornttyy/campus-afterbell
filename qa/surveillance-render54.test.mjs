@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.module.js';
 import {createSurveillanceView} from '../dist/surveillance-view54.js';
+import {createCameraBeamPass} from '../dist/camera-light-volume272.js';
 
 const snapshot=(smokes=[])=>({map:'classroom',status:'playing',stage:'class',role:'teacher',smokes,surveillance:{viewing:'front',devices:[{id:'front'}]}});
 function fixture(options={}){
@@ -57,4 +58,36 @@ test('failed smoke pass restores visibility, clear state, target and render hook
   assert.throws(()=>f.view.render(0),/render failed/);assert.ok(restored);assert.equal(f.renderer.target,f.oldTarget);assert.equal(f.renderer.face,2);assert.equal(f.renderer.mip,1);assert.equal(f.renderer.xr.enabled,true);assert.equal(f.renderer.autoClear,false);assert.equal(f.renderer.clearAlpha,.37);assert.equal(f.renderer.clearColor.getHexString(),'123456');
   assert.equal(f.scene.getObjectByName('classroom-surveillance').children[0].visible,true);
  }finally{f.dispose();}
+});
+
+test('independent camera lights sample obstruction from the lens and reuse stationary shadow maps',()=>{
+ const light=createCameraBeamPass(),eye={x:0,y:0,z:0,dx:0,dy:0,dz:1};
+ try{
+  const a=light.add('a'),b=light.add('b'),reach=m=>m.material.uniforms.lightReach.value;
+  const wall=[{minX:-.17,maxX:.17,minY:-.17,maxY:.17,minZ:3,maxZ:3.2}];
+  light.update(a,eye,0,0,wall,-Infinity,0,false);
+  const width=reach(a).image.width,mid=(width*width-1)/2,version=reach(a).version;
+  assert.ok(Math.abs(reach(a).image.data[mid]/255-.25)<.01);
+  assert.equal(reach(a).image.data[0],255);
+  assert.equal(reach(b).image.data[mid],255);
+  light.update(a,eye,0,0,wall,-Infinity,.5,true);
+  assert.equal(reach(a).version,version);assert.equal(a.material.uniforms.alert.value,1);
+  light.update(a,{...eye,x:2},0,0,wall,-Infinity,.6,false);
+  assert.equal(reach(a).image.data[mid],255);
+ }finally{light.dispose();}
+});
+
+test('a visible beam receives the active view depth; offscreen and disabled beams skip the pass',()=>{
+ const pass=createCameraBeamPass(),cam=new T.PerspectiveCamera(60,1,.1,40),depth=new T.DepthTexture();
+ try{
+  const beam=pass.add('test');beam.visible=true;
+  cam.position.set(7,0,5);cam.lookAt(0,0,5);cam.updateMatrixWorld();
+  assert.ok(pass.visibleFrom(cam));
+  let draws=0;pass.render({render(scene,active){assert.equal(active,cam);assert.equal(scene.children[0],beam);draws++;}},cam,depth,192,108);
+  const u=beam.material.uniforms;
+  assert.equal(draws,1);assert.equal(u.sceneDepth.value,depth);assert.deepEqual(u.resolution.value.toArray(),[192,108]);
+  assert.ok(u.projectionInverse.value.equals(cam.projectionMatrixInverse));
+  cam.lookAt(20,0,5);cam.updateMatrixWorld();assert.equal(pass.visibleFrom(cam),false);
+  cam.lookAt(0,0,5);cam.updateMatrixWorld();beam.visible=false;assert.equal(pass.visibleFrom(cam),false);
+ }finally{pass.dispose();depth.dispose();}
 });
