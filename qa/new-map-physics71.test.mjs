@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CAMPUS_MAPS,LECTERN,OFFICE,OFFICE_DESKS,BOARD,DETENTION,createSeatLayout,createLayoutContext,updateLayoutDoors,updateSpecialFurnitureCollisions,blocked,moveInRoom,clearWallSegment,ceilingVolumes,enclosureVolumes,floorHeight,actorFloorHeight,actorEyeHeight,actorBodyVolume,boardForMap,detentionForMap} from '../dist/classroom-layout.js';
 import {HOTPOT_TABLES} from '../dist/hotpot-layout70.js';
-import {TOILET_STALLS,toiletDoorSolids,toiletCabinetDoorSolids} from '../dist/toilet-layout70.js';
+import {TOILET_STALLS,TOILET_CABINET,TOILET_TRACK,TOILET_SHELVES,toiletDoorSolids,toiletCabinetDoorSolids} from '../dist/toilet-layout70.js';
 import {DORM_BEDS,dormCabinetDoorSolids} from '../dist/dorm-layout70.js';
 import {PLAYGROUND_LAYOUT} from '../dist/playground-layout70.js';
 import {syncDrawerCollisions} from '../dist/drawer-collision58.js';
@@ -104,11 +104,13 @@ test('projectiles see empty space under hotpot edges and inside open food cupboa
  for(let i=0;i<20;i++)stepSmokeProjectile(under,.008,hotpot);
  assert.equal(under.firstImpact,null);assert.ok(under.z>t.z-1,'a narrow pedestal leaves real air below the tabletop');
  for(const map of['toilet','dorm']){
-  const c=context(map),place=c.seats[0],front=map==='toilet'?place.cabinetZ+.187:place.cabinetZ+.307,y=map==='toilet'?1.38:place.cabinetY+.6;
-  const yaw=place.cabinetYaw||0,point=d=>({x:place.cabinetX+Math.sin(yaw)*d,y,z:place.cabinetZ+Math.cos(yaw)*d}),a=point(front-place.cabinetZ+.23),b=point(front-place.cabinetZ-.16),key=map==='toilet'?'toiletCabinets':'dormCabinets';
+  const c=context(map),place=c.seats[0],toilet=map==='toilet';
+  const front=toilet?TOILET_TRACK.z:.307;
+  const y=toilet?TOILET_CABINET.bottom+(TOILET_SHELVES[1]+TOILET_CABINET.shelfThickness+TOILET_CABINET.doorHeight)/2:place.cabinetY+.6;
+  const yaw=place.cabinetYaw||0,point=d=>({x:place.cabinetX+Math.sin(yaw)*d,y,z:place.cabinetZ+Math.cos(yaw)*d}),a=point(front+.23),b=point(front-.16),key=toilet?'toiletCabinets':'dormCabinets';
   assert.equal(clearEffectSight(a,b,map,c),false,'closed cabinet door occludes its interior');
   updateSpecialFurnitureCollisions(c,{[key]:{0:1}});assert.equal(clearEffectSight(a,b,map,c),true,'open cupboard interior is hollow');
-  const p=projectile(map,c,{...a,vx:-3*Math.sin(yaw),vy:0,vz:-3*Math.cos(yaw)});for(let i=0;i<15;i++)stepSmokeProjectile(p,.008,c);
-  assert.equal(p.firstImpact,null);assert.ok((p.x-place.cabinetX)*Math.sin(yaw)+(p.z-place.cabinetZ)*Math.cos(yaw)<front-place.cabinetZ,'projectile enters the open shelf bay');
+  const p=projectile(map,c,{...a,vx:-5.2*Math.sin(yaw),vy:0,vz:-5.2*Math.cos(yaw)});for(let i=0;i<9;i++)stepSmokeProjectile(p,.008,c);
+  assert.equal(p.firstImpact,null);assert.ok((p.x-place.cabinetX)*Math.sin(yaw)+(p.z-place.cabinetZ)*Math.cos(yaw)<front,'projectile enters the open shelf bay');
  }
 });

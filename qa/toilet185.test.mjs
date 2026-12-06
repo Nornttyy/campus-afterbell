@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.module.js';
 import {toiletPlan,stallPoint,TOILET_CABINET,toiletCabinetDoorSolids} from '../dist/toilet-layout70.js';
+import {BUS,BUS_RESTROOM,coachDoorSolids} from '../dist/bus-layout86.js';
 import {createToiletRoom} from '../dist/toilet-room70.js';
 import {hotpotHelpers} from './hotpot70-helpers.mjs';
 import {createSeatLayout,createLayoutContext,clearWallSegment,blocked} from '../dist/classroom-layout.js';
@@ -52,24 +53,32 @@ test('a centred stack stays up; an offset stack tips under the combined load',()
  assert.ok(Math.max(...offset.map(body=>body.y))<centred[4].y-.04);
 });
 
-test('the full-height cupboard front closes both shelves and slides vertically without rotating',()=>{
- for(const seed of [73,74,75]){
-  const plan=toiletPlan(seed),helpers=hotpotHelpers(new T.Group()),room=createToiletRoom({...helpers,layoutSeats:plan.seats});
-  const stall=plan.stalls[0],c=room.cabinets.get(stall.id),h=TOILET_CABINET.height;
-  const tip=()=>c.door.localToWorld(new T.Vector3(0,-h,0));
-  let lower,hinge;
+test('both food shelves close and the complete sliding leaf stays inside its case in every washroom',()=>{
+ for(const plan of [...[73,74,75].map(toiletPlan),BUS_RESTROOM]){
+  const helpers=hotpotHelpers(new T.Group()),room=createToiletRoom({...helpers,plan});
+  const deck=plan===BUS_RESTROOM?BUS.low:0;
+  room.group.position.y=deck;
   try{
-   for(const amount of [0,.5,1,0]){
-    room.update({toiletCabinets:{[stall.id]:amount}});room.group.updateMatrixWorld(true);
-    const end=tip(),top=c.door.getWorldPosition(new T.Vector3());
-    if(!hinge){hinge=top;lower=end;}
-    assert.ok(Math.abs(top.y-hinge.y-amount*h)<1e-8);assert.ok(Math.hypot(top.x-hinge.x,top.z-hinge.z)<1e-8);
-    if(amount===0)assert.ok(Math.abs(end.y-TOILET_CABINET.bottom)<1e-8);
-    else assert.ok(end.y>lower.y+.25&&Math.hypot(end.x-lower.x,end.z-lower.z)<1e-8);
-    if(amount===.5)continue;
-    const bounds=new T.Box3().setFromObject(c.panel),[solid]=toiletCabinetDoorSolids(stall,amount);
-    for(const axis of ['x','y','z'])for(const side of ['min','max']){
-     assert.ok(Math.abs(bounds[side][axis]-solid[side+axis.toUpperCase()])<1e-6);
+   for(const stall of plan.stalls){
+    const cab=room.cabinets.get(stall.id),pier=plan.solids.find(s=>s.id==='toilet-pier-0-'+stall.id);
+    room.group.updateMatrixWorld(true);
+    const shell=new T.Box3().setFromObject(cab.group).expandByScalar(1e-7),h=TOILET_CABINET.doorHeight;
+    assert.ok(shell.max.y<pier.maxY+deck);
+    const firstShelf=cab.foodAnchors[0].getWorldPosition(new T.Vector3());
+    const nextShelf=cab.foodAnchors[1].getWorldPosition(new T.Vector3());
+    const side=cab.door.rotation.y;
+    for(const amount of [0,.25,.5,.75,1,0]){
+     room.update({toiletCabinets:{[stall.id]:{openness:amount}}});room.group.updateMatrixWorld(true);
+     const panel=new T.Box3().setFromObject(cab.panel),assembly=new T.Box3().setFromObject(cab.door);
+     assert.ok(shell.containsBox(assembly),'wooden panel and pull stay below the cap and between the sides');
+     assert.ok(Math.abs(panel.min.y-(TOILET_CABINET.bottom+deck+amount*h))<1e-6);
+     assert.deepEqual(cab.door.rotation.toArray().slice(0,3),[0,side,0]);
+     const solid=deck?coachDoorSolids({toiletCabinets:{[stall.id]:amount}}).find(v=>v.id==='toilet-cabinet-door-'+stall.id):toiletCabinetDoorSolids(stall,amount)[0];
+     if(amount>0&&amount<1){assert.equal(solid,undefined);continue;}
+     for(const axis of ['x','y','z'])for(const end of ['min','max'])
+      assert.ok(Math.abs(panel[end][axis]-solid[end+axis.toUpperCase()])<1e-6);
+     if(amount===0)assert.ok(panel.min.y<firstShelf.y&&panel.max.y>nextShelf.y+.15);
+     else assert.ok(panel.min.y>nextShelf.y+.15,'the open leaf clears both snack shelves');
     }
    }
   }finally{room.dispose();helpers.dispose();}
