@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
-import {createFingerRig,handFrame} from './hand-motion.js?v=campus-262&rev=262';
-import {COACH_CUSHION} from './bus-layout86.js?v=campus-94&rev=209';
+import {createFingerRig,handFrame} from './hand-motion.js?v=campus-263&rev=263';
+import {COACH_CUSHION} from './bus-layout86.js?v=campus-263&rev=263';
 
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const quat=()=>new T.Quaternion();

@@ -1,6 +1,6 @@
-import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-262&rev=262';
+import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-263&rev=263';
 import * as T from './vendor/three.module.js';
-import {CLASSROOM,CORRIDOR,OFFICE} from './classroom-layout.js?v=campus-262&rev=262';
+import {CLASSROOM,CORRIDOR,OFFICE} from './classroom-layout.js?v=campus-263&rev=263';
 // The three colour channels store window bounce near the floor, window bounce
 // at eye height, and diffuse light near the suspended hall tubes. One bilinear
 // lookup covers the architecture on both desktop and touch devices.
@@ -178,19 +178,21 @@ const finishes={
     float belowDesk=texture2D(seatShade,seatUv).r;
     float grey=dot(diffuseColor.rgb,vec3(.27,.60,.13));
     diffuseColor.rgb=mix(vec3(grey),diffuseColor.rgb,.78)*vec3(1.10,1.045,1.02);
-    diffuseColor.rgb*=mix(vec3(.72,.745,.74),vec3(1.26,1.20,1.10),pool)*(1.0-belowDesk*.83);
+    diffuseColor.rgb*=mix(vec3(.84,.85,.83),vec3(1.29,1.23,1.14),pool);
+    // Keep window bounce between the rows and deepen only the foot and tabletop contacts.
+    diffuseColor.rgb*=(1.0-.91*belowDesk)*(1.0-.61*smoothstep(.30,.79,belowDesk));
     if(classroomDay){
      // Offsetting the projected footprint toward the light leaves a soft
      // shadow on the aisle side of each real desk, including in rotated rows.
      vec2 shadowOffset=-directionToSun.xz*.23/max(.18,directionToSun.y)/vec2(${f(CLASSROOM.maxX-CLASSROOM.minX)},${f(CLASSROOM.maxZ-CLASSROOM.minZ)});
      float penumbra=texture2D(seatShade,seatUv-shadowOffset).r;
-     diffuseColor.rgb*=mix(.96,1.075,pool)*(1.0-.51*penumbra);
+     diffuseColor.rgb*=mix(.96,1.075,pool)*(1.0-.69*penumbra);
     }
    }else{
     diffuseColor.rgb*=mix(vec3(.88,.91,.96),vec3(1.07,1.045,1.01),pool);
     if(upperFloorSeats){
      vec2 uv=(p88.xz-vec2(${f(CLASSROOM.minX)},${f(CLASSROOM.minZ)}))/vec2(${f(CLASSROOM.maxX-CLASSROOM.minX)},${f(CLASSROOM.maxZ-CLASSROOM.minZ)});
-     diffuseColor.rgb*=1.0-.65*texture2D(seatShade,uv).r;
+     diffuseColor.rgb*=1.0-.79*texture2D(seatShade,uv).r;
     }
    }
   }`,
@@ -297,7 +299,7 @@ export function createClassroomDaylight(openings,lamps,assets){
       reflectedLight.indirectDiffuse*=mix(vec3(.56,.625,.70),vec3(1.20,1.17,1.10),day88);
       if(ordinaryClass103&&!hall88){
        // A cool shadow at the far aisle, a soft warm return from the courtyard.
-       reflectedLight.indirectDiffuse*=mix(vec3(.88,.935,.99),vec3(1.04,1.025,.99),day88);
+       reflectedLight.indirectDiffuse*=mix(vec3(1.00,1.04,1.07),vec3(1.28,1.23,1.15),day88);
       }
       ${portableSun}
      }`);

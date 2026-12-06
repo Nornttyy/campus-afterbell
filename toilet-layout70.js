@@ -1,7 +1,12 @@
 export const TOILET_BOUNDS=Object.freeze({minX:-6.65,maxX:7.2,minZ:-10,maxZ:8.8});
 export const TOILET_STALL_SIZE=Object.freeze({width:1.68,depth:2.38,height:1.83,bottom:.18});
 export const TOILET_DOOR=Object.freeze({width:1.04,depth:.045,height:1.65,bottom:.24,hingeX:-.25,hingeZ:1.19,handleX:.91,angle:-Math.PI*.475});
-export const TOILET_CABINET=Object.freeze({x:-.55,z:.9925,width:.43,depth:.35,height:1.12,bottom:.55,yaw:Math.PI,doorThickness:.028});
+export const TOILET_CABINET=Object.freeze({x:-.55,z:.9925,width:.43,depth:.35,height:.94,bottom:.46,yaw:Math.PI,doorHeight:.45,doorThickness:.014,shelfThickness:.026});
+const cabinet=TOILET_CABINET;
+export const TOILET_SHELVES=Object.freeze([0,(cabinet.doorHeight-cabinet.shelfThickness)/2,cabinet.height-cabinet.shelfThickness]);
+// The single leaf runs between the side cheeks, ahead of the fixed upper backing and under the cap.
+export const TOILET_TRACK=Object.freeze({z:cabinet.depth/2-.028,width:cabinet.width-2*cabinet.shelfThickness-.004,
+ shelfFront:cabinet.depth/2-.054});
 // All placement, ray targets and collision bounds share this local stall frame.
 export function stallPoint(s,x,z){
  const c=Math.round(Math.cos(s.yaw)),t=Math.round(Math.sin(s.yaw));
@@ -36,11 +41,13 @@ export function buildPlan(pattern,positions,columns=8,firstId=0){
    ...STALL_PIERS.map(([a,b],i)=>localBox(s,'pier-'+i,a,b,1.1675,1.2125,.18,2.01)),
    localBox(s,'bowl',-.437,.077,-.822,-.174,0,.365),localBox(s,'tank',-.437,.077,-1.073,-.687,0,.75)];
  });
+ const c=TOILET_CABINET;
  const solids=Object.freeze([...fixed,...stalls.flatMap(s=>[
-  cabinetBox(s,'back',-.215,.215,-.174,-.146,0,1.12),cabinetBox(s,'left',-.215,-.189,-.175,.175,0,1.12),
-  cabinetBox(s,'right',.189,.215,-.175,.175,0,1.12),
-  ...[0,.537,1.094].map((y,i)=>cabinetBox(s,'shelf-'+i,-.2025,.2025,-.175,.175,y,y+.026))])]);
- return {pattern,columns,stalls,seats,solids,walk:Object.freeze([...fixed,...stalls.map(s=>cabinetBox(s,'footprint',-.215,.215,-.175,.175,0,1.12))])};
+  cabinetBox(s,'back',-.215,.215,-.174,-.146,0,c.height),cabinetBox(s,'left',-.215,-.189,-.175,.175,0,c.height),
+  cabinetBox(s,'right',.189,.215,-.175,.175,0,c.height),
+  cabinetBox(s,'slide-back',-.189,.189,TOILET_TRACK.shelfFront-.014,TOILET_TRACK.shelfFront,c.doorHeight,c.height-c.shelfThickness),
+  ...TOILET_SHELVES.map((y,i)=>cabinetBox(s,'shelf-'+i,-.2025,.2025,-.175,i===2?.175:TOILET_TRACK.shelfFront,y,y+c.shelfThickness))])]);
+ return {pattern,columns,stalls,seats,solids,walk:Object.freeze([...fixed,...stalls.map(s=>cabinetBox(s,'footprint',-.215,.215,-.175,.175,0,c.height))])};
 }
 // Each row has eight bowls and eight independent doors. Full dividers occur
 // only at the boundaries of adjoining one-, two- or four-person enclosures.
@@ -78,13 +85,13 @@ export function toiletDoorSolids(id,openness=0){
 export function toiletCabinetDoorPose(id,openness=0){
  const s=stallFor(id);if(!s)return null;const c=TOILET_CABINET;
  const amount=clamp(openness);
- return {...stallPoint(s,c.x,c.z-c.depth/2-c.doorThickness/2),y:c.bottom+c.height*(1+amount),
+ return {...stallPoint(s,c.x,c.z-TOILET_TRACK.z),y:c.bottom+c.doorHeight*(1+amount),
   yaw:s.yaw+c.yaw,openness:amount};
 }
 export function toiletCabinetDoorSolids(id,openness=0){
  const s=stallFor(id),p=toiletCabinetDoorPose(s,openness);if(!p||p.openness>0&&p.openness<1)return[];
- const c=TOILET_CABINET,lift=c.height*p.openness;
- return [cabinetBox(s,'door',-c.width/2,c.width/2,c.depth/2,c.depth/2+c.doorThickness,lift,c.height+lift)];
+ const c=TOILET_CABINET,lift=c.doorHeight*p.openness;
+ return [cabinetBox(s,'door',-TOILET_TRACK.width/2,TOILET_TRACK.width/2,TOILET_TRACK.z-c.doorThickness/2,TOILET_TRACK.z+c.doorThickness/2,lift,c.doorHeight+lift)];
 }
 export function toiletDynamicSolids(doorStates={},cabinetStates={},stalls=TOILET_STALLS){
  const value=(states,id)=>{const v=states instanceof Map?states.get(id):states?.[id];return typeof v==='object'&&v?Number(v.openness??v.open):Number(v??0);};

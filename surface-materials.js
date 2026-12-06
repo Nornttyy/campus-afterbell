@@ -109,7 +109,7 @@ export function createDayCastShadows(){
     .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
      float castShade=campusCastShade*(1.0-campusSunVisibility);
      reflectedLight.indirectDiffuse*=1.0-castShade;
-     reflectedLight.directDiffuse*=1.0-.38*castShade;
+     reflectedLight.directDiffuse*=1.0-castShade*(.38+.32*castShade);
      reflectedLight.indirectSpecular*=1.0-.24*castShade;`);
   };
   material.customProgramCacheKey=()=>key+'-cast-shade261';
