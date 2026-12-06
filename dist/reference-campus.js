@@ -7,13 +7,13 @@ import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSnapshot} from './school-door-motion65.js?v=campus-92&rev=185';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
-import {createCampusWallProps} from './campus-wall-props54.js?v=campus-265&rev=265';
-import {buildDesktop55} from './computer-hardware55.js?v=campus-265&rev=265';
-import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-265&rev=265';
-import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-265&rev=265';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-265&rev=265';
-import {CLASS_TURN,turnedClass,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,floorHeight} from './classroom-layout.js?v=campus-265&rev=265';
-import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-265&rev=265';
+import {createCampusWallProps} from './campus-wall-props54.js?v=campus-266&rev=266';
+import {buildDesktop55} from './computer-hardware55.js?v=campus-266&rev=266';
+import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-266&rev=266';
+import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-266&rev=266';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-266&rev=266';
+import {CLASS_TURN,turnedClass,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,floorHeight} from './classroom-layout.js?v=campus-266&rev=266';
+import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-266&rev=266';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=189';
 const [OFFICE_DESK]=OFFICE_DESKS,[OFFICE_CHAIR]=OFFICE_CHAIRS;
 // Editable architecture based on the observed classroom/corridor, not a flat photo.
@@ -215,7 +215,8 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  // complete opening animation. It is only shown on the dormitory floor.
  const lockerBounds=REAR_CLASS_CABINET,cx=(lockerBounds.minX+lockerBounds.maxX)/2,cz=(lockerBounds.minZ+lockerBounds.maxZ)/2;
  const cabinetWidth=lockerBounds.maxX-lockerBounds.minX,cabinetDepth=lockerBounds.maxZ-lockerBounds.minZ;
- const teachingFixtures=new T.Group(),rearFixtures=new T.Group();
+ const teachingFixtures=new T.Group(),rearFixtures=new T.Group(),teachingHeader=new T.Group();
+ teachingHeader.name='clock-and-school-motto';teachingHeader.position.set(0,3.92,8.785);
  const classroomCabinet=new T.Group();classroomCabinet.name='rear-class-cabinet';classroomCabinet.position.set(cx,0,cz);rearFixtures.add(classroomCabinet);
  const cabinetEnamel=mat('#deded9',{roughness:.51,metalness:.09});
  B(frameGroove,[0,.065,0],[cabinetWidth-.06,.13,cabinetDepth-.04],classroomCabinet);
@@ -241,7 +242,8 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  strip(classMidX,-9.98,classWidth,.04,room,true,ceilingRig);strip(classMidX,8.78,classWidth,.04,enclosure,true,ceilingRig);
  const lesson=texture(1024,512,(c,w,h)=>drawBoardSurface(c,w,h,surfaces?.board));
  B(edge,[0,2.40,8.76],[7.50,2.18,.11],teachingFixtures).name='teaching-board-frame';
- B(mat('#fff',{map:lesson,roughness:.92}),[0,2.40,8.69],[7.36,2.05,.025],teachingFixtures);B(edge,[0,1.30,8.61],[7.55,.05,.20],teachingFixtures);
+ const boardEnamel=mat('#fff',{map:lesson,roughness:.92});
+ B(boardEnamel,[0,2.40,8.69],[7.36,2.05,.025],teachingFixtures);B(edge,[0,1.30,8.61],[7.55,.05,.20],teachingFixtures);
  const boardInk=createBoardInk({mat,texture}),chalkPlane=new T.PlaneGeometry(7.33,2.035);assets.add(chalkPlane);
  const frontInk=mesh(chalkPlane,boardInk.material,[0,2.40,8.675],[1,1,1],[0,Math.PI,0],teachingFixtures);frontInk.name='teaching-board-writing';frontInk.castShadow=false;
  const motto=texture(1536,164,(c,w,h)=>{
@@ -250,7 +252,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  });
  const lettering=mat('#fff',{map:motto,transparent:true,alphaTest:.35,roughness:.88});
  const mottoGeometry=new T.PlaneGeometry(5.55,.54);assets.add(mottoGeometry);
- mesh(mottoGeometry,lettering,[0,3.73,8.748],[1,1,1],[0,Math.PI,0],teachingFixtures).name='front-wall-school-motto';
+ mesh(mottoGeometry,lettering,[0,0,-.037],[1,1,1],[0,Math.PI,0],teachingHeader).name='front-wall-school-motto';
  const rearDisplays=new T.Group();rearDisplays.name='classroom-rear-display-group';
  rearDisplays.scale.set(.95,.95,1);rearDisplays.position.set(.16,.02,0);rearFixtures.add(rearDisplays);
  const poster=artwork.chalkNewspaper||texture(1024,512,(c,w,h)=>{drawBoardSurface(c,w,h,surfaces?.board);c.fillStyle='#eee6ba';c.textAlign='center';c.font='bold 66px "Kaiti SC",serif';c.fillText('迎接新世纪',w/2,105);c.strokeStyle='#c9d4b8';c.lineWidth=3;for(const x of [45,355,665]){c.strokeRect(x,160,280,300);c.font='30px "Kaiti SC",serif';c.fillText(['团结友爱','认真学习','文明班级'][(x-45)/310],x+140,220);for(let j=0;j<7;j++){c.fillStyle='#b5c7b3';c.fillRect(x+25,255+j*22,230-j%3*32,3);}}});
@@ -266,7 +268,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  rounded(edge,[0,1.276,-9.82],[5.56,.022,.20],.005,null,rearDisplays);
  rounded(edge,[0,1.302,-9.723],[5.56,.034,.014],.004,null,rearDisplays);
  for(const x of[-2.77,2.77])rounded(edge,[x,1.302,-9.82],[.026,.034,.20],.004,null,rearDisplays);
- // Nine sheets on each board. Each sheet uses its complete printed artwork.
+ // Positions are measured in a 960 by 640 design area. Preserve each sheet's printed aspect.
  const notices=[
   [8,50,229,214,'duty'],
   [254,66,190,176,'schedule'],
@@ -285,8 +287,8 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  const printAspects={duty:1.065,schedule:1.079,charter:0.543,notice:1.067,hours:1.104,library:0.536,rota:0.517,activities:1.06,lost:1.122,
   daily:94/140,study:96/159,nospar:.75,thanks:.75,antibully:.75};
  const pinMaterial=mat('#c2ac78',{metalness:.24,roughness:.38});
- function pinNotices(parent,boardWidth,boardHeight){
-  for(const [i,[x,y,w,h,key]] of notices.entries()){
+ function pinNotices(parent,boardWidth,boardHeight,layout=notices){
+  for(const [i,[x,y,w,h,key]] of layout.entries()){
    if(!artwork[key])continue;
    const [width,height]=fitPrint(w/960*boardWidth,h/640*boardHeight,printAspects[key]);
    const geo=new T.PlaneGeometry(width,height,3,5);
@@ -314,10 +316,16 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  // The hotpot print sits on a full pier between the outside windows.
  if(artwork.hotpotVegetables)framedArt('hotpot-vegetables-print',artwork.hotpotVegetables,.92,1.38,[CLASSROOM.minX+.023,2.22,CLASSROOM.minZ+2*bayDepth],Math.PI/2,facades[3]);
  // To a pupil facing +Z, the bulletin is on the right of the teaching board.
- const frontPapers=new T.Group();frontPapers.name='front-class-notices';frontPapers.position.set(-5.02,2.64,8.744);frontPapers.rotation.y=Math.PI;teachingFixtures.add(frontPapers);
- B(blue,[0,0,0],[2.25,1.79,.035],frontPapers);
- B(mat('#458775',{roughness:.91}),[0,0,.020],[2.18,1.72,.009],frontPapers);
- const paperFace=new T.Group();paperFace.position.z=.031;frontPapers.add(paperFace);pinNotices(paperFace,2.18,1.72);
+ const frontPapers=new T.Group();frontPapers.name='front-class-notices';frontPapers.position.set(-4.83,2.40,8.744);frontPapers.rotation.y=Math.PI;teachingFixtures.add(frontPapers);
+ B(blue,[0,0,0],[2.12,2.12,.035],frontPapers);
+ B(mat('#458775',{roughness:.91}),[0,0,.020],[2.065,2.065,.009],frontPapers);
+ const frontNotices=[
+  [9,8,386,412,'daily'],[408,12,244,147,'schedule'],[679,8,257,146,'hours'],
+  [37,447,137,152,'library'],[182,442,190,167,'notice'],
+  [438,291,110,124,'rota'],[566,342,163,143,'charter'],
+  [436,468,122,135,'activities'],[579,493,266,132,'duty']
+ ];
+ const paperFace=new T.Group();paperFace.position.z=.031;frontPapers.add(paperFace);pinNotices(paperFace,2.065,2.065,frontNotices);
  function wallPrint(name,key,w,h,position,yaw,parent){
   if(!artwork[key])return;
   const g=new T.PlaneGeometry(...fitPrint(w,h,printAspects[key]));assets.add(g);
@@ -333,7 +341,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  for(let row=0;row<3;row++)for(let col=0;col<3;col++){
   const sheet=mesh(awardGeometry,awardMaterial,[3.20+col*.94,3.00-row*.63,-9.94],[1,1,1],null,rearDisplays);sheet.name='classroom-red-award';
  }
- const campusWallProps=createCampusWallProps({parent:enclosure,mat,box,rounded,mesh,assets});
+ const campusWallProps=createCampusWallProps({parent:enclosure,teachingWall:teachingHeader,mat,box,rounded,mesh,texture,assets});
  // Two independent generated chalk decals, following the visible margin-doodle
  // treatment in steam-09 and the user's exact wording. Keep them below sills.
  for(const [key,name,z,width,ratio] of [
@@ -687,7 +695,9 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  upperColumn(classMidX,-10.10,classWidth,.20);upperColumn(classMidX,8.91,classWidth,.22);
  // The three slabs meet at shared boundaries. The former office slab began
  // at 8.80 while both school slabs ended at 9.01, causing coplanar flicker.
- B(ceilingMaterial,[classMidX,4.59,(CLASSROOM.minZ+CLASSROOM.maxZ)/2],[classWidth+.20,.16,CLASSROOM.maxZ-CLASSROOM.minZ+.20],ceilingRig).name='campus-ceiling-classroom';B(ceilingMaterial,[corridorMidX+.05,4.59,corridorMidZ+.01],[corridorWidth+.30,.16,corridorLength+.42],enclosure).name='campus-ceiling-corridor';B(officeCeiling,[officeMidX,OFFICE.height+.08,(9.02+officeEnd)/2],[officeWidth+.4,.16,officeEnd-9.02],office).name='campus-ceiling-office';
+ const classroomCeiling=B(ceilingMaterial,[classMidX,4.59,(CLASSROOM.minZ+CLASSROOM.maxZ)/2],[classWidth+.20,.16,CLASSROOM.maxZ-CLASSROOM.minZ+.20],ceilingRig);
+ classroomCeiling.name='campus-ceiling-classroom';markDynamic(classroomCeiling);
+ B(ceilingMaterial,[corridorMidX+.05,4.59,corridorMidZ+.01],[corridorWidth+.30,.16,corridorLength+.42],enclosure).name='campus-ceiling-corridor';B(officeCeiling,[officeMidX,OFFICE.height+.08,(9.02+officeEnd)/2],[officeWidth+.4,.16,officeEnd-9.02],office).name='campus-ceiling-office';
  const tubeHeight=4.142;
  const lamp=mat('#f3f1db',{emissive:'#fff6d6',emissiveIntensity:.48,roughness:.3});
  function fluorescent(x,z,parent){for(const xx of [x-.45,x+.45])B(edge,[xx,4.35,z],[.012,.30,.012],parent);rounded(edge,[x,4.19,z],[1.36,.055,.27],.008,null,parent);B(seal,[x,4.158,z],[1.22,.012,.20],parent);for(const zz of [z-.065,z+.065])cylinder(lamp,[x,tubeHeight,zz],[.018,1.17,.018],[0,0,Math.PI/2],parent);}
@@ -740,7 +750,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  const fluorescents=createFluorescentLighting([
   {...CORRIDOR,minZ:doorwayZ,height:CEILING_HEIGHT,lamps:hallLampCenters,power:5.6},
   {...OFFICE_WORLD,maxZ:doorwayZ,lamps:officeLampCenters,power:11.4,desks:OFFICE_WORLD_DESKS},
-  {...CLASSROOM,height:CEILING_HEIGHT,lamps:classroomLamps,power:6.2,housingSpill:.036,maxLift:TIERED_CEILING_HEIGHT-CEILING_HEIGHT}
+  {...CLASSROOM,height:CEILING_HEIGHT,lamps:classroomLamps,power:6.2,housingSpill:.036,reflector:true,maxLift:TIERED_CEILING_HEIGHT-CEILING_HEIGHT}
  ],assets);
  const daylight=createClassroomDaylight(openings,hallLampCenters,assets);
  assets.add(daylight.seatShade);assets.add(daylight.sky);assets.add(daylight.afternoonSky);assets.add(daylight.fieldSky);assets.add(daylight.coachSky);assets.add(daylight.coolSky);
@@ -869,6 +879,8 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   attachUpperArchitecture(){
    corridorSkin.add(darkness);
    bakeStatic(classroomCabinet);classroomCabinet.removeFromParent();bakeStatic(rearFixtures);rearFixtures.add(classroomCabinet);bakeStatic(teachingFixtures);room.add(rearFixtures);indoorEnclosure.add(teachingFixtures);
+   bakeStatic(teachingHeader);teachingFixtures.add(teachingHeader);
+   bakeStatic(campusWallProps.ordinaryFront);teachingFixtures.add(campusWallProps.ordinaryFront);
    for(const group of [posterBay,standardBay]){bakeStatic(group);facades[0].add(group);}
    for(const group of [extraClassFixtures,singleHallFixtures,dayHallFixtures,corridorLowerPanels])bakeStatic(group);
    corridorSkin.add(corridorLowerPanels);
@@ -892,6 +904,23 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
     group.position.set(turn?CLASS_TURN.x:0,0,turn?CLASS_TURN.z:0);
    }
    classroomCabinet.visible=['classroom','cleanup'].includes(mapKind(map));
+   const ordinary=mapKind(map)==='classroom';
+   campusWallProps.ordinaryFront.visible=ordinary;
+   // The slab still casts sunlight onto the room. Its indoor face is lit by
+   // window bounce and the tubes; sampling its own sun shadow made it ripple.
+   classroomCeiling.receiveShadow=!ordinary;
+   if(ordinary)boardEnamel.color.setRGB(1.95,.93,1.94);
+   else boardEnamel.color.setHex(0xffffff);
+   const height=teachingRoomHeight(map),corniceBottom=height-(CEILING_HEIGHT-4.177);
+   const headerScale=Math.min(1,(corniceBottom-3.49-.05)/.54);
+   teachingHeader.scale.setScalar(headerScale);
+   teachingHeader.position.y=Math.min(3.92,corniceBottom-.025-.27*headerScale);
+   ceilingRig.position.y=height-CEILING_HEIGHT;
+   upperWalls.visible=ordinary||mapKind(map)==='tiered';
+   if(upperWalls.visible){
+    const scale=(height-CEILING_HEIGHT)/(TIERED_CEILING_HEIGHT-CEILING_HEIGHT);
+    upperWalls.scale.y=scale;upperWalls.position.y=CEILING_HEIGHT*(1-scale);
+   }
    if(studentTutorial){
     const kind=mapKind(map),dorm=kind==='dorm';
     studentTutorial.visible=!['bus','cafeteria'].includes(kind);
@@ -899,7 +928,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
     if(dorm)studentTutorial.position.set(dormTutorialWall.maxX+.012,2.68,(dormTutorialWall.minZ+dormTutorialWall.maxZ)/2);
     else studentTutorial.position.set(CORRIDOR.maxX-.004,2.05,CORRIDOR.minZ+7.8);
    }
-   const raised=mapKind(map)==='tiered',outdoor=['playground','pool','bus'].includes(mapKind(map)),dorm=mapKind(map)==='dorm';room.visible=!outdoor&&!dorm;indoorEnclosure.visible=!outdoor&&!dorm;ceilingRig.visible=!outdoor&&!dorm;doors.get('front').visible=!dorm;doors.get('front').scale.y=map==='playground'?.66:1;doors.get('rear').visible=!dorm&&map!=='playground';dormDoorNumber.visible=false;corridorSkin.visible=!dorm;tiered.visible=raised;const variant=mapKind(map);posterBay.visible=variant==='classroom';standardBay.visible=!posterBay.visible;facades[0].visible=!raised&&!outdoor&&!dorm&&variant!=='toilet'&&variant!=='hotpot';facades[1].visible=raised;facades[2].visible=variant==='toilet';facades[3].visible=variant==='hotpot';ceilingRig.position.y=teachingRoomHeight(variant)-CEILING_HEIGHT;upperWalls.visible=raised;},
+   const raised=mapKind(map)==='tiered',outdoor=['playground','pool','bus'].includes(mapKind(map)),dorm=mapKind(map)==='dorm';room.visible=!outdoor&&!dorm;indoorEnclosure.visible=!outdoor&&!dorm;ceilingRig.visible=!outdoor&&!dorm;doors.get('front').visible=!dorm;doors.get('front').scale.y=map==='playground'?.66:1;doors.get('rear').visible=!dorm&&map!=='playground';dormDoorNumber.visible=false;corridorSkin.visible=!dorm;tiered.visible=raised;const variant=mapKind(map);posterBay.visible=variant==='classroom';standardBay.visible=!posterBay.visible;facades[0].visible=!raised&&!outdoor&&!dorm&&variant!=='toilet'&&variant!=='hotpot';facades[1].visible=raised;facades[2].visible=variant==='toilet';facades[3].visible=variant==='hotpot';},
   update(state,dt=1/60){boardInk.update(state?.teacher);setDoors(state);advanceSchoolDoors(schoolDoorMotion,dt);placeSchoolDoors();const step=Math.max(0,Math.min(.1,dt));liftAmount+=Math.sign(liftTarget-liftAmount)*Math.min(Math.abs(liftTarget-liftAmount),step*2.5);placeLiftDoors();drawerOpen=!!(state?.officeDeskOpen??state?.office?.open??drawerOpen);const openById=new Map((state?.officeDrawers||[]).map(d=>[d.id,d.open]));for(const[id,drawer]of officeDrawers){const open=openById.has(id)?openById.get(id):id===OFFICE_DESK.id?drawerOpen:false,old=drawerAmounts.get(id)||0,amount=old+((open?1:0)-old)*(1-Math.exp(-step*14));drawerAmounts.set(id,amount);drawer.position.z=-.08-amount*.52;}},
   setNight(night){officeDay.value=!night;sky.color.set(night?'#0d172e':'#c9e8f5');officeLight.intensity=night?.12:0;lamp.emissiveIntensity=night?.01:1.55;}
  };

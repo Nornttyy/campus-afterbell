@@ -1,6 +1,6 @@
-import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-265&rev=265';
+import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-266&rev=266';
 import * as T from './vendor/three.module.js';
-import {CLASSROOM,CORRIDOR,OFFICE} from './classroom-layout.js?v=campus-265&rev=265';
+import {CLASSROOM,CORRIDOR,OFFICE} from './classroom-layout.js?v=campus-266&rev=266';
 // The three colour channels store window bounce near the floor, window bounce
 // at eye height, and diffuse light near the suspended hall tubes. One bilinear
 // lookup covers the architecture on both desktop and touch devices.
@@ -240,7 +240,7 @@ const finishes={
    if(ordinaryClass103){
     float toEdge=min(min(p88.x-${f(CLASSROOM.minX)},${f(CLASSROOM.maxX)}-p88.x),min(p88.z-${f(CLASSROOM.minZ)},${f(CLASSROOM.maxZ)}-p88.z));
     diffuseColor.rgb*=mix(.79,1.0,smoothstep(.02,1.05,toEdge));
-    if(classroomDay)diffuseColor.rgb*=mix(vec3(1.065,1.005,.974),vec3(1.025,1.0,.995),day88);
+    if(classroomDay)diffuseColor.rgb*=mix(vec3(.805,.689,.632),vec3(.764,.651,.590),day88);
    }
   }`,
  glass:`vec2 border88=min(vPaneUv88,1.0-vPaneUv88);

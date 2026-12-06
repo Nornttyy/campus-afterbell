@@ -6,7 +6,7 @@ import {campusScene} from './campus-geometry54-helpers.mjs';
 import {loadGeometry} from './gltf-geometry.mjs';
 import {createRoomVariants} from '../dist/room-variants.js';
 import {createSurveillanceView} from '../dist/surveillance-view54.js';
-import {createSeatLayout,LAYOUT_PATTERNS,floorHeight,DOORS,CLASSROOM,CORRIDOR,CEILING_HEIGHT,OFFICE_BOARD} from '../dist/classroom-layout.js';
+import {createSeatLayout,LAYOUT_PATTERNS,floorHeight,DOORS,CLASSROOM,CORRIDOR,CEILING_HEIGHT,OFFICE_BOARD,teachingRoomHeight,enclosureVolumes} from '../dist/classroom-layout.js';
 
 const bounds=o=>{o.updateWorldMatrix(true,true);return new T.Box3().setFromObject(o,true);};
 const visible=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true;};
@@ -42,6 +42,43 @@ test('wall controls, clock and tutorials stand clear of plaster, posters, board 
   const student=bounds(scene.getObjectByName('corridor-student-tutorial'));assert.ok(student.max.x<CORRIDOR.maxX&&CORRIDOR.maxX-student.max.x<.006);
   const teacher=bounds(scene.getObjectByName('teacher-tutorial-whiteboard'));assert.ok(Math.abs(teacher.min.z-(OFFICE_BOARD.z+.05))<1e-5);
   assert.equal(overlaps(controls,clock),false);
+ }finally{dispose();}
+});
+
+test('turning the classroom keeps the clock above the teaching board and the noticeboard beside it',()=>{
+ const {scene,campus,dispose}=campusScene();
+ try{
+  const wallClock=scene.getObjectByName('classroom-wall-clock'),board=scene.getObjectByName('teaching-board-frame');
+  const notice=scene.getObjectByName('front-class-notices'),motto=scene.getObjectByName('front-wall-school-motto');
+  const front=scene.getObjectByName('ordinary-class-front-fittings');
+  const roof=scene.getObjectByName('campus-ceiling-classroom'),cove=scene.getObjectByName('classroom-green-cornice');
+  const officeClock=scene.getObjectByName('staffroom-wall-clock'),officePosition=bounds(officeClock);
+  for(const map of ['classroom','toilet','classroom']){
+   campus.setMap(map);
+   const body=bounds(board),dial=bounds(wallClock).getCenter(new T.Vector3());
+   const center=body.getCenter(new T.Vector3()),words=motto.getWorldPosition(new T.Vector3());
+   assert.ok(Math.abs(dial.x-center.x)<.01&&Math.abs(dial.z-center.z)<.12);
+   assert.ok(dial.y>body.max.y&&Math.abs(dial.y-words.y)<.01);
+   assert.ok(bounds(wallClock).max.y<bounds(cove).min.y);
+   assert.ok(Math.abs(bounds(roof).min.y-teachingRoomHeight(map))<.001);
+   assert.ok(bounds(officeClock).equals(officePosition));
+   const panel=bounds(notice);
+   assert.ok(Math.abs(panel.min.y-body.min.y)<.04&&Math.abs(panel.max.y-body.max.y)<.04);
+   const gap=Math.max(body.min.x-panel.max.x,panel.min.x-body.max.x);
+   assert.ok(gap>.005&&gap<.05);
+   assert.equal(front.visible,map==='classroom');
+   if(front.visible){
+    const pa=bounds(scene.getObjectByName('classroom-front-pa')),ac=bounds(scene.getObjectByName('classroom-front-air-conditioner'));
+    assert.ok(pa.min.x>dial.x&&ac.max.x<body.min.x);
+    for(const unit of [pa,ac])assert.ok(unit.min.y>body.max.y&&unit.max.y<CEILING_HEIGHT);
+    const eye=new T.Vector3(6.26,2.24,-6.53),ray=new T.Raycaster(eye,dial.clone().sub(eye).normalize(),0,eye.distanceTo(dial)-.01);
+    assert.equal(ray.intersectObject(campus.ceilingRig,true).filter(h=>visible(h.object)).length,0);
+    assert.equal(roof.receiveShadow,false);
+    const upper=bounds(campus.upperWalls);
+    assert.ok(Math.abs(upper.min.y-CEILING_HEIGHT)<.001&&Math.abs(upper.max.y-bounds(roof).min.y)<.001);
+    assert.equal(enclosureVolumes(map).filter(v=>v.minY===CEILING_HEIGHT&&v.maxY===teachingRoomHeight(map)).length,4);
+   }
+  }
  }finally{dispose();}
 });
 
