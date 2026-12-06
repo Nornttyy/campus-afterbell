@@ -1,5 +1,6 @@
 import * as T from '../game/vendor/three.module.js';
 import {assembleCampus} from './campus.js';
+import {CAMPUS_ELEVATION} from '../game/campus-world267.js';
 import {OrbitControls} from '../game/vendor/addons/controls/OrbitControls.js';
 import {TransformControls} from '../game/vendor/addons/controls/TransformControls.js';
 import {GLTFLoader} from '../game/vendor/addons/loaders/GLTFLoader.js';
@@ -117,7 +118,6 @@ export async function openScene(canvas,doc,events){
       const source=game.sourceScene;renderer=source.renderer;
       if(doc.map==='campus'){
         whole=await assembleCampus(source,doc.seed,loads,events.loading);scene=whole.scene;
-        homeEye=[-80,40,61];homeTarget=[-15,18,3];
       }else{
         const round=createSoloRound({role:'student',map:doc.map,seed:doc.seed});round.reset(doc.seed);round.start();
         source.prepare(round.snapshot());scene=source.scene;
@@ -146,8 +146,10 @@ export async function openScene(canvas,doc,events){
   }
   const world=index(scene,'world',null);if(world)rootKeys.push(...world.children);
   const extra=new T.Group();scene.add(extra);
-  const camera=new T.PerspectiveCamera(56,1,.04,300),orbit=new OrbitControls(camera,canvas);
-  orbit.enableDamping=false;orbit.minDistance=.12;orbit.maxDistance=180;
+  const campusSize=whole?.bounds.getSize(new T.Vector3());
+  const distanceLimit=campusSize?Math.max(180,campusSize.length()*6):180;
+  const camera=new T.PerspectiveCamera(56,1,.04,whole?distanceLimit*1.4:300),orbit=new OrbitControls(camera,canvas);
+  orbit.enableDamping=false;orbit.minDistance=.12;orbit.maxDistance=distanceLimit;
   const topCamera=new T.OrthographicCamera(-10,10,10,-10,.04,400);
   const decoration=new T.Scene(),grid=new T.GridHelper(100,100,0x789289,0x59726c);
   if(doc.map==='empty')scene.add(grid);
@@ -163,10 +165,35 @@ export async function openScene(canvas,doc,events){
   }
   const ro=new ResizeObserver(resize);ro.observe(canvas);
   orbit.addEventListener('change',changed);gizmo.addEventListener('change',changed);
-  function home(){if(top)setTop(false);camera.up.set(0,1,0);camera.position.fromArray(homeEye);orbit.target.fromArray(homeTarget);orbit.update();changed();}
+  function home(){
+    if(top)setTop(false);
+    camera.up.set(0,1,0);
+    if(whole){
+      whole.bounds.getCenter(orbit.target);
+      // The long side of the school runs along Z. Frame that side horizontally
+      // and include the grounds when the inspector or a narrow window is open.
+      const halfV=Math.tan(T.MathUtils.degToRad(camera.fov/2));
+      const depth=Math.hypot(campusSize.x,campusSize.y);
+      const distance=Math.max(campusSize.z/camera.aspect,depth)*.56/halfV+depth/2;
+      camera.position.set(-1,.85,0).normalize().multiplyScalar(distance).add(orbit.target);
+    }else{camera.position.fromArray(homeEye);orbit.target.fromArray(homeTarget);}
+    orbit.update();changed();
+  }
+  function cutHeight(){
+    if(!whole)return cut;
+    const room=whole.rooms.get(viewId);
+    return cut+(room?room.floor.getWorldPosition(new T.Vector3()).y:CAMPUS_ELEVATION);
+  }
   function setTop(value){
     const center=orbit.target.clone();top=value;activeCamera=top?topCamera:camera;
-    if(top){orbitOffset.copy(camera.position).sub(center);topCamera.position.copy(center).add(new T.Vector3(0,110,.0001));topCamera.up.set(0,0,-1);topCamera.lookAt(center);topCamera.zoom=Math.max(.3,16/camera.position.distanceTo(center));topCamera.near=Math.max(.04,Math.min(399,topCamera.position.y-cut));}
+    if(top){
+      const overview=whole&&!viewId;
+      orbitOffset.copy(camera.position).sub(center);topCamera.position.copy(center);topCamera.position.y+=110;
+      if(overview)topCamera.up.set(-1,0,0);else topCamera.up.set(0,0,-1);
+      topCamera.lookAt(center);
+      topCamera.zoom=overview?.92*Math.min((topCamera.right-topCamera.left)/campusSize.z,(topCamera.top-topCamera.bottom)/campusSize.x):Math.max(.3,16/camera.position.distanceTo(center));
+      topCamera.near=Math.max(.04,Math.min(399,topCamera.position.y-cutHeight()));
+    }
     else camera.position.copy(center).add(orbitOffset);
     orbit.object=activeCamera;orbit.enableRotate=!top;gizmo.camera=activeCamera;orbit.target.copy(center);activeCamera.updateProjectionMatrix();orbit.update();events.top(top);changed();
   }
@@ -258,7 +285,7 @@ export async function openScene(canvas,doc,events){
   }
   filterFloors();resize();home();
   return {reg,rootKeys,select,focus,home,setTop,viewFloor,sync,changed,get selected(){return selected;},get top(){return top;},
-    setCut(y){if(Number.isFinite(y)){cut=y;topCamera.near=Math.max(.04,Math.min(399,topCamera.position.y-cut));topCamera.updateProjectionMatrix();changed();}},
+    setCut(y){if(Number.isFinite(y)){cut=y;topCamera.near=Math.max(.04,Math.min(399,topCamera.position.y-cutHeight()));topCamera.updateProjectionMatrix();changed();}},
     async exportGLB(){
       const {GLTFExporter}=await import('./vendor/GLTFExporter.js');
       const result=new T.Scene(),fallback=new Map();

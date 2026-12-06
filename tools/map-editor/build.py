@@ -34,7 +34,7 @@ with tempfile.TemporaryDirectory() as temp:
     (contents/"Info.plist").write_bytes(plistlib.dumps(dict(
         CFBundleName="校园地图编辑器", CFBundleDisplayName="校园地图编辑器",
         CFBundleIdentifier="io.github.nornttyy.CampusMapStudio", CFBundleExecutable="CampusStudio",
-        CFBundlePackageType="APPL", CFBundleShortVersionString="1.0", CFBundleVersion="1",
+        CFBundlePackageType="APPL", CFBundleShortVersionString="1.1", CFBundleVersion="2",
         CFBundleDevelopmentRegion="zh_CN", NSHighResolutionCapable=True,
         NSAppTransportSecurity={"NSAllowsLocalNetworking":True},
     )))

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {newProject,readProject,copyObject,changeObject,history,MAPS} from '../tools/map-editor/studio/document.js';
+import {newProject,readProject,updateCampusLayout,copyObject,changeObject,history,MAPS} from '../tools/map-editor/studio/document.js';
+import {CAMPUS_SITES} from '../dist/campus-world267.js';
 import {OPEN_CAMPUS_MAPS} from '../dist/campus-destinations.js';
 import {commonSamples} from '../dist/smoke-effects.js';
 test('standalone editor includes each playable map and has no game settings entry',async()=>{
@@ -21,4 +22,18 @@ test('render targets only use counts supported by both depth and colour, includi
   const gl={RENDERBUFFER:1,DEPTH_COMPONENT24:2,SAMPLES:3,getInternalformatParameter:(_,f)=>f===2?[8,4,2]:[4,2]};
   assert.equal(commonSamples(gl,7,8),4);assert.equal(commonSamples(gl,7,2),2);assert.equal(commonSamples(gl,7,0),0);
   gl.getInternalformatParameter=()=>[];assert.equal(commonSamples(gl,7,8),0);
+});
+
+test('saved campus items move with their old room once while yard objects and local furniture keep their positions',()=>{
+  const roomKey='world/'+encodeURIComponent(MAPS.exam)+'~0',deskKey=roomKey+'/Mesh~0';
+  const legacy={...newProject('campus'),layoutVersion:1,additions:[{id:'add-ball',kind:'sphere'},{id:'add-tree',kind:'box'}],
+    edits:{[roomKey]:{p:[1,46.22,0]},[deskKey]:{p:[1,.5,2]},'add-ball':{p:[2,46.72,3]},'add-tree':{p:[-25,1,0]}}};
+  const doc=updateCampusLayout(readProject(JSON.stringify(legacy)),CAMPUS_SITES),[x,y,z]=CAMPUS_SITES.exam;
+  assert.ok(doc.edits[roomKey].p.every((v,i)=>Math.abs(v-[x+1,y,z][i])<1e-6));
+  assert.deepEqual(doc.edits[deskKey].p,[1,.5,2]);
+  assert.ok(Math.abs(doc.edits['add-ball'].p[1]-(y+.5))<1e-6);
+  assert.deepEqual([doc.edits['add-ball'].p[0],doc.edits['add-ball'].p[2]],[x+2,z+3]);
+  assert.deepEqual(doc.edits['add-tree'].p,[-25,1,0]);
+  assert.equal(updateCampusLayout(doc,CAMPUS_SITES),doc);
+  const ordinary=newProject();assert.equal(updateCampusLayout(ordinary,CAMPUS_SITES),ordinary);
 });

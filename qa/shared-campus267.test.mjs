@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as T from '../dist/vendor/three.module.js';
-import {BUILDING_FLOORS,CAMPUS_SITES,createCampusWorld} from '../dist/campus-world267.js';
+import {BUILDING_FLOORS,CAMPUS_SITES,CAMPUS_ELEVATION,createCampusWorld} from '../dist/campus-world267.js';
 import {OPEN_CAMPUS_MAPS} from '../dist/campus-destinations.js';
 import {CORRIDOR_RETURN,DOOR_INFILL,returnEnd} from '../dist/authored-classroom267.js';
 import {ALCOVE_ENTRY,CLASSROOM,LIFT,blocked,moveInRoom} from '../dist/classroom-layout.js';
@@ -24,7 +24,7 @@ test('the shared classroom keeps the saved plaster faces, material and passable 
     assert.equal(blocked(7.30,(returnEnd+ALCOVE_ENTRY.maxZ)/2,.18,round.layout),false,id);
   }
 });
-test('the elevated teaching floors share one courtyard while the coach and outdoor map have independent sites',()=>{
+test('every destination uses the same elevation and teaching rooms occupy separate plots beside one courtyard',()=>{
   const f=campusScene(),assets=new Set(),materials=[],room=new T.Group();
   const field=new T.Group(),bus=new T.Group();
   const variants={floorRoots:{playground:field,bus},group:new T.Group(),upper:{root:new T.Group()}};
@@ -37,7 +37,16 @@ test('the elevated teaching floors share one courtyard while the coach and outdo
     assert.equal(f.campus.windowField.parent,world.foundation);
     f.campus.windowField.geometry.computeBoundingBox();assert.ok(f.campus.windowField.geometry.boundingBox.max.x<CLASSROOM.minX);
     assert.ok(Math.abs(CAMPUS_SITES.bus[0]-CAMPUS_SITES.playground[0])>600);
-    let lastElevation=0;
+    const addresses=Object.values(CAMPUS_SITES);
+    assert.deepEqual([...new Set(addresses.map(p=>p[1]))],[CAMPUS_ELEVATION]);
+    assert.equal(CAMPUS_ELEVATION,6.2);
+    assert.equal(new Set(addresses.map(([x,,z])=>[x,z].join(','))).size,OPEN_CAMPUS_MAPS.length);
+    const shellBounds=BUILDING_FLOORS.map(id=>new T.Box3().setFromObject(world.envelopes.get(id)));
+    for(const [i,box] of shellBounds.entries()){
+      for(const other of shellBounds.slice(0,i))assert.equal(box.clone().expandByScalar(1.5).intersectsBox(other),false,BUILDING_FLOORS[i]);
+    }
+    const plinths=world.foundation.children.filter(o=>o.name.startsWith('campus-envelope-'));
+    assert.equal(plinths.length,BUILDING_FLOORS.length);
     for(const id of OPEN_CAMPUS_MAPS){
       world.enter(id);
       const level=world.levels.get(id),indoor=BUILDING_FLOORS.includes(id),y=CAMPUS_SITES[id][1];
@@ -47,8 +56,21 @@ test('the elevated teaching floors share one courtyard while the coach and outdo
       assert.equal(visible(bus),id==='bus',id);
       assert.equal(world.root.getObjectsByProperty('name','occupied-floor-interior').length,1);
       if(indoor){
-        assert.ok(y>lastElevation);lastElevation=y;
+        const base=plinths[BUILDING_FLOORS.indexOf(id)];
+        assert.deepEqual(base.getWorldPosition(new T.Vector3()).toArray(),[0,-CAMPUS_ELEVATION,0]);
+        const ray=new T.Raycaster(new T.Vector3(-28-CAMPUS_SITES[id][0],2,-3),new T.Vector3(0,-1,0));
+        const grass=ray.intersectObject(f.campus.windowField).find(hit=>hit.face.materialIndex===0);
+        assert.ok(grass,'no turf beyond the west window of '+id);
+        assert.ok(Math.abs(grass.point.y+CAMPUS_ELEVATION+.1)<1e-6,id);
+        ray.ray.origin.x=CLASSROOM.minX-3.25-1.5-CAMPUS_SITES[id][0];
+        assert.ok(ray.intersectObject(f.campus.windowField).some(hit=>hit.face.materialIndex===1),'no running lanes at '+id);
         assert.ok(Math.abs(f.campus.windowField.getWorldPosition(new T.Vector3()).y-(-y-.10))<1e-8);
+        const obstacles=[...world.envelopes].filter(([name])=>name!==id).map(([,model])=>model).concat(plinths);
+        for(const z of [-6,0,5]){
+          const eye=new T.Vector3(CLASSROOM.minX+.12,1.58,z),target=new T.Vector3(-30-CAMPUS_SITES[id][0],-CAMPUS_ELEVATION-.10,z);
+          const sight=new T.Raycaster(eye,target.clone().sub(eye).normalize(),0,eye.distanceTo(target));
+          assert.equal(sight.intersectObjects(obstacles,true).length,0,'the path from the west window to the grass is blocked at '+id);
+        }
         assert.equal(level.parent,world.teaching);assert.equal(world.envelopes.get(id).visible,false);
       }else assert.equal(level.parent,world.root);
     }

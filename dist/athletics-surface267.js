@@ -20,14 +20,14 @@ export function playgroundField(track,radius){
 
 // Only the ground finish is shared with the teaching building. All triangles
 // lie on one plane; its three material groups export as ordinary textured faces.
-export function createWindowField(track,mat,finishes,assets){
+export function createWindowField(track,mat,finishes,assets,pitchHalf=track.straightHalf){
  const parts=[playgroundField(track,track.innerRadius-track.lineWidth/2)],rubber=[],paint=[];
  for(let i=0;i<=track.laneCount;i++){
   const radius=track.innerRadius+i*track.laneWidth,half=track.lineWidth/2;
   paint.push(playgroundTrackRing(track,radius+half,radius-half));
   if(i<track.laneCount)rubber.push(playgroundTrackRing(track,radius+track.laneWidth-half,radius+half));
  }
- const fieldW=track.innerRadius*1.45,fieldL=track.straightHalf*2+track.innerRadius*1.05;
+ const fieldW=track.innerRadius*1.45,fieldL=pitchHalf*2+track.innerRadius*1.05;
  const stripe=(x,z,width,length)=>new T.PlaneGeometry(width,length).rotateX(-Math.PI/2).translate(x,0,z);
  for(const side of [-1,1])paint.push(stripe(track.cx+side*fieldW/2,track.cz,.065,fieldL));
  for(const offset of [-1,0,1])paint.push(stripe(track.cx,track.cz+offset*fieldL/2,fieldW,.065));

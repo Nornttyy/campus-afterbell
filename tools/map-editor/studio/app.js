@@ -1,6 +1,7 @@
 import * as T from '../game/vendor/three.module.js';
 import {openScene,catalog} from './scene.js';
-import {newProject,readProject,history,changeObject,copyObject,MAPS} from './document.js';
+import {CAMPUS_SITES} from '../game/campus-world267.js';
+import {newProject,readProject,updateCampusLayout,history,changeObject,copyObject,MAPS} from './document.js';
 
 const $=id=>document.getElementById(id),native=window.webkit?.messageHandlers?.files;
 let viewport,timeline,busy=false,limit=160,openKeys=new Set(),currentFile=null;
@@ -41,7 +42,7 @@ function toolbar(){
   native?.postMessage({action:'dirty',value:!!timeline?.dirty}).catch(()=>{});
 }
 async function install(doc,file=null,existingHistory=null){
-  if(busy)return;busy=true;toolbar();const loading=$('loading'),oldCanvas=$('world');
+  if(busy)return;doc=updateCampusLayout(doc,CAMPUS_SITES);busy=true;toolbar();const loading=$('loading'),oldCanvas=$('world');
   loading.hidden=false;loading.textContent='正在载入'+MAPS[doc.map]+'…';
   const canvas=document.createElement('canvas');canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;opacity:0;touch-action:none';
   canvas.setAttribute('aria-label',oldCanvas.getAttribute('aria-label'));$('viewport').insertBefore(canvas,loading);let next;

@@ -6,7 +6,7 @@ import {MAPS} from './document.js';
 // Freeze the real floor variants into one editable coordinate system. Reuse
 // geometries and textures, but keep material values as they were on that floor.
 export async function assembleCampus(source,seed,loads,progress){
-  const scene=new T.Scene(),world=source.campusWorld,rooms=new Map(),materials=new Set();
+  const scene=new T.Scene(),world=source.campusWorld,rooms=new Map(),materials=new Set(),bounds=new T.Box3();
   const neutral=new T.HemisphereLight(0xfff7e7,0xb3b7a8,1.9);
   const sun=new T.DirectionalLight(0xfff1da,2.6);sun.position.set(-40,65,20);
   scene.add(neutral,sun);scene.background=new T.Color('#a9dfe9');
@@ -36,14 +36,14 @@ export async function assembleCampus(source,seed,loads,progress){
     return item.isMesh||item.isLight||item.children.length?item:null;
   }
   try{
-    const yard=snapshot(world.foundation,new Map(),true);yard.name='楼外地面与外墙';scene.add(yard);
+    const yard=snapshot(world.foundation,new Map(),true);yard.name='楼外地面与外墙';scene.add(yard);bounds.setFromObject(yard);
     for(const id of BUILDING_FLOORS){
       progress('正在装入'+MAPS[id]+'…');await new Promise(done=>requestAnimationFrame(done));
       const round=createSoloRound({role:'student',map:id,seed});round.reset(seed);round.start();
       source.prepare(round.snapshot(),{groupDesks:false});await loads.ready();
       const site=world.levels.get(id),skin=world.envelopes.get(id),cache=new Map(),floor=new T.Group(),detail=new T.Group();
       floor.name=MAPS[id];floor.position.fromArray(CAMPUS_SITES[id]);scene.add(floor);
-      const envelope=skin?snapshot(skin,cache,true):null;if(envelope){envelope.name='远景外墙';floor.add(envelope);}
+      const envelope=skin?snapshot(skin,cache,true):null;if(envelope){envelope.name='远景外墙';floor.add(envelope);floor.updateWorldMatrix(true,false);bounds.expandByObject(envelope);}
       detail.name='场景与设施';floor.add(detail);rooms.set(id,{floor,detail,envelope});
       const attach=(node,parent)=>{const copy=snapshot(node,cache);if(copy)parent.add(copy);};
       for(const node of site.children){
@@ -54,5 +54,5 @@ export async function assembleCampus(source,seed,loads,progress){
       for(const node of source.scene.children)if(node!==world.root)attach(node,detail);
     }
   }catch(error){for(const m of materials)m.dispose();throw error;}
-  return {scene,rooms,materials};
+  return {scene,rooms,materials,bounds};
 }

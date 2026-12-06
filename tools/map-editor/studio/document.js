@@ -4,7 +4,9 @@ export const MAPS = {
   cleanup:'大扫除', playground:'操场', bus:'双层校巴', empty:'空白地图'
 };
 export function newProject(map='classroom') {
-  return {format:'campus-map',version:1,map,seed:6,additions:[],edits:{},files:{}};
+  const doc={format:'campus-map',version:1,map,seed:6,additions:[],edits:{},files:{}};
+  if(map==='campus')doc.layoutVersion=2;
+  return doc;
 }
 const plain = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const tuple = (value,n) => Array.isArray(value) && value.length===n && value.every(Number.isFinite);
@@ -14,6 +16,7 @@ export function readProject(text) {
   const bad=()=>{throw Error('地图工程格式有误，或来自不兼容的版本。');};
   if(!plain(doc)||doc.format!=='campus-map'||doc.version!==1||!Object.hasOwn(MAPS,doc.map)||!Number.isSafeInteger(doc.seed)||
     !plain(doc.files)||!Array.isArray(doc.additions)||!plain(doc.edits))bad();
+  if(doc.map==='campus'&&doc.layoutVersion!==undefined&&![1,2].includes(doc.layoutVersion))bad();
   for(const [id,data] of Object.entries(doc.files)){
     if(!/^[\w-]+$/.test(id)||!/^data:(model\/gltf-binary|image\/(png|jpeg|webp));base64,[\w+/=]+$/.test(data))bad();
   }
@@ -33,6 +36,27 @@ export function readProject(text) {
     if(v.texture!==undefined&&!doc.files[v.texture]?.startsWith('data:image/'))bad();
   }
   return doc;
+}
+// Version 1 campus exports used absolute coordinates for new objects and
+// local coordinates for furnishings. Move only the former with their old room.
+const stackedHeights={classroom:6.2,night:11.28,tiered:16.15,computer:21.87,toilet:26.74,
+  hotpot:31.61,dorm:36.48,cafeteria:41.35,exam:46.22,cleanup:51.09};
+export function updateCampusLayout(doc,sites){
+  if(doc.map!=='campus'||doc.layoutVersion===2)return doc;
+  const edits={...doc.edits};
+  const shifted=(p,delta)=>p.map((value,i)=>value+delta[i]);
+  const rooms=Object.entries(stackedHeights).map(([map,y])=>{
+    const key='world/'+encodeURIComponent(MAPS[map])+'~0',p=edits[key]?.p,site=sites[map];
+    const delta=[site[0],site[1]-y,site[2]];
+    if(p)edits[key]={...edits[key],p:shifted(p,delta)};
+    return {origin:p||[0,y,0],delta};
+  }).sort((a,b)=>b.origin[1]-a.origin[1]);
+  for(const {id} of doc.additions){
+    const p=edits[id]?.p;if(!p)continue;
+    const room=rooms.find(({origin:[x,y,z]})=>p[0]>=x-7&&p[0]<=x+23&&p[2]>=z-21&&p[2]<=z+18&&p[1]>=y-.001&&p[1]<y+5.72);
+    if(room)edits[id]={...edits[id],p:shifted(p,room.delta)};
+  }
+  return {...doc,layoutVersion:2,edits};
 }
 export function changeObject(doc,id,fields) {
   return {...doc,edits:{...doc.edits,[id]:{...doc.edits[id],...fields}}};

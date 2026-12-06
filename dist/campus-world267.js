@@ -1,23 +1,29 @@
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
-import {CLASSROOM,CORRIDOR,OFFICE,LIFT,DOORS,CEILING_HEIGHT,teachingRoomHeight} from './classroom-layout.js?v=campus-267&rev=267';
-import {OPEN_CAMPUS_MAPS} from './campus-destinations.js?v=campus-267&rev=267';
-import {DORM_CEILINGS,DORM_SHELL_SOLIDS,DORM_ROOM_BOUNDS} from './dorm-layout70.js?v=campus-267&rev=267';
-import {CORRIDOR_RETURN,DOOR_INFILL} from './authored-classroom267.js?v=campus-267&rev=267';
+import {CLASSROOM,CORRIDOR,OFFICE,LIFT,DOORS,CEILING_HEIGHT,teachingRoomHeight} from './classroom-layout.js?v=campus-268&rev=268';
+import {OPEN_CAMPUS_MAPS} from './campus-destinations.js?v=campus-268&rev=268';
+import {DORM_CEILINGS,DORM_SHELL_SOLIDS,DORM_ROOM_BOUNDS} from './dorm-layout70.js?v=campus-268&rev=268';
+import {CORRIDOR_RETURN,DOOR_INFILL} from './authored-classroom267.js?v=campus-268&rev=268';
 
 export const BUILDING_FLOORS=Object.freeze(OPEN_CAMPUS_MAPS.filter(id=>id!=='bus'&&id!=='playground'));
-// Separate game areas never share a horizon, scenery or collision coordinates.
-const sites={playground:[-480,0,0],bus:[480,0,0]};
-let elevation=6.20;
-for(const map of BUILDING_FLOORS){
- sites[map]=[0,elevation,0];
- elevation+=Math.max(CEILING_HEIGHT,teachingRoomHeight(map))+.36;
+// Elevator labels are gameplay destinations. Their world-space addresses all
+// use the ordinary classroom's entrance height, including the two remote maps.
+export const CAMPUS_ELEVATION=6.20;
+const rowPitch=56;
+export const TEACHING_ROW_WIDTH=34;
+// Centre the second row's windows in the clear gap between the neighbouring
+// lift and office. Both rows keep the ordinary room's board and window axes.
+const setbackZ=(LIFT.maxZ+rowPitch+OFFICE.minZ)/2;
+const sites={playground:[-480,CAMPUS_ELEVATION,0],bus:[480,CAMPUS_ELEVATION,0]};
+for(const [index,map] of BUILDING_FLOORS.entries()){
+ const setback=index%2===1,z=Math.floor(index/2)*rowPitch+(setback?setbackZ:0);
+ sites[map]=[setback?TEACHING_ROW_WIDTH:0,CAMPUS_ELEVATION,z];
 }
-export const CAMPUS_SITES=Object.freeze(Object.fromEntries(Object.entries(sites).map(([k,v])=>[k,Object.freeze(v)])));
+export const CAMPUS_SITES=Object.freeze(Object.fromEntries(Object.entries(sites).map(([key,site])=>[key,Object.freeze(site)])));
+export const TEACHING_ROW_LENGTH=CAMPUS_SITES[BUILDING_FLOORS.at(-1)][2]-CAMPUS_SITES[BUILDING_FLOORS[0]][2];
 
-// The outer walls are visible from other floors and across the courtyard. Use the
-// actual window openings of each room, including the narrower washroom panes.
-// Merge each material per storey so a look across campus does not draw each rail.
+// Neighbouring classrooms have their own shells. Reuse the real openings and
+// batch each material so their exteriors remain inexpensive from another room.
 function storeyShell(map,openings,paint,own){
  const group=new T.Group(),surfaceParts=new Map(),frameParts=new Map();let parts=surfaceParts;
  group.name='campus-envelope-'+map;
@@ -32,9 +38,8 @@ function storeyShell(map,openings,paint,own){
   parts.get(material).push(g);
  }
  function volume(m,b){box(m,(b.minX+b.maxX)/2,(b.minY+b.maxY)/2,(b.minZ+b.maxZ)/2,b.maxX-b.minX,b.maxY-b.minY,b.maxZ-b.minZ);}
- const c=CLASSROOM,hall=CORRIDOR,office=OFFICE,ground=map==='foundation',high=ground?CAMPUS_SITES.classroom[1]:teachingRoomHeight(map);
- const next=BUILDING_FLOORS[BUILDING_FLOORS.indexOf(map)+1];
- const rise=ground?high:next?CAMPUS_SITES[next][1]-CAMPUS_SITES[map][1]:high+.34;
+ const c=CLASSROOM,hall=CORRIDOR,office=OFFICE,ground=map==='foundation'||map==='dorm-foundation',high=ground?CAMPUS_ELEVATION:teachingRoomHeight(map);
+ const rise=ground?high:Math.max(high,CEILING_HEIGHT)+.34;
  const w=c.maxX-c.minX,length=c.maxZ-c.minZ,mx=(c.maxX+c.minX)/2,mz=(c.maxZ+c.minZ)/2;
  const facade=map==='tiered'?1:map==='toilet'?2:map==='hotpot'?3:0;
  const bay=map==='classroom'?'poster':'standard';
@@ -63,10 +68,14 @@ function storeyShell(map,openings,paint,own){
   box(paint.wall,x,wallTop/2,(edge+hi)/2,.20,wallTop,hi-edge);
  }
  if(ground){
-  const bays=panes.filter(o=>o.side===-1).map(o=>({...o,bottom:1.4,top:4.48,transom:3.76}));
-  sideWall(c.minX-.10,c.minZ-.20,c.maxZ+.20,bays);
-  sideWall(c.maxX+.10,c.minZ-.20,c.maxZ+.20,[]);
-  for(const z of [c.minZ-.10,c.maxZ+.10])box(paint.wall,mx,high/2,z,w,high,.20);
+  if(map==='dorm-foundation'){
+   for(const b of DORM_CEILINGS)box(paint.wall,(b.minX+b.maxX)/2,high/2,(b.minZ+b.maxZ)/2,b.maxX-b.minX,high,b.maxZ-b.minZ);
+  }else{
+   const bays=panes.filter(o=>o.side===-1).map(o=>({...o,bottom:1.4,top:4.48,transom:3.76}));
+   sideWall(c.minX-.10,c.minZ-.20,c.maxZ+.20,bays);
+   sideWall(c.maxX+.10,c.minZ-.20,c.maxZ+.20,[]);
+   for(const z of [c.minZ-.10,c.maxZ+.10])box(paint.wall,mx,high/2,z,w,high,.20);
+  }
   for(const rect of [hall,office,LIFT]){
    box(paint.wall,(rect.minX+rect.maxX)/2,rise/2,(rect.minZ+rect.maxZ)/2,rect.maxX-rect.minX+.18,rise,rect.maxZ-rect.minZ+.18);
   }
@@ -98,7 +107,7 @@ function storeyShell(map,openings,paint,own){
   parts=frameParts;
   box(paint.sill,mx,(rise+high)/2,mz,w+.29,rise-high,length+.31);
  }
- // Corridor, office and lift share the same vertical shaft at every teaching stop.
+ // The hall, office and lift shell follow their classroom to the same plot.
  if(!ground){
  parts=surfaceParts;
  const hallW=hall.maxX-hall.minX,hallL=hall.maxZ-hall.minZ,hallX=(hall.maxX+hall.minX)/2,hallZ=(hall.maxZ+hall.minZ)/2;
@@ -141,7 +150,13 @@ export function createCampusWorld({scene,campus,room,variants,mat,surfaces,asset
   glass:mat('#597d84',{roughness:.34,metalness:.16})};
  const teaching=new T.Group();teaching.name='teaching-building';root.add(teaching);
  const foundation=new T.Group();foundation.name='teaching-building-grounds';teaching.add(foundation);
- const base=storeyShell('foundation',campus.openings,paint,g=>assets.add(g));foundation.add(base.envelope);
+ const base=storeyShell('foundation',campus.openings,paint,g=>assets.add(g)).envelope;
+ for(const [i,id] of BUILDING_FLOORS.entries()){
+  const [x,,z]=CAMPUS_SITES[id];
+  let plinth=i===0?base:base.clone();
+  if(id==='dorm')plinth=storeyShell('dorm-foundation',campus.openings,paint,g=>assets.add(g)).envelope;
+  plinth.position.set(x,0,z);foundation.add(plinth);
+ }
  bakeStatic(campus.grounds);foundation.add(campus.grounds,campus.windowField);
  for(const map of OPEN_CAMPUS_MAPS){
   const level=new T.Group();level.name='campus-site-'+map;level.position.fromArray(CAMPUS_SITES[map]);
