@@ -1,4 +1,4 @@
-import {buildPlan,toiletDynamicSolids} from './toilet-layout70.js?v=campus-267&rev=267';
+import {buildPlan,toiletDynamicSolids} from './toilet-layout70.js?v=campus-268&rev=268';
 // The station stays in lift coordinates. The two saloons occupy the same x/z
 // footprint, so a position on the coach includes its deck.
 import {HALL,endBounds,liftPlan} from './campus-ends.js?v=campus-101&rev=189';

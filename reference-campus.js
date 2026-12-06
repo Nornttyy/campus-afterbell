@@ -1,8 +1,9 @@
-import {CORRIDOR_RETURN,DOOR_INFILL} from './authored-classroom267.js?v=campus-267&rev=267';
-import {createWindowField} from './athletics-surface267.js?v=campus-267&rev=267';
-import {PLAYGROUND_LAYOUT} from './playground-layout70.js?v=campus-267&rev=267';
+import {TEACHING_ROW_LENGTH,TEACHING_ROW_WIDTH} from './campus-world267.js?v=campus-268&rev=268';
+import {CORRIDOR_RETURN,DOOR_INFILL} from './authored-classroom267.js?v=campus-268&rev=268';
+import {createWindowField} from './athletics-surface267.js?v=campus-268&rev=268';
+import {PLAYGROUND_LAYOUT} from './playground-layout70.js?v=campus-268&rev=268';
 import {createWallFinish} from './wall-finish190.js?v=campus-117&rev=191';
-import {DORM_CORRIDOR_SOLIDS} from './dorm-layout70.js?v=campus-267&rev=267';
+import {DORM_CORRIDOR_SOLIDS} from './dorm-layout70.js?v=campus-268&rev=268';
 import {createBoardInk} from './board-ink93.js?v=campus-93&rev=196';
 import {makeOfficeFloor,fitOfficeInterior,staffroomFinish} from './staff-office92.js?v=campus-101&rev=191';
 import {cloneFurniture67,placeFurniture67} from './furniture-assets67.js?v=campus-99';
@@ -10,13 +11,13 @@ import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSnapshot} from './school-door-motion65.js?v=campus-92&rev=185';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
-import {createCampusWallProps} from './campus-wall-props54.js?v=campus-267&rev=267';
-import {buildDesktop55} from './computer-hardware55.js?v=campus-267&rev=267';
-import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-267&rev=267';
-import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-267&rev=267';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-267&rev=267';
-import {CLASS_TURN,turnedClass,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,floorHeight} from './classroom-layout.js?v=campus-267&rev=267';
-import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-267&rev=267';
+import {createCampusWallProps} from './campus-wall-props54.js?v=campus-268&rev=268';
+import {buildDesktop55} from './computer-hardware55.js?v=campus-268&rev=268';
+import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-268&rev=268';
+import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-268&rev=268';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-268&rev=268';
+import {CLASS_TURN,turnedClass,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,floorHeight} from './classroom-layout.js?v=campus-268&rev=268';
+import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-268&rev=268';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=189';
 const [OFFICE_DESK]=OFFICE_DESKS,[OFFICE_CHAIR]=OFFICE_CHAIRS;
 // Editable architecture based on the observed classroom/corridor, not a flat photo.
@@ -780,10 +781,12 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  // Keep the courtyard visible through genuinely transparent exterior panes.
  const grounds=new T.Group();grounds.name='campus-grounds';scene.add(grounds);
  const yard=mat('#bebcad',{roughness:.93}),grass=mat('#96a47d',{roughness:.97}),curb=mat('#b7c0b0',{roughness:.88});
- const track={...PLAYGROUND_LAYOUT.track,cx:CLASSROOM.minX-3.25-PLAYGROUND_LAYOUT.track.outerRadius,cz:2};
+ const originalTrack=PLAYGROUND_LAYOUT.track;
+ const track={...originalTrack,cx:CLASSROOM.minX-3.25-originalTrack.outerRadius,cz:2+TEACHING_ROW_LENGTH/2,
+  straightHalf:originalTrack.straightHalf+TEACHING_ROW_LENGTH/2};
  const farGrassEdge=track.cx-track.outerRadius;
- const gardenWest=farGrassEdge-16;
- B(yard,[(gardenWest+52)/2,-.22,2],[52-gardenWest,.20,114],grounds);
+ const gardenWest=farGrassEdge-16,gardenEast=52+TEACHING_ROW_WIDTH;
+ B(yard,[(gardenWest+gardenEast)/2,-.22,track.cz],[gardenEast-gardenWest,.20,114+TEACHING_ROW_LENGTH],grounds);
  {
   const x=18.3;
   B(grass,[x,-.15,1],[3.6,.12,34],grounds);
@@ -825,7 +828,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   B(block,[-.68,-.015,0],[1.70,.11,length+.30],wing);
   for(let col=0;col<=bays;col+=2)B(block,[-1.32,1.30,-length/2+col*bay],[.24,2.60,.27],wing);
  }
- schoolWing(farGrassEdge-22,-1.4,Math.PI);schoolWing(34.4,1.1,0);schoolWing(2.5,35.3,-Math.PI/2,6);
+ schoolWing(farGrassEdge-22,-1.4,Math.PI);schoolWing(34.4+TEACHING_ROW_WIDTH,1.1,0);schoolWing(2.5,TEACHING_ROW_LENGTH+35.3,-Math.PI/2,6);
  // Low-detail opaque crowns establish the volume; shared cutout leaf sprays
  // soften the outline. This stays under 5k triangles for all eight trees.
  const branchMat=mat('#8a7857',{roughness:.96}),crownMat=mat('#ffffff',{vertexColors:true,roughness:1});
@@ -861,7 +864,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   }
  }
 
- const windowField=createWindowField(track,mat,surfaces,assets);
+ const windowField=createWindowField(track,mat,surfaces,assets,originalTrack.straightHalf);
  windowField.position.y=-.10;
  if(sourceScene)grounds.add(windowField);
  const schoolDoorMotion=createSchoolDoorMotion();let schoolDoorSignature='';

@@ -1,4 +1,4 @@
-import {onRunningTrack} from './playground-layout70.js?v=campus-267&rev=267';
+import {onRunningTrack} from './playground-layout70.js?v=campus-268&rev=268';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
 export const BACKWARD_SPEED_RATIO=.6;
 // One normal pace per role, shared by humans and AI. Arrival deadlines never
