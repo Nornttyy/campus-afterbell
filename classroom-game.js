@@ -1,19 +1,19 @@
 import {COMPUTER_GAMES} from './computer-rules55.js?v=campus-96';
-import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-270&rev=270';
+import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-271&rev=271';
 import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-95&rev=202';
 import {dishLabels} from './hotpot-food94.js?v=campus-94&rev=206';
-import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus-83&rev=225';
+import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus-271&rev=271';
 import {readControls,actionForCode,keyLabel} from './control-settings64.js?v=campus-249&rev=249';
-import {createReferenceHUD} from './reference-hud54.js?v=campus-270&rev=270';
-import {interactionIntent} from './interaction-intent54.js?v=campus-270&rev=270';
-import {createSessionUI} from './session-ui.js?v=campus-270&rev=270';
+import {createReferenceHUD} from './reference-hud54.js?v=campus-271&rev=271';
+import {interactionIntent} from './interaction-intent54.js?v=campus-271&rev=271';
+import {createSessionUI} from './session-ui.js?v=campus-271&rev=271';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createVisionEffects} from './vision-effects.js?v=campus-111&rev=215';
 
-import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-270&rev=270';
+import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-271&rev=271';
 import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
-import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-270&rev=270';
+import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-271&rev=271';
 // Input/UI only. Perception, movement and team results live in rules.
 export function createClassroomGame({scene,audio,onExit,round:providedRound=null,sessionFactory=createSessionUI}){
   let round=providedRound||createSoloRound(),externalRound=providedRound,options={role:'student',map:'classroom'};
@@ -226,7 +226,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     else if(target?.kind==='radio'&&!openIntent)actionText=s.radio?'播音中':'';
     else if(target?.kind==='locker')actionText='E 更衣柜';
     else if(s.surveillance?.viewing!=null)actionText='Q 关闭监控';
-    else if(target?.kind==='surveillance'&&!openIntent){const wait=Math.ceil(s.surveillance?.unlockIn||s.surveillance?.cooldown||0);actionText=wait>0?'监控 · '+formatTime(wait):'监控已用完';}
+    else if(target?.kind==='surveillance'&&!openIntent){const info=s.surveillance;actionText=info?.nextPercent!=null?'捣蛋进度达到 '+info.nextPercent+'% 可启用':'本局陷阱次数已用完';}
     else if(p.captivity==='bound')actionText=p.bubble?.blowing?'松手吹出泡泡':'按住左键吹泡泡';
     else if(p.captivity==='stunned'||p.stunLeft>0)actionText='';
     else if(target?.kind==='exam-copy')actionText='按住左键 抄一道答案';

@@ -1,8 +1,8 @@
 import * as T from './vendor/three.module.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
-import {broomHooks,cleaningBins} from './cleanup215.js?v=campus-270&rev=270';
-import {broomFrame} from './map-activity-pose77.js?v=campus-270&rev=270';
-import {createDeskItem} from './game-actors.js?v=campus-270&rev=270';
+import {broomHooks,cleaningBins} from './cleanup215.js?v=campus-271&rev=271';
+import {broomFrame} from './map-activity-pose77.js?v=campus-271&rev=271';
+import {createDeskItem} from './game-actors.js?v=campus-271&rev=271';
 
 let broomAsset,binAsset;
 function loadBroom(){

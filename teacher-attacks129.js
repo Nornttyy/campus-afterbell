@@ -1,5 +1,5 @@
 import {teacherViewHeight} from './camera-height58.js?v=campus-83';
-import {actorFloorHeight,actorBodyVolume,clearWallSegment} from './classroom-layout.js?v=campus-270&rev=270';
+import {actorFloorHeight,actorBodyVolume,clearWallSegment} from './classroom-layout.js?v=campus-271&rev=271';
 export const attacks=Object.freeze({
   horizontal:{cooldown:2.2,duration:2.2,windup:.78,fade:.75,speed:7,range:2.6,width:1.05,height:.55},
   vertical:{cooldown:20,duration:2.3,windup:.77,fade:.85,speed:8,range:6.2,width:1.18,height:1.35},

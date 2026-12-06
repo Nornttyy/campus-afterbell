@@ -1,15 +1,14 @@
-import {chalkStaminaCost,canThrowWithStamina} from './round-settings55.js?v=campus-249&rev=249';
-import {createSurveillance,surveillanceSnapshot,deploySurveillance,viewSurveillance,closeSurveillance} from './surveillance54.js?v=campus-270&rev=270';
-import {ClassroomRound,chalkHit} from './classroom-rules.js?v=campus-270&rev=270';
+import {chalkStaminaCost,canThrowWithStamina} from './round-settings55.js?v=campus-271&rev=271';
+import {deploySurveillance,viewSurveillance,closeSurveillance} from './surveillance54.js?v=campus-271&rev=271';
+import {ClassroomRound,chalkHit} from './classroom-rules.js?v=campus-271&rev=271';
 import {teacherViewHeight} from './camera-height58.js?v=campus-83';
-import {DETENTION,teacherSpawnFor,TEACHER_SPAWN,BOARD,mapKind,OFFICE_CHAIR,clearWallSegment,actorFloorHeight} from './classroom-layout.js?v=campus-270&rev=270';
+import {DETENTION,teacherSpawnFor,TEACHER_SPAWN,BOARD,mapKind,OFFICE_CHAIR,clearWallSegment,actorFloorHeight} from './classroom-layout.js?v=campus-271&rev=271';
 // Shared with the AI teacher: a visible projectile must hit before it can stun.
-export {chalkHit,segmentBox} from './classroom-rules.js?v=campus-270&rev=270';
+export {chalkHit,segmentBox} from './classroom-rules.js?v=campus-271&rev=271';
 import {BOARD_SECONDS} from './board-lesson93.js?v=campus-93&rev=196';
-import {castTeacherAttack} from './teacher-attacks129.js?v=campus-270&rev=270';
+import {castTeacherAttack} from './teacher-attacks129.js?v=campus-271&rev=271';
 export class TeacherRound extends ClassroomRound{
   reset(seed){
-    this.surveillance=createSurveillance();
     super.reset(seed);
     const pool=this.students.slice();
     for(let i=pool.length-1;i>0;i--){const j=Math.floor(this._random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
@@ -28,7 +27,7 @@ export class TeacherRound extends ClassroomRound{
     return this.snapshot();
   }
   snapshot(){
-    const s=super.snapshot();s.surveillance=surveillanceSnapshot(this);
+    const s=super.snapshot();
     if(this.player.id!==-1)return s; // Base reset calls snapshot before teacher initialization.
     s.teacher.seated=s.player.seated;s.teacher.seatYaw=s.player.seatYaw;
     s.role='teacher';const aim=this.aimedStudent();s.teacherAim=aim?{id:aim.id,grabReady:!this.player.seated&&Math.hypot(aim.x-this.player.x,aim.z-this.player.z)<1.55&&aim.captivity==='stunned'}:null;s.bindPost=this.bindTarget()?.id??null;s.chalks=this.chalks.map(c=>({...c}));s.throwAge=this._sessionElapsed-this._lastThrow;
