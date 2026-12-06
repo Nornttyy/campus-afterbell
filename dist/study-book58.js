@@ -51,6 +51,7 @@ export function createStudyBook(group){
   pose:()=>({position:holder.position.toArray(),quaternion:holder.quaternion.toArray(),contact,blend,active:contact>0}),
   clear(){blend=contact=0;holder.visible=false;},
   visible:()=>holder.visible,
+  pageCenter:target=>holder.visible?holder.localToWorld(target.set(0,TEXTBOOK.leafHeight*.5,0)):null,
   diagnostics:()=>({visible:holder.visible,blend,contact,source:Boolean(source),position:holder.position.toArray()}),
   dispose(){holder.removeFromParent();}
  };

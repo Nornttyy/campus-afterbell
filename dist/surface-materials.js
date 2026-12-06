@@ -87,6 +87,43 @@ export function setWallSurfaceUV(object,assets,metres=1){
  object.geometry=geometry;assets.add(geometry);return object;
 }
 
+// Three already samples the filtered sun shadow for direct diffuse light.
+// Keep that result for the skylight and fill beneath the same moving caster.
+const sunPass=T.ShaderChunk.lights_fragment_begin.replace(
+ /(directLight\.color \*= )([^;]*getShadow\( directionalShadowMap\[ i \][^;]*);/,
+ 'campusSunVisibility = $2; directLight.color *= campusSunVisibility;'
+);
+export function createDayCastShadows(){
+ const strength={value:0},bound=new WeakSet();
+ function bind(material){
+  if(!material?.isMeshStandardMaterial||material.transparent||bound.has(material))return;
+  bound.add(material);
+  const previous=material.onBeforeCompile,key=material.customProgramCacheKey();
+  material.onBeforeCompile=function(shader,renderer){
+   previous.call(this,shader,renderer);
+   if(!shader.fragmentShader.includes('#include <lights_fragment_begin>')||
+      !shader.fragmentShader.includes('#include <lights_fragment_end>'))return;
+   shader.uniforms.campusCastShade=strength;
+   shader.fragmentShader='uniform float campusCastShade;\n'+shader.fragmentShader
+    .replace('#include <lights_fragment_begin>','float campusSunVisibility=1.0;\n'+sunPass)
+    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+     float castShade=campusCastShade*(1.0-campusSunVisibility);
+     reflectedLight.indirectDiffuse*=1.0-castShade;
+     reflectedLight.directDiffuse*=1.0-.38*castShade;
+     reflectedLight.indirectSpecular*=1.0-.24*castShade;`);
+  };
+  material.customProgramCacheKey=()=>key+'-cast-shade261';
+  material.needsUpdate=true;
+ }
+ return (scene,amount)=>{
+  strength.value=amount;
+  if(amount>0)scene.traverse(object=>{
+   if(!object.isMesh||!object.receiveShadow)return;
+   if(Array.isArray(object.material))object.material.forEach(bind);else bind(object.material);
+  });
+ };
+}
+
 // Fixed architectural contact only attenuates indirect bounce. Sunlight and
 // moving-object shadows remain real scene lights. No full-screen dark overlay.
 export function addWallContact(material){

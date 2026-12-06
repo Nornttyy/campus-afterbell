@@ -275,7 +275,12 @@ function createInteriors(head,variant){
   eyes.setMatrixAt(i,transform);optics['eyeBall'+i].value.set(x,y,z,pupilRadius);
  }
  eyes.visible=false;eyes.instanceMatrix.needsUpdate=true;
- return {optics,updateViewer(camera){
+ const eyeCenter=new T.Vector3();
+ eyeCenter.set((optics.eyeBall0.value.x+optics.eyeBall1.value.x)*.5,
+  (optics.eyeBall0.value.y+optics.eyeBall1.value.y)*.5,(optics.eyeBall0.value.z+optics.eyeBall1.value.z)*.5);
+ return {optics,directionTo(target,result){
+  return eyes.worldToLocal(result.copy(target)).sub(eyeCenter).normalize();
+ },updateViewer(camera){
   eyes.worldToLocal(optics.eyeViewer.value.setFromMatrixPosition(camera.matrixWorld));
  },dispose(){eyes.removeFromParent();eyes.dispose();geometry.dispose();material.dispose();}};
 }
@@ -283,7 +288,7 @@ function createInteriors(head,variant){
 export function createStudentEyes(model,{variant='boy',enabled=true}={}){
  const regions=enabled&&STUDENT_EYE_REGIONS[variant],entries=[];let disposed=false;
  if(!regions)return {dispose(){},diagnostics:()=>({enabled:false,reason:variant==='glasses'?'opaque-original-lenses':'unsupported-legacy-model',fixed:true,vertices:0})};
- const gaze={value:new T.Vector2()},fit=eyeFit[variant];
+ const gaze={value:new T.Vector2()},fit=eyeFit[variant],focusDirection=new T.Vector3();
  model.updateWorldMatrix(true,true);
  const targets=[];model.traverse(mesh=>{if(mesh.isSkinnedMesh)targets.push(mesh);});
  for(const mesh of targets){
@@ -303,7 +308,16 @@ export function createStudentEyes(model,{variant='boy',enabled=true}={}){
  return {
   // Both pupils use the direction the character is actually looking in.
   // A spectator moving around a stationary head never changes this offset.
-  setGaze(yaw,pitch){gaze.value.set(fit.lookX*Math.sin(yaw),-fit.lookY*Math.sin(pitch));},
+  setGaze(yaw,pitch,target=null){
+   gaze.value.set(fit.lookX*Math.sin(yaw),-fit.lookY*Math.sin(pitch));
+   if(!target||!entries.length)return;
+   // Resolve the point on the actual paper in the posed head's coordinates.
+   // Both pupils take the same displacement; the spectator never enters here.
+   const ray=entries[0].interiors.directionTo(target,focusDirection);
+   const attention=(1-T.MathUtils.smoothstep(Math.abs(yaw),.20,.67))*T.MathUtils.smoothstep(ray.z,.02,.38);
+   gaze.value.x=T.MathUtils.lerp(gaze.value.x,ray.x*fit.rx*.55,attention);
+   gaze.value.y=T.MathUtils.lerp(gaze.value.y,ray.y*fit.ry*.49,attention);
+  },
   diagnostics:()=>({enabled:!!entries.length,fixed:true,vertices:entries.reduce((n,e)=>n+e.part.count,0),geometry:'matte-inset-pupil'}),
   dispose(){if(disposed)return;disposed=true;for(const e of entries){
    e.interiors.dispose();e.mesh.geometry=e.source;e.shell.removeFromParent();e.material.dispose();

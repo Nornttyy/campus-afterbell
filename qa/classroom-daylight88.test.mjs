@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.module.js';
 import {CLASSROOM,CORRIDOR,DOORS,START_BELL_POSITION} from '../dist/classroom-layout.js';
+import {createDayCastShadows} from '../dist/surface-materials.js';
 import {campusScene} from './campus-geometry54-helpers.mjs';
 
 test('ordinary classroom floor shade follows the physical desk and chair when a layout changes',()=>{
@@ -117,4 +118,26 @@ test('ordinary classroom prints occupy opposite solid window piers and the hall 
   assert.ok(Math.abs(sign.position.z-START_BELL_POSITION.z)>1);
   campus.setMap('classroom');assert.equal(far.parent.visible,true);campus.setMap('computer');assert.equal(far.parent.visible,false);
  }finally{dispose();}
+});
+
+test('map transitions reuse the filtered sun shadow and release the daytime contrast in darkness',()=>{
+ const scene=new T.Scene(),geometry=new T.BoxGeometry(),floor=new T.MeshStandardMaterial();
+ const glass=new T.MeshStandardMaterial({transparent:true}),skyline=new T.MeshStandardMaterial();
+ const paneShader=glass.onBeforeCompile,cityShader=skyline.onBeforeCompile,original=floor.onBeforeCompile;
+ const receiver=new T.Mesh(geometry,[floor,glass]),city=new T.Mesh(geometry,skyline);
+ receiver.receiveShadow=true;scene.add(receiver,city);
+ try{
+  const change=createDayCastShadows();
+  change(scene,.88);
+  const daylight=floor.onBeforeCompile;
+  assert.notEqual(daylight,original);assert.equal(glass.onBeforeCompile,paneShader);assert.equal(skyline.onBeforeCompile,cityShader);
+  const shader={uniforms:{},fragmentShader:T.ShaderLib.standard.fragmentShader};
+  daylight.call(floor,shader);
+  const filtered=shader.fragmentShader.match(/getShadow\( directionalShadowMap\[ i \]/g);
+  assert.equal(filtered?.length,1,'main light and shaded fill must reuse the same filtered sample');
+  assert.match(shader.fragmentShader,/directLight\.color \*= campusSunVisibility/);
+  change(scene,.44);assert.equal(shader.uniforms.campusCastShade.value,.44);
+  change(scene,0);assert.equal(shader.uniforms.campusCastShade.value,0);
+  change(scene,.88);assert.equal(floor.onBeforeCompile,daylight);
+ }finally{geometry.dispose();floor.dispose();glass.dispose();skyline.dispose();}
 });

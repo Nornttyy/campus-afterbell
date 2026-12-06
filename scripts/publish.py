@@ -78,7 +78,7 @@ def publish_branch(branch,entries):
  if old and old['tree']['sha']==tree['sha']:
   print(branch+' is already up to date',flush=True)
   return parents[0]
- commit=api('git/commits',{'message':'Refit student eyes and distinguish the bob and ponytail gazes','tree':tree['sha'],'parents':parents})
+ commit=api('git/commits',{'message':'Deepen daylight cast shadows and refit student faces, uniforms and study gaze','tree':tree['sha'],'parents':parents})
  if current:
   assert api('git/ref/heads/'+branch)['object']['sha']==parents[0],'Remote changed during upload'
   api('git/refs/heads/'+branch,{'sha':commit['sha'],'force':False},method='PATCH')

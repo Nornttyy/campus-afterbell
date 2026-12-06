@@ -4,19 +4,19 @@ import * as T from './vendor/three.module.js';
 // The curve below the ears was fitted in frontal and three-quarter game views.
 const profiles = {
  boy:{
-  bottom:1.175,top:1.356,halfWidth:.205,front:.215,jawOffset:.001,chinDrop:.019,
+  bottom:1.175,top:1.356,halfWidth:.205,front:.215,jawOffset:.009,chinDrop:.015,
   mouthY:1.289,mouthWidth:.058,mouthHeight:.026,mouthFlatten:.45,noseY:1.355,noseZ:.240,noseDepth:.009
  },
  girl:{
-  bottom:1.192,top:1.350,halfWidth:.203,front:.195,jawOffset:-.022,chinDrop:.025,
+  bottom:1.192,top:1.350,halfWidth:.203,front:.195,jawOffset:-.012,chinDrop:.020,
   mouthY:1.294,mouthWidth:.048,mouthHeight:.020,mouthFlatten:.28,noseY:1.353,noseZ:.216,noseDepth:.004
  },
  ponytail:{
-  bottom:1.145,top:1.309,halfWidth:.200,front:.184,jawOffset:-.011,chinDrop:.025,
+  bottom:1.145,top:1.309,halfWidth:.200,front:.184,jawOffset:-.005,chinDrop:.024,
   mouthY:1.255,mouthWidth:.052,mouthHeight:.021,mouthFlatten:.22,noseY:1.299,noseZ:.205,noseDepth:.004
  },
  glasses:{
-  bottom:1.151,top:1.338,halfWidth:.221,front:.254,jawOffset:.015,chinDrop:.011,
+  bottom:1.151,top:1.338,halfWidth:.221,front:.254,jawOffset:.012,chinDrop:.011,
   mouthY:1.264,mouthWidth:.065,mouthHeight:.025,mouthFlatten:.18,noseY:1.344,noseZ:.287,noseDepth:.015
  }
 };

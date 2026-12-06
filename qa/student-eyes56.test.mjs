@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.module.js';
 import {loadGeometry} from './gltf-geometry.mjs';
+import {SCHOOL_PEN} from '../dist/pen-motion.js';
 import {fittedStudent} from './fitted-student199.mjs';
 import {STUDENT_EYE_REGIONS,createStudentEyes} from '../dist/student-eyes56.js';
 import {useCharacterBaseColor,setCharacterNight,setCharacterClassroomDay} from '../dist/character-materials.js';
@@ -172,4 +173,36 @@ test('both girls share the active map daylight on their faces and eye whites whe
  }finally{
   setCharacterClassroomDay(false);students.forEach(student=>student.dispose());
  }
+});
+
+for(const variant of ['boy','girl','ponytail'])test(variant+' studies the actual page and releases that gaze when standing',async()=>{
+ const student=createRiggedStudent(await fittedStudent(STUDENT_ASSETS[variant].file,variant),{variant,seated:true});
+ const book=new T.Group(),world=new T.Group();
+ world.add(student.group,book);
+ // Both actor and desk may face along any of the four classroom directions.
+ world.rotation.y=.83;world.position.set(-2,0,4);
+ const shader={uniforms:{},vertexShader:'',fragmentShader:''};
+ const eyes=student.group.getObjectByName('student-eye-interiors');
+ student.group.getObjectByName('student-sclera-shell').material.onBeforeCompile(shader);
+ const gaze=shader.uniforms.eyeGaze.value;
+ let t=0;
+ const settle=()=>{for(let i=0;i<14;i++)student.update(t+=1/30);world.updateMatrixWorld(true);};
+ try{
+  book.position.set(-.26,.89,.76);student.setStudyBook(book);
+  student.setMotion({seated:true});student.setMood('reading');settle();
+  const left=gaze.x;
+  book.position.x=.26;settle();
+  assert.ok(left<-.004&&gaze.x>.004,'moving the reading page to the other side should redirect both pupils');
+  student.setMood('writing');settle();
+  const tip=student.group.getObjectByName('school-writing-pen');
+  const nib=eyes.worldToLocal(tip.localToWorld(v(0,SCHOOL_PEN.tipY,0)));
+  const {eyeBall0,eyeBall1}=shader.uniforms;
+  const mid=v(eyeBall0.value.x,eyeBall0.value.y,eyeBall0.value.z).lerp(eyeBall1.value,.5);
+  const residual=nib.sub(mid),onPage=new T.Vector2(residual.x,residual.y);
+  assert.ok(onPage.normalize().dot(gaze.clone().normalize())>.95,'pupils must turn towards the nib beneath the face');
+  const forward=v(0,0,1).transformDirection(eyes.matrixWorld);
+  assert.ok(forward.y<-.10&&forward.y>-.55,'the eyes should still be visible to a classmate across the desk');
+  student.setMood('resting');student.setMotion({seated:false});settle();
+  assert.ok(gaze.length()<.00001,'standing up must immediately release the reading/writing target');
+ }finally{student.dispose();}
 });

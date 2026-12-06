@@ -32,13 +32,13 @@ function shape(p,cut,sitting){
   const tail=smooth(y,.32,cut.hem)*(1-smooth(y,cut.hem,1.13));
   p.y-=cut.drop*body*tail*(sitting?.18:1)*(.45+.55*front);
   // Volume sits at the lower hem; the collar and shoulders stay narrower.
-  p.x*=1+(cut.width-(1-front)*.085)*body*(.28*ribs+.72*belly);
+  p.x*=1+(cut.width-(1-front)*.085)*body*(.56*ribs+.44*belly);
   p.z+=(z+.018)*cut.depth*body*ribs*(.52+.48*front);
   // A dropped shoulder on a school tracksuit, full around the upper arm,
   // then drawn in at the elbow. The wrist and neck stay on the authored rig.
   const sleeve=smooth(ax,.115,.195)*(1-smooth(ax,.275,.345));
   const shoulder=sleeve*smooth(y,.910,1.045)*(1-smooth(y,1.145,1.215));
-  p.y-=.028*shoulder;
+  p.y-=.016*shoulder;
   p.x+=Math.sign(x)*.023*shoulder;
   p.z+=(z+.010)*.18*shoulder;
   const chest=body*smooth(y,.79,.94)*(1-smooth(y,1.10,1.20));
@@ -49,6 +49,11 @@ function shape(p,cut,sitting){
   }
   // The track pants taper towards the socks. Keep both ankles on their
   // authored axes so the shoes and the resting feet still meet the rig.
+  // The thighs fill the tracksuit from the inseam to the knee. Widen each
+  // leg around its own centre. The seated cut lies flat on the wooden seat.
+  const thigh=(sitting?0:1)*smooth(y,.205,.345)*(1-smooth(y,.475,.605))*(1-smooth(ax,.20,.255));
+  p.x+=Math.sign(x)*(ax-.114)*thigh*.18;
+  p.z+=(z+.015)*thigh*.12;
   const shin=(sitting?0:1)*smooth(y,.16,.245)*(1-smooth(y,.46,cut.hem));
   p.x-=Math.sign(x)*(ax-.112)*shin*.12;
   p.z*=1-.08*shin;
@@ -82,6 +87,11 @@ export function fitStudentBody(mesh,variant){
         const w=shirtWeight(p.x,p.y,p.z,cut);
         if(w>0)n.lerp(panelNormal.set(3.0*p.x,1.04*(p.y-.89),1).normalize(),.98*w);
       }
+      // The shoulder yoke is a continuous sheet of cloth across the crest.
+      // A triangle at an atlas split should not look like a crease in cotton.
+      const yoke=smooth(p.z,.045,.120)*smooth(p.y,.95,1.015)*(1-smooth(p.y,1.11,1.166))*
+        smooth(Math.abs(p.x),.065,.103)*(1-smooth(Math.abs(p.x),.188,.241));
+      if(yoke>0)n.lerp(panelNormal.set(p.x*4.3,.30+1.9*(p.y-.99),1).normalize(),.79*yoke);
       n.applyMatrix3(toLocal).normalize();
       normals.setXYZ(i,n.x,n.y,n.z);
       result.applyMatrix4(inverse);vertices.setXYZ(i,result.x,result.y,result.z);

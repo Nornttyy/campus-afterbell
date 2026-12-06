@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js';
-import {sculptStudentFace} from './student-face-shape75.js?v=campus-260&rev=260';
-import {uniformCrestCenter} from './uniform-detail102.js?v=campus-260&rev=260';
-import {STUDENT_EYE_REGIONS,STUDENT_FRINGE_Y} from './student-eyes56.js?v=campus-260&rev=260';
+import {sculptStudentFace} from './student-face-shape75.js?v=campus-261&rev=261';
+import {uniformCrestCenter} from './uniform-detail102.js?v=campus-261&rev=261';
+import {STUDENT_EYE_REGIONS,STUDENT_FRINGE_Y} from './student-eyes56.js?v=campus-261&rev=261';
 
 // Masks use the original model's metre-space rest pose, before skinning. They
 // therefore follow the head through sitting, struggling and floor stuns without
@@ -18,6 +18,10 @@ const mouthAnchors={boy:[1.288,.247],glasses:[1.285,.278],girl:[1.295,.220],pony
 const hairPalette={boy:'#403b34',girl:'#a1859a',ponytail:'#6c4b39',glasses:'#423d38'};
 // Rest-pose heights of the white shoulder yokes and midtones sampled on each
 // imported jacket. The sewn panels keep their shape when an arm is raised.
+// Linear dye response sampled from jackets in the same field shot. The
+// open navy jacket, light blue open jacket and two zipped tops keep their
+// own blue in both the illuminated sleeve and the shadowed side.
+const fabricDye={boy:[.037,.55,.69],glasses:[.050,1.04,.86],girl:[.043,.76,.84],ponytail:[.025,1.32,.93]};
 const jackets={
  boy:[1.009,'#298ef9'],girl:[1.018,'#3187fb'],
  ponytail:[.990,'#1e6cf5'],glasses:[.954,'#2d84f9']
@@ -288,9 +292,9 @@ vec2 lidMask(vec4 eye){
  // rounded tooth tips rise together towards the centre of the face.
  float u=mx/.061;
  float mouthY=faceRestPosition.w-(.0020-.0048*u*u);
- float opening=(pow(pow(abs(u),3.)+pow(abs(mouthY/.0184),3.),1./3.)-1.)*.0184;
+ float opening=(pow(pow(abs(u),3.)+pow(abs(mouthY/.0142),3.),1./3.)-1.)*.0142;
  float toothX=mx-clamp(floor(mx/.0345+.5),-1.,1.)*.0345;
- vec2 tooth=vec2(toothX/.0188,(mouthY-.0161)/.0141);
+ vec2 tooth=vec2(toothX/.0188,(mouthY-.0102)/.0125);
  float teeth=(length(tooth)-1.)*.0141;
  vec3 mouthInk=mix(vec3(.024,.010,.010),vec3(.95,.88,.79),characterStroke(teeth));
  diffuseColor.rgb=mix(diffuseColor.rgb,mouthInk,lipPatch*characterStroke(opening));`:`
@@ -375,7 +379,11 @@ vec2 lidMask(vec4 eye){
       #endif
       headToView=normalMatrix*headToView;
       vec3 cheek=faceRestPosition.xyz-vec3(0.,${profile.cheekCenter.toFixed(3)},-.030);
-      cheekNormalV=normalize(headToView*(cheek*vec3(4.6,4.2,3.7)));
+      // Below eye level the jaw turns under the projecting cheek. Above it
+      // the normal is continuous across the scanned sockets and mouth seam.
+      float jawTurn=1.-smoothstep(-.110,.012,cheek.y);
+      cheekNormalV=normalize(headToView*vec3(cheek.x*(5.8+.7*jawTurn),
+       cheek.y*(4.9+2.2*jawTurn)-.067*jawTurn,cheek.z*3.45));
       ${glasses?'paneNormalV=normalize(headToView*vec3(sign(faceRestPosition.x)*.65,.09,1.));':''}
      #endif`);
     shader.fragmentShader=varying+shader.fragmentShader;
@@ -388,17 +396,41 @@ vec2 lidMask(vec4 eye){
       bareFace=max(bareFace,${variant==='boy'||glasses?'lipPatch':'lipZone'});
       ${glasses?'bareFace=max(bareFace,noseSkin)*(1.-lens);':''}
       vec3 sunDir=mat3(viewMatrix)*campusActorSunDir;
+      // The tracksuit reads as dyed cloth: skylight keeps blue in the shade,
+      // with one broad highlight where a sleeve, thigh or chest faces the sun.
+      float blueFabric=smoothstep(.10,.34,diffuseColor.b-diffuseColor.r);
+      float pants=smoothstep(.13,.20,p.y)*(1.-smoothstep(.61,.73,p.y))*blueFabric;
+      float textile=max(pants,cloth*smoothstep(.62,.72,p.y)*(1.-smoothstep(1.105,1.18,p.y)));
+      if(textile>0.){
+       float up=clamp(.50+.50*dot(normal,viewMatrix[1].xyz),0.,1.);
+       float sunCos=dot(normal,sunDir);
+       float incident=smoothstep(-.30,.88,sunCos);
+       vec3 fill=(.28+.59*skyShare)*campusHemisphereTint(up)*mix(.67,1.03,up);
+       vec3 beam=(1.-skyShare)*sunVisibility*daySunTint*incident*1.55;
+       vec3 tint=mix(vec3(1.),vec3(.69,.77,.92),blueFabric*(1.-incident));
+       vec3 dye=vec3(${fabricDye[variant]?.join(',')});
+       vec3 tracksuit=vec3(.85*diffuseColor.r+dye.r*diffuseColor.b,dye.g*diffuseColor.g,dye.b*diffuseColor.b);
+       vec3 pigment=mix(diffuseColor.rgb,tracksuit,blueFabric);
+       fill*=mix(.64,1.,sunVisibility);
+       vec3 fabric=pigment*tint*(fill+beam);
+       fabric*=1.-.33*smoothstep(.08,.80,cavity);
+       outgoingLight=mix(outgoingLight,fabric,textile*(.55+.37*blueFabric));
+      }
+      // The small exposed neck sits between the white collar and the chin.
+      // Match the jaw's shelter at their join instead of relighting the neck as cloth.
+      float neckSkin=faceSkinMask*(1.-hairMask)*(1.-cloth)*(1.-smoothstep(.090,.155,abs(p.x)))*
+       smoothstep(1.065,1.12,p.y)*(1.-smoothstep(faceBounds.x+.016,faceBounds.x+.075,p.y));
+      outgoingLight*=mix(vec3(1.),vec3(.74,.61,.51),neckSkin);
       if(bareFace>0.){
        vec3 surface=normalize(cheekNormalV);
        float towardsSky=smoothstep(-.78,.84,dot(surface,viewMatrix[1].xyz));
-       float towardsWindow=smoothstep(-.66,.86,dot(surface,sunDir));
-       vec3 bounce=(.79+.72*skyShare)*campusHemisphereTint(towardsSky);
-       bounce*=mix(vec3(.96,.96,.98),vec3(1.11,1.09,1.05),towardsSky);
-       // An unobstructed window also lights a face outside the direct beam.
-       // Use its direction once, on the same continuous surface.
-       bounce*=mix(vec3(.91,.97,1.01),vec3(1.16,1.19,1.20),towardsWindow);
-       vec3 beam=daySunTint*((1.-skyShare)*sunVisibility*towardsWindow)*vec3(1.28,1.22,1.13);
-       float contact=1.-.15*smoothstep(.10,.72,cavity);
+       float towardsWindow=smoothstep(-.36,.86,dot(surface,sunDir));
+       vec3 bounce=(.62+.67*skyShare)*campusHemisphereTint(towardsSky);
+       bounce*=mix(vec3(.80,.72,.67),vec3(1.05,1.06,1.05),towardsSky);
+       bounce*=mix(vec3(.83,.82,.80),vec3(1.11,1.09,1.07),towardsWindow);
+       vec3 beam=daySunTint*((1.-skyShare)*sunVisibility*towardsWindow)*vec3(1.36,1.25,1.12);
+       float contact=1.-.19*smoothstep(.10,.72,cavity);
+       bounce*=mix(.80,1.,sunVisibility);
        vec3 cheekLight=diffuseColor.rgb*(bounce+beam)*contact;
        cheekLight*=mix(vec3(1.),vec3(.72,.54,.45),${profile.fringeCover.toFixed(2)}*sqrt(belowFringe));
        ${source.userData.opticalShell?'cheekLight*=mix(vec3(1.),vec3(.86,.745,.66),socketContact);':''}
@@ -438,7 +470,7 @@ vec2 lidMask(vec4 eye){
    }
 
    };
-   material.customProgramCacheKey=()=>cache()+'-'+paintPosition+'-face258-'+variant+(clip?'-barrette':'');owned.push(material);return material;
+   material.customProgramCacheKey=()=>cache()+'-'+paintPosition+'-face261-'+variant+(clip?'-barrette':'');owned.push(material);return material;
   };
   mesh.material=Array.isArray(mesh.material)?mesh.material.map(patch):patch(mesh.material);
  });
