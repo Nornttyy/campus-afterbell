@@ -1,13 +1,29 @@
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
-import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-269&rev=269';
+import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-266&rev=266';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
-import {createDeskItem} from './game-actors.js?v=campus-269&rev=269';
-import {practiceHurdles,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-269&rev=269';
-export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-269&rev=269';
+import {createDeskItem} from './game-actors.js?v=campus-266&rev=266';
+import {practiceHurdles,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-249&rev=249';
+export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-249&rev=249';
 
-import {playgroundTrackRing,playgroundField} from './athletics-surface267.js?v=campus-269&rev=269';
-export {playgroundTrackRing} from './athletics-surface267.js?v=campus-269&rev=269';
+// The reference has an OPEN sports ground, not desks standing on a green floor.
+// The track, platform and vending machines share their placement with the rules.
+export function playgroundTrackRing(track,outerRadius,innerRadius){
+ const positions=[],uv=[],index=[],samples=[];
+ for(let half=0;half<2;half++)for(let i=0;i<=48;i++){const a=half*Math.PI+i/48*Math.PI;samples.push({a,z:half===0?track.straightHalf:-track.straightHalf});}
+ for(const {a,z}of samples)for(const r of[outerRadius,innerRadius]){const x=track.cx+Math.cos(a)*r,zz=track.cz+z+Math.sin(a)*r;positions.push(x,0,zz);uv.push(x/.85,zz/.85);}
+ for(let i=0;i<samples.length;i++){const a=i*2,b=((i+1)%samples.length)*2;index.push(a,a+1,b,b,a+1,b+1);}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(index);g.computeVertexNormals();return g;
+}
+function playgroundField(track,radius){
+ const position=[track.cx,0,track.cz],uv=[track.cx/1.6,track.cz/1.6],index=[];
+ for(let half=0;half<2;half++)for(let i=0;i<=48;i++){
+  const a=half*Math.PI+i/48*Math.PI,x=track.cx+Math.cos(a)*radius,z=track.cz+(half===0?track.straightHalf:-track.straightHalf)+Math.sin(a)*radius;
+  position.push(x,0,z);uv.push(x/1.6,z/1.6);
+ }
+ const count=position.length/3-1;for(let i=0;i<count;i++)index.push(0,1+(i+1)%count,1+i);
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(position,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(index);g.computeVertexNormals();return g;
+}
 
 function surfaceTexture(type){
  if(typeof document!=='undefined'&&['track','grass'].includes(type)){
@@ -48,7 +64,7 @@ function paintedTexture(kind){
 }
 function rectangleUV(geometry,width,height,scale){const uv=geometry.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*width/scale,uv.getY(i)*height/scale);return geometry;}
 
-export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width,length,includeBackground=true,includeSky=true,finishes={},boardInk=null,sourceScene=false}={}){
+export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width,length,includeBackground=true,includeSky=true,finishes={},boardInk=null}={}){
  if(width!==undefined||length!==undefined)layout=createPlaygroundLayout({width,length});
  const group=new T.Group();group.name='playground70-independent-outdoor';if(parent)parent.add(group);
  const geometries=new Set(),materials=new Set(),textures=new Set(),batches=new Map(),referenceObjects=[];
@@ -90,7 +106,7 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
    diffuseColor.rgb=mix(grain,diffuseColor.rgb,coverage);`);
  };
  lanePaint.customProgramCacheKey=()=> 'worn-track-markings101';
- const fenceMap=ownTexture(paintedTexture('fence')),fence=mat('#ffffff',{map:fenceMap,side:T.DoubleSide,alphaTest:.25,alphaToCoverage:true,roughness:.72,metalness:.12});
+ const fenceMap=ownTexture(paintedTexture('fence')),fence=mat('#ffffff',{map:fenceMap,side:T.DoubleSide,alphaTest:.25,roughness:.72,metalness:.12});
  const machineColors=[mat('#265b81',{roughness:.4}),mat('#e0ddd0',{roughness:.4}),mat('#c44631',{roughness:.4})],dark=mat('#263d46'),glass=mat('#7bb8be',{roughness:.25}),lightGlass=mat('#d3e5d6',{roughness:.28}),amber=mat('#e8b649'),blue=mat('#2799b7'),red=mat('#d84532'),yellow=mat('#d9bd3b');
  const unitBox=new T.BoxGeometry(1,1,1); // Geometry transforms are baked, never stretch a downloaded prop.
  const v=new T.Vector3(),q=new T.Quaternion(),s=new T.Vector3(),matrix=new T.Matrix4();
@@ -104,28 +120,14 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
     uv.setXY(i,(Math.abs(normal.getX(i))>.5?z:x)/1.45,(Math.abs(normal.getY(i))>.5?z:y)/1.45);
    }
   }
-  if(sourceScene){
-   g.computeBoundingBox();const center=g.boundingBox.getCenter(new T.Vector3());
-   g.translate(-center.x,-center.y,-center.z);
-   const part=new T.Mesh(ownGeo(g),material);part.position.copy(center);
-   part.name=material.name||bucket;part.castShadow=part.receiveShadow=!bucket.startsWith('city-');
-   group.add(part);return g;
-  }
   const key=material.uuid+':'+bucket;if(!batches.has(key))batches.set(key,{material,geometries:[],bucket});batches.get(key).geometries.push(g);return g;
  }
  const box=(m,p,size,rotation)=>add(unitBox,m,p,rotation||[0,0,0],size);
- function groupSourceParts(start,name,x,z){
-  if(!sourceScene)return;
-  const parts=group.children.slice(start),root=new T.Group();
-  root.name=name;root.userData.assembly=true;root.position.set(x,0,z);group.add(root);
-  for(const part of parts)root.attach(part);
- }
  function panel(m,p,w,h,yaw=0,uvScale=null,bucket='static'){
   if(m.userData.printAspect)[w,h]=fitPrint(w,h,m.userData.printAspect);
   const g=new T.PlaneGeometry(w,h);if(uvScale)rectangleUV(g,w,h,uvScale);const surface=add(g,m,p,[0,yaw,0],[1,1,1],bucket);g.dispose();return surface;
  }
  function uprightBoard({x,z,yaw,width,height,centerY,postHeight},material){
-  const first=group.children.length;
   const root=new T.Group();root.position.set(x,0,z);root.rotation.y=yaw;root.updateMatrixWorld(true);
   const pt=(a,b,c)=>new T.Vector3(a,b,c).applyMatrix4(root.matrixWorld).toArray();
   for(const xx of[-width/2+.08,width/2-.08])box(steel,pt(xx,postHeight/2,0),[.07,postHeight,.07]);
@@ -135,8 +137,7 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   for(const sx of [-1,1])for(const sy of [-1,1]){
    box(steel,pt(sx*(width/2-.05),centerY+sy*(height/2-.05),.07),[.032,.032,.016],[0,yaw,0]);
   }
-  const face=panel(material,pt(0,centerY,.067),width,height,yaw);
-  groupSourceParts(first,'宣传牌',x,z);return face;
+  return panel(material,pt(0,centerY,.067),width,height,yaw);
  }
  const b=layout.bounds,t=layout.track;
  // All seams share the same coordinates as the pure collider layout.
@@ -158,6 +159,7 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  const centerCircle=new T.RingGeometry(1.36,1.42,64);add(centerCircle,white,[t.cx,.009,t.cz],[-Math.PI/2,0,0]);centerCircle.dispose();
  // Painted straight start line on the track. All four lanes retain real width.
  box(white,[t.cx+t.innerRadius+(t.outerRadius-t.innerRadius)/2,.009,t.cz-t.straightHalf*.55],[t.outerRadius-t.innerRadius,.004,.075]);
+ for(const gate of [layout.entrance])box(concrete,[b.maxX+.10,-.06,gate.z],[.20,.12,gate.width]);
  const wallSections=layout.colliders.filter(c=>c.id.includes('-wall'));
  const visibleWalls=wallSections.map(w=>w.id.startsWith('playground-east')?{...w,minX:w.minX-.065}:w);
  for(const w of visibleWalls){
@@ -278,7 +280,6 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  const buttonRed=mat('#d51918',{roughness:.46}),controlBlue=mat('#096ba5',{roughness:.52});
  const label=mat('#ffffff',{map:ownTexture(paintedTexture('unlock'))}),shelf=mat('#ffffff',{map:ownTexture(paintedTexture('vending-shelf')),roughness:.58});
  for(const [i,machine]of layout.vending.entries()){
-  const first=group.children.length;
   const {x,z,yaw,width:w,height:h,depth:d}=machine,root=new T.Group();root.position.set(x,0,z);root.rotation.y=yaw;root.updateMatrixWorld(true);
   const pt=(a,b,c)=>new T.Vector3(a,b,c).applyMatrix4(root.matrixWorld).toArray(),mb=(m,p,dim)=>box(m,pt(...p),dim,[0,yaw,0]);
   mb(machineColors[i],[0,h/2,0],[w,h,d]);mb(frame,[0,.10,0],[w+.035,.14,d+.025]);mb(frame,[0,h-.025,.01],[w+.035,.06,d+.025]);
@@ -306,7 +307,6 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   for(const sx of [-1,1])for(const sz of [-1,1])mb(dark,[sx*(w/2-.09),.04,sz*(d/2-.07)],[.115,.08,.095]);
   for(const sy of [.23,h-.23])mb(frame,[-w/2-.008,sy,.0],[.016,.065,d*.78]);
   for(let slat=0;slat<6;slat++)mb(dark,[-.34+slat*.13,.17,d/2+.032],[.075,.02,.012]);
-  groupSourceParts(first,'贩卖机 '+(i+1),x,z);
  }
  if(includeBackground){
   // Continuous exterior ground prevents the arena looking like a floating box.
@@ -324,7 +324,6 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   ].map(([x,z,w,d,h],seed)=>({x,z,w,d,h,seed}));
   const towerBox=(material,position,size)=>add(unitBox,material,position,[0,0,0],size,'city-shell');
   for(const a of buildings){
-   const first=group.children.length;
    const cm=city[a.seed%city.length];towerBox(cm,[a.x,a.h/2-1,a.z],[a.w,a.h,a.d]);towerBox(cap,[a.x,a.h-.93,a.z],[a.w+.14,.16,a.d+.14]);
    for(let level=3;level<a.h-1;level+=3.5)towerBox(cap,[a.x,level,a.z],[a.w+.08,.10,a.d+.08]);
    for(const side of[-1,1])towerBox(cm,[a.x+side*(a.w/2-.11),a.h/2-1,a.z],[.22,a.h+.1,a.d+.13]);
@@ -335,7 +334,6 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
      panel(glazing,[a.x+side*(a.w/2+.018),(a.h-1)*.5,a.z],a.d-.29,a.h-.98,side*Math.PI/2,3.65,'city-window');
     }
     for(const dx of [-.32,0,.32])towerBox(cap,[a.x+a.w*dx,a.h*.5-1,a.z+a.d*.5+.050],[.085,a.h,.095]);
-    groupSourceParts(first,'远景楼 '+(a.seed+1),a.x,a.z);
     continue;
    }
    for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
@@ -345,10 +343,8 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
     for(const side of[-1,1])panel(wm,[x,y,a.z+side*(a.d/2+.014)],.39,.55,side===1?0:Math.PI,null,'city-window');
    }
    for(let row=0;row<rows;row++)for(let col=0;col<4;col++)for(const side of[-1,1])panel(window,[a.x+side*(a.w/2+.014),.2+row*.93,a.z+(col-1.5)*.68],.40,.55,side*Math.PI/2,null,'city-window');
-   groupSourceParts(first,'远景楼 '+(a.seed+1),a.x,a.z);
   }
  }
- let sky=null;
  if(includeSky){
   const panorama=typeof document==='undefined'?null:ownTexture(new T.TextureLoader().load(new URL('./assets/materials/playground-sky249.webp',import.meta.url).href));
   if(panorama)panorama.colorSpace=T.SRGBColorSpace;
@@ -362,7 +358,7 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
    skyMaterial.customProgramCacheKey=()=> 'school-field-sky265';
   }
   materials.add(skyMaterial);
-  sky=new T.Mesh(ownGeo(new T.SphereGeometry(90,32,16)),skyMaterial);sky.position.set(t.cx,0,t.cz);sky.name='playground-outdoor-sky';sky.renderOrder=-10;group.add(sky);
+  const sky=new T.Mesh(ownGeo(new T.SphereGeometry(90,32,16)),skyMaterial);sky.position.set(t.cx,0,t.cz);sky.name='playground-outdoor-sky';sky.renderOrder=-10;group.add(sky);
  }
  unitBox.dispose();
  for(const {material,geometries:parts,bucket}of batches.values()){
@@ -394,7 +390,7 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   }
  }
  let disposed=false;
- return{group,sky,layout,cartPrint,vendingTargets,colliders:layout.colliders,posts:layout.posts,board:layout.board,boardTarget,entrance:layout.entrance,
+ return{group,layout,cartPrint,vendingTargets,colliders:layout.colliders,posts:layout.posts,board:layout.board,boardTarget,entrance:layout.entrance,
   floorHeight:(x,z)=>playgroundFloorHeight(x,z,layout),
   update(time,stock={},posts=layout.posts,seed=0){setFieldVariant(seed);if(disposed)return;setPosts(posts);group.userData.lastUpdate=Number.isFinite(time)?time:0;updateVending(group.userData.lastUpdate,stock);},
   diagnostics(){let triangles=0,meshes=0;group.traverse(o=>{if(o.isMesh){meshes++;triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;}});return{meshes,triangles,foodRulesDefined:false,seats:0,width:layout.bounds.width,length:layout.bounds.length,postCount:poles.count,sportsBars:layout.bars.length};},

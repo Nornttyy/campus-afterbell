@@ -2,25 +2,18 @@ import * as T from './vendor/three.module.js';
 
 // Half-resolution volume integration, clipped by the real classroom depth.
 // Each cloud is a 3D density field: no billboard circles or screen-wide fog wash.
-export function commonSamples(gl,colourFormat,requested){
-  if(!requested)return 0;
-  if(!gl?.getInternalformatParameter)return requested;
-  const counts=format=>Array.from(gl.getInternalformatParameter(gl.RENDERBUFFER,format,gl.SAMPLES)||[]);
-  const depth=new Set(counts(gl.DEPTH_COMPONENT24));
-  return Math.max(0,...counts(colourFormat).filter(n=>n<=requested&&depth.has(n)));
-}
-export function createSmokeEffects(renderer,{width=0,height=0,samples=8,glassInView=null}={}){
+export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInView=null}={}){
   const size=new T.Vector2(),volumeScene=new T.Scene(),screenScene=new T.Scene();
   const screenCamera=new T.OrthographicCamera(-1,1,1,-1,0,1);
   const colourType=renderer.extensions?.has('EXT_color_buffer_float')===false?T.UnsignedByteType:T.HalfFloatType;
   const opaque=new T.WebGLRenderTarget(1,1,{type:colourType,depthBuffer:true});
   const gl=renderer.getContext?.();
-  opaque.samples=commonSamples(gl,colourType===T.HalfFloatType?gl?.RGBA16F:gl?.RGBA8,samples);
+  const supported=gl?.getInternalformatParameter?.(gl.RENDERBUFFER,colourType===T.HalfFloatType?gl.RGBA16F:gl.RGBA8,gl.SAMPLES);
+  opaque.samples=supported?Math.max(0,...Array.from(supported).filter(n=>n<=samples)):samples;
   opaque.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType);
-  // Glass needs antialiased colour even when neither contact shadows nor smoke are drawn.
+  // On touch devices visible interior glass needs colour, but no multisample
+  // depth resolve or volume pass. The target allocates on its first use.
   const glassOnly=new T.WebGLRenderTarget(1,1,{type:colourType,depthBuffer:true});
-  glassOnly.samples=Math.min(opaque.samples,commonSamples(gl,colourType===T.HalfFloatType?gl?.RGBA16F:gl?.RGBA8,Math.min(4,samples)));
-  glassOnly.resolveDepthBuffer=false;
   glassOnly.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType);
   const mist=new T.WebGLRenderTarget(1,1,{depthBuffer:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter});
   const data=new Uint8Array(32**3);let seed=17831;
@@ -116,29 +109,10 @@ export function createSmokeEffects(renderer,{width=0,height=0,samples=8,glassInV
         }
         return sum/weights;
       }
-      // Luma along the four diagonals gives the local edge tangent. Only
-      // high-contrast edges are integrated; flat surfaces keep their centre texel.
-      float aaLuma(vec3 c){return sqrt(max(0.,dot(c,vec3(.299,.587,.114))));}
-      vec3 filteredEdge(vec3 center){
-        vec2 px=1./screenSize;
-        float nw=aaLuma(texture2D(colorMap,v+px*vec2(-.5,.5)).rgb);
-        float ne=aaLuma(texture2D(colorMap,v+px*.5).rgb);
-        float sw=aaLuma(texture2D(colorMap,v-px*.5).rgb);
-        float se=aaLuma(texture2D(colorMap,v+px*vec2(.5,-.5)).rgb);
-        float low=min(min(nw,ne),min(sw,se)),high=max(max(nw,ne),max(sw,se));
-        if(high-low<max(.045,high*.095))return center;
-        vec2 dir=vec2(sw+se-nw-ne,nw+sw-ne-se);
-        float denom=min(abs(dir.x),abs(dir.y))+max((nw+ne+sw+se)*.025,.012);
-        vec2 span=clamp(dir/denom,vec2(-3.),vec2(3.))*px;
-        vec3 narrow=.5*(texture2D(colorMap,v+span/6.).rgb+texture2D(colorMap,v-span/6.).rgb);
-        vec3 wide=.5*narrow+.25*(texture2D(colorMap,v+span*.5).rgb+texture2D(colorMap,v-span*.5).rgb);
-        float l=aaLuma(wide);
-        return mix(center,l<low||l>high?narrow:wide,.8);
-      }
       void main(){
         vec4 base=texture2D(colorMap,v);
         float pane=frostedGlass?1.-smoothstep(.05,.94,base.a):0.;
-        vec3 scene=${samples>0?'filteredEdge(base.rgb)':'base.rgb'};
+        vec3 scene=base.rgb;
         if(pane>.01)scene=mix(scene,diffusePane(scene),pane);else scene*=contactShade();
         vec4 smoke=smokeActive>.5?texture2D(smokeMap,v):vec4(0.);gl_FragColor=vec4(scene*(1.-smoke.a)+smoke.rgb,1.);
       #include <tonemapping_fragment>
