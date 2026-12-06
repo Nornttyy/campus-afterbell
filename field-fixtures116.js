@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
-import {coolerPoint,GROUND_ITEM_SCALE} from './field-items116.js?v=campus-261&rev=261';
-import {createDeskItem,setWasteModel} from './game-actors.js?v=campus-261&rev=261';
+import {coolerPoint,GROUND_ITEM_SCALE} from './field-items116.js?v=campus-262&rev=262';
+import {createDeskItem,setWasteModel} from './game-actors.js?v=campus-262&rev=262';
 import {restDeskItem} from './prop-assets.js?v=campus-83';
 import {setDish} from './hotpot-food94.js?v=campus-94&rev=206';
 
@@ -21,7 +21,7 @@ function stockModel(kind,dish,onGround=false){
  return mesh;
 }
 
-export function looseItemView(scene){
+export function looseItemView(scene,lightModel){
  const roots=new Map(),templates=new Map(),group=new T.Group();scene.add(group);
  return {
   get:id=>roots.get(id)?.root,
@@ -32,7 +32,9 @@ export function looseItemView(scene){
     const key=item.action+':'+(item.dish||'');let record=roots.get(item.id);
     if(record?.key!==key){
      record?.root.removeFromParent();
-     if(!templates.has(key))templates.set(key,stockModel(item.action,item.dish,true));
+     if(!templates.has(key)){
+      const template=stockModel(item.action,item.dish,true);lightModel?.(template);templates.set(key,template);
+     }
      const root=new T.Group();root.name='loose-'+item.action;root.add(templates.get(key).clone(true));group.add(root);
      record={root,key};roots.set(item.id,record);
     }

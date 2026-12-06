@@ -10,7 +10,7 @@ import {seatPads,stationBay,stationFrost,stationSunlight,coachSunlight,queuePrin
 import {paintCityBays,paintFoliage} from './excursion-city93.js?v=campus-93';
 import {createToiletRoom} from './toilet-room70.js?v=campus-99&rev=212';
 
-export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationDoorModel,roleLocker,schoolBell,hallLamp,boardInk,stationFloor,finishes={}}){
+export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationDoorModel,roleLocker,schoolBell,hallLamp,boardInk,stationFloor,fluorescents,finishes={}}){
  const group=new T.Group();group.name='excursion-ground-floor';scene.add(group);group.visible=false;
  const shells=[],chairs=new Map(),cabinets=new Map(),lockers=[],owned=[],ownedTextures=[],leaves=[],wheels=[];
  const world=new T.Group(),vehicle=new T.Group();world.name='excursion-route-world';vehicle.name='excursion-moving-coach';group.add(world);world.add(vehicle);
@@ -172,10 +172,13 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
    geo.setAttribute('uv',new T.Float32BufferAttribute([0,1,1,1,.5,0],2));geo.setAttribute('position',new T.Float32BufferAttribute([x+.026,y0,z,x+.44,y1,z,x+.225,(y0+y1)/2-.25,z+.025],3));geo.computeVertexNormals();
    const m=flags[i%3];m.side=T.DoubleSide;shape(geo,m,0,0,0);
   }
+  const stationLamps=[];
   for(const z of [-3.65,2.0,7.3]){
    if(hallLamp){const fitting=hallLamp.clone(true);fitting.position.set(9.83,-.94,z);fitting.rotation.y=Math.PI/2;fixed.add(fitting);}
    else {B(lip,9.83,3.46,z,.38,.10,1.39);B(lit,9.83,3.393,z,.31,.045,1.31);}
+   stationLamps.push({x:9.83,y:hallLamp?hallLamp.userData.tubeHeight-.94:3.393,z});
   }
+  fluorescents?.registerStation({...BUS.station,height:hallRoofY-hallRoofThickness/2,lamps:stationLamps,power:8.6});
   const car=BUS.lift,doorZ=BUS.station.maxZ,carX=(car.minX+car.maxX)/2,carW=car.maxX-car.minX;
   const hallTop=hallRoofY-hallRoofThickness/2;
   for(const [a,b] of [[7.18,car.minX],[car.maxX,12.48]])
@@ -470,7 +473,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   // shadow casters. Distant buildings drift only after the door actually closes.
   const skyTex=new T.TextureLoader().load(new URL('./assets/materials/outing-sky119.webp',import.meta.url).href);skyTex.colorSpace=T.SRGBColorSpace;ownedTextures.push(skyTex);
   const skyM=new T.MeshBasicMaterial({map:skyTex,side:T.BackSide,fog:false,depthWrite:false,toneMapped:false});sky=shape(new T.SphereGeometry(151,50,24),skyM,2,0,-10,group);sky.castShadow=false;sky.receiveShadow=false;sky.renderOrder=-100;
-  bakeStatic(stop);bakeStatic(coachShell);bakeStatic(cockpit);
+  bakeStatic(stop);bakeStatic(coachShell);bakeStatic(cockpit);fluorescents?.bind(stop);
   restroom=createToiletRoom({parent:vehicle,box,rounded,mat,texture,bakeStatic,finishes,plan:BUS_RESTROOM,standaloneFloor:false});
   restroom.group.position.y=L;
   const furniture=[...chairs.values(),...[...cabinets.values()].map(c=>c.target)];
@@ -496,6 +499,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   for(const wheel of wheels)wheel.rotation.z=-(distance/.60)%(2*Math.PI);
   stop.position.x=Number.isFinite(state.busBrakeAt)?coachDistanceAt(state.busBrakeAt+COACH_BRAKE_SECONDS,state.busDepartureAt,state.busBrakeAt):0;
   stop.visible=Math.abs(stop.position.x-distance)<150;
+  fluorescents?.setStationOffset(stop.position.x-distance);
   road.update(distance,state.busRouteSeed??state.layoutSeed??0,stop.position.x);
   const openIds=new Set((state.students||[]).filter(p=>p.drawerOpen&&p.seated).map(p=>p.seatId));if(state.drawer?.open&&state.player?.seated)openIds.add(state.player.seatId);
   let movingDrawer=false;
