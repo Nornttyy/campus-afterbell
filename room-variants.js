@@ -1,29 +1,29 @@
-import {createCleanupView} from './cleanup-view215.js?v=campus-266&rev=266';
-import {createBusRoom} from './bus-room86.js?v=campus-266&rev=266';
-import {createPoolRoom} from './pool-room.js?v=campus-266&rev=266';
+import {createCleanupView} from './cleanup-view215.js?v=campus-267&rev=267';
+import {createBusRoom} from './bus-room86.js?v=campus-267&rev=267';
+import {createPoolRoom} from './pool-room.js?v=campus-267&rev=267';
 import {VisibleGroup} from './visible-group158.js?v=campus-117&rev=158';
-import {mountCooler} from './field-fixtures116.js?v=campus-266&rev=266';
-import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-266&rev=266';
-import {createUpperFloorView} from './upper-floor-view85.js?v=campus-266&rev=266';
-import {createToiletRoom} from './toilet-room70.js?v=campus-266&rev=266';
-import {createDormRoom} from './dorm-room70.js?v=campus-95&rev=202';
-import {createPlaygroundRoom} from './playground-room70.js?v=campus-266&rev=266';
-import {createHotpotRoom} from './hotpot-room70.js?v=campus-266&rev=266';
+import {mountCooler} from './field-fixtures116.js?v=campus-267&rev=267';
+import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-267&rev=267';
+import {createUpperFloorView} from './upper-floor-view85.js?v=campus-267&rev=267';
+import {createToiletRoom} from './toilet-room70.js?v=campus-267&rev=267';
+import {createDormRoom} from './dorm-room70.js?v=campus-267&rev=267';
+import {createPlaygroundRoom} from './playground-room70.js?v=campus-267&rev=267';
+import {createHotpotRoom} from './hotpot-room70.js?v=campus-267&rev=267';
 import {placeFurniture67,hasComputer67,MONITOR67} from './furniture-assets67.js?v=campus-99';
 import * as T from './vendor/three.module.js';
-import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-266&rev=266';
-import {buildLaptop55,buildComputerDrawer55} from './computer-hardware55.js?v=campus-266&rev=266';
-import {SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,BOARD,LECTERN,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-266&rev=266';
-export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeStatic,batchHardware,boardInk,finishes={},menus=null,drawerRecords=null,screenContent=null,officeScreens=new Map(),coachFixtures}){
+import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-267&rev=267';
+import {buildLaptop55,buildComputerDrawer55} from './computer-hardware55.js?v=campus-267&rev=267';
+import {SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,BOARD,LECTERN,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-267&rev=267';
+export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeStatic,batchHardware,sourceScene=false,boardInk,finishes={},menus=null,drawerRecords=null,screenContent=null,officeScreens=new Map(),coachFixtures}){
  const upper=createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,drawerRecords,finishes});
  const builders={
   cleanup:parent=>createCleanupView(parent),
-  bus:parent=>createBusRoom({scene:parent,box,rounded,mat,texture,bakeStatic,boardInk,finishes,...coachFixtures}),
+  bus:parent=>createBusRoom({scene:parent,box,rounded,mat,texture,bakeStatic,batchHardware,boardInk,finishes,...coachFixtures}),
   hotpot:parent=>createHotpotRoom({daylight,parent,box,rounded,mat,texture,bakeStatic,finishes,menus,seats}),
   toilet:parent=>createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeStatic,batchHardware,finishes,layoutSeats:seats}),
   dorm:parent=>createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finishes}),
   pool:parent=>createPoolRoom({parent,box,rounded,mat,texture,bakeStatic,boardInk}),
-  playground:parent=>createPlaygroundRoom({parent,finishes,boardInk})
+  playground:parent=>createPlaygroundRoom({parent,finishes,boardInk,sourceScene})
  };
  // Keep stable roots for raycasting and materials. A floor's furnishings are
  // built once when its elevator is called, or immediately on direct entry.
@@ -113,7 +113,7 @@ export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeS
    drawer.group.position.z=-drawer.travel*drawer.open;
   }
  }
- return{group,upper,cleanTargets:s=>rooms.cleanup.view?.targets(s)||[],get bus(){return prepareFloor('bus');},get hotpot(){return prepareFloor('hotpot');},get toilet(){return currentMap==='bus'?rooms.bus.view.restroom:prepareFloor('toilet');},get dorm(){return prepareFloor('dorm');},get playground(){return prepareFloor('playground');},
+ return{group,upper,floorRoots:Object.fromEntries(Object.entries(rooms).map(([id,slot])=>[id,slot.root])),cleanTargets:s=>rooms.cleanup.view?.targets(s)||[],get bus(){return prepareFloor('bus');},get hotpot(){return prepareFloor('hotpot');},get toilet(){return currentMap==='bus'?rooms.bus.view.restroom:prepareFloor('toilet');},get dorm(){return prepareFloor('dorm');},get playground(){return prepareFloor('playground');},
   get vendingTargets(){return prepareFloor('playground').vendingTargets;},
   coolerLid:(i=0)=>coolers[i]?.lid,coolerTarget:i=>coolers[Math.floor(i/3)]?.slots[i%3],radioTarget(map){if(map!==currentMap)return null;return map==='playground'?fieldRadio:radio.target.visible?radio.target:null;},specialRoots:[upper.root,...Object.values(rooms).map(s=>s.root)],
   cabinetFor(id){if(currentMap==='bus')return rooms.bus.view.cabinets.get(id)||rooms.bus.view.restroom.cabinets.get(id);return mapKind(currentMap)==='toilet'?rooms.toilet.view.cabinets.get(id):mapKind(currentMap)==='dorm'?rooms.dorm.view.cabinets.get(id):null;},

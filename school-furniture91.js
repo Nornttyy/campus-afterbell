@@ -3,7 +3,7 @@ import * as T from './vendor/three.module.js';
 // Sections measured on the supplied furniture. A closed shell replaces height
 // cuts through the welded Tripo frame, which left holes along the back and seat.
 const boards={
- top:{width:1.198,span:.846,radius:.066,thickness:.028},
+ top:{width:1.198,span:.846,radius:.066,thickness:.035},
  seat:{width:.548,span:.481,radius:.063,thickness:.029},
  back:{width:.546,span:.279,radius:.048,thickness:.032}
 };
@@ -33,15 +33,15 @@ function plywood(kind,material){
  function ring(scale,z,tone,inset=0){
   rings.push(outline.map(([x,y])=>vertex(x*scale*(1-inset/hw),y*scale*(1-inset/hh),z,tone)));
  }
- const half=thickness/2,bevel=.004;
+ const half=thickness/2,bevel=kind==='top'?.0085:.004;
  const bottom=vertex(0,0,-half,.83);
  // Sample the pressed panel between its centre and rim. A single fan made
  // its highlight break into long triangles across the whole writing surface.
  for(const scale of [.38,.72,.96])ring(scale,-half,.83,bevel);
  ring(1,-half,.83,bevel);
- ring(1,-half+.006,.82);
- ring(1,.0003,.67);
- ring(1,half-bevel,.89);
+ ring(1,-half+.006,.84);
+ ring(1,.0003,kind==='top'?.86:.78);
+ ring(1,half-bevel,.96);
  ring(1,half,1,bevel);
  for(const scale of [.96,.72,.38])ring(scale,half,1,bevel);
  const top=vertex(0,0,half,1),last=rings.at(-1);
@@ -105,10 +105,10 @@ export function makeSchoolChair(oak,steel,cap){
 }
 
 export function finishSchoolFurniture(body,drawer,chair,grain){
-  const oak=new T.MeshStandardMaterial({color:grain?'#ffffff':'#dba64f',map:grain,roughness:.39,vertexColors:true});
-  const steel=new T.MeshStandardMaterial({color:'#99a19d',metalness:.37,roughness:.39});
+  const oak=new T.MeshStandardMaterial({color:grain?'#ffffff':'#e1aa4e',map:grain,roughness:.34,vertexColors:true});
+  const steel=new T.MeshStandardMaterial({color:'#acb0a9',metalness:.42,roughness:.32});
   const cap=new T.MeshStandardMaterial({color:'#444944',roughness:.86});
-  const tray=new T.MeshStandardMaterial({color:'#afb5af',metalness:.14,roughness:.60});
+  const tray=new T.MeshStandardMaterial({color:'#b6b8af',metalness:.07,roughness:.69});
   oak.name='School-maple';steel.name='School-tubular-steel';cap.name='School-foot-caps';tray.name='School-drawer-enamel';
   const table=new T.Group(),seat=makeSchoolChair(oak,steel,cap);
   table.name=body.name;seat.name=chair.name;
