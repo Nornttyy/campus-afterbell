@@ -1,6 +1,6 @@
 // Recorded campus bells, footsteps and arcade confirmations share the effects bus with procedural Foley.
 const DURATIONS=Object.freeze({tap:.075,open:.20,back:.12,step:.22,'drawer-open':.49,'drawer-close':.35,'rear-door':.50,'lift-depart':.56,'lift-arrive':.92,'book-open':.34,'book-close':.24,'pen-pickup':.14,'pen-putdown':.16,'pen-write':.34,'pen-twirl':.30,pen:.30,chair:.39,phone:.10,snack:.42,burger:.38,banana:.35,garlic:.37,lunch:.39,drink:.46,blow:.54,bubble:.13,'gum-pop':.16,'gum-score':.13,'bubble-release':.24,'bubble-hit':.20,'bananaPeel-throw':.18,'banana-slip':.47,stunned:.34,burp:.53,'smoke-throw':.19,'smoke-impact':.20,'smoke-bloom':1.70,'flash-burst':.70,'ink-splash':.34,'chalk-hit':.28,'eraser-hit':1.098,caught:.25,warning:.19,complete:.23,bell:1.05});
-const ACTION_DURATIONS=Object.freeze({'toilet-flush':1.65,'toilet-cleared':.72,'school-bell-in':1.05,'school-bell-out':1.05,'use-crunch':.34,'use-gulp':.48,'food-complete':.24,'drink-complete':.24,'gum-inflate':.62,'chalk-throw':.44,'phone-notification':.55,'snake-food':.24,'snake-failed':.60,'game-kill-1':.45,'game-kill-2':.45,'game-kill-3':.45,'game-kill-4':.45,'game-kill-5':.60});
+const ACTION_DURATIONS=Object.freeze({'surveillance-alarm':.63,'toilet-flush':1.65,'toilet-cleared':.72,'school-bell-in':1.05,'school-bell-out':1.05,'use-crunch':.34,'use-gulp':.48,'food-complete':.24,'drink-complete':.24,'gum-inflate':.62,'chalk-throw':.44,'phone-notification':.55,'snake-food':.24,'snake-failed':.60,'game-kill-1':.45,'game-kill-2':.45,'game-kill-3':.45,'game-kill-4':.45,'game-kill-5':.60});
 export const FOLEY_KINDS=Object.freeze([...Object.keys(DURATIONS),...Object.keys(ACTION_DURATIONS)]);
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 
@@ -88,6 +88,7 @@ export function createFoleySamples(kind,{sampleRate=24000,variant=0}={}){
    const n=Number(kind.slice(-1)),hz=[440,523,659,784,1046][n-1];impact(0,.11,.18,[91,181]);impact(.025,.31,.25,[hz,hz*2.01,hz*3.03]);if(n===5)impact(.17,.38,.18,[1318,2093]);break;
   }
   case 'caught':impact(0,.17,.35,[56,91,157]);scuff(.03,.31);break;
+  case 'surveillance-alarm':for(const at of [0,.19,.38])impact(at,.21,.24,[860,1720,2580]);break;
   case 'warning':impact(0,.13,.19,[89,163,297]);noise(.012,.11,.18,{lo:180,hi:1100,decay:3});break;
   case 'complete':paper(.01,.15);latch(.01,.13);impact(.045,.12,.08,[114,283]);break;
   case 'school-bell-in':case 'school-bell-out':case 'bell':for(const at of [0,.135,.27])impact(at,.76,.21,[711,1438,2013,2891,4351]);break;

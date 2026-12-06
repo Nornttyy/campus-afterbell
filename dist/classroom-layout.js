@@ -1,4 +1,4 @@
-import {cleaningBins} from './cleanup215.js?v=campus-270&rev=270';
+import {cleaningBins} from './cleanup215.js?v=campus-271&rev=271';
 import {POOL_HALL,POOL_SEATS,POOL_BOARD,POOL_POSTS,POOL_WALLS,POOL_FIXTURES,poolFloor} from './pool-layout.js?v=campus-117&rev=180';
 import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,moveOnBus} from './bus-layout86.js?v=campus-270&rev=270';
 import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-92&rev=174';
@@ -311,6 +311,16 @@ export function walkableFootprint(x,z,r=.18,context=null){
  const mouth=ALCOVE_ENTRY;
  const entry=kind!=='dorm'&&x<=mouth.wallX+r&&x>=mouth.stopX+r&&z>=mouth.minZ+r&&z<=mouth.maxZ-r;
  return entry||room||(x>=CORRIDOR.minX+r&&x<=CORRIDOR.maxX-r&&z>=CORRIDOR.minZ+r&&z<=CORRIDOR.maxZ-r)||(x>=OFFICE.minX+r&&x<=OFFICE.maxX-r&&z>=OFFICE.minZ+r&&z<=CORRIDOR.minZ+r)||(x>=LIFT.minX+r&&x<=LIFT.maxX-r&&z>=CORRIDOR.maxZ-r&&z<=LIFT.maxZ-r);
+}
+export function segmentBox(a,b,box){
+  let lo=0,hi=1;
+  for(const axis of ['x','y','z']){
+    const d=b[axis]-a[axis],min=box['min'+axis.toUpperCase()],max=box['max'+axis.toUpperCase()];
+    if(Math.abs(d)<1e-9){if(a[axis]<min||a[axis]>max)return null;continue;}
+    const u=(min-a[axis])/d,v=(max-a[axis])/d;
+    lo=Math.max(lo,Math.min(u,v));hi=Math.min(hi,Math.max(u,v));if(lo>hi)return null;
+  }
+  return lo;
 }
 export function clearWallSegment(a,b,context=null){
  if(context?.map==='bus')return busSight(a,b,context);

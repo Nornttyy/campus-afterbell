@@ -58,8 +58,8 @@ test('two seconds of board writing regenerate twenty stamina; cancellation fades
  r.setWriting(true);r.step(10.1);assert.equal(r.teacher.writing,false);assert.equal(r.teacher.stamina,100);assert.ok(r.teacher.boardOpacity>.9);
 });
 
-test('twenty-five real host settings validate units, survive a floor change and reach the game',()=>{
- assert.equal(4+RULE_FIELDS.length,25);assert.equal(new Set(RULE_FIELDS.map(f=>f.key)).size,RULE_FIELDS.length);
+test('twenty-seven real host settings validate units, survive a floor change and reach the game',()=>{
+ assert.equal(4+RULE_FIELDS.length,27);assert.equal(new Set(RULE_FIELDS.map(f=>f.key)).size,RULE_FIELDS.length);
  for(const f of RULE_FIELDS){assert.match(tuningForm('custom'),new RegExp('id="custom-'+f.key+'"'));for(const n of [-1,Infinity,NaN,'8'])assert.equal(validRoundSettings({duration:600,target:100,tuning:{[f.key]:n}}),false);}
  const r=new CampusRoom({code:'939393',seed:44});const h=r.join({name:'房主'}),g=r.join({name:'同学'});
  const settings={duration:900,target:130,chalkStamina:true,capacity:3,tuning:{chalkCost:12,foodPoints:4,labRefill:8,writingRegen:14}};

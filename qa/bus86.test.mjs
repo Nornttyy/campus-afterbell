@@ -8,6 +8,7 @@ import {elevatorDuration} from '../dist/elevator-session.js';
 import {canSee,chalkHit} from '../dist/classroom-rules.js';
 import {surveillanceMounts,reachesSurveillance} from '../dist/surveillance54.js';
 import {ordinaryStudyState} from '../dist/npc-study58.js';
+import {teacherViewHeight} from '../dist/camera-height58.js';
 
 test('solo and multiplayer can board the ground-floor excursion',()=>{
  for(const role of ['teacher','student']){
@@ -67,7 +68,12 @@ test('lower passengers look around, upper pupils can read, and camera control st
  assert.ok(Array.from({length:40},(_,i)=>ordinaryStudyState(low,null,i,0,'bus')).every(s=>s.mood==='riding'&&!s.studyBookHeld));
  assert.ok(Array.from({length:40},(_,i)=>ordinaryStudyState(top,null,i,0,'bus')).some(s=>s.studyBookHeld));
  const r=new SoloTeacherRound({map:'bus'});r.start();const mounts=surveillanceMounts('bus');assert.deepEqual(mounts.map(m=>m.busDeck),[0,1]);
- for(const m of mounts){Object.assign(r.player,{x:m.x,z:m.z+(m.busDeck?-.7:.7),busDeck:m.busDeck,yaw:m.busDeck?0:Math.PI,pitch:.64});assert.ok(reachesSurveillance(r,m.id));r.player.busDeck=1-m.busDeck;assert.equal(reachesSurveillance(r,m.id),false);}
+ for(const m of mounts){
+  const nx=Math.sin(m.wallYaw),nz=Math.cos(m.wallYaw),distance=1.05;
+  Object.assign(r.player,{x:m.panel.x+distance*nx,z:m.panel.z+distance*nz,busDeck:m.busDeck,
+   yaw:Math.atan2(-nx,-nz),pitch:Math.atan2(teacherViewHeight(r.player)-m.panel.y,distance)});
+  assert.ok(reachesSurveillance(r,m.id));r.player.busDeck=1-m.busDeck;assert.equal(reachesSurveillance(r,m.id),false);
+ }
 });
 
 test('left station door is shut through recess and opens onto the yard at the bell',()=>{

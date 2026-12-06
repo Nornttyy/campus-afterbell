@@ -2,26 +2,29 @@
 const base=document.baseURI;
 const markup=await fetch(new URL('./index.html',base)).then(r=>r.text()),parsed=new DOMParser().parseFromString(markup,'text/html');
 document.body.prepend(document.importNode(parsed.querySelector('#game'),true));document.body.prepend(document.importNode(parsed.querySelector('.icon-defs'),true));
-const [{createClassroom},{createClassroomGame},{createSoloRound}]=await Promise.all(['./classroom.js?v=campus-84','./classroom-game.js?v=campus-84','./solo-round.js'].map(p=>import(new URL(p,base))));
-const role=new URL(location.href).searchParams.get('role')==='teacher'?'teacher':'student',round=createSoloRound({role,target:100,seed:73});
+const [{createClassroom},{createClassroomGame},{createSoloRound}]=await Promise.all(['./classroom.js?v=campus-271&rev=271','./classroom-game.js?v=campus-271&rev=271','./solo-round.js?v=campus-271&rev=271'].map(p=>import(new URL(p,base))));
+const [{surveillanceMounts,mountFloor},{floorHeight},{teacherViewHeight}]=await Promise.all(['./surveillance54.js?v=campus-271&rev=271','./classroom-layout.js?v=campus-271&rev=271','./camera-height58.js?v=campus-83'].map(p=>import(new URL(p,base))));
+const params=new URL(location.href).searchParams,role=params.get('role')==='teacher'?'teacher':'student',round=createSoloRound({role,map:params.get('map')||'classroom',target:100,seed:73});
 const canvas=document.querySelector('#classroom');canvas.hidden=false;canvas.requestPointerLock=()=>Promise.resolve();
 const scene=await createClassroom(canvas,{active:true,snapEntry:true});
-const game=createClassroomGame({scene,round,audio:{apply(){},start(){},effect(){},click(){}},onExit:()=>location.reload()});game.start();round.reset(73);round.start();
+const game=createClassroomGame({scene,round,audio:{muted:true,apply(){},start(){},effect(){},click(){}},onExit:()=>location.reload()});game.start();round.reset(73);round.start();
 round._advanceTeacher=()=>{};for(const s of round.students)s._decisionAt=Infinity;
 if(role==='teacher'){Object.assign(round.player,{x:6.1,z:4.8,yaw:-2,pitch:.03});round.teacher.stamina=72;}
 else round.setLook(.12,.28);
 document.body.classList.add('scene-ready');document.querySelector('#qa-load').hidden=true;
 function points(){const actor=round.students.find(s=>round._team.has(s.id)&&!s.caught);round._completeAction(actor,{id:0,action:'burger',progress:1,readyAt:0});}
 if(role==='teacher'){
- for(const [label,action]of [['看前监控','monitor-front'],['看后监控','monitor-back'],['119秒','time119'],['120秒','time120'],['235秒','time235'],['体力 100','stamina100'],['体力 14','stamina14'],['体力 7','stamina7'],['体力 0','stamina0'],['公开偷吃声','food-sound'],['监控烟雾','monitor-smoke'],['抓对提示','notice-correct'],['抓错提示','notice-wrong'],['恢复提示','notice-low'],['额外消息静默','notice-extra']]){const b=document.createElement('button');b.textContent=label;b.dataset.action=action;document.querySelector('#qa54').append(b);}
+ for(const [label,action]of [['看前监控','monitor-front'],['看后监控','monitor-back'],['25% 捣蛋进度','score25'],['50% 捣蛋进度','score50'],['75% 捣蛋进度','score75'],['体力 100','stamina100'],['体力 14','stamina14'],['体力 7','stamina7'],['体力 0','stamina0'],['公开偷吃声','food-sound'],['监控烟雾','monitor-smoke'],['抓对提示','notice-correct'],['抓错提示','notice-wrong'],['恢复提示','notice-low'],['额外消息静默','notice-extra']]){const b=document.createElement('button');b.textContent=label;b.dataset.action=action;document.querySelector('#qa54').append(b);}
  const status=document.createElement('output');status.id='monitor-status';document.querySelector('#qa54').append(status);
- setInterval(()=>{const s=round.snapshot().surveillance;status.textContent=`${round.elapsed.toFixed(1)}s · 可用${s.remaining} · 等待${Math.ceil(s.unlockIn||s.cooldown)}s · ${s.viewing||'未查看'} · E安装/查看，Q关闭`;},200);
+ setInterval(()=>{const s=round.snapshot().surveillance;status.textContent=`${round.elapsed.toFixed(1)}s · 陷阱次数 ${s.charges} · 空挂点 ${s.remaining} · ${s.viewing||'未查看'} · E 启用/查看，Q关闭`;},200);
 }
 for(const button of document.querySelectorAll('#qa54 button'))button.onclick=()=>{
  const action=button.dataset.action;if(action==='student'||action==='teacher'){location.href=new URL('../qa/hud54-review.html?role='+action,base);return;}
- if(action==='monitor-front')Object.assign(round.player,{x:-6.85,z:7.38,yaw:0,pitch:Math.atan2(.3,1.2),seated:false});
- if(action==='monitor-back')Object.assign(round.player,{x:6.85,z:-8.58,yaw:Math.PI,pitch:Math.atan2(.3,1.2),seated:false});
- if(action?.startsWith('time'))round.elapsed=Number(action.slice(4));
+ if(action==='monitor-front'||action==='monitor-back'){
+  const m=surveillanceMounts(round.map)[action==='monitor-front'?0:1];
+  if(m){const nx=Math.sin(m.wallYaw),nz=Math.cos(m.wallYaw),x=m.panel.x+nx*1.05,z=m.panel.z+nz*1.05;Object.assign(round.player,{x,z,busDeck:m.busDeck||0,yaw:Math.atan2(-nx,-nz),pitch:Math.atan2(floorHeight(x,z,round.map,m.busDeck)+teacherViewHeight({})-mountFloor(m,round.map)-m.panel.y,1.05),seated:false});}
+ }
+ if(action?.startsWith('score'))round.score=round.target*Number(action.slice(5))/100;
  if(action?.startsWith('stamina'))round.teacher.stamina=Number(action.slice(7));
  if(action==='food-sound')scene.playWorldEffect({type:'food-complete',x:round.player.x+2,z:round.player.z-2,y:1.4});
  if(action==='notice-correct')round._events.push({type:'correct-capture'});
