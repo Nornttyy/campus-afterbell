@@ -41,6 +41,11 @@ test('every destination uses the same elevation and teaching rooms occupy separa
     assert.deepEqual([...new Set(addresses.map(p=>p[1]))],[CAMPUS_ELEVATION]);
     assert.equal(CAMPUS_ELEVATION,6.2);
     assert.equal(new Set(addresses.map(([x,,z])=>[x,z].join(','))).size,OPEN_CAMPUS_MAPS.length);
+    const plots=BUILDING_FLOORS.map(id=>CAMPUS_SITES[id]);
+    assert.ok(new Set(plots.map(p=>p[0])).size>5,'classrooms line up in uniform rows');
+    const zs=plots.map(p=>p[2]).sort((a,b)=>a-b);
+    assert.ok(new Set(zs.slice(1).map((z,i)=>Math.round(z-zs[i]))).size>4,'uniform spacing along the track');
+    assert.equal(f.scene.getObjectByName('courtyard-school-wings'),undefined);
     const shellBounds=BUILDING_FLOORS.map(id=>new T.Box3().setFromObject(world.envelopes.get(id)));
     for(const [i,box] of shellBounds.entries()){
       for(const other of shellBounds.slice(0,i))assert.equal(box.clone().expandByScalar(1.5).intersectsBox(other),false,BUILDING_FLOORS[i]);
@@ -54,6 +59,9 @@ test('every destination uses the same elevation and teaching rooms occupy separa
       assert.equal(visible(f.campus.windowField),indoor,id);
       assert.equal(visible(field),id==='playground',id);
       assert.equal(visible(bus),id==='bus',id);
+      assert.deepEqual([...world.levels].filter(([,o])=>visible(o)).map(([key])=>key),[id],id);
+      assert.deepEqual([...world.plinths].filter(([,o])=>visible(o)).map(([key])=>key),indoor?[id]:[],id);
+      assert.ok([...world.envelopes.values()].every(o=>!visible(o)),'proxy wall visible from '+id);
       assert.equal(world.root.getObjectsByProperty('name','occupied-floor-interior').length,1);
       if(indoor){
         const base=plinths[BUILDING_FLOORS.indexOf(id)];
@@ -62,12 +70,15 @@ test('every destination uses the same elevation and teaching rooms occupy separa
         const grass=ray.intersectObject(f.campus.windowField).find(hit=>hit.face.materialIndex===0);
         assert.ok(grass,'no turf beyond the west window of '+id);
         assert.ok(Math.abs(grass.point.y+CAMPUS_ELEVATION+.1)<1e-6,id);
-        ray.ray.origin.x=CLASSROOM.minX-3.25-1.5-CAMPUS_SITES[id][0];
-        assert.ok(ray.intersectObject(f.campus.windowField).some(hit=>hit.face.materialIndex===1),'no running lanes at '+id);
+        const lanes=[.5,1.5,2.5,3.5,4.5].some(offset=>{
+          ray.ray.origin.x=CLASSROOM.minX-3.25-offset-CAMPUS_SITES[id][0];
+          return ray.intersectObject(f.campus.windowField).some(hit=>hit.face.materialIndex===1);
+        });
+        assert.ok(lanes,'no running lanes at '+id);
         assert.ok(Math.abs(f.campus.windowField.getWorldPosition(new T.Vector3()).y-(-y-.10))<1e-8);
-        const obstacles=[...world.envelopes].filter(([name])=>name!==id).map(([,model])=>model).concat(plinths);
-        for(const z of [-6,0,5]){
-          const eye=new T.Vector3(CLASSROOM.minX+.12,1.58,z),target=new T.Vector3(-30-CAMPUS_SITES[id][0],-CAMPUS_ELEVATION-.10,z);
+        const obstacles=plinths.filter(visible);
+        for(const z of [-6,0,5])for(const offset of [-14,0,14]){
+          const eye=new T.Vector3(CLASSROOM.minX+.12,1.58,z),target=new T.Vector3(-30-CAMPUS_SITES[id][0],-CAMPUS_ELEVATION-.10,z+offset);
           const sight=new T.Raycaster(eye,target.clone().sub(eye).normalize(),0,eye.distanceTo(target));
           assert.equal(sight.intersectObjects(obstacles,true).length,0,'the path from the west window to the grass is blocked at '+id);
         }

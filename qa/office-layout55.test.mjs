@@ -33,8 +33,8 @@ test('office exterior and ceiling enclose staffroom floor with no leftover old w
  }finally{f.dispose();}
 });
 
-test('complete courtyard tree crowns stay beyond the enlarged office and school glazing',()=>{
- const f=campusScene();try{
+test('in the editor overview the courtyard tree crowns stay beyond the enlarged office and school glazing',()=>{
+ const f=campusScene({editableGrounds:true});try{
   const trees=[];f.scene.traverse(o=>{if(o.name==='courtyard-branched-tree')trees.push(o);});assert.equal(trees.length,8);
   // Includes the wall thickness and a clear air gap. These are actual rendered
   // branch/crown/leaf bounds, not trunk-position or collision-only checks.

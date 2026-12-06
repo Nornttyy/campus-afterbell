@@ -1,9 +1,9 @@
-import {CLASSROOM,floorHeight,teachingRoomHeight} from './classroom-layout.js?v=campus-268&rev=268';
-import {DORM_ROOMS,DORM_ROOM_BOUNDS,dormPoint} from './dorm-layout70.js?v=campus-268&rev=268';
+import {CLASSROOM,floorHeight,teachingRoomHeight} from './classroom-layout.js?v=campus-269&rev=269';
+import {DORM_ROOMS,DORM_ROOM_BOUNDS,dormPoint} from './dorm-layout70.js?v=campus-269&rev=269';
 import {POOL_HALL} from './pool-layout.js?v=campus-117&rev=180';
 import {radioBeats} from './radio-beats156.js?v=campus-117&rev=194';
-import {BUS,onBus} from './bus-layout86.js?v=campus-268&rev=268';
-import {PLAYGROUND_LAYOUT} from './playground-layout70.js?v=campus-268&rev=268';
+import {BUS,onBus} from './bus-layout86.js?v=campus-269&rev=269';
+import {PLAYGROUND_LAYOUT} from './playground-layout70.js?v=campus-269&rev=269';
 
 export const RADIO_SONGS=Object.freeze([
  {id:'track-window',title:'雨爱（司凤版）',bpm:162,bars:32},

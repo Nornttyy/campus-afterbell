@@ -37,3 +37,16 @@ test('saved campus items move with their old room once while yard objects and lo
   assert.equal(updateCampusLayout(doc,CAMPUS_SITES),doc);
   const ordinary=newProject();assert.equal(updateCampusLayout(ordinary,CAMPUS_SITES),ordinary);
 });
+
+test('two-row projects retain room, foundation and loose-object edits at the new addresses',()=>{
+  const room='world/'+encodeURIComponent(MAPS.computer)+'~0';
+  const base='world/'+encodeURIComponent('楼外地面与外墙')+'~0/campus-envelope-foundation~3';
+  const previous={...newProject('campus'),layoutVersion:2,additions:[{id:'add-seat',kind:'chair'},{id:'add-grass',kind:'plane'}],
+    edits:{[room]:{p:[35,6.2,82.39]},[base]:{p:[34.5,0,82.39]},'add-seat':{p:[36,6.7,85.39]},'add-grass':{p:[-30,0,84]}}};
+  const doc=updateCampusLayout(readProject(JSON.stringify(previous)),CAMPUS_SITES),[x,y,z]=CAMPUS_SITES.computer;
+  const near=(actual,want)=>assert.ok(actual.every((v,i)=>Math.abs(v-want[i])<1e-7));
+  near(doc.edits[room].p,[x+1,y,z]);near(doc.edits[base].p,[x+.5,0,z]);near(doc.edits['add-seat'].p,[x+2,y+.5,z+3]);
+  assert.equal(doc.additions[0].room,'computer');assert.equal(doc.additions[1].room,undefined);
+  assert.deepEqual(doc.edits['add-grass'].p,[-30,0,84]);assert.equal(doc.layoutVersion,3);
+  assert.deepEqual(updateCampusLayout(readProject(JSON.stringify(doc)),CAMPUS_SITES),doc);
+});

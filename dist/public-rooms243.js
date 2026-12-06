@@ -1,6 +1,6 @@
 // The signaling service has no room-list API. Public hosts voluntarily register
 // a short-lived directory entry. The actual room and its simulation keep their own ID.
-import {keepRoomRegistered} from './room-signaling.js?v=campus-268&rev=268';
+import {keepRoomRegistered} from './room-signaling.js?v=campus-269&rev=269';
 const slots=12;
 const address=i=>'campus-afterbell-public243-'+i;
 const options={debug:0};

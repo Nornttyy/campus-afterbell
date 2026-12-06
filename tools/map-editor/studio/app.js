@@ -113,6 +113,7 @@ async function step(undo){
 }
 function add(kind,file=null){
   const id='add-'+uid(),doc=timeline.current,spec={kind,id},p=viewport.target.toArray();let h=0;
+  if(doc.map==='campus'&&$('floorView').value)spec.room=$('floorView').value;
   if(['sphere','box','cylinder'].includes(kind))h=.5;if(kind==='plane')h=.04;if(kind==='point'||kind==='spot')h=2.1;
   if(file){spec.file=file.id;spec.label=file.label;}
   const next={...doc,files:file?{...doc.files,[file.id]:file.data}:doc.files,additions:[...doc.additions,spec]};
@@ -121,7 +122,8 @@ function add(kind,file=null){
 function setProp(field,value){const r=viewport?.selected;if(r)commit(changeObject(timeline.current,r.id,{[field]:value}),r.id);}
 function duplicate(){
   const r=viewport?.selected;if(!r)return;const o=r.object,p=o.getWorldPosition(new T.Vector3());p.x+=.35;
-  const id='add-'+uid(),next=copyObject(timeline.current,r.id,id,p.toArray(),r.title+' 副本',o.getWorldQuaternion(new T.Quaternion()).toArray(),o.getWorldScale(new T.Vector3()).toArray());commit(next,id);
+  const doc=timeline.current,room=doc.map==='campus'&&($('floorView').value||doc.additions.find(a=>a.id===r.id.split('/')[0])?.room);
+  const id='add-'+uid(),next=copyObject(doc,r.id,id,p.toArray(),r.title+' 副本',o.getWorldQuaternion(new T.Quaternion()).toArray(),o.getWorldScale(new T.Vector3()).toArray(),room);commit(next,id);
 }
 async function save(){
   if(busy||!timeline)return;const doc=timeline.current,json=JSON.stringify(doc),name=currentFile||MAPS[doc.map]+'.campusmap';

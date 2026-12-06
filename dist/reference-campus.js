@@ -1,9 +1,9 @@
-import {TEACHING_ROW_LENGTH,TEACHING_ROW_WIDTH} from './campus-world267.js?v=campus-268&rev=268';
-import {CORRIDOR_RETURN,DOOR_INFILL} from './authored-classroom267.js?v=campus-268&rev=268';
-import {createWindowField} from './athletics-surface267.js?v=campus-268&rev=268';
-import {PLAYGROUND_LAYOUT} from './playground-layout70.js?v=campus-268&rev=268';
+import {TEACHING_BOUNDS} from './campus-world267.js?v=campus-269&rev=269';
+import {CORRIDOR_RETURN,DOOR_INFILL} from './authored-classroom267.js?v=campus-269&rev=269';
+import {createWindowField} from './athletics-surface267.js?v=campus-269&rev=269';
+import {PLAYGROUND_LAYOUT} from './playground-layout70.js?v=campus-269&rev=269';
 import {createWallFinish} from './wall-finish190.js?v=campus-117&rev=191';
-import {DORM_CORRIDOR_SOLIDS} from './dorm-layout70.js?v=campus-268&rev=268';
+import {DORM_CORRIDOR_SOLIDS} from './dorm-layout70.js?v=campus-269&rev=269';
 import {createBoardInk} from './board-ink93.js?v=campus-93&rev=196';
 import {makeOfficeFloor,fitOfficeInterior,staffroomFinish} from './staff-office92.js?v=campus-101&rev=191';
 import {cloneFurniture67,placeFurniture67} from './furniture-assets67.js?v=campus-99';
@@ -11,17 +11,17 @@ import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSnapshot} from './school-door-motion65.js?v=campus-92&rev=185';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
-import {createCampusWallProps} from './campus-wall-props54.js?v=campus-268&rev=268';
-import {buildDesktop55} from './computer-hardware55.js?v=campus-268&rev=268';
-import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-268&rev=268';
-import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-268&rev=268';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-268&rev=268';
-import {CLASS_TURN,turnedClass,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,floorHeight} from './classroom-layout.js?v=campus-268&rev=268';
-import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-268&rev=268';
+import {createCampusWallProps} from './campus-wall-props54.js?v=campus-269&rev=269';
+import {buildDesktop55} from './computer-hardware55.js?v=campus-269&rev=269';
+import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-269&rev=269';
+import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-269&rev=269';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-269&rev=269';
+import {CLASS_TURN,turnedClass,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,floorHeight} from './classroom-layout.js?v=campus-269&rev=269';
+import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-269&rev=269';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=189';
 const [OFFICE_DESK]=OFFICE_DESKS,[OFFICE_CHAIR]=OFFICE_CHAIRS;
 // Editable architecture based on the observed classroom/corridor, not a flat photo.
-export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh,texture,assets,materials,floorMat,surfaces=null,artwork={},bakeStatic=()=>{},sourceScene=false}){
+export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh,texture,assets,materials,floorMat,surfaces=null,artwork={},bakeStatic=()=>{},sourceScene=false,editableGrounds=sourceScene}){
  const classWidth=CLASSROOM.maxX-CLASSROOM.minX,classMidX=(CLASSROOM.minX+CLASSROOM.maxX)/2,westWallX=CLASSROOM.minX-.10,corridorWidth=CORRIDOR.maxX-CORRIDOR.minX,corridorLength=CORRIDOR.maxZ-CORRIDOR.minZ,corridorMidX=(CORRIDOR.minX+CORRIDOR.maxX)/2,corridorMidZ=(CORRIDOR.minZ+CORRIDOR.maxZ)/2,liftOffset=LIFT.maxZ+.20-CLASSROOM.minZ;
  const enclosure=new T.Group();enclosure.name='classroom-cutaway-walls';scene.add(enclosure);
  const ends=new T.Group();ends.name='campus-end-rooms';ends.position.set(END_ORIGIN.x,0,END_ORIGIN.z);ends.rotation.y=Math.PI;enclosure.add(ends);
@@ -780,88 +780,98 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  const officeLight=new T.PointLight('#fff5dc',0,17,1.6);officeLight.position.set(officeMidX,OFFICE.height-.72,officeMidZ);office.add(officeLight);
  // Keep the courtyard visible through genuinely transparent exterior panes.
  const grounds=new T.Group();grounds.name='campus-grounds';scene.add(grounds);
- const yard=mat('#bebcad',{roughness:.93}),grass=mat('#96a47d',{roughness:.97}),curb=mat('#b7c0b0',{roughness:.88});
  const originalTrack=PLAYGROUND_LAYOUT.track;
- const track={...originalTrack,cx:CLASSROOM.minX-3.25-originalTrack.outerRadius,cz:2+TEACHING_ROW_LENGTH/2,
-  straightHalf:originalTrack.straightHalf+TEACHING_ROW_LENGTH/2};
+ const {minX,maxX,minZ,maxZ}=TEACHING_BOUNDS;
+ const track={...originalTrack,cx:minX+CLASSROOM.minX-3.25-originalTrack.outerRadius,cz:(minZ+maxZ)/2,
+  straightHalf:Math.max(originalTrack.straightHalf,(maxZ-minZ)/2-5)};
  const farGrassEdge=track.cx-track.outerRadius;
- const gardenWest=farGrassEdge-16,gardenEast=52+TEACHING_ROW_WIDTH;
- B(yard,[(gardenWest+gardenEast)/2,-.22,track.cz],[gardenEast-gardenWest,.20,114+TEACHING_ROW_LENGTH],grounds);
- {
-  const x=18.3;
-  B(grass,[x,-.15,1],[3.6,.12,34],grounds);
-  for(const xx of [x-1.82,x+1.82])B(curb,[xx,-.085,1],[.08,.13,34],grounds);
- }
- // A courtyard with real building depth: the front face is piers and spandrels,
- // so each window has an open reveal instead of a pane pasted onto a slab.
- const school=new T.Group();school.name='courtyard-school-wings';grounds.add(school);
- const block=mat('#c4bfaa',{roughness:.89}),pier=mat('#aaa790',{roughness:.79}),ledge=mat('#d2cfba',{roughness:.76}),reveal=mat('#51655c',{roughness:.86}),windowMetal=mat('#779589',{metalness:.38,roughness:.35});
- const reflection=texture(256,256,(c,w,h)=>{const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#406a66');g.addColorStop(.57,'#678a7c');g.addColorStop(1,'#45685f');c.fillStyle=g;c.fillRect(0,0,w,h);c.fillStyle='rgba(210,229,211,.17)';c.beginPath();c.moveTo(12,25);c.lineTo(181,25);c.lineTo(245,87);c.lineTo(76,87);c.closePath();c.fill();c.fillStyle='rgba(36,62,55,.24)';c.fillRect(0,190,w,7);});
- const pane=mat('#ffffff',{map:reflection,metalness:.20,roughness:.28});
- function schoolWing(x,z,rotation,bays=8){
-  const wing=new T.Group();wing.name='school-wing';wing.position.set(x,0,z);wing.rotation.y=rotation;school.add(wing);
-  const bay=2.75,length=bays*bay,depth=4.1,floors=3,storey=2.75;
-  B(reveal,[depth-.10,4.06,0],[.20,8.28,length],wing);
-  for(const end of [-length/2,length/2])B(block,[depth/2,4.06,end],[depth,8.28,.24],wing);
-  B(pier,[depth/2,-.04,0],[depth+.25,.16,length+.25],wing);
-  for(let row=0;row<=floors;row++){
-   const y=row*storey;B(ledge,[depth/2-.16,y,0],[depth+.44,.15,length+.34],wing);
-   if(row===floors){B(pier,[-.05,y+.18,0],[.30,.30,length+.14],wing);B(ledge,[-.17,y+.36,0],[.56,.08,length+.45],wing);}
+ const gardenWest=farGrassEdge-32,gardenEast=maxX+52;
+ const turf=mat(surfaces?.turf?'#d9dfa9':'#788943',{map:surfaces?.turf,roughness:.96});
+ const lawn=B(turf,[(gardenWest+gardenEast)/2,-.22,track.cz],[gardenEast-gardenWest,.20,maxZ-minZ+114],grounds);
+ setWallSurfaceUV(lawn,assets,1.6);
+ // Preserve the editable garden objects and their saved paths in the overview.
+ // Single-room play uses just the flat turf and the painted track.
+ if(editableGrounds)addOverviewGarden();
+ function addOverviewGarden(){
+  const grass=mat('#96a47d',{roughness:.97}),curb=mat('#b7c0b0',{roughness:.88});
+  {
+   const x=18.3;
+   B(grass,[x,-.15,1],[3.6,.12,34],grounds);
+   for(const xx of [x-1.82,x+1.82])B(curb,[xx,-.085,1],[.08,.13,34],grounds);
   }
-  for(let row=0;row<floors;row++){
-   const base=row*storey;
-   B(block,[.02,base+.42,0],[.24,.70,length],wing);B(block,[.02,base+2.55,0],[.24,.25,length],wing);
-   for(let col=0;col<=bays;col++)B(pier,[.0,base+1.62,-length/2+col*bay],[.33,1.74,.25],wing);
-   for(let col=0;col<bays;col++){
-    const zz=-length/2+(col+.5)*bay,ww=bay-.30,yy=base+1.59,hh=1.71;
-    for(const edgeZ of [zz-ww/2,zz+ww/2])B(reveal,[.26,yy,edgeZ],[.52,hh,.06],wing);
-    B(reveal,[.26,base+.75,zz],[.52,.055,ww],wing);B(reveal,[.26,base+2.45,zz],[.52,.055,ww],wing);
-    B(pane,[.49,yy,zz],[.025,hh-.09,ww-.09],wing);
-    for(const edgeZ of [zz-ww/2+.055,zz,zz+ww/2-.055])B(windowMetal,[.455,yy,edgeZ],[.07,hh-.045,.045],wing);
-    for(const y of [base+.79,base+1.96,base+2.41])B(windowMetal,[.455,y,zz],[.07,.045,ww-.055],wing);
-    B(ledge,[-.08,base+.73,zz],[.53,.09,ww+.14],wing);
+  // A courtyard with real building depth: the front face is piers and spandrels,
+  // so each window has an open reveal instead of a pane pasted onto a slab.
+  const school=new T.Group();school.name='courtyard-school-wings';grounds.add(school);
+  const block=mat('#c4bfaa',{roughness:.89}),pier=mat('#aaa790',{roughness:.79}),ledge=mat('#d2cfba',{roughness:.76}),reveal=mat('#51655c',{roughness:.86}),windowMetal=mat('#779589',{metalness:.38,roughness:.35});
+  const reflection=texture(256,256,(c,w,h)=>{const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#406a66');g.addColorStop(.57,'#678a7c');g.addColorStop(1,'#45685f');c.fillStyle=g;c.fillRect(0,0,w,h);c.fillStyle='rgba(210,229,211,.17)';c.beginPath();c.moveTo(12,25);c.lineTo(181,25);c.lineTo(245,87);c.lineTo(76,87);c.closePath();c.fill();c.fillStyle='rgba(36,62,55,.24)';c.fillRect(0,190,w,7);});
+  const pane=mat('#ffffff',{map:reflection,metalness:.20,roughness:.28});
+  function schoolWing(x,z,rotation,bays=8){
+   const wing=new T.Group();wing.name='school-wing';wing.position.set(x,0,z);wing.rotation.y=rotation;school.add(wing);
+   const bay=2.75,length=bays*bay,depth=4.1,floors=3,storey=2.75;
+   B(reveal,[depth-.10,4.06,0],[.20,8.28,length],wing);
+   for(const end of [-length/2,length/2])B(block,[depth/2,4.06,end],[depth,8.28,.24],wing);
+   B(pier,[depth/2,-.04,0],[depth+.25,.16,length+.25],wing);
+   for(let row=0;row<=floors;row++){
+    const y=row*storey;B(ledge,[depth/2-.16,y,0],[depth+.44,.15,length+.34],wing);
+    if(row===floors){B(pier,[-.05,y+.18,0],[.30,.30,length+.14],wing);B(ledge,[-.17,y+.36,0],[.56,.08,length+.45],wing);}
+   }
+   for(let row=0;row<floors;row++){
+    const base=row*storey;
+    B(block,[.02,base+.42,0],[.24,.70,length],wing);B(block,[.02,base+2.55,0],[.24,.25,length],wing);
+    for(let col=0;col<=bays;col++)B(pier,[.0,base+1.62,-length/2+col*bay],[.33,1.74,.25],wing);
+    for(let col=0;col<bays;col++){
+     const zz=-length/2+(col+.5)*bay,ww=bay-.30,yy=base+1.59,hh=1.71;
+     for(const edgeZ of [zz-ww/2,zz+ww/2])B(reveal,[.26,yy,edgeZ],[.52,hh,.06],wing);
+     B(reveal,[.26,base+.75,zz],[.52,.055,ww],wing);B(reveal,[.26,base+2.45,zz],[.52,.055,ww],wing);
+     B(pane,[.49,yy,zz],[.025,hh-.09,ww-.09],wing);
+     for(const edgeZ of [zz-ww/2+.055,zz,zz+ww/2-.055])B(windowMetal,[.455,yy,edgeZ],[.07,hh-.045,.045],wing);
+     for(const y of [base+.79,base+1.96,base+2.41])B(windowMetal,[.455,y,zz],[.07,.045,ww-.055],wing);
+     B(ledge,[-.08,base+.73,zz],[.53,.09,ww+.14],wing);
+    }
+   }
+   // The lower covered walkway projects into the courtyard, with a readable
+   // soffit, supporting columns and continuous ground-level contact.
+   B(ledge,[-.66,2.71,0],[1.66,.16,length+.28],wing);B(pier,[-1.46,2.64,0],[.13,.19,length+.30],wing);
+   B(block,[-.68,-.015,0],[1.70,.11,length+.30],wing);
+   for(let col=0;col<=bays;col+=2)B(block,[-1.32,1.30,-length/2+col*bay],[.24,2.60,.27],wing);
+  }
+  schoolWing(farGrassEdge-22,-1.4,Math.PI);schoolWing(34.4+maxX,1.1,0);schoolWing(2.5,maxZ+35.3,-Math.PI/2,6);
+  // Low-detail opaque crowns establish the volume; shared cutout leaf sprays
+  // soften the outline. This stays under 5k triangles for all eight trees.
+  const branchMat=mat('#8a7857',{roughness:.96}),crownMat=mat('#ffffff',{vertexColors:true,roughness:1});
+  const leafImage=texture(256,256,(c,w,h)=>{c.clearRect(0,0,w,h);for(let n=0;n<140;n++){const a=n*2.39996,r=Math.sqrt(n/140)*109,x=128+Math.cos(a)*r,y=128+Math.sin(a)*r*.83;c.fillStyle=['#568042','#76a34e','#94b35b','#709449'][n%4];c.beginPath();c.ellipse(x,y,7+n%5,4+n%3,a,0,Math.PI*2);c.fill();}}),leafMat=mat('#ffffff',{map:leafImage,alphaTest:.45,side:T.DoubleSide,roughness:1}),leafGeo=new T.PlaneGeometry(.83,.69);assets.add(leafGeo);
+  function canopy(seed){
+   const g=new T.SphereGeometry(1,12,6),p=g.attributes.position,colors=[],dark=new T.Color('#44643b'),light=new T.Color('#9eb958');
+   for(let i=0;i<p.count;i++){
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(z,x),band=Math.sqrt(Math.max(0,1-y*y));
+    const lobe=1+band*(.14*Math.sin(a*3+seed+y*2.1)+.09*Math.cos(a*5-seed-y*3.6));
+    p.setXYZ(i,x*lobe*1.38+.15*y,y*1.03+.10*band*Math.sin(a*4+seed),z*lobe*1.23);
+    const shade=T.MathUtils.clamp(.30+.42*(y+1)*.5+.16*Math.sin(a*3+seed+y*4),.10,1),col=dark.clone().lerp(light,shade);colors.push(col.r,col.g,col.b);
+   }
+   g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();assets.add(g);return g;
+  }
+  const crowns=[canopy(.4),canopy(2.3),canopy(4.8)];
+  // The office now occupies the old rear garden. Keep the complete crowns
+  // beyond its rear wall, rather than only relocating their trunk origins.
+  const rearTreeZ=endPoint(0,OFFICE.maxZ+3.2).z;
+  const westTrees=farGrassEdge-3.8;
+  const trees=[[westTrees,-8.5,2.60],[westTrees-.7,-1.6,2.84],[westTrees,5.5,2.54],[CORRIDOR.maxX+3.0,-6.1,3.28],[CORRIDOR.maxX+3.5,.3,2.93],[CORRIDOR.maxX+2.9,6.6,3.37],[13.0,rearTreeZ,3.10],[18.0,rearTreeZ,3.50]];
+  for(const [n,[x,z,top]]of trees.entries()){
+   const tree=new T.Group();tree.name='courtyard-branched-tree';tree.position.set(x,0,z);tree.rotation.y=n*.61;grounds.add(tree);
+   cylinder(branchMat,[0,top*.40-.055,0],[.080,top*.80+.11,.11],null,tree);
+   for(let b=0;b<5;b++){const a=b*2.39996+n*.33,reach=.74+(b%2)*.18,ex=Math.sin(a)*reach,ez=Math.cos(a)*reach,ey=top-.36+(b%3)*.14;const curve=new T.CatmullRomCurve3([new T.Vector3(0,top*.53,0),new T.Vector3(ex*.40,top*.78,ez*.40),new T.Vector3(ex,ey,ez)]),g=new T.TubeGeometry(curve,4,.027,5,false);assets.add(g);mesh(g,branchMat,[0,0,0],[1,1,1],null,tree);}
+   for(let k=0;k<3;k++){
+    const angle=k*2.39996+n*.33,scale=k===0?.71:.55;
+    const cx=Math.sin(angle)*.46,cz=Math.cos(angle)*.42,cy=top+.21-k*.14;
+    mesh(crowns[(n+k)%3],crownMat,[cx,cy,cz],[scale,scale*(1.12-k*.05),scale],null,tree);
+    for(let j=0;j<3;j++){
+     const a=angle+(j-1)*1.6;
+     mesh(leafGeo,leafMat,[cx+Math.sin(a)*scale*.90,cy+(j-1)*.18,cz+Math.cos(a)*scale*.85],[1,1,1],[.14*Math.sin(a),a,.23*Math.cos(j+n)],tree);
+    }
    }
   }
-  // The lower covered walkway projects into the courtyard, with a readable
-  // soffit, supporting columns and continuous ground-level contact.
-  B(ledge,[-.66,2.71,0],[1.66,.16,length+.28],wing);B(pier,[-1.46,2.64,0],[.13,.19,length+.30],wing);
-  B(block,[-.68,-.015,0],[1.70,.11,length+.30],wing);
-  for(let col=0;col<=bays;col+=2)B(block,[-1.32,1.30,-length/2+col*bay],[.24,2.60,.27],wing);
- }
- schoolWing(farGrassEdge-22,-1.4,Math.PI);schoolWing(34.4+TEACHING_ROW_WIDTH,1.1,0);schoolWing(2.5,TEACHING_ROW_LENGTH+35.3,-Math.PI/2,6);
- // Low-detail opaque crowns establish the volume; shared cutout leaf sprays
- // soften the outline. This stays under 5k triangles for all eight trees.
- const branchMat=mat('#8a7857',{roughness:.96}),crownMat=mat('#ffffff',{vertexColors:true,roughness:1});
- const leafImage=texture(256,256,(c,w,h)=>{c.clearRect(0,0,w,h);for(let n=0;n<140;n++){const a=n*2.39996,r=Math.sqrt(n/140)*109,x=128+Math.cos(a)*r,y=128+Math.sin(a)*r*.83;c.fillStyle=['#568042','#76a34e','#94b35b','#709449'][n%4];c.beginPath();c.ellipse(x,y,7+n%5,4+n%3,a,0,Math.PI*2);c.fill();}}),leafMat=mat('#ffffff',{map:leafImage,alphaTest:.45,side:T.DoubleSide,roughness:1}),leafGeo=new T.PlaneGeometry(.83,.69);assets.add(leafGeo);
- function canopy(seed){
-  const g=new T.SphereGeometry(1,12,6),p=g.attributes.position,colors=[],dark=new T.Color('#44643b'),light=new T.Color('#9eb958');
-  for(let i=0;i<p.count;i++){
-   const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(z,x),band=Math.sqrt(Math.max(0,1-y*y));
-   const lobe=1+band*(.14*Math.sin(a*3+seed+y*2.1)+.09*Math.cos(a*5-seed-y*3.6));
-   p.setXYZ(i,x*lobe*1.38+.15*y,y*1.03+.10*band*Math.sin(a*4+seed),z*lobe*1.23);
-   const shade=T.MathUtils.clamp(.30+.42*(y+1)*.5+.16*Math.sin(a*3+seed+y*4),.10,1),col=dark.clone().lerp(light,shade);colors.push(col.r,col.g,col.b);
-  }
-  g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();assets.add(g);return g;
- }
- const crowns=[canopy(.4),canopy(2.3),canopy(4.8)];
- // The office now occupies the old rear garden. Keep the complete crowns
- // beyond its rear wall, rather than only relocating their trunk origins.
- const rearTreeZ=endPoint(0,OFFICE.maxZ+3.2).z;
- const westTrees=farGrassEdge-3.8;
- const trees=[[westTrees,-8.5,2.60],[westTrees-.7,-1.6,2.84],[westTrees,5.5,2.54],[CORRIDOR.maxX+3.0,-6.1,3.28],[CORRIDOR.maxX+3.5,.3,2.93],[CORRIDOR.maxX+2.9,6.6,3.37],[13.0,rearTreeZ,3.10],[18.0,rearTreeZ,3.50]];
- for(const [n,[x,z,top]]of trees.entries()){
-  const tree=new T.Group();tree.name='courtyard-branched-tree';tree.position.set(x,0,z);tree.rotation.y=n*.61;grounds.add(tree);
-  cylinder(branchMat,[0,top*.40-.055,0],[.080,top*.80+.11,.11],null,tree);
-  for(let b=0;b<5;b++){const a=b*2.39996+n*.33,reach=.74+(b%2)*.18,ex=Math.sin(a)*reach,ez=Math.cos(a)*reach,ey=top-.36+(b%3)*.14;const curve=new T.CatmullRomCurve3([new T.Vector3(0,top*.53,0),new T.Vector3(ex*.40,top*.78,ez*.40),new T.Vector3(ex,ey,ez)]),g=new T.TubeGeometry(curve,4,.027,5,false);assets.add(g);mesh(g,branchMat,[0,0,0],[1,1,1],null,tree);}
-  for(let k=0;k<3;k++){
-   const angle=k*2.39996+n*.33,scale=k===0?.71:.55;
-   const cx=Math.sin(angle)*.46,cz=Math.cos(angle)*.42,cy=top+.21-k*.14;
-   mesh(crowns[(n+k)%3],crownMat,[cx,cy,cz],[scale,scale*(1.12-k*.05),scale],null,tree);
-   for(let j=0;j<3;j++){
-    const a=angle+(j-1)*1.6;
-    mesh(leafGeo,leafMat,[cx+Math.sin(a)*scale*.90,cy+(j-1)*.18,cz+Math.cos(a)*scale*.85],[1,1,1],[.14*Math.sin(a),a,.23*Math.cos(j+n)],tree);
-   }
-  }
+
+  for(const object of grounds.children)if(object!==lawn)object.userData.campusOverviewOnly=true;
  }
 
  const windowField=createWindowField(track,mat,surfaces,assets,originalTrack.straightHalf);

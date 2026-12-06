@@ -145,6 +145,8 @@ export async function openScene(canvas,doc,events){
     reg.set(id,rec);byObject.set(o,id);return rec;
   }
   const world=index(scene,'world',null);if(world)rootKeys.push(...world.children);
+  const overviewScenery=[];
+  scene.traverse(o=>{if(o.userData.campusOverviewOnly)overviewScenery.push(o);});
   const extra=new T.Group();scene.add(extra);
   const campusSize=whole?.bounds.getSize(new T.Vector3());
   const distanceLimit=campusSize?Math.max(180,campusSize.length()*6):180;
@@ -268,10 +270,18 @@ export async function openScene(canvas,doc,events){
     previous=next;filterFloors();scene.updateMatrixWorld(true);changed();
   }
   function filterFloors(){
+    const allowed=o=>!reg.get(byObject.get(o))?.hidden;
+    for(const o of overviewScenery)o.visible=Boolean(whole&&!viewId)&&allowed(o);
     if(!whole)return;
-    for(const [id,{detail,envelope}] of whole.rooms){
-      detail.visible=(id===viewId)&&!reg.get(byObject.get(detail))?.hidden;
-      if(envelope)envelope.visible=(id!==viewId)&&!reg.get(byObject.get(envelope))?.hidden;
+    for(const [id,{floor,detail,envelope,plinth}] of whole.rooms){
+      const show=!viewId||id===viewId;
+      floor.visible=show&&allowed(floor);plinth.visible=show&&allowed(plinth);
+      detail.visible=id===viewId&&allowed(detail);
+      if(envelope)envelope.visible=!viewId&&allowed(envelope);
+    }
+    for(const spec of previous.additions){
+      if(!spec.room)continue;
+      const row=reg.get(spec.id);row.object.visible=(!viewId||spec.room===viewId)&&!row.hidden;
     }
   }
   function viewFloor(id=''){
@@ -296,7 +306,7 @@ export async function openScene(canvas,doc,events){
       };
       function append(key,parent){
         const r=reg.get(key);if(!r||r.hidden)return;
-        const o=r.object;if(whole&&o.name==='远景外墙')return;let node;
+        const o=r.object;if((whole&&o.name==='远景外墙')||(!whole&&o.userData.campusOverviewOnly))return;let node;
         if(o.isMesh)node=new T.Mesh(o.geometry,Array.isArray(o.material)?o.material.map(portable):portable(o.material));
         else if(o.isPointLight||o.isSpotLight||o.isDirectionalLight)node=o.clone(false);
         else node=new T.Group();
