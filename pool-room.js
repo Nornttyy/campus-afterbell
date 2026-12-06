@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {toiletFixtures} from './toilet-room70.js?v=campus-264&rev=264';
+import {toiletFixtures} from './toilet-room70.js?v=campus-265&rev=265';
 import {POOL_HALL,POOL_WALLS,POOL_LOCKERS,POOL_STALLS,POOL_BOARD,BASIN} from './pool-layout.js?v=campus-117&rev=180';
 
 export function createPoolRoom({parent,box,rounded,mat,texture,bakeStatic,boardInk}){

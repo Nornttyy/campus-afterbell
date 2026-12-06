@@ -104,15 +104,19 @@ export function createDayCastShadows(){
    if(!shader.fragmentShader.includes('#include <lights_fragment_begin>')||
       !shader.fragmentShader.includes('#include <lights_fragment_end>'))return;
    shader.uniforms.campusCastShade=strength;
-   shader.fragmentShader='uniform float campusCastShade;\n'+shader.fragmentShader
+   const tint=material.userData.shadedDiffuseTint;
+   if(tint)shader.uniforms.shadedDiffuseTint={value:tint};
+   shader.fragmentShader=(tint?'uniform vec3 shadedDiffuseTint;\n':'')+'uniform float campusCastShade;\n'+shader.fragmentShader
     .replace('#include <lights_fragment_begin>','float campusSunVisibility=1.0;\n'+sunPass)
     .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
      float castShade=campusCastShade*(1.0-campusSunVisibility);
      reflectedLight.indirectDiffuse*=1.0-castShade;
      reflectedLight.directDiffuse*=1.0-castShade*(.38+.32*castShade);
+     ${tint?`vec3 pigment=mix(vec3(1.0),shadedDiffuseTint,castShade);
+      reflectedLight.indirectDiffuse*=pigment;reflectedLight.directDiffuse*=pigment;`:''}
      reflectedLight.indirectSpecular*=1.0-.24*castShade;`);
   };
-  material.customProgramCacheKey=()=>key+'-cast-shade261';
+  material.customProgramCacheKey=()=>key+'-cast-shade261'+(material.userData.shadedDiffuseTint?'-tint':'');
   material.needsUpdate=true;
  }
  return (scene,amount)=>{
