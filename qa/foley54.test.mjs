@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
-import {FOLEY_KINDS,createFoleySamples,playCampusFoley,warmCampusFoley} from '../dist/foley-audio54.js';
+import {FOLEY_KINDS,createFoleySamples,playCampusFoley,warmCampusFoley,syncEatingFoley,finishEatingFoley} from '../dist/foley-audio54.js';
 
 class Parameter{constructor(){this.value=0;this.targets=[];}setTargetAtTime(v,t,d){this.value=v;this.targets.push([v,t,d]);}}
 class Node{constructor(){this.gain=new Parameter();this.frequency=new Parameter();this.connections=[];}connect(n){this.connections.push(n);return n;}disconnect(){this.disconnected=true;}}
@@ -11,7 +11,7 @@ class AudioContextFake{
  createGain(){const n=new Node();this.gains.push(n);return n;}createBiquadFilter(){return new Node();}
  createDynamicsCompressor(){const n=new Node();for(const k of ['threshold','knee','ratio','attack','release'])n[k]=new Parameter();return n;}
  createBuffer(channels,length,rate){const data=new Float32Array(length);return{getChannelData:()=>data,length,sampleRate:rate};}
- createBufferSource(){const n=new Node();n.playbackRate={value:1};n.start=t=>n.started=t;n.stop=()=>n.stopped=true;this.sources.push(n);return n;}
+ createBufferSource(){const n=new Node();n.playbackRate={value:1};n.start=(t,offset=0)=>{n.started=t;n.offset=offset;};n.stop=()=>n.stopped=true;this.sources.push(n);return n;}
  async resume(){this.state='running';this.resumeCount++;}async suspend(){this.state='suspended';}async close(){this.state='closed';}
 }
 
@@ -60,7 +60,7 @@ test('bells and the five confirmations use real, distinct files even if the firs
   lengths.set(file,wav.length);
  }
  const ctx=new AudioContextFake();ctx.state='running';
- ctx.decodeAudioData=async b=>({recordedBytes:b.byteLength});
+ ctx.decodeAudioData=async b=>({recordedBytes:b.byteLength,duration:1.645});
  const bus={context:ctx,fx:ctx.createGain()};
  t.mock.method(globalThis,'fetch',async url=>{
   const name=new URL(url).pathname.split('/').at(-1);calls.set(name,(calls.get(name)||0)+1);
@@ -77,12 +77,13 @@ test('bells and the five confirmations use real, distinct files even if the firs
  playCampusFoley(bus,'drink-complete',.8);
  const [food,drink]=ctx.sources.slice(-2);
  assert.equal(food.buffer,drink.buffer);
- playCampusFoley(bus,'use-crunch',.38);
+ syncEatingFoley(bus,.10);
  const chew=ctx.sources.at(-1);
- playCampusFoley(bus,'use-gulp',.38);assert.equal(ctx.sources.at(-1).buffer,chew.buffer);
+ syncEatingFoley(bus,.65);assert.equal(ctx.sources.at(-1),chew);
  assert.notEqual(chew.buffer,food.buffer);
- assert.equal(chew.buffer.recordedBytes,(await readFile(new URL('chew151.wav',origin))).length);
- assert.equal(ctx.gains.at(-1).gain.value,.38*1.15);assert.equal(ctx.sources.at(-1).playbackRate.value,1.10);
+ assert.equal(chew.buffer.recordedBytes,(await readFile(new URL('eating-clip216.wav',origin))).length);
+ assert.equal(ctx.gains.at(-1).gain.value,.38*1.15);assert.equal(chew.playbackRate.value,1);
+ syncEatingFoley(bus,null);assert.ok(chew.stopped);assert.ok(!drink.stopped);
  assert.equal(drink.buffer.recordedBytes,(await readFile(new URL('food-finish148.wav',origin))).length);
  playCampusFoley(bus,'phone-notification',.8);assert.equal(ctx.sources.at(-1).buffer.recordedBytes,(await readFile(new URL('phone-finish157.wav',origin))).length);
  playCampusFoley(bus,'toilet-flush',.8);
@@ -90,6 +91,34 @@ test('bells and the five confirmations use real, distinct files even if the firs
  assert.ok(flushFile.length>40000);assert.equal(ctx.sources.at(-1).buffer.recordedBytes,flushFile.length);
  assert.equal(ctx.gains.at(-1).gain.value,.8);
  await warmCampusFoley(bus);assert.ok([...calls.values()].every(n=>n===1));
+});
+
+test('a tap, a late decode and rapid re-grips cannot leave a private eating voice playing',async t=>{
+ const ctx=new AudioContextFake();ctx.state='running';
+ const bus={context:ctx,fx:ctx.createGain()},buffer={duration:1.645};
+ let decode;
+ ctx.decodeAudioData=()=>new Promise(resolve=>{decode=resolve;});
+ t.mock.method(globalThis,'fetch',async url=>{
+  assert.match(url.pathname,/eating-clip216\.wav$/);
+  return new Response(new Uint8Array([1,2]));
+ });
+ syncEatingFoley(bus,.06);syncEatingFoley(bus,null);
+ assert.equal(ctx.sources.length,0);
+ syncEatingFoley(bus,.12);await new Promise(resolve=>setImmediate(resolve));
+ syncEatingFoley(bus,null);decode(buffer);await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(ctx.sources.length,0,'releasing while decoding cancels the start');
+ syncEatingFoley(bus,.25);const first=ctx.sources.at(-1);
+ syncEatingFoley(bus,.37);assert.equal(ctx.sources.length,1);assert.equal(first.offset,0);
+ ctx.currentTime+=.27;syncEatingFoley(bus,null,true);assert.ok(first.stopped);
+ syncEatingFoley(bus,.76);const resumed=ctx.sources.at(-1);
+ assert.ok(Math.abs(resumed.offset-.27)<.00001,'looking down continues at the last audible sample');
+ first.onended();syncEatingFoley(bus,.95);assert.equal(ctx.sources.at(-1),resumed);
+ resumed.onended();syncEatingFoley(bus,1.9);assert.equal(ctx.sources.length,2);
+ syncEatingFoley(bus,null,true);syncEatingFoley(bus,1.95);assert.equal(ctx.sources.length,2);
+ syncEatingFoley(bus,null);syncEatingFoley(bus,.30);
+ assert.equal(ctx.sources.length,3);assert.equal(ctx.sources.at(-1).offset,0);
+ const completed=ctx.sources.at(-1);finishEatingFoley(bus);syncEatingFoley(bus,null);
+ assert.ok(!completed.stopped,'successful completion lets the last samples finish under a slow frame');
 });
 
 test('menu click decodes the supplied recording and reuses it for subsequent clicks',async t=>{

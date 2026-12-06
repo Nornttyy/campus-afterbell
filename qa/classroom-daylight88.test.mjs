@@ -167,6 +167,34 @@ test('powered corridor and staffroom tubes light the facing wall and desk, with 
  }finally{target.geometry.dispose();m.dispose();dispose();}
 });
 
+test('all six classroom fittings brighten the desks and floor below their actual ceiling positions',()=>{
+ const {campus,dispose}=campusScene(),m=new T.MeshStandardMaterial(),target=new T.Mesh(new T.BoxGeometry(),m);
+ try{
+  const lights=campus.fluorescents;lights.bind(target);
+  const shader={uniforms:{},fragmentShader:T.ShaderLib.standard.fragmentShader};m.onBeforeCompile(shader);
+  const u=shader.uniforms;
+  campus.setMap('classroom');lights.activate(true,'classroom',campus.ceilingRig.position.y);
+  const field=u.schoolTubeField.value,{data,width,height,depth}=field.image;
+  function intensity(x,y,z){
+   const p=new T.Vector3(x,y-u.schoolClassLift.value,z).multiply(u.schoolTubeStep.value).add(u.schoolTubeBias.value);
+   const i=(Math.floor(p.z*depth)*height+Math.floor(p.y*height))*width+Math.floor(p.x*width);
+   return data[4*i+3];
+  }
+  assert.equal(campus.classroomLamps.length,6);
+  for(const {x,z} of campus.classroomLamps){
+   assert.ok(intensity(x,.02,z)>intensity(0,.02,z)+4,'light reaches the floor under each fitting');
+   assert.ok(intensity(x,.85,z)>intensity(0,.85,z)+12,'the space between the two rows is less bright at desk height');
+   assert.ok(intensity(x,2.9,z)>intensity(x,.85,z)+60,'illumination grows toward the fitting');
+  }
+  assert.ok(u.schoolClassBounds.value.z<CORRIDOR.minX);
+  const ordinaryLift=u.schoolClassLift.value;
+  campus.setMap('tiered');lights.activate(true,'tiered',campus.ceilingRig.position.y);
+  assert.ok(u.schoolClassLift.value>ordinaryLift);assert.equal(u.schoolTubeField.value,field);
+  lights.activate(true,'playground',null);assert.ok(u.schoolClassBounds.value.x>u.schoolClassBounds.value.z);
+  lights.activate(false,'night',ordinaryLift);assert.equal(u.schoolTubesOn.value,false);
+ }finally{target.geometry.dispose();m.dispose();dispose();}
+});
+
 test('tube lighting follows the excursion station and switches off on unpowered floors',()=>{
  const {campus,dispose}=campusScene(),m=new T.MeshLambertMaterial(),target=new T.Mesh(new T.BoxGeometry(),m);
  try{

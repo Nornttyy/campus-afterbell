@@ -10,7 +10,7 @@ import {DETENTION} from '../dist/classroom-layout.js';
 // Keep the production mouse/keyboard handlers, frame loop, HUD and simulation.
 // Only DOM rendering and WebGL are replaced; this is not a screenshot test.
 function fixture({map='classroom',teacher=false,drawerPitch=null}={}){
- const saved=new Map(),nodes=new Map(),frames=new Map();let now=0,nextFrame=0,target=null,commands,rendered=null,computer=false,playback=null,axes={side:0,forward:0,crawl:false};const sounds=[],worldEffects=[];
+ const saved=new Map(),nodes=new Map(),frames=new Map();let now=0,nextFrame=0,target=null,commands,rendered=null,computer=false,playback=null,axes={side:0,forward:0,crawl:false};const sounds=[],worldEffects=[];let eatingTime=null;
  class Element extends EventTarget{
   constructor(){super();this.dataset={};this.style={};this.attrs={};this.open=false;this.classList={add(){},remove(){},toggle(){}};}
   setAttribute(k,v){this.attrs[k]=v;}removeAttribute(k){delete this.attrs[k];}focus(){}showModal(){this.open=true;}close(){this.open=false;}
@@ -20,11 +20,11 @@ function fixture({map='classroom',teacher=false,drawerPitch=null}={}){
  const canvas=doc.querySelector('#classroom');doc.pointerLockElement=canvas;doc.exitPointerLock=()=>doc.pointerLockElement=null;canvas.requestPointerLock=()=>doc.pointerLockElement=canvas;
  for(const[name,value]of Object.entries({document:doc,window:win,performance:{now:()=>now},requestAnimationFrame:fn=>{frames.set(++nextFrame,fn);return nextFrame;},cancelAnimationFrame:id=>frames.delete(id)})){saved.set(name,Object.getOwnPropertyDescriptor(globalThis,name));Object.defineProperty(globalThis,name,{value,writable:true,configurable:true});}
  const round=new (teacher?TeacherRound:ClassroomRound)({map,target:100000});round._advanceTeacher=()=>{};round._perceive=()=>{};round._hear=()=>{};
- const game=createClassroomGame({round,scene:{getDrawerLook:()=>drawerPitch===null?null:{pitch:drawerPitch,yaw:-.44},getComputerPlayback:()=>typeof playback==='function'?playback(now/1000):playback,setGameplay:s=>rendered=s,getInteraction:()=>target,playFeedback(){},playWorldEffect:e=>worldEffects.push(e)},audio:{apply(){},start(){},effect:(...args)=>sounds.push(args),click(){}},sessionFactory:options=>{commands=options.commands;return{touch:false,get computer(){return computer;},axes:()=>axes,update:s=>computer=!!s.player.computerActive,reset(){computer=false;},dispose(){}};}});game.start();
+ const game=createClassroomGame({round,scene:{getDrawerLook:()=>drawerPitch===null?null:{pitch:drawerPitch,yaw:-.44},getComputerPlayback:()=>typeof playback==='function'?playback(now/1000):playback,setGameplay:s=>rendered=s,getInteraction:()=>target,playFeedback(){},playWorldEffect:e=>worldEffects.push(e)},audio:{apply(){},start(){},effect:(...args)=>sounds.push(args),eating:seconds=>{eatingTime=seconds;},click(){}},sessionFactory:options=>{commands=options.commands;return{touch:false,get computer(){return computer;},axes:()=>axes,update:s=>computer=!!s.player.computerActive,reset(){computer=false;},dispose(){}};}});game.start();
  for(const s of round.students)s._decisionAt=Infinity;round.teacher.x=round.teacher.z=40;
  const send=(type,props={})=>{const e=new Event(type,{cancelable:true});for(const[k,v]of Object.entries(props))Object.defineProperty(e,k,{value:v});doc.dispatchEvent(e);};
  const advance=seconds=>{for(let left=seconds;left>1e-9;){const dt=Math.min(1/60,left);left-=dt;now+=dt*1000;const pending=[...frames.values()];frames.clear();for(const fn of pending)fn(now);}};
- return{round,commands,sounds,worldEffects,setPlayback:value=>playback=value,setAxes:value=>axes={...axes,...value},get rendered(){return rendered;},element:doc.querySelector,advance,send,mouse:pressed=>send(pressed?'mousedown':'mouseup',{button:0}),key:code=>{send('keydown',{code});send('keyup',{code});},target:t=>target=t,
+ return{round,commands,sounds,worldEffects,get eatingTime(){return eatingTime;},setPlayback:value=>playback=value,setAxes:value=>axes={...axes,...value},get rendered(){return rendered;},element:doc.querySelector,advance,send,mouse:pressed=>send(pressed?'mousedown':'mouseup',{button:0}),key:code=>{send('keydown',{code});send('keyup',{code});},target:t=>target=t,
   take(kind){round.player.pitch=1.20;round.player._slots[0]={id:0,action:kind,progress:0,readyAt:0};round.player._selectedSlot=0;round.player._drawnSlot=null;round.selected=round.player.action=kind;target={kind:'desk'};if(!round.player._drawerOpen)this.key('KeyE');target={kind:'item',slot:0};this.key('KeyE');target=null;assert.equal(round.snapshot().drawer.drawnSlot,0);},
   close(){game.dispose();for(const[name,descriptor]of saved){if(descriptor)Object.defineProperty(globalThis,name,descriptor);else delete globalThis[name];}}
  };
@@ -102,7 +102,28 @@ test('WASD, Enter and the touch stick operate a focused monitor without moving t
  }finally{f.close();}
 });
 test('production audio dispatch keeps private chewing local and world sound markers public only',()=>{
- const f=fixture();try{const id=f.round.player.id;f.round._events.push({type:'use-crunch',studentId:id,recipientId:id},{type:'use-gulp',studentId:id+1,recipientId:id+1},{type:'gum-inflate',studentId:id,recipientId:id},{type:'food-complete',studentId:id+1,x:f.round.player.x,y:1.4,z:f.round.player.z},{type:'chalk-hit',x:1,y:1,z:1});f.advance(.1);assert.equal(f.sounds.filter(([kind])=>kind==='use-crunch').length,1);assert.equal(f.sounds.filter(([kind])=>kind==='use-gulp').length,0);assert.equal(f.sounds.filter(([kind])=>kind==='gum-inflate').length,1);assert.deepEqual(f.worldEffects.map(e=>e.type),['chalk-hit']);}finally{f.close();}
+ const f=fixture();try{const id=f.round.player.id;f.round._events.push({type:'use-crunch',studentId:id,recipientId:id},{type:'use-gulp',studentId:id+1,recipientId:id+1},{type:'gum-inflate',studentId:id,recipientId:id},{type:'food-complete',studentId:id+1,x:f.round.player.x,y:1.4,z:f.round.player.z},{type:'chalk-hit',x:1,y:1,z:1});f.advance(.1);assert.equal(f.sounds.filter(([kind])=>kind==='use-crunch'||kind==='use-gulp').length,0);assert.equal(f.eatingTime,null);assert.equal(f.sounds.filter(([kind])=>kind==='gum-inflate').length,1);assert.deepEqual(f.worldEffects.map(e=>e.type),['chalk-hit']);}finally{f.close();}
+});
+
+test('the local food recording follows actual progress and the last held input',()=>{
+ for(const food of ['snack','drink']){
+  const f=fixture();try{
+   f.take(food);f.round.setLook(0,1.20);
+   f.mouse(true);f.advance(.23);
+   assert.ok(f.eatingTime>=.20);
+   f.commands.hold(true);f.mouse(false);f.advance(.1);
+   assert.ok(f.eatingTime>=.30,'touch is still holding');
+   f.round.setLook(0,.12);f.advance(.15);assert.equal(f.eatingTime,null);
+   f.round.setLook(0,1.20);f.advance(.1);assert.ok(f.eatingTime>=.39);
+   f.target({kind:'computer'});f.commands.hold(false);
+   assert.equal(f.eatingTime,null,'release even if the crosshair moved onto a monitor');
+   assert.equal(f.round.snapshot().actionProgress,0);
+   f.target(null);f.mouse(true);f.advance(.2);assert.ok(f.eatingTime>=.18);
+   f.round._events.push({type:'stunned',studentId:f.round.player.id});
+   f.advance(.02);assert.equal(f.eatingTime,null);
+   assert.equal(f.sounds.filter(([kind])=>kind=== (food==='drink'?'drink-complete':'food-complete')).length,0);
+  }finally{f.close();}
+ }
 });
 
 
