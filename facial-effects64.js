@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js';
 import {sculptStudentFace} from './student-face-shape75.js?v=campus-270&rev=270';
 import {uniformCrestCenter} from './uniform-detail102.js?v=campus-270&rev=270';
-import {STUDENT_EYE_REGIONS,STUDENT_FRINGE_Y} from './student-eyes56.js?v=campus-270&rev=270';
+import {STUDENT_EYE_REGIONS,STUDENT_FRINGE_Y} from './student-eyes56.js?v=campus-273&rev=273';
 
 // Masks use the original model's metre-space rest pose, before skinning. They
 // therefore follow the head through sitting, struggling and floor stuns without
@@ -95,6 +95,18 @@ function garmentFragment(variant){
  float back=(1.-smoothstep(-.042,.034,p.z))*(1.-smoothstep(.19,.24,ax));
  float yokeBack=cloth*back*smoothstep(.886,.91,p.y)*(1.-smoothstep(1.117,1.154,p.y));
  diffuseColor.rgb=mix(diffuseColor.rgb,sleeve,yokeBack);
+ ${variant==='girl'||variant==='ponytail'?`
+ // The zipped jackets have one continuous V-shaped yoke. Paint its narrow
+ // boundary in bind space so separate atlas islands cannot leave little
+ // blue teeth in the white cloth. Keep the central zip and the fitted crest.
+ float chestFront=cloth*smoothstep(.045,.092,p.z)*(1.-smoothstep(.190,.232,ax));
+ float chestSeam=uniformYoke-.048+.34*min(ax,.18)-.36*max(0.,ax-.18)+.045*p.z;
+ float seamDistance=p.y-chestSeam;
+ float seamBand=1.-smoothstep(.034,.055,abs(seamDistance));
+ float zipEdge=smoothstep(.010,.017,abs(p.x));
+ float seamAA=max(fwidth(seamDistance)*.8,.0010);
+ vec3 chestPanel=mix(uniformTone,vec3(.957,.954,.949),smoothstep(-seamAA,seamAA,seamDistance));
+ diffuseColor.rgb=mix(diffuseColor.rgb,chestPanel,chestFront*seamBand*zipEdge);`:''}
  ${variant==='boy'||variant==='glasses'?`
  // A broad cotton T-shirt between the open jacket edges. The source scan
  // has directional crease shadows painted across this otherwise plain panel.
@@ -137,6 +149,7 @@ export function createFacialEffects(model,{variant='boy',barrette=null}={}){
    (mouthAnchor?`faceRestPosition.w=(faceRestFromLocal*vec4(position,1.)).y-${mouthHeight.toFixed(5)};`:'');
   const patch=source=>{
    const material=source.clone(),previous=source.onBeforeCompile,cache=source.customProgramCacheKey.bind(source);
+   material.userData.studentSceneDaylight=variant!=='teacher';
    // All student skin and uniforms are closed outer surfaces. Casting from
    // the back faces removes triangle-shaped self-shadow acne on their fronts.
    if(variant!=='teacher')material.shadowSide=T.BackSide;
@@ -206,6 +219,9 @@ vec2 lidMask(vec4 eye){
  float crest=smoothstep(.105,.252,p.z+.12*p.x)*smoothstep(1.48,1.62,p.y);
  float underside=1.-smoothstep(-.58,.65,n.y);
  hairColor=mix(vec3(.012,.009,.009),vec3(.078,.058,.047),upper);
+ #ifdef CAMPUS_SCENE_DAYLIGHT
+  hairColor=mix(vec3(.020,.024,.023),vec3(.072,.081,.074),upper);
+ #endif
  hairColor*=1.-crest*(.25+.44*underside);`:''}
  ${variant==='girl'||variant==='ponytail'?`float plane=smoothstep(-.45,.85,dot(n,normalize(vec3(.36,.83,.25))));
  hairColor*=.71+.32*plane;`:''}
@@ -253,6 +269,9 @@ vec2 lidMask(vec4 eye){
   // One complexion pigment for the cheek, its socket and the skin around
   // the mouth. Sunlight and reflected light are properties of the map.
   cheekTint*=(faceSkin/faceSkin.r)/vec3(1.,.584,.376);
+  #ifdef CAMPUS_SCENE_DAYLIGHT
+   cheekTint=faceSkin;
+  #endif
  #endif
  diffuseColor.rgb=mix(diffuseColor.rgb,cheekTint,.95*faceSkinMask*cheekFront*(1.-hairMask));
  // Hair and the projecting cheek cast narrow contact shadows. They follow
@@ -265,6 +284,11 @@ vec2 lidMask(vec4 eye){
  float faceArea=smoothstep(faceBounds.x-.024,faceBounds.x+.010,p.y)*(1.-smoothstep(1.56,1.64,p.y))*smoothstep(-.018,.099,p.z);
  float chinTurn=smoothstep(.12,.86,-normalize(hairNormal).y)*(1.-smoothstep(1.28,1.39,p.y));
  float cheekShelter=(1.-hairMask)*faceArea*clamp(.46*underJaw+.27*belowFringe+.18*edgeWrap+.29*chinTurn,0.,.70);
+ #ifdef CAMPUS_SCENE_DAYLIGHT
+  // Keep only contact colour under the fringe; the room lights supply the
+  // broad cheek/chin gradient instead of painting a second shadow into skin.
+  cheekShelter*=.24;
+ #endif
  diffuseColor.rgb*=mix(vec3(1.),vec3(.56,.373,.291),faceSkinMask*cheekShelter);
  ${variant==='glasses'?`// Only the front discs get this finish. Keep the frame, bridge and arms.
  float lensFront=smoothstep(.132,.194,p.z)*smoothstep(1.332,1.363,p.y)*(1.-smoothstep(1.52,1.558,p.y));
@@ -370,7 +394,7 @@ vec2 lidMask(vec4 eye){
     // Use the underlying cheek curvature for daylight. The imported normals
     // turn towards the bulging eyeball even on skin just outside its socket.
     const glasses=variant==='glasses';
-    const varying='#ifdef CAMPUS_DAY_LIGHT\nvarying vec3 cheekNormalV;\n'+(glasses?'varying vec3 paneNormalV;\n':'')+'#endif\n';
+    const varying='#ifdef CAMPUS_DAY_LIGHT\nvarying vec3 cheekNormalV;\n'+(glasses?'varying vec3 paneNormalV;\n':'')+'#endif\n#ifdef CAMPUS_SCENE_DAYLIGHT\nvarying mat3 cheekFrameV;\n#endif\n';
     shader.vertexShader=varying+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
      #ifdef CAMPUS_DAY_LIGHT
       mat3 headToView=transpose(mat3(faceRestFromLocal));
@@ -382,13 +406,32 @@ vec2 lidMask(vec4 eye){
       // Below eye level the jaw turns under the projecting cheek. Above it
       // the normal is continuous across the scanned sockets and mouth seam.
       float jawTurn=1.-smoothstep(-.110,.012,cheek.y);
-      cheekNormalV=normalize(headToView*vec3(cheek.x*(5.8+.7*jawTurn),
-       cheek.y*(4.9+2.2*jawTurn)-.067*jawTurn,cheek.z*3.45));
+      // Interpolate the unnormalised surface gradient. Normalising at the
+      // sparse scan vertices first leaves triangle-shaped light transitions.
+      cheekNormalV=headToView*vec3(cheek.x*(5.8+.7*jawTurn),
+       cheek.y*(4.9+2.2*jawTurn)-.067*jawTurn,cheek.z*3.45);
+      #ifdef CAMPUS_SCENE_DAYLIGHT
+       cheekFrameV=headToView;
+      #endif
       ${glasses?'paneNormalV=normalize(headToView*vec3(sign(faceRestPosition.x)*.65,.09,1.));':''}
      #endif`);
     shader.fragmentShader=varying+shader.fragmentShader;
+    shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+     #ifdef CAMPUS_SCENE_DAYLIGHT
+      float faceNormalWeight=faceSkinMask*(1.-hairMask)*(1.-cloth)*
+       smoothstep(faceBounds.x-.016,faceBounds.x+.026,p.y)*(1.-smoothstep(1.565,1.64,p.y))*smoothstep(-.105,.045,p.z);
+      faceNormalWeight=max(faceNormalWeight,${variant==='boy'||glasses?'lipPatch':'lipZone'});
+      ${glasses?'faceNormalWeight*=1.-lens;':''}
+      // Evaluate the jaw curve per fragment; interpolating its nonlinear
+      // bend at sparse scan vertices produces diagonal lighting bands.
+      vec3 cheekAtPixel=p-vec3(0.,${profile.cheekCenter.toFixed(3)},-.030);
+      float jawAtPixel=1.-smoothstep(-.110,.012,cheekAtPixel.y);
+      vec3 cheekGradient=vec3(cheekAtPixel.x*(5.8+.7*jawAtPixel),
+       cheekAtPixel.y*(4.9+2.2*jawAtPixel)-.067*jawAtPixel,cheekAtPixel.z*3.45);
+      normal=normalize(mix(normal,normalize(cheekFrameV*cheekGradient),faceNormalWeight));
+     #endif`);
     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-     #ifdef CAMPUS_DAY_LIGHT
+     #if defined(CAMPUS_DAY_LIGHT) && !defined(CAMPUS_SCENE_DAYLIGHT)
       float bareFace=faceSkinMask*(1.-hairMask)*(1.-cloth)*
        smoothstep(faceBounds.x-.016,faceBounds.x+.026,p.y)*(1.-smoothstep(1.565,1.64,p.y))*smoothstep(-.105,.045,p.z);
       // Include the skin which replaced the mouth's previous atlas swatch.
@@ -470,7 +513,7 @@ vec2 lidMask(vec4 eye){
    }
 
    };
-   material.customProgramCacheKey=()=>cache()+'-'+paintPosition+'-face261-'+variant+(clip?'-barrette':'');owned.push(material);return material;
+   material.customProgramCacheKey=()=>cache()+'-'+paintPosition+'-face273-'+variant+(clip?'-barrette':'');owned.push(material);return material;
   };
   mesh.material=Array.isArray(mesh.material)?mesh.material.map(patch):patch(mesh.material);
  });

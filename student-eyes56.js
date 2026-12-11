@@ -75,12 +75,12 @@ const eyeFit={
  girl:{
   rx:.074,ry:.075,rz:.048,inset:.002,outset:.0085,
   ink:0x372a23,fringeShelter:.88,
-  pupilOutset:-.0055,pupilRadius:.0157,pupilDepth:.028,gazeX:.0075,gazeY:-.008,lookX:.007,lookY:.009
+  pupilOutset:-.0055,pupilRadius:.0120,pupilDepth:.028,gazeX:.0075,gazeY:-.008,lookX:.007,lookY:.009
  },
  ponytail:{
   rx:.074,ry:.068,rz:.046,inset:.002,outset:.0105,
   ink:0x2e251f,fringeShelter:.45,
-  pupilOutset:-.009,pupilRadius:.0188,pupilDepth:.021,gazeX:-.001,gazeY:.008,lookX:.030,lookY:.018
+  pupilOutset:-.009,pupilRadius:.0120,pupilDepth:.021,gazeX:-.001,gazeY:.008,lookX:.030,lookY:.018
  }
 };
 function fittedEyeX(variant,side,x){
@@ -236,7 +236,7 @@ function eyeShellMaterial(source,variant,rest,optics){
   // lighting produces a steely crescent here. Use the map sun and its shadow
   // for the whites, with local skin bounce and shelter under long bangs.
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-   #ifdef CAMPUS_DAY_LIGHT
+   #if defined(CAMPUS_DAY_LIGHT) && !defined(CAMPUS_SCENE_DAYLIGHT)
     float exposedWhite=eyeFinish*smoothstep(.53,.82,min(diffuseColor.b,diffuseColor.g));
     if(exposedWhite>0.){
      float up=smoothstep(-.86,.65,eyeHeight);
@@ -254,7 +254,7 @@ function eyeShellMaterial(source,variant,rest,optics){
    #endif
    #include <opaque_fragment>`);
  };
- mat.customProgramCacheKey=()=>source.customProgramCacheKey()+'-eye-aperture260-'+variant;
+ mat.customProgramCacheKey=()=>source.customProgramCacheKey()+'-eye-aperture273-'+variant;
  return mat;
 }
 // Bind-space centres share the head pose with the scanned whites.

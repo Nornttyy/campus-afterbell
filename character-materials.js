@@ -81,7 +81,9 @@ function classroomShading(shader){
    sky+=down*vec3(.052,.036,.022);
    sky+=skin*(1.-facing)*vec3(.12,.040,.005);
    float textile=pow(max(dot(n,win),0.),4.)*blue;
-   outgoingLight=outgoingLight*sky+textile*vec3(.012,.018,.024);
+   #ifndef CAMPUS_SCENE_DAYLIGHT
+    outgoingLight=outgoingLight*sky+textile*vec3(.012,.018,.024);
+   #endif
   }
   #ifndef CAMPUS_NIGHT
    outgoingLight*=mix(vec3(1.),vec3(.46,.395,.375),smoothstep(.025,.76,cavity));
@@ -144,6 +146,7 @@ export function setCharacterNight(model,night=false,windowShadows=false){
    if(night)lit.defines={...lit.defines,CAMPUS_NIGHT:1};
    if(!night){
     lit.defines={...lit.defines,CAMPUS_DAY_LIGHT:1};
+    if(day.userData.studentSceneDaylight)lit.defines.CAMPUS_SCENE_DAYLIGHT=1;
     // The direct-to-canvas path uses the same display transform as the compositor.
     lit.fog=false;
     lit.onBeforeCompile=function(shader,renderer){
@@ -172,9 +175,16 @@ export function setCharacterNight(model,night=false,windowShadows=false){
        vec3 skyLight=(.27+.69*skyShare)*vec3(.98,1.,1.07)*daySkyTint*localWindowFill;
        float fromWindow=smoothstep(-.38,.86,dot(normal,mat3(viewMatrix)*campusActorSunDir));
        vec3 directLightOnCloth=(1.-skyShare)*vec3(1.50,1.44,1.34)*daySunTint*sunVisibility*(.27+.73*fromWindow);
-       vec3 outgoingLight=diffuseColor.rgb*(skyLight+${DAY_SUN_SCALE.toFixed(2)}*directLightOnCloth);`);
+       #ifdef CAMPUS_SCENE_DAYLIGHT
+        // Use the map's actual diffuse illumination once. The previous
+        // normalised light followed by another facing multiplier dulled white
+        // uniforms independently of the room and left eyes much brighter.
+        vec3 outgoingLight=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse+totalEmissiveRadiance)*localWindowFill;
+       #else
+        vec3 outgoingLight=diffuseColor.rgb*(skyLight+${DAY_SUN_SCALE.toFixed(2)}*directLightOnCloth);
+       #endif`);
     };
-    lit.customProgramCacheKey=()=>day.customProgramCacheKey()+'-map-day265';
+    lit.customProgramCacheKey=()=>day.customProgramCacheKey()+'-map-day273-'+Boolean(day.userData.studentSceneDaylight);
    }
    cache.set(day,lit);dayMaterials.set(lit,day);
    day.addEventListener('dispose',()=>{lit.dispose();cache.delete(day);dayMaterials.delete(lit);});
