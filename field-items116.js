@@ -1,6 +1,6 @@
-import {simulateLooseItems,distanceToItem} from './loose-rigid-body200.js?v=campus-274&rev=274';
-import {createSmokeProjectile} from './smoke-physics.js?v=campus-274&rev=274';
-import {actorEyePosition} from './classroom-layout.js?v=campus-274&rev=274';
+import {simulateLooseItems,distanceToItem} from './loose-rigid-body200.js?v=campus-275&rev=275';
+import {createSmokeProjectile} from './smoke-physics.js?v=campus-275&rev=275';
+import {actorEyePosition} from './classroom-layout.js?v=campus-275&rev=275';
 import {PLAYGROUND_LAYOUT,vendingPoint} from './playground-layout70.js?v=campus-274&rev=274';
 
 const foods=['snack','drink','burger','noodles','chips','gum'];
@@ -89,6 +89,7 @@ export function spawnLoose(round,p,action,dish,dispenser=null){
   const mouth=vendingPoint(dispenser,'pickup'),yaw=dispenser.yaw+(round._random()-.5)*1.1;
   Object.assign(body,{x:mouth.x,y:.39,z:mouth.z,vx:Math.sin(yaw)*(1.1+round._random()),vy:1.3,vz:Math.cos(yaw)*1.7});
  }else{body.vx=Math.sin(p.yaw||0)*1.1;body.vz=Math.cos(p.yaw||0)*1.1;body.vy=.1;}
+ if(round.map==='bus')body.busDeck=p.busDeck??0;
  const yaw=(p.yaw||0)+round._random()*Math.PI*2;
  Object.assign(body,{action,dish,yaw,origin:dispenser?.id});round.groundItems.set(id,body);return body;
 }

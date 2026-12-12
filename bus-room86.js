@@ -5,8 +5,8 @@ import {instanceRigidProps} from './rigid-instances.js?v=campus-83';
 import {coachDistanceAt,COACH_BRAKE_SECONDS,ROAD_SECTION_LENGTH,sectionRandom} from './excursion-journey91.js?v=campus-93';
 import {createExcursionRoad} from './excursion-road91.js?v=campus-93';
 import {END_ORIGIN} from './campus-ends.js?v=campus-101&rev=189';
-import {BUS,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-270&rev=270';
-import {seatPads,stationBay,stationFrost,stationSunlight,coachSunlight,queuePrint} from './coach-finish93.js?v=campus-270&rev=270';
+import {BUS,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-275&rev=275';
+import {seatPads,stationBay,stationFrost,stationSunlight,coachSunlight,queuePrint} from './coach-finish93.js?v=campus-275&rev=275';
 import {paintCityBays,paintFoliage} from './excursion-city93.js?v=campus-93';
 import {createToiletRoom} from './toilet-room70.js?v=campus-270&rev=270';
 

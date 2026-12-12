@@ -76,6 +76,12 @@ export function onBus(x,z){return lowerCabin(x,z);}
 const flightAt=(x,z)=>BUS.flights.find(s=>within(s,x,z));
 export function onBusStair(x,z){return Boolean(flightAt(x,z));}
 const progress=(s,x)=>s.rise===1?(x-s.minX)/(s.maxX-s.minX):(s.maxX-x)/(s.maxX-s.minX);
+// Dynamic props have a world-space centre, including between landings.
+// Use the same half-flight transition as walking and the actual slab elsewhere.
+export function busPropDeck({x,y,z}){
+ const flight=flightAt(x,z);
+ return Number(flight?progress(flight,x)>.5:y>=high-.085);
+}
 export function busFloorHeight(x,z,deck=0){
  const flight=flightAt(x,z);
  if(flight)return low+(high-low)*progress(flight,x);
@@ -118,6 +124,15 @@ function atShutStationDoor(x,z,r,ctx){
  return stationDoorClosed(ctx)&&Math.abs(x-door.x)<r+.06&&z>door.minZ-r&&z<door.maxZ+r;
 }
 function passengerDoorBlocks(context){return !!context.busDeparted||(context.doorMotion?.front?.amount??(context.frontDoorClosed?0:1))<.64;}
+export function busDoorState(ctx){
+ return Number(passengerDoorBlocks(ctx))+2*Number(stationDoorClosed(ctx));
+}
+export function coachDoorVolumes(ctx={}){
+ const doors=[];
+ if(passengerDoorBlocks(ctx))doors.push(wall('passenger-door',BUS.entry.minX,BUS.entry.maxX,body.maxZ-.10,body.maxZ,0,high-low));
+ if(stationDoorClosed(ctx))doors.push(volume('station-door',7.13,7.23,BUS.stationDoor.minZ,BUS.stationDoor.maxZ,0,3.68));
+ return doors;
+}
 export function busBlocked(x,z,r=.18,deck=0,ctx={},crawling=false){
  if(ctx.busDeparted&&!within(body,x,z,r))return true;
  if(!busFootprint(x,z,r,deck))return true;
@@ -150,7 +165,7 @@ export function moveOnBus(pos,dx,dz,r=.18,ctx={}){
 // only graph edge between decks lies inside the flight of stairs.
 const cache=new Map(),step=.28,x0=-8.56,z0=-18.08,W=87,H=110,N=W*H;
 function grid(radius,ctx){
- const key=[radius,Number(!!ctx.officeLocked),Number(!!ctx.elevatorClosed),Number(!!ctx.busDeparted),Number(passengerDoorBlocks(ctx)),Number(stationDoorClosed(ctx))].join('/');
+ const key=[radius,Number(!!ctx.officeLocked),Number(!!ctx.elevatorClosed),Number(!!ctx.busDeparted),busDoorState(ctx)].join('/');
  if(cache.has(key))return cache.get(key);
  const pass=new Uint8Array(N*2),edges=new Int32Array(N*8);edges.fill(-1);
  const point=i=>({x:x0+(i%W)*step,z:z0+Math.floor((i%N)/W)*step,busDeck:i>=N?1:0});
