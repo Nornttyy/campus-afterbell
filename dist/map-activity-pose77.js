@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
-import {barById,toiletBowl} from './map-activities77.js?v=campus-272&rev=272';
-import {createFingerRig,handFrame} from './hand-motion.js?v=campus-272&rev=272';
+import {barById,toiletBowl} from './map-activities77.js?v=campus-274&rev=274';
+import {createFingerRig,handFrame} from './hand-motion.js?v=campus-274&rev=274';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Q=()=>new T.Quaternion();
 // A held plunger uses the same shaft and two wrist contacts as a working
 // plunger. Only the working tool is anchored to the bowl and pumps vertically.
@@ -24,12 +24,15 @@ export function broomFrame(a){
   origin=V(a.target.x,.025,a.target.z).addScaledVector(across,.06+.10*Math.sin(a.age*5.6));
   const grip=at.clone().addScaledVector(forward,.41).addScaledVector(across,-.35);grip.y+=1.04;
   axis=grip.sub(origin).normalize();
+  // The ends of the broom span 56 cm. Keep that whole edge level. The
+  // lower lip is offset by the tilted half-depth of the actual bristles.
+  origin.y=.062*Math.hypot(axis.x,axis.z);
  }else{
   // In the reference the bristles point up while the pupil carries the broom.
   origin=at.clone().addScaledVector(forward,.52).addScaledVector(across,a.occupied?.37:.20);origin.y+=a.occupied?.47:1.45;
   axis=V(0,-1,0).addScaledVector(across,-.24).addScaledVector(forward,-.20).normalize();
  }
- const blade=sweep?forward.clone().addScaledVector(across,.25):across;
+ const blade=sweep&&Math.hypot(axis.x,axis.z)>1e-6?V(axis.z,0,-axis.x):across;
  const x=blade.addScaledVector(axis,-blade.dot(axis)).normalize();
  const rotation=Q().setFromRotationMatrix(new T.Matrix4().makeBasis(x,axis,x.clone().cross(axis)));
  return {origin,rotation,axis};

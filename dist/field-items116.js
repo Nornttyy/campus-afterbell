@@ -1,7 +1,7 @@
-import {simulateLooseItems,distanceToItem} from './loose-rigid-body200.js?v=campus-272&rev=272';
-import {createSmokeProjectile} from './smoke-physics.js?v=campus-272&rev=272';
-import {actorEyePosition} from './classroom-layout.js?v=campus-272&rev=272';
-import {PLAYGROUND_LAYOUT,vendingPoint} from './playground-layout70.js?v=campus-249&rev=249';
+import {simulateLooseItems,distanceToItem} from './loose-rigid-body200.js?v=campus-274&rev=274';
+import {createSmokeProjectile} from './smoke-physics.js?v=campus-274&rev=274';
+import {actorEyePosition} from './classroom-layout.js?v=campus-274&rev=274';
+import {PLAYGROUND_LAYOUT,vendingPoint} from './playground-layout70.js?v=campus-274&rev=274';
 
 const foods=['snack','drink','burger','noodles','chips','gum'];
 export const COOLER=PLAYGROUND_LAYOUT.cooler;
@@ -17,7 +17,7 @@ export function nextSnack(round){
  return foods[Math.min(foods.length-1,Math.floor((r-.14)/.86*foods.length))];
 }
 // Resting extents of the game meshes, measured in their ground orientation (mm).
-import {GROUND_ITEM_SCALE} from './ground-item-size191.js?v=campus-117&rev=199';
+import {GROUND_ITEM_SCALE} from './ground-item-size191.js?v=campus-274&rev=274';
 export {GROUND_ITEM_SCALE};
 const footprints={
  snack:[119,25,209],chips:[126,72,174],noodles:[124,41,169],drink:[88,88,132],
@@ -74,14 +74,14 @@ export function takeLoose(round,id,p=round.player){
  }
  return true;
 }
-export function setCoolerOpen(round,open,id=0){
- if(typeof open!=='boolean'||round.map!=='playground'||!Number.isInteger(id)||id<0||id>=round.coolerLids.length||!canPick(round,round.player,coolerPoint(id*3+1)))return false;
+export function setCoolerOpen(round,open,id=0,p=round.player){
+ if(typeof open!=='boolean'||round.map!=='playground'||!Number.isInteger(id)||id<0||id>=round.coolerLids.length||!canPick(round,p,coolerPoint(id*3+1)))return false;
  round.coolerLids[id]=open;return true;
 }
-export function takeCooler(round,id){
- if(round.map!=='playground'||!Number.isInteger(id)||id<0||id>=round.coolerSlots.length||!round.coolerLids[Math.floor(id/3)]||!canPick(round,round.player,coolerPoint(id)))return false;
+export function takeCooler(round,id,p=round.player){
+ if(round.map!=='playground'||!Number.isInteger(id)||id<0||id>=round.coolerSlots.length||!round.coolerLids[Math.floor(id/3)]||!canPick(round,p,coolerPoint(id)))return false;
  const slot=round.coolerSlots[id];if(!slot.action)return false;
- equipLoose(round,round.player,slot.action,null);slot.action=null;slot.readyAt=round._sessionElapsed+3;return true;
+ equipLoose(round,p,slot.action,null);slot.action=null;slot.readyAt=round._sessionElapsed+3;return true;
 }
 export function spawnLoose(round,p,action,dish,dispenser=null){
  const id=round.nextGroundId++,body=createSmokeProjectile(p,id,0,round.map,round.layout);

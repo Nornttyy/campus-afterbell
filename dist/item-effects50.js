@@ -1,4 +1,4 @@
-import {GROUND_ITEM_SCALE} from './ground-item-size191.js?v=campus-117&rev=199';
+import {GROUND_ITEM_SCALE} from './ground-item-size191.js?v=campus-274&rev=274';
 import * as T from './vendor/three.module.js';
 
 // A small, stable set of readable meshes; simulation snapshots own every clock.

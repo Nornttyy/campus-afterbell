@@ -5,7 +5,7 @@ import {TeacherRound} from '../dist/teacher-rules.js';
 import {SoloStudentRound} from '../dist/solo-round.js';
 import {inspectionPoints} from '../dist/new-map-ai83.js';
 import {PLAYGROUND_LAYOUT} from '../dist/playground-layout70.js';
-import {HOTPOT_SEATS,HOTPOT_SCREENS} from '../dist/hotpot-layout70.js';
+import {diningPlanForSeats} from '../dist/hotpot-layout70.js';
 import {stallPoint,TOILET_STALLS} from '../dist/toilet-layout70.js';
 import {NORMAL_WALK_SPEEDS,TEACHER_RUN_SPEED} from '../dist/movement55.js';
 import {CampusRoom} from '../server/room-simulation.js';
@@ -63,13 +63,15 @@ test('dorm lower and upper bunk visibility uses their real heights and each room
 test('hotpot all four orientations preserve their own book, drawer and chair exit',()=>{
  const r=quiet('hotpot');r._advanceTeacher=()=>{};r._perceive=()=>{};
  for(const a of r.students)if(a!==r.player){a.seated=false;a.visible=false;a.seatId=null;}
- for(const seat of HOTPOT_SEATS){
+ const plan=diningPlanForSeats(r.seats);
+ assert.equal(new Set(plan.seats.map(s=>s.yaw)).size,4);
+ for(const seat of plan.seats){
   Object.assign(r.player,{seated:false,seatId:null,x:seat.x,z:seat.z,_drawnSlot:null,_heldSource:null,_slots:[]});
   assert.equal(r.interact(seat.id),'seated');assert.equal(r.setDrawerOpen(true),true);
   Object.assign(r.player._slots[0],{action:'burger',progress:0,readyAt:0});assert.equal(r.takeSlot(0),true);assert.equal(r.returnItem(),true);
   r.books[seat.id].raised=false;assert.equal(r.setBookRaised(true),true);assert.equal(r.books[seat.id].raised,true);assert.equal(r.interact(),'stood');
  }
- const screen=HOTPOT_SCREENS[1],a={id:0,x:screen.x,z:screen.z-1,seated:true};assert.equal(canSee(face({...r.teacher,x:screen.x,z:screen.z+1},a),a,[],r.layout),false);
+ const screen=plan.screens[1],a={id:0,x:screen.x,z:screen.z-1,seated:true};assert.equal(canSee(face({...r.teacher,x:screen.x,z:screen.z+1},a),a,[],r.layout),false);
 });
 
 test('teacher sprint is hold/release, keeps standing and carry speed, stops on pause, student still crawls',()=>{

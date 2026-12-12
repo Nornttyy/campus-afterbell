@@ -2,7 +2,7 @@ import {stallPoint} from '../dist/toilet-layout70.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CAMPUS_MAPS,LECTERN,OFFICE,OFFICE_DESKS,BOARD,DETENTION,createSeatLayout,createLayoutContext,updateLayoutDoors,updateSpecialFurnitureCollisions,blocked,moveInRoom,clearWallSegment,ceilingVolumes,enclosureVolumes,floorHeight,actorFloorHeight,actorEyeHeight,actorBodyVolume,boardForMap,detentionForMap} from '../dist/classroom-layout.js';
-import {HOTPOT_TABLES} from '../dist/hotpot-layout70.js';
+import {diningPlanForSeats} from '../dist/hotpot-layout70.js';
 import {TOILET_STALLS,TOILET_CABINET,TOILET_TRACK,TOILET_SHELVES,toiletDoorSolids,toiletCabinetDoorSolids} from '../dist/toilet-layout70.js';
 import {DORM_BEDS,dormCabinetDoorSolids} from '../dist/dorm-layout70.js';
 import {PLAYGROUND_LAYOUT} from '../dist/playground-layout70.js';
@@ -57,7 +57,7 @@ test('throws collide with the current cubicle door leaf instead of an ordinary .
   for(let i=0;i<25;i++)stepSmokeProjectile(p,.008,c);
   assert.ok(open?p.x>s.x+1.35:p.x<s.x+1.19,`door ${open?'open':'closed'} must control throw passage`);
  }
- const h=context('hotpot'),t=HOTPOT_TABLES[0],p=projectile('hotpot',h,{x:t.x,z:t.z,y:1.45,vx:0,vy:-5,vz:0});
+ const h=context('hotpot'),t=diningPlanForSeats(h.seats).tables[0],p=projectile('hotpot',h,{x:t.x,z:t.z,y:1.45,vx:0,vy:-5,vz:0});
  for(let i=0;i<12;i++)stepSmokeProjectile(p,.008,h);
  assert.ok(p.bounces>0);assert.ok(p.y>1.16,'pot rim is higher than a desktop');
 });
@@ -100,7 +100,7 @@ test('outdoor throws start at the actual far-field player and remain in the expa
 
 
 test('projectiles see empty space under hotpot edges and inside open food cupboards',()=>{
- const hotpot=context('hotpot'),t=HOTPOT_TABLES[0],under=projectile('hotpot',hotpot,{x:t.x+1,z:t.z-1.65,y:.55,vx:0,vy:0,vz:5});
+ const hotpot=context('hotpot'),t=diningPlanForSeats(hotpot.seats).tables[0],under=projectile('hotpot',hotpot,{x:t.x+1,z:t.z-1.65,y:.55,vx:0,vy:0,vz:5});
  for(let i=0;i<20;i++)stepSmokeProjectile(under,.008,hotpot);
  assert.equal(under.firstImpact,null);assert.ok(under.z>t.z-1,'a narrow pedestal leaves real air below the tabletop');
  for(const map of['toilet','dorm']){

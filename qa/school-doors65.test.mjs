@@ -37,11 +37,17 @@ test('moving door completes with a person in its swing',()=>{
  const ctx=createLayoutContext();queueLayoutDoors(ctx,{rearDoorClosed:true});const actor={x:8.45,z:-7.32,visible:true},original={...actor};advanceLayoutDoors(ctx,.10,[actor]);assert.ok(ctx.doorMotion.rear.amount<1);assert.equal(ctx.doorMotion.rear.blocked,false);assert.deepEqual(actor,original,'never teleport a trapped player');advanceLayoutDoors(ctx,2,[]);assert.equal(ctx.doorMotion.rear.amount,0);assert.equal(ctx.doorMotion.rear.blocked,false);
 });
 
-test('the bell opens both classroom entrances and releases the office after the countdown',()=>{
+test('the bell opens only the blackboard entrance and releases the office after the countdown',()=>{
  const r=new ClassroomRound();r.start({gathering:true});
  Object.assign(r.player,{x:START_BELL_POSITION.x+1.17,z:START_BELL_POSITION.z+.35,yaw:Math.atan2(-1.17,-.35)});
  assert.equal(r.startBell(),true);r.step(.1);
- for(const id of ['front','rear']){assert.ok(r.layout.doorMotion[id].amount>0&&r.layout.doorMotion[id].amount<1);assert.equal(r.setSchoolDoor(id,true),false);}
+ const doors=r.layout.doorMotion;
+ for(const d of DOORS){
+  const nearBoard=Math.abs(d.center-r.board.z)<2;
+  if(nearBoard)assert.ok(doors[d.id].amount>0&&doors[d.id].amount<1);
+  else assert.equal(doors[d.id].amount,0);
+  assert.equal(r.setSchoolDoor(d.id,true),false);
+ }
  assert.equal(r.layout.doorMotion.office.amount,0);assert.equal(r.layout.officeLocked,true);assert.equal(r.setSchoolDoor('office',false),false);
  r.step(30);assert.equal(r.layout.officeLocked,false);assert.equal(r.layout.doorMotion.office.target,1);
  r.step(2);assert.equal(r.layout.doorMotion.office.amount,1);assert.equal(r.setSchoolDoor('office',true),false);

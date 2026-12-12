@@ -1,6 +1,7 @@
 import * as T from './vendor/three.module.js';
-import {coolerPoint,GROUND_ITEM_SCALE} from './field-items116.js?v=campus-272&rev=272';
-import {createDeskItem,setWasteModel} from './game-actors.js?v=campus-272&rev=272';
+import {GROUND_ITEM_ANCHOR} from './ground-item-size191.js?v=campus-274&rev=274';
+import {coolerPoint,GROUND_ITEM_SCALE} from './field-items116.js?v=campus-274&rev=274';
+import {createDeskItem,setWasteModel} from './game-actors.js?v=campus-274&rev=274';
 import {restDeskItem} from './prop-assets.js?v=campus-83';
 import {setDish} from './hotpot-food94.js?v=campus-94&rev=206';
 
@@ -15,7 +16,7 @@ function stockModel(kind,dish,onGround=false){
   mesh.updateMatrixWorld(true);
   const bounds=new T.Box3().setFromObject(mesh,true);
   mesh.position.x-=(bounds.min.x+bounds.max.x)/2;mesh.position.z-=(bounds.min.z+bounds.max.z)/2;
-  mesh.position.y+=-.075-bounds.min.y;
+  mesh.position.y+=-GROUND_ITEM_ANCHOR-bounds.min.y;
  }else restDeskItem(mesh,-.075);
  mesh.updateMatrixWorld(true);
  return mesh;

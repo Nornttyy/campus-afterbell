@@ -8,7 +8,7 @@ import {TeacherRound} from '../dist/teacher-rules.js';
 import {ordinaryStudyState} from '../dist/npc-study58.js';
 import {actorFloorHeight,actorEyeHeight,blocked,boardForMap,detentionForMap} from '../dist/classroom-layout.js';
 import {PLAYGROUND_LAYOUT} from '../dist/playground-layout70.js';
-import {HOTPOT_TABLES} from '../dist/hotpot-layout70.js';
+import {diningPlanForSeats} from '../dist/hotpot-layout70.js';
 import {CampusRoom} from '../server/room-simulation.js';
 import {STUDENT_PROPORTIONS} from '../dist/student-proportions73.js';
 
@@ -108,7 +108,7 @@ test('vending cancels on early release, keeps every drop and scores on eating',(
 
 test('hotpot chalk hits all four rotated books and the actual full pot, with no phantom outdoor desktop',()=>{
  const r=quiet('hotpot');for(const s of r.seats){const f={x:Math.sin(s.yaw),z:Math.cos(s.yaw)},c={x:s.deskX-f.x*.28,y:1.25,z:s.deskZ-f.z*.28},a={x:c.x-f.x*.3,y:c.y,z:c.z-f.z*.3},b={x:c.x+f.x*.1,y:c.y,z:c.z+f.z*.1};r.books.forEach(book=>{book.amount=0;});r.books[s.id].amount=1;const hit=chalkHit(a,b,[],r.books,r.map,r.layout);assert.equal(hit?.kind,'desk','book '+s.id);assert.equal(hit.id,s.id);const side={x:Math.cos(s.yaw)*.5,z:-Math.sin(s.yaw)*.5};assert.equal(chalkHit({...a,x:a.x+side.x,z:a.z+side.z},{...b,x:b.x+side.x,z:b.z+side.z},[],r.books,r.map,r.layout),null);}
- r.books.forEach(book=>{book.amount=0;});for(const t of HOTPOT_TABLES)assert.ok(chalkHit({x:t.x-1.2,y:1.1,z:t.z},{x:t.x+1.2,y:1.1,z:t.z},[],r.books,r.map,r.layout));const p=quiet('playground'),s=p.seats[0];assert.equal(chalkHit({x:s.x-.3,y:.7,z:s.z},{x:s.x+.3,y:.7,z:s.z},[],p.books,p.map,p.layout),null);
+ r.books.forEach(book=>{book.amount=0;});for(const t of diningPlanForSeats(r.seats).tables)assert.ok(chalkHit({x:t.x-1.2,y:1.1,z:t.z},{x:t.x+1.2,y:1.1,z:t.z},[],r.books,r.map,r.layout));const p=quiet('playground'),s=p.seats[0];assert.equal(chalkHit({x:s.x-.3,y:.7,z:s.z},{x:s.x+.3,y:.7,z:s.z},[],p.books,p.map,p.layout),null);
 });
 
 test('playground teacher writes at the rendered outdoor board and binds at outdoor stage posts',()=>{

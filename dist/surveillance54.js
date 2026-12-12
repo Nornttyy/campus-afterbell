@@ -1,10 +1,10 @@
 import {teacherViewHeight} from './camera-height58.js?v=campus-83';
-import {actorEyePosition,blocked,clearWallSegment,floorHeight,mapKind,segmentBox,teachingRoomHeight,CLASSROOM} from './classroom-layout.js?v=campus-272&rev=272';
+import {actorEyePosition,blocked,clearWallSegment,floorHeight,mapKind,segmentBox,teachingRoomHeight,CLASSROOM} from './classroom-layout.js?v=campus-274&rev=274';
 import {BUS} from './bus-layout86.js?v=campus-270&rev=270';
 import {DORM_ROOMS,dormPoint} from './dorm-layout70.js?v=campus-95&rev=202';
 import {COMPUTER_GAMES} from './computer-rules55.js?v=campus-96';
 import {ITEM50_TUNING} from './item-rules50.js?v=campus-117';
-import {projectileVolumes} from './smoke-physics.js?v=campus-272&rev=272';
+import {projectileVolumes} from './smoke-physics.js?v=campus-274&rev=274';
 
 const rad=Math.PI/180,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const CAMERA_TRAP=Object.freeze({sweep:75*rad,speed:20*rad,rest:5,trackSpeed:120*rad,alarm:5,check:.5,halfAngle:15*rad,range:12});

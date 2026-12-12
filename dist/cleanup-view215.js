@@ -1,8 +1,8 @@
 import * as T from './vendor/three.module.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
-import {broomHooks,cleaningBins} from './cleanup215.js?v=campus-272&rev=272';
-import {broomFrame} from './map-activity-pose77.js?v=campus-272&rev=272';
-import {createDeskItem} from './game-actors.js?v=campus-272&rev=272';
+import {broomHooks,cleaningBins} from './cleanup215.js?v=campus-274&rev=274';
+import {broomFrame} from './map-activity-pose77.js?v=campus-274&rev=274';
+import {createDeskItem} from './game-actors.js?v=campus-274&rev=274';
 
 let broomAsset,binAsset;
 function loadBroom(){
@@ -88,7 +88,7 @@ export function createCleanupView(parent){
    const model=source.clone(true);
    model.name='cleanup-green-bin-import';
    bin.importedLid=model.getObjectByName('bin-hinge');
-   bin.importedLid.rotation.x=Math.PI/2;
+   bin.importedLid.rotation.x=Math.PI/2+bin.lid.rotation.x;
    const foldedBag=attach(model,liner,bag,0,.012,.014);
    foldedBag.scale.set(.61,.687,.80);
    const contents=attach(model,bagContents,plastic,0,.646,.045);
@@ -103,13 +103,14 @@ export function createCleanupView(parent){
   hooks.forEach((h,i)=>h.tool.visible=!owned.has(i));
   bins.forEach(({lid,importedLid},i)=>{
    const opened=state.cleanup?.bins[i],age=opened==null?Infinity:state.sceneElapsed-opened;
-   const angle=age>=0&&age<3?-1.74:0;
+   const open=state.cleanup?.searching?.[i]||(age>=0&&age<3);
+   const angle=open?-1.74:0;
    lid.rotation.x=T.MathUtils.damp(lid.rotation.x,angle,12,dt);
    if(importedLid)importedLid.rotation.x=Math.PI/2+lid.rotation.x;
   });
   for(const tool of held.values())tool.visible=false;
   for(const actor of users){
-   const pose=actor.broomPose;if(!pose||actor.visible===false)continue;
+   const pose=actor.broomPose;if(!pose||pose.occupied||actor.visible===false)continue;
    let tool=held.get(actor.id);if(!tool){tool=newBroom(true);group.add(tool);held.set(actor.id,tool);}
    const frame=broomFrame(pose);tool.visible=true;tool.position.copy(frame.origin);tool.quaternion.copy(frame.rotation);
   }
@@ -124,7 +125,9 @@ export function createCleanupView(parent){
  function targets(state){
   const p=state.player,list=[];
   hooks.forEach((h,i)=>{if(h.tool.visible&&p.broomHook==null||p.broomHook===i)list.push({object:h.holder,kind:'clean-hook',id:'hook-'+i});});
-  bins.forEach(({body},i)=>list.push({object:body,kind:'clean-bin',id:'bin-'+i}));
+  bins.forEach(({body},i)=>{
+   if(state.cleanup?.ready?.[i]!==false)list.push({object:body,kind:'clean-bin',id:'bin-'+i});
+  });
   for(const [id,item] of stock)if(item.visible)list.push({object:item,kind:'clean-stock',id:'clean-stock-'+id});
   return list;
  }

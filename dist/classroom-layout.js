@@ -1,4 +1,4 @@
-import {cleaningBins} from './cleanup215.js?v=campus-272&rev=272';
+import {cleaningBins} from './cleanup215.js?v=campus-274&rev=274';
 import {POOL_HALL,POOL_SEATS,POOL_BOARD,POOL_POSTS,POOL_WALLS,POOL_FIXTURES,poolFloor} from './pool-layout.js?v=campus-117&rev=180';
 import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,moveOnBus} from './bus-layout86.js?v=campus-270&rev=270';
 import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-92&rev=174';
@@ -6,7 +6,7 @@ import {STUDENT_PROPORTIONS} from './student-proportions73.js?v=campus-83';
 import {hotpotLayout,diningPlanForSeats} from './hotpot-layout70.js?v=campus-94&rev=156';
 import {toiletPlan,toiletPlanForSeats,toiletDynamicSolids} from './toilet-layout70.js?v=campus-270&rev=270';
 import {DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_BOUNDS,DORM_ROOMS,DORM_ROOM_RECTS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,dormDoorSolids,DORM_WATCH,DORM_POSTS,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-95&rev=202';
-import {hurdleSolids,playgroundForPlayers,PLAYGROUND_SEATS,PLAYGROUND_LAYOUT,PLAYGROUND_SOLIDS,PLAYGROUND_BOARD,PLAYGROUND_POSTS,playgroundFloorHeight,playgroundWalkable} from './playground-layout70.js?v=campus-249&rev=249';
+import {hurdleSolids,playgroundForPlayers,PLAYGROUND_SEATS,PLAYGROUND_LAYOUT,PLAYGROUND_SOLIDS,PLAYGROUND_BOARD,PLAYGROUND_POSTS,playgroundFloorHeight,playgroundWalkable} from './playground-layout70.js?v=campus-274&rev=274';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSegments,schoolDoorSnapshot,SCHOOL_DOOR_IDS} from './school-door-motion65.js?v=campus-92&rev=185';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
 // Elevator operation is enabled; boarding and per-round limits are authoritative.
@@ -582,6 +582,27 @@ class RouteHeap{
   push(value){const a=this.items;a.push(value);let i=a.length-1;while(i){const parent=(i-1)>>1;if(!this.before(value,a[parent]))break;a[i]=a[parent];i=parent;}a[i]=value;}
   pop(){const a=this.items,first=a[0],last=a.pop();if(a.length){let i=0;while(i*2+1<a.length){let child=i*2+1;if(child+1<a.length&&this.before(a[child+1],a[child]))child++;if(!this.before(a[child],last))break;a[i]=a[child];i=child;}a[i]=last;}return first;}
   get size(){return this.items.length;}
+}
+// The grid is cardinal. During the bell rush its right angles can turn
+// a diagonal aisle crossing into two long detours. Shorten only clear spans
+// on regular desk maps, using the same doors and furniture as the search.
+export function arrivalPath(start,path,context){
+  if(path.length<3||!['classroom','night','tiered','computer','exam','cleanup'].includes(mapKind(context.map)))return path;
+  const turns=path.filter((b,i)=>{
+    if(i===0||i===path.length-1)return true;
+    const a=path[i-1],c=path[i+1];
+    return Math.abs((b.x-a.x)*(c.z-b.z)-(b.z-a.z)*(c.x-b.x))>1e-8||
+      (b.x-a.x)*(c.x-b.x)+(b.z-a.z)*(c.z-b.z)<0;
+  });
+  const out=[];
+  let from=start;
+  for(let i=0;i<turns.length;){
+    let next=turns.length-1;
+    // Leave a frame of clearance for the separate X and Z movement steps.
+    while(next>i&&!walkSegmentClear(from,turns[next],.23,context))next--;
+    from=turns[next];out.push(from);i=next+1;
+  }
+  return out;
 }
 export function walkRoute(start,end,radius=.2,context=defaultLayout){
   if(context?.map==='bus')return busRoute(start,end,radius,context);

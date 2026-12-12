@@ -32,7 +32,7 @@ export function createPlaygroundLayout(options={}){
  // The bars ran along the east fence. The station occupies its far left end.
  const stationZ=minZ+4.45;
  const coolers=Object.freeze([cooler,...[-1.78,1.78].map(offset=>Object.freeze({x:maxX-1.18,z:stationZ+offset,yaw:-Math.PI/2}))]);
- const supplySign=Object.freeze({x:maxX-.07,z:stationZ,y:1.57,width:4.05,height:1.18,yaw:-Math.PI/2});
+ const supplySign=Object.freeze({x:maxX-.084,z:stationZ,y:1.57,width:4.05,height:1.18,yaw:-Math.PI/2});
  const notices=[{x:cx+innerRadius-.18,z:cz-1.4,yaw:Math.PI/2},{x:cx-innerRadius+.18,z:cz+1.6,yaw:-Math.PI/2}].map((p,i)=>Object.freeze({...p,id:'playground-notice-'+i,width:5.6,height:1.16}));
  for(const [i,v] of vending.entries())notices.push(Object.freeze({
   id:'playground-vending-notice-'+i,x:cx-outerRadius,z:v.z+.62,
@@ -45,7 +45,10 @@ export function createPlaygroundLayout(options={}){
   const centerY=bottom+(notice.height+.12)/2;
   notices[i]=Object.freeze({...notice,bottom,centerY,postHeight:bottom+notice.height+.12});
  }
- const speaker=Object.freeze({x:cx,z:minZ+5.4,y:1.18,poleHeight:5.1,yaw:0});
+ // Beyond the bend, on the paved strip. Leave room for a pupil to stand at
+ // the switch without stepping back into lane four.
+ const trackEnd=cz-straightHalf-outerRadius;
+ const speaker=Object.freeze({x:cx,z:minZ+(trackEnd-minZ)*.45,y:1.18,poleHeight:5.1,yaw:0});
  const bars=[];
  const colliders=[
   volume(board.id,board.x-board.width/2-.05,board.x+board.width/2+.05,board.z-.06,board.z+.06,board.y-board.height/2-.05,board.y+board.height/2+.05),
