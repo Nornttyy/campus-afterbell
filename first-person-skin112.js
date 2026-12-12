@@ -71,11 +71,12 @@ export function useStudentHandSkin(mesh,side){
 
 // Preserve the warm shading in the original hand UVs. Pixels formerly
 // belonging to the blue/white cuff use the same flesh pigment as the cap.
-export function handSkinShading(shader){
+export function handSkinShading(shader,teacher=false){
  shader.vertexShader='attribute float skinTextureWeight; varying vec2 handInk;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n handInk=vec2(skinTextureWeight,1.-smoothstep(-.018,0.,position.y));');
- shader.fragmentShader='varying vec2 handInk;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-  vec3 wristPigment=vec3(.856,.482,.339);
+ shader.fragmentShader='varying vec2 handInk;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  vec3 wristPigment=${teacher?'vec3(.95,.599,.201)':'vec3(.856,.482,.339)'};
   vec3 sourceInk=diffuseColor.rgb;
+  ${teacher?'sourceInk=mix(sourceInk,wristPigment,.24);':''}
   float blueCuff=smoothstep(.005,.065,sourceInk.b-max(sourceInk.r,sourceInk.g));
   diffuseColor.rgb=mix(wristPigment,sourceInk,handInk.x*(1.-handInk.y*blueCuff));
 `);
@@ -94,7 +95,7 @@ export function useTeacherWristSkin(mesh){
  mesh.geometry=teacherWrists.get(source);
  const original=mesh.material;
  if(!teacherPaint.has(original)){
-  const paint=original.clone();paint.userData={...original.userData,handSkin:true};teacherPaint.set(original,paint);
+  const paint=original.clone();paint.userData={...original.userData,handSkin:true,teacherSkin:true};teacherPaint.set(original,paint);
  }
  mesh.material=teacherPaint.get(original);
 }

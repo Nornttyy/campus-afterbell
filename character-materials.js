@@ -1,6 +1,6 @@
-import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-270&rev=270';
-import {CLASSROOM} from './classroom-layout.js?v=campus-280&rev=280';
-import {handSkinShading} from './first-person-skin112.js?v=campus-249&rev=249';
+import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-281&rev=281';
+import {CLASSROOM} from './classroom-layout.js?v=campus-281&rev=281';
+import {handSkinShading} from './first-person-skin112.js?v=campus-281&rev=281';
 import * as T from './vendor/three.module.js';
 
 // Keep the authored colour texture, including palm-cap vertex colours.
@@ -82,6 +82,9 @@ function classroomShading(shader){
    sky+=skin*(1.-facing)*vec3(.12,.040,.005);
    float textile=pow(max(dot(n,win),0.),4.)*blue;
    #ifndef CAMPUS_SCENE_DAYLIGHT
+    #ifdef CAMPUS_PALM
+     sky=mix(vec3(1.04,1.03,1.02),sky,.52);
+    #endif
     outgoingLight=outgoingLight*sky+textile*vec3(.012,.018,.024);
    #endif
   }
@@ -107,8 +110,8 @@ function baseColorMaterial(source){
    toneMapped:false,fog:false
   });
   material.name=source.name;material.defaultAttributeValues={campusOcclusion:[0]};
-  material.onBeforeCompile=source.userData.handSkin?shader=>{classroomShading(shader);handSkinShading(shader);}:classroomShading;
-  material.customProgramCacheKey=()=>source.userData.handSkin?'campus-bare-skin112':'campus-character-window-cloth109';
+  material.onBeforeCompile=source.userData.handSkin?shader=>{classroomShading(shader);handSkinShading(shader,source.userData.teacherSkin);}:classroomShading;
+  material.customProgramCacheKey=()=>source.userData.teacherSkin?'campus-teacher-skin281':source.userData.handSkin?'campus-bare-skin112':'campus-character-window-cloth109';
   material.userData={...source.userData,characterBaseColor:true};
   baseMaterials.set(source,material);
  }
@@ -147,6 +150,7 @@ export function setCharacterNight(model,night=false,windowShadows=false){
    if(!night){
     lit.defines={...lit.defines,CAMPUS_DAY_LIGHT:1};
     if(day.userData.studentSceneDaylight)lit.defines.CAMPUS_SCENE_DAYLIGHT=1;
+    if(day.defines?.CAMPUS_PALM)lit.defines.CAMPUS_PALM=1;
     // The direct-to-canvas path uses the same display transform as the compositor.
     lit.fog=false;
     lit.onBeforeCompile=function(shader,renderer){
@@ -180,11 +184,15 @@ export function setCharacterNight(model,night=false,windowShadows=false){
         // normalised light followed by another facing multiplier dulled white
         // uniforms independently of the room and left eyes much brighter.
         vec3 outgoingLight=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse+totalEmissiveRadiance)*localWindowFill;
+        float up=dot(normal,viewMatrix[1].xyz);
+        float wrap=smoothstep(-.65,.80,dot(normal,mat3(viewMatrix)*campusActorSunDir)+.25*up);
+        vec3 bounce=mix(vec3(.75,.75,.81),vec3(1.05,1.025,1.00),wrap);
+        outgoingLight*=bounce;
        #else
         vec3 outgoingLight=diffuseColor.rgb*(skyLight+${DAY_SUN_SCALE.toFixed(2)}*directLightOnCloth);
        #endif`);
     };
-    lit.customProgramCacheKey=()=>day.customProgramCacheKey()+'-map-day273-'+Boolean(day.userData.studentSceneDaylight);
+    lit.customProgramCacheKey=()=>day.customProgramCacheKey()+'-map-day281-'+Boolean(day.userData.studentSceneDaylight);
    }
    cache.set(day,lit);dayMaterials.set(lit,day);
    day.addEventListener('dispose',()=>{lit.dispose();cache.delete(day);dayMaterials.delete(lit);});

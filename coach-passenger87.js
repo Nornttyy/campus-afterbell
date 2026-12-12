@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {createFingerRig,handFrame} from './hand-motion.js?v=campus-280&rev=280';
+import {createFingerRig,handFrame} from './hand-motion.js?v=campus-281&rev=281';
 import {COACH_CUSHION} from './bus-layout86.js?v=campus-275&rev=275';
 
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);

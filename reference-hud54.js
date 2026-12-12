@@ -1,4 +1,4 @@
-import {attacks} from './teacher-attacks129.js?v=campus-280&rev=280';
+import {attacks} from './teacher-attacks129.js?v=campus-281&rev=281';
 import {readControls,keyLabel} from './control-settings64.js?v=campus-249&rev=249';
 // Presentation consumes authoritative scores; names and points are never
 // invented from an animation or inferred from the number of eaten objects.

@@ -1,5 +1,5 @@
 import {AnimationClip,Quaternion,Vector3} from './vendor/three.module.js';
-import {createFingerRig} from './hand-motion.js?v=campus-280&rev=280';
+import {createFingerRig} from './hand-motion.js?v=campus-281&rev=281';
 
 // Additional knuckle flexion on top of each rig's relaxed animation.
 // The middle and little fingers tuck further than the index.

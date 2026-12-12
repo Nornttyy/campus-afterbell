@@ -1,9 +1,9 @@
-import {CARRY_LIFT} from './teacher-hand-pose278.js?v=campus-278&rev=278';
+import {CARRY_LIFT} from './teacher-hand-pose278.js?v=campus-281&rev=281';
 import {teacherViewHeight,STUDENT_VIEW_HEIGHT} from './camera-height58.js?v=campus-83';
 import {TEACHER_RUN_SPEED} from './movement55.js?v=campus-274&rev=274';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
 import * as T from './vendor/three.module.js';
-import {setCharacterNight} from './character-materials.js?v=campus-280&rev=280';
+import {setCharacterNight} from './character-materials.js?v=campus-281&rev=281';
 // Hands follow horizontal body turns, never camera pitch. Seated/restrained
 // hands keep their body heading while the player looks around.
 export function sampleFirstPersonMotion(previous,player,time){

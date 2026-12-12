@@ -58,7 +58,9 @@ export function chalkStroke(time,plane,rootY){
  const tip=new Vector3(-.161+x,height+y,BOARD_REACH-MathUtils.lerp(a[3],b[3],mix));
  // The back of the hand faces the writer. Rock the wrist a little with
  // each change of direction instead of rotating the whole forearm as one.
- const tilt=1.27+y*.7,turn=-.34+x*.8;
+ // The wrist leads into the next mark while the tip is off the slate.
+ const lift=MathUtils.smoothstep(MathUtils.lerp(a[3],b[3],mix),.002,.034);
+ const tilt=1.27+y*1.05-.085*lift,turn=-.34+x*1.32+.065*lift;
  const along=new Vector3(0,Math.sin(tilt),Math.cos(tilt));
  const dorsal=new Vector3(0,Math.cos(tilt),-Math.sin(tilt));
  const across=new Vector3().crossVectors(along,dorsal);
@@ -83,14 +85,14 @@ export function alignChalkInView(palm,prop,worldChalk,camera){
 // pans past the pair. The world pose remains available to every other view.
 export function frameCarry(pupil,hand,anchor,camera,yaw){
  const c=Math.cos(yaw),s=Math.sin(yaw);
- const side=.085*Math.min(1,camera.aspect/1.25);
- const offset=new Vector3(side*c+.54*s,.245,.54*c-side*s);
+ const side=.059*Math.min(1,camera.aspect/1.25);
+ const offset=new Vector3(side*c+.575*s,.205,.575*c-side*s);
  const point=collarPoint(pupil.actor.bones.Neck,pupil.group.rotation.y).add(offset);
  const eye=camera.getWorldPosition(new Vector3());
  const contact=point.sub(eye).clampLength(0,.865).add(eye);
  // Turn the thumb in over the seam. This roll is in body space, independent
  // of the player's look pitch and of the imported mesh's local axes.
- const roll=new Quaternion().setFromAxisAngle(new Vector3(s,0,c),.52);
+ const roll=new Quaternion().setFromAxisAngle(new Vector3(s,0,c),.67);
  const parent=hand.parent.getWorldQuaternion(new Quaternion());
  hand.quaternion.premultiply(parent.clone().invert().multiply(roll).multiply(parent));
  const pad=new Vector3(0,.117,-.063).applyQuaternion(anchor.getWorldQuaternion(new Quaternion())).applyQuaternion(roll);

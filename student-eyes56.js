@@ -236,7 +236,18 @@ function eyeShellMaterial(source,variant,rest,optics){
   // lighting produces a steely crescent here. Use the map sun and its shadow
   // for the whites, with local skin bounce and shelter under long bangs.
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-   #if defined(CAMPUS_DAY_LIGHT) && !defined(CAMPUS_SCENE_DAYLIGHT)
+   #if defined(CAMPUS_DAY_LIGHT) && defined(CAMPUS_SCENE_DAYLIGHT)
+    // Preserve the same incident light as the cheek. A matte shoulder
+    // rolls off bright whites without painting over the pupils or eyelids.
+    {
+    float exposure=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));
+    float softWhite=1./(1.+.34*max(0.,exposure-.70));
+    float fringe=1.-smoothstep(.015,.163,abs(eyeRest.y-${STUDENT_FRINGE_Y[variant].toFixed(3)}));
+    float browShade=fringe*smoothstep(-.62,.86,eyeHeight)*${fringeShelter.toFixed(2)};
+    vec3 reflected=mix(vec3(1.,.951,.916),vec3(1.),smoothstep(-.80,.40,eyeHeight));
+    outgoingLight*=mix(vec3(1.),softWhite*reflected*(1.-.15*browShade),eyeFinish);
+    }
+   #elif defined(CAMPUS_DAY_LIGHT)
     float exposedWhite=eyeFinish*smoothstep(.53,.82,min(diffuseColor.b,diffuseColor.g));
     if(exposedWhite>0.){
      float up=smoothstep(-.86,.65,eyeHeight);
@@ -254,7 +265,7 @@ function eyeShellMaterial(source,variant,rest,optics){
    #endif
    #include <opaque_fragment>`);
  };
- mat.customProgramCacheKey=()=>source.customProgramCacheKey()+'-eye-aperture273-'+variant;
+ mat.customProgramCacheKey=()=>source.customProgramCacheKey()+'-eye-aperture281-'+variant;
  return mat;
 }
 // Bind-space centres share the head pose with the scanned whites.

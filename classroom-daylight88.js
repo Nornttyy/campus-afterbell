@@ -1,6 +1,6 @@
-import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-270&rev=270';
+import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-281&rev=281';
 import * as T from './vendor/three.module.js';
-import {CLASSROOM,CORRIDOR,OFFICE} from './classroom-layout.js?v=campus-280&rev=280';
+import {CLASSROOM,CORRIDOR,OFFICE} from './classroom-layout.js?v=campus-281&rev=281';
 // The three colour channels store window bounce near the floor, window bounce
 // at eye height, and diffuse light near the suspended hall tubes. One bilinear
 // lookup covers the architecture on both desktop and touch devices.
@@ -213,11 +213,11 @@ const finishes={
    // grain but compress its contrast across the thin varnished face.
    vec3 grain=diffuseColor.rgb;
    float face=abs(dot(normal,mat3(viewMatrix)*vec3(0.0,1.0,0.0)));
-   vec3 honey=vec3(.78,.43,.115);
+   vec3 honey=vec3(.74,.375,.110);
    diffuseColor.rgb=mix(grain,honey,.18*face);
    if(classroomDay){
     float aperture=windowTransmission94(p88,2.2)*${f(DAY_SUN_SCALE)};
-    diffuseColor.rgb*=mix(vec3(.91,.90,.87),vec3(1.17,1.14,1.05),aperture*face);
+    diffuseColor.rgb*=mix(vec3(.95,.87,.82),vec3(1.20,1.14,1.04),aperture*face);
    }
   }`,
  ceiling:`if(hall88){
@@ -303,7 +303,7 @@ export function createClassroomDaylight(openings,lamps,assets){
      }`)
     .replace('#include <aomap_fragment>',`#include <aomap_fragment>
      if(campusDay88&&inside88){
-      reflectedLight.indirectDiffuse*=mix(vec3(.62,.69,.79),vec3(1.16,1.115,1.045),day88);
+      reflectedLight.indirectDiffuse*=mix(vec3(.63,.69,.78),vec3(1.28,1.215,1.12),day88);
       if(ordinaryClass103&&!hall88){
        // A cool shadow at the far aisle, a soft warm return from the courtyard.
        reflectedLight.indirectDiffuse*=mix(vec3(.88,.935,.99),vec3(1.04,1.025,.99),day88);

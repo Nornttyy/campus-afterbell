@@ -41,3 +41,44 @@ export function createDeskHandShadows(limit){
   });
  },end(){mesh.visible=mesh.count>0;if(mesh.visible){mesh.instanceMatrix.needsUpdate=true;for(const a of attributes)a.needsUpdate=true;}}};
 }
+
+// The desk receiver sits under the paper. Sample the posed local hands on
+// the paper itself so a finger at the seam casts one continuous soft shadow.
+// Other desks share these materials; reject them before evaluating the pads.
+export function createPageContact(left,right){
+ const points=Array.from({length:4},()=>new T.Vector3());
+ const active={value:false};
+ for(const material of [left,right]){
+  const compile=material.onBeforeCompile,previous=material.customProgramCacheKey();
+  material.customProgramCacheKey=()=>previous+'-page-contact281';
+  material.onBeforeCompile=function(shader,renderer){
+   compile.call(this,shader,renderer);
+   shader.uniforms.deskContactOn=active;
+   shader.uniforms.deskPads={value:points};
+   shader.fragmentShader=`uniform bool deskContactOn;
+    uniform vec3 deskPads[4];
+    float pageContact(vec3 p,vec3 fingertip,vec3 wrist){
+     vec3 axis=wrist-fingertip;
+     float s=clamp(dot(p.xz-fingertip.xz,axis.xz)/max(.00001,dot(axis.xz,axis.xz)),0.,1.);
+     vec3 hand=fingertip+s*axis;
+     float h=max(0.,hand.y-p.y);
+     vec2 v=p.xz-hand.xz-vec2(.16,.045)*h;
+     float radius=.041+.031*s+.21*h;
+     return exp(-dot(v,v)/(radius*radius))*(1.-smoothstep(.01,.21,h));
+    }
+   `+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    if(deskContactOn){
+     vec3 p=cameraPosition-vViewPosition*mat3(viewMatrix);
+     vec3 separation=p-.5*(deskPads[0]+deskPads[2]);
+     if(dot(separation,separation)<.62){
+      float shade=max(pageContact(p,deskPads[0],deskPads[1]),pageContact(p,deskPads[2],deskPads[3]));
+      outgoingLight*=1.-vec3(.48,.47,.43)*shade;
+     }
+    }
+    #include <opaque_fragment>`);
+  };
+ }
+ return function update(alignment){
+  active.value=Boolean(alignment?.samplePads(points));
+ };
+}
