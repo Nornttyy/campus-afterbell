@@ -58,7 +58,7 @@ export function createStudentSize(group,model,bones,variant){
  }
  return {
   restore(){for(const [b,q] of saved)b.quaternion.copy(q);saved.clear();bones.Spine.position.copy(spinePosition);model.scale.copy(sourceScale);model.position.copy(sourcePosition);armRoots.forEach((b,i)=>{b.scale.copy(armScales[i]);if(shouldersShifted)b.position.copy(armOffsets[i]);});shouldersShifted=false;},
-  apply({restDesk=null,cutStudy=false,seated,crawling,restraint,dt,reset,tableSupport=true,pairedHands=false,deskArms=false,schoolChair=false,emptyLeft=0,emptyRight=0,studyPose,writingTip,lookYaw=0}){
+  apply({restDesk=null,freeHandDesk=null,cutStudy=false,seated,crawling,restraint,dt,reset,tableSupport=true,pairedHands=false,deskArms=false,schoolChair=false,emptyLeft=0,emptyRight=0,studyPose,writingTip,lookYaw=0}){
    seatedBlend=reset?(seated?1:0):T.MathUtils.damp(seatedBlend,seated?1:0,10,dt);
    for(const mesh of jacketMeshes)mesh.morphTargetInfluences[mesh.morphTargetDictionary.SeatedJacket]=seatedBlend;
    group.updateMatrixWorld(true);
@@ -120,7 +120,7 @@ export function createStudentSize(group,model,bones,variant){
    const upperSupport=tableSupport?1:writingReach;
    if(upperSupport>.001&&seatedBlend>.001&&restraint==='free'){
     const spine=bones.Spine;
-    const lift=new T.Vector3(0,(.05-.037*chairBlend)*seatedBlend*upperSupport+(resting?.025:0),resting?restDesk.wristZ-.246:0).applyQuaternion(group.getWorldQuaternion(Q()));
+    const lift=new T.Vector3(0,(.05-.037*chairBlend)*seatedBlend*upperSupport+(resting?.025:0),resting?restDesk.wristZ-.328:0).applyQuaternion(group.getWorldQuaternion(Q()));
     spine.position.copy(spine.parent.worldToLocal(spine.getWorldPosition(V()).add(lift)));spine.updateWorldMatrix(false,true);
     const headRotation=bones.Head.getWorldQuaternion(Q()),world=group.getWorldQuaternion(Q()),parent=spine.parent.getWorldQuaternion(Q()),turn=Q().setFromAxisAngle(new T.Vector3(1,0,0).applyQuaternion(world),(.11*seatedBlend-.073*chairBlend)*upperSupport+(resting?.24:0)+.115*writingLean+.027*writingReach);
     if(writingReach>.0001)turn.premultiply(Q().setFromAxisAngle(V().set(0,0,1).applyQuaternion(world),.055*writingReach));
@@ -160,9 +160,10 @@ export function createStudentSize(group,model,bones,variant){
       aim(shoulder,bones.RightArm,bones.RightArm.getWorldPosition(V()).add(reach));
      }
     }
-    if(resting){
-     const left=side==='Left';
-     hand.position.set((left?1:-1)*restDesk.spread,restDesk.top+.052,restDesk.wristZ);
+    const left=side==='Left';
+    const supportDesk=resting?restDesk:atChair&&left?freeHandDesk:null;
+    if(supportDesk){
+     hand.position.set((left?1:-1)*supportDesk.spread,supportDesk.top+.052,supportDesk.wristZ);
      // Let the heel of the palm bear weight along with the relaxed fingers.
      const across=V().set(1,0,0).applyQuaternion(group.getWorldQuaternion(Q()));
      hand.rotation.premultiply(Q().setFromAxisAngle(across,-.085));
@@ -192,11 +193,15 @@ export function createStudentSize(group,model,bones,variant){
      const current=group.worldToLocal(bones[side+'Hand'].getWorldPosition(V())),weight=crawling||restraint==='bound'?1:seatedBlend*(tableSupport||pairedHands||side==='Right'?1:T.MathUtils.smoothstep(writingReach,0,.6));
      const palmAlong=deskArms&&seated&&restraint==='free'&&!crawling
       ?bones[side+'HandMiddle1'].getWorldPosition(V()).sub(bones[side+'Hand'].getWorldPosition(V())).normalize():null;
-     const deskPole=writingReach>.0001?V().set(side==='Left'?1:-1,side==='Left'?supportElbow:penElbow,0).applyQuaternion(group.getWorldQuaternion(Q())):null;
+     // Preserve both fingertip targets and solve only the elbow swivel.
+     // With an upright book a hanging elbow would cross the desktop.
+     const reading=atChair&&studyPose==='reading';
+     const deskBend=reading ? .36 : supportDesk ? -.16 : writingReach>.0001 ? (left?supportElbow:penElbow) : null;
+     const deskPole=deskBend===null?null:V().set(side==='Left'?1:-1,deskBend,0).applyQuaternion(group.getWorldQuaternion(Q()));
      const upper=bones[side+'Arm'],fore=bones[side+'ForeArm'],wrist=bones[side+'Hand'];
-     current.lerp(hand.position,weight);limb(upper,fore,wrist,group.localToWorld(current),hand.rotation,palmAlong,deskPole,writingReach);
-     if(resting){
-      const bottom=deskSkin[side](),height=group.getWorldPosition(V()).y+restDesk.top;
+     current.lerp(hand.position,weight);limb(upper,fore,wrist,group.localToWorld(current),hand.rotation,palmAlong,deskPole,reading||supportDesk?1:writingReach);
+     if(supportDesk){
+      const bottom=deskSkin[side](),height=group.getWorldPosition(V()).y+supportDesk.top;
       if(Number.isFinite(bottom)){
        const target=wrist.getWorldPosition(V());target.y+=height+.002-bottom;
        limb(upper,fore,wrist,target,hand.rotation);
