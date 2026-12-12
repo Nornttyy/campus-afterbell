@@ -3,7 +3,7 @@ import {SCHOOL_PEN} from './pen-motion.js?v=campus-117&rev=191';
 import {createSkinContact} from './skin-contact68.js';
 import {createDeskSkinSupport} from './desk-rest189.js?v=campus-117&rev=190';
 import {Matrix4,Quaternion,Vector3} from './vendor/three.module.js';
-import {handFrame} from './hand-motion.js?v=campus-278&rev=278';
+import {handFrame} from './hand-motion.js?v=campus-279&rev=279';
 
 // Use the skin pads of the first-person mesh, which have different thickness
 // from the full-body model. Cache bind-space samples on first use.
@@ -133,12 +133,12 @@ export function createSeatedHandAlignment(hands){
   center(pads.Index,pad).applyMatrix4(pageInverse);
   let back=Infinity;
   for(const sample of pads.keys)back=Math.min(back,sample(samplePoint).applyMatrix4(pageInverse).z);
-  offset.set(sign*(TEXTBOOK.leafWidth-.026)-pad.x,0,BOOK_COVER_FACE-back);
+  offset.set(sign*(TEXTBOOK.leafWidth-.045)-pad.x,-.010,BOOK_COVER_FACE-back);
   shiftPalm(palm,offset.applyMatrix4(page).sub(origin.setFromMatrixPosition(page)));
   fingerParent.copy(base.parent.matrixWorld).invert();
   base.getWorldPosition(origin);
   center(pads.Thumb,pad).applyMatrix4(pageInverse);
-  contact.set(sign*(TEXTBOOK.leafWidth-.032),Math.max(.13,pad.y),-BOOK_PAPER_FACE-.02);
+  contact.set(sign*(TEXTBOOK.leafWidth-.054),Math.max(.12,pad.y),-BOOK_PAPER_FACE-.02);
   for(let pass=0;pass<3;pass++){
    sourceAxis.copy(pad).applyMatrix4(page).sub(origin).transformDirection(fingerParent);
    targetAxis.copy(contact).applyMatrix4(page).sub(origin).transformDirection(fingerParent);
@@ -149,6 +149,18 @@ export function createSeatedHandAlignment(hands){
    center(pads.Thumb,pad).applyMatrix4(pageInverse);
    contact.copy(pad);contact.z-=BOOK_PAPER_FACE+front;
   }
+ }
+ // The spectator pen drives the nib path. Pivot the whole fitted grip
+ // at that point, exposing the barrel above the thumb in first person.
+ function writeFromSeat(palm,prop,pen){
+  prop.updateWorldMatrix(true,false);
+  sourceAxis.set(0,1,0).transformDirection(prop.matrixWorld);
+  hands.group.parent.getWorldQuaternion(rotation);
+  targetAxis.set(.48,.87,.025).applyQuaternion(rotation).lerp(sourceAxis,.085).normalize();
+  turn.setFromUnitVectors(sourceAxis,targetAxis).premultiply(digitRotation.setFromAxisAngle(targetAxis,-.29));
+  wrist.set(0,SCHOOL_PEN.tipY,0).applyMatrix4(prop.matrixWorld);
+  pen.localToWorld(target.set(0,SCHOOL_PEN.tipY,0));
+  move(palm);move(prop);
  }
  function pinchBarrel(record,pen){
   const {palm,bones,side}=record,pads=record.pads??=contactPads(record);
@@ -213,10 +225,17 @@ export function createSeatedHandAlignment(hands){
   apply(actor,prop,propSide='left',study=null){
    for(const record of records){
     const {side,palm,bones,lowest}=record;
-    const physicalSide=side.toLowerCase(),desktop=actor?.deskRestHeight?.(side);
+    const physicalSide=side.toLowerCase();
+    // Never reorient a drawer contact through the spectator's wrist.
+    if(study?.view?.[physicalSide])continue;
+    const desktop=actor?.deskRestHeight?.(side);
     const mount=actor?.getHand?.(physicalSide),joint=bones[side+'Hand'];
     if(!mount||!joint||!palm.visible)continue;
     const studyProp=study?.pen?.visible&&prop?.visible&&side.toLowerCase()===propSide;
+    if(studyProp&&!study.twirling&&study.view&&hands.group.parent){
+     writeFromSeat(palm,prop,study.pen);
+     continue;
+    }
     if(studyProp){
      prop.getWorldPosition(wrist);study.pen.getWorldPosition(target);
      sourceAxis.copy(yAxis).transformDirection(prop.matrixWorld);
@@ -259,7 +278,7 @@ export function createSeatedHandAlignment(hands){
      }
     }
    }
-   return count>0;
+   return count>0||Boolean(study?.view?.left||study?.view?.right);
   },
   restore(){
    while(posedFingers.length){const f=posedFingers.pop();f.bone.quaternion.copy(f.before);}
