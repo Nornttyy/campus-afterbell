@@ -7,13 +7,13 @@ import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSnapshot} from './school-door-motion65.js?v=campus-92&rev=185';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
-import {createCampusWallProps} from './campus-wall-props54.js?v=campus-275&rev=275';
-import {buildDesktop55} from './computer-hardware55.js?v=campus-275&rev=275';
+import {createCampusWallProps} from './campus-wall-props54.js?v=campus-276&rev=276';
+import {buildDesktop55} from './computer-hardware55.js?v=campus-276&rev=276';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-270&rev=270';
 import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-270&rev=270';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-275&rev=275';
-import {CLASS_TURN,turnedClass,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,floorHeight} from './classroom-layout.js?v=campus-275&rev=275';
-import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-275&rev=275';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-276&rev=276';
+import {CLASS_TURN,turnedClass,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,TIER_STEPS} from './classroom-layout.js?v=campus-276&rev=276';
+import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-276&rev=276';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=189';
 const [OFFICE_DESK]=OFFICE_DESKS,[OFFICE_CHAIR]=OFFICE_CHAIRS;
 // Editable architecture based on the observed classroom/corridor, not a flat photo.
@@ -344,6 +344,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  const campusWallProps=createCampusWallProps({parent:enclosure,teachingWall:teachingHeader,mat,box,rounded,mesh,texture,assets});
  // Two independent generated chalk decals, following the visible margin-doodle
  // treatment in steam-09 and the user's exact wording. Keep them below sills.
+ const marginNotes=[];
  for(const [key,name,z,width,ratio] of [
   ['graffitiSnack','classroom-graffiti-snack',4.8,.72,1],
   ['graffitiHomework','classroom-graffiti-homework',1.6,.78,1295/1214]
@@ -351,6 +352,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   const geo=new T.PlaneGeometry(width,width/ratio);assets.add(geo);
   const material=mat('#ffffff',{map:artwork[key],transparent:true,opacity:.62,depthWrite:false,roughness:1});
   const decal=mesh(geo,material,[CLASSROOM.minX+.015,.60,z],[1,1,1],[0,Math.PI/2,0],room);decal.name=name;
+  markDynamic(decal);marginNotes.push({decal,z});
  }
  const woodGrain=texture(1024,256,(c,w,h)=>{c.fillStyle='#e1cfac';c.fillRect(0,0,w,h);for(let i=0;i<150;i++){const y=i*59%h;c.strokeStyle=i%3?'rgba(80,40,18,.07)':'rgba(255,249,220,.18)';c.lineWidth=.5+i%3*.3;c.beginPath();for(let x=0;x<=w;x+=16){const yy=y+Math.sin(x*.009+i*.5)*(1+i%6)+Math.sin(x*.022+i)*1.5;x?c.lineTo(x,yy):c.moveTo(x,yy);}c.stroke();}});
  woodGrain.wrapS=woodGrain.wrapT=T.RepeatWrapping;
@@ -685,11 +687,16 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    u.setXY(i,(Math.abs(n.getX(i))>.5?zz:xx)/1.6,(Math.abs(n.getY(i))>.5?zz:yy)/1.6);
   }
   assets.add(g);mesh(g,[riser,riser,floorMat,riser,riser,riser],[x,t.height/2-.006,z],[1,1,1],null,tiered);
-  for(const [zz,sign]of [[t.minZ,-1],[t.maxZ,1]]){
-   if(zz<=-9.99||floorHeight(x,zz+sign*.002,'tiered')>=t.height-.01)continue;
-   B(nosing,[x,t.height-.008,zz-sign*.008],[width,.027,.037],tiered);
-   for(const setback of [.043,.074])B(stepGroove,[x,t.height+.001,zz-sign*setback],[width,.003,.009],tiered);
-  }
+ }
+ // A single flush trim along each exposed edge. End the front strip just
+ // shy of the side return to avoid coplanar flashes at the corner.
+ for(const {minZ,maxX,height} of TIER_STEPS){
+  const width=maxX-CLASSROOM.minX,depth=CLASSROOM.maxZ-minZ;
+  const x=(CLASSROOM.minX+maxX)/2,z=(CLASSROOM.maxZ+minZ)/2;
+  B(nosing,[x-.009,height-.011,minZ+.008],[width-.018,.022,.020],tiered);
+  B(nosing,[maxX-.008,height-.011,z],[.020,.022,depth],tiered);
+  B(stepGroove,[x-.017,height+.0007,minZ+.026],[width-.034,.002,.006],tiered);
+  B(stepGroove,[maxX-.026,height+.0007,z+.017],[.006,.002,depth-.034],tiered);
  }
  for(const x of [westWallX,7.30])upperColumn(x,-.59,.20,19.22);
  upperColumn(classMidX,-10.10,classWidth,.20);upperColumn(classMidX,8.91,classWidth,.22);
@@ -903,6 +910,11 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
     group.rotation.y=turn?Math.PI:0;
     group.position.set(turn?CLASS_TURN.x:0,0,turn?CLASS_TURN.z:0);
    }
+   const stepped=mapKind(map)==='tiered';
+   rearFixtures.position.y=stepped?TIER_STEPS.at(-1).height:0;
+   // Window sills stay put. Keep the two chalk marks below them on the
+   // board-side wall instead of burying them under the raised back rows.
+   for(const {decal,z} of marginNotes)decal.position.z=stepped?Math.min(CLASS_TURN.z-z,TIER_STEPS[0].minZ-.5):z;
    classroomCabinet.visible=['classroom','cleanup'].includes(mapKind(map));
    const ordinary=mapKind(map)==='classroom';
    campusWallProps.ordinaryFront.visible=ordinary;

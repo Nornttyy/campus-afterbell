@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import * as T from '../dist/vendor/three.module.js';
+import {campusScene} from './campus-geometry54-helpers.mjs';
+import {CLASSROOM,LAYOUT_PATTERNS,createSeatLayout,createLayoutContext,floorHeight} from '../dist/classroom-layout.js';
+import {simulateLooseItems} from '../dist/loose-rigid-body200.js';
+import {GROUND_ITEM_ANCHOR} from '../dist/ground-item-size191.js';
+
+test('terraces are present under every seat and desktop, right up to the back wall',()=>{
+ const {scene,campus,dispose}=campusScene();
+ try{
+  const boards=scene.getObjectByName('classroom-rear-display-group');
+  const reportY=()=>boards.getWorldPosition(new T.Vector3()).y;
+  campus.setMap('classroom');scene.updateMatrixWorld(true);
+  const original=reportY();
+  campus.setMap('tiered');scene.updateMatrixWorld(true);
+  const ray=new T.Raycaster(undefined,new T.Vector3(0,-1,0),0,4);
+  function surface(x,z){
+   ray.ray.origin.set(x,3,z);
+   const top=ray.intersectObject(campus.tiered,true)[0];
+   return top?.point.y??0;
+  }
+  assert.ok(Math.abs(reportY()-original-1.26)<1e-6);
+  for(const pattern of LAYOUT_PATTERNS){
+   for(const s of createSeatLayout(73,pattern,'tiered')){
+    const target=floorHeight(s.x,s.z,'tiered');
+    for(const [x,z] of [[s.x,s.z],[s.deskX,s.deskZ],[s.deskX-.59,s.deskZ-.42],[s.deskX+.59,s.deskZ+.42]]){
+     assert.ok(Math.abs(surface(x,z)-target)<.003,pattern+' seat '+s.id+' does not rest on its rendered landing');
+    }
+   }
+  }
+  for(let i=0;i<=12;i++){
+   const x=CLASSROOM.maxX-.05-i*.10,z=7.35;
+   assert.ok(Math.abs(surface(x,z)-.105*i)<.003,'corridor tread '+i);
+   assert.ok(Math.abs(floorHeight(x,z,'tiered')-.105*i)<1e-6);
+  }
+  assert.equal(surface(-5,CLASSROOM.maxZ-.05).toFixed(2),'1.26');
+  assert.equal(surface(0,-8),0,'terrace geometry must not overlap the lectern');
+  campus.setMap('classroom');scene.updateMatrixWorld(true);
+  assert.equal(reportY(),original);assert.equal(campus.tiered.visible,false);
+ }finally{dispose();}
+});
+
+test('loose items stop on all four landings, including the top row near the wall',()=>{
+ const map='tiered',layout=createLayoutContext(createSeatLayout(73,'rows-long',map));
+ const groundItems=new Map();
+ for(const [id,z] of [-4.7,-.68,2.4,7.56].entries()){
+  groundItems.set(id,{id,x:0,z,y:id*.42+.62,action:'phone',age:0,yaw:0});
+ }
+ const round={map,layout,groundItems};
+ for(let i=0;i<180;i++)simulateLooseItems(round,1/60,()=>[105,26,176]);
+ for(const [id,item] of groundItems){
+  assert.ok(item.settled,'landing '+id);
+  assert.ok(Math.abs(item.y-GROUND_ITEM_ANCHOR-id*.42)<.002,'item fell through landing '+id);
+ }
+});

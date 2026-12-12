@@ -82,8 +82,15 @@ test('both classroom chalk decals sit above every floor and below the window sil
   for(const [name,key,ratio] of [['classroom-graffiti-snack','graffitiSnack',1],['classroom-graffiti-homework','graffitiHomework',1295/1214]]){
    const decal=scene.getObjectByName(name);assert.ok(decal);assert.equal(decal.material.map,artwork[key]);assert.equal(decal.material.transparent,true);assert.equal(decal.material.depthWrite,false);assert.equal(decal.children.length,0);
    assert.ok(Math.abs(decal.geometry.parameters.width/decal.geometry.parameters.height-ratio)<1e-9);
-   const box=new T.Box3().setFromObject(decal),point=decal.getWorldPosition(new T.Vector3());assert.ok(box.min.y>floorHeight(point.x,point.z,'tiered'));assert.ok(box.max.y<1.03,'graffiti intersects window sill');assert.ok(Math.abs(point.x-(CLASSROOM.minX+.015))<1e-6);
-   campus.setMap('tiered');assert.ok(decal.visible);
+   const originalZ=decal.position.z;
+   for(const map of ['classroom','tiered','classroom']){
+    campus.setMap(map);scene.updateMatrixWorld(true);
+    const box=new T.Box3().setFromObject(decal),point=decal.getWorldPosition(new T.Vector3());
+    for(const z of [box.min.z,point.z,box.max.z])assert.ok(box.min.y>floorHeight(point.x,z,map),'chalk buried in a step');
+    assert.ok(box.max.y<1.03,'graffiti intersects window sill');
+    assert.ok(Math.abs(point.x-(CLASSROOM.minX+.015))<1e-6);assert.ok(decal.visible);
+    if(map==='classroom')assert.equal(point.z,originalZ);
+   }
   }
  }finally{dispose();}
 });

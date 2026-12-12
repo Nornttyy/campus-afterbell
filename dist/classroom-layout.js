@@ -1,4 +1,4 @@
-import {cleaningBins} from './cleanup215.js?v=campus-275&rev=275';
+import {cleaningBins} from './cleanup215.js?v=campus-276&rev=276';
 import {POOL_HALL,POOL_SEATS,POOL_BOARD,POOL_POSTS,POOL_WALLS,POOL_FIXTURES,poolFloor} from './pool-layout.js?v=campus-117&rev=180';
 import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,moveOnBus} from './bus-layout86.js?v=campus-275&rev=275';
 import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-92&rev=174';
@@ -22,6 +22,33 @@ export const LIFT=Object.freeze({...endBounds(liftPlan),...endPoint(liftPlan.x,l
 // Local classroom plans have their board at +Z. Turn both desks and end-wall
 // fittings about the room centre so a seated pupil has the hall on the right.
 export const CLASS_TURN=Object.freeze({x:CLASSROOM.minX+CLASSROOM.maxX,z:CLASSROOM.minZ+CLASSROOM.maxZ});
+
+// World coordinates. The desk rows rise away from the board, while the
+// second flight must always meet the corridor at +X, even in a turned room.
+// Each successive footprint is nested inside the one below it.
+export const TIER_STEPS=Object.freeze([-2.71,.89,4.49].flatMap((front,row)=>
+ [0,1,2,3].map(step=>{
+  const level=row*4+step+1;
+  return Object.freeze({minZ:+(front+step*.07).toFixed(2),maxX:+(CLASSROOM.maxX-level*.10).toFixed(2),height:level*.105});
+ })));
+function tierHeight(x,z){
+ if(x<CLASSROOM.minX||z>CLASSROOM.maxZ)return 0;
+ for(let i=TIER_STEPS.length-1;i>=0;i--){
+  const step=TIER_STEPS[i];
+  if(x<=step.maxX&&z>=step.minZ)return step.height;
+ }
+ return 0;
+}
+// Split each L-shaped tread into non-overlapping top faces. Rendering,
+// loose bodies and sight traces all use these exact same rectangles.
+const tierTiles=Object.freeze(TIER_STEPS.flatMap(({minZ,maxX,height},i)=>{
+ const next=TIER_STEPS[i+1];
+ const front={minX:CLASSROOM.minX,maxX,minZ,maxZ:next?.minZ??CLASSROOM.maxZ,height};
+ if(!next)return [Object.freeze(front)];
+ const side={minX:next.maxX,maxX,minZ:next.minZ,maxZ:CLASSROOM.maxZ,height};
+ return [Object.freeze(front),Object.freeze(side)];
+}));
+
 // All indoor teaching maps share the ordinary classroom's direction: the board
 // is at the same end of the room and the board-side/rear door is the entry.
 // Other purpose-built rooms (toilet, cafeteria, dorm, etc.) retain their own axes.
@@ -122,6 +149,13 @@ export function createSeatLayout(seed=73,arrangement=null,map='classroom'){
   blocks.forEach(({x,z},i)=>{const n=counts[i];if(n===4){for(const dz of [-.44,.44])for(const dx of [-.625,.625])add(x+dx,z+dz,dz>0?Math.PI:0);}else if(n===2){const loose=pattern==='mixed'&&random()>.5;for(const dx of loose?[-1.05,1.05]:[-.64,.64])add(x+dx,z,0);}});
  }
  if(turnedClass(map))for(const desk of raw){desk.deskX=CLASS_TURN.x-desk.deskX;desk.deskZ=CLASS_TURN.z-desk.deskZ;desk.yaw=(desk.yaw+Math.PI)%(Math.PI*2);}
+ // Keep the desk pattern intact. Only shift an overhanging bank enough
+ // to leave a 5 cm lip between the widest top and the corridor steps.
+ if(kind==='tiered'){
+  const lip=TIER_STEPS.at(-1).maxX-.65;
+  const shift=Math.max(0,...raw.map(s=>s.deskX-lip));
+  if(shift>0)for(const desk of raw)desk.deskX-=shift;
+ }
  const seats=raw.map((s,id)=>Object.freeze({...s,...(mapKind(map)==='cleanup'?{standing:true,hideBook:true,hidePen:true}:{}),id,row:Math.floor(id/6),col:id%6,x:s.deskX-Math.sin(s.yaw)*.78,z:s.deskZ-Math.cos(s.yaw)*.78,pattern,map:mapKind(map)}));
  return Object.freeze(seats);
 }
@@ -206,7 +240,19 @@ const upperWallsByMap=Object.fromEntries(Object.entries(teachingHeights).filter(
 export function ceilingVolumes(map='classroom'){const kind=mapKind(map);return kind==='pool'?poolCeilings:kind==='dorm'?dormCeilings:roomCeilings[kind]||fixedCeilings;}
 // The teacher laptop is only present on computer floors. Separate base and
 // lid bounds avoid treating the air above its keyboard as a solid monitor.
-const laptopVolumes=Object.freeze([V(-1.175,-.515,7.395,7.825,1.1475,1.1975),V(-1.175,-.515,7.354,7.429,1.1835,1.570)]);
+const labDesk=lecternForMap('computer');
+export const LAB_LAPTOP=Object.freeze({
+ x:(labDesk.minX+labDesk.maxX)/2,y:1.1475,z:(labDesk.minZ+labDesk.maxZ)/2,
+ yaw:turnedClass('computer')?0:Math.PI
+});
+function laptopVolume(front,back,bottom,top){
+ const {x,y,z,yaw}=LAB_LAPTOP,sign=Math.cos(yaw);
+ const a=z+sign*front,b=z+sign*back;
+ return V(x-.33,x+.33,Math.min(a,b),Math.max(a,b),y+bottom,y+top);
+}
+const laptopVolumes=Object.freeze([
+ laptopVolume(-.215,.215,0,.052),laptopVolume(.181,.256,.034,.422)
+]);
 export const REAR_CLASS_CABINET=Object.freeze({...V(-6.16,-4.98,-9.94,-9.46,0,1.47),id:'rear-class-cabinet'});
 const ordinaryFurniture=Object.freeze([Object.freeze(turnBox(REAR_CLASS_CABINET))]);
 export function specialFurnitureVolumes(map='classroom',seats){
@@ -246,23 +292,17 @@ export const OFFICE_SOLIDS=Object.freeze([
  V(ROLE_LOCKER.x-.37,ROLE_LOCKER.x+.35,ROLE_LOCKER.z-1.40,ROLE_LOCKER.z+1.40,0,2.28),
  V(ALCOVE_STORAGE.x-.35,ALCOVE_STORAGE.x+.35,ALCOVE_STORAGE.z-.36,ALCOVE_STORAGE.z+.36,0,1.99)
 ]);
-const TIER_Z=Object.freeze([CLASSROOM.minZ,...[-5.90,-2.30,1.30].flatMap(z=>[0,.07,.14,.21].map(d=>Number((z+d).toFixed(2))))]);
-const TIER_X=Object.freeze([CLASSROOM.minX,...Array.from({length:13},(_,i)=>Number((CLASSROOM.maxX-(12-i)*.10).toFixed(2)))]);
 export function floorHeight(x,z,map='classroom',deck=0){
  if(map==='pool')return poolFloor(x,z);
  if(map==='bus')return busFloorHeight(x,z,deck);
  if(mapKind(map)==='playground')return playgroundFloorHeight(x,z);
  if(mapKind(map)==='toilet'||mapKind(map)==='dorm')return 0;
+ if(mapKind(map)==='tiered'&&z>=TIER_STEPS[0].minZ)return tierHeight(x,z);
  if(turnedClass(map)){x=CLASS_TURN.x-x;z=CLASS_TURN.z-z;}
  if(z<=PODIUM.back&&z>=PODIUM.front-PODIUM.tread&&Math.abs(x)<=PODIUM.halfWidth+PODIUM.tread){
   return Math.abs(x)<=PODIUM.halfWidth&&z>=PODIUM.front?PODIUM.height:PODIUM.height/2;
  }
- if(mapKind(map)!=='tiered'||x>=CLASSROOM.maxX||x<CLASSROOM.minX||z<CLASSROOM.minZ||z>=TIER_Z.at(-1))return 0;
- // Four shallow risers reach each desk platform. The side aisle breaks the
- // same change in elevation into individual steps from the corridor door.
- const rowSteps=TIER_Z.slice(1).reduce((count,edge)=>count+Number(z<edge),0);
- const aisleSteps=Math.max(0,Math.floor((CLASSROOM.maxX-x+1e-8)/.10));
- return Math.min(rowSteps,aisleSteps)*.105;
+ return 0;
 }
 export function jumpHeadroom(actor,map,ground){
  const head=actor.id===-1?TEACHER_PROPORTIONS.bodyHeight:STUDENT_PROPORTIONS.bodyHeight;
@@ -301,8 +341,7 @@ export function actorBodyVolume(actor,map='classroom'){
 export function floorTiles(map='tiered'){
  if(mapKind(map)==='playground')return PLAYGROUND_LAYOUT.steps.map(s=>({minX:s.x-s.width/2,maxX:s.x+s.width/2,minZ:s.z-s.depth/2,maxZ:s.z+s.depth/2,height:s.top}));
  if(mapKind(map)!=='tiered')return [];
- const xs=TIER_X,zs=TIER_Z,out=[];
- for(let i=0;i<xs.length-1;i++)for(let j=0;j<zs.length-1;j++){const h=floorHeight((xs[i]+xs[i+1])/2,(zs[j]+zs[j+1])/2,map);if(h>0)out.push({minX:xs[i],maxX:xs[i+1],minZ:zs[j],maxZ:zs[j+1],height:h});}return out;
+ return tierTiles;
 }
 export function walkableFootprint(x,z,r=.18,context=null){
  if(context?.map==='bus')return busFootprint(x,z,r);

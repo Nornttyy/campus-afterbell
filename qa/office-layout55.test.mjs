@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.module.js';
 import {campusScene} from './campus-geometry54-helpers.mjs';
 import {createRoomVariants} from '../dist/room-variants.js';
-import {OFFICE,OFFICE_DESKS,OFFICE_CHAIRS,OFFICE_BOARD,LIFT,LECTERN,PODIUM,CLASSROOM,CORRIDOR,createLayoutContext,createSeatLayout,walkRoute,chairExit,blocked,enclosureVolumes} from '../dist/classroom-layout.js';
+import {OFFICE,OFFICE_DESKS,OFFICE_CHAIRS,OFFICE_BOARD,LIFT,lecternForMap,CLASS_TURN,PODIUM,CLASSROOM,CORRIDOR,createLayoutContext,createSeatLayout,walkRoute,chairExit,blocked,enclosureVolumes} from '../dist/classroom-layout.js';
 const box=o=>{o.updateWorldMatrix(true,true);return new T.Box3().setFromObject(o,true);};
 const overlaps=(a,b)=>['x','y','z'].every(k=>Math.min(a.max[k],b.max[k])-Math.max(a.min[k],b.min[k])>1e-5);
 function lab(scene,screenContent=null,officeScreens=new Map()){
@@ -56,15 +56,47 @@ test('each office drawer opens independently and retains its own item parent and
 
 test('twenty-seat layouts hide spare hardware and pass exactly the active screens to the content owner',()=>{
  const scene=new T.Scene(),calls=[],content={update(...a){calls.push(a);},dispose(){}},f=lab(scene,content,new Map([[0,'office-screen']]));try{
-  f.variants.setMap('computer');for(const [pattern,rows,cols]of[['rows-wide',4,5],['rows-long',5,4]]){const seats=createSeatLayout(73,pattern,'computer');assert.equal(seats.length,20);const zs=new Set(seats.map(s=>s.deskZ));assert.equal(zs.size,rows);assert.ok([...zs].every(z=>seats.filter(s=>s.deskZ===z).length===cols));assert.ok(seats.every(s=>s.yaw===0));f.variants.setSeats(seats);f.variants.update({students:[]});const latest=calls.at(-1);assert.equal(latest[1].size,20);assert.equal([...f.variants.stations.values()].filter(o=>o.visible).length,20);assert.equal(latest[2],f.variants.teacherScreen);assert.equal(latest[3].get(0),'office-screen');}
+  f.variants.setMap('computer');
+  for(const [pattern,rows,cols] of [['rows-wide',4,5],['rows-long',5,4]]){
+   const seats=createSeatLayout(73,pattern,'computer');
+   assert.equal(seats.length,20);
+   const zs=new Set(seats.map(s=>s.deskZ));assert.equal(zs.size,rows);
+   assert.ok([...zs].every(z=>seats.filter(s=>s.deskZ===z).length===cols));
+   f.variants.setSeats(seats);f.variants.update({students:[]});
+   const latest=calls.at(-1);assert.equal(latest[1].size,20);
+   assert.equal([...f.variants.stations.values()].filter(o=>o.visible).length,20);
+   assert.equal(latest[2],f.variants.teacherScreen);assert.equal(latest[3].get(0),'office-screen');
+   const classroom=createSeatLayout(73,pattern,'classroom');
+   for(const s of seats){
+    assert.equal(s.yaw,classroom[s.id].yaw);
+    assert.ok(s.deskZ<s.z,'station must face the board end');
+    const display=latest[1].get(s.id);
+    const centre=display.getWorldPosition(new T.Vector3());
+    const normal=new T.Vector3(0,0,1).applyQuaternion(display.getWorldQuaternion(new T.Quaternion()));
+    const toChair=new T.Vector3(s.x-centre.x,0,s.z-centre.z).normalize();
+    assert.ok(normal.dot(toChair)>.99,'screen faces away from its chair '+s.id);
+   }
+  }
   f.variants.setSeats(createSeatLayout(73,'pairs'));assert.equal([...f.variants.stations.values()].filter(o=>o.visible).length,30);f.variants.setMap('classroom');f.variants.update({});assert.equal(calls.at(-1)[1].size,0);assert.equal(calls.at(-1)[2],null);
  }finally{f.dispose();}
 });
 
 test('lecture laptop rests exactly on the lectern without intersecting bezel or scaling furniture',()=>{
  const scene=new T.Scene(),f=lab(scene);try{
-  f.variants.setMap('computer');const laptop=scene.getObjectByName('teacher-lecture-laptop'),b=box(laptop);assert.ok(Math.abs(b.min.y-1.1475)<1e-6);assert.ok(b.min.x>LECTERN.minX&&b.max.x<LECTERN.maxX&&b.min.z>LECTERN.minZ&&b.max.z<LECTERN.maxZ);assert.deepEqual(laptop.scale.toArray(),[1,1,1]);
-  assert.equal(LECTERN.minZ,PODIUM.front,'lectern top meets the student-facing edge of the upper landing');
+  f.variants.setMap('computer');
+  const laptop=scene.getObjectByName('teacher-lecture-laptop'),b=box(laptop),desk=lecternForMap('computer');
+  assert.ok(Math.abs(b.min.y-1.1475)<1e-6);
+  assert.ok(b.min.x>desk.minX&&b.max.x<desk.maxX&&b.min.z>desk.minZ&&b.max.z<desk.maxZ);
+  assert.deepEqual(laptop.scale.toArray(),[1,1,1]);
+  assert.equal(desk.maxZ,CLASS_TURN.z-PODIUM.front,'lectern top meets the student-facing edge of the upper landing');
+  const cases=enclosureVolumes('computer').filter(v=>v.minY>=b.min.y-1e-6&&v.maxY<=b.max.y+.01&&Math.abs(v.maxX-v.minX-.66)<1e-6);
+  assert.equal(cases.length,2);
+  for(const c of cases)assert.ok(c.minZ>desk.minZ&&c.maxZ<desk.maxZ&&c.minX>desk.minX&&c.maxX<desk.maxX);
+  const touches=p=>cases.some(c=>p.x>=c.minX&&p.x<=c.maxX&&p.y>=c.minY&&p.y<=c.maxY&&p.z>=c.minZ&&p.z<=c.maxZ);
+  assert.ok(touches(laptop.localToWorld(new T.Vector3(0,.02,0))));
+  assert.ok(!touches(laptop.localToWorld(new T.Vector3(0,.21,0))),'air above the keys');
+  assert.ok(touches(laptop.getObjectByName('teacher-laptop-screen').parent.localToWorld(new T.Vector3(0,.193,0))));
   const screen=f.variants.teacherScreen;assert.equal(screen.userData.animated,true);const world=screen.getWorldPosition(new T.Vector3()),normal=new T.Vector3(0,0,1).applyQuaternion(screen.getWorldQuaternion(new T.Quaternion()));const hit=new T.Raycaster(world.clone().addScaledVector(normal,.01),normal.clone().negate(),0,.015).intersectObject(laptop,true);assert.equal(hit[0].object,screen,'display face must stay in front of physical lid');
+  assert.ok(normal.z<-.98,'the display faces the teacher standing between the board and the desk');
  }finally{f.dispose();}
 });

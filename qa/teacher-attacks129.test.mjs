@@ -61,14 +61,26 @@ test('Doubao finishes the slower basic swing before another attack can start',()
 
 test('eraser follows the aim at constant speed for level, rising and falling shots',()=>{
  for(const pitch of [-.25,0,.3]){
-  const r=lesson('male');r.player.pitch=pitch;assert.ok(r.teacherSkill());
+  const r=lesson('male');
+  // At the faster speed a low arc reaches the upright books before 0.36 s.
+  // Measure free flight in a clear lane, then check desk contact separately.
+  r.layout.seats=[];r.player.pitch=pitch;assert.ok(r.teacherSkill());
   const c=r.chalks[0],start={...c};flight(r,.36);
   assert.ok(!c.dead);
-  assert.equal(c.vy,start.vy);assert.ok(Math.abs(Math.hypot(c.vx,c.vy,c.vz)-13)<1e-9);
-  const t=Math.round(.36*60)/60-.16;
-  assert.ok(Math.abs(c.y-start.y+13*Math.sin(pitch)*t)<1e-7);
-  assert.ok(Math.abs(c.z-start.z-13*Math.cos(pitch)*t)<1e-7);
+  const speed=26,t=Math.round(.36*60)/60-.16;
+  assert.equal(c.vy,start.vy);assert.ok(Math.abs(Math.hypot(c.vx,c.vy,c.vz)-speed)<1e-9);
+  assert.ok(Math.abs(c.y-start.y+speed*Math.sin(pitch)*t)<1e-7);
+  assert.ok(Math.abs(c.z-start.z-speed*Math.cos(pitch)*t)<1e-7);
  }
+});
+test('a low eraser shot stops at an upright book instead of passing through at full speed',()=>{
+ const r=lesson('male');r.player.pitch=.30;
+ const id=0;r.layout.seats=[{id,x:0,z:4.48,deskX:0,deskZ:3.7,yaw:Math.PI}];
+ r.books[id].amount=1;
+ assert.ok(r.teacherSkill());flight(r,.36);
+ const impacts=r.drainEvents().filter(e=>e.type==='chalk-hit'&&e.projectile==='eraser');
+ assert.equal(impacts.length,1);assert.equal(impacts[0].kind,'desk');
+ assert.ok(impacts[0].y>.875&&Math.abs(impacts[0].z-3.7)<.4);
 });
 test('an eraser impact stuns a cluster once and walls shield the far side',()=>{
  const r=lesson('male');
@@ -77,7 +89,9 @@ test('an eraser impact stuns a cluster once and walls shield the far side',()=>{
  const near=target(r,1,.8,1.8),second=target(r,2,-1.1,1.7),behind=target(r,3,.2,2.6),far=target(r,4,3.1,1.8);
  assert.ok(r.teacherSkill());r._advanceChalk(.62);
  assert.deepEqual([near,second,behind,far].map(a=>a.captivity),['stunned','stunned','free','free']);
- const impacts=r.drainEvents().filter(e=>e.projectile==='eraser');
+ const events=r.drainEvents().filter(e=>e.projectile==='eraser');
+ assert.deepEqual(events.map(e=>e.type),['chalk-throw','chalk-hit']);
+ const impacts=events.filter(e=>e.type==='chalk-hit');
  assert.equal(impacts.length,1);assert.ok(Math.abs(impacts[0].z-2)<1e-8);assert.equal(r.chalks.length,0);
 });
 test('hitting a pupil or the floor also triggers the radius',()=>{
@@ -87,7 +101,9 @@ test('hitting a pupil or the floor also triggers the radius',()=>{
   const direct=target(r,1,ground?.85:0,ground?0:2),other=target(r,2,1.25,ground?0:2);
   assert.ok(r.teacherSkill());flight(r,.7);
   assert.equal(direct.captivity,'stunned');assert.equal(other.captivity,'stunned');
-  assert.equal(r.drainEvents().find(e=>e.projectile==='eraser')?.kind,ground?'floor':'student');
+  const events=r.drainEvents().filter(e=>e.projectile==='eraser');
+  assert.deepEqual(events.map(e=>e.type),['chalk-throw','chalk-hit']);
+  assert.equal(events[1].kind,ground?'floor':'student');
  }
 });
 

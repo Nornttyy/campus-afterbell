@@ -4,14 +4,15 @@ import {createSoloRound} from '../dist/solo-round.js';
 import {createCampusServer} from '../server/server.js';
 import {connectCampusRoom} from '../dist/network-client.js';
 import {CampusRoom} from '../dist/room-simulation.js';
-import {actorFloorHeight,floorHeight} from '../dist/classroom-layout.js';
+import {actorFloorHeight,floorHeight,CLASSROOM} from '../dist/classroom-layout.js';
 import {JUMP_SPEED,stepJump} from '../dist/actor-jump90.js';
 
 for(const role of ['student','teacher']){
  test(role+' leaves the floor once, falls back to the same support, and respects restricted poses',()=>{
   const r=createSoloRound({role,map:'tiered',seed:90});r.start({gathering:true});const p=r.player;
-  Object.assign(p,{x:0,z:-7,seated:false,crouched:false,captivity:'free',caught:false});
-  const start=actorFloorHeight(p,r.map);assert.ok(start>0);
+  // The high landing is behind the last row, opposite the board.
+  Object.assign(p,{x:0,z:CLASSROOM.maxZ-.65,seated:false,crouched:false,captivity:'free',caught:false});
+  const start=actorFloorHeight(p,r.map);assert.equal(start,1.26);
   assert.equal(r.jump(),true);assert.equal(r.jump(),false);
   for(let i=0;i<15;i++)r.step(1/60);
   const apex=r.snapshot().player.jumpHeight;assert.ok(apex>.60&&apex<.64,String(apex));assert.equal(r.jump(),false);

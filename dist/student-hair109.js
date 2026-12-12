@@ -10,11 +10,18 @@ function bobSurface(){
  const uvHair=[.2280826,.0921907],uvEar=[.8317871,.17456055];
  const smooth=T.MathUtils.smoothstep;
  const add=(p,uv,ao)=>{points.push(...p);tones.push(...uv);occlusion.push(ao);return points.length/3-1;};
- const angles=new Set(Array.from({length:30},(_,i)=>12*i-180).filter(a=>Math.abs(a)<65||Math.abs(a)>105));
+ // Keep all notch and ear controls. The old uniform ring also inserted
+ // redundant points just 1–3 degrees away, all the way up the crown.
+ const angles=new Set();
  const parts=[-31,-8,22];
  for(const cut of parts)for(const offset of [-3,0,3])angles.add(cut+offset);
  for(const edge of [-57,-50,-47,47,50,57])angles.add(edge);
  for(let d=65;d<=105;d+=10){angles.add(d);angles.add(-d);}
+ const controls=[...angles];
+ for(let a=-180;a<180;a+=12){
+  if(Math.abs(a)>=65&&Math.abs(a)<=105)continue;
+  if(controls.every(c=>Math.abs(c-a)>3))angles.add(a);
+ }
  const ringAngles=[...angles].sort((a,b)=>a-b);
  const rings=[];
  // A single continuous cap, with thickness around its straight hem. At the
@@ -27,11 +34,14 @@ function bobSurface(){
    // The bob wraps forward at the cheeks and turns under the nape.
    // Keep the temple opening in the same angular sector as the ear.
    const nape=smooth(Math.abs(deg),96,166);
-   const hem=T.MathUtils.lerp(1.553+notch-.009*Math.sin(a),1.206+.023*smooth(Math.abs(deg),57,105)+.078*nape,side);
+   const hem=T.MathUtils.lerp(1.553+notch-.009*Math.sin(a),1.206+.023*smooth(Math.abs(deg),57,105)+.009*nape,side);
    const topRadius=.298-.008*Math.cos(a);
    const edgeRadius=.297-.035*side-.021*nape;
+   // Turn the back edge inward to meet the neck. The old upward hem
+   // exposed the open boundary left by the original hair triangles.
+   const underTurn=.042*smooth(Math.abs(deg),96,134);
    const profile=[
-    [hem+.022,edgeRadius-.071,.50],[hem+.002,edgeRadius-.017,.38],
+    [hem+.022-underTurn,edgeRadius-.071,.50],[hem+.002,edgeRadius-.017,.38],
     [hem+.003,edgeRadius,.17],[hem+Math.min(.018,(1.616-hem)*.095),edgeRadius+.004,.06],
     [T.MathUtils.lerp(hem,1.616,.20),T.MathUtils.lerp(edgeRadius,topRadius,.36)+.011*side,.065],
     [T.MathUtils.lerp(hem,1.616,.435),T.MathUtils.lerp(edgeRadius,topRadius,.59)+.014*side,.018],
@@ -65,14 +75,16 @@ function bobSurface(){
  // openings down to the inside of the cap. Roll the skin back into the brow
  // above the sockets and under both temples, using the same head binding.
  const forehead=[
-  [1.491,.165],[1.503,.187],[1.514,.200],[1.533,.203],
+  [1.491,.165],[1.503,.196],[1.514,.206],[1.533,.204],
   [1.555,.201],[1.578,.193],[1.599,.167]
  ];
- const halfColumns=12,stride=halfColumns*2+1;
+ // Keep tighter spacing over the bridge and where the brow rolls back.
+ const brow=[0,.018,.036,.057,.082,.105,.129,.15,.168];
+ const halfColumns=brow.length-1,stride=halfColumns*2+1;
  for(const [y,front] of forehead){
   for(let column=-halfColumns;column<=halfColumns;column++){
-   const x=column*.014;
-   const bridge=.011*(1-smooth(Math.abs(x),.012,.055))*(1-smooth(y,1.510,1.535));
+   const x=Math.sign(column)*brow[Math.abs(column)];
+   const bridge=.012*(1-smooth(Math.abs(x),.012,.055))*(1-smooth(y,1.510,1.535));
    const z=front+bridge-1.84*x*x-.058*smooth(Math.abs(x),.133,.168);
    const i=add([x,y,z],uvEar,.035+.12*smooth(y,1.518,1.564));
    if(column>-halfColumns&&y>forehead[0][0])indices.push(i-stride-1,i-stride,i-1,i-stride,i,i-1);

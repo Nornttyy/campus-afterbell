@@ -25,22 +25,28 @@ test('free pupil turns take the shortest arc and preserve exact action alignment
 });
 
 test('real arrival corners no longer snap the visible body without changing navigation',()=>{
- const round=new ClassroomRound({seed:73});round.start({gathering:true});round.startBell();
- const samples=new Map(),previous=new Map();let abrupt=0,checked=0;
- for(let frame=0;frame<1800;frame++){
-  const state=round.step(DT);
-  for(const pupil of state.students){
-   const before=JSON.stringify(pupil),prior=samples.get(pupil.id),old=previous.get(pupil.id);
-   const next=sampleActorHeading(prior,pupil,state.sceneElapsed);
-   assert.equal(JSON.stringify(pupil),before,'visual smoothing changed collision/target coordinates');
-   if(prior?.free&&next.free&&old){
-    const elapsed=state.sceneElapsed-prior.time;
-    assert.ok(Math.abs(angle(next.yaw-prior.yaw))<=5.5*elapsed+1e-8,'visible student turned instantaneously');
-    if(Math.abs(angle(pupil.yaw-old.yaw))>.8)abrupt++;
-    checked++;
+ // Straight arrival spans intentionally avoid a number of the old grid
+ // corners. Exercise both the regular and the stepped room in a real bell run.
+ let abrupt=0,checked=0;
+ for(const [map,seed] of [['classroom',73],['tiered',6]]){
+  const round=new ClassroomRound({map,seed});round.start({gathering:true});round.startBell();
+  const samples=new Map(),previous=new Map();const turning=new Set();
+  for(let frame=0;frame<1800;frame++){
+   const state=round.step(DT);
+   for(const pupil of state.students){
+    const before=JSON.stringify(pupil),prior=samples.get(pupil.id),old=previous.get(pupil.id);
+    const next=sampleActorHeading(prior,pupil,state.sceneElapsed);
+    assert.equal(JSON.stringify(pupil),before,'visual smoothing changed collision/target coordinates');
+    if(prior?.free&&next.free&&old){
+     const elapsed=state.sceneElapsed-prior.time;
+     assert.ok(Math.abs(angle(next.yaw-prior.yaw))<=5.5*elapsed+1e-8,'visible student turned instantaneously');
+     if(Math.abs(angle(pupil.yaw-old.yaw))>.8){abrupt++;turning.add(pupil.id);}
+     checked++;
+    }
+    samples.set(pupil.id,next);previous.set(pupil.id,pupil);
    }
-   samples.set(pupil.id,next);previous.set(pupil.id,pupil);
   }
+  assert.ok(turning.size>=15,map+' did not exercise enough distinct walkers');
  }
  assert.ok(abrupt>100,'fixture did not exercise real grid corners');assert.ok(checked>1000);
 });

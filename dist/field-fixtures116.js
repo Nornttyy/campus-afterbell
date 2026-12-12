@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js';
 import {GROUND_ITEM_ANCHOR} from './ground-item-size191.js?v=campus-274&rev=274';
-import {coolerPoint,GROUND_ITEM_SCALE} from './field-items116.js?v=campus-275&rev=275';
-import {createDeskItem,setWasteModel} from './game-actors.js?v=campus-275&rev=275';
+import {coolerPoint,GROUND_ITEM_SCALE} from './field-items116.js?v=campus-276&rev=276';
+import {createDeskItem,setWasteModel} from './game-actors.js?v=campus-276&rev=276';
 import {restDeskItem} from './prop-assets.js?v=campus-83';
 import {setDish} from './hotpot-food94.js?v=campus-94&rev=206';
 
