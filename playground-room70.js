@@ -1,10 +1,10 @@
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
-import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-272&rev=272';
+import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-274&rev=274';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
-import {createDeskItem} from './game-actors.js?v=campus-272&rev=272';
-import {practiceHurdles,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-249&rev=249';
-export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-249&rev=249';
+import {createDeskItem} from './game-actors.js?v=campus-274&rev=274';
+import {practiceHurdles,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-274&rev=274';
+export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-274&rev=274';
 
 // The reference has an OPEN sports ground, not desks standing on a green floor.
 // The track, platform and vending machines share their placement with the rules.
@@ -235,7 +235,9 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  }
  box(frame,[board.x,board.y-board.height/2-.04,board.z-.10],[board.width+.12,.04,.16]);
  const boardTarget=new T.Mesh(ownGeo(new T.PlaneGeometry(board.width,board.height)),new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));materials.add(boardTarget.material);boardTarget.name='playground-teacher-writing-board';boardTarget.position.set(board.x,board.y,board.z-.061);boardTarget.rotation.y=Math.PI;boardTarget.userData.interaction='board';group.add(boardTarget);referenceObjects.push(boardTarget);
- const print=key=>{const paper=mat('#ffffff',{map:ownTexture(paintedTexture(key)),roughness:.85});paper.userData.printAspect=({advance:2.4,sun:2.4,campus:2.60,exercise:2.60,rules:1.91,sports:1.70,station:1.19})[key]??3;return paper;};
+ // The current posters are full 1080×360 or 2172×724 sheets. The ratios
+ // of the old cropped previews squeezed the station lettering in particular.
+ const print=key=>{const paper=mat('#ffffff',{map:ownTexture(paintedTexture(key)),roughness:.85});paper.userData.printAspect=3;return paper;};
  const cartPrint=ownTexture(paintedTexture('icecart'));
  const colors=[print('campus'),print('sun'),print('exercise'),print('sports')],rules=print('rules');
  const stationPrint=print('station');
@@ -289,7 +291,8 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   }
   if(Math.abs(z+1.1-bannerZ)>3.9)wallPoster(colors[(i+1)%4],[b.minX+.011,1.30,z+1.1],3.2,1.34,Math.PI/2);
  }
- wallPoster(colors[3],[t.cx,1.30,b.minZ+.011],5.4,1.8,0);
+ // Keep the poster clear of the pole and its switch when read from the track.
+ wallPoster(colors[3],[t.cx-3.45,1.30,b.minZ+.011],5.4,1.8,0);
  const vendingTargets=new Map();
  const buttonGeometry=ownGeo(new T.CylinderGeometry(.080,.084,.037,12).rotateX(Math.PI/2));
  const buttonRed=mat('#d51918',{roughness:.46}),controlBlue=mat('#096ba5',{roughness:.52});

@@ -61,6 +61,23 @@ function bobSurface(){
  for(let i=0;i<first.length;i++)indices.push(first[i],underneath,first[(i+1)%first.length]);
  const crown=add([0,1.770,-.027],uvHair,0),last=rings.at(-1);
  for(let i=0;i<last.length;i++)indices.push(last[i],last[(i+1)%last.length],crown);
+ // The old locks shared triangles with the forehead. Removing them left
+ // openings down to the inside of the cap. Roll the skin back into the brow
+ // above the sockets and under both temples, using the same head binding.
+ const forehead=[
+  [1.491,.165],[1.503,.187],[1.514,.200],[1.533,.203],
+  [1.555,.201],[1.578,.193],[1.599,.167]
+ ];
+ const halfColumns=12,stride=halfColumns*2+1;
+ for(const [y,front] of forehead){
+  for(let column=-halfColumns;column<=halfColumns;column++){
+   const x=column*.014;
+   const bridge=.011*(1-smooth(Math.abs(x),.012,.055))*(1-smooth(y,1.510,1.535));
+   const z=front+bridge-1.84*x*x-.058*smooth(Math.abs(x),.133,.168);
+   const i=add([x,y,z],uvEar,.035+.12*smooth(y,1.518,1.564));
+   if(column>-halfColumns&&y>forehead[0][0])indices.push(i-stride-1,i-stride,i-1,i-stride,i,i-1);
+  }
+ }
  // Rebuild the side panel around the ear. Each perimeter point is shared
  // with the surrounding hair. The helix rolls out in front of the opening
  // and shades a shallow concha, with a narrower, hanging lobe below.

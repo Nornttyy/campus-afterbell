@@ -1,10 +1,11 @@
 import {World, SAPBroadphase, Body, Vec3, Box, Sphere, Cylinder, Quaternion, Plane} from './vendor/cannon-es-0.20.0.min.js';
-import {projectileVolumes} from './smoke-physics.js?v=campus-272&rev=272';
-import {mapBounds, mapKind, PODIUM, CLASS_TURN, turnedClass, floorTiles} from './classroom-layout.js?v=campus-272&rev=272';
+import {projectileVolumes} from './smoke-physics.js?v=campus-274&rev=274';
+import {mapBounds, mapKind, PODIUM, CLASS_TURN, turnedClass, floorTiles} from './classroom-layout.js?v=campus-274&rev=274';
 import {BUS} from './bus-layout86.js?v=campus-270&rev=270';
 import {BASIN} from './pool-layout.js?v=campus-117&rev=180';
 
-const worlds=new WeakMap(), step=1/120, anchorHeight=.075;
+import {GROUND_ITEM_ANCHOR as anchorHeight} from './ground-item-size191.js?v=campus-274&rev=274';
+const worlds=new WeakMap(), step=1/120;
 const weights={drink:.33,burger:.145,phone:.175,lunch:.27,snack:.035,noodles:.045,chips:.04,gum:.013,foodWaste:.008,hotpotPlate:.20,hotpotBite:.025};
 const sideways=new Quaternion().setFromAxisAngle(new Vec3(1,0,0),Math.PI/2);
 const centerOffset=new Vec3(),offset=new Vec3();

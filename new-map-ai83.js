@@ -1,10 +1,10 @@
-import {takeLoose} from './field-items116.js?v=campus-272&rev=272';
-import {PLAYGROUND_LAYOUT} from './playground-layout70.js?v=campus-249&rev=249';
+import {takeLoose,takeCooler,setCoolerOpen,coolerPoint} from './field-items116.js?v=campus-274&rev=274';
+import {PLAYGROUND_LAYOUT} from './playground-layout70.js?v=campus-274&rev=274';
 import {DORM_ROOMS,DORM_BUNK_ROWS,dormRoomPoint} from './dorm-layout70.js?v=campus-95&rev=202';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-94&rev=156';
 import {toiletPlanForSeats,stallPoint} from './toilet-layout70.js?v=campus-270&rev=270';
-import {normalWalkSpeed} from './movement55.js?v=campus-249&rev=249';
-import {releaseMapActivity} from './map-activities77.js?v=campus-272&rev=272';
+import {normalWalkSpeed} from './movement55.js?v=campus-274&rev=274';
+import {releaseMapActivity} from './map-activities77.js?v=campus-274&rev=274';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export const vendingApproach=v=>({x:v.x+Math.sin(v.yaw)*.94+Math.cos(v.yaw)*.51,z:v.z+Math.cos(v.yaw)*.94-Math.sin(v.yaw)*.51});
 // Locations come from the existing reference-based furnishings. Delays and
@@ -47,6 +47,13 @@ function roam(round,a){
 // running strides before choosing another activity, independently of the class.
 function fieldVisit(round,a){
  const t=PLAYGROUND_LAYOUT.track;
+ // Alternate ordinary grass breaks with a look at one of the two signs.
+ // Stand on the grass side so a resting group never blocks a lane.
+ if(a._fieldVisits>0&&a._fieldVisits%2===1){
+  const sign=PLAYGROUND_LAYOUT.notices[a.x>t.cx?0:1];
+  const point={x:sign.x-Math.sin(sign.yaw)*1.65,z:sign.z+round._range(-2,2)};
+  if(goal(round,a,point,{grass:true,face:sign}))return true;
+ }
  for(let i=0;i<4;i++){
   const point={x:t.cx+round._range(-.78,.78)*t.innerRadius,z:t.cz+round._range(-1,1)*(t.straightHalf+t.innerRadius*.46)};
   if(!round._blocked(point.x,point.z,.23)&&goal(round,a,point,{grass:true}))return true;
@@ -56,7 +63,7 @@ function fieldVisit(round,a){
 function chooseExercise(round,a){
  if(a._laneLegs>0){a._laneLegs--;return roam(round,a);}
  a._laneLegs=Math.floor(round._range(7,18));
- if(fieldVisit(round,a))return true;
+ if(fieldVisit(round,a)){a._fieldVisits=(a._fieldVisits||0)+1;return true;}
  return roam(round,a);
 }
 export function startFieldWalkers(round){
@@ -86,6 +93,46 @@ function goal(round,a,point,extra){
  if(!route.length&&distance(a,point)>.12)return false;
  a._outdoorGoal={...extra,point,route};return true;
 }
+function chooseSupply(round,a){
+ const choices=PLAYGROUND_LAYOUT.vending.map(v=>({
+  point:vendingApproach(v),visit:{vendingId:v.id},
+  cost:distance(a,v)+round.students.filter(o=>o!==a&&(o._outdoorGoal?.vendingId===v.id||distance(o,v)<2)).length*12
+ }));
+ for(const [cartId,c] of PLAYGROUND_LAYOUT.coolers.entries()){
+  if(!cartHasFood(round,cartId)||round.students.some(o=>o!==a&&(o._outdoorGoal?.cartId===cartId||distance(o,c)<1.6)))continue;
+  const point={x:c.x+.90*Math.sin(c.yaw),z:c.z+.90*Math.cos(c.yaw)};
+  choices.push({point,visit:{cartId},cost:distance(a,point)+(a._lastCart===cartId?12:0)});
+ }
+ for(const choice of choices.sort((x,y)=>x.cost-y.cost))if(goal(round,a,choice.point,choice.visit))return true;
+ return false;
+}
+function cartHasFood(round,id){
+ return round.coolerSlots.slice(id*3,id*3+3).some(s=>s.action);
+}
+function leaveSupply(round,a,source){
+ const side=a.id%2?1:-1;
+ for(const offset of [side*4,-side*4,side*7,-side*7]){
+  const point={x:source.x+Math.sin(source.yaw)*(3+a.id%3),z:source.z+offset};
+  if(goal(round,a,point,{leaveVending:true}))break;
+ }
+ a.pitch=0;a._decisionAt=round.elapsed;
+}
+function visitCart(round,a,g){
+ const id=g.cartId,cart=PLAYGROUND_LAYOUT.coolers[id];
+ const free=[0,1,2].map(i=>3*id+i).filter(i=>round.coolerSlots[i].action);
+ // Human players can still take the item or shut the lid during this pause.
+ if(g.pickAt==null&&free.length){
+  if(!round.coolerLids[id]&&!setCoolerOpen(round,true,id,a))return;
+  g.pickAt=round.elapsed+.65;g.slot=free[Math.floor(round._random()*free.length)];
+ }
+ if(round.coolerLids[id]&&free.includes(g.slot)){
+  const point=coolerPoint(g.slot);
+  a.yaw=Math.atan2(point.x-a.x,point.z-a.z);a.pitch=.56;
+  if(round.elapsed<g.pickAt){a._outdoorGoal=g;a.mood='standing';return;}
+  if(takeCooler(round,g.slot,a)){a._lastCart=id;leaveSupply(round,a,cart);return;}
+ }
+ a.pitch=0;a._outdoorAt=round.elapsed+1;
+}
 export function advancePlaygroundPupil(round,a,dt){
  if(round.map!=='playground'||a.isPlayer||a.networkHuman)return false;
  // Keep a held action alive between the shared AI decision ticks.
@@ -95,15 +142,14 @@ export function advancePlaygroundPupil(round,a,dt){
   const g=a._outdoorGoal;
   if(round._follow(a,g.route,normalWalkSpeed(a,round.map),dt,.2)){
    a._outdoorGoal=null;
-   if(g.grass&&!a.isTeammate)a._outdoorAt=round.elapsed+round._range(1.3,4.5);
+   if(g.grass&&!a.isTeammate){
+    a._outdoorAt=round.elapsed+round._range(1.3,4.5);
+    if(g.face)a.yaw=Math.atan2(g.face.x-a.x,g.face.z-a.z);
+   }
+   if(g.cartId!=null){visitCart(round,a,g);return true;}
    if(g.vendingId){
-    
     if(round._collectVendingFood(a,g.vendingId)){
-     const v=PLAYGROUND_LAYOUT.vending.find(v=>v.id===g.vendingId),side=a.id%2?1:-1;
-     for(const offset of[side*4,-side*4,side*7]){
-      const point={x:v.x+Math.sin(v.yaw)*(3+a.id%3),z:v.z+offset};
-      if(goal(round,a,point,{leaveVending:true}))break;
-     }
+     leaveSupply(round,a,PLAYGROUND_LAYOUT.vending.find(v=>v.id===g.vendingId));
     }else if(round._pressVendingButton(a,g.vendingId)){
      a._outdoorGoal=g;a.mood='standing';return true;
     }a._decisionAt=round.elapsed;
@@ -119,9 +165,7 @@ export function advancePlaygroundPupil(round,a,dt){
   if(a._slots.some(s=>s.action))return false; // Shared consumption/evidence/scoring, never free points.
   if(round.elapsed<(a._outdoorAt||0))return true;
   a._outdoorAt=round.elapsed+2;
-  const cost=v=>distance(a,v)+round.students.filter(o=>o!==a&&(o._outdoorGoal?.vendingId===v.id||distance(o,v)<2)).length*12;
-  const machines=[...PLAYGROUND_LAYOUT.vending].sort((x,y)=>cost(x)-cost(y));
-  for(const v of machines)if(goal(round,a,vendingApproach(v),{vendingId:v.id}))return true;
+  if(chooseSupply(round,a))return true;
  }else{
   if(round.elapsed>=(a._outdoorAt||0))a._outdoorAt=chooseExercise(round,a)?0:round.elapsed+1;
  }

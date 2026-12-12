@@ -1,12 +1,12 @@
+import {GROUND_ITEM_ANCHOR} from './ground-item-size191.js?v=campus-274&rev=274';
 // Classroom coordinates. The corridor bin sits outside the rear classroom door.
 export const broomHooks=Array.from({length:8},(_,i)=>({x:-6.46,y:.92,z:-4.9+i*1.27}));
 export const cleaningBins=[{x:-2.7,y:.66,z:8.24,yaw:Math.PI},{x:7.94,y:.66,z:-2.70,yaw:Math.PI/2}];
 export const cleanupRules=Object.freeze({sweepSeconds:5,binSeconds:2,binCooldown:22,litterRespawn:45,scorePerBag:0});
 const wrappers=['snack','chips','noodles'];
-const finds=['snack','drink','chips','noodles'];
 function floorItem(round,point,action,dish){
  const id=round.nextGroundId++;
- const item={id,action,dish,x:point.x,z:point.z,y:action==='drink'?.070:.048,yaw:round._random()*Math.PI*2,spinX:0,spinZ:0,settled:true,map:'cleanup'};
+ const item={id,action,dish,x:point.x,z:point.z,y:GROUND_ITEM_ANCHOR,yaw:round._random()*Math.PI*2,spinX:0,spinZ:0,settled:true,map:'cleanup'};
  round.groundItems.set(id,item);return item;
 }
 function placeLitter(round,site){
@@ -15,8 +15,11 @@ function placeLitter(round,site){
 }
 export function createCleanup(round){
  const sites=round.seats.filter((_,i)=>i%2===0).map(seat=>{
-  const side=round._random()<.5?-.73:.73;
-  return {x:seat.deskX+side*Math.cos(seat.yaw),z:seat.deskZ-side*Math.sin(seat.yaw)};
+  // Use the aisle in front of a leg. Between paired desks there's often
+  // less room than the width of even one packet, let alone a broom head.
+  const side=round._random()<.5?-.48:.48;
+  return {x:seat.deskX+side*Math.cos(seat.yaw)-.75*Math.sin(seat.yaw),
+          z:seat.deskZ-side*Math.sin(seat.yaw)-.75*Math.cos(seat.yaw)};
  });
  sites.push({x:-5.94,z:-4.65},{x:-5.82,z:-4.02},{x:-6.11,z:-.61},{x:-5.97,z:-2.32},{x:.12,z:2.2},{x:7.93,z:4.9},{x:8.34,z:-3.7});
  for(const site of sites){site.dish=wrappers[Math.floor(round._random()*wrappers.length)];placeLitter(round,site);}
@@ -32,12 +35,29 @@ export function removeLitter(round,item){
  if(item?.litterSite)item.litterSite.next=round._sessionElapsed+(round.tuning?.litterRespawn??cleanupRules.litterRespawn);
 }
 export function restockLitter(round){
- for(const site of round.cleanup.sites)if(site.next<=round._sessionElapsed)placeLitter(round,site);
+ for(const site of round.cleanup.sites){
+  if(site.next>round._sessionElapsed)continue;
+  // A discovery belongs to the floor until someone actually picks it up.
+  if([...round.groundItems.values()].some(i=>Math.hypot(i.x-site.x,i.z-site.z)<.36)){site.next=round._sessionElapsed+1;continue;}
+  placeLitter(round,site);
+ }
 }
 function lookingAt(p,point,eye,slack){
  const x=point.x-eye.x,y=point.y-eye.y,z=point.z-eye.z,d=Math.hypot(x,y,z);
  const pitch=p.pitch||0,c=Math.cos(pitch);
  return d<=2.55&&(x*Math.sin(p.yaw)*c-y*Math.sin(pitch)+z*Math.cos(p.yaw)*c)/Math.max(d,.001)>slack;
+}
+function binReady(round,i){
+ const last=round.cleanup.bins[i];
+ return last==null||round._sessionElapsed>=last+(round.tuning?.binCooldown??cleanupRules.binCooldown);
+}
+export function cleanupSnapshot(round){
+ const {bins,cleaned,drawers}=round.cleanup;
+ const inUse=new Set(Array.from(round.fixtureUses.values(),use=>use.id));
+ return {bins:[...bins],cleaned,
+  searching:bins.map((_,i)=>inUse.has('bin-'+i)),
+  ready:bins.map((_,i)=>binReady(round,i)),
+  drawers:Object.fromEntries(Object.entries(drawers).map(([k,v])=>[k,{...v}]))};
 }
 export function cleanupTarget(round,p,id,eye){
  if(!round.cleanup||p.id<0||!round._inputAllowed()||round.stage==='dismissal'||p.seated||round._restrained(p))return null;
@@ -48,7 +68,8 @@ export function cleanupTarget(round,p,id,eye){
   point=round.groundItems.get(index);if(p.broomHook==null||p._drawnSlot!=null||!point?.litterSite)return null;
   slack=.975;
  }else if(id.startsWith('bin-')){
-  point=cleaningBins[index];if(round.cleanup.bins[index]!=null&&round._sessionElapsed<round.cleanup.bins[index]+(round.tuning?.binCooldown??cleanupRules.binCooldown))return null;
+  if(!binReady(round,index))return null;
+  point=cleaningBins[index];
  }else if(id.startsWith('hook-')){
   point=broomHooks[index];if(round.students.some(s=>s!==p&&s.broomHook===index)||p.broomHook!=null&&p.broomHook!==index)return null;
  }else if(id.startsWith('clean-drawer-')||id.startsWith('clean-stock-')){
@@ -73,35 +94,133 @@ export function finishCleaning(round,p,id,point){
   if(round.score>=round.target)round._finish('won','mischief');
  }
  const where=bin?{x:point.x+.55*Math.sin(point.yaw),z:point.z+.55*Math.cos(point.yaw)}:point;
- floorItem(round,where,finds[Math.floor(round._random()*finds.length)]);
- round._events.push({type:bin?'cleanup-bin':'cleanup-find',recipientId:p.id});
+ // Keep the one-in-four drink chance. A new packet should be visibly
+ // different from the wrapper that was just removed at the same position.
+ const packets=bin?wrappers:wrappers.filter(kind=>kind!==point.dish);
+ const roll=round._random();
+ const reward=roll<.25?'drink':packets[Math.floor((roll-.25)/.75*packets.length)];
+ const find=floorItem(round,where,reward);
+ if(!p.isPlayer&&!p.networkHuman&&!p.isTeammate)find.sharedDiscovery=true;
+ if(p.isPlayer||p.networkHuman)round._events.push({type:bin?'cleanup-bin':'cleanup-find',recipientId:p.id});
+ return find;
 }
-// Ambient pupils sweep independently. They leave the finite supply of playable pickups for the participants.
-export function advanceJanitor(round,p,dt){
- if(p.isPlayer||p.networkHuman||p.seated)return false;
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+function walkTo(round,p,point,task){
+ if(round._blocked(point.x,point.z,.20))return false;
+ const route=round._walkRoute(p,point,.20);
+ if(!route.length&&distance(p,point)>.04)return false;
+ p._cleanJob={...task,route,deadline:round._sessionElapsed+16};
+ p.pitch=0;
+ return true;
+}
+function waitingAtRack(round,p,hook){
+ return round.students.some(o=>o!==p&&(o.broomHook===hook||o._cleanJob?.hook===hook));
+}
+function canLeaveDiscovery(round){
+ // In student games, ordinary classmates can uncover a snack for the players.
+ // Count work already in progress too, so the first group cannot clear the room.
+ let count=0;
+ for(const item of round.groundItems.values())if(item.sharedDiscovery)count++;
+ for(const o of round.students){
+  if(o.isTeammate&&!o.networkHuman&&!o.isPlayer)return false;
+  if(!o.networkHuman&&!o.isPlayer&&(o._cleanJob?.kind==='packet'||round.fixtureUses.get(o)?.id.startsWith('sweep-')))count++;
+ }
+ return count<2;
+}
+function chooseJob(round,p){
  const now=round._sessionElapsed;
- if(p._cleanUntil==null){p._cleanUntil=now+1+(p.id%7)*.67;p._cleanAt={x:p.x+.25,z:p.z+.51};}
- if(now<p._cleanUntil){p.mood='standing';return true;}
- if(p.isTeammate&&p._drawnSlot==null&&p._cleanAt&&round._localRisk(p)<.52){
-  // Classmates can discover food in the same finite wrappers as human pupils.
-  const item=[...round.groundItems.values()].find(i=>i.litterSite&&Math.hypot(i.x-p.x,i.z-p.z)<1.15);
-  if(item){finishCleaning(round,p,'sweep-'+item.id,item);const found=round.nextGroundId-1;round.collectCleanupFind(p,found);}
+ // Keep the rack usable at the start of class instead of sending everyone
+ // through the same narrow aisle on the first frame.
+ if(p.broomHook==null&&now>=(p._borrowAfter||0)&&
+    !round.students.some(o=>o!==p&&o._cleanJob?.kind==='borrow'&&now-o._cleanJob.started<.7)){
+  // Leave two hooks for players. Walking towards a tool never locks it.
+  const free=broomHooks.map((b,hook)=>({x:b.x+.72,z:b.z,hook}))
+   .filter(point=>!waitingAtRack(round,p,point.hook))
+   .sort((a,b)=>distance(p,a)-distance(p,b));
+  // Reserve space for pupils who can discover food even if their turn
+  // comes after the rest of the class in the simulation loop.
+  const waiting=p.isTeammate?0:round.students.filter(o=>o.isTeammate&&!o.networkHuman&&!o.isPlayer&&
+   !round._restrained(o)&&o.broomHook==null&&o._cleanJob?.kind!=='borrow'&&now>=(o._borrowAfter||0)).length;
+  if(free.length>2+waiting){
+   for(const b of free)if(walkTo(round,p,b,{kind:'borrow',hook:b.hook,started:now}))return;
+  }
  }
- if(!p._cleanRoute){
-  const seat=round.seats[Math.floor(round._random()*round.seats.length)];
-  p._cleanRoute=round._walkRoute(p,seat);p._cleanAt=null;p._cleanDeadline=now+12;
+ if(p.broomHook!=null){
+  if(!(p._sweepsLeft>0)){
+   const hook=p.broomHook,b=broomHooks[hook];
+   if(walkTo(round,p,{x:b.x+.72,z:b.z},{kind:'return',hook}))return;
+  }else if(p.isTeammate||canLeaveDiscovery(round)){
+   // Leave the human's current work untouched when selecting a new job.
+   const items=[...round.groundItems.values()].filter(i=>i.litterSite&&
+    !round.students.some(o=>o!==p&&(o._cleanJob?.packet===i.id||round.fixtureUses.get(o)?.id==='sweep-'+i.id||
+     (o.isPlayer||o.networkHuman)&&distance(o,i)<1.45)))
+    .sort((a,b)=>distance(p,a)-distance(p,b));
+   for(const item of items.slice(0,4)){
+    const angle=Math.atan2(p.x-item.x,p.z-item.z);
+    for(const turn of [0,Math.PI/2,-Math.PI/2,Math.PI]){
+     const point={x:item.x+.78*Math.sin(angle+turn),z:item.z+.78*Math.cos(angle+turn)};
+     if(round._clearWallSegment(point,item)&&walkTo(round,p,point,{kind:'packet',packet:item.id}))return;
+    }
+   }
+  }
  }
- if(round._follow(p,p._cleanRoute,1.16,dt)||now>p._cleanDeadline){
-  p._cleanRoute=null;p._cleanUntil=now+2.2+round._random()*3.5;
-  p._cleanAt={x:p.x+.62*Math.sin(p.yaw),z:p.z+.62*Math.cos(p.yaw)};
+ const seat=round.seats[Math.floor(round._random()*round.seats.length)];
+ if(!walkTo(round,p,seat,{kind:'aisle'}))p._cleanWait=now+1;
+}
+function faceWork(p,target,eye){
+ p.yaw=Math.atan2(target.x-p.x,target.z-p.z);
+ p.pitch=Math.atan2(eye.y-target.y,distance(p,target));
+}
+export function advanceJanitor(round,p,dt,eye){
+ if(p.isPlayer||p.networkHuman||p.seated)return false;
+ const now=round._sessionElapsed,job=p._cleanJob;
+ p.mood='standing';
+ if(p._drawnSlot!=null||round.fixtureUses.has(p)||now<(p._cleanWait||0))return true;
+ if(!job){p._cleanAt=null;chooseJob(round,p);return true;}
+ if(job.kind==='collect'){
+  if(now<job.at)return true;
+  // The same reach, inventory and single-owner checks as manual pickup.
+  if(round._localRisk(p)<.52)round.collectCleanupFind(p,job.item);
+  p.pitch=0;p._cleanJob=null;return true;
+ }
+ if(now>job.deadline||(job.kind==='borrow'&&waitingAtRack(round,p,job.hook))||
+    (job.kind==='packet'&&!round.groundItems.has(job.packet))){
+  p._cleanJob=null;p._cleanWait=now+.3;p.pitch=0;return true;
+ }
+ if(!round._follow(p,job.route,1.16,dt)){p.mood='walking';return true;}
+ p._cleanJob=null;
+ if(job.hook!=null){
+  faceWork(p,broomHooks[job.hook],eye);
+  const id='hook-'+job.hook;
+  if(round._fixtureInReach(p,id)){
+   setCleanupTool(p,id);
+   p._sweepsLeft=job.kind==='borrow'?2:0;
+   if(job.kind==='return')p._borrowAfter=now+round._range(7,13);
+  }
+  p._cleanWait=now+.4;
+ }else if(job.kind==='packet'){
+  const id='sweep-'+job.packet;
+  faceWork(p,round.groundItems.get(job.packet),eye);
+  if(round._fixtureInReach(p,id)){
+   round.fixtureUses.set(p,{id,elapsed:0});
+   p._sweepsLeft--;
+  }else p._cleanWait=now+.5;
+ }else{
+  p._cleanWait=now+round._range(2.2,4);
+  if(p.broomHook!=null&&p._sweepsLeft>0){
+   for(const side of [Math.sign(-p.x)||1,Math.sign(p.x)||-1]){
+    const target={x:p.x+.62*side,y:GROUND_ITEM_ANCHOR,z:p.z};
+    if(round._blocked(target.x,target.z,.18)||!round._clearWallSegment(p,target))continue;
+    p._sweepsLeft--;p._cleanAt=target;faceWork(p,target,eye);break;
+   }
+  }
  }
  return true;
 }
 export function cleaningHands(round,p){
- if(!round.cleanup||p.caught||round._restrained(p)||p.seated)return null;
+ if(!round.cleanup||p.broomHook==null||p.caught||round._restrained(p)||p.seated)return null;
  const npc=!p.isPlayer&&!p.networkHuman&&p!==round.player;
- if(p.broomHook==null&&(!npc||!p._cleanUntil))return null;
- const use=round.fixtureUses.get(p),target=use?.id.startsWith('sweep-')?round.groundItems.get(Number(use.id.slice(6))):npc?p._cleanAt:null;
+ const use=round.fixtureUses.get(p),target=use?.id.startsWith('sweep-')?round.groundItems.get(Number(use.id.slice(6))):npc&&round._sessionElapsed<p._cleanWait?p._cleanAt:null;
  return {kind:'broom',bodyYaw:p.yaw||0,x:p.x,z:p.z,base:p.jumpHeight||0,occupied:p._drawnSlot!=null,
   target:target?{x:target.x,z:target.z}:null,age:target?(use?.elapsed??(round._sessionElapsed+p.id*.37)):0};
 }
