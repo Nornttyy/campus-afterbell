@@ -1,4 +1,4 @@
-import {cleaningBins} from './cleanup215.js?v=campus-277&rev=277';
+import {cleaningBins} from './cleanup215.js?v=campus-278&rev=278';
 import {POOL_HALL,POOL_SEATS,POOL_BOARD,POOL_POSTS,POOL_WALLS,POOL_FIXTURES,poolFloor} from './pool-layout.js?v=campus-117&rev=180';
 import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,moveOnBus} from './bus-layout86.js?v=campus-275&rev=275';
 import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-92&rev=174';

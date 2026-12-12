@@ -1,6 +1,6 @@
 import {World, SAPBroadphase, Body, Vec3, Box, Sphere, Cylinder, Quaternion, Plane} from './vendor/cannon-es-0.20.0.min.js';
-import {projectileVolumes} from './smoke-physics.js?v=campus-277&rev=277';
-import {mapBounds, mapKind, PODIUM, CLASS_TURN, turnedClass, floorTiles} from './classroom-layout.js?v=campus-277&rev=277';
+import {projectileVolumes} from './smoke-physics.js?v=campus-278&rev=278';
+import {mapBounds, mapKind, PODIUM, CLASS_TURN, turnedClass, floorTiles} from './classroom-layout.js?v=campus-278&rev=278';
 import {BUS,busPropDeck} from './bus-layout86.js?v=campus-275&rev=275';
 import {BASIN} from './pool-layout.js?v=campus-117&rev=180';
 

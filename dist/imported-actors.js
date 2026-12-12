@@ -1,3 +1,4 @@
+import {chalkStroke} from './teacher-hand-pose278.js?v=campus-278&rev=278';
 import {createDeskSkinSupport} from './desk-rest189.js?v=campus-117&rev=190';
 import {fitUniform} from './uniform-detail102.js?v=campus-276&rev=276';
 import {TEACHER_PROPORTIONS} from './teacher-proportions73.js?v=campus-83';
@@ -8,9 +9,9 @@ import * as THREE from './vendor/three.module.js';
 import {normalWalkCycleRate,NORMAL_WALK_SPEEDS,TEACHER_RUN_SPEED} from './movement55.js?v=campus-274&rev=274';
 import {cloneCharacter as cloneSkin} from './clone-character57.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-270&rev=270';
-import {createCrawlPose} from './crawl-pose.js?v=campus-277&rev=277';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-277&rev=277';
-import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-277&rev=277';
+import {createCrawlPose} from './crawl-pose.js?v=campus-278&rev=278';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-278&rev=278';
+import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-278&rev=278';
 import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-270&rev=270';
 
 export async function loadTeacherModel(){
@@ -77,17 +78,12 @@ export function createRiggedTeacher(gltf){
   const anchors={left:new THREE.Group(),right:new THREE.Group()};
   for(const [side,anchor] of Object.entries(anchors)){anchor.name=`teacher-${side}-grip`;group.add(anchor);}
   const chalk=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.11,10),new THREE.MeshStandardMaterial({color:'#fff7df',roughness:.9}));
-  chalk.position.set(.012,.075,.028);chalk.rotation.x=Math.PI/2;chalk.name='teacher-writing-chalk';anchors.right.add(chalk);
-  // Sample the fingers before release. Writing uses this same grasp while
-  // its arm and wrist continue to follow the board-writing clip.
-  const throwClip=actions.Throw.getClip();
-  const chalkDigits=[];
-  for(const track of throwClip.tracks){
-    const name=track.name.replace(/^mixamorig[:_]?/,'').split('.');
-    if(name[1]!=='quaternion'||!/^RightHand(?:Thumb|Index|Middle|Ring|Pinky)[123]$/.test(name[0])||!bones[name[0]])continue;
-    const sample=track.createInterpolant().evaluate(throwClip.duration*.14);
-    chalkDigits.push([bones[name[0]],new THREE.Quaternion().fromArray(sample).normalize()]);
-  }
+  // Match the first-person chalk shaft in anatomical coordinates. The
+  // exposed end is +Y in cylinder space, independent of the wrist rotation.
+  chalk.position.set(-.102,.173,-.108);
+  chalk.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(-.72,.69,0).normalize());
+  chalk.name='teacher-writing-chalk';anchors.right.add(chalk);
+  const localTip=new THREE.Vector3(0,.055,0).applyQuaternion(chalk.quaternion).add(chalk.position);
   let castingChalk=true;
   const position=new THREE.Vector3(),rotation=new THREE.Quaternion(),inverse=new THREE.Quaternion();
   const lookRotation=new THREE.Quaternion();
@@ -114,6 +110,58 @@ export function createRiggedTeacher(gltf){
     c.quaternion.copy(c.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(wristRotation));group.updateMatrixWorld(true);
   }
   const idleFingers={Left:gripRig.digits,Right:createFingerRig(group,bones,'Right').digits};
+  // Build the same pinch for a chalk wind-up and for writing, once per rig.
+  // Use the imported flexion axes and oppose the thumb towards the index pad.
+  function gripDigits(side,amount,index,thumb){
+    const digits=idleFingers[side];
+    for(const {bone,rest,axis,finger,n} of digits){
+      const flex=finger==='Thumb'?thumb*[0,.36,.28][n-1]:(finger==='Index'?index:amount)*[.62,.87,.62][n-1];
+      bone.quaternion.copy(rest).multiply(new THREE.Quaternion().setFromAxisAngle(axis,flex));
+    }
+    const base=bones[side+'HandThumb1'],tip=bones[side+'HandThumb3'],pad=bones[side+'HandIndex3'];
+    if(base&&tip&&pad){
+      const origin=base.getWorldPosition(new THREE.Vector3());
+      const from=tip.getWorldPosition(new THREE.Vector3()).sub(origin).normalize();
+      const to=pad.getWorldPosition(new THREE.Vector3()).sub(origin).normalize();
+      const parent=base.parent.getWorldQuaternion(new THREE.Quaternion());
+      const turn=new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(from,to),thumb);
+      base.quaternion.premultiply(parent.clone().invert().multiply(turn).multiply(parent));
+    }
+    const rotations=digits.map(({bone})=>[bone,bone.quaternion.clone().normalize()]);
+    for(const d of digits)d.bone.quaternion.copy(d.rest);
+    return rotations;
+  }
+  const chalkDigits=gripDigits('Right',.80,.80,.80),collarDigits=gripDigits('Left',.81,.70,.73);
+
+  // Move the clavicle as the arm reaches out. The head and the unoccupied
+  // shoulder keep their own pose, and neither arm segment changes length.
+  function reachShoulder(side){
+    const joint=bones[side+'Shoulder'];
+    if(!joint)return;
+    const axis=new THREE.Vector3(0,1,0).applyQuaternion(group.getWorldQuaternion(new THREE.Quaternion()));
+    const parent=joint.parent.getWorldQuaternion(new THREE.Quaternion());
+    const rotation=new THREE.Quaternion().setFromAxisAngle(axis,side==='Right'?.69:-.71);
+    if(side==='Left'){
+      const up=new THREE.Vector3(0,0,1).applyQuaternion(group.getWorldQuaternion(new THREE.Quaternion()));
+      rotation.multiply(new THREE.Quaternion().setFromAxisAngle(up,.18));
+    }
+    saveBone(joint);
+    joint.quaternion.premultiply(parent.clone().invert().multiply(rotation).multiply(parent));
+    joint.updateWorldMatrix(false,true);
+  }
+  function writeOnBoard(time,plane){
+    const wrist=bones.RightHand;
+    const {tip,frame}=chalkStroke(time,plane,group.getWorldPosition(new THREE.Vector3()).y);
+    const target=group.localToWorld(tip.sub(localTip.clone().applyQuaternion(frame)));
+    const desired=group.getWorldQuaternion(new THREE.Quaternion()).multiply(frame);
+    const source=anchors.right.getWorldQuaternion(new THREE.Quaternion());
+    const orientation=desired.multiply(source.invert()).multiply(wrist.getWorldQuaternion(new THREE.Quaternion()));
+    reachShoulder('Right');
+    const pole=group.localToWorld(new THREE.Vector3(-.50,1.08,.24));
+    chairLimb(bones.RightArm,bones.RightForeArm,wrist,target,pole);
+    wrist.quaternion.copy(wrist.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(orientation));
+    syncAnchors();
+  }
   const deskSkin={Left:createDeskSkinSupport(model,'Left'),Right:createDeskSkinSupport(model,'Right')};
   let activeDesk=null;
   function sitOnOfficeChair(seated,dt,reset,restDesk){
@@ -160,25 +208,39 @@ export function createRiggedTeacher(gltf){
       }
     }
   }
-  function gripNeck(contact){
+  let collarStart=-Infinity;
+  function gripNeck(contact,collar=false){
     if(!contact?.toArray().every(Number.isFinite))return;
+    if(collar&&(!neckContact||lastTime-neckRequestedAt>lastDt*1.5+1e-7))collarStart=lastTime;
     neckContact=contact.clone();neckRequestedAt=lastTime;group.updateMatrixWorld(true);
     const arm=bones.LeftArm,elbow=bones.LeftForeArm,wrist=bones.LeftHand;if(!arm||!elbow||!wrist)return;
-    const affected=[arm,elbow,wrist,...gripRig.digits.map(d=>d.bone)],before=new Map(affected.map(bone=>[bone,bone.quaternion.clone()]));
-    const character=group.getWorldQuaternion(new THREE.Quaternion()),along=new THREE.Vector3(0,.28,.96).normalize().applyQuaternion(character);
+    const affected=[arm,elbow,wrist,...gripRig.digits.map(d=>d.bone)];
+    if(collar&&bones.LeftShoulder)affected.push(bones.LeftShoulder);
+    const before=new Map(affected.map(bone=>[bone,bone.quaternion.clone()]));
+    if(collar&&bones.LeftShoulder){
+      // settleNeckPose may have restored the previous contact this frame.
+      const joint=bones.LeftShoulder;
+      if(poseSaved.has(joint))joint.quaternion.copy(poseSaved.get(joint));
+      reachShoulder('Left');
+    }
+    const character=group.getWorldQuaternion(new THREE.Quaternion()),along=(collar?new THREE.Vector3(0,.77,.638):new THREE.Vector3(0,.28,.96)).normalize().applyQuaternion(character);
     const origin=arm.getWorldPosition(new THREE.Vector3()),middle=elbow.getWorldPosition(new THREE.Vector3()),end=wrist.getWorldPosition(new THREE.Vector3()),goal=contact.clone().addScaledVector(along,-.075);
+    if(collar)goal.copy(contact).sub(new THREE.Vector3(0,.067,.170).applyQuaternion(character));
     const upper=origin.distanceTo(middle),lower=middle.distanceTo(end),direction=goal.clone().sub(origin),distance=THREE.MathUtils.clamp(direction.length(),.025,upper+lower-.008);direction.normalize();
     const pole=new THREE.Vector3(1,-.65,0).applyQuaternion(character);pole.addScaledVector(direction,-pole.dot(direction)).normalize();
     const reach=(upper*upper+distance*distance-lower*lower)/(2*distance),bend=Math.sqrt(Math.max(0,upper*upper-reach*reach));
     aimBone(arm,elbow,origin.clone().addScaledVector(direction,reach).addScaledVector(pole,bend));aimBone(elbow,wrist,origin.clone().addScaledVector(direction,distance));
-    const frame=handFrame(bones,'Left'),dorsal=new THREE.Vector3(0,.96,-.28).applyQuaternion(character);
+    const frame=handFrame(bones,'Left'),dorsal=(collar?new THREE.Vector3(0,.638,-.77):new THREE.Vector3(0,.96,-.28)).normalize().applyQuaternion(character);
     const source=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(frame.across,frame.along,frame.normal));
     const across=new THREE.Vector3().crossVectors(along,dorsal).normalize(),target=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(across,along,dorsal));
     const delta=target.multiply(source.invert()),parent=wrist.parent.getWorldQuaternion(new THREE.Quaternion());saveBone(wrist);wrist.quaternion.premultiply(parent.clone().invert().multiply(delta).multiply(parent));
-    for(const d of gripRig.digits){saveBone(d.bone);const amount=d.finger==='Thumb'?.35:d.finger==='Index'?.46:.57;d.bone.quaternion.copy(d.rest).multiply(new THREE.Quaternion().setFromAxisAngle(d.axis,amount*[.62,.87,.62][d.n-1]));}
+    if(collar)for(const [bone,q] of collarDigits){saveBone(bone);bone.quaternion.copy(q);}
+    else for(const d of gripRig.digits){saveBone(d.bone);const amount=d.finger==='Thumb'?.35:d.finger==='Index'?.46:.57;d.bone.quaternion.copy(d.rest).multiply(new THREE.Quaternion().setFromAxisAngle(d.axis,amount*[.62,.87,.62][d.n-1]));}
     // IK computes the contact pose, but never teleports the visible arm there.
     // Store local rotations so carrying turns transport the hand with its body.
-    const blend=1-Math.exp(-10*lastDt);
+    // Once closed, track the cloth directly, including on the first
+    // stride when the walk clip lowers the shoulders.
+    const blend=collar&&lastTime-collarStart>.22?1:1-Math.exp(-(collar?19:10)*lastDt);
     for(const bone of affected){bone.quaternion.copy(before.get(bone).slerp(bone.quaternion,blend));neckPose.set(bone,bone.quaternion.clone());}
     syncAnchors();
   }
@@ -190,7 +252,7 @@ export function createRiggedTeacher(gltf){
     const blend=stillRequested?0:1-Math.exp(-10*dt);let remaining=0;
     for(const [bone,previous]of neckPose){
       const target=bone.quaternion.clone();saveBone(bone);bone.quaternion.copy(previous.clone().slerp(target,blend));
-      remaining=Math.max(remaining,bone.quaternion.angleTo(target));neckPose.set(bone,bone.quaternion.clone());
+      remaining=Math.max(remaining,bone.quaternion.clone().normalize().angleTo(target.normalize()));neckPose.set(bone,bone.quaternion.clone());
     }
     if(!stillRequested&&remaining<.0002){neckPose.clear();neckContact=null;}
   }
@@ -206,7 +268,7 @@ export function createRiggedTeacher(gltf){
     }
     group.updateMatrixWorld(true);
   }
-  function update(time,{restDesk=null,jumpHeight=0,inkLeft=0,walking=0,speed=null,sprinting=false,backwards=false,look=0,lookYaw=null,lookPitch=0,phase='board',crawling=false,seated=false}={}){
+  function update(time,{board=null,restDesk=null,jumpHeight=0,inkLeft=0,walking=0,speed=null,sprinting=false,backwards=false,look=0,lookYaw=null,lookPitch=0,phase='board',crawling=false,seated=false}={}){
     // The teacher never crawls, including stale motion snapshots or editor input.
     crawling=false;
     const reset=lastTime===null||time<lastTime;
@@ -260,9 +322,10 @@ export function createRiggedTeacher(gltf){
     chalk.visible=phase!=='stunned'&&!gesture.card&&(winding||gesture.cast===0&&write>0&&weights.Write>.35);
     if(chalk.visible)for(const [bone,rotation] of chalkDigits){saveBone(bone);bone.quaternion.copy(rotation);}
     syncAnchors();
+    if(chalk.visible&&!winding)writeOnBoard(time,board);
   }
   update(0,{phase:'watching'});
-  return{group,bones,update,deskRestHeight:()=>activeDesk?group.getWorldPosition(position).y+activeDesk.top:null,getHand:side=>anchors[side],castChalk:(progress,withChalk=true)=>{castingChalk=withChalk;gesture.cast=THREE.MathUtils.clamp(Number(progress)||0,0,1);},gripNeck,setGesture:value=>{gesture={card:false,cast:0,...value};},
+  return{group,bones,chalk,update,deskRestHeight:()=>activeDesk?group.getWorldPosition(position).y+activeDesk.top:null,getHand:side=>anchors[side],castChalk:(progress,withChalk=true)=>{castingChalk=withChalk;gesture.cast=THREE.MathUtils.clamp(Number(progress)||0,0,1);},gripNeck,setGesture:value=>{gesture={card:false,cast:0,...value};},
     dispose(){faceEffects.dispose();mixer.stopAllAction();mixer.uncacheRoot(model);},
     diagnostics:()=>({asset:group.userData.asset,clips:Object.keys(actions),weights:{...weights},height:TEACHER_PROPORTIONS.height,face:faceEffects.diagnostics(),animation:{time:mixer.time,walkRate,nominalWalkSpeed},hands:handMotion.diagnostics(),headLook:{yaw:lookValue,pitch:lookPitchValue},seatedWeight:seatWeight,capture:capturePose.state(),crawl:crawlPose.state()})};
 }

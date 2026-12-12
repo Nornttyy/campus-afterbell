@@ -1,6 +1,6 @@
 import {createSkinContact} from './skin-contact68.js';
 import * as T from './vendor/three.module.js';
-import {handFrame,createFingerRig} from './hand-motion.js?v=campus-277&rev=277';
+import {handFrame,createFingerRig} from './hand-motion.js?v=campus-278&rev=278';
 import {TEXTBOOK,studyBookPose} from './study-book58.js?v=campus-270&rev=270';
 import {createPenFingerContact} from './pen-motion.js?v=campus-117&rev=191';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Q=()=>new T.Quaternion();

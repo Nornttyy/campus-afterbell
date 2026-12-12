@@ -1,0 +1,132 @@
+import {Box3, MathUtils, Matrix4, Quaternion, Vector3} from './vendor/three.module.js';
+
+// The collar and the camera of a carried student use the same display offset.
+// Coordinates in the network snapshot still describe the collision capsule.
+export const CARRY_LIFT=.79;
+export function placeCarriedStudent(position,yaw){
+ const c=Math.cos(yaw),s=Math.sin(yaw);
+ position.x+=-.115*c+.18*s;
+ position.z+=.115*s+.18*c;
+ return position;
+}
+export function collarPoint(neck,yaw){
+ return neck.getWorldPosition(new Vector3()).add(new Vector3(.15*Math.sin(yaw),-.050,.15*Math.cos(yaw)));
+}
+
+// Static batching may discard mesh names. The writing material belongs to
+// the front sheet only, including the shorter outdoor and bus boards.
+export function createBoardTracker(scene,ink){
+ let previous,plane=null;
+ return function surface(map){
+  if(previous===map)return plane;
+  previous=map;plane=null;
+  scene.traverseVisible(o=>{
+   if(plane||!o.isMesh||o.material!==ink)return;
+   o.updateWorldMatrix(true,false);
+   const {min,max}=new Box3().setFromObject(o);
+   if(max.z-min.z>.05||max.x-min.x<.3||max.y-min.y<.3)return;
+   plane={left:min.x,right:max.x,bottom:min.y,top:max.y,z:(min.z+max.z)/2};
+  });
+  return plane;
+ };
+}
+
+// Only the rendered stance takes the last step towards the writing surface.
+// This keeps a short arm in reach without stretching the palm or the chalk.
+export function faceBoard(root,plane,yaw){
+ const facing=Math.cos(yaw)<0?-1:1;
+ root.rotation.y=facing<0?Math.PI:0;
+ root.position.x=MathUtils.clamp(root.position.x,plane.left+.38,plane.right-.38);
+ root.position.z=plane.z-facing*BOARD_REACH;
+}
+const BOARD_REACH=.623;
+// [seconds, lateral travel, height change, distance off the board] in metres.
+// Short horizontal and vertical strokes, lift to move across, then a diagonal.
+const strokes=[
+ [0,-.086,.016,.002],[.17,.002,.025,.002],[.25,-.037,.049,.026],
+ [.30,-.036,.050,.002],[.49,-.035,-.048,.002],[.56,-.028,-.036,.021],
+ [.66,.043,.044,.024],[.70,.043,.044,.002],[.86,.013,-.034,.002],
+ [.94,.043,.004,.016],[.98,.043,.004,.002],[1.15,.091,-.045,.002],
+ [1.24,.085,-.044,.034],[1.41,-.082,.017,.034],[1.46,-.086,.016,.002]
+];
+export function chalkStroke(time,plane,rootY){
+ const phase=MathUtils.euclideanModulo(time,strokes[strokes.length-1][0]);
+ let i=1;while(i<strokes.length-1&&strokes[i][0]<phase)i++;
+ const a=strokes[i-1],b=strokes[i],mix=MathUtils.smoothstep(phase,a[0],b[0]);
+ const x=MathUtils.lerp(a[1],b[1],mix),y=MathUtils.lerp(a[2],b[2],mix);
+ const height=plane?MathUtils.clamp(1.848,plane.bottom-rootY+.08,plane.top-rootY-.08):1.848;
+ const tip=new Vector3(-.161+x,height+y,BOARD_REACH-MathUtils.lerp(a[3],b[3],mix));
+ // The back of the hand faces the writer. Rock the wrist a little with
+ // each change of direction instead of rotating the whole forearm as one.
+ const tilt=1.27+y*.7,turn=-.34+x*.8;
+ const along=new Vector3(0,Math.sin(tilt),Math.cos(tilt));
+ const dorsal=new Vector3(0,Math.cos(tilt),-Math.sin(tilt));
+ const across=new Vector3().crossVectors(along,dorsal);
+ const frame=new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(across,along,dorsal));
+ frame.premultiply(new Quaternion().setFromAxisAngle(new Vector3(0,1,0),turn));
+ return {tip,frame};
+}
+
+// Keep the authored first-person grip, including its prop offsets. Project
+// the real tip along the eye ray onto the independent hand render pass.
+export function alignChalkInView(palm,prop,worldChalk,camera){
+ const eye=camera.getWorldPosition(new Vector3());
+ const ray=worldChalk.localToWorld(new Vector3(0,.055,0)).sub(eye);
+ ray.clampLength(0,.66).add(eye);
+ const delta=ray.sub(prop.localToWorld(new Vector3(0,.5,0)));
+ palm.position.copy(palm.parent.worldToLocal(palm.getWorldPosition(new Vector3()).add(delta)));
+ palm.updateWorldMatrix(false,true);
+}
+
+// In the teacher's hand pass, leave enough room to see the student's face
+// and the gripping thumb together. Use body yaw so looking up/down still
+// pans past the pair. The world pose remains available to every other view.
+export function frameCarry(pupil,hand,anchor,camera,yaw){
+ const c=Math.cos(yaw),s=Math.sin(yaw);
+ const side=.085*Math.min(1,camera.aspect/1.25);
+ const offset=new Vector3(side*c+.54*s,.245,.54*c-side*s);
+ const point=collarPoint(pupil.actor.bones.Neck,pupil.group.rotation.y).add(offset);
+ const eye=camera.getWorldPosition(new Vector3());
+ const contact=point.sub(eye).clampLength(0,.865).add(eye);
+ // Turn the thumb in over the seam. This roll is in body space, independent
+ // of the player's look pitch and of the imported mesh's local axes.
+ const roll=new Quaternion().setFromAxisAngle(new Vector3(s,0,c),.52);
+ const parent=hand.parent.getWorldQuaternion(new Quaternion());
+ hand.quaternion.premultiply(parent.clone().invert().multiply(roll).multiply(parent));
+ const pad=new Vector3(0,.117,-.063).applyQuaternion(anchor.getWorldQuaternion(new Quaternion())).applyQuaternion(roll);
+ hand.position.copy(hand.parent.worldToLocal(contact.sub(pad)));
+ hand.updateWorldMatrix(false,true);
+ return {group:pupil.group,offset};
+}
+
+export function stageCarry(view,pass){
+ const {group,offset}=view,parent=group.parent,position=group.position.clone();
+ pass.add(group);
+ group.position.add(offset);
+ return ()=>{
+  parent.add(group);
+  group.position.copy(position);
+  group.updateWorldMatrix(true,true);
+ };
+}
+
+// Only the negative-Y cut ends of the two teacher hand meshes are cuff.
+// Keep the vertex positions and weights of the entire palm and fingers.
+// Swap both the rim and the cap together; the ordinary idle/walk mesh stays intact.
+export function createCarryCuff(hand){
+ let enabled=false;
+ const parts=[];
+ function set(active){
+  if(active===enabled)return;
+  if(active&&!parts.length)hand.traverse(mesh=>{
+   if(!mesh.isSkinnedMesh)return;
+   const original=mesh.geometry,short=original.clone(),p=short.attributes.position;
+   for(let i=0;i<p.count;i++)if(p.getY(i)<0)p.setY(i,p.getY(i)*.26);
+   short.computeBoundingBox();short.computeBoundingSphere();
+   parts.push({mesh,original,short});
+  });
+  for(const {mesh,original,short} of parts)mesh.geometry=active?short:original;
+  enabled=active;
+ }
+ return {set,dispose(){set(false);for(const {short} of parts)short.dispose();parts.length=0;}};
+}
