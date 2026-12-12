@@ -16,10 +16,23 @@ const poses={
  phone:   [-.087,-.515,-.122,-1.08, .11, .08]
 };
 
+const writingGrip=new Quaternion().setFromEuler(new Euler(.845,.374,.269));
+const writingOffset=new Vector3(.0217,-.0176,.0083);
+
 export function createStudentViewPose(){
  const target=new Vector3(),turn=new Quaternion(),inverse=new Quaternion(),socket=new Quaternion(),angles=new Euler();
  return {
   left:false,right:false,
+  // The continuous wrist mesh has a different thumb/index span from the
+  // older detached hand. Seat it lower on the barrel in pen-local space.
+  // Do this before the player's saved grip edits, without moving the nib.
+  fitWritingHand(palm,pen){
+   inverse.copy(pen.quaternion).invert();
+   turn.copy(pen.quaternion).multiply(writingGrip).multiply(inverse);
+   palm.position.sub(pen.position).applyQuaternion(turn).add(pen.position)
+    .add(target.copy(writingOffset).applyQuaternion(pen.quaternion));
+   palm.quaternion.premultiply(turn);
+  },
   reset(){this.left=this.right=false;},
   apply({group,arms,prop,kind,drawer,eyeHeight,seated,using,progress}){
    const pose=poses[kind];

@@ -1,9 +1,10 @@
 import {BOOK_PAPER_FACE,BOOK_COVER_FACE,TEXTBOOK} from './study-book58.js?v=campus-270&rev=270';
 import {SCHOOL_PEN} from './pen-motion.js?v=campus-117&rev=191';
+import {SEATED_CATCH_ANGLE} from './study-motion64.js?v=campus-280&rev=280';
 import {createSkinContact} from './skin-contact68.js';
 import {createDeskSkinSupport} from './desk-rest189.js?v=campus-117&rev=190';
-import {Matrix4,Quaternion,Vector3} from './vendor/three.module.js';
-import {handFrame} from './hand-motion.js?v=campus-279&rev=279';
+import {Euler,Matrix4,Quaternion,Vector3} from './vendor/three.module.js';
+import {handFrame} from './hand-motion.js?v=campus-280&rev=280';
 
 // Use the skin pads of the first-person mesh, which have different thickness
 // from the full-body model. Cache bind-space samples on first use.
@@ -43,7 +44,9 @@ export function createSeatedHandAlignment(hands){
    const name='Hand'+finger+i,next='Hand'+finger+(i+1),bone=bones[side+name],child=bones[side+next];
    if(bone&&child)fingers.push({bone,child,name,next,before:new Quaternion()});
   }
-  return {side,palm,bones,fingers,thumbEnd:{bone:bones[side+'HandThumb3'],before:new Quaternion()},lowest:createDeskSkinSupport(palm,side)};
+  const digits=Object.values(bones).filter(b=>/Hand(Thumb|Index|Middle|Ring|Pinky)[123]$/.test(b.name))
+   .map(bone=>({bone,before:new Quaternion()}));
+  return {side,palm,hand,bones,fingers,digits,thumbEnd:{bone:bones[side+'HandThumb3'],before:new Quaternion()},lowest:createDeskSkinSupport(palm,side)};
  });
  const sourceQ=new Quaternion(),turn=new Quaternion(),rotation=new Quaternion(),basis=new Matrix4();
  const wrist=new Vector3(),target=new Vector3(),position=new Vector3();
@@ -98,27 +101,72 @@ export function createSeatedHandAlignment(hands){
   for(const sample of pads.keys)pad.y=Math.min(pad.y,sample(samplePoint).y);
   shiftPalm(palm,offset.subVectors(key,pad));
  }
- const across=new Vector3(),shaft=new Vector3();
- function rollPen(record,pen){
+ const angles=new Euler(),localShaft=new Vector3(),normal=new Vector3(),across=new Vector3(),shaft=new Vector3();
+ function studyCurl(record,curl,opposition){
+  for(const f of record.digits){f.before.copy(f.bone.quaternion);posedFingers.push(f);}
+  record.hand.poseCurl(curl);
+  record.hand.opposeThumb(opposition);
+ }
+ function turnInSeat(palm,x,y,z){
+  sourceQ.copy(palm.getWorldQuaternion(rotation)).invert();
+  turn.copy(hands.group.parent.getWorldQuaternion(rotation)).multiply(digitRotation.setFromEuler(angles.set(x,y,z))).multiply(sourceQ);
+  palm.getWorldPosition(wrist);
+ }
+ // Set the heel just this side of the book. The same relaxed fingers stay
+ // here across both pen modes, even on rotated or elevated desks.
+ function restByPage(record,book){
+  const {palm,lowest}=record;
+  studyCurl(record,.46,.63);
+  turnInSeat(palm,-1.24,-.22,-.63);
+  book.localToWorld(target.set(.165,-.111,0));
+  move(palm);
+  const top=book.matrixWorld.elements[13]-BOOK_COVER_FACE;
+  let lift=top+.001-lowest();
+  // Fit the contact to the sloping left leaf only where fingers reach it.
+  page.multiplyMatrices(book.matrixWorld,leafRotation.makeRotationY(TEXTBOOK.leafYaw));
+  pageInverse.copy(page).invert();
+  const pads=record.pads??=contactPads(record);
+  for(const sample of pads.keys){
+   const p=sample(samplePoint).applyMatrix4(pageInverse);
+   if(p.y>=0&&p.x>=0&&p.x<=TEXTBOOK.leafWidth)lift=Math.max(lift,(-BOOK_PAPER_FACE-p.z)/pageInverse.elements[6]);
+  }
+  shiftPalm(palm,offset.set(0,lift,0));
+ }
+ function rollPen(record,pen,seatView=false){
   const {palm}=record,pads=record.pads??=contactPads(record);
   if(!pads.Index.length)return;
-  // The avatar owns the phase and pivot. Balance that shaft on the actual
-  // view fingers, including the thumb when it passes under the pen.
-  center(pads.Index,pad);
-  contact.set(0,SCHOOL_PEN.gripY,0).applyMatrix4(pen.matrixWorld);
-  offset.subVectors(contact,pad);offset.y=0;shiftPalm(palm,offset);
-  pen.getWorldPosition(origin);
+  // Read the actual shaft, including pauses, instead of advancing another
+  // clock. The index pushes, the middle finger yields, then they catch it.
   shaft.copy(yAxis).transformDirection(pen.matrixWorld);
-  across.crossVectors(shaft,yAxis).normalize();
+  normal.copy(yAxis);
+  if(seatView){
+   localShaft.copy(shaft).applyQuaternion(hands.group.parent.getWorldQuaternion(rotation).invert());
+   const phase=Math.atan2(-localShaft.z,localShaft.x)-SEATED_CATCH_ANGLE;
+   const flick=Math.sin(phase),hold=Math.max(0,Math.cos(phase));
+   studyCurl(record,.74+.08*hold,.64+.06*hold);
+   record.hand.setFingerCurl('Index',.78+.08*flick);
+   record.hand.setFingerCurl('Middle',.77-.12*flick-.145*hold*hold);
+   turnInSeat(palm,-.72+.055*flick,.67+.07*flick,-.22+.09*(1-hold));
+   target.copy(wrist);move(palm);
+   // At the catch the shaft tucks behind the index, then rolls over it.
+   normal.applyAxisAngle(shaft,-1.54*hold*hold);
+  }
+  center(pads.Index,pad);
+  contact.set(0,seatView?-.021:SCHOOL_PEN.gripY,0).applyMatrix4(pen.matrixWorld);
+  offset.subVectors(contact,pad);
+  if(!seatView)offset.y=0;
+  shiftPalm(palm,offset);
+  pen.getWorldPosition(origin);
+  across.crossVectors(shaft,normal).normalize();
   let lift=-Infinity;
   for(const sample of pads.support){
    sample(samplePoint).sub(origin);
    const along=samplePoint.dot(shaft),side=samplePoint.dot(across);
    const radius=along<-.016?SCHOOL_PEN.gripRadius:.0094;
    if(Math.abs(along)>.082||Math.abs(side)>radius)continue;
-   lift=Math.max(lift,samplePoint.y+Math.sqrt(radius*radius-side*side)-.00035);
+   lift=Math.max(lift,samplePoint.dot(normal)+Math.sqrt(radius*radius-side*side)-.00035);
   }
-  if(Number.isFinite(lift))shiftPalm(palm,offset.set(0,-lift,0));
+  if(Number.isFinite(lift))shiftPalm(palm,offset.copy(normal).multiplyScalar(-lift));
  }
  const page=new Matrix4(),pageInverse=new Matrix4(),leafRotation=new Matrix4();
  function holdPage(record,book){
@@ -156,8 +204,8 @@ export function createSeatedHandAlignment(hands){
   prop.updateWorldMatrix(true,false);
   sourceAxis.set(0,1,0).transformDirection(prop.matrixWorld);
   hands.group.parent.getWorldQuaternion(rotation);
-  targetAxis.set(.48,.87,.025).applyQuaternion(rotation).lerp(sourceAxis,.085).normalize();
-  turn.setFromUnitVectors(sourceAxis,targetAxis).premultiply(digitRotation.setFromAxisAngle(targetAxis,-.29));
+  targetAxis.set(.48,.87,.015).applyQuaternion(rotation).lerp(sourceAxis,.085).normalize();
+  turn.setFromUnitVectors(sourceAxis,targetAxis).premultiply(digitRotation.setFromAxisAngle(targetAxis,-.36));
   wrist.set(0,SCHOOL_PEN.tipY,0).applyMatrix4(prop.matrixWorld);
   pen.localToWorld(target.set(0,SCHOOL_PEN.tipY,0));
   move(palm);move(prop);
@@ -232,15 +280,25 @@ export function createSeatedHandAlignment(hands){
     const mount=actor?.getHand?.(physicalSide),joint=bones[side+'Hand'];
     if(!mount||!joint||!palm.visible)continue;
     const studyProp=study?.pen?.visible&&prop?.visible&&side.toLowerCase()===propSide;
+    const seatView=Boolean(study?.view&&hands.group.parent&&record.hand.poseCurl);
+    if(seatView&&side==='Left'&&study.pen?.visible&&study.sheet?.visible&&Math.abs(study.sheet.rotation.x-Math.PI/2)<.001){
+     restByPage(record,study.sheet);
+     continue;
+    }
     if(studyProp&&!study.twirling&&study.view&&hands.group.parent){
      writeFromSeat(palm,prop,study.pen);
      continue;
     }
     if(studyProp){
      prop.getWorldPosition(wrist);study.pen.getWorldPosition(target);
-     sourceAxis.copy(yAxis).transformDirection(prop.matrixWorld);
-     targetAxis.copy(yAxis).transformDirection(study.pen.matrixWorld);
-     turn.setFromUnitVectors(sourceAxis,targetAxis);move(prop);
+     // Match the clip as well as the shaft. The shortest rotation between
+     // two directions is ambiguous when the pen turns through 180 degrees.
+     turn.copy(study.pen.getWorldQuaternion(rotation)).multiply(prop.getWorldQuaternion(sourceQ).invert());
+     move(prop);
+     if(seatView&&study.twirling){
+      rollPen(record,study.pen,true);
+      continue;
+     }
     }
     const frame=handFrame(bones,side);if(!frame)continue;
     joint.getWorldPosition(wrist);mount.getWorldPosition(target);
