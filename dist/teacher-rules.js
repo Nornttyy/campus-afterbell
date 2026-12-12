@@ -1,12 +1,12 @@
 import {chalkStaminaCost,canThrowWithStamina} from './round-settings55.js?v=campus-271&rev=271';
-import {deploySurveillance,viewSurveillance,closeSurveillance} from './surveillance54.js?v=campus-281&rev=281';
-import {ClassroomRound,chalkHit} from './classroom-rules.js?v=campus-281&rev=281';
+import {deploySurveillance,viewSurveillance,closeSurveillance} from './surveillance54.js?v=campus-282&rev=282';
+import {ClassroomRound,chalkHit} from './classroom-rules.js?v=campus-282&rev=282';
 import {teacherViewHeight} from './camera-height58.js?v=campus-83';
-import {DETENTION,teacherSpawnFor,TEACHER_SPAWN,BOARD,mapKind,OFFICE_CHAIR,clearWallSegment,actorFloorHeight} from './classroom-layout.js?v=campus-281&rev=281';
+import {DETENTION,teacherSpawnFor,TEACHER_SPAWN,BOARD,mapKind,OFFICE_CHAIR,clearWallSegment,actorFloorHeight} from './classroom-layout.js?v=campus-282&rev=282';
 // Shared with the AI teacher: a visible projectile must hit before it can stun.
-export {chalkHit,segmentBox} from './classroom-rules.js?v=campus-281&rev=281';
+export {chalkHit,segmentBox} from './classroom-rules.js?v=campus-282&rev=282';
 import {BOARD_SECONDS} from './board-lesson93.js?v=campus-93&rev=196';
-import {castTeacherAttack} from './teacher-attacks129.js?v=campus-281&rev=281';
+import {castTeacherAttack} from './teacher-attacks129.js?v=campus-282&rev=282';
 export class TeacherRound extends ClassroomRound{
   reset(seed){
     super.reset(seed);

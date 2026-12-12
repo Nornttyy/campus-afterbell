@@ -1,9 +1,9 @@
-import {freeToJump,JUMP_SPEED,jumpBounds,stepJump} from './actor-jump90.js?v=campus-281&rev=281';
-import {createLayoutContext,updateLayoutDoors,updateSpecialFurnitureCollisions,moveInRoom} from './classroom-layout.js?v=campus-281&rev=281';
+import {freeToJump,JUMP_SPEED,jumpBounds,stepJump} from './actor-jump90.js?v=campus-282&rev=282';
+import {createLayoutContext,updateLayoutDoors,updateSpecialFurnitureCollisions,moveInRoom} from './classroom-layout.js?v=campus-282&rev=282';
 import {groundMoveSpeed,movementScale} from './movement55.js?v=campus-274&rev=274';
-import {moveElevatorPassenger} from './elevator-session.js?v=campus-281&rev=281';
+import {moveElevatorPassenger} from './elevator-session.js?v=campus-282&rev=282';
 import {applyNetworkDelta} from './network-state65.js?v=campus-83';
-import {playableCampusMap} from './campus-destinations.js?v=campus-281&rev=281';
+import {playableCampusMap} from './campus-destinations.js?v=campus-282&rev=282';
 // Server-authoritative room adapter. No client command can assign scores,
 // positions, inventory, another player's identity or the room's teacher.
 const NO_ROOM_SERVICE='这个地址没有多人房间服务，请先玩单人模式，或填写已部署的联机服务器地址。';
@@ -78,7 +78,7 @@ export async function connectCampusRoom({endpoint=defaultCampusEndpoint(),code='
 export class NetworkRound{
  constructor({endpoint,result,onRoom=()=>{},onError=()=>{},onVoice=()=>{}}){
   checkRoomMap(result.state.map);
-  this.network=true;this.endpoint=endpoint;this.token=result.token;this.room=result.room;this._state=result.state;this._events=[...result.state.events];this._sequence=result.state.sequence;this._queued=[];this._last={};this._localPaused=false;this._closed=false;this._connected=false;this._onRoom=onRoom;this._onError=onError;this._controller=null;this._retry=null;this._busy=false;this._look=null;this._jumpSeq=result.state.inputAck?.jump||0;this._pendingJump=null;this._lookSeq=0;this._frames=[];this._moveSeq=0;this._localMotion={x:0,z:0};this._visualPosition=null;this._correction={x:0,z:0};this._receivedAt=performance.now();this._rtt=60;this._predictionLayout=null;this._visualTime=result.state.sceneElapsed;this._clockCorrection=0;
+  this.network=true;this.endpoint=endpoint;this.token=result.token;this.room=result.room;this._state=result.state;this._events=[...result.state.events];this._sequence=result.state.sequence;this._queued=[];this._last={};this._localPaused=false;this._closed=false;this._connected=false;this._onRoom=onRoom;this._onError=onError;this._controller=null;this._retry=null;this._look=null;this._jumpSeq=result.state.inputAck?.jump||0;this._pendingJump=null;this._lookSeq=0;this._frames=[];this._moveSeq=0;this._localMotion={x:0,z:0};this._visualPosition=null;this._correction={x:0,z:0};this._receivedAt=performance.now();this._rtt=60;this._predictionLayout=null;this._visualTime=result.state.sceneElapsed;this._clockCorrection=0;
   this.voice=new RoomVoice(this,onVoice);this._timer=setInterval(()=>this._flush(),40);this._listen();this._onRoom(this.room,this._state);
  }
  get player(){
@@ -97,7 +97,7 @@ export class NetworkRound{
  step(dt=0){this._advanceLocal(dt);return this.snapshot();}reset(){return this.snapshot();}start(){return this.snapshot();}
  drainEvents(){const e=this._events;this._events=[];return e;}
  async _post(path,data){try{return await requestJSON(`${this.endpoint}${path}?room=${encodeURIComponent(this.room.code)}`,{method:'POST',headers:{'content-type':'application/json',authorization:`Bearer ${this.token}`},body:JSON.stringify(data)},{validate:out=>object(out)&&out.ok===true&&(path!=='/api/command'||Array.isArray(out.results)&&out.results.every(value=>typeof value==='boolean'))});}catch(error){if(error.terminal&&!this._closed)this._terminate(error);throw error;}}
- _disconnected(){this._pendingJump=null;this._connected=false;this._queued=[];this._last={};this._look=null;this._frames=[];this._visualPosition=null;this._localMotion={x:0,z:0};this._correction={x:0,z:0};this._visualTime=null;this._clockCorrection=0;}
+ _disconnected(){this._inflight?.clear();this._movementLog=[];this._pendingJump=null;this._connected=false;this._queued=[];this._last={};this._look=null;this._frames=[];this._visualPosition=null;this._localMotion={x:0,z:0};this._correction={x:0,z:0};this._visualTime=null;this._clockCorrection=0;}
  _terminate(error){if(this._terminalError||this._closed)return;this._terminalError=error;this._disconnected();clearInterval(this._timer);clearTimeout(this._retry);this._retry=null;this._controller?.abort();this.voice.close();this._onError(error.message);}
  command(name,...args){
   if(this._closed||this._terminalError||!this._connected)return false;
@@ -107,9 +107,20 @@ export class NetworkRound{
   if(name==='setMovement'&&args.length===2&&args.every(finite)){const n=Math.max(1,Math.hypot(...args));this._localMotion={x:args[0]/n,z:args[1]/n};}
   if(['setMovement','setLook','setCrouch','setSprint','setComputerPlayback'].includes(name)){
    const key=JSON.stringify(args),now=performance.now();if(this._last[name]?.key===key&&now-this._last[name].at<180)return true;this._last[name]={key,at:now};
-   const old=this._queued.findIndex(c=>c.name===name);if(old>=0)this._queued.splice(old,1);
+   const old=this._queued.findIndex(c=>c.name===name);
+   if(old>=0){
+    if(name==='setMovement')this._movementLog?.pop();
+    this._queued.splice(old,1);
+   }
   }
   let inputSeq=name==='setMovement'?++this._moveSeq:0;if(name==='setLook'&&args.slice(0,2).every(Number.isFinite)){inputSeq=++this._lookSeq;this._look={yaw:Math.atan2(Math.sin(args[0]),Math.cos(args[0])),pitch:Math.max(-Math.PI/2,Math.min(Math.PI/2,args[1])),sequence:inputSeq};}
+  if(name==='setMovement'){
+   // Preserve the timing of turns and releases that the host has not yet
+   // simulated. No input gets sent twice, even when snapshots arrive late.
+   const log=this._movementLog??=[];
+   log.push({...this._localMotion,seq:inputSeq,at:performance.now(),yaw:this._look?.yaw??this._state.player?.yaw});
+   if(log.length>16)log.shift();
+  }
   if(name==='jump'){
    const p=this.player;
    if(!this._canPredict()||!freeToJump(p)||this._pendingJump||this._state.player.jumpSpeed!=null||this._state.elevator?.phase==='travel'||this._state.surveillance?.viewing!=null||p.id===-1&&this._state.teacher.writing)return false;
@@ -120,11 +131,32 @@ export class NetworkRound{
   this._queued.push({name,args,inputSeq});
   if(this._queued.length>24){
    const dropped=this._queued.splice(0,this._queued.length-24);
+   if(this._movementLog&&dropped.some(c=>c.name==='setMovement'))this._movementLog.pop();
    if(this._pendingJump&&dropped.some(c=>c.name==='jump'&&c.inputSeq===this._pendingJump.sequence))this._pendingJump=null;
   }
   return true;
  }
- async _flush(){if(this._closed||this._terminalError||!this._connected||this._busy||!this._queued.length)return;this._busy=true;const commands=this._queued.splice(0,12),sent=performance.now();try{await this._post('/api/command',{commands});this._rtt=this._rtt*.8+Math.min(500,performance.now()-sent)*.2;}catch(error){if(this._pendingJump&&commands.some(c=>c.name==='jump'&&c.inputSeq===this._pendingJump.sequence))this._pendingJump=null;if(this._look&&commands.some(c=>c.name==='setLook'&&c.inputSeq===this._look.sequence))this._look=null;if(error!==this._terminalError&&!this._closed){if(!error.status||error.status===408||error.status>=500){this._disconnected();this._controller?.abort();}this._onError(error.message);}}finally{this._busy=false;}}
+ async _flush(){
+  if(this._closed||this._terminalError||!this._connected||!this._queued.length)return;
+  this._inflight??=new Set();
+  if(this._inflight.size>=(this._maxInflight??1))return;
+  const commands=this._queued.splice(0,12),sent=performance.now();
+  this._inflight.add(commands);
+  try{
+   await this._post('/api/command',{commands});
+   if(this._inflight.has(commands))this._rtt=this._rtt*.8+Math.min(500,performance.now()-sent)*.2;
+  }catch(error){
+   // Disconnect invalidates the old batch. Its late failure must not clear
+   // a new channel's controls or report another disconnect after recovery.
+   if(!this._inflight.has(commands))return;
+   if(this._pendingJump&&commands.some(c=>c.name==='jump'&&c.inputSeq===this._pendingJump.sequence))this._pendingJump=null;
+   if(this._look&&commands.some(c=>c.name==='setLook'&&c.inputSeq===this._look.sequence))this._look=null;
+   if(error!==this._terminalError&&!this._closed){
+    if(!error.status||error.status===408||error.status>=500){this._disconnected();this._controller?.abort();}
+    this._onError(error.message);
+   }
+  }finally{this._inflight.delete(commands);}
+ }
  async _listen(){
   if(this._closed||this._terminalError)return;this._retry=null;const controller=this._controller=new AbortController();let reader,watchdog,timedOut=false;
   const heartbeat=()=>{clearTimeout(watchdog);watchdog=setTimeout(()=>{timedOut=true;this._disconnected();controller.abort();},STREAM_TIMEOUT);};heartbeat();
@@ -147,13 +179,34 @@ export class NetworkRound{
   finally{clearTimeout(watchdog);this._disconnected();try{await reader?.cancel();}catch{}reader?.releaseLock();}
   if(!this._closed&&!this._terminalError)this._retry=setTimeout(()=>this._listen(),1500);
  }
- _receiveState(message){this._connected=true;const before=this.room,previous=this._state;this._state=message;this._reconcileLocal(previous,message);const actorChanged=previous.player.id!==message.player.id||previous.player.seated!==message.player.seated||previous.map!==message.map;if(actorChanged||previous.stage!==message.stage||previous.elevator?.phase!==message.elevator?.phase||!freeToJump(message.player)||(message.inputAck?.jump||0)>=(this._pendingJump?.sequence??Infinity))this._pendingJump=null;if(actorChanged)this._look=null;else if(this._look&&(message.inputAck?.look||0)>=this._look.sequence)this._look=null;if(previous.map!==message.map||previous.stage!==message.stage)this._frames=[];this._frames.push({time:performance.now(),state:message,students:new Map(message.students.map(p=>[p.id,p]))});if(this._frames.length>5)this._frames.shift();this.room=message.room;this._events.push(...message.events.filter(event=>!Number.isSafeInteger(event.networkSequence)||event.networkSequence>this._sequence));this._sequence=message.sequence;this.voice.sync(this.room);if(JSON.stringify(before)!==JSON.stringify(this.room))this._onRoom(this.room,this._state);}
+ _receiveState(message){this._connected=true;const before=this.room,previous=this._state;this._state=message;this._reconcileLocal(previous,message);const actorChanged=previous.player.id!==message.player.id||previous.player.seated!==message.player.seated||previous.map!==message.map;if(actorChanged||previous.stage!==message.stage||previous.elevator?.phase!==message.elevator?.phase||!freeToJump(message.player)||(message.inputAck?.jump||0)>=(this._pendingJump?.sequence??Infinity))this._pendingJump=null;if(actorChanged)this._look=null;else if(this._look&&(message.inputAck?.look||0)>=this._look.sequence)this._look=null;if(previous.map!==message.map||previous.stage!==message.stage)this._frames=[];this._bufferFrame(message);this.room=message.room;this._events.push(...message.events.filter(event=>!Number.isSafeInteger(event.networkSequence)||event.networkSequence>this._sequence));this._sequence=message.sequence;this.voice.sync(this.room);if(JSON.stringify(before)!==JSON.stringify(this.room))this._onRoom(this.room,this._state);}
  _canPredict(state=this._state){const p=state.player;return this._connected&&!this._localPaused&&state.status==='playing'&&!p.seated&&!p.mapActivity&&!p.caught&&(!p.captivity||p.captivity==='free')&&!(p.stunLeft>0);}
- _moveVisual(position,movement,dt){
-  const actor={...this._state.player,...position,...(this._look?{yaw:this._look.yaw}:{})};
+ _moveVisual(position,movement,dt,yaw=this._look?.yaw){
+  const actor={...this._state.player,...position,...(yaw!=null?{yaw}:{})};
   if(this._state.elevator?.phase==='travel'){moveElevatorPassenger(actor,movement,dt,this._predictionLayout);return{x:actor.x,z:actor.z};}
   const speed=groundMoveSpeed(actor,this._state.map,this._state.radio)*movementScale(actor,movement);
   return moveInRoom(actor,movement.x*speed*dt,movement.z*speed*dt,.18,this._predictionLayout);
+ }
+ _replayMovement(state){
+  const log=this._movementLog||[],ack=state.inputAck?.move||0;
+  while(log.length&&log[0].seq<=ack)log.shift();
+  // The snapshot travelled down while local inputs were travelling up.
+  // Rebuild only a bounded round trip, using the same collision rules.
+  const now=this._receivedAt;
+  // A sample represents one 30 Hz tick. Use its midpoint for the estimate.
+  let at=now-Math.min(360,Math.max(0,this._rtt-1000/60)),point=state.player;
+  let motion=state.inputAck?.movement,yaw=point.yaw;
+  const until=time=>{
+   if(time<=at)return;
+   if(motion&&(motion.x||motion.z))point=this._moveVisual(point,motion,(time-at)/1000,yaw);
+   at=time;
+  };
+  for(const sample of log){
+   until(Math.min(now,sample.at));
+   motion=sample;yaw=sample.yaw;
+  }
+  until(now);
+  return point;
  }
  _reconcileLocal(previous,state){
   this._receivedAt=performance.now();
@@ -162,24 +215,47 @@ export class NetworkRound{
   if(previous.posts?.length!==state.posts?.length||previous.dormDoors!==state.dormDoors||previous.toiletDoors!==state.toiletDoors||previous.dormCabinets!==state.dormCabinets||previous.toiletCabinets!==state.toiletCabinets)updateSpecialFurnitureCollisions(this._predictionLayout,state);
   updateLayoutDoors(this._predictionLayout,{...state,elevatorClosed:state.elevator?.leafClosed??(state.elevator?.phase==='travel')});
   const p=state.player,old=previous.player,discontinuity=previous.map!==state.map||previous.stage!==state.stage||p.id!==old.id||p.seated!==old.seated||p.seatId!==old.seatId||p.busDeck!==old.busDeck&&this._visualPosition?.busDeck!==p.busDeck||p.mapActivity?.id!==old.mapActivity?.id||p.mapActivity?.kind!==old.mapActivity?.kind||p.captivity!==old.captivity||previous.elevator?.phase!==state.elevator?.phase;
-  if(!this._visualPosition||discontinuity||!this._canPredict(state)||Math.hypot(p.x-this._visualPosition.x,p.z-this._visualPosition.z)>1){this._visualPosition={x:p.x,z:p.z,...(p.busDeck!=null?{busDeck:p.busDeck}:{})};this._correction={x:0,z:0};if(discontinuity)this._localMotion={x:0,z:0};return;}
-  // Never reconcile a newly reversed/released input against a snapshot that
-  // has not applied it yet. Prediction remains bounded during connection loss.
-  if((state.inputAck?.move||0)<this._moveSeq)return;
-  const lead=Math.min(.12,Math.max(0,this._rtt/2000)),motion=state.inputAck?.movement||{x:0,z:0},target=this._moveVisual(p,motion,lead);
-  this._correction={x:target.x-this._visualPosition.x,z:target.z-this._visualPosition.z};
+  if(!this._visualPosition||discontinuity||!this._canPredict(state)){
+   this._visualPosition={x:p.x,z:p.z,...(p.busDeck!=null?{busDeck:p.busDeck}:{})};
+   this._correction={x:0,z:0};
+   if(discontinuity||!this._canPredict(state)){this._localMotion={x:0,z:0};this._movementLog=[];}
+   return;
+  }
+  const target=this._replayMovement(state);
+  const x=target.x-this._visualPosition.x,z=target.z-this._visualPosition.z;
+  if(Math.hypot(x,z)>1){
+   this._visualPosition={x:target.x,z:target.z,...(p.busDeck!=null?{busDeck:p.busDeck}:{})};
+   this._correction={x:0,z:0};return;
+  }
+  this._correction={x,z};
  }
  _advanceLocal(dt){
   if(finite(dt)&&dt>0&&this._connected&&!this._localPaused&&this._state.status!=='ready'&&performance.now()-this._receivedAt<=250){const step=Math.min(.1,dt),adjust=Math.max(-step*.25,Math.min(step*.25,(this._clockCorrection||0)*(1-Math.exp(-8*step))));this._visualTime=(this._visualTime??this._state.sceneElapsed)+step+adjust;this._clockCorrection=(this._clockCorrection||0)-adjust;}
   if(!finite(dt)||dt<=0||!this._canPredict()||performance.now()-this._receivedAt>250)return;
   if(!this._predictionLayout)this._predictionLayout=createLayoutContext(this._state.seats,this._state);
   if(!this._visualPosition)this._visualPosition={x:this._state.player.x,z:this._state.player.z};
-  let remaining=Math.min(dt,.1);while(remaining>1e-8){const step=Math.min(remaining,1/60),p=this._moveVisual(this._visualPosition,this._localMotion,step),weight=1-Math.exp(-14*step),dx=this._correction.x*weight,dz=this._correction.z*weight;
+  let remaining=Math.min(dt,.1);while(remaining>1e-8){const step=Math.min(remaining,1/60),p=this._moveVisual(this._visualPosition,this._localMotion,step),weight=Math.min(1-Math.exp(-11*step),step*1.3/Math.max(.001,Math.hypot(this._correction.x,this._correction.z))),dx=this._correction.x*weight,dz=this._correction.z*weight;
    this._visualPosition=moveInRoom({...this._state.player,...p},dx,dz,.18,this._predictionLayout);this._correction.x-=dx;this._correction.z-=dz;remaining-=step;
   }
  }
+ _bufferFrame(state){
+  const previous=this._frames.at(-1),arrival=performance.now();
+  const delta=previous?(state.sceneElapsed-previous.state.sceneElapsed)*1000:0;
+  let time=arrival;
+  if(previous&&delta>0&&delta<=250&&arrival-previous.arrival<400){
+   // Smooth delivery jitter on the simulation timeline. Keep the added
+   // delay small on a clean LAN and capped on a congested connection.
+   const expected=previous.time+delta;
+   time=expected+Math.max(-delta*.5,Math.min(40,(arrival-expected)*.16));
+   this._jitter=Math.min(40,(this._jitter||0)*.85+Math.abs(arrival-previous.arrival-delta)*.15);
+  }else{
+   this._frames=[];this._jitter=0;
+  }
+  this._frames.push({time,arrival,state,students:new Map(state.students.map(p=>[p.id,p]))});
+  if(this._frames.length>6)this._frames.shift();
+ }
  _interpolatedActors(){
-  const frames=this._frames;if(frames.length<2)return{};const target=performance.now()-70;let a=frames[0],b=frames[frames.length-1];for(let i=1;i<frames.length;i++)if(frames[i].time>=target){a=frames[i-1];b=frames[i];break;}
+  const frames=this._frames;if(frames.length<2)return{};const target=performance.now()-70-(this._jitter||0)*1.4;let a=frames[0],b=frames[frames.length-1];for(let i=1;i<frames.length;i++)if(frames[i].time>=target){a=frames[i-1];b=frames[i];break;}
   const t=Math.max(0,Math.min(1,(target-a.time)/Math.max(1,b.time-a.time))),blend=(x,y)=>{if(!x||!y||x.captivity!==y.captivity||x.seated!==y.seated||x.mapActivity?.id!==y.mapActivity?.id||x.mapActivity?.kind!==y.mapActivity?.kind||x.visible!==y.visible||Math.hypot(x.x-y.x,x.z-y.z)>2)return y;const turn=Math.atan2(Math.sin(y.yaw-x.yaw),Math.cos(y.yaw-x.yaw));return{...y,x:x.x+(y.x-x.x)*t,z:x.z+(y.z-x.z)*t,yaw:x.yaw+turn*t,...(x.jumpHeight||y.jumpHeight?{jumpHeight:(x.jumpHeight||0)+((y.jumpHeight||0)-(x.jumpHeight||0))*t}:{})};};
   return{students:this._state.students.map(p=>p.isPlayer?p:blend(a.students?.get(p.id),b.students?.get(p.id))||p),teacher:this._state.role==='teacher'?this._state.teacher:blend(a.state.teacher,b.state.teacher)};
  }

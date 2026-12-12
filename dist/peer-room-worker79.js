@@ -1,10 +1,12 @@
-import {PeerRoomHost} from './peer-room-host79.js?v=campus-281&rev=281';
-let host,timer,last;
+import {PeerRoomHost} from './peer-room-host79.js?v=campus-282&rev=282';
+let host,timer;
+const advance=()=>host.advance(performance.now());
 self.onmessage=({data:m})=>{
  if(m.type==='init'){
-  host=new PeerRoomHost(m.options,(client,packet)=>postMessage({client,packet}));last=performance.now();
-  timer=setInterval(()=>{const now=performance.now();host.tick((now-last)/1000);last=now;},1000/30);return;
+  host=new PeerRoomHost(m.options,(client,packet)=>postMessage({client,packet}));
+  advance();timer=setInterval(advance,1000/30);return;
  }
+ if(host&&m.type!=='close')advance();
  if(m.type==='disconnect'){host?.detach(m.client);return;}
  if(m.type==='stream'){host?.setStreamPaused(m.client,m.paused);return;}
  if(m.type==='close'){clearInterval(timer);host?.close();self.close();return;}

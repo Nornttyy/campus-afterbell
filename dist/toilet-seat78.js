@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {handFrame} from './hand-motion.js?v=campus-281&rev=281';
+import {handFrame} from './hand-motion.js?v=campus-282&rev=282';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Q=()=>new T.Quaternion();
 // Metre-space bearing positions fitted to each rig on the same porcelain rim.
 const toiletFit={

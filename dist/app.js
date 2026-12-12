@@ -141,7 +141,7 @@ $('#public-refresh').addEventListener('click',async()=>{
  browseRequest?.abort();const request=new AbortController();browseRequest=request;
  const list=$('#public-list');list.textContent='正在查找…';
  try{
-  const {browsePublicRooms}=await import('./public-rooms243.js?v=campus-270&rev=270');
+  const {browsePublicRooms}=await import('./public-rooms243.js?v=campus-282&rev=282');
   const entries=await browsePublicRooms(request.signal);
   if(request.signal.aborted)return;
   list.textContent=entries.length?'':'目前没有可见的公开房间';
@@ -201,7 +201,7 @@ $('#room-enter').addEventListener('click',async()=>{
     const prepared=ensureWorld();
     prepared.then(world=>{if(!world)connection.abort();});
     entryCharacter=randomStudent();
-    const {connectPeerRoom:connectCampusRoom}=await import('./peer-room79.js?v=campus-281&rev=281');
+    const {connectPeerRoom:connectCampusRoom}=await import('./peer-room79.js?v=campus-282&rev=282');
     const online=await connectCampusRoom({code,name:$('#room-name').value.trim()||'同学',character:entryCharacter,rolePreference:roundOptions.role,map:roundOptions.map,maxPlayers:roundOptions.maxPlayers,settings:{title:$('#create-room-title').value.trim()||($('#room-name').value.trim()||'同学')+'的房间',bellAccess:$('#create-bell-access').value,visibility:$('#create-visibility').value,duration:roundOptions.duration,target:roundOptions.target,chalkStamina:roundOptions.chalkStamina,tuning:roundOptions.tuning},signal:connection.signal,onRetry:()=>{if(roomConnecting===connection)button.textContent='正在重连…';},onError:e=>toast(typeof e==='string'?e:e.message)});
     let released=false;
     const release=()=>{if(!released){released=true;online.leave();}};
@@ -245,7 +245,7 @@ function ensureWorld(){
   worldPromise=(async()=>{
     let prepared=null;
     try{
-      const [module,controller]=await Promise.all([import('./classroom.js?v=campus-281&rev=281'),import('./classroom-game.js?v=campus-281&rev=281')]);
+      const [module,controller]=await Promise.all([import('./classroom.js?v=campus-282&rev=282'),import('./classroom-game.js?v=campus-282&rev=282')]);
       if(disposed)return null;
       loadStep(38,'正在加载场景与同学');prepared=await module.createClassroom($('#classroom'),{active:false,snapEntry:true,onProgress:(fraction,label)=>loadStep(38+Math.round(55*fraction),label)});
       if(disposed){prepared.dispose();return null;}
