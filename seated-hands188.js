@@ -1,12 +1,19 @@
+import {BOOK_PAPER_FACE,BOOK_COVER_FACE,TEXTBOOK} from './study-book58.js?v=campus-270&rev=270';
+import {SCHOOL_PEN} from './pen-motion.js?v=campus-117&rev=191';
 import {createSkinContact} from './skin-contact68.js';
 import {createDeskSkinSupport} from './desk-rest189.js?v=campus-117&rev=190';
 import {Matrix4,Quaternion,Vector3} from './vendor/three.module.js';
-import {handFrame} from './hand-motion.js?v=campus-276&rev=276';
+import {handFrame} from './hand-motion.js?v=campus-277&rev=277';
 
 // Use the skin pads of the first-person mesh, which have different thickness
 // from the full-body model. Cache bind-space samples on first use.
-function penPads(record){
- const pads={Thumb:[],Index:[]};
+function contactPads(record){
+ const pads={Thumb:[],Index:[],keys:[],support:[]};
+ const digits=new Map();
+ for(const finger of ['Thumb','Index','Middle','Ring','Pinky'])for(const joint of [1,2,3]){
+  const bone=record.bones[record.side+'Hand'+finger+joint];
+  if(bone)digits.set(bone,{finger,joint});
+ }
  record.palm.traverse(mesh=>{
   if(!mesh.isSkinnedMesh)return;
   const {skinIndex,skinWeight}=mesh.geometry.attributes;
@@ -14,8 +21,13 @@ function penPads(record){
    let channel=0;
    for(let k=1;k<4;k++)if(skinWeight.getComponent(i,k)>skinWeight.getComponent(i,channel))channel=k;
    const bone=mesh.skeleton.bones[skinIndex.getComponent(i,channel)];
-   for(const finger of ['Thumb','Index']){
-    if(bone===record.bones[record.side+'Hand'+finger+'3'])pads[finger].push(createSkinContact(mesh,i));
+   const digit=digits.get(bone);
+   if(!digit&&bone!==record.bones[record.side+'Hand'])continue;
+   const sample=createSkinContact(mesh,i);
+   pads.support.push(sample);
+   if(digit?.joint===3){
+    pads[digit.finger]?.push(sample);
+    if(digit.finger!=='Thumb')pads.keys.push(sample);
    }
   }
  });
@@ -67,8 +79,79 @@ export function createSeatedHandAlignment(hands){
   }
  }
  const contact=new Vector3(),samplePoint=new Vector3(),radial=new Vector3(),penInverse=new Matrix4();
+ const key=new Vector3(),pad=new Vector3();
+ function center(samples,out){
+  out.set(0,0,0);
+  for(const sample of samples)out.add(sample(samplePoint));
+  return out.multiplyScalar(1/samples.length);
+ }
+ function shiftPalm(palm,by){
+  palm.getWorldPosition(position).add(by);
+  palm.position.copy(palm.parent.worldToLocal(position));palm.updateMatrixWorld(true);
+ }
+ function touchKey(record){
+  const {palm}=record,pads=record.pads??=contactPads(record);
+  if(!pads.Index.length)return;
+  // Anchor horizontally to a stable pad center even as the lowest vertex
+  // changes. Let the lowest long finger make contact with the keycap.
+  center(pads.Index,pad);pad.y=Infinity;
+  for(const sample of pads.keys)pad.y=Math.min(pad.y,sample(samplePoint).y);
+  shiftPalm(palm,offset.subVectors(key,pad));
+ }
+ const across=new Vector3(),shaft=new Vector3();
+ function rollPen(record,pen){
+  const {palm}=record,pads=record.pads??=contactPads(record);
+  if(!pads.Index.length)return;
+  // The avatar owns the phase and pivot. Balance that shaft on the actual
+  // view fingers, including the thumb when it passes under the pen.
+  center(pads.Index,pad);
+  contact.set(0,SCHOOL_PEN.gripY,0).applyMatrix4(pen.matrixWorld);
+  offset.subVectors(contact,pad);offset.y=0;shiftPalm(palm,offset);
+  pen.getWorldPosition(origin);
+  shaft.copy(yAxis).transformDirection(pen.matrixWorld);
+  across.crossVectors(shaft,yAxis).normalize();
+  let lift=-Infinity;
+  for(const sample of pads.support){
+   sample(samplePoint).sub(origin);
+   const along=samplePoint.dot(shaft),side=samplePoint.dot(across);
+   const radius=along<-.016?SCHOOL_PEN.gripRadius:.0094;
+   if(Math.abs(along)>.082||Math.abs(side)>radius)continue;
+   lift=Math.max(lift,samplePoint.y+Math.sqrt(radius*radius-side*side)-.00035);
+  }
+  if(Number.isFinite(lift))shiftPalm(palm,offset.set(0,-lift,0));
+ }
+ const page=new Matrix4(),pageInverse=new Matrix4(),leafRotation=new Matrix4();
+ function holdPage(record,book){
+  const {palm,bones,side}=record,pads=record.pads??=contactPads(record);
+  const base=bones[side+'HandThumb1'];
+  if(!base||!pads.Thumb.length||!pads.Index.length)return;
+  // Solve on each angled leaf, with the long fingers behind the cover and
+  // the thumb resting on the printed face. Keep the user's hand scale.
+  const sign=side==='Left'?1:-1;
+  page.multiplyMatrices(book.matrixWorld,leafRotation.makeRotationY(sign*TEXTBOOK.leafYaw));
+  pageInverse.copy(page).invert();
+  center(pads.Index,pad).applyMatrix4(pageInverse);
+  let back=Infinity;
+  for(const sample of pads.keys)back=Math.min(back,sample(samplePoint).applyMatrix4(pageInverse).z);
+  offset.set(sign*(TEXTBOOK.leafWidth-.026)-pad.x,0,BOOK_COVER_FACE-back);
+  shiftPalm(palm,offset.applyMatrix4(page).sub(origin.setFromMatrixPosition(page)));
+  fingerParent.copy(base.parent.matrixWorld).invert();
+  base.getWorldPosition(origin);
+  center(pads.Thumb,pad).applyMatrix4(pageInverse);
+  contact.set(sign*(TEXTBOOK.leafWidth-.032),Math.max(.13,pad.y),-BOOK_PAPER_FACE-.02);
+  for(let pass=0;pass<3;pass++){
+   sourceAxis.copy(pad).applyMatrix4(page).sub(origin).transformDirection(fingerParent);
+   targetAxis.copy(contact).applyMatrix4(page).sub(origin).transformDirection(fingerParent);
+   base.quaternion.premultiply(digitRotation.setFromUnitVectors(sourceAxis,targetAxis));
+   base.updateWorldMatrix(false,true);
+   let front=-Infinity;
+   for(const sample of pads.Thumb)front=Math.max(front,sample(samplePoint).applyMatrix4(pageInverse).z);
+   center(pads.Thumb,pad).applyMatrix4(pageInverse);
+   contact.copy(pad);contact.z-=BOOK_PAPER_FACE+front;
+  }
+ }
  function pinchBarrel(record,pen){
-  const {palm,bones,side}=record,pads=record.pads??=penPads(record);
+  const {palm,bones,side}=record,pads=record.pads??=contactPads(record);
   if(!pads.Index.length||!pads.Thumb.length)return;
   penInverse.copy(pen.matrixWorld).invert();
   const nearest=(samples,goal)=>{
@@ -88,7 +171,7 @@ export function createSeatedHandAlignment(hands){
   radial.setLength(.0105);
   contact.copy(radial);contact.y=-.024;contact.applyMatrix4(pen.matrixWorld);
   offset.copy(contact).sub(index(samplePoint));
-  palm.getWorldPosition(position).add(offset);palm.position.copy(palm.parent.worldToLocal(position));palm.updateMatrixWorld(true);
+  shiftPalm(palm,offset);
   contact.set(0,-.022,0).applyMatrix4(pen.matrixWorld);
   const thumb=nearest(pads.Thumb,contact);
   sourceAxis.copy(thumb(samplePoint)).applyMatrix4(penInverse);sourceAxis.y=0;sourceAxis.normalize();
@@ -128,10 +211,9 @@ export function createSeatedHandAlignment(hands){
  }
  return {
   apply(actor,prop,propSide='left',study=null){
-   const desktop=actor?.deskRestHeight?.();
    for(const record of records){
     const {side,palm,bones,lowest}=record;
-    const physicalSide=side.toLowerCase();
+    const physicalSide=side.toLowerCase(),desktop=actor?.deskRestHeight?.(side);
     const mount=actor?.getHand?.(physicalSide),joint=bones[side+'Hand'];
     if(!mount||!joint||!palm.visible)continue;
     const studyProp=study?.pen?.visible&&prop?.visible&&side.toLowerCase()===propSide;
@@ -149,19 +231,24 @@ export function createSeatedHandAlignment(hands){
     // as its gripping hand. Props parented to the palm already follow it.
     if(!studyProp&&prop?.visible&&propSide===side.toLowerCase()&&prop.parent===hands.group)move(prop);
     move(palm);
-    if(actor?.bones&&(study?.pen||study?.book)){
+    const typing=!study?.pen&&!study?.book&&actor?.typingContact?.(side,key);
+    if(actor?.bones&&(study?.pen||study?.book||typing)){
      const prefix=physicalSide==='left'?'Left':'Right';
      copyStudyFingers(record,actor,prefix);
      // Put the distal contact at the same place on the actual book or pen.
      // Moving just the palm leaves each finger and its original scale intact.
      const name=prefix+'HandIndex3',tip=bones[side+'HandIndex3'];
-     if((studyProp||study.book)&&tip&&actor.bones[name]){
+     if(((studyProp&&!study.twirling)||study?.book)&&tip&&actor.bones[name]){
       offset.copy(actor.bones[name].getWorldPosition(target)).sub(tip.getWorldPosition(wrist));
-      palm.getWorldPosition(position).add(offset);
-      palm.position.copy(palm.parent.worldToLocal(position));palm.updateMatrixWorld(true);
+      shiftPalm(palm,offset);
      }
-     if(studyProp)pinchBarrel(record,study.pen);
-    }else if(Number.isFinite(desktop)){
+     if(typing)touchKey(record);
+     else if(studyProp){
+      if(study.twirling)rollPen(record,study.pen);
+      else pinchBarrel(record,study.pen);
+     }else if(study?.book)holdPage(record,study.book);
+    }
+    if(Number.isFinite(desktop)){
      // The selected first-person mesh has different pad thickness from the
      // observer's avatar. Keep its footprint and settle its skin on the desk.
      palm.updateMatrixWorld(true);

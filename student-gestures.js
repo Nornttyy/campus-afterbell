@@ -1,6 +1,6 @@
 import {createSkinContact} from './skin-contact68.js';
 import * as T from './vendor/three.module.js';
-import {handFrame,createFingerRig} from './hand-motion.js?v=campus-276&rev=276';
+import {handFrame,createFingerRig} from './hand-motion.js?v=campus-277&rev=277';
 import {TEXTBOOK,studyBookPose} from './study-book58.js?v=campus-270&rev=270';
 import {createPenFingerContact} from './pen-motion.js?v=campus-117&rev=191';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Q=()=>new T.Quaternion();
@@ -128,7 +128,9 @@ export function createStudentGestures(group,bones,clips,attachments){
    bone.updateWorldMatrix(false,true);
   }
  }
- function keyboard(time){
+ const taps={Left:V(),Right:V()};
+ let tapping=false;
+ function keyboard(time,keyRow){
   const character=group.getWorldQuaternion(Q());
   for(const side of ['Left','Right']){
    const left=side==='Left';
@@ -142,7 +144,8 @@ export function createStudentGestures(group,bones,clips,attachments){
    // The imported open thumb hangs below the palm. Lift its real base toward
    // the keyboard plane instead of letting it cut through the front desktop.
    const thumb=bones[side+'HandThumb1'],parent=thumb.parent.getWorldQuaternion(Q()),turn=Q().setFromAxisAngle(V(0,0,1).applyQuaternion(character),side==='Left'?-.38:.38);thumb.quaternion.premultiply(parent.clone().invert().multiply(turn).multiply(parent));group.updateMatrixWorld(true);
-   const contact=group.localToWorld(V((left?.075:-.18)+keyOffset,.902+.009*tap,.535));
+   const contact=taps[side].set((left?.075:-.18)+keyOffset,(keyRow?.top??.901)+.001+.009*tap,keyRow?.reach??.535);
+   group.localToWorld(contact);
    for(let k=0;k<3;k++){const tip=typingPoint(side,true),wrist=bones[side+'Hand'],rotation=wrist.getWorldQuaternion(Q()),target=wrist.getWorldPosition(V()).add(contact.clone().sub(tip));arm(side,target);wrist.quaternion.copy(wrist.parent.getWorldQuaternion(Q()).invert().multiply(rotation));group.updateMatrixWorld(true);}
   }
  }
@@ -211,9 +214,13 @@ export function createStudentGestures(group,bones,clips,attachments){
    for(const [bone,rotation] of saved)bone.quaternion.copy(rotation);
    saved.clear();
   },
-  apply({time,dt,reset,seated,mood,carrying,restraint,bookPose=null,lowSnack=false}){
+  // The local hands render separately. Reuse these world-space strokes
+  // so their fingertips hit the same keys, in the same phase, as the avatar.
+  typingContact(side,out){return tapping?out.copy(taps[side]):null;},
+  apply({time,dt,reset,seated,mood,carrying,restraint,bookPose=null,lowSnack=false,keyRow=null}){
    if(mood!==lastMood){reset=true;lastMood=mood;settled=0;}else settled+=dt;
    const typing=seated&&mood==='computer',computerIdle=seated&&mood==='computer-idle',reading=seated&&mood==='reading'&&(bookPose?.active??true),thinking=seated&&['thinking','chat','hero'].includes(mood),ordinary=typing||computerIdle||reading||thinking||['phone','snack','drink','burger'].includes(mood),active=restraint==='free'&&ordinary&&(seated||carrying);
+   tapping=active&&typing;
    if(restraint!=='free'){previous.clear();blend=typingBlend=0;sideBlend.Left=sideBlend.Right=0;return;}
    blend=reset?(active?1:0):T.MathUtils.damp(blend,active?1:0,15,dt);
    // Let the torso come back from the keyboard gradually while the hands
@@ -230,7 +237,7 @@ export function createStudentGestures(group,bones,clips,attachments){
    if(!active&&blend<.0001){for(const b of managed)previous.set(b,b.quaternion.clone());return;}
    for(const b of managed)saved.set(b,b.quaternion.clone());
    if(active){
-    if(typing)keyboard(time);
+    if(typing)keyboard(time,keyRow);
     else if(computerIdle)computerRest();
     else if(reading)readBook(time,bookPose);
     else if(thinking){restSeatedHand('Left');restSeatedHand('Right');}

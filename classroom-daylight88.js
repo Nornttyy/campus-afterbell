@@ -1,6 +1,6 @@
 import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-270&rev=270';
 import * as T from './vendor/three.module.js';
-import {CLASSROOM,CORRIDOR,OFFICE} from './classroom-layout.js?v=campus-276&rev=276';
+import {CLASSROOM,CORRIDOR,OFFICE} from './classroom-layout.js?v=campus-277&rev=277';
 // The three colour channels store window bounce near the floor, window bounce
 // at eye height, and diffuse light near the suspended hall tubes. One bilinear
 // lookup covers the architecture on both desktop and touch devices.
