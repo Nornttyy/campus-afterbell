@@ -74,8 +74,9 @@ export async function openRoomPeer(Peer,{code='',signal,onRetry,deadline=perform
       peer.destroy();
       if(!code&&error.type==='unavailable-id'&&++collisions<5){roomCode=randomCode();continue;}
       // A room can be briefly absent while its host re-registers the same ID.
-      const retryable=transient.has(error.type)||(code&&error.type==='peer-unavailable'&&retries===0);
-      if(!retryable||retries>=2||performance.now()+1600>=deadline)throw error;
+      const retryable=transient.has(error.type)||(code&&error.type==='peer-unavailable');
+      const attempts=code&&error.type==='peer-unavailable'?4:2;
+      if(!retryable||retries>=attempts||performance.now()+1600>=deadline)throw error;
       retries++;onRetry?.(retries);
       await waitToRetry(retries===1?600:1500,signal);
     }
@@ -86,22 +87,43 @@ export async function openRoomPeer(Peer,{code='',signal,onRetry,deadline=perform
 // Re-register the original peer (including its ownership token) so new guests
 // can find the room without replacing its worker or disconnecting classmates.
 export function keepRoomRegistered(peer){
-  let timer=null,deadline=null,delay=500,stopped=false;
+  let timer=null,deadline=null,delay=500,stopped=false,wasOffline=false;
   function registered(){
     clearTimeout(timer);clearTimeout(deadline);timer=deadline=null;delay=500;
   }
   function disconnected(){
-    clearTimeout(deadline);deadline=null;
     if(stopped||peer.destroyed||!peer.disconnected||timer!==null)return;
-    timer=setTimeout(()=>{
-      timer=null;
-      if(stopped||peer.destroyed||!peer.disconnected)return;
-      deadline=setTimeout(()=>{if(!stopped&&!peer.open&&!peer.destroyed)peer.disconnect();},REGISTRATION_TIMEOUT);
-      try{peer.reconnect();}catch{disconnected();}
-    },delay);
+    clearTimeout(deadline);deadline=null;
+    timer=setTimeout(reconnect,delay);
     delay=Math.min(delay*2,8000);
   }
+  function reconnect(){
+    timer=null;
+    if(stopped||peer.destroyed||!peer.disconnected)return;
+    deadline=setTimeout(()=>{if(!stopped&&!peer.open&&!peer.destroyed)peer.disconnect();},REGISTRATION_TIMEOUT);
+    try{peer.reconnect();}catch{disconnected();}
+  }
+  const offline=()=>{wasOffline=true;};
+  const wake=()=>{
+    if(stopped||peer.destroyed||globalThis.document?.hidden)return;
+    if(peer.disconnected){registered();reconnect();}
+  };
+  const online=()=>{
+    // A stale signaling websocket can still look open on a new interface.
+    // Refresh only signaling, keeping the room worker and live RTC links.
+    if(wasOffline&&!stopped&&!peer.destroyed&&peer.open)peer.disconnect();
+    wasOffline=false;
+    if(peer.disconnected&&!stopped&&!peer.destroyed){registered();reconnect();}
+  };
   peer.on('open',registered);peer.on('disconnected',disconnected);
+  globalThis.addEventListener?.('offline',offline);
+  globalThis.addEventListener?.('online',online);
+  globalThis.document?.addEventListener?.('visibilitychange',wake);
   if(peer.disconnected)disconnected();
-  return ()=>{stopped=true;registered();peer.off('open',registered);peer.off('disconnected',disconnected);};
+  return ()=>{
+    stopped=true;registered();peer.off('open',registered);peer.off('disconnected',disconnected);
+    globalThis.removeEventListener?.('offline',offline);
+    globalThis.removeEventListener?.('online',online);
+    globalThis.document?.removeEventListener?.('visibilitychange',wake);
+  };
 }
