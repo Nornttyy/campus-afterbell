@@ -1,5 +1,5 @@
 import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-117&rev=196';
-import {fitRestingHands} from './student-rest-hands184.js?v=campus-279&rev=279';
+import {fitRestingHands} from './student-rest-hands184.js?v=campus-280&rev=280';
 import {useStudentHandSkin,useTeacherWristSkin} from './first-person-skin112.js?v=campus-249&rev=249';
 import {fitUniform} from './uniform-detail102.js?v=campus-276&rev=276';
 import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
@@ -11,19 +11,19 @@ import {requireModelBudget} from './model-budget64.js';
 import {WRITING_PROPS} from './writing-props58.js?v=campus-83';
 import {WRITING_GRIPS,PAGE_GRIPS} from './writing-grips58.js?v=campus-83&rev=200';
 import {THIRD_PALM_PROFILES} from './third-palm-profiles55.js?v=campus-83';
-import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-279&rev=279';
+import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-280&rev=280';
 import {createCapturePose} from './capture-poses.js?v=campus-83';
-import {createToiletSeatPose} from './toilet-seat78.js?v=campus-279&rev=279';
-import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-279&rev=279';
-import {createBedPose} from './bed-pose78.js?v=campus-279&rev=279';
-import {createMapActivityPose} from './map-activity-pose77.js?v=campus-279&rev=279';
+import {createToiletSeatPose} from './toilet-seat78.js?v=campus-280&rev=280';
+import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-280&rev=280';
+import {createBedPose} from './bed-pose78.js?v=campus-280&rev=280';
+import {createMapActivityPose} from './map-activity-pose77.js?v=campus-280&rev=280';
 import * as T from './vendor/three.module.js';
-import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-279&rev=279';
+import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-280&rev=280';
 import {propContact} from './prop-assets.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-270&rev=270';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-279&rev=279';
-import {createCrawlPose} from './crawl-pose.js?v=campus-279&rev=279';
-import {createStudentGestures} from './student-gestures.js?v=campus-279&rev=279';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-280&rev=280';
+import {createCrawlPose} from './crawl-pose.js?v=campus-280&rev=280';
+import {createStudentGestures} from './student-gestures.js?v=campus-280&rev=280';
 import {createSeatedHandClearance} from './seated-hand-clearance.js?v=campus-249&rev=249';
 import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-270&rev=270';
 import {createSchoolPen,SCHOOL_PEN,createPenFingerContact,penTwirlQuaternion} from './pen-motion.js?v=campus-117&rev=191';
@@ -31,7 +31,7 @@ import {createStudentFaceShape} from './student-face-shape75.js?v=campus-270&rev
 import {createStudentEyes} from './student-eyes56.js?v=campus-273&rev=273';
 import {createStudyBook,writingPageY} from './study-book58.js?v=campus-270&rev=270';
 import {normalWalkCycleRate} from './movement55.js?v=campus-274&rev=274';
-import {writingStroke,thirdPersonPenTime} from './study-motion64.js?v=campus-108';
+import {writingStroke,thirdPersonPenTime} from './study-motion64.js?v=campus-280&rev=280';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 export const STUDENT_ASSETS=Object.freeze({
  boy:Object.freeze({file:'student-boy-v4',contact:'boy'}),
@@ -377,10 +377,10 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
   return nib.add(stroke);
  }
  function posePenTwirl(dt,reset,enabled){
+  if(enabled)penTwirlAge=isSeated&&!penTwirlBlend?0:penTwirlAge+dt;
   penTwirlBlend=Number(enabled);
-  if(enabled&&penTwirlBlend>.99)penTwirlAge+=dt;
   if(penTwirlBlend<.0001||captivity!=='free'||crawling)return;
-  const phase=thirdPersonPenTime(penTwirlAge)*Math.PI*2/1.6;
+  const phase=thirdPersonPenTime(penTwirlAge,isSeated)*Math.PI*2/1.6;
   const push=Math.sin(phase),catchBeat=.5+.5*Math.cos(phase);
   liftWritingHand(0,V(.014*push,.076+.011*Math.sin(phase-.38),.008*(1-catchBeat)).multiplyScalar(penTwirlBlend));
   for(const d of penDigits.digits){
@@ -542,7 +542,7 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
   for(const [kind,prop]of Object.entries(throwables))prop.visible=captivity==='free'&&itemKind===kind&&held&&throwBlend>.6&&!(throwAge>=0&&throwAge<.34);
   pencil.position.copy(currentPenOffset);pencil.quaternion.copy(pencilRest.quaternion);
   if(penTwirlBlend>.0001&&heldPen){
-   group.updateMatrixWorld(true);const spin=grips.right.getWorldQuaternion(new T.Quaternion()).invert().multiply(group.getWorldQuaternion(new T.Quaternion())).multiply(penTwirlQuaternion(thirdPersonPenTime(penTwirlAge))).multiply(schoolPen.quaternion.clone().invert()),contact=V(-SCHOOL_PEN.gripRadius,SCHOOL_PEN.gripY,0).applyQuaternion(schoolPen.quaternion).add(schoolPen.position),index=grips.right.worldToLocal(penFinger());
+   group.updateMatrixWorld(true);const spin=grips.right.getWorldQuaternion(new T.Quaternion()).invert().multiply(group.getWorldQuaternion(new T.Quaternion())).multiply(penTwirlQuaternion(thirdPersonPenTime(penTwirlAge,isSeated))).multiply(schoolPen.quaternion.clone().invert()),contact=V(-SCHOOL_PEN.gripRadius,SCHOOL_PEN.gripY,0).applyQuaternion(schoolPen.quaternion).add(schoolPen.position),index=grips.right.worldToLocal(penFinger());
    pencil.position.lerp(index.sub(contact.applyQuaternion(spin)),penTwirlBlend);pencil.quaternion.slerp(spin,penTwirlBlend);
    if(penTwirlBlend>.65){
     // Seat the rotating shaft against the upper surface of the fingers.
@@ -589,11 +589,13 @@ export function createRiggedPalm(gltf,side,scale=1,role='student'){
  for(let i=0;i<positions.count;i++){let w=0;for(let j=0;j<4;j++)if(indices[['getX','getY','getZ','getW'][j]](i)===boneIndex)w+=weights[['getX','getY','getZ','getW'][j]](i);if(w>.30){const p=mesh.getVertexPosition(i,V()).applyMatrix4(mesh.matrixWorld);const projected=p.dot(along);if(projected>best){best=projected;tipVertex=i;}}}
  let curl=.1;
  function bend(finger,amount){for(const d of rig.digits)if(d.finger===finger)d.bone.quaternion.copy(d.rest).multiply(new T.Quaternion().setFromAxisAngle(d.axis,amount*[.62,.87,.62][d.n-1]));}
- function setCurl(a){
-  curl=T.MathUtils.clamp(a,0,1);for(const f of ['Index','Middle','Ring','Pinky'])bend(f,curl);
+ function setCurl(a){curl=T.MathUtils.clamp(a,0,1);poseCurl(curl);}
+ // A one-frame study pose is restored after rendering. Keep the authored curl.
+ function poseCurl(amount){
+  for(const f of ['Index','Middle','Ring','Pinky'])bend(f,amount);
   // Opposition turns the thumb base below. Its two distal joints still need
   // their own flexion, otherwise the whole visible thumb acts like one stick.
-  for(const d of rig.digits)if(d.finger==='Thumb')d.bone.quaternion.copy(rest.get(d.bone)).multiply(new T.Quaternion().setFromAxisAngle(d.axis,curl*[0,.36,.28][d.n-1]));
+  for(const d of rig.digits)if(d.finger==='Thumb')d.bone.quaternion.copy(rest.get(d.bone)).multiply(new T.Quaternion().setFromAxisAngle(d.axis,amount*[0,.36,.28][d.n-1]));
  }
  // Zero curl in the downloaded bind pose is still a claw, especially the
  // thumb. Fit a separate desk pose to the actual two segments of each digit.
@@ -654,5 +656,5 @@ export function createRiggedPalm(gltf,side,scale=1,role='student'){
   group.position.add(target.sub(group.parent.worldToLocal(wrist.getWorldPosition(V()))));
   group.updateWorldMatrix(false,true);
  }
- setCurl(.1);return{group,setCurl,matchPalmFrame,relaxUpright:uprightJoints.length?relaxUpright:null,layFlat:flatJoints.length?layFlat:null,setFingerCurl,pointIndex,indexTip,aimThumb,opposeThumb,diagnostics:()=>({fingerChains:[...new Set(rig.digits.map(d=>d.finger))],curl,dorsal:handFrame(bones,prefix)?.normal.toArray()})};
+ setCurl(.1);return{group,setCurl,poseCurl,matchPalmFrame,relaxUpright:uprightJoints.length?relaxUpright:null,layFlat:flatJoints.length?layFlat:null,setFingerCurl,pointIndex,indexTip,aimThumb,opposeThumb,diagnostics:()=>({fingerChains:[...new Set(rig.digits.map(d=>d.finger))],curl,dorsal:handFrame(bones,prefix)?.normal.toArray()})};
 }

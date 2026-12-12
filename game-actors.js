@@ -7,14 +7,14 @@ import {openFoodShell} from './food-waste.js?v=campus-117&rev=176';
 import {hotpotFood,setHeldDish} from './hotpot-food94.js?v=campus-94&rev=206';
 import {requireModelBudget} from './model-budget64.js';
 import {isHandAnimationPose} from './hand-animation-data59.js?v=campus-111';
-import {writingStroke} from './study-motion64.js?v=campus-108';
+import {writingStroke} from './study-motion64.js?v=campus-280&rev=280';
 import {createSchoolPen,SCHOOL_PEN,penTwirlQuaternion} from './pen-motion.js?v=campus-117&rev=191';
 import {createHandSupport} from './hand-support55.js?v=campus-83';
 import * as THREE from './vendor/three.module.js';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
 import {clonePropAsset,propContact} from './prop-assets.js?v=campus-83';
 import {createFirstPersonHandMotion,sampleFoodGesture,fitFirstPersonSurface,firstPersonBookContacts} from './first-person-hand-motion.js?v=campus-270&rev=270';
-import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-279&rev=279';
+import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-280&rev=280';
 export {loadPropAssets} from './prop-assets.js?v=campus-83';
 
 // Independent gameplay actors. Teacher coordinates: ground y=0, front +Z.
@@ -1104,6 +1104,9 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
         studentView.apply({group,arms,prop:held?props[active]:null,kind:held?active:null,
           drawer:seated&&(!held||active!=='pen')?drawerContact:null,eyeHeight,seated,using,progress:p});
       }
+    }
+    if(studentView&&writing&&!examPen&&arms[1].hand.group.userData.ponytailGrip){
+      studentView.fitWritingHand(arms[1].hand.group,props.pen);
     }
     if(engaged&&props[active].visible)applyItemGrip(gripKey(active,mealDish),active==='pen'?'right':'left',props[active]);
     else if(bookBlend>0&&!answerCard)for(const side of ['left','right'])applyItemGrip('book',side);
