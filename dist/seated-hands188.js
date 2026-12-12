@@ -1,10 +1,10 @@
-import {BOOK_PAPER_FACE,BOOK_COVER_FACE,TEXTBOOK} from './study-book58.js?v=campus-270&rev=270';
+import {BOOK_PAPER_FACE,BOOK_COVER_FACE,TEXTBOOK} from './study-book58.js?v=campus-281&rev=281';
 import {SCHOOL_PEN} from './pen-motion.js?v=campus-117&rev=191';
 import {SEATED_CATCH_ANGLE} from './study-motion64.js?v=campus-280&rev=280';
 import {createSkinContact} from './skin-contact68.js';
-import {createDeskSkinSupport} from './desk-rest189.js?v=campus-117&rev=190';
+import {createDeskSkinSupport} from './desk-rest189.js?v=campus-281&rev=281';
 import {Euler,Matrix4,Quaternion,Vector3} from './vendor/three.module.js';
-import {handFrame} from './hand-motion.js?v=campus-280&rev=280';
+import {handFrame} from './hand-motion.js?v=campus-281&rev=281';
 
 // Use the skin pads of the first-person mesh, which have different thickness
 // from the full-body model. Cache bind-space samples on first use.
@@ -181,12 +181,12 @@ export function createSeatedHandAlignment(hands){
   center(pads.Index,pad).applyMatrix4(pageInverse);
   let back=Infinity;
   for(const sample of pads.keys)back=Math.min(back,sample(samplePoint).applyMatrix4(pageInverse).z);
-  offset.set(sign*(TEXTBOOK.leafWidth-.045)-pad.x,-.010,BOOK_COVER_FACE-back);
+  offset.set(sign*(TEXTBOOK.leafWidth-.031)-pad.x,-.029,BOOK_COVER_FACE-back);
   shiftPalm(palm,offset.applyMatrix4(page).sub(origin.setFromMatrixPosition(page)));
   fingerParent.copy(base.parent.matrixWorld).invert();
   base.getWorldPosition(origin);
   center(pads.Thumb,pad).applyMatrix4(pageInverse);
-  contact.set(sign*(TEXTBOOK.leafWidth-.054),Math.max(.12,pad.y),-BOOK_PAPER_FACE-.02);
+  contact.set(sign*(TEXTBOOK.leafWidth-.043),Math.max(.09,pad.y),-BOOK_PAPER_FACE-.02);
   for(let pass=0;pass<3;pass++){
    sourceAxis.copy(pad).applyMatrix4(page).sub(origin).transformDirection(fingerParent);
    targetAxis.copy(contact).applyMatrix4(page).sub(origin).transformDirection(fingerParent);
@@ -270,6 +270,15 @@ export function createSeatedHandAlignment(hands){
   transform(palm);
  }
  return {
+  samplePads(points){
+   for(let i=0;i<records.length;i++){
+    const {bones,side,palm}=records[i];
+    const tip=bones[side+'HandMiddle3'],wrist=bones[side+'Hand'];
+    if(!palm.visible||!tip||!wrist)return false;
+    tip.getWorldPosition(points[2*i]);wrist.getWorldPosition(points[2*i+1]);
+   }
+   return true;
+  },
   apply(actor,prop,propSide='left',study=null){
    for(const record of records){
     const {side,palm,bones,lowest}=record;
@@ -299,6 +308,11 @@ export function createSeatedHandAlignment(hands){
       rollPen(record,study.pen,true);
       continue;
      }
+    }
+    if(seatView&&study.rest&&Number.isFinite(desktop)&&!study.pen&&!study.book){
+     // Ease the four knuckles and let the thumb show, without moving the
+     // body rig's wrist or touching a user's standing/walking clips.
+     studyCurl(record,.47,.16);
     }
     const frame=handFrame(bones,side);if(!frame)continue;
     joint.getWorldPosition(wrist);mount.getWorldPosition(target);

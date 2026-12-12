@@ -2,7 +2,15 @@ import * as T from './vendor/three.module.js';
 // One half of the opened book is a page block plus its bound outer cover.
 export const BOOK_PAPER_FACE=.0092,BOOK_COVER_FACE=.0113;
 const readingDistance=.758;
-export const TEXTBOOK=Object.freeze({leafWidth:.296,leafHeight:.395,seatDistance:readingDistance,flatSeatDistance:.49,deskInset:.78-readingDistance,leafYaw:.14,readingTilt:.025});
+export const TEXTBOOK=Object.freeze({leafWidth:.315,leafHeight:.395,seatDistance:readingDistance,flatSeatDistance:.49,deskInset:.78-readingDistance,leafYaw:.14,readingTilt:.025});
+// A desk faces local +Z. Rest the nib to the reader's left along the
+// far edge of the flat pages. Both rendering and picking use this object.
+export function placeDeskPen(pen){
+ const farEdge=TEXTBOOK.flatSeatDistance+TEXTBOOK.leafHeight-(TEXTBOOK.seatDistance+TEXTBOOK.deskInset);
+ pen.position.set(0,.888,farEdge+.042);
+ pen.rotation.set(0,0,Math.PI/2,'XYZ');
+ return pen;
+}
 export const bookAngle=raised=>T.MathUtils.lerp(Math.PI/2,TEXTBOOK.readingTilt,T.MathUtils.clamp(raised,0,1));
 // A reader props the book farther across the desk than a writer lays it flat.
 export function setDeskBookReach(book,raised){

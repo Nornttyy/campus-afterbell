@@ -1,6 +1,6 @@
 /* Classroom HUD. The world remains the background; only meaningful controls
    receive a paper surface. No recorded-video subtitles or watermark assets. */
-#play-ui{--hud-cream:#fffbe7;--hud-ink:#25231b;font-family:var(--game-ui-font);font-weight:400}
+#play-ui{--score-top:max(2.2vh,env(safe-area-inset-top),8px);--score-side:max(2.3%,env(safe-area-inset-left));--hud-cream:#fffbe7;--hud-ink:#25231b;font-family:var(--game-ui-font);font-weight:400}
 #play-ui .play-top{inset:0;display:block;pointer-events:none;padding:0}
 #play-ui .round-goal{position:absolute;top:max(2.8vh,env(safe-area-inset-top));left:1.8%;width:33%;min-width:0;padding:0;background:none;border:0;box-shadow:none;border-radius:0;display:flex;flex-direction:column-reverse;gap:6px}
 #play-ui .round-goal>div:first-child{gap:3px;color:#fff;line-height:1;text-shadow:0 2px 2px #24261c99}
@@ -135,21 +135,21 @@ body:not(.playing) #school-radio-player{top:auto;bottom:max(18px,env(safe-area-i
 #touch-skill::after{content:"";position:absolute;left:12%;right:12%;bottom:8%;height:4px;border-radius:2px;background:linear-gradient(to right,#ffe7a0 var(--skill-ready,100%),#404237aa 0)}
 #session-ui .touch-actions #touch-skill{position:relative;inset:auto}
 
-#play-ui .round-goal{top:max(.65vh,env(safe-area-inset-top));left:max(1.05%,env(safe-area-inset-left));gap:.4em}
+#play-ui .round-goal{top:var(--score-top);left:var(--score-side);width:32%;gap:.4em}
 #play-ui .goal-track{background:#51565080;border-color:#fff9e9df;box-shadow:none}
 #play-ui .goal-track i{background:#f79139;box-shadow:none}
 #play-ui .round-goal>div:first-child,#play-ui .round-clock,#play-ui .lesson-time,.live-ranking{text-shadow:0 1px 3px #3e3b2f66}
-#play-ui .round-clock,#play-ui .lesson-time{top:max(.6vh,env(safe-area-inset-top))}
+#play-ui .round-clock,#play-ui .lesson-time{top:var(--score-top)}
 #play-ui .round-clock strong,#play-ui .lesson-time{font-weight:400}
-.live-ranking{left:max(1.05%,env(safe-area-inset-left));top:10%;width:clamp(140px,15vw,246px)}
+.live-ranking{left:var(--score-side);top:10%;width:clamp(140px,15vw,246px)}
 .live-ranking h3{margin-bottom:.3em}.live-ranking ol{gap:.24em}
 .live-ranking li{gap:.22em}.live-ranking .rank-place{width:auto;text-align:left}.live-ranking .rank-points{margin-left:.45em}
 #play-ui .stamina-meter>div:first-child{left:1.3em;bottom:0;width:auto;align-items:start;white-space:nowrap}
 #play-ui .stamina-track{left:0;width:clamp(11px,1vw,18px);border-radius:1em}
 #play-ui:not([data-input-mode=mobile]) #teacher-stamina{left:.8%;bottom:1.5%}
-#play-ui:not([data-input-mode=mobile]) .lesson-time{right:1.2%}
+#play-ui:not([data-input-mode=mobile]) .lesson-time{right:max(2.1%,env(safe-area-inset-right))}
 #play-ui:not([data-input-mode=mobile]) #pause-game{top:auto;bottom:1.1%;right:1.2%;width:28px;height:28px;background:#3c403b60;color:#fff;box-shadow:none}
-.held-input-hint{top:auto;bottom:17%;right:2.7%;gap:.5em}
+.held-input-hint{top:auto;bottom:max(6.8vh,46px);right:2.7%;gap:.68em}
 .input-line kbd{border:0;box-shadow:none}
 .input-line kbd.mouse-key{position:relative;min-width:0;width:.88em;height:1.32em;font-size:1em;padding:0;border-radius:.55em;background:#fffbe7}
 .input-line kbd.mouse-key::before{content:"";position:absolute;left:18%;top:12%;width:27%;height:35%;background:#666653;border-radius:.4em .05em .05em .12em}
@@ -165,17 +165,17 @@ body:not(.playing) #school-radio-player{top:auto;bottom:max(18px,env(safe-area-i
 /* Scale in-game lettering from viewport height like the reference overlay. */
 #play-ui .round-goal{gap:.27em}
 #play-ui .round-goal>div:first-child{gap:0}
-#play-ui .goal-track{height:clamp(12px,2.65vh,28px);border-width:clamp(2px,.30vh,4px)}
+#play-ui .goal-track{height:clamp(12px,3.14vh,35px);border-width:clamp(2px,.30vh,4px)}
 #play-ui .round-goal strong,#play-ui .round-goal small{font-size:clamp(14px,2.65vh,32px);font-variant-numeric:tabular-nums}
-#play-ui .round-clock strong{font-size:clamp(18px,4.6vh,54px)}
-#play-ui .lesson-time{font-size:clamp(16px,3.65vh,44px)}
-.live-ranking{top:max(10.2vh,58px);font-size:clamp(13px,2.85vh,32px);width:clamp(132px,15.6vw,252px);max-width:23vw}
+#play-ui .round-clock strong{font-size:clamp(18px,min(4.15vh,3.05vw),48px)}
+#play-ui .lesson-time{font-size:clamp(16px,min(3.62vh,2.55vw),42px)}
+.live-ranking{top:calc(var(--score-top) + max(10.4vh,49px));font-size:clamp(13px,2.85vh,32px);width:clamp(132px,15.6vw,252px);max-width:23vw}
 .live-ranking ol{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:.30em;row-gap:.23em}
 .live-ranking li{display:contents}.live-ranking .rank-points{margin-left:.45em;text-align:right}
 #play-ui .live-ranking li[data-self=true]{color:inherit}
 #play-ui .held-input-hint{font-size:clamp(13px,2.8vh,32px)}
 #play-ui .input-line kbd{font-family:inherit;font-weight:600}
-#play-ui #round-feedback{inset:max(4.6vh,env(safe-area-inset-top)) 3.8% auto!important;min-height:0;padding:.36em .6em;font-size:clamp(16px,3.4vh,36px);background:#3744535e!important}
+#play-ui #round-feedback{inset:calc(var(--score-top) + max(5.3vh,26px)) 23% auto!important;min-height:0;padding:.36em .6em;font-size:clamp(16px,3.4vh,36px);background:#3744535e!important}
 #play-ui .stamina-track{width:clamp(12px,1.5vw,24px)}
 #play-ui .stamina-meter>div:first-child{left:1.6em;font-size:clamp(14px,2.7vh,31px)}
 #result-dialog.reference-result{box-sizing:border-box;width:min(92vw,92vh,870px);max-height:85dvh;padding:clamp(18px,4.5vh,50px) 3% 2.1vh!important;background:#fffcf2!important;color:#211e17;border-radius:clamp(12px,3vh,30px)!important;box-shadow:none!important}
@@ -191,7 +191,7 @@ body:not(.playing) #school-radio-player{top:auto;bottom:max(18px,env(safe-area-i
 .result-ranking .teacher-result{margin:0;border:0}.result-ranking .rank-avatar{height:88%;aspect-ratio:1;object-fit:cover}
 #result-dialog.reference-result #retry-game{justify-content:center;width:39%;min-width:96px;margin:1.5vh .3em 0;min-height:clamp(32px,5.7vh,58px);border:3px solid #fff9da;outline:2px solid #838174;background:#85bd50;box-shadow:0 2px 0 #77775f}
 #result-dialog.reference-result #result-menu{position:absolute;right:3%;bottom:2vh;font-size:clamp(12px,1.8vh,19px);min-height:32px}
-@media(max-width:600px) and (orientation:portrait){#play-ui .round-clock strong{font-size:4.7vw}#play-ui .lesson-time{font-size:3.5vw;top:6vh}.live-ranking{max-width:36vw;font-size:3.6vw}#play-ui .round-goal{width:31vw}#result-dialog.reference-result{width:94vw}#result-dialog.reference-result #result-title{font-size:12vw}.result-ranking{max-height:34vh}}
+@media(max-width:600px) and (orientation:portrait){#play-ui .round-clock strong{font-size:4.7vw}#play-ui .lesson-time{font-size:3.5vw;top:calc(var(--score-top) + 6.5vw)}.live-ranking{max-width:36vw;font-size:3.6vw}#play-ui .round-goal{width:31vw}#result-dialog.reference-result{width:94vw}#result-dialog.reference-result #result-title{font-size:12vw}.result-ranking{max-height:34vh}}
 #menu .menu-controls button{order:initial;margin:0;width:91%;flex:none}
 #menu .menu-controls button span{transform:skewX(11deg)}
 #menu #open-settings{order:initial;margin:0 0 0 5%}
@@ -225,6 +225,26 @@ body:has(#result-dialog[open]) #play-ui{visibility:hidden}
 #result-dialog.reference-result #result-title:has(.result-wordmark){margin:-.98em 0 .03em;transform:none;filter:none}
 .result-wordmark{display:block;width:72%;height:auto;object-fit:contain}
 
-#play-ui #interaction-prompt{font-family:var(--game-ui-font)!important;font-style:normal!important;font-weight:400!important;letter-spacing:0!important;-webkit-text-stroke:.75px rgba(0,0,0,.82)!important;paint-order:stroke fill!important;text-shadow:0 1px 2px rgba(28,36,31,.45)!important}
+#play-ui #interaction-prompt{font-family:var(--game-ui-font)!important;font-style:normal!important;font-weight:400!important;letter-spacing:0!important;-webkit-text-stroke:.75px rgba(0,0,0,.82)!important;paint-order:stroke fill!important;text-shadow:0 1px 2px rgba(28,30,27,.72),0 0 4px rgba(33,32,24,.48)!important}
 #play-ui,.live-ranking,#drawer-hint{font-family:var(--game-ui-font)}
 #play-ui .round-goal,#play-ui .round-clock,#play-ui .lesson-time,#play-ui .stamina-meter,#play-ui .held-input-hint,.live-ranking,#drawer-hint,#play-ui #interaction-prompt{ -webkit-text-stroke:.75px rgba(0,0,0,.82);paint-order:stroke fill }
+
+/* The score strip, transient notice and controls occupy separate bands. */
+#play-ui :is(.round-clock,.lesson-time,.live-ranking,.held-input-hint) {
+ line-height:1.16;text-shadow:0 1px 2px #26291f91;
+}
+#play-ui :is(.round-clock,.round-goal,.lesson-time,.live-ranking,.held-input-hint) :is(strong,small,li,span),
+#play-ui .lesson-time,#play-ui .live-ranking h3 {
+ -webkit-text-stroke:.6px #181c18a3!important;
+}
+#play-ui .goal-track{border-color:#fffef3da;background:#354b4b61}
+#play-ui .lesson-time{white-space:nowrap}
+#play-ui .round-goal>div:first-child{font-variant-numeric:tabular-nums}
+#play-ui .held-input-hint .input-line{column-gap:.48em}
+#play-ui .held-input-hint kbd{box-shadow:0 1px 2px #261e1338}
+@media(orientation:portrait){
+ #play-ui .round-goal strong,#play-ui .round-goal small{font-size:clamp(13px,3.65vw,21px)}
+ #play-ui .goal-track{height:clamp(11px,3.42vw,20px);border-width:2px}
+ #play-ui #round-feedback{inset:calc(var(--score-top) + 12vw) 5% auto!important;font-size:clamp(14px,3.7vw,24px)}
+ #play-ui .live-ranking{top:calc(var(--score-top) + max(22vw,76px))}
+}

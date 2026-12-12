@@ -30,8 +30,10 @@ const mapDay={
 };
 export function applyDayMapLighting(map,{ambient,sun,fill,teachingFill,ceilingMaterial}){
  const profile=mapDay[map]||classroom;
- ambient.color.set(profile.sky);ambient.groundColor.set(profile.ground);ambient.intensity=profile.ambient*1.12;
- fill.intensity=profile.fill*1.18;teachingFill.intensity=profile.teaching*1.18;
+ ambient.color.set(profile.sky);ambient.groundColor.set(profile.ground);// A high ceiling and open sky need different amounts of ground bounce.
+ const indirect=map==='playground'?.85:map==='bus'?.95:map==='toilet'?1.01:map==='cleanup'?.93:.96;
+ ambient.intensity=profile.ambient*indirect;
+ fill.intensity=profile.fill;teachingFill.intensity=profile.teaching;
  sun.color.set(profile.sunColor);sun.intensity=(profile.direct??4.45)*DAY_SUN_SCALE;
  ceilingMaterial.color.set(profile.ceiling);
  return profile;
