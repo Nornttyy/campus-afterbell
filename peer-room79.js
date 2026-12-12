@@ -122,6 +122,33 @@ export class PeerRound extends NetworkRound{
  }
  async leave(){if(!this._connected)this.transport?.close();try{await super.leave();}finally{this.transport?.close();}}
 }
+// An abruptly closed tab can leave PeerJS's data channel "open" forever:
+// Chrome reports connectionState=failed while ICE stays disconnected.
+// Give short network changes time to settle, then use normal seat recovery.
+export function watchRoomLink(connection,onLost){
+ const pc=connection.peerConnection;
+ if(!pc?.addEventListener)return ()=>{};
+ let timer=null,stopped=false;
+ const events=['connectionstatechange','iceconnectionstatechange'];
+ const stop=()=>{
+  if(stopped)return;
+  stopped=true;clearTimeout(timer);
+  for(const event of events)pc.removeEventListener(event,check);
+ };
+ function check(expired=false){
+  if(stopped)return;
+  const states=[pc.connectionState,pc.iceConnectionState];
+  if(states.includes('failed')||states.includes('closed')||(expired===true&&states.includes('disconnected'))){
+   stop();onLost();return;
+  }
+  if(!states.includes('disconnected')){
+   clearTimeout(timer);timer=null;
+  }else if(timer===null)timer=setTimeout(()=>check(true),2000);
+ }
+ for(const event of events)pc.addEventListener(event,check);
+ queueMicrotask(check);
+ return stop;
+}
 function attachHost(peer,options){
  const transport=new Transport(peer),worker=new Worker(new URL('./peer-room-worker79.js?v=campus-282&rev=282',import.meta.url),{type:'module'}),connections=new Map();
  worker.postMessage({type:'init',options});
@@ -160,9 +187,10 @@ function attachHost(peer,options){
  };
  peer.on('connection',connection=>{
   if(connections.size>=16||connections.has(connection.peer)){connection.close();return;}connections.set(connection.peer,connection);
-  const cleanup=()=>{clearTimeout(joinTimer);clearInterval(connection.drainTimer);if(connections.get(connection.peer)!==connection)return;connections.delete(connection.peer);worker.postMessage({type:'disconnect',client:connection.peer});};
+  const cleanup=()=>{stopWatching();clearTimeout(joinTimer);clearInterval(connection.drainTimer);if(connections.get(connection.peer)!==connection)return;connections.delete(connection.peer);worker.postMessage({type:'disconnect',client:connection.peer});};
   let closing=false;
   const closeConnection=()=>{if(closing)return;closing=true;cleanup();connection.close();};
+  const stopWatching=watchRoomLink(connection,closeConnection);
   connection.drop=closeConnection;
   const joinTimer=setTimeout(closeConnection,TIMEOUT);
   connection.on('data',packet=>{
@@ -186,9 +214,9 @@ function attachHost(peer,options){
 }
 function attachGuest(peer,connection,code){
  const transport=new Transport(peer);
- let channel=null,recovery=null,awaitingState=false;
+ let channel=null,recovery=null,awaitingState=false,stopWatching;
  function bind(nextPeer,next){
-  transport.peer=nextPeer;channel=next;
+  stopWatching?.();transport.peer=nextPeer;channel=next;
   transport.send=packet=>{
    if(!next.open||channel!==next)throw new RoomConnectionError('正在重连…',{terminal:false});
    next.send(packet);
@@ -202,9 +230,11 @@ function attachGuest(peer,connection,code){
   });
   const lost=()=>{
    if(channel!==next||transport.ended)return;
+   stopWatching?.();
    if(recovery){channel=null;rejectPending();}
    else recover();
   };
+  stopWatching=watchRoomLink(next,lost);
   next.on('close',lost);next.on('error',lost);nextPeer.on('error',()=>{});
  }
  function rejectPending(){
@@ -217,7 +247,7 @@ function attachGuest(peer,connection,code){
   if(recovery||transport.ended)return;
   if(!transport.sessionToken){transport.fail('尚未完成加入，请重新连接。');return;}
   const attempt=new AbortController();recovery=attempt;awaitingState=true;transport.reconnecting=true;
-  channel=null;transport.interrupted?.();transport.peer.destroy();
+  stopWatching?.();channel=null;transport.interrupted?.();transport.peer.destroy();
   rejectPending();
   const deadline=performance.now()+38000;
   (async()=>{
@@ -241,7 +271,7 @@ function attachGuest(peer,connection,code){
    finally{if(recovery===attempt){recovery=null;transport.reconnecting=false;}}
   })();
  }
- transport.stalled=recover;transport.cleanup=()=>{recovery?.abort();const old=channel;channel=null;old?.close();};
+ transport.stalled=recover;transport.cleanup=()=>{stopWatching?.();recovery?.abort();const old=channel;channel=null;old?.close();};
  bind(peer,connection);return transport;
 }
 export async function connectPeerRoom({code='',name='同学',character='boy',rolePreference='student',map='classroom',maxPlayers=8,settings,signal,onRetry,...callbacks}={}){
