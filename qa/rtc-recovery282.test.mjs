@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {PeerRoomHost} from '../dist/peer-room-host79.js';
-import {PeerRound,Transport} from '../dist/peer-room79.js';
+import {PeerRound,Transport,watchRoomLink} from '../dist/peer-room79.js';
 import {NetworkRound} from '../dist/network-client.js';
 
 function roomFixture(t,receipt){
@@ -183,4 +183,37 @@ test('movement reconciliation respects the time of unacknowledged stops and turn
  assert.equal(turned.z,stopped.z);
  assert.ok(turned.x>stopped.x);
  assert.equal(state.player.z,4.5);
+});
+
+test('browser failure is detected once even if ICE and PeerJS never signal a close',async()=>{
+ const pc=Object.assign(new EventTarget(),{connectionState:'connected',iceConnectionState:'connected'});
+ let lost=0;
+ const stop=watchRoomLink({peerConnection:pc},()=>lost++);
+ pc.iceConnectionState='disconnected';
+ pc.dispatchEvent(new Event('iceconnectionstatechange'));
+ assert.equal(lost,0);
+ pc.connectionState='failed';
+ pc.dispatchEvent(new Event('connectionstatechange'));
+ pc.dispatchEvent(new Event('iceconnectionstatechange'));
+ await Promise.resolve();
+ assert.equal(lost,1);
+ stop();
+});
+
+test('only sustained link loss triggers recovery, a recovered or replaced channel is ignored',async()=>{
+ const losses=[];
+ const links=['lost','restored','replaced'].map(name=>{
+  const pc=Object.assign(new EventTarget(),{connectionState:'disconnected',iceConnectionState:'disconnected'});
+  const stop=watchRoomLink({peerConnection:pc},()=>losses.push(name));
+  pc.dispatchEvent(new Event('connectionstatechange'));
+  return {pc,stop};
+ });
+ Object.assign(links[1].pc,{connectionState:'connected',iceConnectionState:'connected'});
+ links[1].pc.dispatchEvent(new Event('iceconnectionstatechange'));
+ links[2].stop();
+ links[2].pc.connectionState='failed';
+ links[2].pc.dispatchEvent(new Event('connectionstatechange'));
+ await new Promise(resolve=>setTimeout(resolve,2100));
+ links.forEach(link=>link.stop());
+ assert.deepEqual(losses,['lost']);
 });
