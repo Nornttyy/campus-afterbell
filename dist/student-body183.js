@@ -3,10 +3,10 @@ import * as T from './vendor/three.module.js';
 // Metres on the four imported bind poses. The open jackets have a lower shirt
 // tail; the zipped jackets carry more of their volume around the ribbed hem.
 const cuts={
-  boy:      {hem:.673,drop:.090,width:.36,depth:.29,panelDepth:.188},
-  girl:     {hem:.698,drop:.091,width:.25,depth:.24},
-  glasses:  {hem:.670,drop:.101,width:.267,depth:.32,panelDepth:.199},
-  ponytail: {hem:.670,drop:.096,width:.277,depth:.29}
+  boy:      {hem:.673,drop:.090,width:.288,depth:.238,panelDepth:.188},
+  girl:     {hem:.698,drop:.091,width:.221,depth:.216},
+  glasses:  {hem:.670,drop:.101,width:.215,depth:.256,panelDepth:.199},
+  ponytail: {hem:.670,drop:.096,width:.237,depth:.248}
 };
 const smooth=T.MathUtils.smoothstep;
 
@@ -52,10 +52,10 @@ function shape(p,cut,sitting){
   // The thighs fill the tracksuit from the inseam to the knee. Widen each
   // leg around its own centre. The seated cut lies flat on the wooden seat.
   const thigh=(sitting?0:1)*smooth(y,.205,.345)*(1-smooth(y,.475,.605))*(1-smooth(ax,.20,.255));
-  p.x+=Math.sign(x)*(ax-.114)*thigh*.18;
+  p.x+=Math.sign(x)*(ax-.114)*thigh*.075;
   p.z+=(z+.015)*thigh*.12;
   const shin=(sitting?0:1)*smooth(y,.16,.245)*(1-smooth(y,.46,cut.hem));
-  p.x-=Math.sign(x)*(ax-.112)*shin*.12;
+  p.x-=Math.sign(x)*(ax-.112)*shin*.18;
   p.z*=1-.08*shin;
   return p;
 }
@@ -67,6 +67,10 @@ export function fitStudentBody(mesh,variant){
   const toWorld=new T.Matrix3().getNormalMatrix(rest),toLocal=new T.Matrix3().getNormalMatrix(inverse);
   const p=new T.Vector3(),result=new T.Vector3(),n=new T.Vector3(),u=new T.Vector3(),v=new T.Vector3();
   const alongU=new T.Vector3(),alongV=new T.Vector3(),panelNormal=new T.Vector3();
+  // The front shoulder seam wraps from the chest into the sleeve. It
+  // shares a tangent and a shallow occlusion gradient across UV islands.
+  const yokeWeight=p=>smooth(p.z,.012,.047)*smooth(p.y,.95,1.020)*(1-smooth(p.y,1.116,1.164))*
+    smooth(Math.abs(p.x),.075,.104)*(1-smooth(Math.abs(p.x),.168,.235));
   const open=variant==='boy'||variant==='glasses';
   function build(sitting){
     const vertices=position.clone(),normals=normal.clone();
@@ -89,9 +93,8 @@ export function fitStudentBody(mesh,variant){
       }
       // The shoulder yoke is a continuous sheet of cloth across the crest.
       // A triangle at an atlas split should not look like a crease in cotton.
-      const yoke=smooth(p.z,.045,.120)*smooth(p.y,.95,1.015)*(1-smooth(p.y,1.11,1.166))*
-        smooth(Math.abs(p.x),.065,.103)*(1-smooth(Math.abs(p.x),.188,.241));
-      if(yoke>0)n.lerp(panelNormal.set(p.x*4.3,.30+1.9*(p.y-.99),1).normalize(),.79*yoke);
+      const yoke=yokeWeight(p);
+      if(yoke>0)n.lerp(panelNormal.set(p.x*4.3,.30+1.9*(p.y-.99),1).normalize(),.92*yoke);
       n.applyMatrix3(toLocal).normalize();
       normals.setXYZ(i,n.x,n.y,n.z);
       result.applyMatrix4(inverse);vertices.setXYZ(i,result.x,result.y,result.z);
@@ -100,8 +103,11 @@ export function fitStudentBody(mesh,variant){
   }
   const standing=build(false),seated=build(true);
   const ao=geometry.attributes.campusOcclusion;
-  if(open&&ao)for(let i=0;i<position.count;i++){
+  if(ao)for(let i=0;i<position.count;i++){
     p.fromBufferAttribute(position,i).applyMatrix4(rest);
+    const shoulder=yokeWeight(p);
+    if(shoulder>0)ao.setX(i,T.MathUtils.lerp(ao.getX(i),.074,.91*shoulder));
+    if(!open)continue;
     const w=shirtWeight(p.x,p.y,p.z,cut);
     if(w>0){
       const shade=.052+.10*(1-smooth(p.y,.65,.75))+.09*smooth(p.y,1.045,1.14);

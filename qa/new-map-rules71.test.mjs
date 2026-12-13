@@ -112,7 +112,15 @@ test('hotpot chalk hits all four rotated books and the actual full pot, with no 
 });
 
 test('playground teacher writes at the rendered outdoor board and binds at outdoor stage posts',()=>{
- const r=new TeacherRound({map:'playground'});r.start();const board=boardForMap(r.map);Object.assign(r.player,{x:board.x,z:board.z,yaw:0,pitch:0});assert.equal(r.canWriteBoard(),true);assert.deepEqual(r.snapshot().posts.map(p=>[p.x,p.z]),detentionForMap(r.map).map(p=>[p.x,p.z]));const actor=r.students[0],post=r.posts[0];actor.captivity='carried';r.teacher.carriedId=actor.id;Object.assign(r.player,{x:post.x,z:post.z-.9,yaw:0});Object.assign(r.teacher,{x:r.player.x,z:r.player.z});assert.equal(r.bindTarget()?.id,post.id);assert.equal(r.bindStudent(),true);assert.equal(r.snapshot().posts[0].studentId,actor.id);
+ const r=new TeacherRound({map:'playground'});r.start();const board=boardForMap(r.map);
+ const surface=PLAYGROUND_LAYOUT.board;
+ const facing=Math.atan2(surface.x-board.x,surface.z-board.z);
+ Object.assign(r.player,{x:board.x,z:board.z,yaw:facing,pitch:0});
+ assert.equal(r.canWriteBoard(),true);
+ r.player.yaw=facing+Math.PI;
+ assert.equal(r.canWriteBoard(),false,'facing away must not start writing');
+ r.player.yaw=facing;
+ assert.deepEqual(r.snapshot().posts.map(p=>[p.x,p.z]),detentionForMap(r.map).map(p=>[p.x,p.z]));const actor=r.students[0],post=r.posts[0];actor.captivity='carried';r.teacher.carriedId=actor.id;Object.assign(r.player,{x:post.x,z:post.z-.9,yaw:0});Object.assign(r.teacher,{x:r.player.x,z:r.player.z});assert.equal(r.bindTarget()?.id,post.id);assert.equal(r.bindStudent(),true);assert.equal(r.snapshot().posts[0].studentId,actor.id);
 });
 
 // Exercise the existing shared authoritative context: the controls themselves

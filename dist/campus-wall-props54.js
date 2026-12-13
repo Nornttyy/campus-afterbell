@@ -1,4 +1,4 @@
-import {START_BELL_POSITION} from './classroom-layout.js?v=campus-282&rev=282';
+import {START_BELL_POSITION} from './classroom-layout.js?v=campus-283&rev=283';
 import * as T from './vendor/three.module.js';
 
 // Locally modelled from the user's classroom door/front-wall screenshots.
@@ -49,5 +49,53 @@ export function createCampusWallProps({parent,teachingWall,mat,box,rounded,mesh,
  const vent=mat('#64736d',{roughness:.78});
  rounded(vent,[0,-.112,.227],[1.18,.099,.022],.008,null,ac);
  box(plastic,[0,-.119,.243],[1.16,.013,.024],[-.18,0,0],ac);
+ // Local to the teaching wall so rotating the room moves the entire rail.
+ const shelf=new T.Group();shelf.name='classroom-chalk-rail';ordinaryFront.add(shelf);
+ const ochre=mat('#ce7624',{roughness:.66}),chalk=mat('#f7eccf',{roughness:.98});
+ const metal=mat('#89978f',{roughness:.38,metalness:.22});
+ box(metal,[0,1.328,8.516],[7.52,.041,.017],null,shelf);
+ const rod=(x0,y0,x1,y1,z,m,parent)=>{
+  box(m,[(x0+x1)/2,(y0+y1)/2,z],[Math.hypot(x1-x0,y1-y0),.012,.012],[0,0,Math.atan2(y1-y0,x1-x0)],parent);
+ };
+ // Open set squares with cut-outs and a scale along the vertical edge.
+ for(const [cx,w,h,tilt] of [[2.86,.61,.56,-.085],[2.11,.38,.62,.09]]){
+  const ruler=new T.Group();ruler.name='hanging-set-square';
+  ruler.position.set(cx,1.195,8.694);ruler.rotation.z=tilt;shelf.add(ruler);
+  const inset=.047,shape=new T.Shape();
+  shape.moveTo(0,0);shape.lineTo(w,0);shape.lineTo(0,-h);shape.closePath();
+  const hole=new T.Path(),limit=1-inset*(1/w+1/h+Math.hypot(w,h)/(w*h));
+  hole.moveTo(inset,-inset);hole.lineTo(inset,-inset-h*limit);hole.lineTo(inset+w*limit,-inset);hole.closePath();
+  shape.holes.push(hole);
+  const g=new T.ExtrudeGeometry(shape,{depth:.018,bevelThickness:.002,bevelSize:.002,bevelSegments:1});
+  assets.add(g);mesh(g,ochre,[0,0,0],[1,1,1],null,ruler);
+  for(let i=1;i<(h-.04)/.025;i++){
+   const n=i%4===0?.024:.012;
+   box(ink,[.003+n/2,-i*.025,-.003],[n,.0025,.001],null,ruler);
+  }
+  rod(.022,-.024,.065,.09,-.006,metal,ruler);
+  rounded(ink,[.023,-.024,-.007],[.026,.026,.012],.006,null,ruler);
+ }
+ for(const [x,rot] of [[-.74,.06],[-.91,-.21],[2.73,.03],[2.895,-.14]]){
+  rounded(chalk,[x,1.335,8.573],[.126,.019,.019],.005,[0,rot,0],shelf);
+ }
+ rounded(ink,[-1.27,1.344,8.605],[.30,.038,.124],.008,null,shelf);
+ rounded(ochre,[-1.27,1.384,8.605],[.303,.047,.129],.009,null,shelf);
+ // The cloth hangs from a loop, with the checks following its folds.
+ const towel=new T.Group();towel.name='chalkboard-cloth';towel.position.set(-2.85,1.19,8.69);shelf.add(towel);
+ const fabric=texture(256,256,(ctx,w,h)=>{
+  ctx.fillStyle='#e8dfc8';ctx.fillRect(0,0,w,h);ctx.fillStyle='rgba(78,107,100,.32)';
+  for(let i=0;i<256;i+=32){ctx.fillRect(i,0,11,h);ctx.fillRect(0,i,w,11);}
+  ctx.strokeStyle='#aca797';ctx.lineWidth=4;ctx.strokeRect(3,3,w-6,h-6);
+ });
+ const strip=mat('#f7f6f1',{map:fabric,side:T.DoubleSide,roughness:1});
+ const drape=new T.PlaneGeometry(.40,.46,14,4),pos=drape.attributes.position;
+ for(let i=0;i<pos.count;i++){
+  const u=pos.getX(i),v=pos.getY(i),t=(.23-v)/.46;
+  pos.setXYZ(i,u*(.83+t*.17)+t*.062,v-.387+.28*u,-.018-.020*(1+t)*Math.cos(u*44)-.035*t);
+ }
+ drape.computeVertexNormals();assets.add(drape);mesh(drape,strip,[0,0,0],[1,1,1],null,towel);
+ const loop=[[-.035,-.182],[-.069,-.012],[-.037,.055],[.037,.055],[.069,-.012],[.023,-.178]];
+ for(let i=1;i<loop.length;i++)rod(...loop[i-1],...loop[i],-.015,ink,towel);
+ box(metal,[0,.058,.04],[.033,.029,.136],null,towel);
  return{root,controls,clock,ordinaryFront};
 }

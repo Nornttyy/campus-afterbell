@@ -26,7 +26,10 @@ export function createPlaygroundLayout(options={}){
   z:stageZ+(postCount===1?0:(row?1:-1)*1.13),y:steps[2].top,height:2.12,radius:.103,yaw:Math.PI
  })));
  const boardZ=cz+stageDepth/2+2.20;
- const board=Object.freeze({id:'playground-teacher-board',x:cx,z:boardZ,y:1.40,width:3.8,height:1.46,yaw:Math.PI,writePosition:Object.freeze({x:cx,z:boardZ-.79,y:0,yaw:0})});
+ // Keep the lectern side clear of the stepped platform. The writing surface,
+ // teacher, line of sight and the support feet share this one definition.
+ const board=Object.freeze({id:'playground-teacher-board',x:cx,z:boardZ,y:1.39,width:5.42,height:1.46,faceOffset:.061,yaw:0,
+  writePosition:Object.freeze({x:cx,z:boardZ+.79,y:0,yaw:Math.PI})});
  const vending=Array.from({length:3},(_,i)=>Object.freeze({id:'playground-vending-'+i,x:minX+.52,z:cz-straightHalf*.72+i*straightHalf*.72,yaw:Math.PI/2,width:1.04,height:1.86,depth:.64}));
  const cooler=Object.freeze({x:vending[0].x+.29,z:(vending[0].z+vending[1].z)/2,yaw:vending[0].yaw});
  // The bars ran along the east fence. The station occupies its far left end.

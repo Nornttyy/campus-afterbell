@@ -172,9 +172,18 @@ export function refitSchoolBob(mesh){
  }
  const original=g.attributes.position.count,inverse=mesh.matrixWorld.clone().invert();
  const p=new T.Vector3(),pos=g.attributes.position;
+ // At the brow a single vertex can belong to two UV islands. If the
+ // haircut selected just the hair copy, both copies must stay on the skin.
+ // Otherwise the split opens a pinhole through to the inside of the head.
+ const skinEdges=new Set();
+ const key=i=>pos.getX(i)+','+pos.getY(i)+','+pos.getZ(i);
+ for(let i=0;i<original;i++)if(!isHair(i)){
+  p.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld);
+  if(p.y>1.39&&p.z>.10&&Math.abs(p.x)<.18)skinEdges.add(key(i));
+ }
  // Tuck remnants of the old pointed side locks under the new hem. Their
  // mixed skin triangles seal the inside rim when seen from below.
- for(let i=0;i<original;i++)if(isHair(i)){
+ for(let i=0;i<original;i++)if(isHair(i)&&!skinEdges.has(key(i))){
   p.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld);
   p.x*=.89;p.z=-.046+(p.z+.046)*.89;
   p.y=1.48+(p.y-1.48)*.85;p.applyMatrix4(inverse);
