@@ -1,36 +1,36 @@
 import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-117&rev=196';
-import {fitRestingHands} from './student-rest-hands184.js?v=campus-282&rev=282';
+import {fitRestingHands} from './student-rest-hands184.js?v=campus-283&rev=283';
 import {useStudentHandSkin,useTeacherWristSkin} from './first-person-skin112.js?v=campus-281&rev=281';
-import {fitUniform} from './uniform-detail102.js?v=campus-276&rev=276';
+import {fitUniform} from './uniform-detail102.js?v=campus-283&rev=283';
 import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
 import {servingFrames} from './serving-pose206.js?v=campus-206&rev=206';
 import {setHeldDish} from './hotpot-food94.js?v=campus-94&rev=206';
-import {createStudentSize} from './student-size73.js?v=campus-281&rev=281';
-import {createFacialEffects} from './facial-effects64.js?v=campus-281&rev=281';
+import {createStudentSize} from './student-size73.js?v=campus-283&rev=283';
+import {createFacialEffects} from './facial-effects64.js?v=campus-283&rev=283';
 import {requireModelBudget} from './model-budget64.js';
 import {WRITING_PROPS} from './writing-props58.js?v=campus-83';
 import {WRITING_GRIPS,PAGE_GRIPS} from './writing-grips58.js?v=campus-83&rev=200';
 import {THIRD_PALM_PROFILES} from './third-palm-profiles55.js?v=campus-83';
-import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-282&rev=282';
+import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-283&rev=283';
 import {createCapturePose} from './capture-poses.js?v=campus-83';
-import {createToiletSeatPose} from './toilet-seat78.js?v=campus-282&rev=282';
-import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-282&rev=282';
-import {createBedPose} from './bed-pose78.js?v=campus-282&rev=282';
-import {createMapActivityPose} from './map-activity-pose77.js?v=campus-282&rev=282';
+import {createToiletSeatPose} from './toilet-seat78.js?v=campus-283&rev=283';
+import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-283&rev=283';
+import {createBedPose} from './bed-pose78.js?v=campus-283&rev=283';
+import {createMapActivityPose} from './map-activity-pose77.js?v=campus-283&rev=283';
 import * as T from './vendor/three.module.js';
-import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-282&rev=282';
+import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-283&rev=283';
 import {propContact} from './prop-assets.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-270&rev=270';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-282&rev=282';
-import {createCrawlPose} from './crawl-pose.js?v=campus-282&rev=282';
-import {createStudentGestures} from './student-gestures.js?v=campus-282&rev=282';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-283&rev=283';
+import {createCrawlPose} from './crawl-pose.js?v=campus-283&rev=283';
+import {createStudentGestures} from './student-gestures.js?v=campus-283&rev=283';
 import {createSeatedHandClearance} from './seated-hand-clearance.js?v=campus-249&rev=249';
 import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-270&rev=270';
 import {createSchoolPen,SCHOOL_PEN,createPenFingerContact,penTwirlQuaternion} from './pen-motion.js?v=campus-117&rev=191';
 import {createStudentFaceShape} from './student-face-shape75.js?v=campus-270&rev=270';
-import {createStudentEyes} from './student-eyes56.js?v=campus-281&rev=281';
+import {createStudentEyes} from './student-eyes56.js?v=campus-283&rev=283';
 import {createStudyBook,writingPageY} from './study-book58.js?v=campus-281&rev=281';
-import {normalWalkCycleRate} from './movement55.js?v=campus-274&rev=274';
+import {normalWalkCycleRate} from './movement55.js?v=campus-283&rev=283';
 import {writingStroke,thirdPersonPenTime} from './study-motion64.js?v=campus-280&rev=280';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 export const STUDENT_ASSETS=Object.freeze({
@@ -240,7 +240,7 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
  // The head joint's local Z runs from ear to ear on these four source rigs.
  // Fit the whole head after binding the optics so the eyes, ears and glasses
  // follow the same width through head turns and the original animations.
- if(metric)head.scale.z*=({boy:1.060,glasses:1.050,girl:1.045,ponytail:1.040})[variant];
+ if(metric)head.scale.z*=({boy:1.132,glasses:1.091,girl:1.083,ponytail:1.080})[variant];
  const snackPose=createObserverSnackPose(group,bones);
  let observerFood=true;
  const bodySize=metric?createStudentSize(group,model,bones,variant):null;

@@ -1,12 +1,13 @@
 import {chalkStaminaCost,canThrowWithStamina} from './round-settings55.js?v=campus-271&rev=271';
-import {deploySurveillance,viewSurveillance,closeSurveillance} from './surveillance54.js?v=campus-282&rev=282';
-import {ClassroomRound,chalkHit} from './classroom-rules.js?v=campus-282&rev=282';
+import {deploySurveillance,viewSurveillance,closeSurveillance} from './surveillance54.js?v=campus-283&rev=283';
+import {ClassroomRound,chalkHit} from './classroom-rules.js?v=campus-283&rev=283';
 import {teacherViewHeight} from './camera-height58.js?v=campus-83';
-import {DETENTION,teacherSpawnFor,TEACHER_SPAWN,BOARD,mapKind,OFFICE_CHAIR,clearWallSegment,actorFloorHeight} from './classroom-layout.js?v=campus-282&rev=282';
+import {DETENTION,teacherSpawnFor,TEACHER_SPAWN,BOARD,mapKind,OFFICE_CHAIR,clearWallSegment,actorFloorHeight} from './classroom-layout.js?v=campus-283&rev=283';
 // Shared with the AI teacher: a visible projectile must hit before it can stun.
-export {chalkHit,segmentBox} from './classroom-rules.js?v=campus-282&rev=282';
+export {chalkHit,segmentBox} from './classroom-rules.js?v=campus-283&rev=283';
+import {PLAYGROUND_BOARD} from './playground-layout70.js?v=campus-283&rev=283';
 import {BOARD_SECONDS} from './board-lesson93.js?v=campus-93&rev=196';
-import {castTeacherAttack} from './teacher-attacks129.js?v=campus-282&rev=282';
+import {castTeacherAttack} from './teacher-attacks129.js?v=campus-283&rev=283';
 export class TeacherRound extends ClassroomRound{
   reset(seed){
     super.reset(seed);
@@ -95,7 +96,16 @@ export class TeacherRound extends ClassroomRound{
     const p=this.player,yaw=Math.atan2(Math.sin(p.yaw),Math.cos(p.yaw));
     if(this.map==='bus')return this._classInputAllowed()&&!p.seated&&!p.crouched&&!p.busDeck&&this.teacher.carriedId===null&&Math.abs(p.x-this.board.x)<1.25&&Math.abs(p.z-this.board.z)<1.25&&Math.abs(yaw)>Math.PI-.85&&Math.abs(p.pitch)<.72;
     const facing=this.board.yaw||0,depth=(p.z-this.board.z)*Math.cos(facing);
-    return this.stage==='class'&&!p.crouched&&this.teacher.carriedId===null&&Math.abs(p.x-this.board.x)<3.5&&depth> -1&&depth<.65&&Math.cos(yaw-facing)>Math.cos(.85)&&p.pitch<.45&&p.pitch>-.85;
+    const forward=Math.cos(yaw-facing);
+    if(this.stage!=='class'||p.crouched||this.teacher.carriedId!==null||!(depth> -1&&depth<.65&&forward>Math.cos(.85)))return false;
+    if(mapKind(this.map)!=='playground')return Math.abs(p.x-this.board.x)<3.5&&p.pitch<.45&&p.pitch>-.85;
+    // The outdoor board is lower and free-standing. Project the teacher's
+    // gaze onto its face. Allow a level glance just above the upper frame.
+    const b=PLAYGROUND_BOARD,reach=(p.z-b.z-b.faceOffset)/forward;
+    const aimX=p.x+Math.sin(yaw)*reach;
+    const aimY=actorFloorHeight(p,this.map)+teacherViewHeight(p)-Math.tan(p.pitch)*reach;
+    return Math.abs(p.x-b.x)<b.width/2-.40&&Math.abs(aimX-b.x)<=b.width/2&&
+      aimY>=b.y-b.height/2&&aimY<=b.y+b.height/2+.15;
   }
   setWriting(value){
     if(!value){this._writing=false;this.teacher.writing=false;this.teacher.writeProgress=0;return false;}

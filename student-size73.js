@@ -120,9 +120,11 @@ export function createStudentSize(group,model,bones,variant){
    const upperSupport=tableSupport?1:writingReach;
    if(upperSupport>.001&&seatedBlend>.001&&restraint==='free'){
     const spine=bones.Spine;
-    const lift=new T.Vector3(0,(.05-.037*chairBlend)*seatedBlend*upperSupport+(resting?.025:0),resting?restDesk.wristZ-.328:0).applyQuaternion(group.getWorldQuaternion(Q()));
+    // Lift only the listening pose, preserving hand and foot anchors.
+    const sitUpright=atChair&&resting?.054:0;
+    const lift=new T.Vector3(0,(.05-.037*chairBlend)*seatedBlend*upperSupport+(resting?.025:0)+sitUpright,resting?restDesk.wristZ-.328:0).applyQuaternion(group.getWorldQuaternion(Q()));
     spine.position.copy(spine.parent.worldToLocal(spine.getWorldPosition(V()).add(lift)));spine.updateWorldMatrix(false,true);
-    const headRotation=bones.Head.getWorldQuaternion(Q()),world=group.getWorldQuaternion(Q()),parent=spine.parent.getWorldQuaternion(Q()),turn=Q().setFromAxisAngle(new T.Vector3(1,0,0).applyQuaternion(world),(.11*seatedBlend-.073*chairBlend)*upperSupport+(resting?.24:0)+.115*writingLean+.027*writingReach);
+    const headRotation=bones.Head.getWorldQuaternion(Q()),world=group.getWorldQuaternion(Q()),parent=spine.parent.getWorldQuaternion(Q()),turn=Q().setFromAxisAngle(new T.Vector3(1,0,0).applyQuaternion(world),(.11*seatedBlend-.073*chairBlend)*upperSupport+(resting?(atChair?.164:.24):0)+.115*writingLean+.027*writingReach);
     if(writingReach>.0001)turn.premultiply(Q().setFromAxisAngle(V().set(0,0,1).applyQuaternion(world),.055*writingReach));
     if(atChair&&studyPose==='listening'){
      // Let the shoulders follow a glance at the teacher while the pelvis

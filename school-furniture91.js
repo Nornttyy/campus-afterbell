@@ -91,13 +91,21 @@ function tube(group, material, points, radius) {
 export function makeSchoolChair(oak,steel,cap){
   const seat=new T.Group();
   seat.add(plywood('seat',oak),plywood('back',oak));
+  // A shallow domed fastener on both sides of the curved back. The
+  // tubular stays sit behind the plywood. Batch the caps with the steel.
+  const rivet=new T.SphereGeometry(1,10,6);
   for(const x of [-.225,.225]){
     tube(seat,steel,[[x,.018,-.277],[x,.373,-.19],[x,.384,.177],[x,.018,.224]],.013);
     tube(seat,steel,[[x,.354,.13],[x,.354,-.186],[x,.773,-.292],[x,.921,-.322]],.0115);
     for(const z of [-.277,.224])tube(seat,cap,[[x,.002,z],[x,.033,z]],.0158);
     for(const y of [.783,.911]){
       const z=-.327-.229*(y-.847)+.037*(x/(boards.back.width/2))**2+boards.back.thickness/2-.003;
-      tube(seat,steel,[[x,y,z],[x,y,z+.011]],.009);
+      for(const face of [-1,1]){
+        const cap=new T.Mesh(rivet,steel);cap.name='backrest-fastener';
+        cap.position.set(x,y,z-boards.back.thickness*.5+.003+face*boards.back.thickness*.5);
+        cap.rotation.set(.225,-Math.atan(.074*x/(boards.back.width/2)**2),0);
+        cap.scale.set(.013,.013,.005);seat.add(cap);
+      }
     }
   }
   tube(seat,steel,[[-.225,.198,-.24],[.225,.198,-.24]],.009);
@@ -106,9 +114,9 @@ export function makeSchoolChair(oak,steel,cap){
 
 export function finishSchoolFurniture(body,drawer,chair,grain){
   const oak=new T.MeshStandardMaterial({color:grain?'#ffffff':'#dba64f',map:grain,roughness:.39,vertexColors:true});
-  const steel=new T.MeshStandardMaterial({color:'#99a19d',metalness:.37,roughness:.39});
+  const steel=new T.MeshStandardMaterial({color:'#b0b7b6',metalness:.34,roughness:.38});
   const cap=new T.MeshStandardMaterial({color:'#444944',roughness:.86});
-  const tray=new T.MeshStandardMaterial({color:'#afb5af',metalness:.14,roughness:.60});
+  const tray=new T.MeshStandardMaterial({color:'#c9c6b8',metalness:.10,roughness:.61});
   oak.name='School-maple';steel.name='School-tubular-steel';cap.name='School-foot-caps';tray.name='School-drawer-enamel';
   const table=new T.Group(),seat=makeSchoolChair(oak,steel,cap);
   table.name=body.name;seat.name=chair.name;

@@ -70,17 +70,17 @@ const eyeFit={
  boy:{
   rx:.083,ry:.074,rz:.051,inset:.003,outset:.012,
   ink:0x211a16,fringeShelter:.18,
-  pupilOutset:-.0032,pupilRadius:.0122,pupilDepth:.027,gazeX:-.004,gazeY:-.005,lookX:0,lookY:0
+  pupilOutset:-.0032,pupilRadius:.0122,pupilDepth:.027,gazeX:-.002,gazeY:-.001,lookX:0,lookY:0
  },
  girl:{
   rx:.074,ry:.075,rz:.048,inset:.002,outset:.0085,
   ink:0x372a23,fringeShelter:.88,
-  pupilOutset:-.0055,pupilRadius:.0120,pupilDepth:.028,gazeX:.0075,gazeY:-.008,lookX:.007,lookY:.009
+  pupilOutset:-.0055,pupilRadius:.0120,pupilDepth:.028,gazeX:.0035,gazeY:-.003,lookX:.007,lookY:.009
  },
  ponytail:{
   rx:.074,ry:.068,rz:.046,inset:.002,outset:.0105,
   ink:0x2e251f,fringeShelter:.45,
-  pupilOutset:-.009,pupilRadius:.0120,pupilDepth:.021,gazeX:-.001,gazeY:.008,lookX:.030,lookY:.018
+  pupilOutset:-.009,pupilRadius:.0120,pupilDepth:.021,gazeX:-.002,gazeY:.002,lookX:.030,lookY:.018
  }
 };
 function fittedEyeX(variant,side,x){
@@ -245,7 +245,14 @@ function eyeShellMaterial(source,variant,rest,optics){
     float fringe=1.-smoothstep(.015,.163,abs(eyeRest.y-${STUDENT_FRINGE_Y[variant].toFixed(3)}));
     float browShade=fringe*smoothstep(-.62,.86,eyeHeight)*${fringeShelter.toFixed(2)};
     vec3 reflected=mix(vec3(1.,.951,.916),vec3(1.),smoothstep(-.80,.40,eyeHeight));
-    outgoingLight*=mix(vec3(1.),softWhite*reflected*(1.-.15*browShade),eyeFinish);
+    // Scatter the light that reaches the eye over its small round cap.
+    // The same scene irradiance tints it indoors and outside. Keep the
+    // iris and closed lid out of the diffuse white.
+    vec3 pearl=outgoingLight*softWhite*reflected;
+    vec3 returnLight=vec3(1.,.948,.956)*campusHemisphereTint(.52)
+                     *(1.01+.17*sunVisibility)*mix(.84,1.,smoothstep(-1.,.31,eyeHeight));
+    pearl=mix(pearl,returnLight,.56)*(1.-.11*browShade);
+    outgoingLight=mix(outgoingLight,pearl,eyeFinish*(1.-faceClosed)*(1.-faceInk));
     }
    #elif defined(CAMPUS_DAY_LIGHT)
     float exposedWhite=eyeFinish*smoothstep(.53,.82,min(diffuseColor.b,diffuseColor.g));
