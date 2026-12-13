@@ -1,4 +1,5 @@
 import * as T from './vendor/three.module.js';
+import {SHADED_FACE_ALPHA} from './surface-contact281.js?v=campus-285&rev=285';
 
 // Half-resolution volume integration, clipped by the real classroom depth.
 // Each cloud is a 3D density field: no billboard circles or screen-wide fog wash.
@@ -82,8 +83,12 @@ export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInV
       vec3 surface(vec2 uv){float d=texture2D(depthMap,clamp(uv,vec2(.001),vec2(.999))).r;vec2 xy=(uv*2.-1.)*vec2(projectionInverse[0][0],projectionInverse[1][1])+projectionInverse[3].xy;
         float w=projectionInverse[2][3]*(d*2.-1.)+projectionInverse[3][3];
         return vec3(xy,projectionInverse[3][2])/w;}
-      float contactShade(){
-        if(contactStrength<.001||texture2D(depthMap,v).r>.9999)return 1.;
+      float contactShade(float coverage){
+        // Normals reconstructed from a one-pixel depth difference flip at
+        // the old eye sockets. Use the material's curved eye and cheek
+        // shading there, retaining depth contact on hair, clothing and props.
+        float strength=coverage<.94?contactStrength:contactStrength*smoothstep(${SHADED_FACE_ALPHA.toFixed(3)},.998,coverage);
+        if(strength<.001||texture2D(depthMap,v).r>.9999)return 1.;
         vec2 pixel=1./screenSize;vec3 p=surface(v);
         vec3 l=surface(v-vec2(pixel.x,0.)),r=surface(v+vec2(pixel.x,0.));
         vec3 d=surface(v-vec2(0.,pixel.y)),u=surface(v+vec2(0.,pixel.y));
@@ -96,7 +101,7 @@ export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInV
           float horizon=max(dot(n,delta)/max(dist,.001)-.075,0.);
           occlusion+=horizon*(1.-smoothstep(radius*.15,radius,dist))*smoothstep(.003,.018,dist);
         }
-        return 1.-clamp(occlusion*(3.0/16.)*contactStrength,0.,.42);
+        return 1.-clamp(occlusion*(3.0/16.)*strength,0.,.42);
       }
       vec3 diffusePane(vec3 centre){
         vec3 sum=centre*2.;float weights=2.;
@@ -113,7 +118,7 @@ export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInV
         vec4 base=texture2D(colorMap,v);
         float pane=frostedGlass?1.-smoothstep(.05,.94,base.a):0.;
         vec3 scene=base.rgb;
-        if(pane>.01)scene=mix(scene,diffusePane(scene),pane);else scene*=contactShade();
+        if(pane>.01)scene=mix(scene,diffusePane(scene),pane);else scene*=contactShade(base.a);
         vec4 smoke=smokeActive>.5?texture2D(smokeMap,v):vec4(0.);gl_FragColor=vec4(scene*(1.-smoke.a)+smoke.rgb,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>

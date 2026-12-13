@@ -75,7 +75,7 @@ function bobSurface(){
  // openings down to the inside of the cap. Roll the skin back into the brow
  // above the sockets and under both temples, using the same head binding.
  const forehead=[
-  [1.491,.164],[1.503,.186],[1.514,.194],[1.533,.198],
+  [1.491,.179],[1.503,.191],[1.514,.195],[1.533,.198],
   [1.555,.201],[1.578,.193],[1.599,.167]
  ];
  // Keep tighter spacing over the bridge and where the brow rolls back.
@@ -86,7 +86,8 @@ function bobSurface(){
    const x=Math.sign(column)*brow[Math.abs(column)];
    const bridge=.004*(1-smooth(Math.abs(x),.012,.055))*(1-smooth(y,1.510,1.535));
    const z=front+bridge-1.84*x*x-.058*smooth(Math.abs(x),.133,.168);
-   const i=add([x,y,z],uvEar,.035+.12*smooth(y,1.518,1.564));
+   // The brow and the original bridge share one shade under the fringe.
+   const i=add([x,y,z],uvEar,.043);
    if(column>-halfColumns&&y>forehead[0][0])indices.push(i-stride-1,i-stride,i-1,i-stride,i,i-1);
   }
  }
