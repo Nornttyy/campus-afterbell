@@ -1,7 +1,7 @@
 // Small skinned garment fittings, authored in the original Tripo bind-pose metres.
 // Colours sample the character's own atlas. Each classmate clone shares one mesh.
 import * as T from './vendor/three.module.js';
-import {refitSchoolBob} from './student-hair109.js?v=campus-283&rev=283';
+import {refitSchoolBob} from './student-hair109.js?v=campus-284&rev=284';
 import {fitStudentBody} from './student-body183.js?v=campus-283&rev=283';
 import {repairJacketWeights} from './character-jacket106.js';
 
@@ -187,8 +187,11 @@ function fitStudentDetails(mesh,variant){
    const above=variant==='ponytail'?1.29:1.35;
    const lobe=smooth(x,.214,.288)*(1-smooth(Math.abs(z+.025),.060,.15))*(1-smooth(Math.abs(y-above),.071,.115));
    // The original lobes sit low and project past the cheek in front view.
-   point.x+=Math.sign(point.x)*.026*lobe;
-   point.y+=((above-y)*.15-.009)*lobe;point.z+=.010*lobe;
+   // The lobe has a round, low tip. A smaller offset on the broad
+   // ponytail and spectacle rigs keeps the temple clear in profile.
+   const ear=variant==='boy'?.022:variant==='glasses'?.014:.008;
+   point.x+=Math.sign(point.x)*ear*lobe;
+   point.y+=((above-y)*.095-.006)*lobe;point.z+=.010*lobe;
   }
   if(x>.27&&y<1.0&&y>.64){
    const t=.48*x-.877*y-edge;

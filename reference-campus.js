@@ -1,3 +1,4 @@
+import {courtyardBlocks,createCampusSkyline} from './campus-skyline284.js?v=campus-284&rev=284';
 import {createWallFinish} from './wall-finish190.js?v=campus-117&rev=191';
 import {DORM_CORRIDOR_SOLIDS} from './dorm-layout70.js?v=campus-95&rev=202';
 import {createBoardInk} from './board-ink93.js?v=campus-93&rev=196';
@@ -7,13 +8,13 @@ import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSnapshot} from './school-door-motion65.js?v=campus-92&rev=185';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
-import {createCampusWallProps} from './campus-wall-props54.js?v=campus-283&rev=283';
-import {buildDesktop55} from './computer-hardware55.js?v=campus-283&rev=283';
+import {createCampusWallProps} from './campus-wall-props54.js?v=campus-284&rev=284';
+import {buildDesktop55} from './computer-hardware55.js?v=campus-284&rev=284';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-270&rev=270';
 import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-270&rev=270';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-283&rev=283';
-import {CLASS_TURN,turnedClass,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,TIER_STEPS} from './classroom-layout.js?v=campus-283&rev=283';
-import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-283&rev=283';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-284&rev=284';
+import {CLASS_TURN,turnedClass,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,TIER_STEPS} from './classroom-layout.js?v=campus-284&rev=284';
+import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-284&rev=284';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=189';
 const [OFFICE_DESK]=OFFICE_DESKS,[OFFICE_CHAIR]=OFFICE_CHAIRS;
 // Editable architecture based on the observed classroom/corridor, not a flat photo.
@@ -26,9 +27,26 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  const blue=mat('#748e8f',{metalness:.12,roughness:.48}),edge=mat('#aabdbb',{metalness:.18,roughness:.49}),cream=mat(surfaces?'#f2eee2':'#f6eddb',{map:plaster,bumpMap:surfaces?surfaceHeight(plaster,assets):null,bumpScale:.0007,roughness:.86}),glass=mat('#a9d9ea',{transparent:true,opacity:.065,depthWrite:false,roughness:.10});
  const sashPaint=mat('#748e8f',{metalness:.12,roughness:.48});
  const officeDay={value:true};
+ // Courtyard panes stay transparent. Keep a moving reflection on the
+ // glass at glancing angles without including them in the frosted door pass.
+ glass.name='courtyard-clear-pane';
+ glass.onBeforeCompile=shader=>{
+  shader.uniforms.dayPane284=officeDay;
+  shader.fragmentShader='uniform bool dayPane284;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+   if(dayPane284){
+    vec3 eye=normalize(vViewPosition);
+    float grazing=1.-abs(dot(eye,normal));
+    float up=dot(reflect(-eye,normal),viewMatrix[1].xyz);
+    vec3 sheen=mix(vec3(.26,.39,.405),vec3(.63,.74,.78),smoothstep(-.2,.45,up));
+    outgoingLight=mix(outgoingLight,sheen,.75);
+    diffuseColor.a=.105+.24*grazing*grazing;
+   }
+   #include <opaque_fragment>`);
+ };
+ glass.customProgramCacheKey=()=> 'courtyard-window284';
  const officePaint=staffroomFinish(mat('#d7cfb6',{map:plaster,roughness:.91}),'wall',officeDay);
  const frostedGlass=mat('#a4d9eb',{transparent:true,opacity:.48,depthWrite:false,roughness:.55,metalness:0}),upperGlass=mat('#b2dce6',{transparent:true,opacity:.38,depthWrite:false,roughness:.38});
- const frameGroove=mat('#637a7b',{metalness:.10,roughness:.55}),frameLip=mat('#a6bfc4',{metalness:.18,roughness:.43}),windowCloth=mat('#3f706d',{side:T.DoubleSide,roughness:.95});
+ const frameGroove=mat('#637a7b',{metalness:.10,roughness:.55}),frameLip=mat('#a6bfc4',{metalness:.18,roughness:.43}),windowCloth=mat('#467872',{side:T.DoubleSide,roughness:.95,vertexColors:true});
  const seal=mat('#455c5a',{roughness:.8}),recess=mat('#879b95',{roughness:.82}),doorPaint=mat('#c6d3d1',{roughness:.62}),skirting=mat('#667d6c',{roughness:.72});
  const wallGreen=mat('#e3e2d3',{roughness:.78});addWallContact(cream);addWallContact(wallGreen);
  const finish=createWallFinish(assets,{minX:CLASSROOM.minX-.12,maxX:CORRIDOR.maxX+.02,minZ:CORRIDOR.minZ,maxZ:CORRIDOR.maxZ});finish.bind(cream);finish.bind(wallGreen);
@@ -141,8 +159,21 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    B(sashPaint,[x+inward*.020,top+.216,z],[.19,.035,width+.15],parent);
   }
   if(side===-1&&bottom<1.5)for(const s of [-1,1]){
-   const g=new T.PlaneGeometry(.37,height-.04,10,10);assets.add(g);const a=g.attributes.position;
-   for(let i=0;i<a.count;i++)a.setZ(i,Math.cos(a.getX(i)*55)*.045);g.computeVertexNormals();
+   // The header gathers the cloth. Folds soften and flare out above
+   // the sill. Their small self-shadows travel with the existing sway.
+   const g=new T.PlaneGeometry(.37,height-.04,22,8);assets.add(g);
+   const {position:a,uv}=g.attributes,tint=[];
+   for(let i=0;i<a.count;i++){
+    const u=uv.getX(i),v=uv.getY(i),drop=1-v;
+    const phase=6.4*Math.PI*u+.28*Math.sin(drop*4.0+z)+.15*s;
+    const fold=Math.cos(phase);
+    const gather=.87+.24*drop*drop;
+    a.setXYZ(i,a.getX(i)*gather+s*(.032*drop*drop-.016),a.getY(i)+.008*fold*drop,
+     (.048-.010*drop)*fold+.021*drop*drop);
+    const light=(.86+.17*fold)*(.77+.23*Math.sin(Math.PI*(.12+.74*v)));
+    tint.push(light*.89,light,light*.96);
+   }
+   g.setAttribute('color',new T.Float32BufferAttribute(tint,3));g.computeVertexNormals();
    const cloth=new T.Mesh(g,windowCloth);cloth.rotation.y=Math.PI/2;cloth.position.set(x+.19,mid,z+s*(width/2-.21));cloth.userData.animated=true;parent.add(cloth);curtains.push(cloth);
   }
  }
@@ -831,7 +862,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   cylinder(branchMat,[0,top*.40-.055,0],[.080,top*.80+.11,.11],null,tree);
   for(let b=0;b<5;b++){const a=b*2.39996+n*.33,reach=.74+(b%2)*.18,ex=Math.sin(a)*reach,ez=Math.cos(a)*reach,ey=top-.36+(b%3)*.14;const curve=new T.CatmullRomCurve3([new T.Vector3(0,top*.53,0),new T.Vector3(ex*.40,top*.78,ez*.40),new T.Vector3(ex,ey,ez)]),g=new T.TubeGeometry(curve,4,.027,5,false);assets.add(g);mesh(g,branchMat,[0,0,0],[1,1,1],null,tree);}
   for(let k=0;k<3;k++){
-   const angle=k*2.39996+n*.33,scale=k===0?.71:.55;
+   const angle=k*2.39996+n*.33,scale=(k===0?.71:.55)*(n<3?1.32:1);
    const cx=Math.sin(angle)*.46,cz=Math.cos(angle)*.42,cy=top+.21-k*.14;
    mesh(crowns[(n+k)%3],crownMat,[cx,cy,cz],[scale,scale*(1.12-k*.05),scale],null,tree);
    for(let j=0;j<3;j++){
@@ -841,6 +872,11 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   }
  }
 
+ // Keep the skyline independent of the interior shadow batch. Looking
+ // through an end window sees the city beyond the courtyard, never a room.
+ const distantBlocks=createCampusSkyline(courtyardBlocks,{courtyard:true});
+ distantBlocks.userData.animated=true;
+ assets.add(distantBlocks.geometry);materials.add(distantBlocks.material);room.add(distantBlocks);
  const schoolDoorMotion=createSchoolDoorMotion();let schoolDoorSignature='';
  let officeLocked=false,rearDoorClosed=false,drawerOpen=false,liftAmount=ELEVATOR_ENABLED?1:0,liftTarget=ELEVATOR_ENABLED?1:0;const drawerAmounts=new Map();
  // Retract the leading door edge inside its pocket. Stopping precisely at
@@ -940,6 +976,6 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    }
    const raised=mapKind(map)==='tiered',outdoor=['playground','pool','bus'].includes(mapKind(map)),dorm=mapKind(map)==='dorm';room.visible=!outdoor&&!dorm;indoorEnclosure.visible=!outdoor&&!dorm;ceilingRig.visible=!outdoor&&!dorm;doors.get('front').visible=!dorm;doors.get('front').scale.y=map==='playground'?.66:1;doors.get('rear').visible=!dorm&&map!=='playground';dormDoorNumber.visible=false;corridorSkin.visible=!dorm;tiered.visible=raised;const variant=mapKind(map);posterBay.visible=variant==='classroom';standardBay.visible=!posterBay.visible;facades[0].visible=!raised&&!outdoor&&!dorm&&variant!=='toilet'&&variant!=='hotpot';facades[1].visible=raised;facades[2].visible=variant==='toilet';facades[3].visible=variant==='hotpot';},
   update(state,dt=1/60){boardInk.update(state?.teacher);setDoors(state);advanceSchoolDoors(schoolDoorMotion,dt);placeSchoolDoors();const step=Math.max(0,Math.min(.1,dt));liftAmount+=Math.sign(liftTarget-liftAmount)*Math.min(Math.abs(liftTarget-liftAmount),step*2.5);placeLiftDoors();drawerOpen=!!(state?.officeDeskOpen??state?.office?.open??drawerOpen);const openById=new Map((state?.officeDrawers||[]).map(d=>[d.id,d.open]));for(const[id,drawer]of officeDrawers){const open=openById.has(id)?openById.get(id):id===OFFICE_DESK.id?drawerOpen:false,old=drawerAmounts.get(id)||0,amount=old+((open?1:0)-old)*(1-Math.exp(-step*14));drawerAmounts.set(id,amount);drawer.position.z=-.08-amount*.52;}},
-  setNight(night){officeDay.value=!night;sky.color.set(night?'#0d172e':'#c9e8f5');officeLight.intensity=night?.12:0;lamp.emissiveIntensity=night?.01:1.55;}
+  setNight(night){distantBlocks.visible=!night;officeDay.value=!night;sky.color.set(night?'#0d172e':'#c9e8f5');officeLight.intensity=night?.12:0;lamp.emissiveIntensity=night?.01:1.55;}
  };
 }

@@ -75,7 +75,7 @@ function bobSurface(){
  // openings down to the inside of the cap. Roll the skin back into the brow
  // above the sockets and under both temples, using the same head binding.
  const forehead=[
-  [1.491,.165],[1.503,.196],[1.514,.206],[1.533,.204],
+  [1.491,.164],[1.503,.186],[1.514,.194],[1.533,.198],
   [1.555,.201],[1.578,.193],[1.599,.167]
  ];
  // Keep tighter spacing over the bridge and where the brow rolls back.
@@ -84,7 +84,7 @@ function bobSurface(){
  for(const [y,front] of forehead){
   for(let column=-halfColumns;column<=halfColumns;column++){
    const x=Math.sign(column)*brow[Math.abs(column)];
-   const bridge=.012*(1-smooth(Math.abs(x),.012,.055))*(1-smooth(y,1.510,1.535));
+   const bridge=.004*(1-smooth(Math.abs(x),.012,.055))*(1-smooth(y,1.510,1.535));
    const z=front+bridge-1.84*x*x-.058*smooth(Math.abs(x),.133,.168);
    const i=add([x,y,z],uvEar,.035+.12*smooth(y,1.518,1.564));
    if(column>-halfColumns&&y>forehead[0][0])indices.push(i-stride-1,i-stride,i-1,i-stride,i,i-1);
@@ -188,6 +188,16 @@ export function refitSchoolBob(mesh){
   p.x*=.89;p.z=-.046+(p.z+.046)*.89;
   p.y=1.48+(p.y-1.48)*.85;p.applyMatrix4(inverse);
   pos.setXYZ(i,p.x,p.y,p.z);
+ }
+ // Keep the upper bridge inside the rebuilt forehead. Shared UV
+ // copies are adjusted together, above the visible part of either eye.
+ for(let i=0;i<original;i++){
+  p.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld);
+  if(p.y<1.467||p.y>1.556||Math.abs(p.x)>.040||p.z<.186)continue;
+  const edge=1-T.MathUtils.smoothstep(Math.abs(p.x),.012,.040);
+  const brow=T.MathUtils.smoothstep(p.y,1.467,1.496)*edge;
+  p.z-=brow*Math.max(0,p.z-.196);
+  pos.setXYZ(i,...p.applyMatrix4(inverse).toArray());
  }
  surface.applyMatrix4(inverse);
  const count=surface.attributes.position.count;

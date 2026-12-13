@@ -1,6 +1,6 @@
-import {advertiseRoom} from './public-rooms243.js?v=campus-283&rev=283';
-import {NetworkRound,RoomConnectionError,readRoomPacket} from './network-client.js?v=campus-283&rev=283';
-import {openRoomPeer,keepRoomRegistered,waitToRetry} from './room-signaling.js?v=campus-283&rev=283';
+import {advertiseRoom} from './public-rooms243.js?v=campus-284&rev=284';
+import {NetworkRound,RoomConnectionError,readRoomPacket} from './network-client.js?v=campus-284&rev=284';
+import {openRoomPeer,keepRoomRegistered,waitToRetry} from './room-signaling.js?v=campus-284&rev=284';
 
 const TIMEOUT=25000;
 const STALE_MS=2200,RECONNECT_MS=7000,REPAIR_MS=1250;
@@ -150,7 +150,7 @@ export function watchRoomLink(connection,onLost){
  return stop;
 }
 function attachHost(peer,options){
- const transport=new Transport(peer),worker=new Worker(new URL('./peer-room-worker79.js?v=campus-283&rev=283',import.meta.url),{type:'module'}),connections=new Map();
+ const transport=new Transport(peer),worker=new Worker(new URL('./peer-room-worker79.js?v=campus-284&rev=284',import.meta.url),{type:'module'}),connections=new Map();
  worker.postMessage({type:'init',options});
  transport.send=packet=>worker.postMessage({...packet,client:'host'});
  worker.onmessage=({data:{client,packet}})=>{

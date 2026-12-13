@@ -4,19 +4,19 @@ import * as T from './vendor/three.module.js';
 // The curve below the ears was fitted in frontal and three-quarter game views.
 const profiles = {
  boy:{
-  bottom:1.175,top:1.356,halfWidth:.205,front:.215,jawOffset:.009,chinDrop:.015,
+  bottom:1.175,top:1.356,halfWidth:.205,front:.215,jawOffset:.004,chinDrop:.018,
   mouthY:1.289,mouthWidth:.058,mouthHeight:.026,mouthFlatten:.45,noseY:1.355,noseZ:.240,noseDepth:.009
  },
  girl:{
-  bottom:1.192,top:1.350,halfWidth:.203,front:.195,jawOffset:-.012,chinDrop:.020,
+  bottom:1.192,top:1.350,halfWidth:.203,front:.195,jawOffset:-.016,chinDrop:.025,
   mouthY:1.294,mouthWidth:.048,mouthHeight:.020,mouthFlatten:.28,noseY:1.353,noseZ:.216,noseDepth:.004
  },
  ponytail:{
-  bottom:1.145,top:1.309,halfWidth:.200,front:.184,jawOffset:-.005,chinDrop:.024,
+  bottom:1.145,top:1.309,halfWidth:.200,front:.184,jawOffset:-.009,chinDrop:.027,
   mouthY:1.255,mouthWidth:.052,mouthHeight:.021,mouthFlatten:.22,noseY:1.299,noseZ:.205,noseDepth:.004
  },
  glasses:{
-  bottom:1.151,top:1.338,halfWidth:.221,front:.254,jawOffset:.012,chinDrop:.011,
+  bottom:1.151,top:1.338,halfWidth:.221,front:.254,jawOffset:.008,chinDrop:.015,
   mouthY:1.264,mouthWidth:.065,mouthHeight:.025,mouthFlatten:.18,noseY:1.344,noseZ:.287,noseDepth:.015
  }
 };
@@ -39,7 +39,11 @@ export function sculptStudentFace(point,variant,target=new T.Vector3(),headWeigh
  const front=smooth(.045,.105,z)*(1-smooth(s.halfWidth+.012,s.halfWidth+.048,ax));
  const jaw=lower*front;
  const side=smooth(.035,.155,ax);
- target.x+=Math.sign(x)*s.jawOffset*side*jaw;
+ // The cheek is widest level with the mouth. Taper back to the neck
+ // before reaching the ear, leaving the original socket and fringe alone.
+ const jawTurn=(1-smooth(s.mouthY-.067,s.mouthY+.013,y))*lower*front;
+ target.x+=Math.sign(x)*side*(s.jawOffset*jaw-.009*jawTurn);
+ target.y+=.007*side*jawTurn;
  // Carry the mouth and chin together. Ease the drop away towards the ears
  // and beneath the chin where the face turns into the neck.
  const chin=smooth(s.bottom-.045,s.bottom+.006,y)*

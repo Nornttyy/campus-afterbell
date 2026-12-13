@@ -49,7 +49,10 @@ export function createSurfaceContacts(seats){
   const air=Math.max(0,foot.y-floor-(teacher?.115:.09));
   const fade=1-MathUtils.smoothstep(air,.014,.33);
   const size=(teacher?1.1:1)+air*1.3;
-  add(foot.x,floor+(outdoor?.011:.005),foot.z,yaw,.147*size,.216*size,.39*fade);
+  // The field shadow map spans the full track. Hold a slightly wider
+  // contact under each grounded sole where its filtered shadow falls away.
+  const pad=outdoor?size*1.13:size;
+  add(foot.x,floor+(outdoor?.011:.005),foot.z,yaw,.147*pad,.216*pad,(outdoor?.57:.39)*fade);
  }
  function actor(bones,floor,yaw,teacher=false,outdoor=false){
   if(!bones||!Number.isFinite(floor))return;

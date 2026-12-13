@@ -1,6 +1,6 @@
 import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-283&rev=283';
 import * as T from './vendor/three.module.js';
-import {CLASSROOM,CORRIDOR,OFFICE} from './classroom-layout.js?v=campus-283&rev=283';
+import {CLASSROOM,CORRIDOR,OFFICE} from './classroom-layout.js?v=campus-284&rev=284';
 // The three colour channels store window bounce near the floor, window bounce
 // at eye height, and diffuse light near the suspended hall tubes. One bilinear
 // lookup covers the architecture on both desktop and touch devices.
@@ -48,7 +48,7 @@ function makeSeatShade(){
 }
 function makeDaySky(afternoon=false,palette=null){
  const w=256,h=128,pixels=new Uint8Array(w*h*4);
- const horizon=palette?.horizon??(afternoon?[245,188,149]:[231,237,229]),zenith=palette?.zenith??(afternoon?[154,145,176]:[111,181,220]);
+ const horizon=palette?.horizon??(afternoon?[245,188,149]:[192,218,215]),zenith=palette?.zenith??(afternoon?[154,145,176]:[103,178,212]);
  for(let y=0;y<h;y++){
   const altitude=Math.sin(((y+.5)/h-.5)*Math.PI);
   const rise=Math.pow(Math.max(0,altitude),.70);
@@ -156,6 +156,11 @@ const finishes={
    float cove=1.0-smoothstep(.08,.62,4.10-p88.y);
    if(classroomDay){
     float floorBounce=smoothstep(.15,1.65,p88.y)*(1.0-smoothstep(2.3,3.95,p88.y));
+    // Reflected window light fades into each return. The small strip
+    // above the skirting stays a little darker than the upper plaster.
+    float lowWall=1.-smoothstep(.10,1.06,p88.y);
+    diffuseColor.rgb*=mix(vec3(1.),vec3(.80,.78,.72),lowWall);
+    diffuseColor.rgb*=mix(vec3(.96,.925,.88),vec3(1.12,1.06,1.),day88);
     diffuseColor.rgb*=mix(vec3(.85,.84,.82),vec3(1.06,1.035,.98),day88)*mix(.95,1.02,floorBounce);
    }
    diffuseColor.rgb*=vec3(1.02,.985,.965)*mix(.81,1.0,smoothstep(.0,.85,endWall))*(1.0-.19*cove);
@@ -182,10 +187,10 @@ const finishes={
     float belowDesk=texture2D(seatShade,seatUv).r;
     if(classroomDay){
      // Quiet the fine aggregate while keeping the texture's larger stone chips.
-     const vec3 cement=vec3(.425,.398,.355);
+     const vec3 cement=vec3(.39,.376,.346);
      vec3 fleck=diffuseColor.rgb-cement;
      float sizeContrast=smoothstep(.07,.22,abs(dot(fleck,vec3(.27,.60,.13))));
-     diffuseColor.rgb=cement+fleck*mix(.33,.76,sizeContrast);
+     diffuseColor.rgb=cement+fleck*mix(.45,.82,sizeContrast);
     }
     float grey=dot(diffuseColor.rgb,vec3(.27,.60,.13));
     diffuseColor.rgb=mix(vec3(grey),diffuseColor.rgb,.40)*vec3(1.17,1.085,1.055);
@@ -195,7 +200,7 @@ const finishes={
      // shadow on the aisle side of each real desk, including in rotated rows.
      vec2 shadowOffset=-directionToSun.xz*.23/max(.18,directionToSun.y)/vec2(${f(CLASSROOM.maxX-CLASSROOM.minX)},${f(CLASSROOM.maxZ-CLASSROOM.minZ)});
      float penumbra=texture2D(seatShade,seatUv-shadowOffset).r;
-     diffuseColor.rgb*=mix(.91,1.14,pool)*(1.0-.44*penumbra);
+     diffuseColor.rgb*=mix(.90,1.17,pool)*(1.0-.49*penumbra);
     }
    }else{
     diffuseColor.rgb*=mix(vec3(.88,.91,.96),vec3(1.07,1.045,1.01),pool);
@@ -213,11 +218,11 @@ const finishes={
    // grain but compress its contrast across the thin varnished face.
    vec3 grain=diffuseColor.rgb;
    float face=abs(dot(normal,mat3(viewMatrix)*vec3(0.0,1.0,0.0)));
-   vec3 honey=vec3(.84,.48,.115);
+   vec3 honey=vec3(.925,.54,.178);
    // Veneer and pressed edges share the same board. The lacquered
    // face is more even and catches window light while the rim is amber.
-   diffuseColor.rgb=mix(grain,honey,.46*face);
-   diffuseColor.rgb*=mix(vec3(1.12,.91,.71),vec3(1.),face);
+   diffuseColor.rgb=mix(grain,honey,.13+.50*face);
+   diffuseColor.rgb*=mix(vec3(1.06,.865,.73),vec3(1.),face);
    if(classroomDay){
     float aperture=windowTransmission94(p88,2.2)*${f(DAY_SUN_SCALE)};
     diffuseColor.rgb*=mix(vec3(.93,.865,.795),vec3(1.24,1.19,1.09),aperture*face);
@@ -233,7 +238,7 @@ const finishes={
   }else{
    if(classroomDay){
     float toWall=min(min(p88.x-${f(CLASSROOM.minX)},${f(CLASSROOM.maxX)}-p88.x),min(p88.z-${f(CLASSROOM.minZ)},${f(CLASSROOM.maxZ)}-p88.z));
-    diffuseColor.rgb*=mix(vec3(.74,.695,.64),vec3(1.065,.974,.91),smoothstep(.02,1.55,toWall));
+    diffuseColor.rgb*=mix(vec3(.69,.68,.63),vec3(1.035,1.0,.978),smoothstep(.02,1.55,toWall));
    }
    vec3 perimeter=mix(vec3(.80,.82,.80),vec3(.88,.90,.91),field88.a);
    diffuseColor.rgb*=perimeter*mix(.84,1.06,day88)*mix(.78,1.0,field88.a);
@@ -344,7 +349,7 @@ export function createClassroomDaylight(openings,lamps,assets){
      #include <opaque_fragment>`);
    };
   }
-  material.customProgramCacheKey=()=>key+'-window-light283-'+finish+'-'+finishSpec;material.needsUpdate=true;
+  material.customProgramCacheKey=()=>key+'-window-light284-'+finish+'-'+finishSpec;material.needsUpdate=true;
  }
  return{get map(){return bounce.value;},get windowMask(){return transmission.value;},
   worldToUV:new T.Vector4(1/(right-left),1/(front-back),-left/(right-left),-back/(front-back)),
