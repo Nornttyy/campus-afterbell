@@ -1,8 +1,9 @@
+import {fieldBlocks,createCampusSkyline} from './campus-skyline284.js?v=campus-284&rev=284';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
-import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-283&rev=283';
+import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-284&rev=284';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
-import {createDeskItem} from './game-actors.js?v=campus-283&rev=283';
+import {createDeskItem} from './game-actors.js?v=campus-284&rev=284';
 import {practiceHurdles,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-283&rev=283';
 export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-283&rev=283';
 
@@ -122,8 +123,8 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
    vec2 metres=vMapUv*1.6;
    float patchMix=.64*turfPatch(metres*vec2(.97,1.26))+.36*turfPatch(metres*2.63+vec2(7.3,2.9));
    float wear=smoothstep(.14,.84,patchMix);
-   vec3 clippedGrass=mix(vec3(.139,.198,.026),diffuseColor.rgb,.57);
-   diffuseColor.rgb=clippedGrass*mix(vec3(.43,.50,.19),vec3(.88,.81,.31),wear);`);
+   vec3 clippedGrass=mix(vec3(.139,.189,.022),diffuseColor.rgb,.68);
+   diffuseColor.rgb=clippedGrass*mix(vec3(.50,.53,.27),vec3(.74,.75,.37),wear);`);
  };grass.customProgramCacheKey=()=> 'school-turf214';
  const concrete=mat('#ffffff',{map:ownTexture(surfaceTexture('concrete')),roughness:.86}),wall=mat('#e9e4d3',{map:finishes.wall||null,roughness:.94}),cap=mat('#c9cabc'),steel=mat('#516d6a',{metalness:.27,roughness:.6}),white=mat('#f0efdc'),wood=mat('#ffffff',{map:ownTexture(surfaceTexture('wood')),roughness:.75}),chalk=mat('#0c251c',{roughness:.98}),frame=mat('#84958a',{metalness:.45,roughness:.42});
  // Let rubber aggregate show through the lane paint at the same metre-based UV as the track.
@@ -249,10 +250,22 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  }
  setPosts(layout.posts);
  const board=layout.board;
+ // A backing sheet and the two rails are visible from the running track.
+ // All four sockets meet the uprights. Only the opposite face accepts ink.
+ const back=board.z-.056,span=board.width/2-.28;
+ panel(chalk,[board.x,board.y,back],board.width,board.height,board.yaw+Math.PI);
+ for(const dy of [-.39,.39]){
+  box(steel,[board.x,board.y+dy,back-.026],[board.width-.06,.040,.038]);
+  for(const side of [-1,1]){
+   box(frame,[board.x+span*side,board.y+dy,back-.076],[.13,.108,.018]);
+   box(steel,[board.x+span*side,board.y+dy,back-.091],[.042,.042,.017]);
+  }
+ }
  for(const side of [-1,1]){
-  const x=board.x+side*(board.width/2-.28);
-  box(steel,[x,board.y/2,board.z-.035],[.075,board.y,.075]);
+  const x=board.x+side*span,top=board.y+board.height/2-.025;
+  box(steel,[x,top/2,back-.036],[.075,top,.069]);
   box(frame,[x,.035,board.z],[.16,.07,.54]);
+  box(steel,[x,.1,back-.036],[.116,.064,.116]);
  }
  box(frame,[board.x,board.y,board.z],[board.width+.10,board.height+.10,.10]);
  panel(chalk,[board.x,board.y,board.z+.056],board.width,board.height,board.yaw);
@@ -363,38 +376,8 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   // Continuous exterior ground prevents the arena looking like a floating box.
   box(concrete,[t.cx,-.14,t.cz],[115,.12,115]);
 
-  const glazing=finishes.facade?mat('#b9b9a9',{map:finishes.facade,roughness:.69}):null;
-  const city=[mat('#b6bfae'),mat('#d4d2bd'),mat('#b3c5c5'),mat('#b5af93')],window=mat('#617f7c',{roughness:.4,metalness:.12}),windowLight=mat('#b3d1c9',{roughness:.4});
-  // Three residential clusters leave the long elevations open to the sky.
-  const buildings=[
-   [b.minX-11,b.minZ+15,8.2,5.8,17.5],[b.minX-18,b.minZ+21,5.9,5.4,12.6],
-   [b.minX-9,b.maxZ-13,7.8,5.4,15.2],[b.minX-17,b.maxZ-4,6.1,4.8,12],
-   [t.cx+11.2,b.minZ-11,5.8,4.6,15.8],[t.cx+6.8,b.minZ-13,4.5,4.3,9.6],
-   [t.cx+7,b.maxZ+12,7.4,6.2,21],[t.cx+.8,b.maxZ+15,5.3,4.8,12.5],
-   [b.maxX+12,t.cz-20,7.1,6.1,21.4]
-  ].map(([x,z,w,d,h],seed)=>({x,z,w,d,h,seed}));
-  const towerBox=(material,position,size)=>add(unitBox,material,position,[0,0,0],size,'city-shell');
-  for(const a of buildings){
-   const cm=city[a.seed%city.length];towerBox(cm,[a.x,a.h/2-1,a.z],[a.w,a.h,a.d]);towerBox(cap,[a.x,a.h-.93,a.z],[a.w+.14,.16,a.d+.14]);
-   for(let level=3;level<a.h-1;level+=3.5)towerBox(cap,[a.x,level,a.z],[a.w+.08,.10,a.d+.08]);
-   for(const side of[-1,1])towerBox(cm,[a.x+side*(a.w/2-.11),a.h/2-1,a.z],[.22,a.h+.1,a.d+.13]);
-   const rows=Math.floor(a.h/.93),cols=Math.max(2,Math.floor(a.w/.66));
-   if(glazing){
-    for(const side of [-1,1]){
-     panel(glazing,[a.x,(a.h-1)*.5,a.z+side*(a.d/2+.022)],a.w-.28,a.h-.98,side===1?0:Math.PI,3.65,'city-window');
-     panel(glazing,[a.x+side*(a.w/2+.018),(a.h-1)*.5,a.z],a.d-.29,a.h-.98,side*Math.PI/2,3.65,'city-window');
-    }
-    for(const dx of [-.32,0,.32])towerBox(cap,[a.x+a.w*dx,a.h*.5-1,a.z+a.d*.5+.050],[.085,a.h,.095]);
-    continue;
-   }
-   for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
-    const y=.20+row*.93,x=a.x+(col-(cols-1)/2)*.66,wm=(row+col+a.seed)%7===0?windowLight:window;
-    // Exterior panes are single outward faces: hidden back/side box faces do
-    // not change the distant facade, and need not enter every shadow pass.
-    for(const side of[-1,1])panel(wm,[x,y,a.z+side*(a.d/2+.014)],.39,.55,side===1?0:Math.PI,null,'city-window');
-   }
-   for(let row=0;row<rows;row++)for(let col=0;col<4;col++)for(const side of[-1,1])panel(window,[a.x+side*(a.w/2+.014),.2+row*.93,a.z+(col-1.5)*.68],.40,.55,side*Math.PI/2,null,'city-window');
-  }
+  const skyline=createCampusSkyline(fieldBlocks(layout));
+  ownGeo(skyline.geometry);materials.add(skyline.material);group.add(skyline);
  }
  if(includeSky){
   const panorama=typeof document==='undefined'?null:ownTexture(new T.TextureLoader().load(new URL('./assets/materials/track-sky119.webp',import.meta.url).href));
@@ -406,7 +389,7 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
     #ifdef USE_MAP
     float clearSky=smoothstep(.04,.46,diffuseColor.g-diffuseColor.r);
     float horizon=1.-smoothstep(.0,.27,abs(vMapUv.y-.50));
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.69,.89,.91),(.06+.56*horizon*horizon)*clearSky);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.905,.94),(.055+.53*horizon*horizon)*clearSky);
     #endif`);
   };
   materials.add(skyMaterial);
@@ -415,7 +398,7 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  unitBox.dispose();
  for(const {material,geometries:parts,bucket}of batches.values()){
   const geometry=ownGeo(mergeGeometries(parts,false));for(const p of parts)p.dispose();
-  const mesh=new T.Mesh(geometry,material);mesh.name='playground-batch-'+bucket+'-'+material.uuid.slice(0,6);const skyline=bucket==='city-window'||bucket==='city-shell';mesh.castShadow=!skyline&&material!==fence;mesh.receiveShadow=mesh.castShadow;geometry.computeBoundingBox();geometry.computeBoundingSphere();group.add(mesh);
+  const mesh=new T.Mesh(geometry,material);mesh.name='playground-batch-'+bucket+'-'+material.uuid.slice(0,6);mesh.castShadow=material!==fence;mesh.receiveShadow=mesh.castShadow;geometry.computeBoundingBox();geometry.computeBoundingSphere();group.add(mesh);
  }
  group.userData.layoutEvidence=layout.evidence;group.userData.independentOutdoor=true;
  function updateVending(time,stock){
