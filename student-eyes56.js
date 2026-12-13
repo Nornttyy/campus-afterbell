@@ -73,14 +73,14 @@ const eyeFit={
   pupilOutset:-.0030,pupilRadius:.0115,pupilDepth:.027,gazeX:-.002,gazeY:-.001,lookX:0,lookY:0
  },
  girl:{
-  rx:.074,ry:.075,rz:.048,inset:.002,outset:.0085,
+  rx:.070,ry:.071,rz:.046,inset:.002,outset:.005,
   ink:0x261c18,fringeShelter:.88,
-  pupilOutset:-.0052,pupilRadius:.0137,pupilDepth:.028,gazeX:.002,gazeY:-.002,lookX:.007,lookY:.009
+  pupilOutset:-.004,pupilRadius:.0131,pupilDepth:.024,gazeX:.001,gazeY:-.003,lookX:.007,lookY:.009
  },
  ponytail:{
-  rx:.074,ry:.068,rz:.046,inset:.002,outset:.0105,
+  rx:.071,ry:.066,rz:.044,inset:.002,outset:.006,
   ink:0x241915,fringeShelter:.45,
-  pupilOutset:-.006,pupilRadius:.0138,pupilDepth:.021,gazeX:-.002,gazeY:.003,lookX:.030,lookY:.018
+  pupilOutset:-.004,pupilRadius:.0123,pupilDepth:.021,gazeX:-.001,gazeY:.001,lookX:.030,lookY:.018
  }
 };
 function fittedEyeX(variant,side,x){
@@ -122,6 +122,16 @@ function shapeSclera(geometry,points,restFromLocal,variant,weights){
    normal.setXYZ(i,n.x,n.y,n.z);
   }
   if(ao)ao.setX(i,ao.getX(i)*(1-weight*(.60+.33*exposed)));
+ }
+ // The scanned bridge has its own baked occlusion. Match the swatch of
+ // the forehead patch so the animated fringe can shade both continuously.
+ if(variant==='girl'&&ao){
+  for(let i=0;i<bobStart;i++){
+   fitted.fromBufferAttribute(positions,i).applyMatrix4(restFromLocal);
+   const skin=smooth(1.449,1.481,fitted.y)*(1-smooth(1.557,1.59,fitted.y))*
+    smooth(.094,.127,fitted.z)*(1-smooth(.156,.191,Math.abs(fitted.x)));
+   if(skin>0)ao.setX(i,T.MathUtils.lerp(ao.getX(i),.043,skin));
+  }
  }
  positions.needsUpdate=true;if(normal)normal.needsUpdate=true;
  geometry.computeBoundingBox();geometry.computeBoundingSphere();
@@ -196,6 +206,7 @@ function eyeShellMaterial(source,variant,rest,optics){
    `+shader.fragmentShader;
   shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
    float eyeFinish=0.,eyeHeight=0.,socketContact=0.;
+   vec3 eyeGradient=vec3(0.,0.,1.);
    {
    bool left=eyeRest.x<0.;
    vec4 socket=left?eyeSocket0:eyeSocket1;
@@ -205,7 +216,10 @@ function eyeShellMaterial(source,variant,rest,optics){
    // Intersect the reshaped eye with a lid plane. One continuous edge on
    // the skin replaces the irregular border baked into the scanned atlas.
    float lid=join+eyeDepth*(.15+.08*xy.y*xy.y-.15*sign(socket.x)*xy.x);
-   float edge=min((1.-r)*min(socket.z,socket.w),eyeRest.z-lid);
+   // Stay inside the curved cap on both UV islands. Use the same
+   // ellipse for the edge and light gradient, including its side view.
+   float edge=min((.954-r)*min(socket.z,socket.w),eyeRest.z-lid+.002);
+   eyeGradient=vec3(xy*(eyeDepth/socket.zw),sqrt(max(.055,1.-dot(xy,xy))));
    float feather=max(fwidth(edge)*.70,.0012);
    vec3 pigment=diffuseColor.rgb;
    float hair=(1.-smoothstep(.045,.19,max(pigment.r,pigment.g)))*smoothstep(.50,.82,xy.y);
@@ -218,12 +232,12 @@ function eyeShellMaterial(source,variant,rest,optics){
    float socketWall=(1.-smoothstep(1.04,1.21,r))*smoothstep(join-.060,join-.032,eyeRest.z)*(1.-hair);
    diffuseColor.rgb=mix(diffuseColor.rgb,skin,max(socketWall,atlasWhite*oldPatch)*(1.-sclera));
    eyeHeight=clamp(xy.y,-1.,1.);
-   vec3 ivory=mix(vec3(.980,.904,.837),vec3(.998,.983,.959),smoothstep(-.90,.70,eyeHeight));
+   vec3 ivory=mix(vec3(.943,.861,.797),vec3(.998,.980,.951),smoothstep(-.90,.70,eyeHeight));
    diffuseColor.rgb=mix(diffuseColor.rgb,ivory,sclera);
    // A globe shelters the cheek below it. Let that shadow fade into the
    // skin outside the white instead of outlining the entire eye.
-   float underEye=length(xy+vec2(0.,.10));
-   socketContact=(1.-sclera)*(1.-hair)*(1.-smoothstep(.94,1.20,underEye))*
+   float underEye=length(xy+vec2(0.,.083));
+   socketContact=(1.-sclera)*(1.-hair)*(1.-smoothstep(.88,1.155,underEye))*
                  smoothstep(join-.088,join-.04,eyeRest.z)*(1.-smoothstep(-.70,.51,xy.y));
    vec4 pupil=left?eyeBall0:eyeBall1;
    pupil.xy+=eyeGaze;
@@ -254,8 +268,8 @@ function eyeShellMaterial(source,variant,rest,optics){
     // Broad diffuse whites with a narrow falloff under the fringe.
     // Restrict the transition to the perimeter so the surface never
     // reads as a small glowing lamp in side light.
-    float edgeShade=smoothstep(.75,1.,abs(eyeHeight));
-    pearl=mix(pearl,returnLight,.68)*(1.-.17*browShade-.055*edgeShade);
+    float edgeShade=1.-smoothstep(.22,.83,eyeGradient.z);
+    pearl=mix(pearl,returnLight,.58)*(1.-.19*browShade-.061*edgeShade);
     outgoingLight=mix(outgoingLight,pearl,eyeFinish*(1.-faceClosed)*(1.-faceInk));
     }
    #elif defined(CAMPUS_DAY_LIGHT)
@@ -276,7 +290,7 @@ function eyeShellMaterial(source,variant,rest,optics){
    #endif
    #include <opaque_fragment>`);
  };
- mat.customProgramCacheKey=()=>source.customProgramCacheKey()+'-eye-aperture281-'+variant;
+ mat.customProgramCacheKey=()=>source.customProgramCacheKey()+'-eye-aperture285-'+variant;
  return mat;
 }
 // Bind-space centres share the head pose with the scanned whites.

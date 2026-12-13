@@ -8,13 +8,13 @@ import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSnapshot} from './school-door-motion65.js?v=campus-92&rev=185';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
-import {createCampusWallProps} from './campus-wall-props54.js?v=campus-284&rev=284';
-import {buildDesktop55} from './computer-hardware55.js?v=campus-284&rev=284';
+import {createCampusWallProps} from './campus-wall-props54.js?v=campus-285&rev=285';
+import {buildDesktop55} from './computer-hardware55.js?v=campus-285&rev=285';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-270&rev=270';
 import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-270&rev=270';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-284&rev=284';
-import {CLASS_TURN,turnedClass,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,TIER_STEPS} from './classroom-layout.js?v=campus-284&rev=284';
-import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-284&rev=284';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-285&rev=285';
+import {CLASS_TURN,turnedClass,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,TIER_STEPS} from './classroom-layout.js?v=campus-285&rev=285';
+import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-285&rev=285';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=189';
 const [OFFICE_DESK]=OFFICE_DESKS,[OFFICE_CHAIR]=OFFICE_CHAIRS;
 // Editable architecture based on the observed classroom/corridor, not a flat photo.
@@ -838,17 +838,42 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   for(let col=0;col<=bays;col+=2)B(block,[-1.32,1.30,-length/2+col*bay],[.24,2.60,.27],wing);
  }
  schoolWing(-20.4,-1.4,Math.PI);schoolWing(23.4,1.1,0);schoolWing(2.5,28.3,-Math.PI/2,6);
- // Low-detail opaque crowns establish the volume; shared cutout leaf sprays
- // soften the outline. This stays under 5k triangles for all eight trees.
- const branchMat=mat('#8a7857',{roughness:.96}),crownMat=mat('#ffffff',{vertexColors:true,roughness:1});
- const leafImage=texture(256,256,(c,w,h)=>{c.clearRect(0,0,w,h);for(let n=0;n<140;n++){const a=n*2.39996,r=Math.sqrt(n/140)*109,x=128+Math.cos(a)*r,y=128+Math.sin(a)*r*.83;c.fillStyle=['#6f9c43','#8cba50','#bdd56b','#8bad4d'][n%4];c.beginPath();c.ellipse(x,y,7+n%5,4+n%3,a,0,Math.PI*2);c.fill();}}),leafMat=mat('#ffffff',{map:leafImage,alphaTest:.45,side:T.DoubleSide,roughness:1}),leafGeo=new T.PlaneGeometry(.83,.69);assets.add(leafGeo);
+ // Opaque foliage stays legible at distance. Anchor the shared sprays on
+ // the actual outside of each crown so they break up the silhouette.
+ // A single tile of soft clumps echoes the outer sprays. Wrap the
+ // clusters across the seam so the canopy has no vertical colour cut.
+ const leafShade=texture(256,128,(c,w,h)=>{
+  c.fillStyle='#d6e6d7';c.fillRect(0,0,w,h);
+  for(let i=0;i<236;i++){
+   const x=(i*113.43)%w,y=(i*57.76+17*Math.sin(i))%h;
+   c.fillStyle=['#aed1b3','#f1f2cd','#b0cfab','#dfedca','#c1dea8'][i%5];
+   for(const dx of [-w,0,w]){
+    if(x+dx<-19||x+dx>w+19)continue;
+    c.beginPath();c.ellipse(x+dx,y,7+i%10,6+i%6,Math.sin(i)*.4,0,Math.PI*2);c.fill();
+   }
+  }
+ });
+ leafShade.wrapS=T.RepeatWrapping;
+ const branchMat=mat('#8a7857',{roughness:.96}),crownMat=mat('#ffffff',{map:leafShade,vertexColors:true,roughness:1});
+ const leafImage=texture(256,256,(c,w,h)=>{
+  c.clearRect(0,0,w,h);
+  const leaves=['#506f39','#709542','#90b155','#638044','#7a9d48'];
+  for(let i=0;i<95;i++){
+   const a=i*2.39996,r=Math.sqrt(i/95)*(101+12*Math.cos(a*4));
+   const x=w*.5+Math.cos(a)*r,y=h*.5+Math.sin(a)*r*.85;
+   c.fillStyle=leaves[i%leaves.length];c.beginPath();
+   c.ellipse(x,y,12+i%5,7+i%4,a+.30*Math.sin(i),0,Math.PI*2);c.fill();
+  }
+ });
+ const leafMat=mat('#ffffff',{map:leafImage,alphaTest:.39,side:T.DoubleSide,roughness:1});
+ const leafGeo=new T.PlaneGeometry(.76,.66);assets.add(leafGeo);
  function canopy(seed){
-  const g=new T.SphereGeometry(1,12,6),p=g.attributes.position,colors=[],dark=new T.Color('#44643b'),light=new T.Color('#9eb958');
+  const g=new T.SphereGeometry(1,12,6),p=g.attributes.position,colors=[],dark=new T.Color('#30553b'),light=new T.Color('#98be50');
   for(let i=0;i<p.count;i++){
    const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(z,x),band=Math.sqrt(Math.max(0,1-y*y));
    const lobe=1+band*(.14*Math.sin(a*3+seed+y*2.1)+.09*Math.cos(a*5-seed-y*3.6));
    p.setXYZ(i,x*lobe*1.38+.15*y,y*1.03+.10*band*Math.sin(a*4+seed),z*lobe*1.23);
-   const shade=T.MathUtils.clamp(.30+.42*(y+1)*.5+.16*Math.sin(a*3+seed+y*4),.10,1),col=dark.clone().lerp(light,shade);colors.push(col.r,col.g,col.b);
+   const shade=T.MathUtils.clamp(.19+.53*(y+1)*.5+band*(.21*Math.sin(a*3+seed+y*4)+.065*Math.cos(a*5+seed)),.06,1),col=dark.clone().lerp(light,shade);colors.push(col.r,col.g,col.b);
   }
   g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();assets.add(g);return g;
  }
@@ -864,10 +889,17 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   for(let k=0;k<3;k++){
    const angle=k*2.39996+n*.33,scale=(k===0?.71:.55)*(n<3?1.32:1);
    const cx=Math.sin(angle)*.46,cz=Math.cos(angle)*.42,cy=top+.21-k*.14;
-   mesh(crowns[(n+k)%3],crownMat,[cx,cy,cz],[scale,scale*(1.12-k*.05),scale],null,tree);
-   for(let j=0;j<3;j++){
-    const a=angle+(j-1)*1.6;
-    mesh(leafGeo,leafMat,[cx+Math.sin(a)*scale*.90,cy+(j-1)*.18,cz+Math.cos(a)*scale*.85],[1,1,1],[.14*Math.sin(a),a,.23*Math.cos(j+n)],tree);
+   const crown=crowns[(n+k)%3],height=scale*(1.12-k*.05);
+   mesh(crown,crownMat,[cx,cy,cz],[scale,height,scale],null,tree);
+   const points=crown.attributes.position;
+   // Each ring on this sphere has 12 segments plus the closing vertex.
+   // Stagger the clumps, keeping their centres just inside the canopy.
+   for(let j=0;j<9;j++){
+    const row=[2,3,4][j%3],i=row*13+((j*5+n+2*k)%12);
+    const x=points.getX(i),y=points.getY(i),z=points.getZ(i);
+    const f=(1.02+.17*Math.sin(angle+j*3.4))*scale;
+    mesh(leafGeo,leafMat,[cx+x*scale*.98,cy+y*height*.98,cz+z*scale*.98],
+     [f,f,1],[-.56*y,Math.atan2(x,z),.57*Math.cos(j+n)],tree);
    }
   }
  }

@@ -1,6 +1,11 @@
 import {InstancedBufferAttribute,InstancedMesh,Matrix4,PlaneGeometry,ShaderMaterial,Vector3,DynamicDrawUsage,MathUtils} from './vendor/three.module.js';
 import {TEXTBOOK} from './study-book58.js?v=campus-281&rev=281';
 
+// The offscreen colour buffer uses alpha below .94 for interior glass.
+// Reserve a narrow band above it for opaque skin with its own local contact
+// shading. No additional render target is needed.
+export const SHADED_FACE_ALPHA=.96;
+
 // Short-range contact is missing where the whole floor is already in the
 // building's shadow. Use the same world-space footprint on both quality levels.
 // One batch for the whole room, with no extra depth texture or per-frame rays.
@@ -24,6 +29,13 @@ export function createSurfaceContacts(seats){
     vec2 d=abs(coord);
     float r=mix(dot(d,d),max(d.x,d.y),shape.y);
     float alpha=shape.x*(1.-smoothstep(.02+.64*shape.y,1.,r));
+    if(shape.y>.8){
+     // A flat cover meets the wood at the spine. The outer edges lift
+     // towards the reader, casting a broader and softer shadow.
+     float turn=smoothstep(.02,.92,d.x);
+     vec2 margin=1.-smoothstep(vec2(.58,.77-.22*turn),vec2(1.),d);
+     alpha=shape.x*margin.x*margin.y*mix(1.,.57,turn);
+    }
     gl_FragColor=vec4(.014,.012,.009,alpha);
     #include <colorspace_fragment>
    }`
@@ -64,12 +76,12 @@ export function createSurfaceContacts(seats){
   const top=(book.userData.floorY||0)+.876;
   if(book.visible){
    const reach=.5*TEXTBOOK.leafHeight*Math.sin(book.rotation.x);
-   const z=reach-.01;
-   add(book.position.x+s*z,top,book.position.z+c*z,yaw,TEXTBOOK.leafWidth+.064,reach+.061,.34,.95);
+   const z=reach+.003;
+   add(book.position.x+s*z,top,book.position.z+c*z,yaw,TEXTBOOK.leafWidth+.076,reach+.056,.57,.95);
   }
   if(pen?.visible){
    pen.getWorldPosition(foot);
-   add(foot.x,top,foot.z,yaw,.113,.021,.35,.28);
+   add(foot.x,top,foot.z,yaw,.119,.024,.47,.28);
   }
  }
  return {mesh,actor,desk,begin(){mesh.count=0;},end(){

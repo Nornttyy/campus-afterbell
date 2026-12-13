@@ -1,6 +1,6 @@
 import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-283&rev=283';
 import * as T from './vendor/three.module.js';
-import {CLASSROOM,CORRIDOR,OFFICE} from './classroom-layout.js?v=campus-284&rev=284';
+import {CLASSROOM,CORRIDOR,OFFICE} from './classroom-layout.js?v=campus-285&rev=285';
 // The three colour channels store window bounce near the floor, window bounce
 // at eye height, and diffuse light near the suspended hall tubes. One bilinear
 // lookup covers the architecture on both desktop and touch devices.
@@ -214,15 +214,19 @@ const finishes={
   vec3 finish88=ordinaryClass103?vec3(1.04,1.04,.78):vec3(.90,1.04,.89);
   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*finish88,wood88);
   if(ordinaryClass103&&schoolMaple){
-   // An amber sealed veneer with a darker ply edge. Keep the authored UV
-   // grain but compress its contrast across the thin varnished face.
+   // Preserve the maple fibres close to the player. Mip filtering merges
+   // them across the aisle. Use the existing veneer for both scales.
+   float face=abs(dot(normal,viewMatrix[1].xyz));
    vec3 grain=diffuseColor.rgb;
-   float face=abs(dot(normal,mat3(viewMatrix)*vec3(0.0,1.0,0.0)));
-   vec3 honey=vec3(.925,.54,.178);
-   // Veneer and pressed edges share the same board. The lacquered
-   // face is more even and catches window light while the rim is amber.
-   diffuseColor.rgb=mix(grain,honey,.13+.50*face);
-   diffuseColor.rgb*=mix(vec3(1.06,.865,.73),vec3(1.),face);
+   #ifdef USE_MAP
+    vec2 grainUv=vec2(vMapUv.x,vMapUv.y*2.);
+    vec3 fibres=texture2D(map,grainUv).rgb;
+    float tone=clamp(fibres.g-.395,-.115,.115);
+    grain*=1.+vec3(.87,1.32,1.52)*tone;
+   #endif
+   vec3 honey=vec3(.952,.555,.145);
+   diffuseColor.rgb=mix(grain,honey,.09+.23*face);
+   diffuseColor.rgb*=mix(vec3(1.01,.78,.57),vec3(1.075,1.025,.981),face);
    if(classroomDay){
     float aperture=windowTransmission94(p88,2.2)*${f(DAY_SUN_SCALE)};
     diffuseColor.rgb*=mix(vec3(.93,.865,.795),vec3(1.24,1.19,1.09),aperture*face);
@@ -340,16 +344,28 @@ export function createClassroomDaylight(openings,lamps,assets){
        // a narrow band instead of a pin-sized white specular highlight.
        float topFace=smoothstep(.70,.97,dot(normal,viewMatrix[1].xyz));
        float west=1.-smoothstep(-.86,-.24,ray.x);
-       float height=p88.y+(p88.x-${f(CLASSROOM.minX)})*ray.y/max(.18,-ray.x);
-       float pane=smoothstep(.72,1.83,height)*(1.-smoothstep(3.3,4.8,height));
-       outgoingLight+=vec3(1.,.88,.72)*topFace*pane*west*(.105+.38*glancing);
+       // Project the reflected ray into the real row of windows. Mip
+       // blur increases with the distance to the glass, as on satin lacquer.
+       float reach=(p88.x-${f(CLASSROOM.minX)})/max(.18,-ray.x);
+       vec2 hit=p88.zy+reach*ray.zy;
+       vec2 glassUv=(hit-vec2(${f(CLASSROOM.minZ)},0.))/vec2(${f(CLASSROOM.maxZ-CLASSROOM.minZ)},4.51);
+       vec2 edgeDist=min(glassUv,1.-glassUv);
+       vec2 vanish=smoothstep(vec2(.0),vec2(.056,.120),edgeDist);
+       float insidePane=vanish.x*vanish.y;
+       float pane=textureLod(campusWindow94,glassUv,clamp(1.45+reach*.26,1.5,4.5)).r*insidePane;
+       float along=abs(ray.x)*.46+.54;
+       float coat=west*pane*(.18+.41*glancing);
+       // Round the thin pressed lip with a glancing highlight just before
+       // it turns down into the darker amber edge.
+       float rim=smoothstep(.14,.62,topFace)*(1.-smoothstep(.64,1.,topFace));
+       outgoingLight+=vec3(1.,.925,.817)*(topFace*coat+rim*along*(.05+.24*glancing));
       }
       outgoingLight+=vec3(.80,.91,1.0)*${finishSpec.toFixed(3)}*(.23+.77*glancing)*strip;
      }
      #include <opaque_fragment>`);
    };
   }
-  material.customProgramCacheKey=()=>key+'-window-light284-'+finish+'-'+finishSpec;material.needsUpdate=true;
+  material.customProgramCacheKey=()=>key+'-window-light285-'+finish+'-'+finishSpec;material.needsUpdate=true;
  }
  return{get map(){return bounce.value;},get windowMask(){return transmission.value;},
   worldToUV:new T.Vector4(1/(right-left),1/(front-back),-left/(right-left),-back/(front-back)),
