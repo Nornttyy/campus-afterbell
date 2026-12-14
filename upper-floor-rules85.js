@@ -1,5 +1,5 @@
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
-import {mealPortion,mealInReach,examCardNumber,QUESTION_COUNT} from './upper-floors85.js?v=campus-92&rev=174';
+import {mealPortion,mealInReach,examCards,validCardSlot,QUESTION_COUNT} from './upper-floors85.js?v=campus-286&rev=286';
 export function takeMeal(round,id){
  const p=round.player,portion=mealPortion(id,round._sessionElapsed);
  if(round.map!=='cafeteria'||!round._classInputAllowed()||p.id<0||round._restrained(p)||p._drawnSlot!==null||!mealInReach(p,portion)||!round._clearWallSegment(p,portion)||round.mealsTaken[id]===portion.lap)return false;
@@ -17,8 +17,15 @@ const allQuestions=(1<<QUESTION_COUNT)-1;
 function hints(p,now){
  return (p._examHints||[]).filter(h=>h.until>now&&!((p._examAnswers||0)&(1<<h.question)));
 }
+function drawCard(p,slot,now){
+ if(!validCardSlot(slot))return false;
+ const tray=examCards(p,now);
+ if(tray[slot]==null)return false;
+ p._examTray=tray;p._examCardSlot=slot;p._examCard=tray[slot];p._examMode='card';
+ return true;
+}
 function resetUse(p){p._examUse=null;p._examCopy=null;p._examElapsed=0;}
-export function cancelExamAction(p){p._examMode=null;resetUse(p);}
+export function cancelExamAction(p){p._examMode=null;p._examCardSlot=null;p._examCard=null;resetUse(p);}
 function copyQuestion(round,p,id){
  const other=round.students[id];
  if(!atExam(round,p)||p._examMode==='card'||(p._examCopies||0)>=2||!other||other===p||!other.seated||other._officeChair||other.visible===false)return null;
@@ -38,14 +45,13 @@ export function examMode(round,mode,slot=0){
  const p=round.player;
  if(mode==='close'){
   if(!p._examMode)return false;
-  p._examMode=null;resetUse(p);return true;
+  cancelExamAction(p);return true;
  }
  if(!atExam(round,p)||p._examMode||!['paper','card'].includes(mode))return false;
- if(mode==='card'&&(!p._drawerOpen||![0,1].includes(slot)))return false;
- if(mode==='card'&&p._examAnswers===allQuestions)return false;
- if(mode==='paper'){p._drawerOpen=false;p.yaw=p.seatYaw||0;p.pitch=.80;}
- else p._examCard=examCardNumber(p,slot);
- p._examMode=mode;resetUse(p);return true;
+ if(mode==='card'){
+  if(!p._drawerOpen||!drawCard(p,slot,round.elapsed))return false;
+ }else{p._examMode='paper';p._drawerOpen=false;p.yaw=p.seatYaw||0;p.pitch=.80;}
+ resetUse(p);return true;
 }
 export function examUse(round,question){
  const p=round.player;if(question===null){resetUse(p);return true;}
@@ -57,19 +63,21 @@ export function examUse(round,question){
 }
 export function examSnapshot(p,now){
  const active=hints(p,now),first=active[0];
- return {hints:active.map(h=>({question:h.question,seconds:Math.max(0,h.until-now)})),copies:p._examCopies||0,copyTarget:p._examCopy??null,complete:p._examAnswers===allQuestions,mode:p._examMode||null,sheet:p._examSheet||0,card:p._examCard??null,cards:[examCardNumber(p,0),examCardNumber(p,1)],answered:p._examAnswers||0,hint:first?.question??null,seconds:first?Math.ceil(first.until-now):0,using:p._examUse!=null,progress:Math.min(1,(p._examElapsed||0)/INTERACTION_SECONDS)};
+ return {hints:active.map(h=>({question:h.question,seconds:Math.max(0,h.until-now)})),copies:p._examCopies||0,copyTarget:p._examCopy??null,complete:p._examAnswers===allQuestions,mode:p._examMode||null,sheet:p._examSheet||0,card:p._examCard??null,cardSlot:p._examCardSlot??null,cards:p._examMode==='card'&&p._examTray?[...p._examTray]:examCards(p,now),answered:p._examAnswers||0,hint:first?.question??null,seconds:first?Math.ceil(first.until-now):0,using:p._examUse!=null,progress:Math.min(1,(p._examElapsed||0)/INTERACTION_SECONDS)};
 }
 export function advanceExams(round,dt){
  if(round.map!=='exam')return;
  for(const a of round.students){
-  if(!atExam(round,a)){a._examMode=null;resetUse(a);continue;}
+  if(!atExam(round,a)){cancelExamAction(a);continue;}
   if(!a.isPlayer&&!a.networkHuman&&!round._team.has(a.id)&&round.elapsed>=(a._nextAnswerAt??(4+a.id%7))){
-   a._examAnswers=(a._examAnswers||0)|(1<<examCardNumber(a,0));a._nextAnswerAt=round.elapsed+9+a.id%4;
+   const q=examCards(a,round.elapsed)[0];
+   if(q!=null)a._examAnswers=(a._examAnswers||0)|(1<<q);
+   a._nextAnswerAt=round.elapsed+9+a.id%4;
   }
   if(!a.isPlayer&&!a.networkHuman&&round._team.has(a.id)&&a._examUse==null&&round.elapsed>=(a._examDecisionAt??(7+a.id))){
    if(a._examAnswers===allQuestions)continue;
    if(a._examMode==='card'&&hints(a,round.elapsed).length){a._examMode='paper';a._examUse=hints(a,round.elapsed)[0].question;}
-   else{a._examMode='card';a._examCard=examCardNumber(a,0);a._examUse=-1;}
+   else if(drawCard(a,0,round.elapsed))a._examUse=-1;
    a._examElapsed=0;
   }
   if(a._examUse==null)continue;

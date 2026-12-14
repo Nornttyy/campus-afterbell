@@ -1,10 +1,10 @@
-import {cleaningBins} from './cleanup215.js?v=campus-285&rev=285';
+import {cleaningBins} from './cleanup215.js?v=campus-286&rev=286';
 import {POOL_HALL,POOL_SEATS,POOL_BOARD,POOL_POSTS,POOL_WALLS,POOL_FIXTURES,poolFloor} from './pool-layout.js?v=campus-117&rev=180';
 import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,moveOnBus} from './bus-layout86.js?v=campus-275&rev=275';
-import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-92&rev=174';
+import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-286&rev=286';
 import {STUDENT_PROPORTIONS} from './student-proportions73.js?v=campus-83';
 import {hotpotLayout,diningPlanForSeats} from './hotpot-layout70.js?v=campus-94&rev=156';
-import {toiletPlan,toiletPlanForSeats,toiletDynamicSolids} from './toilet-layout70.js?v=campus-270&rev=270';
+import {toiletPlan,toiletPlanForSeats,toiletDynamicSolids,stallPoint} from './toilet-layout70.js?v=campus-270&rev=270';
 import {DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_BOUNDS,DORM_ROOMS,DORM_ROOM_RECTS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,dormDoorSolids,DORM_WATCH,DORM_POSTS,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-95&rev=202';
 import {hurdleSolids,playgroundForPlayers,PLAYGROUND_SEATS,PLAYGROUND_LAYOUT,PLAYGROUND_SOLIDS,PLAYGROUND_BOARD,PLAYGROUND_POSTS,playgroundFloorHeight,playgroundWalkable} from './playground-layout70.js?v=campus-283&rev=283';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSegments,schoolDoorSnapshot,SCHOOL_DOOR_IDS} from './school-door-motion65.js?v=campus-92&rev=185';
@@ -79,6 +79,23 @@ export const OFFICE_DESKS=Object.freeze(officeDeskPlans.map(d=>{
 }));
 export const OFFICE_CHAIRS=Object.freeze(officeChairPlans.map(c=>Object.freeze({...c,...endPoint(c.x,c.z),yaw:c.yaw+Math.PI})));
 export const OFFICE_DESK=OFFICE_DESKS[0],OFFICE_CHAIR=OFFICE_CHAIRS[0];
+// Ray hits are measured from the camera to a mesh. Sitting is measured on
+// the floor, from the actor to the seat (or to a special seat's approach).
+export function seatInteractionPoint(seat){
+  if(seat?.surface==='toilet')return stallPoint(seat,0,.62);
+  return Number.isFinite(seat?.exitX)?{...(seat.busDeck!=null?{busDeck:seat.busDeck}:{}),x:seat.exitX,z:seat.exitZ}:seat;
+}
+export function withinSeatReach(player,seat){
+  if(!seat||seat.standing)return false;
+  const point=seat.surface?seatInteractionPoint(seat):seat;
+  return Math.hypot(player.x-point.x,player.z-point.z)<(seat.surface==='toilet'?1.65:seat.surface?1.35:1.05);
+}
+export function officeChairForDesk(id){
+  return OFFICE_CHAIRS.find(c=>c.deskId===id||(id===OFFICE_DESK.id&&c.id===OFFICE_CHAIR.id)||c.id===id+'-chair');
+}
+export function withinOfficeReach(player,chair){
+  return !!chair&&Math.hypot(player.x-chair.x,player.z-chair.z)<=1.25;
+}
 export const OFFICE_BOARD=Object.freeze(endPoint(officeBoardPlan.x,officeBoardPlan.z));
 export const ROLE_LOCKER=Object.freeze({x:CORRIDOR.maxX-.36,z:CORRIDOR.minZ+1.90,yaw:-Math.PI/2});
 export const START_BELL_POSITION=Object.freeze({x:7.43,z:-.50});

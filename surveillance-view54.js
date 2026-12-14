@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {createCameraFixtures} from './camera-trap-view271.js?v=campus-285&rev=285';
+import {createCameraFixtures} from './camera-trap-view271.js?v=campus-286&rev=286';
 import {createSmokeEffects} from './smoke-effects.js?v=campus-285&rev=285';
 
 export function createSurveillanceView(scene,renderer,{beforeRender=null,glassInView=null,layout=null}={}){
