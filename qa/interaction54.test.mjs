@@ -7,6 +7,9 @@ import {TeacherRound} from '../dist/teacher-rules.js';
 import {CampusRoom} from '../server/room-simulation.js';
 import {DOORS,OFFICE_CHAIR,ROLE_LOCKER,updateLayoutDoors} from '../dist/classroom-layout.js';
 import {PLAYGROUND_LAYOUT} from '../dist/playground-layout70.js';
+import {mealPortion} from '../dist/upper-floors85.js';
+import {actorEyeHeight} from '../dist/classroom-layout.js';
+import {HOTPOT_RECIPES} from '../dist/hotpot-rules94.js';
 import {spawnLoose} from '../dist/field-items116.js';
 import {NetworkRound} from '../dist/network-client.js';
 import {interactionIntent} from '../dist/interaction-intent54.js';
@@ -30,6 +33,7 @@ function fixture({map='classroom',teacher=false,scene={}}={}){
  const send=(type,props={})=>{const e=new Event(type,{cancelable:true});for(const[k,v]of Object.entries(props))Object.defineProperty(e,k,{value:v});doc.dispatchEvent(e);};
  const advance=seconds=>{for(let left=seconds;left>1e-9;){const dt=Math.min(1/60,left);left-=dt;now+=dt*1000;const pending=[...frames.values()];frames.clear();for(const fn of pending)fn(now);}};
  return{round,commands,get lockerOpens(){return lockerOpens;},get rendered(){return rendered;},element:doc.querySelector,advance,mouse:pressed=>send(pressed?'mousedown':'mouseup',{button:0}),down:code=>send('keydown',{code}),up:code=>send('keyup',{code}),key:code=>{send('keydown',{code});send('keyup',{code});},target:t=>target=t,
+  rebind(keys){const e=new Event('campus-controls-change');e.detail={keys};win.dispatchEvent(e);},
   take(kind){round.player._slots[0]={id:0,action:kind,progress:0,readyAt:0};round.player._selectedSlot=0;round.player._drawnSlot=null;round.selected=round.player.action=kind;target={kind:'desk'};if(!round.player._drawerOpen)this.key('KeyE');target={kind:'item',slot:0};this.key('KeyE');target=null;assert.equal(round.snapshot().drawer.drawnSlot,0);},
   close(){game.dispose();for(const[name,descriptor]of saved){if(descriptor)Object.defineProperty(globalThis,name,descriptor);else delete globalThis[name];}}
  };
@@ -264,5 +268,64 @@ test('supply cart E only offers a reachable lid and an available item in an open
   f.target(lid);f.key('KeyE');assert.ok(r.snapshot().coolerLids[0]);
   f.target(item);f.key('KeyE');assert.equal(r.snapshot().coolerSlots[0],null);
   r.dropItem();assert.equal(interactionIntent(r.snapshot(),item,'E'),null);
+ }finally{f.close();}
+});
+
+test('computer E opens the hovered icon and fires, Q returns to desktop then releases focus without standing',()=>{
+ const f=fixture({map:'computer'});try{
+  const r=f.round,p=r.player,id=p.seatId;
+  const slot=r.snapshot().drawer.slots;
+  f.target({kind:'computer',id,app:'miner'});f.advance(.13);assert.equal(p._computerApp,'desktop');
+  f.key('KeyE');assert.equal(p._computerApp,'miner');
+  f.key('KeyE');assert.equal(p._arcades.miner.phase,'cast');
+  f.key('KeyQ');assert.equal(p._computerApp,'desktop');assert.ok(p.seated&&p._computerActive);
+  f.key('KeyQ');f.advance(.6);assert.equal(p._computerActive,false);assert.ok(p.seated);
+  f.key('KeyE');assert.ok(p._computerActive);assert.equal(p._computerApp,'desktop');
+  f.key('KeyS');f.key('KeyS');f.key('KeyD');f.key('KeyE');
+  assert.equal(p._computerApp,'tetris','keyboard selection takes priority over hover');
+  const before=[p.x,p.z];f.down('KeyA');f.advance(.1);f.up('KeyA');f.key('KeyE');
+  assert.ok(p._arcades.tetris.rows.some(Boolean));assert.deepEqual([p.x,p.z],before);
+  assert.deepEqual(r.snapshot().drawer.slots,slot);
+  f.key('Space');f.advance(.5);assert.equal(p.seated,false);assert.equal(p._computerActive,false);
+ }finally{f.close();}
+});
+test('computer touch and custom bindings share the same commands and never back out of two states at once',()=>{
+ const f=fixture({map:'computer'});try{
+  const p=f.round.player,id=p.seatId;
+  f.target({kind:'computer',id,app:'snake'});f.advance(.14);
+  f.commands.interact();assert.equal(p._computerApp,'snake');
+  f.commands.return();f.commands.returnEnd();assert.equal(p._computerApp,'desktop');assert.ok(p.seated);
+  f.rebind({interact:'KeyF',return:'KeyR',jump:'KeyJ',use:'Mouse0'});
+  f.target({kind:'computer',id,app:'miner'});f.advance(.1);
+  f.key('KeyE');assert.equal(p._computerApp,'desktop');
+  f.key('KeyF');assert.equal(p._computerApp,'miner');
+  f.key('KeyR');assert.equal(p._computerApp,'desktop');
+  f.key('KeyJ');assert.equal(p.seated,false);
+ }finally{f.close();}
+});
+test('a standing diner can hand the same meal back to the belt and cannot return it after the belt moves away',()=>{
+ const f=fixture({map:'cafeteria'});try{
+  const r=f.round,p=r.player,m=mealPortion(0,r._sessionElapsed);
+  Object.assign(p,{seated:false,seatId:null,x:m.x+.81,z:m.z});
+  f.target({kind:'meal',id:0,lap:m.lap});f.key('KeyE');assert.equal(r.snapshot().drawer.source.meal,0);
+  f.target(null);f.key('KeyQ');assert.equal(r.snapshot().mealsTaken[0],undefined);assert.equal(r.groundItems.size,0);
+  f.target({kind:'meal',id:0,lap:m.lap});f.key('KeyE');p.z+=3;
+  assert.equal(r.returnItem(),false);assert.equal(r.snapshot().mealsTaken[0],m.lap);
+  f.target(null);f.key('KeyQ');assert.equal(r.groundItems.size,1);
+ }finally{f.close();}
+});
+test('clicking with a hotpot plate requires the highlighted pot, and never uses a neighboring pot',()=>{
+ const f=fixture({map:'hotpot'});try{
+  const r=f.round,p=r.player,pot=r.hotpots[r.seats[p.seatId].tableId];
+  r.setDrawerOpen(true);assert.ok(r.takeSlot(0));const dish=r.snapshot().drawer.source.dish;
+  const dx=pot.x-p.x,dz=pot.z-p.z;
+  r.setLook(Math.atan2(dx,dz),Math.atan2(actorEyeHeight(p,r.map)-1.10,Math.hypot(dx,dz)));
+  for(const target of [null,{kind:'hotpot',id:(pot.id+1)%r.hotpots.length}]){
+   f.target(target);f.mouse(true);f.mouse(false);
+   assert.equal(pot.pieces.length,0);assert.equal(r.snapshot().drawer.source.dish,dish);
+  }
+  f.target({kind:'hotpot',id:pot.id});f.mouse(true);f.mouse(false);
+  assert.equal(pot.pieces.length,HOTPOT_RECIPES[dish]);assert.equal(r.snapshot().drawer.drawnSlot,null);
+  assert.equal(r.score,0);
  }finally{f.close();}
 });

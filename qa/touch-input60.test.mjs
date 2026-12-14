@@ -71,3 +71,40 @@ test('a third finger jumps immediately while the movement and camera pointers re
   assert.equal(f.ui.axes().forward,1);
  }finally{f.close();}
 });
+
+test('on a computer, touch offers app-specific confirm, desktop return and a separate stand button',()=>{
+ const f=fixture();try{
+  const computer=app=>f.update({stage:'class',player:{seated:true,computerActive:true,computer:{active:true,app}}});
+  computer('miner');assert.equal(f.el('#touch-q').hidden,false);assert.match(f.el('#touch-q').textContent,/桌面/);
+  assert.equal(f.el('#touch-use').textContent,'发射');assert.equal(f.el('#touch-jump').hidden,false);assert.equal(f.el('#touch-jump').textContent,'起身');
+  f.send('#touch-jump','pointerdown',8);assert.ok(f.events.some(e=>e[0]==='jump'));
+  computer('desktop');assert.match(f.el('#touch-q').textContent,/退出/);
+  f.update({stage:'class',player:{seated:false}});assert.equal(f.el('#touch-jump').textContent,'跳跃');
+ }finally{f.close();}
+});
+
+test('an interrupted interaction finger leaves movement and an independent use finger alone',()=>{
+ const f=fixture();try{
+  f.send('#touch-stick','pointerdown',1);
+  f.send('#touch-use','pointerdown',2);
+  f.send('#touch-e','pointerdown',3);
+  f.send('#touch-e','pointercancel',3);
+  assert.deepEqual(f.events,[['hold',true],['interact'],['interactEnd']]);
+  assert.equal(f.ui.axes().forward,1);assert.ok(f.el('#touch-use').hasPointerCapture(2));
+  f.send('#touch-use','lostpointercapture',2);
+  assert.equal(f.ui.axes().forward,1);assert.deepEqual(f.events.at(-1),['cancel']);
+  f.send('#touch-use','pointerup',2);assert.deepEqual(f.events.at(-1),['cancel']);
+ }finally{f.close();}
+});
+
+test('touch buttons follow art tools, bed posture and seated movement restrictions',()=>{
+ const f=fixture();try{
+  f.update({stage:'class',player:{seated:true},art:{active:true}});
+  assert.equal(f.el('#touch-jump').hidden,true);assert.equal(f.el('#touch-crawl').hidden,true);
+  assert.equal(f.el('#touch-use').textContent,'上色');
+  f.update({stage:'class',player:{seated:true,onBed:true,lying:true}});
+  assert.equal(f.el('#touch-crawl').hidden,false);assert.equal(f.el('#touch-crawl').textContent,'坐起');
+  f.update({stage:'class',player:{seated:false,crouched:true}});
+  assert.equal(f.el('#touch-crawl').textContent,'起身');assert.equal(f.el('#touch-jump').hidden,false);
+ }finally{f.close();}
+});

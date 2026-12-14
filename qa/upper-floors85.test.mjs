@@ -33,12 +33,12 @@ test('two students cannot collect the same passing portion; return and next circ
  const food=mealPortion(0,0);
  assert.equal(blocked(food.x,food.z,.15,room.sim.layout),true);
  for(const m of [a,b])Object.assign(m.context.player,{x:food.x+.82,z:food.z,seated:false});
- assert.equal(room.command(a,'takeMeal',[0]),true);assert.equal(room.command(b,'takeMeal',[0]),false);
+ assert.equal(room.command(a,'takeMeal',[0,food.lap]),true);assert.equal(room.command(b,'takeMeal',[0,food.lap]),false);
  assert.deepEqual(room.snapshot(b).mealsTaken,{0:0});assert.equal(room.snapshot(a).drawer.slots[0].action,food.action);
- assert.equal(room.command(a,'returnItem'),true);assert.equal(room.command(b,'takeMeal',[0]),true);
+ assert.equal(room.command(a,'returnItem'),true);assert.equal(room.command(b,'takeMeal',[0,food.lap]),true);
  room.sim._sessionElapsed=26;const next=mealPortion(0,26);assert.equal(next.lap,1);
- Object.assign(a.context.player,{x:next.x+.8,z:next.z});assert.equal(room.command(a,'takeMeal',[0]),true);
- assert.throws(()=>room.command(a,'takeMeal',[MEAL_COUNT]),/餐位/);assert.equal(room.snapshot(a).mealsTaken[0],1);
+ Object.assign(a.context.player,{x:next.x+.8,z:next.z});assert.equal(room.command(a,'takeMeal',[0,next.lap]),true);
+ assert.throws(()=>room.command(a,'takeMeal',[MEAL_COUNT,0]),/餐位/);assert.equal(room.snapshot(a).mealsTaken[0],1);
 });
 
 test('the exam requires reading a real card and writing its matching row, with interruptible holds',()=>{
@@ -150,4 +150,20 @@ test('first-person answer slip shares the palm render pass and leaves the hand o
   state.exam.mode=null;state.students=[];view.update(state);assert.equal(card.visible,false);assert.equal(observerHand.children[0].visible,false);
  }finally{view.dispose();}
  assert.equal(palm.children.length,0);assert.equal(observerHand.children.length,0);
+});
+
+test('a delayed pickup from lap zero cannot claim a fresh meal on the next lap',()=>{
+ const room=new CampusRoom({code:'287287',map:'cafeteria',seed:73}),lead=room.join({rolePreference:'teacher'}),a=room.join({}),b=room.join({});
+ room.begin(lead);room.sim.stage='class';
+ const prev=mealPortion(0,0),next=mealPortion(0,26);
+ const old=interactionIntent(room.snapshot(a),{kind:'meal',id:0,lap:prev.lap},'E');
+ assert.deepEqual(old.args,[0,0]);
+ room.sim._sessionElapsed=26;
+ for(const m of [a,b])Object.assign(m.context.player,{x:next.x+.82,z:next.z,seated:false});
+ assert.equal(room.command(a,old.method,old.args),false);assert.deepEqual(room.snapshot(b).mealsTaken,{});
+ assert.throws(()=>room.command(a,'takeMeal',[0,-1]),/餐/);
+ assert.throws(()=>room.command(a,'takeMeal',[0]),/餐/);
+ const fresh=interactionIntent(room.snapshot(b),{kind:'meal',id:0,lap:next.lap},'E');
+ assert.equal(room.command(b,fresh.method,fresh.args),true);assert.equal(room.command(a,fresh.method,fresh.args),false);
+ assert.equal(room.snapshot(b).drawer.source.lap,1);assert.equal(room.snapshot(a).mealsTaken[0],1);
 });

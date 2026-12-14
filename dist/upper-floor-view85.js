@@ -1,9 +1,10 @@
-import {DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-286&rev=286';
+import {DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-287&rev=287';
 import * as T from './vendor/three.module.js';
-import {createDeskItem} from './game-actors.js?v=campus-286&rev=286';
-import {CORRIDOR} from './classroom-layout.js?v=campus-286&rev=286';
+import {createDeskItem} from './game-actors.js?v=campus-287&rev=287';
+import {createArtDesks} from './art-desks287.js?v=campus-287&rev=287';
+import {CORRIDOR} from './classroom-layout.js?v=campus-287&rev=287';
 import {restDeskItem} from './prop-assets.js?v=campus-83';
-import {SERVING_BELTS,MEAL_COUNT,mealPortion,EXAM_QUESTIONS,EXAM_CARD_SLOTS} from './upper-floors85.js?v=campus-286&rev=286';
+import {SERVING_BELTS,MEAL_COUNT,mealPortion,mealInReach,EXAM_QUESTIONS,EXAM_CARD_SLOTS} from './upper-floors85.js?v=campus-286&rev=286';
 
 const paperWidth=.89,paperDepth=.60;
 const paperFont='"PingFang SC","Microsoft YaHei",sans-serif';
@@ -24,7 +25,7 @@ export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,
  }
  const dishPool=new Map();
  let beltTexture=null;
- let mode=null,seats=[],held=null,activeCard=-1,lastPaper=null,liveSheet=null;
+ let studio=null,mode=null,seats=[],held=null,activeCard=-1,lastPaper=null,liveSheet=null;
  function wing(name){const g=new T.Group();g.name=name;root.add(g);return g;}
  function surface(g,geo,material,x,y,z,flat=false){
   const m=new T.Mesh(geo,material);m.position.set(x,y,z);m.receiveShadow=true;
@@ -143,6 +144,7 @@ export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,
  }
  function setSeats(next){
   seats=next;
+  if(mode==='art')return studio.setSeats(next);
   if(mode!=='exam')return;
   for(const {desk} of paperSeats.values())desk.visible=false;
   for(const s of seats){const place=paperSeats.get(s.id);if(!place)continue;place.desk.visible=true;place.desk.position.set(s.deskX,0,s.deskZ);place.desk.rotation.y=s.yaw||0;}
@@ -150,17 +152,22 @@ export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,
  function setMap(map){
   if(held)held.visible=false;
   for(const {back} of paperSeats.values())back.visible=false;
-  mode=map==='cafeteria'||map==='exam'?map:null;root.visible=!!mode;
+  mode=map==='cafeteria'||map==='exam'||map==='art'?map:null;root.visible=!!mode;
+  if(mode==='art'&&!studio){
+   wings.art=wing('studio');studio=createArtDesks(wings.art,texture);
+  }
   if(mode&&!wings[mode])wings[mode]=mode==='exam'?deskPaper():cafeteria();
   for(const [key,wing]of Object.entries(wings))wing.visible=key===mode;
-  if(mode==='exam')setSeats(seats);
+  if(mode==='exam'||mode==='art')setSeats(seats);
  }
  function update(state,dt=0){
   if(!mode||!state)return;
+  if(mode==='art')return studio.update(state);
   if(mode==='cafeteria'){
    for(const [id,r]of portions.entries()){
     const p=mealPortion(id,state.sceneElapsed??state.elapsed??0);r.carrier.visible=state.mealsTaken?.[id]!==p.lap;
     r.carrier.position.set(p.x,p.y,p.z);
+    r.lap=p.lap;
     if(id===0){
      const belt=SERVING_BELTS[0],length=belt.maxZ-belt.minZ;
      const travel=p.lap*(length-.42)+p.z-belt.minZ-.21;
@@ -244,6 +251,7 @@ export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,
   return held;
  }
  function penContact(s){
+  if(mode==='art')return studio.contact(s);
   if(mode!=='exam'||s?.exam?.mode!=='paper'||!s.player?.seated)return null;
   const p=s.player,seat=seats.find(v=>v.id===p.seatId);if(!seat)return null;
   const q=s.exam.hint;
@@ -256,7 +264,12 @@ export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,
  }
  function targets(s){
   const p=s.player;if(!mode||!p||s.role==='teacher'||s.stage!=='class'||p.caught)return [];
-  if(mode==='cafeteria')return s.drawer?.drawnSlot==null?portions.flatMap(({carrier},id)=>carrier.visible&&Math.hypot(carrier.position.x-p.x,carrier.position.z-p.z)<1.78?[{object:carrier,kind:'meal',id}]:[]):[];
+  if(mode==='art'){
+   if(!p.seated||p.officeChair||s.drawer.open||s.drawer.drawnSlot!=null)return [];
+   const object=studio.target(p.seatId);
+   return object?[{object,kind:'art-paper',id:p.seatId}]:[];
+  }
+  if(mode==='cafeteria')return s.drawer?.drawnSlot==null?portions.flatMap(({carrier,lap},id)=>carrier.visible&&mealInReach(p,carrier.position)?[{object:carrier,kind:'meal',id,lap}]:[]):[];
   if(!p.seated||p.officeChair||!s.exam||s.exam.mode==='card')return [];
   const sheet=paperSeats.get(p.seatId)?.sheet;
   if(s.exam.mode==='paper')return sheet?[{kind:'exam-question',object:sheet,id:p.seatId}]:[];
@@ -264,11 +277,12 @@ export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,
   return sheet&&!s.drawer?.open?[{object:sheet,kind:'exam-paper',id:p.seatId},...answers]:answers;
  }
  function target(kind,id,s){
+  if(kind==='art-paper')return studio?.target(id);
   if(kind==='meal')return portions[id]?.carrier;
   if(kind==='exam-card')return cards[id];
   if(kind==='exam-paper')return paperSeats.get(id)?.sheet;
   if(kind==='exam-question')return paperSeats.get(s?.player?.seatId)?.sheet;
   return null;
  }
- return {root,setMap,setSeats,update,targets,target,setReaderHand,gripAnswerSlip,penContact,dispose(){for(const t of prints)t.dispose();held?.removeFromParent();for(const {back} of paperSeats.values())back.removeFromParent();for(const g of geometry)g.dispose();scene.remove(root);}};
+ return {root,setMap,setSeats,update,targets,target,setReaderHand,gripAnswerSlip,penContact,dispose(){studio?.dispose();for(const t of prints)t.dispose();held?.removeFromParent();for(const {back} of paperSeats.values())back.removeFromParent();for(const g of geometry)g.dispose();scene.remove(root);}};
 }

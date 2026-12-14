@@ -1,5 +1,14 @@
 export const COMPUTER_APPS=Object.freeze(['photoshop','unity','snake','valorant','miner','tetris']);
 export const COMPUTER_GAMES=Object.freeze(['snake','valorant','miner','tetris']);
+// Keyboard, on-screen hints and touch actions follow the application on
+// the local monitor. A busy claw cannot be fired a second time.
+export function computerControls(pc){
+ const app=pc?.app||'desktop';
+ const finished=app==='snake'?pc?.snake?.alive===false:pc?.arcade?.alive===false;
+ const primary=app==='desktop'?'打开':finished?'重玩':app==='miner'?
+  (!pc.arcade?.phase||pc.arcade.phase==='swing'?'发射':null):app==='tetris'?'落底':null;
+ return {primary,back:app==='desktop'?'退出电脑':'返回桌面'};
+}
 export function nextComputerApp(index,direction){
  const i=Number.isInteger(index)?Math.max(0,Math.min(COMPUTER_APPS.length-1,index)):0;
  if(direction==='left'&&i%2===1)return i-1;

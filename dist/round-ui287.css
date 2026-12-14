@@ -1,0 +1,145 @@
+/* Small blocks of colour stay legible against both windows and desks. */
+#play-ui {
+ --lesson-accent:#83ebd2;
+ --glass:rgba(14,40,45,.81);
+ --paper:#fff9e7;
+ --tag:clamp(13px,min(2.14vh,1.55vw),24px);
+ --line:clamp(32px,5.15vh,57px);
+}
+#play-ui[data-side=teacher]{--lesson-accent:#ffca72}
+#play-ui :is(.course-strip,.course-task){
+ position:absolute;z-index:3;pointer-events:none;
+ font:400 var(--tag)/1.35 var(--game-ui-font);
+ letter-spacing:.015em;color:white;-webkit-text-stroke:0;paint-order:stroke fill;
+ background:var(--glass);border-radius:.58em;box-shadow:0 2px 0 #13323926;
+}
+#play-ui .course-strip:not([hidden]){
+ left:var(--score-side);top:var(--score-top);display:flex;align-items:center;gap:.62em;
+ height:var(--line);padding:.24em .86em .24em .29em;box-sizing:border-box;
+}
+#play-ui .course-strip b{
+ display:flex;align-items:center;height:100%;padding:0 .6em;border-radius:.39em;
+ background:var(--lesson-accent);color:#18363b;font-weight:400;
+}
+#play-ui .course-task{
+ left:50%;bottom:max(4.8vh,env(safe-area-inset-bottom),10px);transform:translateX(-50%);
+ padding:.56em 1em;max-width:min(51vw,36em);text-align:center;line-height:1.55;
+ border-left:.28em solid var(--lesson-accent);text-wrap:balance;
+}
+#play-ui .round-clock,#play-ui .lesson-time{
+ min-height:var(--line);top:var(--score-top);box-sizing:border-box;
+ display:flex;align-items:center;justify-content:center;white-space:nowrap;
+ padding:0 .92em;border-radius:.65em;background:var(--glass)!important;
+ text-shadow:0 1px 1px #143c4233;
+}
+#play-ui .lesson-time[hidden],#play-ui[data-elevator-phase=travel] .round-clock{display:none}
+#play-ui .round-clock strong,#play-ui .lesson-time{font-size:clamp(15px,min(2.95vh,2.08vw),31px)}
+#play-ui[data-last-minute=true] .lesson-time{background:#973932ed!important;color:#fff6d8!important}
+#play-ui .round-goal{
+ top:calc(var(--score-top) + var(--line) + .4em);width:clamp(179px,24vw,429px);
+ flex-direction:column;gap:.35em;box-sizing:border-box;
+ background:linear-gradient(105deg,#14383ec9,#14383e82);padding:.48em .73em .58em;border-radius:.62em;
+ font-size:var(--tag);
+}
+#play-ui .round-goal>div:first-child{display:flex;align-items:baseline;gap:.17em}
+#play-ui .round-goal>div:first-child>span:first-child{display:block;margin-right:auto;color:var(--paper)}
+#play-ui .round-goal strong,#play-ui .round-goal small{font-size:1.04em}
+#play-ui .goal-track{height:.56em;border:1px solid #fff9e9a6;background:#112a328c}
+#play-ui .goal-track i{background:linear-gradient(90deg,#ff994a,#ffd170);border-radius:99px}
+#play-ui .live-ranking{
+ top:calc(var(--score-top) + var(--line) + 4.35em);width:clamp(130px,16vw,280px);
+ max-height:39vh;overflow:hidden;font-size:var(--tag);padding:.55em .84em .65em;
+ background:linear-gradient(98deg,#15333fbb,#13303e70);border-radius:.58em;
+ box-sizing:border-box;text-shadow:0 1px 2px #0423287d;
+}
+#play-ui .live-ranking h3{font-size:1em;line-height:1.4;border-bottom:1px dashed #ffffff5e;padding-bottom:.25em;margin-bottom:.36em}
+#play-ui .live-ranking li[data-self=true] span{color:var(--lesson-accent)!important}
+#play-ui[data-screen-use=true] .live-ranking{display:none}
+#play-ui #interaction-prompt:not([hidden]):not(:empty){
+ background:#122e39ab;border-radius:.55em;padding:.36em .67em;
+ font-size:clamp(14px,1.61vw,27px);line-height:1.31;text-shadow:0 1px 2px #11253170!important;
+}
+#play-ui .held-input-hint:not([hidden]):not(:empty){
+ padding:.62em .86em;gap:.5em;background:linear-gradient(105deg,#13323b86,#14353cb5);
+ border-radius:.64em;font-size:clamp(13px,min(2.5vh,1.6vw),25px);
+}
+#play-ui .held-input-hint kbd,#play-ui #interaction-prompt kbd{
+ background:var(--paper);color:#213b37!important;-webkit-text-stroke:0!important;text-shadow:none!important;
+}
+#play-ui[data-input-mode=mobile] .lesson-time{right:max(62px,calc(env(safe-area-inset-right) + 56px))}
+#play-ui[data-input-mode=mobile] .course-task{max-width:43%;bottom:max(6.2vh,env(safe-area-inset-bottom))}
+#pause-dialog.reference-pause{width:min(386px,87vw);max-height:93dvh;overflow:auto;scrollbar-width:thin}
+#pause-dialog .lesson-sheet{
+ padding:1em 1.14em;text-align:left;background:var(--paper,#fffae6);
+ color:#233f42;border-radius:10px;box-shadow:0 3px 0 #77745b70;
+}
+#pause-dialog .lesson-sheet strong{display:block;color:#20796e;font-size:18px;line-height:1.3}
+#pause-dialog .lesson-sheet p{font:400 16px/1.5 var(--game-ui-font);margin:.4em 0 0;border-top:1px dashed #a9bba5;padding-top:.4em}
+#pause-dialog.reference-pause .controls-guide p{margin:10px 0 0}
+#result-dialog.reference-result #result-detail{
+ font-size:clamp(14px,min(2.5vh,2vw),24px);padding:.28em 1.65em;line-height:1.4;max-width:92%;text-wrap:balance;
+}
+#result-dialog .rank-row[data-self=true]{background:#bbecdb8f;border-radius:7px;color:#115851}
+@media(max-width:760px),(max-height:520px){
+ #play-ui{--tag:12px;--line:29px}
+ #play-ui .round-goal{width:24vw}
+ #play-ui .live-ranking{max-height:28vh;width:18vw}
+ #play-ui .course-task{padding:.38em .73em}
+ #play-ui .lesson-time,#play-ui .round-clock strong{font-size:14px}
+ #play-ui .lesson-time,#play-ui .round-clock{padding:0 .6em}
+ #play-ui #interaction-prompt:not([hidden]):not(:empty){font-size:13px}
+ #pause-dialog.reference-pause button,#pause-dialog.reference-pause .controls-guide summary{min-height:40px;margin-top:10px;padding:.36em}
+}
+@media(max-width:620px) and (orientation:portrait){
+ #play-ui{--tag:clamp(11px,3.1vw,15px);--line:30px}
+ #play-ui .course-strip:not([hidden]){gap:.4em;padding-right:.55em}
+ #play-ui .round-clock{left:auto;right:59px;transform:none}
+ #play-ui:not([data-input-mode=mobile]) .round-clock{right:var(--score-side)}
+ #play-ui .lesson-time,#play-ui[data-input-mode=mobile] .lesson-time{
+  top:calc(var(--score-top) + var(--line) + 6px);right:var(--score-side);font-size:var(--tag);
+ }
+ #play-ui .round-goal{width:39vw}
+ #play-ui .live-ranking{width:33vw}
+ #play-ui[data-input-mode=mobile] .course-task,#play-ui .course-task{bottom:31%;width:max-content;max-width:76%}
+}
+@media(prefers-reduced-transparency:reduce){#play-ui{--glass:#18373d}}
+
+#play-ui :is(.course-strip b,#interaction-prompt kbd,.held-input-hint kbd),
+#pause-dialog.reference-pause :is(.lesson-sheet strong,.lesson-sheet p,.controls-guide p,button,.controls-guide summary),
+#result-dialog.reference-result :is(#result-detail,.rank-row,.rank-row *,button){
+ color:#243c3a!important;-webkit-text-fill-color:currentColor!important;-webkit-text-stroke:0!important;text-shadow:none!important;
+}
+#play-ui .live-ranking li[data-self=true] span{-webkit-text-fill-color:var(--lesson-accent)!important}
+#play-ui :is(.course-strip,.course-strip span,.course-task){-webkit-text-stroke:0!important}
+#play-ui .held-input-hint kbd svg,#play-ui #interaction-prompt kbd svg{color:#243c3a!important}
+
+/* Leave a binding margin even with the compact pause dialog. */
+html body dialog#pause-dialog.reference-pause[open]{
+ --gutter:38px;padding:10px 18px 19px calc(var(--gutter) + 12px)!important;
+ background:linear-gradient(to right,#f5efd5 var(--gutter),#fffdf4 var(--gutter))!important;
+}
+#pause-dialog.reference-pause .lesson-sheet{margin-top:16px;padding:.65em 1em;background:#d8f0e8;box-shadow:none}
+#pause-dialog.reference-pause .lesson-sheet strong{font-size:17px}
+#pause-dialog.reference-pause .lesson-sheet p{font-size:15px}
+#play-ui #session-ui .touch-actions button,#play-ui #pause-game,
+#result-dialog.reference-result .result-number :is(strong,span,small){
+ color:#213c40!important;-webkit-text-fill-color:currentColor!important;-webkit-text-stroke:0!important;
+ text-shadow:none!important;
+}
+#play-ui #session-ui .touch-actions button{font-size:clamp(12px,calc(var(--pad,60px) * .23),17px);text-wrap:balance}
+#play-ui #session-ui .touch-actions #touch-use{background:#98ecd6!important;border:2px solid #e5fff6;box-shadow:0 3px 0 #174c4277}
+#play-ui #session-ui .touch-actions #touch-use:active{background:#6fd8c1!important}
+#play-ui[data-input-mode=mobile] #pause-game svg{color:#2b4441!important}
+#play-ui[data-input-mode=mobile] .course-task{max-width:39vw}
+@media (max-width:620px) and (orientation:portrait){
+ #play-ui[data-input-mode=mobile] .course-task{max-width:75vw;bottom:auto;top:25%}
+}
+
+#play-ui[data-rest-prompt=true] #interaction-prompt{visibility:hidden}
+#play-ui #session-ui .room-badge{top:calc(var(--score-top) + var(--line) + 9px);right:var(--score-side);left:auto;padding:.35em .55em .35em .85em;background:var(--glass);border-radius:8px}
+#play-ui #session-ui :is(#session-mic,#session-status){color:#1e3a39!important;-webkit-text-fill-color:currentColor!important;-webkit-text-stroke:0!important;text-shadow:none}
+#play-ui:has(#session-lobby:not([hidden])) .course-task{display:none}
+#play-ui .score-gain{color:#ff9d46!important;-webkit-text-fill-color:currentColor!important}
+@media(max-width:620px) and (orientation:portrait){
+ #play-ui #session-ui .room-badge{top:calc(var(--score-top) + 2 * var(--line) + 16px);font-size:11px;max-width:50vw;flex-wrap:wrap;justify-content:flex-end;gap:3px}
+}

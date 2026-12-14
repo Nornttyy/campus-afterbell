@@ -111,3 +111,51 @@ test('two HTTP clients share the published playground availability and its vendi
   assert.equal(host.snapshot().selected,action);assert.equal(host.snapshot().score,0);assert.deepEqual(errors,[]);
  }finally{await guest?.leave();await host?.leave();await runtime.close();}
 });
+
+test('two live clients share the art desk, interruption and one private reward via compact room updates',async()=>{
+ const {connectCampusRoom}=await import('../dist/network-client.js');
+ const runtime=createCampusServer();await new Promise(resolve=>runtime.server.listen(0,'127.0.0.1',resolve));
+ const endpoint='http://127.0.0.1:'+runtime.server.address().port,errors=[];
+ const connect=opts=>connectCampusRoom({endpoint,...opts,onError:e=>errors.push(e)});
+ const wait=async(check,label)=>{
+  for(let n=0;n<180;n++){if(check())return;await new Promise(resolve=>setTimeout(resolve,20));}
+  assert.fail(label+' '+errors.map(e=>e.message).join(', '));
+ };
+ let teacher,pupil;
+ try{
+  teacher=await connect({name:'老师',map:'art',rolePreference:'teacher'});
+  pupil=await connect({code:teacher.room.code,name:'甲'});
+  await wait(()=>[teacher,pupil].every(c=>c.snapshot().connection==='connected'),'connect');
+  teacher.command('startBell');
+  await wait(()=>pupil.snapshot().stage==='seating','bell');
+  const room=runtime.rooms.get(teacher.room.code),sim=room.sim;
+  sim._seatingRoutes.clear();sim.stage='class';
+  const p=room.members.get(pupil.room.selfId).context.player,seat=sim.seats[p.id];
+  Object.assign(p,{x:seat.x,z:seat.z,seatId:seat.id,yaw:seat.yaw,pitch:.48,seated:true});
+  sim._switchDeskStock(p,false,seat.id);
+  await wait(()=>pupil.snapshot().player.seatId===seat.id&&pupil.snapshot().art?.subject,'art seat');
+  pupil.setLook(seat.yaw,.48);
+  assert.ok(pupil.sendInteraction({method:'artInput',args:['take',seat.id,0]}));
+  await wait(()=>pupil.snapshot().art?.active,'take brush');
+  assert.ok(pupil.artInput('paint',seat.id,0));
+  await wait(()=>teacher.snapshot().art?.works[seat.id][1]>1,'teacher sees colour');
+  pupil.artInput('stop');
+  await wait(()=>!pupil.snapshot().art.using,'pause brush');
+  const amount=pupil.snapshot().art.progress;
+  room.tick(.25);
+  assert.equal(room.snapshot(room.members.get(pupil.room.selfId)).art.progress,amount);
+  pupil.artInput('paint',seat.id,0);
+  await wait(()=>pupil.snapshot().art.using,'resume brush');
+  room.tick(4);
+  await wait(()=>pupil.snapshot().art.serial===1&&teacher.snapshot().art.works[seat.id][1]===48,'finish');
+  const snap=pupil.snapshot();
+  assert.equal(snap.score,0);assert.equal(snap.drawer.slots.filter(s=>s.action).length,1);
+  assert.equal(snap.drawer.slots[0].action,snap.art.finished);
+  assert.equal(teacher.snapshot().art.finished,null);
+  assert.equal(teacher.drainEvents().filter(e=>e.type==='art-complete').length,0);
+  assert.equal(pupil.drainEvents().filter(e=>e.type==='art-complete').length,1);
+  assert.deepEqual(errors,[]);
+ }finally{
+  await pupil?.leave();await teacher?.leave();await runtime.close();
+ }
+});

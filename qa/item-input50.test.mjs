@@ -75,7 +75,7 @@ test('aim selects the lab monitor, clicking snake scores food, looking away rele
   f.key('KeyE');f.key('KeyQ');assert.equal(f.round.player._computerApp,'desktop');
   f.mouse(true);f.mouse(false);f.advance(.65);assert.equal(f.round.score,1);assert.equal(f.rendered.player.computer.snake.score,1);
   f.key('ArrowUp');f.advance(.16);assert.equal(f.rendered.player.computer.snake.direction,'up');
-  f.key('KeyQ');assert.equal(f.round.player._computerApp,'snake');f.target(null);f.advance(.13);
+  f.key('KeyQ');assert.equal(f.round.player._computerApp,'desktop');assert.equal(f.round.player._computerActive,true);f.target(null);f.advance(.13);
   assert.equal(f.rendered.player.computerActive,false);assert.equal(f.rendered.player.computer.app,'desktop');assert.equal(f.rendered.player.seated,true);
   f.take('burger');f.mouse(true);f.advance(2);f.mouse(false);assert.equal(f.rendered.drawer.slots.length,1);assert.equal(f.rendered.drawer.slots[0].readyIn,3);f.advance(3-1/60);assert.equal(f.rendered.drawer.slots[0].action,null);f.advance(1/60);assert.ok(f.rendered.drawer.slots[0].action);
  }finally{f.close();}
@@ -93,7 +93,7 @@ test('WASD, Enter and the touch stick operate a focused monitor without moving t
  const f=fixture({map:'computer'});try{
   const screen={kind:'computer'};f.target(screen);f.advance(.12);const before={x:f.round.player.x,z:f.round.player.z};
   f.key('KeyD');f.key('Enter');assert.equal(f.round.snapshot().player.computer.app,'unity');
-  f.key('KeyQ');assert.equal(f.round.player._computerApp,'unity');
+  f.key('KeyQ');assert.equal(f.round.player._computerApp,'desktop');assert.equal(f.round.player._computerActive,true);
   f.target(null);f.advance(.12);f.target(screen);f.advance(.12);
   f.setAxes({forward:-1});f.advance(.12);f.setAxes({forward:0});f.advance(.12);f.key('KeyD');
   f.commands.hold(true);f.commands.hold(false);assert.equal(f.round.snapshot().player.computer.app,'valorant');

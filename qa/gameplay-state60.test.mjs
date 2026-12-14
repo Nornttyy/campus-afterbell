@@ -56,3 +56,16 @@ test('carrying a pupil blocks all office sit entry paths until the pupil is rele
  for(const fn of [()=>r.interact(OFFICE_CHAIR.id),()=>r.sitOfficeChair(OFFICE_CHAIR.id),()=>r.openOfficeDrawer(OFFICE_DESK.id)]){assert.equal(fn(),false);assert.equal(r.player.seated,false);assert.equal(r.teacher.carriedId,s.id);}
  assert.equal(r.dropStudent(),true);assert.equal(r.interact(OFFICE_CHAIR.id),'seated');
 });
+
+test('late teacher commands never substitute a new student or a new post for the highlighted one',()=>{
+ const {r,s}=teacherFixture(false);
+ assert.equal(r.grabStudent(s.id+1),false);assert.equal(r.grabStudent(s.id),true);
+ assert.equal(r.dropStudent(s.id+1),false);
+ const post=r.posts[0];Object.assign(r.player,{x:post.x,z:post.z+1.1,yaw:Math.PI});
+ Object.assign(r.teacher,{x:r.player.x,z:r.player.z,yaw:r.player.yaw});
+ assert.equal(r.bindTarget()?.id,post.id);
+ assert.equal(r.bindStudent(post.id+1,s.id),false);assert.equal(r.bindStudent(post.id,s.id+1),false);
+ assert.equal(r.teacher.carriedId,s.id);assert.equal(r.bindStudent(post.id,s.id),true);
+ assert.equal(r.releaseBoundStudent(s.id+1),false);assert.equal(s.captivity,'bound');
+ assert.equal(r.releaseBoundStudent(s.id),true);
+});

@@ -1,4 +1,4 @@
-import {actorEyeHeight} from './classroom-layout.js?v=campus-286&rev=286';
+import {actorEyeHeight} from './classroom-layout.js?v=campus-287&rev=287';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-94&rev=156';
 export const HOTPOT_RECIPES=Object.freeze({beef:3,cabbage:3,meatball:2,lotus:3,luncheon:1,shiitake:3});
 export const COOK_SECONDS=10;
@@ -8,20 +8,31 @@ export function makeCookingRound(seats){
  return diningPlanForSeats(seats).tables.map(t=>({id:t.id,x:t.x,z:t.z,nextPiece:0,pieces:[]}));
 }
 function inReach(round,actor,pot){
- return pot&&Math.hypot(actor.x-pot.x,actor.z-pot.z)<2.55&&round._clearWallSegment(actor,pot);
+ return pot&&Math.hypot(actor.x-pot.x,actor.z-pot.z)<POT_MOUTH.reach&&round._clearWallSegment(actor,pot);
 }
-// Intersect the sight line with the circular mouth of a reachable pot, including
-// the far edge when the player sits off-centre at an eight-place table.
+// One shallow disc above the rim is used both for picking and by the
+// host. Testing a cone around the centre could select the wrong pot.
+export const POT_MOUTH={height:1.15,radius:.73,reach:2.55};
+export function pointingAtPot(actor,pot){
+ if(!pot||Math.hypot(actor.x-pot.x,actor.z-pot.z)>=POT_MOUTH.reach)return false;
+ const slope=Math.tan(actor.pitch||0);
+ if(slope<=0)return false;
+ const eye=actorEyeHeight(actor,'hotpot')+(actor.jumpHeight||0);
+ const run=(eye-POT_MOUTH.height)/slope;
+ if(run<0)return false;
+ const x=actor.x+Math.sin(actor.yaw||0)*run,z=actor.z+Math.cos(actor.yaw||0)*run;
+ return Math.hypot(x-pot.x,z-pot.z)<=POT_MOUTH.radius+.001;
+}
 export function aimedPot(round,actor){
  if(round.map!=='hotpot'||round._restrained(actor))return null;
- const height=actorEyeHeight(actor,round.map)+(actor.jumpHeight||0);
- const yaw=actor.yaw||0,sin=Math.sin(yaw),cos=Math.cos(yaw),slope=Math.tan(actor.pitch||0);
  for(const pot of round.hotpots){
   if(!inReach(round,actor,pot))continue;
-  const dx=pot.x-actor.x,dz=pot.z-actor.z,along=dx*sin+dz*cos,across=dx*cos-dz*sin;
-  if(along<=0||Math.abs(across)>.79)continue;
-  if(!actor.isPlayer&&!actor.networkHuman)return pot;
-  if(Math.abs(height-along*slope-1.10)<.27)return pot;
+  if(actor.isPlayer||actor.networkHuman||actor===round.player){
+   if(pointingAtPot(actor,pot))return pot;
+  }else{
+   const dx=pot.x-actor.x,dz=pot.z-actor.z,sin=Math.sin(actor.yaw||0),cos=Math.cos(actor.yaw||0);
+   if(dx*sin+dz*cos>0&&Math.abs(dx*cos-dz*sin)<=.79)return pot;
+  }
  }
  return null;
 }

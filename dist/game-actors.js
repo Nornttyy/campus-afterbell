@@ -14,7 +14,7 @@ import * as THREE from './vendor/three.module.js';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
 import {clonePropAsset,propContact} from './prop-assets.js?v=campus-83';
 import {createFirstPersonHandMotion,sampleFoodGesture,fitFirstPersonSurface,firstPersonBookContacts} from './first-person-hand-motion.js?v=campus-281&rev=281';
-import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-286&rev=286';
+import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-287&rev=287';
 export {loadPropAssets} from './prop-assets.js?v=campus-83';
 
 // Independent gameplay actors. Teacher coordinates: ground y=0, front +Z.
@@ -890,7 +890,7 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
       const weight=ease(extension,.20,1),hand=arms[1].hand,pen=props.pen;
       group.updateMatrix();const inv=group.matrix.clone().invert(),invQ=group.quaternion.clone().invert();
       const stroke=writingStroke(useTime),line=Math.sin(useTime*1.9),x=.135+2.14*stroke.x,z=-.81-2*stroke.z;
-      const tip=examPen?v(examPen.x+.016*Math.sin(useTime*11),.887-1.43+(writing?.004:.026),examPen.z+.006*line):v(x,writingPageY(x)-1.43,z);
+      const tip=examPen?v(examPen.x+.016*Math.sin(useTime*11),(examPen.y??.887)-1.43+(writing?.004:.026),examPen.z+.006*line):v(x,writingPageY(x)-1.43,z);
       const spin=penAge*Math.PI*2/1.6,twirl=1-penWriteBlend;
       const writeQ=new THREE.Quaternion().setFromEuler(new THREE.Euler(.24+.025*Math.sin(useTime*7.1),-.10,-.32));
       const penQ=penTwirlQuaternion(penAge).slerp(writeQ,penWriteBlend);

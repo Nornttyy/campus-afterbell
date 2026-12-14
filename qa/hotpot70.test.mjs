@@ -49,3 +49,27 @@ test('the real imported drawers clear the shared tabletop and corner apron throu
  for(const s of HOTPOT_SEATS){const drawer=source.clone(true);drawer.rotation.y=s.yaw;for(const amount of[0,.25,.5,.75,1]){drawer.position.set(s.deskX-Math.sin(s.yaw)*amount*.24,0,s.deskZ-Math.cos(s.yaw)*amount*.24);drawer.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(drawer,true);const table=room.group.getObjectByName('hotpot-table-'+s.tableId);for(const mesh of table.children.filter(o=>o.isMesh)){const other=new T.Box3().setFromObject(mesh,true);const dx=Math.min(bounds.max.x,other.max.x)-Math.max(bounds.min.x,other.min.x),dy=Math.min(bounds.max.y,other.max.y)-Math.max(bounds.min.y,other.min.y),dz=Math.min(bounds.max.z,other.max.z)-Math.max(bounds.min.z,other.min.z);assert.ok(dx<=.0001||dy<=.0001||dz<=.0001,`seat ${s.id}, drawer ${amount}: furniture overlap ${dx}, ${dy}, ${dz}`);}}}
  room.dispose();helpers.dispose();
 });
+
+test('a preloaded hotpot room keeps its pots on the active tables when the class faces the opposite way',async()=>{
+ const {createRoomVariants}=await import('../dist/room-variants.js');
+ const scene=new T.Scene(),helpers=hotpotHelpers(scene),v=createRoomVariants({...helpers,scene});
+ try{
+  // On an elevator ride, the destination is built before its seats arrive.
+  const initial=v.hotpot;
+  assert.equal(initial.pattern,hotpotLayout(73,true).pattern);
+  v.setMap('hotpot');
+  for(const seed of [73,6,73]){
+   const layout=hotpotLayout(seed,true);
+   v.setSeats(layout.seats);
+   assert.equal(v.hotpot.targets.length,layout.tables.length);
+   for(const t of layout.tables){
+    const target=v.hotpot.targets[t.id];
+    assert.deepEqual([target.position.x,target.position.z],[t.x,t.z]);
+    assert.equal(v.hotpot.group.visible,true);
+   }
+   const current=v.hotpot;v.setSeats(layout.seats.map(s=>({...s})));
+   assert.equal(v.hotpot,current,'new snapshots do not rebuild an unchanged floor');
+  }
+  assert.equal(initial.group.parent,null);
+ }finally{v.dispose();helpers.dispose();}
+});

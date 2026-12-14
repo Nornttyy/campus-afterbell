@@ -45,7 +45,7 @@ test('each enabled map has reachable wall controls; four rooms in the dorm, no t
    r.surveillance.devices.length=0;count++;
   }
  }
- assert.equal(count,24);const field=lesson('playground');field.score=90;sample(field);
+ assert.equal(count,26);const field=lesson('playground');field.score=90;sample(field);
  assert.deepEqual(surveillanceMounts('playground2'),[]);assert.equal(field.snapshot().surveillance.enabled,false);
  assert.equal(field.snapshot().surveillance.charges,0);assert.equal(field.deploySurveillance('front'),false);
  assert.ok(!field._events.some(e=>e.type.startsWith('surveillance')));
