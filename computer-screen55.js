@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js';
 import {sampleComputerPlayback} from './computer-playback56.js?v=campus-83';
 
-import {COMPUTER_APPS,COMPUTER_GAMES} from './computer-rules55.js?v=campus-96';
+import {COMPUTER_APPS,COMPUTER_GAMES} from './computer-rules55.js?v=campus-287&rev=287';
 import {arcadeIcon,drawArcade} from './arcade-screen93.js?v=campus-93';
 export {COMPUTER_APPS};
 const W=768,H=432;

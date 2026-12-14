@@ -1,13 +1,13 @@
 import {chalkStaminaCost,canThrowWithStamina} from './round-settings55.js?v=campus-271&rev=271';
-import {deploySurveillance,viewSurveillance,closeSurveillance} from './surveillance54.js?v=campus-286&rev=286';
-import {ClassroomRound,chalkHit} from './classroom-rules.js?v=campus-286&rev=286';
+import {deploySurveillance,viewSurveillance,closeSurveillance} from './surveillance54.js?v=campus-287&rev=287';
+import {ClassroomRound,chalkHit} from './classroom-rules.js?v=campus-287&rev=287';
 import {teacherViewHeight} from './camera-height58.js?v=campus-83';
-import {DETENTION,teacherSpawnFor,TEACHER_SPAWN,BOARD,mapKind,OFFICE_CHAIR,clearWallSegment,actorFloorHeight} from './classroom-layout.js?v=campus-286&rev=286';
+import {DETENTION,teacherSpawnFor,TEACHER_SPAWN,BOARD,mapKind,OFFICE_CHAIR,clearWallSegment,actorFloorHeight} from './classroom-layout.js?v=campus-287&rev=287';
 // Shared with the AI teacher: a visible projectile must hit before it can stun.
-export {chalkHit,segmentBox} from './classroom-rules.js?v=campus-286&rev=286';
+export {chalkHit,segmentBox} from './classroom-rules.js?v=campus-287&rev=287';
 import {PLAYGROUND_BOARD} from './playground-layout70.js?v=campus-283&rev=283';
 import {BOARD_SECONDS} from './board-lesson93.js?v=campus-93&rev=196';
-import {castTeacherAttack} from './teacher-attacks129.js?v=campus-286&rev=286';
+import {castTeacherAttack} from './teacher-attacks129.js?v=campus-287&rev=287';
 export class TeacherRound extends ClassroomRound{
   reset(seed){
     super.reset(seed);
@@ -31,7 +31,7 @@ export class TeacherRound extends ClassroomRound{
     const s=super.snapshot();
     if(this.player.id!==-1)return s; // Base reset calls snapshot before teacher initialization.
     s.teacher.seated=s.player.seated;s.teacher.seatYaw=s.player.seatYaw;
-    s.role='teacher';const aim=this.aimedStudent();s.teacherAim=aim?{id:aim.id,grabReady:!this.player.seated&&Math.hypot(aim.x-this.player.x,aim.z-this.player.z)<1.55&&aim.captivity==='stunned'}:null;s.bindPost=this.bindTarget()?.id??null;s.chalks=this.chalks.map(c=>({...c}));s.throwAge=this._sessionElapsed-this._lastThrow;
+    s.role='teacher';const aim=this.aimedStudent();s.teacherAim=aim?{id:aim.id,grabReady:!this.player.seated&&!this._writing&&this.teacher.carriedId==null&&!this._restrained(this.player)&&Math.hypot(aim.x-this.player.x,aim.z-this.player.z)<1.55&&aim.captivity==='stunned'}:null;s.bindPost=this.bindTarget()?.id??null;s.chalks=this.chalks.map(c=>({...c}));s.throwAge=this._sessionElapsed-this._lastThrow;
     s.wrongGrabs=this.wrongGrabs;s.writeBoardAvailable=this.canWriteBoard();s.releaseStudent=this.releaseTarget()?.id??null;
     s.students=s.students.map(p=>({...p,chalked:this.elapsed<(this.students[p.id]._chalkUntil||0)}));
     return s;
@@ -74,23 +74,43 @@ export class TeacherRound extends ClassroomRound{
     return this.students[hit.id];
   }
   bindTarget(){
-    if(this.teacher.carriedId===null)return null;
-    const p=this.player;return this.posts.find(post=>Math.hypot(p.x-post.x,p.z-post.z)<1.55&&clearWallSegment(p,post,this.layout)&&Math.abs(Math.atan2(Math.sin(Math.atan2(post.x-p.x,post.z-p.z)-p.yaw),Math.cos(Math.atan2(post.x-p.x,post.z-p.z)-p.yaw)))<.85&&!this.students.some(s=>s.captivity==='bound'&&s.postId===post.id))||null;
+    if(this.teacher.carriedId==null||this._restrained(this.player))return null;
+    const p=this.player;
+    let nearest=null,best=.85;
+    for(const post of this.posts){
+      const dx=post.x-p.x,dz=post.z-p.z,delta=Math.atan2(dx,dz)-p.yaw;
+      const angle=Math.abs(Math.atan2(Math.sin(delta),Math.cos(delta)));
+      if(angle>=best||Math.hypot(dx,dz)>=1.55||!clearWallSegment(p,post,this.layout))continue;
+      if(this.students.some(s=>s.captivity==='bound'&&s.postId===post.id))continue;
+      nearest=post;best=angle;
+    }
+    return nearest;
   }
-  grabStudent(){
+  grabStudent(expectedId){
     if(!this._classInputAllowed()||this.player.seated||this._restrained(this.player)||this._writing||this.teacher.carriedId!==null)return false;
-    const s=this.aimedStudent(1.55);if(!s||s.captivity!=='stunned')return false;
+    const s=this.aimedStudent(1.55);
+    if(!s||s.captivity!=='stunned'||expectedId!==undefined&&s.id!==expectedId||
+       Math.hypot(s.x-this.player.x,s.z-this.player.z)>=1.55)return false;
     Object.assign(this.teacher,{...(this.map==='bus'?{busDeck:this.player.busDeck||0}:{}),x:this.player.x,z:this.player.z,yaw:this.player.yaw});const grabbed=this._grab(s);if(grabbed)this.player.crouched=false;return grabbed;
   }
-  bindStudent(){const post=this.bindTarget();if(!this._classInputAllowed()||!post)return false;return this._bind(post.id);}
-  dropStudent(){if(!this._classInputAllowed())return false;const s=this.students[this.teacher.carriedId];if(!s)return false;this._release(s);return true;}
+  bindStudent(expectedPost,expectedStudent){
+    const post=this.bindTarget();
+    if(!this._classInputAllowed()||!post||expectedPost!==undefined&&post.id!==expectedPost||
+       expectedStudent!==undefined&&this.teacher.carriedId!==expectedStudent)return false;
+    return this._bind(post.id);
+  }
+  dropStudent(expectedId){if(!this._classInputAllowed()||expectedId!==undefined&&this.teacher.carriedId!==expectedId)return false;const s=this.students[this.teacher.carriedId];if(!s)return false;this._release(s);return true;}
   // Binding feedback and stamina use the shared AI/human implementation.
   releaseTarget(){
     if(this.teacher.carriedId!==null)return null;
     const p=this.player;
     return this.students.filter(s=>s.captivity==='bound'&&Math.hypot(s.x-p.x,s.z-p.z)<1.65&&clearWallSegment(p,s,this.layout)&&Math.abs(Math.atan2(Math.sin(Math.atan2(s.x-p.x,s.z-p.z)-p.yaw),Math.cos(Math.atan2(s.x-p.x,s.z-p.z)-p.yaw)))<.62).sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0]||null;
   }
-  releaseBoundStudent(){const s=this.releaseTarget();if(!this._classInputAllowed()||!s)return false;return this._release(s);}
+  releaseBoundStudent(expectedId){
+    const s=this.releaseTarget();
+    if(!this._classInputAllowed()||!s||expectedId!==undefined&&s.id!==expectedId)return false;
+    return this._release(s);
+  }
   canWriteBoard(){
     if(this._restrained())return false;
     const p=this.player,yaw=Math.atan2(Math.sin(p.yaw),Math.cos(p.yaw));

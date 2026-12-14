@@ -1,7 +1,10 @@
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {mealPortion,mealInReach,examCards,validCardSlot,QUESTION_COUNT} from './upper-floors85.js?v=campus-286&rev=286';
-export function takeMeal(round,id){
+export function takeMeal(round,id,expectedLap){
  const p=round.player,portion=mealPortion(id,round._sessionElapsed);
+ // A slot wraps around the belt. Even when the same dish comes back,
+ // an earlier click applies only to the portion that was on screen.
+ if(!portion||expectedLap!==undefined&&expectedLap!==portion.lap)return false;
  if(round.map!=='cafeteria'||!round._classInputAllowed()||p.id<0||round._restrained(p)||p._drawnSlot!==null||!mealInReach(p,portion)||!round._clearWallSegment(p,portion)||round.mealsTaken[id]===portion.lap)return false;
  round.mealsTaken[id]=portion.lap;
  p._slots=[{id:0,action:portion.action,readyAt:Infinity,progress:0,temporary:true,heldBy:p.id}];

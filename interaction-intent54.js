@@ -1,8 +1,8 @@
 import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=185';
-import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-286&rev=286';
-import {withinSeatReach,withinOfficeReach,OFFICE_CHAIRS,officeChairForDesk} from './classroom-layout.js?v=campus-286&rev=286';
-import {reachesSchoolDoor} from './door-interaction54.js?v=campus-286&rev=286';
-import {withinPickupReach,coolerPoint} from './field-items116.js?v=campus-286&rev=286';
+import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-287&rev=287';
+import {withinSeatReach,withinOfficeReach,OFFICE_CHAIRS,officeChairForDesk} from './classroom-layout.js?v=campus-287&rev=287';
+import {reachesSchoolDoor} from './door-interaction54.js?v=campus-287&rev=287';
+import {withinPickupReach,coolerPoint} from './field-items116.js?v=campus-287&rev=287';
 
 function canSit(s,id){
  const seat=s.seats?.[id],p=s.player;
@@ -22,6 +22,7 @@ export function interactionIntent(s,target,key){
  const stallSeat=s.map==='toilet'||s.seats?.[p.seatId]?.surface==='toilet';
  const storageDoor=(stallSeat||s.map==='dorm')&&!p.officeChair;
  if(s.paused||s.status!=='playing'||s.elevator?.phase==='travel')return null;
+ if(s.art?.active)return key==='Q'?intent('artInput',['put'],'放下画笔'):null;
  if(key==='E'){
   if(s.stage==='dismissal'||p.caught||p.computerActive||p.mapActivity||s.exam?.mode||['stunned','carried','bound'].includes(p.captivity))return null;
   if(target?.kind==='ground-item'&&s.groundItems&&!withinPickupReach(p,s.map,s.groundItems.find(item=>item.id===target.id)))return null;
@@ -55,8 +56,10 @@ export function interactionIntent(s,target,key){
   if(s.surveillance?.viewing!=null)return intent('closeSurveillance',[],'关闭监控');
   if(p.computerActive||target?.kind==='computer')return null;
   if(p.caught||['stunned','carried','bound'].includes(p.captivity))return null;
-  if(teacher&&s.teacher.carriedId!=null)return intent('dropStudent',[],'放下同学');
+  if(teacher&&s.teacher.carriedId!=null)return intent('dropStudent',[s.teacher.carriedId],'放下同学');
   if(carrying&&s.selected==='plunger')return intent('dropItem',[],'放回马桶搋子');
+  if(carrying&&d.canReturn&&d.source?.meal!=null)return intent('returnItem',[],'放回传送带');
+  if(carrying&&d.canReturn&&d.source?.pot!=null)return intent('returnItem',[],'放回锅里');
   if(carrying)return d.canReturn===false||!p.seated?intent('dropItem',[],'放下物品'):intent('returnItem',[],s.selected==='pen'?'放回笔':'放回物品');
   if(teacher&&s.teacher.writing)return intent('setWriting',[false],'停止写字');
   if(target?.kind==='dorm-door')return s.stage!=='gathering'&&s.stage!=='dismissal'&&target.open?intent('toggleDormDoor',[target.id],'关门'):null;
@@ -77,7 +80,13 @@ export function interactionIntent(s,target,key){
  if(!teacher&&carrying&&s.stage==='class'&&target?.kind==='toilet-bowl')return target.blocked?null:intent('dropIntoToilet',[target.id],'丢进马桶');
  if(!teacher&&!carrying&&s.stage==='class'){
   if(target?.kind==='cooked-piece')return intent('takeCookedPiece',[target.id,target.piece],'夹起涮菜');
-  if(target?.kind==='meal')return intent('takeMeal',[target.id],'取餐');
+  if(target?.kind==='meal'){
+   const {id,lap}=target;
+   if(!Number.isSafeInteger(lap)||lap<0||s.mealsTaken?.[id]===lap)return null;
+   return intent('takeMeal',[id,lap],'取餐');
+  }
+  if(target?.kind==='art-paper'&&s.art&&p.seated&&target.id===p.seatId&&!d.open&&!p.officeChair)
+   return s.art.full?null:intent('artInput',['take',target.id,s.art.serial],'拿起画笔');
   if(target?.kind==='exam-paper')return intent('setExamMode',['paper'],'拿起红笔');
   if(target?.kind==='exam-card')return intent('setExamMode',['card',target.id],'拿起答案卡');
  }
@@ -103,10 +112,11 @@ export function interactionIntent(s,target,key){
  }
  if(target?.kind==='chair')return !teacher&&!p.seated&&canSit(s,target.id)?intent('interact',[target.id],'坐下'):null;
  if(teacher&&s.stage==='class'){
-  if(s.teacher.carriedId!=null)return s.bindPost!=null?intent('bindStudent',[],'绑到木桩'):null;
-  if(target?.kind==='release')return intent('releaseBoundStudent',[],'释放同学');
+  if(s.teacher.carriedId!=null)return s.bindPost!=null&&target?.kind==='post'&&target.id===s.bindPost?
+   intent('bindStudent',[s.bindPost,s.teacher.carriedId],'绑到木桩'):null;
+  if(target?.kind==='release')return intent('releaseBoundStudent',[target.id],'释放同学');
   if(target?.kind==='blackboard')return intent('setWriting',[true],'写板书',true);
-  if(target?.grabReady&&!p.seated)return intent('grabStudent',[],'抓住同学');
+  if(target?.kind==='student'&&target.grabReady&&!p.seated)return intent('grabStudent',[target.id],'抓住同学');
  }
  if(!teacher&&target?.kind==='rescue')return intent('setRescue',[target.id],'释放',true);
  if(carrying)return p.seated?intent('interact',[],'拿着起身'):null;

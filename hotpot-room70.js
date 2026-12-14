@@ -1,7 +1,8 @@
+import {POT_MOUTH} from './hotpot-rules94.js?v=campus-287&rev=287';
 import {hotpotFood,setDish} from './hotpot-food94.js?v=campus-94&rev=206';
 import * as T from './vendor/three.module.js';
 
-import {CORRIDOR} from './classroom-layout.js?v=campus-286&rev=286';
+import {CORRIDOR} from './classroom-layout.js?v=campus-287&rev=287';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-94&rev=156';
 export {HOTPOT_TABLE_SIZE,HOTPOT_TABLE_HEIGHT,HOTPOT_TABLES,HOTPOT_SEATS,HOTPOT_SCREENS,HOTPOT_SOLIDS} from './hotpot-layout70.js?v=campus-94&rev=156';
 function chamferedSlab(width,depth,height,cut){
@@ -54,7 +55,7 @@ export function createHotpotRoom({daylight,parent,box,rounded,mat,texture,bakeSt
  const noodleGeo=ownGeometry(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(-.11,0,0),new T.Vector3(-.04,.008,.03),new T.Vector3(.035,.012,-.02),new T.Vector3(.12,0,.018)]),8,.014,4,false));
  const steamGeo=ownGeometry(new T.PlaneGeometry(.65,1.18,1,1));const steamMaterial=new T.ShaderMaterial({transparent:true,depthWrite:false,depthTest:true,side:T.DoubleSide,uniforms:{uTime:{value:0}},vertexShader:steamVertex,fragmentShader:steamFragment});ownedMaterials.add(steamMaterial);
  const steam=[],targets=[],pieces=new Map();
- const pickGeometry=ownGeometry(new T.CircleGeometry(.73,32)),pickMaterial=new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false,side:T.DoubleSide});ownedMaterials.add(pickMaterial);
+ const pickGeometry=ownGeometry(new T.CircleGeometry(POT_MOUTH.radius,48)),pickMaterial=new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false,side:T.DoubleSide});ownedMaterials.add(pickMaterial);
  for(const t of plan.tables){
   const table=new T.Group();table.name='hotpot-table-'+t.id;table.position.set(t.x,0,t.z);fixed.add(table);
   render(tops.get(t.size),wood,[0,.847,0],table);
@@ -69,7 +70,7 @@ export function createHotpotRoom({daylight,parent,box,rounded,mat,texture,bakeSt
    const garnish=render(i%3?pepper:scallion,i%3?chilli:leek,[r*Math.cos(a),.221,r*Math.sin(a)],pot);
    garnish.rotation.set(i%3?0:Math.PI/2,a+.37*i,0,'YXZ');
   }
-  const target=render(pickGeometry,pickMaterial,[t.x,1.099,t.z],group,[-Math.PI/2,0,0]);target.castShadow=target.receiveShadow=false;targets.push(target);
+  const target=render(pickGeometry,pickMaterial,[t.x,POT_MOUTH.height,t.z],group,[-Math.PI/2,0,0]);target.castShadow=target.receiveShadow=false;targets.push(target);
   const plume=render(steamGeo,steamMaterial,[t.x,1.70,t.z],group);plume.name='hotpot-steam-'+t.id;plume.castShadow=false;plume.receiveShadow=false;plume.userData.animated=true;plume.renderOrder=2;steam.push(plume);
  }
  for(const p of plan.screens){
