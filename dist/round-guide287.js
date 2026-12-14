@@ -1,5 +1,5 @@
-import {campusFloor,mapKind} from './classroom-layout.js?v=campus-287&rev=287';
-import {destinations} from './reference-notices55.js?v=campus-287&rev=287';
+import {campusFloor,mapKind} from './classroom-layout.js?v=campus-288&rev=288';
+import {destinations} from './reference-notices55.js?v=campus-288&rev=288';
 import {QUESTION_COUNT} from './upper-floors85.js?v=campus-286&rev=286';
 
 // Only use the public snapshot here. A teacher must never learn who is

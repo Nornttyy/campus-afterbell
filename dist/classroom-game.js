@@ -1,19 +1,19 @@
 import {COMPUTER_GAMES,computerControls} from './computer-rules55.js?v=campus-287&rev=287';
-import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-287&rev=287';
+import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-288&rev=288';
 import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-95&rev=202';
 import {dishLabels} from './hotpot-food94.js?v=campus-94&rev=206';
 import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus-271&rev=271';
 import {readControls,actionForCode,keyLabel} from './control-settings64.js?v=campus-249&rev=249';
-import {createReferenceHUD} from './reference-hud54.js?v=campus-287&rev=287';
-import {interactionIntent} from './interaction-intent54.js?v=campus-287&rev=287';
-import {createSessionUI} from './session-ui.js?v=campus-287&rev=287';
+import {createReferenceHUD} from './reference-hud54.js?v=campus-288&rev=288';
+import {interactionIntent} from './interaction-intent54.js?v=campus-288&rev=288';
+import {createSessionUI} from './session-ui.js?v=campus-288&rev=288';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createVisionEffects} from './vision-effects.js?v=campus-111&rev=215';
 
-import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-287&rev=287';
+import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-288&rev=288';
 import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
-import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-287&rev=287';
+import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-288&rev=288';
 // Input/UI only. Perception, movement and team results live in rules.
 export function createClassroomGame({scene,audio,onExit,round:providedRound=null,sessionFactory=createSessionUI}){
   let round=providedRound||createSoloRound(),externalRound=providedRound,options={role:'student',map:'classroom'};
@@ -315,10 +315,9 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     else if(s.selected==='foodWaste'&&drawer.drawnSlot!=null)actionText='对准马桶';
     else if(drawer.drawnSlot!=null&&drawer.canReturn===false)actionText=drawer.source?.meal!=null?'低头按住左键食用':'Q 放下物品';
     else if(p.burpReadyLeft>0)actionText='左键 打嗝 · '+Math.ceil(p.burpReadyLeft);
-    ui.dataset.restPrompt=String(actionText==='Q 起身'||actionText==='Q 下床');
     lastPrompt=openIntent;
-    if(hintUntil>performance.now()){actionText=interactionHint;ui.dataset.restPrompt='false';}
-    if(session.touch)actionText=actionText.replace(/按住 [EQ] /g,'按住').replace(/\b[EQ] /g,'').replace(/按住左键 /g,'按住').replace(/左键/g,'使用');
+    if(hintUntil>performance.now())actionText=interactionHint;
+    if(session.touch)actionText=actionText.replace(/按住 E/g,'按住拿取').replace(/\bE /g,'拿取 · ').replace(/按住 Q/g,'按住返回').replace(/\bQ /g,'返回 · ').replace(/左键/g,'使用');
     if(!session.touch)actionText=actionText.replace(/左键/g,keyLabel(controls.keys.use));
     $('#drawer-hint').textContent='';
     renderUseProgress(s);
