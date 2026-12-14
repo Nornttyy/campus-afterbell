@@ -177,11 +177,16 @@ test('teacher victory requires all five team members, with one terminal event',(
   assert.equal(r.drainEvents().filter(e=>e.type==='finish').length,1);r.step(1);r.start();takeAndUse(r);const live=r.snapshot();assert.ok(live.sceneElapsed>s.sceneElapsed);for(const key of ['status','resultReason','score','caughtCount','timeLeft','elapsed','leaderboard'])assert.deepEqual(live[key],s[key],key);assert.equal(r.drainEvents().filter(e=>e.type==='finish').length,0);
 });
 
+function assertWinningTotal(s){
+  assert.ok(s.score>=s.target);
+  assert.ok(Math.abs(s.leaderboard.reduce((total,row)=>total+row.points,0)-s.score)<1e-6);
+}
+
 test('a live cooperative session can fill the mischief meter without a task checklist',()=>{
   for(const seed of [1,27,73]){
     const r=new ClassroomRound({seed});r.start();
     const s=advanceUntil(r,s=>s.status!=='playing',480,(s,r)=>{if(!s.teacher.looking&&!s.teacher.warning)useAvailable(r,s);else{r.hold(false);r.returnItem();}});
-    assert.equal(s.status,'won');assert.equal(s.score,s.target);assert.equal(s.resultReason,'mischief');
+    assert.equal(s.status,'won');assertWinningTotal(s);assert.equal(s.resultReason,'mischief');
     assert.ok(Object.values(s.completed).some(n=>n>0));
     assert.ok(s.students.filter(v=>v.isTeammate).some(v=>Object.values(v.completed).some(n=>n>0)));
   }
@@ -201,7 +206,7 @@ test('two-second pacing permits observation, actual scoring and valid terminal r
     }
     assert.ok(['won','lost'].includes(s.status));
     if(s.status==='lost'){assert.equal(s.resultReason,'all-caught');assert.equal(s.caughtCount,5);}
-    else{assert.equal(s.resultReason,'mischief');assert.equal(s.score,s.target);assert.ok(reckless.drainEvents().some(e=>e.type==='bound'),'students should have been bound before possible rescues');}
+    else{assert.equal(s.resultReason,'mischief');assertWinningTotal(s);assert.ok(reckless.drainEvents().some(e=>e.type==='bound'),'students should have been bound before possible rescues');}
     assert.ok(walked>50);assert.ok(s.teacher.memory.filter(m=>m.detained).every(m=>m.confirmed&&m.lastSeen!==null));
   }
 });

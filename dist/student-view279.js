@@ -72,7 +72,7 @@ export function createStudentViewPose(){
     hand.setCurl(.22);
     hand.relaxUpright?.(.84);
     hand.aimThumb?.(target.set(-side*.105,.052,.014),.61);
-    const lateral=Math.min(.267,width*.32);
+    const lateral=drawer.examCards?width*.5-.046:Math.min(.267,width*.32);
     target.set(centerX+side*lateral,lip-eyeHeight+(i ? .051 : -.011),Math.max(-.235,centerZ+depth*(i ? .25 : .425)));
     hand.group.position.copy(target.sub(group.position).applyQuaternion(inverse));
     hand.group.quaternion.setFromEuler(angles.set(i ? -1.55 : -1.43,side*.09,side*.20,'ZXY')).premultiply(inverse);

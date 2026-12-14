@@ -28,8 +28,28 @@ export const EXAM_QUESTIONS=Object.freeze([
  ['监考老师也是一道题，交卷时要交谁？','把老师交上去']
 ]);
 export const QUESTION_COUNT=EXAM_QUESTIONS.length;
-export function examCardNumber(actor,slot){
- const answered=actor._examAnswers||0,start=((actor.seatId||0)*2+(actor._examReads||0)+slot)%QUESTION_COUNT;
- for(let i=0;i<QUESTION_COUNT;i++){const n=(start+i)%QUESTION_COUNT;if(!(answered&(1<<n)))return n;}
- return start;
+export const EXAM_CARD_SLOTS=3;
+export const validCardSlot=slot=>Number.isInteger(slot)&&slot>=0&&slot<EXAM_CARD_SLOTS;
+
+// Keep unread slips in their own positions. A read slip is replaced only
+// when put back. Never deal a solved question or duplicate a live hint.
+export function examCards(actor,now){
+ let used=actor._examAnswers||0;
+ for(const h of actor._examHints||[])if(h.until>now)used|=1<<h.question;
+ const tray=Array(EXAM_CARD_SLOTS).fill(null);
+ for(let slot=0;slot<tray.length;slot++){
+  const q=actor._examTray?.[slot];
+  if(q==null||used&(1<<q))continue;
+  tray[slot]=q;used|=1<<q;
+ }
+ let cursor=((actor.seatId??0)*2+(actor._examReads||0))%QUESTION_COUNT;
+ for(let slot=0;slot<tray.length;slot++){
+  if(tray[slot]!=null)continue;
+  for(let i=0;i<QUESTION_COUNT;i++){
+   const q=cursor;cursor=(cursor+1)%QUESTION_COUNT;
+   if(used&(1<<q))continue;
+   tray[slot]=q;used|=1<<q;break;
+  }
+ }
+ return tray;
 }

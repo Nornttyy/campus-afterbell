@@ -1,9 +1,9 @@
-import {freeToJump,JUMP_SPEED,jumpBounds,stepJump} from './actor-jump90.js?v=campus-285&rev=285';
-import {createLayoutContext,updateLayoutDoors,updateSpecialFurnitureCollisions,moveInRoom} from './classroom-layout.js?v=campus-285&rev=285';
+import {freeToJump,JUMP_SPEED,jumpBounds,stepJump} from './actor-jump90.js?v=campus-286&rev=286';
+import {createLayoutContext,updateLayoutDoors,updateSpecialFurnitureCollisions,moveInRoom} from './classroom-layout.js?v=campus-286&rev=286';
 import {groundMoveSpeed,movementScale} from './movement55.js?v=campus-283&rev=283';
-import {moveElevatorPassenger} from './elevator-session.js?v=campus-285&rev=285';
+import {moveElevatorPassenger} from './elevator-session.js?v=campus-286&rev=286';
 import {applyNetworkDelta} from './network-state65.js?v=campus-83';
-import {playableCampusMap} from './campus-destinations.js?v=campus-285&rev=285';
+import {playableCampusMap} from './campus-destinations.js?v=campus-286&rev=286';
 // Server-authoritative room adapter. No client command can assign scores,
 // positions, inventory, another player's identity or the room's teacher.
 const NO_ROOM_SERVICE='这个地址没有多人房间服务，请先玩单人模式，或填写已部署的联机服务器地址。';
@@ -75,6 +75,7 @@ export async function connectCampusRoom({endpoint=defaultCampusEndpoint(),code='
  const result=await requestJSON(`${endpoint}/api/rooms${code?`/${code}/join`:''}`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name,character,rolePreference,map,floor,maxPlayers,settings})},{validate:validSession});
  return new NetworkRound({endpoint,result,onRoom,onError,onVoice});
 }
+const continuousInput=new Set(['setMovement','setLook','setCrouch','setSprint','setComputerPlayback']);
 export class NetworkRound{
  constructor({endpoint,result,onRoom=()=>{},onError=()=>{},onVoice=()=>{}}){
   checkRoomMap(result.state.map);
@@ -105,9 +106,16 @@ export class NetworkRound{
   if(name==='setWriting'&&args[0]===false&&this._state.role!=='teacher')return false;
   if(name==='setRescue'&&args[0]===null&&this._state.role==='teacher')return false;
   if(name==='setMovement'&&args.length===2&&args.every(finite)){const n=Math.max(1,Math.hypot(...args));this._localMotion={x:args[0]/n,z:args[1]/n};}
-  if(['setMovement','setLook','setCrouch','setSprint','setComputerPlayback'].includes(name)){
+  if(continuousInput.has(name)){
    const key=JSON.stringify(args),now=performance.now();if(this._last[name]?.key===key&&now-this._last[name].at<180)return true;this._last[name]={key,at:now};
-   const old=this._queued.findIndex(c=>c.name===name);
+   // Never move the aim for an interaction past that command. Later mouse
+   // events may still replace each other within the same input burst.
+   let old=-1;
+   for(let i=this._queued.length-1;i>=0;i--){
+    const queued=this._queued[i].name;
+    if(queued===name){old=i;break;}
+    if(name==='setLook'&&!continuousInput.has(queued))break;
+   }
    if(old>=0){
     if(name==='setMovement')this._movementLog?.pop();
     this._queued.splice(old,1);
@@ -136,6 +144,12 @@ export class NetworkRound{
   }
   return true;
  }
+ sendInteraction({method,args}){
+  if(!this.command(method,...args))return false;
+  // Remember local presses without adding fields to the wire protocol.
+  (this._interactionPresses??=new WeakSet()).add(this._queued.at(-1));
+  return true;
+ }
  async _flush(){
   if(this._closed||this._terminalError||!this._connected||!this._queued.length)return;
   this._inflight??=new Set();
@@ -143,7 +157,10 @@ export class NetworkRound{
   const commands=this._queued.splice(0,12),sent=performance.now();
   this._inflight.add(commands);
   try{
-   await this._post('/api/command',{commands});
+   const response=await this._post('/api/command',{commands});
+   if(!this._inflight.has(commands))return;
+   const rejected=commands.find((c,i)=>response?.results?.[i]===false&&this._interactionPresses?.has(c));
+   if(rejected)this._events.push({type:'interaction-rejected',method:rejected.name});
    if(this._inflight.has(commands))this._rtt=this._rtt*.8+Math.min(500,performance.now()-sent)*.2;
   }catch(error){
    // Disconnect invalidates the old batch. Its late failure must not clear

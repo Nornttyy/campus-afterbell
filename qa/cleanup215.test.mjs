@@ -88,18 +88,20 @@ test('a student can release a bound teammate while keeping the broom',()=>{
  assert.ok(room.command(one,'setRescue',[target.id]));room.tick(2.04);
  assert.equal(target.captivity,'free');assert.equal(room.snapshot(one).player.broomHook,2);
 });
-for(const [target,score,detained] of [[150,99,7],[150,150,3],[80,80,3]]){
+for(const [target,score,detained] of [[150,99,7],[150,150,3],[80,82,3]]){
  test('eight-person cleanup result with '+score+'/'+target+' points and '+detained+'/7 on posts',()=>{
   const room=new CampusRoom({code:'finish',map:'cleanup',seed:73}),host=room.join({rolePreference:'teacher'});
   const pupils=Array.from({length:7},()=>room.join({}));room.begin(host);room.sim.stage='class';room.sim.target=target;
   const sim=room.sim;
-  sim._creditScore(pupils[6].context.player,score===target?score-.25:score);
+  // Keep a deterministic four-point award for both exact and excess wins.
+  sim.tuning.foodPoints=4;
+  sim._creditScore(pupils[6].context.player,score>=target?score-4:score);
   for(let i=0;i<detained;i++){
    const p=pupils[i].context.player,post=sim.posts[i];
    Object.assign(p,{x:0,z:0,seated:false});sim.teacher.x=0;sim.teacher.z=.85;
    assert.ok(sim._stun(p));assert.ok(sim._grab(p));sim.teacher.x=post.x;sim.teacher.z=post.z+.9;assert.ok(sim._bind(post.id));
   }
-  if(score===target)sim._completeAction(pupils[6].context.player,{id:0,action:'snack',progress:1});
+  if(score>=target)sim._completeAction(pupils[6].context.player,{id:0,action:'snack',progress:1});
   room.tick(.05);
   const student=room.snapshot(pupils[0]),teacher=room.snapshot(host);
   assert.equal(student.caughtCount,detained);assert.equal(student.score,score);assert.equal(student.resultReason,detained===7?'all-caught':'mischief');assert.equal(teacher.score,student.score);

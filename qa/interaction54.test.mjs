@@ -6,12 +6,15 @@ import {ClassroomRound,CLASSROOM_ACTIONS} from '../dist/classroom-rules.js';
 import {TeacherRound} from '../dist/teacher-rules.js';
 import {CampusRoom} from '../server/room-simulation.js';
 import {DOORS,OFFICE_CHAIR,ROLE_LOCKER,updateLayoutDoors} from '../dist/classroom-layout.js';
+import {PLAYGROUND_LAYOUT} from '../dist/playground-layout70.js';
+import {spawnLoose} from '../dist/field-items116.js';
+import {NetworkRound} from '../dist/network-client.js';
 import {interactionIntent} from '../dist/interaction-intent54.js';
 import {hud54Model} from '../dist/reference-hud54.js';
 import {readFileSync} from 'node:fs';
 import * as T from '../dist/vendor/three.module.js';
 import {campusScene} from './campus-geometry54-helpers.mjs';
-function fixture({map='classroom',teacher=false}={}){
+function fixture({map='classroom',teacher=false,scene={}}={}){
  const saved=new Map(),nodes=new Map(),frames=new Map();let now=0,nextFrame=0,target=null,commands,rendered=null,computer=false,lockerOpens=0;
  class Element extends EventTarget{
   constructor(){super();this.dataset={};this.style={};this.attrs={};this.open=false;this.classList={add(){},remove(){},toggle(){}};}
@@ -22,11 +25,11 @@ function fixture({map='classroom',teacher=false}={}){
  const canvas=doc.querySelector('#classroom');doc.pointerLockElement=canvas;doc.exitPointerLock=()=>doc.pointerLockElement=null;canvas.requestPointerLock=()=>doc.pointerLockElement=canvas;
  for(const[name,value]of Object.entries({document:doc,window:win,performance:{now:()=>now},requestAnimationFrame:fn=>{frames.set(++nextFrame,fn);return nextFrame;},cancelAnimationFrame:id=>frames.delete(id)})){saved.set(name,Object.getOwnPropertyDescriptor(globalThis,name));Object.defineProperty(globalThis,name,{value,writable:true,configurable:true});}
  const round=new (teacher?TeacherRound:ClassroomRound)({map,target:100000});round._advanceTeacher=()=>{};round._perceive=()=>{};round._hear=()=>{};
- const game=createClassroomGame({round,scene:{setGameplay:s=>rendered=s,getInteraction:()=>target,playFeedback(){}},audio:{apply(){},start(){},effect(){},click(){}},sessionFactory:options=>{commands=options.commands;return{touch:false,openLocker(){lockerOpens++;return true;},get computer(){return computer;},axes:()=>({side:0,forward:0,crawl:false}),update:s=>computer=!!s.player.computerActive,reset(){computer=false;},dispose(){}};}});game.start();round.reset(73);round.start();
+ const game=createClassroomGame({round,scene:{setGameplay:s=>rendered=s,getInteraction:()=>typeof target==='function'?target():target,playFeedback(){},...scene},audio:{apply(){},start(){},effect(){},click(){}},sessionFactory:options=>{commands=options.commands;return{touch:false,openLocker(){lockerOpens++;return true;},setActionLabels(open){doc.querySelector('#touch-e').label=open?.label;},get computer(){return computer;},axes:()=>({side:0,forward:0,crawl:false}),update:s=>computer=!!s.player.computerActive,reset(){computer=false;},dispose(){}};}});game.start();round.reset(73);round.start();
  for(const s of round.students)s._decisionAt=Infinity;round.teacher.x=round.teacher.z=40;
  const send=(type,props={})=>{const e=new Event(type,{cancelable:true});for(const[k,v]of Object.entries(props))Object.defineProperty(e,k,{value:v});doc.dispatchEvent(e);};
  const advance=seconds=>{for(let left=seconds;left>1e-9;){const dt=Math.min(1/60,left);left-=dt;now+=dt*1000;const pending=[...frames.values()];frames.clear();for(const fn of pending)fn(now);}};
- return{round,commands,get lockerOpens(){return lockerOpens;},get rendered(){return rendered;},element:doc.querySelector,advance,mouse:pressed=>send(pressed?'mousedown':'mouseup',{button:0}),key:code=>{send('keydown',{code});send('keyup',{code});},target:t=>target=t,
+ return{round,commands,get lockerOpens(){return lockerOpens;},get rendered(){return rendered;},element:doc.querySelector,advance,mouse:pressed=>send(pressed?'mousedown':'mouseup',{button:0}),down:code=>send('keydown',{code}),up:code=>send('keyup',{code}),key:code=>{send('keydown',{code});send('keyup',{code});},target:t=>target=t,
   take(kind){round.player._slots[0]={id:0,action:kind,progress:0,readyAt:0};round.player._selectedSlot=0;round.player._drawnSlot=null;round.selected=round.player.action=kind;target={kind:'desk'};if(!round.player._drawerOpen)this.key('KeyE');target={kind:'item',slot:0};this.key('KeyE');target=null;assert.equal(round.snapshot().drawer.drawnSlot,0);},
   close(){game.dispose();for(const[name,descriptor]of saved){if(descriptor)Object.defineProperty(globalThis,name,descriptor);else delete globalThis[name];}}
  };
@@ -153,5 +156,113 @@ test('carrying a pen into the office cannot trap a pupil in the chair or write o
   Object.assign(p,{x:OFFICE_CHAIR.x,z:OFFICE_CHAIR.z});f.target({kind:'office-chair',id:OFFICE_CHAIR.id});f.key('KeyE');assert.equal(p.seated,true);assert.equal(p._officeChair,true);assert.equal(f.round.snapshot().drawer.canReturn,false);
   assert.equal(f.round.togglePenMode(),false,'there is no classroom book at the office chair');assert.equal(f.round.snapshot().player.penTwirling,true);
   f.target({kind:'office-desk',id:p._officeDeskId});f.key('KeyE');assert.equal(p.seated,false,'E must offer a way out while Q cannot reach the original desk');assert.equal(p._penTaken,true);assert.equal(p._penSeatId,source);assert.equal(f.round.score,0);
+ }finally{f.close();}
+});
+
+test('E and touch resolve the target once per press, without reusing an earlier hover',()=>{
+ const f=fixture();
+ try{
+  for(const press of [()=>f.key('KeyE'),()=>f.commands.interact()]){
+   f.target({kind:'desk'});f.advance(.1);
+   f.target(null);press();assert.equal(f.round.snapshot().drawer.open,false);
+   let reads=0;
+   f.target(()=>++reads===1?{kind:'desk'}:null);
+   press();assert.equal(f.round.snapshot().drawer.open,true);
+   f.round.setDrawerOpen(false);
+  }
+ }finally{f.close();}
+});
+test('empty hands get the sit prompt only in range, and it vanishes when another player takes the seat',()=>{
+ const f=fixture();try{
+  const r=f.round,p=r.player,seat=r.seats[p.seatId],t={kind:'chair',id:seat.id};
+  Object.assign(p,{seated:false,seatId:null,x:seat.x,z:seat.z+1.38});
+  f.target(t);f.advance(.1);
+  assert.equal(r.interact(seat.id),false);assert.equal(f.element('#touch-e').label,undefined);
+  p.z=seat.z+.84;f.advance(.1);
+  assert.equal(f.element('#touch-e').label,'坐下');
+  const other=r.students.find(o=>o!==p);other.seatId=seat.id;other.seated=true;
+  assert.equal(interactionIntent(r.snapshot(),t,'E'),null);
+  other.seated=false;
+  f.key('KeyE');assert.equal(p.seatId,seat.id);assert.equal(p.seated,true);
+ }finally{f.close();}
+});
+test('door prompts use the same aim and reach as starting the hold, releasing stops just that hold',()=>{
+ const f=fixture();
+ try{
+  const r=f.round,p=r.player,t={kind:'rear-door',id:'rear',doorId:'rear'};
+  updateLayoutDoors(r.layout,{rearDoorClosed:true});
+  Object.assign(p,{x:5.15,z:-8,yaw:Math.PI/2,seated:false,seatId:null});
+  assert.equal(r.setDoorUse(true,false,'rear'),false);assert.equal(interactionIntent(r.snapshot(),t,'E'),null);
+  p.x=6.30;f.target(t);assert.ok(interactionIntent(r.snapshot(),t,'E').hold);
+  f.down('KeyE');f.advance(.42);assert.ok(r._doorUse);f.up('KeyE');assert.equal(r._doorUse,false);
+  f.down('KeyE');f.advance(2.1);f.up('KeyE');assert.equal(r.layout.rearDoorClosed,false);
+ }finally{f.close();}
+});
+test('an E tap never cancels unrelated held actions or floods the command queue with release commands',()=>{
+ const f=fixture();try{
+  const calls=[];
+  for(const name of ['setFixtureUse','setRescue','setWriting','setDoorUse'])f.round[name]=(...args)=>calls.push([name,...args]);
+  f.target({kind:'desk'});f.key('KeyE');f.commands.interactEnd();
+  assert.equal(f.round.snapshot().drawer.open,true);assert.deepEqual(calls,[]);
+ }finally{f.close();}
+});
+test('a batched E press keeps the aim that preceded it when the player turns before send',()=>{
+ const r=Object.assign(Object.create(NetworkRound.prototype),{_connected:true,_last:{},_state:{role:'student'},_queued:[],_lookSeq:0});
+ r.setLook(0,0);r.setLook(Math.PI/2,0);r.setDoorUse(true,false,'rear');r.setLook(.5,0);r.setLook(.4,.1);
+ assert.deepEqual(r._queued.map(c=>[c.name,...c.args]),[['setLook',Math.PI/2,0],['setDoorUse',true,false,'rear'],['setLook',.4,.1]]);
+});
+
+test('only a refused interaction sends feedback, never a stale batch or normal key release',async()=>{
+ const r=Object.assign(Object.create(NetworkRound.prototype),{_connected:true,_events:[],_last:{},_state:{role:'student'},_queued:[],_lookSeq:0,_rtt:50});
+ const press={method:'takeGroundItem',args:[8]};
+ r._post=async(_,payload)=>{
+  assert.deepEqual(JSON.parse(JSON.stringify(payload.commands[0])),{name:'takeGroundItem',args:[8],inputSeq:0});
+  return {results:[false,false]};
+ };
+ r.sendInteraction(press);r.setRescue(null);await r._flush();
+ assert.deepEqual(r.drainEvents(),[{type:'interaction-rejected',method:'takeGroundItem'}]);
+ r._post=async()=>({results:[true,false]});
+ r.sendInteraction(press);r.setRescue(null);await r._flush();assert.deepEqual(r.drainEvents(),[]);
+ r._post=async()=>{r._inflight.clear();return {results:[false]};};
+ r.sendInteraction(press);await r._flush();assert.deepEqual(r.drainEvents(),[]);
+});
+
+test('E handles a single pending bell press even with multiple taps while preparing the classroom',async()=>{
+ let finishLoading;
+ const loading=new Promise(resolve=>{finishLoading=resolve;});
+ let preparations=0,rings=0;
+ const f=fixture({scene:{classAssetsReady:false,prepareClassAssets(){preparations++;return loading;}}});
+ try{
+  f.round.stage='gathering';f.round.startBell=()=>{rings++;return true;};f.target({kind:'bell'});
+  f.key('KeyE');f.key('KeyE');f.commands.interact();
+  assert.equal(preparations,1);assert.equal(rings,0);
+  finishLoading();await loading;await Promise.resolve();
+  assert.equal(rings,1);
+ }finally{f.close();}
+});
+test('pickup prompt follows the physical item, disappears after a competing pickup, and cannot take another item',()=>{
+ const f=fixture();try{
+  const r=f.round,p=r.player;
+  Object.assign(p,{x:0,z:0,seated:false,seatId:null,yaw:0});
+  const a=spawnLoose(r,p,'burger'),b=spawnLoose(r,p,'chips'),target={kind:'ground-item',id:a.id,action:'burger'};
+  f.target(target);Object.assign(a,{x:0,z:3,y:.12});
+  assert.equal(interactionIntent(r.snapshot(),target,'E'),null);
+  a.z=.7;assert.equal(interactionIntent(r.snapshot(),target,'E').label,'拿取');
+  r.groundItems.delete(a.id);f.key('KeyE');assert.equal(p._drawnSlot,null);assert.ok(r.groundItems.has(b.id));
+  Object.assign(b,{x:0,z:.7,y:.1});f.target({kind:'ground-item',id:b.id,action:b.action});f.key('KeyE');
+  assert.equal(r.groundItems.has(b.id),false);assert.equal(r.snapshot().selected,'chips');
+ }finally{f.close();}
+});
+test('supply cart E only offers a reachable lid and an available item in an open cart',()=>{
+ const f=fixture({map:'playground'});try{
+  const r=f.round,cart=PLAYGROUND_LAYOUT.coolers[0];
+  const lid={kind:'cooler-lid',id:0},item={kind:'cooler-item',id:0};
+  Object.assign(r.player,{seated:false,x:cart.x+4,z:cart.z});
+  assert.equal(interactionIntent(r.snapshot(),lid,'E'),null);
+  r.player.x=cart.x+Math.sin(cart.yaw)*.9;
+  assert.equal(interactionIntent(r.snapshot(),item,'E'),null);
+  f.target(lid);f.key('KeyE');assert.ok(r.snapshot().coolerLids[0]);
+  f.target(item);f.key('KeyE');assert.equal(r.snapshot().coolerSlots[0],null);
+  r.dropItem();assert.equal(interactionIntent(r.snapshot(),item,'E'),null);
  }finally{f.close();}
 });

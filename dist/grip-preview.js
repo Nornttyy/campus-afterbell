@@ -3,14 +3,14 @@ import {endOfJoint,installGripDrag} from './grip-drag.js?v=campus-117&rev=172';
 import * as T from './vendor/three.module.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from './vendor/addons/controls/OrbitControls.js';
-import {createRiggedPalm} from './student-assets.js?v=campus-285&rev=285';
-import {createDeskHands} from './game-actors.js?v=campus-285&rev=285';
+import {createRiggedPalm} from './student-assets.js?v=campus-286&rev=286';
+import {createDeskHands} from './game-actors.js?v=campus-286&rev=286';
 import {CLASSROOM_PROP_SOURCES} from './prop-assets.js?v=campus-83';
 import {teacherGripProps,seatChalkInHand} from './grip-tools.js?v=campus-117&rev=200';
 import {createPropGripLayer,createGripLayer,gripSides,teacherItem,FINGERS} from './item-grips.js?v=campus-117&rev=206';
 import {TEXTBOOK,bookSpineHeight} from './study-book58.js?v=campus-281&rev=281';
-import {createUpperFloorView} from './upper-floor-view85.js?v=campus-285&rev=285';
-import {createMapActivityView} from './map-activity-view77.js?v=campus-285&rev=285';
+import {createUpperFloorView} from './upper-floor-view85.js?v=campus-286&rev=286';
+import {createMapActivityView} from './map-activity-view77.js?v=campus-286&rev=286';
 const vec=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 function makeBook(redraw){
   const group=new T.Group(),{leafWidth:w,leafHeight:h,leafYaw,readingTilt}=TEXTBOOK,loader=new T.TextureLoader();
@@ -108,7 +108,7 @@ export function createGripPreview(canvas,lookup,edit){
     if(id==='book'){if(!book){book=makeBook(draw);scene.add(book);}book.visible=true;prop=book;}
     if(id==='answerCard'){
       if(!exam){exam=createUpperFloorView({scene:isolated,box(){},mat:(color,options)=>new T.MeshStandardMaterial({color,...options}),texture:canvasTexture});exam.setMap('exam');exam.setSeats([{id:0,deskX:0,deskZ:0,yaw:Math.PI}]);isolated.position.y=-1.43;}
-      exam.update({player:{seatId:0,seated:true},students:[],exam:{mode:'card',card:0,cards:[0,1]},drawer:{open:true}});
+      exam.update({player:{seatId:0,seated:true},students:[],exam:{mode:'card',card:0,cardSlot:0,cards:[0,1,2]},drawer:{open:true}});
       prop=exam.gripAnswerSlip(rig.getHand('left'));
     }
     if(id==='plunger'){

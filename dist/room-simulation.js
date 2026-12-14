@@ -1,19 +1,19 @@
-import {cleanupKey} from './cleanup215.js?v=campus-285&rev=285';
+import {cleanupKey} from './cleanup215.js?v=campus-286&rev=286';
 import {nextStudentAppearance} from './class-dismissal92.js?v=campus-102';
 import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=185';
-import {MEAL_COUNT,QUESTION_COUNT} from './upper-floors85.js?v=campus-92&rev=174';
-import {reachesSchoolDoor} from './door-interaction54.js?v=campus-285&rev=285';
+import {MEAL_COUNT,QUESTION_COUNT,validCardSlot} from './upper-floors85.js?v=campus-286&rev=286';
+import {reachesSchoolDoor} from './door-interaction54.js?v=campus-286&rev=286';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {validComputerPlayback} from './computer-rules55.js?v=campus-96';
 import {DEFAULT_ROUND_SETTINGS,validRoundSettings} from './round-settings55.js?v=campus-271&rev=271';
 import {movementScale,groundMoveSpeed} from './movement55.js?v=campus-283&rev=283';
 const randomToken=()=>Array.from(globalThis.crypto.getRandomValues(new Uint8Array(24)),n=>n.toString(16).padStart(2,'0')).join('');
 const newMemberId=()=>globalThis.crypto.randomUUID?.()??randomToken();
-import {ClassroomRound,CLASSROOM_ACTIONS,AI_WALK_SPEEDS,RESCUE_DURATION} from './classroom-rules.js?v=campus-285&rev=285';
-import {TeacherRound} from './teacher-rules.js?v=campus-285&rev=285';
-import * as Layout from './classroom-layout.js?v=campus-285&rev=285';
-import {playableCampusMap} from './campus-destinations.js?v=campus-285&rev=285';
-import {transferLiftPose,createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-285&rev=285';
+import {ClassroomRound,CLASSROOM_ACTIONS,AI_WALK_SPEEDS} from './classroom-rules.js?v=campus-286&rev=286';
+import {TeacherRound} from './teacher-rules.js?v=campus-286&rev=286';
+import * as Layout from './classroom-layout.js?v=campus-286&rev=286';
+import {playableCampusMap} from './campus-destinations.js?v=campus-286&rev=286';
+import {transferLiftPose,createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-286&rev=286';
 const finite=n=>typeof n==='number'&&Number.isFinite(n);
 const variants=new Set(['boy','girl','glasses','ponytail']);
 const cleanName=value=>String(value||'同学').replace(/[\u0000-\u001f<>]/g,'').slice(0,16)||'同学';
@@ -63,12 +63,10 @@ class SharedRound extends TeacherRound{
  _advanceCaptivity(dt){
   super._advanceCaptivity(dt);
   // Global transport/stun runs once. Rescue progress belongs to each human.
-  for(const member of this.room?.members.values()||[]){if(member.role==='teacher'||!member.connected)continue;this.room.withMember(member,()=>{
-   if(this._rescueId===null)return;
-   const target=this.rescueTarget();if(target?.id!==this._rescueId){ClassroomRound.prototype.setRescue.call(this,null);return;}
-   this._rescueProgress=Math.min(1,this._rescueProgress+dt/RESCUE_DURATION);
-   if(this._rescueProgress>=1-1e-9){this._release(target,this.player);ClassroomRound.prototype.setRescue.call(this,null);}
-  });}
+  for(const member of this.room?.members.values()||[]){
+   if(member.role==='teacher'||!member.connected||member.context._rescueId===null)continue;
+   this.room.withMember(member,()=>this._advanceHeldRescue(dt));
+  }
  }
  _seatForClass(actor){if(actor.networkHuman)return;return super._seatForClass(actor);}
  _advanceRescuer(actor,dt){
@@ -262,7 +260,7 @@ export class CampusRoom{
   if(command==='takeCookedPiece'&&(!Number.isInteger(args[0])||!this.sim.hotpots[args[0]]||!Number.isSafeInteger(args[1])||args[1]<0))throw new RoomError(400,'无效涮菜');
   if(command==='takeMeal'&&(!Number.isInteger(args[0])||args[0]<0||args[0]>=MEAL_COUNT))throw new RoomError(400,'无效餐位');
   if(command==='setExamCopy'&&args[0]!==null&&(!Number.isInteger(args[0])||!this.sim.students[args[0]]))throw new RoomError(400,'无效同学');
-  if(command==='setExamMode'&&(!['paper','card','close'].includes(args[0])||args[0]==='card'&&![0,1].includes(args[1])))throw new RoomError(400,'无效试卷操作');
+  if(command==='setExamMode'&&(!['paper','card','close'].includes(args[0])||args[0]==='card'&&!validCardSlot(args[1])))throw new RoomError(400,'无效试卷操作');
   if(command==='setExamUse'&&args[0]!==null&&(!Number.isInteger(args[0])||args[0]<-1||args[0]>=QUESTION_COUNT))throw new RoomError(400,'无效题号');
   if(['takeSlot','selectSlot'].includes(command)&&(!Number.isInteger(args[0])||args[0]<0||args[0]>3||!member.context.player._slots[args[0]]))throw new RoomError(400,'无效物品位置');
   // The teacher is not in the student array while a pupil's context is active.

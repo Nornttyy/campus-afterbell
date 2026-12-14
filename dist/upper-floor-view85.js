@@ -1,9 +1,9 @@
-import {DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-285&rev=285';
+import {DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-286&rev=286';
 import * as T from './vendor/three.module.js';
-import {createDeskItem} from './game-actors.js?v=campus-285&rev=285';
-import {CORRIDOR} from './classroom-layout.js?v=campus-285&rev=285';
+import {createDeskItem} from './game-actors.js?v=campus-286&rev=286';
+import {CORRIDOR} from './classroom-layout.js?v=campus-286&rev=286';
 import {restDeskItem} from './prop-assets.js?v=campus-83';
-import {SERVING_BELTS,MEAL_COUNT,mealPortion,EXAM_QUESTIONS} from './upper-floors85.js?v=campus-92&rev=174';
+import {SERVING_BELTS,MEAL_COUNT,mealPortion,EXAM_QUESTIONS,EXAM_CARD_SLOTS} from './upper-floors85.js?v=campus-286&rev=286';
 
 const paperWidth=.89,paperDepth=.60;
 const paperFont='"PingFang SC","Microsoft YaHei",sans-serif';
@@ -137,7 +137,7 @@ export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,
    const back=surface(desk,card,cardBack,.14,.977,-.52);back.rotation.set(-.41,Math.PI,0,'YXZ');back.visible=false;
    paperSeats.set(id,{desk,sheet,back});
   }
-  for(const id of [0,1]){const cardMesh=surface(group,card,cardMaterial(id),0,0,0,true);cardMesh.name='drawer-answer-card-'+id;cards.push(cardMesh);}
+  for(let id=0;id<EXAM_CARD_SLOTS;id++){const cardMesh=surface(group,card,cardMaterial(id),0,0,0,true);cardMesh.name='drawer-answer-card-'+id;cards.push(cardMesh);}
   held=surface(group,own(new T.PlaneGeometry(.25,.40)),cardMaterial(0),0,0,0);held.name='answer-card-in-hand';
   return group;
  }
@@ -197,39 +197,49 @@ export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,
    const key=exam.answered+'-'+exam.hint;
    if(liveSheet.userData.key!==key){const map=liveSheet.map,c=map.image?.getContext?.('2d');if(c){drawSheet(c,map.image.width,map.image.height,exam.answered,exam.hint);map.needsUpdate=true;}liveSheet.userData.key=key;}place.sheet.material=liveSheet;
   }
-  // Keep the second slip on the tray while the first is in the student's hand.
+  // Hide only the held slot. Older room snapshots may have a two-slot tray.
   const extension=place?(drawerRecords?.get(seat.id)?.open??1):0;
+  const heldSlot=exam?.cardSlot??exam?.cards?.indexOf(exam.card);
   for(const [id,c]of cards.entries()){
    if(!place||!exam||exam.complete||!state.drawer?.open||extension<=.12){c.visible=false;continue;}
-   if(!exam.mode||c.userData.question==null)c.userData.question=exam.cards[id];
-   c.visible=!exam.mode||(exam.mode==='card'&&c.userData.question!==exam.card);
+   c.userData.question=exam.cards[id];
+   c.visible=c.userData.question!=null&&(!exam.mode||exam.mode==='card'&&id!==heldSlot);
    if(!c.visible)continue;
    if(c.parent!==place.desk)place.desk.add(c);
-   c.position.set(id?.17:-.17,.668,-.169-DESK_DRAWER_TRAVEL*extension);
+   c.position.set(((exam.cards.length-1)/2-id)*.232,.671,-.138-DESK_DRAWER_TRAVEL*extension);
    c.material=cardMaterial(c.userData.question);
   }
-  held.visible=!!(place&&exam?.mode==='card');
-  if(held.visible&&activeCard!==exam.card){held.material=cardMaterial(exam.card);activeCard=exam.card;}
+  const reading=!!(place&&exam?.mode==='card');
+  if(reading&&(!held.visible||activeCard!==exam.card)){
+   // Raise the paper towards the direction in which it was picked up.
+   // Lock this pose until the slip is returned, so free look stays independent.
+   const yaw=(p.yaw??seat.yaw??0)-(seat.yaw||0);
+   const turn=T.MathUtils.clamp(Math.atan2(Math.sin(yaw),Math.cos(yaw)),-1.05,1.05);
+   const depth=Number.isFinite(seat.x)?Math.hypot(seat.deskX-seat.x,seat.deskZ-seat.z):.78;
+   slipPose.position.set(.048*Math.cos(turn)+.173*Math.sin(turn),.964,-depth+.173*Math.cos(turn)-.048*Math.sin(turn));
+   slipPose.rotation.set(-1.22,Math.PI+turn,.035,'YXZ');slipPose.updateMatrix();
+   held.material=cardMaterial(exam.card);activeCard=exam.card;
+  }
+  held.visible=reading;
  }
  function setReaderHand(id,hand){const place=paperSeats.get(id);if(place)place.readerHand=hand;}
  // Pose the wrist relative to its desk. Mount the printed slip in the hand's
  // render pass so the thumb can cover the front and the index sit behind it.
  const slipPose=new T.Object3D(),slipIndex=new T.Vector3(),slipThumb=new T.Vector3();
- slipPose.position.set(-.072,.932,-.625);slipPose.rotation.set(-1.10,Math.PI,.035,'YXZ');slipPose.updateMatrix();
  function gripAnswerSlip(hand){
   if(mode!=='exam'||!held?.visible||!hand||!lastPaper)return;
   hand.setCurl(.52);
   const palm=hand.group;
   lastPaper.desk.updateWorldMatrix(true,false);
   slipPose.matrixWorld.multiplyMatrices(lastPaper.desk.matrixWorld,slipPose.matrix);
-  slipIndex.set(-.113,-.103,-.005).applyMatrix4(slipPose.matrixWorld);
+  slipIndex.set(-.113,-.128,-.005).applyMatrix4(slipPose.matrixWorld);
   palm.parent.worldToLocal(slipIndex);
   palm.position.copy(slipIndex).sub(hand.indexTip().multiply(palm.scale).applyQuaternion(palm.quaternion));
   palm.updateWorldMatrix(true,false);
   if(held.parent!==palm)palm.add(held);
   held.matrix.multiplyMatrices(held.matrix.copy(palm.matrixWorld).invert(),slipPose.matrixWorld);
   held.matrix.decompose(held.position,held.quaternion,held.scale);
-  slipThumb.set(-.096,-.098,.005).applyMatrix4(slipPose.matrixWorld);
+  slipThumb.set(-.096,-.123,.005).applyMatrix4(slipPose.matrixWorld);
   hand.aimThumb(palm.worldToLocal(slipThumb));
   return held;
  }

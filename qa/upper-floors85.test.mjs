@@ -77,7 +77,10 @@ test('a finished paper awards its completion bonus once and the desk supplies or
  // Keep the teacher looking at the board while exercising a long sequence of player input.
  r._perceive=()=>{};
  for(let i=0;i<12;i++){
-  r.setDrawerOpen(true);assert.equal(r.setExamMode('card',i%2),true);
+  r.setDrawerOpen(true);
+  const cards=r.snapshot().exam.cards;
+  const slot=cards[i%3]!=null?i%3:cards.findIndex(q=>q!=null);
+  assert.equal(r.setExamMode('card',slot),true);
   assert.equal(r.setExamUse(-1),true);r.step(2);const q=r.snapshot().exam.hint;
   assert.ok(Number.isInteger(q));r.setExamMode('close');r.setExamMode('paper');r.setExamUse(q);r.step(2.02);r.setExamMode('close');
  }
@@ -140,7 +143,9 @@ test('first-person answer slip shares the palm render pass and leaves the hand o
   const tip=new T.Vector3(.02,.04,.01),hand={group:palm,setCurl(){},indexTip:()=>tip.clone(),aimThumb(){}};
   view.gripAnswerSlip(hand);
   const card=palm.getObjectByName('answer-card-in-hand');assert.ok(card?.visible);assert.equal(card.parent,palm);
-  assert.ok(card.localToWorld(new T.Vector3(-.113,-.103,-.005)).distanceTo(palm.localToWorld(tip.clone()))<1e-6);
+  const contact=card.worldToLocal(palm.localToWorld(tip.clone()));
+  assert.ok(Math.abs(contact.x+.113)<1e-6&&Math.abs(contact.z+.005)<1e-6);
+  assert.ok(contact.y<-.11&&contact.y>-.155,'grip stays at the lower left edge, below the answer');
   assert.equal(observerHand.children.filter(o=>o.visible).length,1);
   state.exam.mode=null;state.students=[];view.update(state);assert.equal(card.visible,false);assert.equal(observerHand.children[0].visible,false);
  }finally{view.dispose();}
