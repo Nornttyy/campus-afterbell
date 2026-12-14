@@ -1,5 +1,5 @@
 import {ART_NAMES} from './art-studio287.js?v=campus-287&rev=287';
-import {CORRIDOR,LIFT,mapKind} from './classroom-layout.js?v=campus-287&rev=287';
+import {CORRIDOR,LIFT,mapKind} from './classroom-layout.js?v=campus-288&rev=288';
 // Only in-game notices verified in the supplied screenshots / reference audit.
 // Never forward server text, AI observations or debug events into subtitles.
 export function referenceNotice(event, role) {
