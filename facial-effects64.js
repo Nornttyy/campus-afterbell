@@ -500,11 +500,14 @@ vec2 lidMask(vec4 eye){
       vec3 dye=vec3(${fabricDye[variant].join(',')});
       vec3 dyed=outgoingLight;
       dyed.r=dyed.r*.72+dye.r*dyed.b*.34;
-      dyed.gb*=mix(vec2(.49,.49),vec2(1.15,.98),key*key)*mix(vec2(1.),dye.gb,.83);
-      dyed.g+=.065*outgoingLight.b*key*key;
+      // Sky still reaches the top of a sleeve in the shadow of the head.
+      // Ease the change from open sky to direct sun on curved cloth.
+      float clothLight=key*(.58+.42*key);
+      dyed.gb*=mix(vec2(.67,.55),vec2(1.17,1.0),clothLight)*mix(vec2(1.),dye.gb,.83);
+      dyed.g+=outgoingLight.b*(.027*skySide+.051*clothLight);
       dyed*=1.-.19*cavityShade;
       outgoingLight=mix(outgoingLight,dyed,blueArea);
-      outgoingLight*=mix(vec3(1.),mix(vec3(1.07,.94,.84),vec3(1.,.98,.96),key)*(.87+.13*skySide),whiteArea);
+      outgoingLight*=mix(vec3(1.),mix(vec3(.95,.93,.93),vec3(1.,.99,.968),key)*(.79+.18*skySide),whiteArea);
       // A hem casts onto the top of the trousers. The shirt receives
       // bounce at the waist but is shaded in the fold below the chin.
       float hemLine=1.-smoothstep(.603,.683,p.y);

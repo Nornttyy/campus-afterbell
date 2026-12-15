@@ -51,7 +51,8 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
   let seed=314;for(let i=0;i<2200;i++){seed=Math.imul(seed,1664525)+1013904223>>>0;const x=seed%w,y=(seed>>>9)%h;c.fillStyle=i%2?'rgba(88,98,104,.045)':'rgba(253,254,250,.044)';c.fillRect(x,y,1,1);}
  });textures.add(compactLaminate);
  const panel=material('#fff',{map:compactLaminate,roughness:.73,metalness:0}),edge=material('#303a3a',{roughness:.58}),feet=material('#784d47',{roughness:.56}),porcelain=material('#e7e7db',{roughness:.24}),seatMat=material('#f4f2e5',{roughness:.31}),inside=material('#afb5a7',{roughness:.36}),water=material('#8fa79a',{roughness:.18,metalness:.06}),steel=material('#a3aaa5',{metalness:.56,roughness:.31});
- for(const m of [panel,porcelain,seatMat,steel])daylight?.bind(m,'fixture');
+ daylight?.bind(panel,standaloneFloor?'toiletPanel':'fixture');
+ for(const m of [porcelain,seatMat,steel])daylight?.bind(m,'fixture');
  const woodMap=texture(256,512,(c,w,h)=>{c.fillStyle='#c7bda8';c.fillRect(0,0,w,h);for(let i=0;i<85;i++){const x=(i*43.271)%w;c.strokeStyle=i%3?'rgba(101,77,45,.024)':'rgba(255,241,196,.13)';c.lineWidth=.5+(i%3)*.35;c.beginPath();c.moveTo(x,0);c.bezierCurveTo(x+Math.sin(i)*3,h*.3,x+Math.cos(i)*3,h*.7,x,h);c.stroke();}});textures.add(woodMap);const wood=material('#fff',{map:woodMap,bumpMap:woodMap,bumpScale:.0014,roughness:.60}),shelf=material('#786443',{roughness:.76});
  if(standaloneFloor){
  const floorMap=finishes.tile?.clone()||texture(512,512,(c,w,h)=>{c.fillStyle='#b3c1c3';c.fillRect(0,0,w,h);for(let y=0;y<h;y+=128)for(let x=0;x<w;x+=128){c.fillStyle=((x+y)/128)%2?'#adbdc1':'#b8c6c8';c.fillRect(x+1,y+1,126,126);c.strokeStyle='#9aaeb3';c.lineWidth=1.5;c.strokeRect(x+.5,y+.5,127,127);}});textures.add(floorMap);floorMap.wrapS=floorMap.wrapT=T.RepeatWrapping;// There are four tiles across either source image; keep each tile square.
@@ -67,9 +68,9 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
  });
  joints.colorSpace=T.NoColorSpace;joints.wrapS=joints.wrapT=T.RepeatWrapping;
  joints.repeat.copy(floorMap.repeat);textures.add(joints);
- const floor=material('#b5c1ca',{map:floorMap,bumpMap:joints,bumpScale:.0018,roughnessMap:joints,roughness:.68});
- floor.userData.campusReflection=.45;
- daylight?.bind(floor,'fixture');
+ const floor=material('#b5c1ca',{map:floorMap,bumpMap:joints,bumpScale:.0018,roughnessMap:joints,roughness:.79});
+ floor.userData.campusReflection=.32;
+ daylight?.bind(floor,'toiletFloor');
  const floorMesh=render(own(new T.PlaneGeometry(13.85,18.80)),floor,[.275,.007,-.60],fixed,[-Math.PI/2,0,0]);floorMesh.name='toilet-tiled-floor';floorMesh.castShadow=false;
  }
  const placeFixture=toiletFixtures({own,render,rounded,box,porcelain,seatMat,water,steel});

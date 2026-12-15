@@ -95,7 +95,7 @@ export function createFluorescentLighting(campusRooms,assets){
   if(!day||!plan)return;
   bounds(uniforms.schoolClassBounds.value,classroomLift!=null?plan.rooms[2]:null);
   uniforms.schoolClassLift.value=classroomLift??0;
-  uniforms.schoolClassOutput.value=map==='cleanup'?.68:1;
+  uniforms.schoolClassOutput.value=map==='cleanup'?.43:1;
   if(!plan.field){plan.field=bake(plan.rooms);assets.add(plan.field.texture);}
   if(plan===selected)return;
   selected=plan;
