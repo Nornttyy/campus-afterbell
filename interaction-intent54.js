@@ -1,8 +1,8 @@
 import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=185';
-import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-288&rev=288';
-import {withinSeatReach,withinOfficeReach,OFFICE_CHAIRS,officeChairForDesk} from './classroom-layout.js?v=campus-288&rev=288';
-import {reachesSchoolDoor} from './door-interaction54.js?v=campus-288&rev=288';
-import {withinPickupReach,coolerPoint} from './field-items116.js?v=campus-288&rev=288';
+import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-289&rev=289';
+import {withinSeatReach,withinOfficeReach,OFFICE_CHAIRS,officeChairForDesk} from './classroom-layout.js?v=campus-289&rev=289';
+import {reachesSchoolDoor} from './door-interaction54.js?v=campus-289&rev=289';
+import {withinPickupReach,coolerPoint} from './field-items116.js?v=campus-289&rev=289';
 
 function canSit(s,id){
  const seat=s.seats?.[id],p=s.player;
@@ -22,7 +22,6 @@ export function interactionIntent(s,target,key){
  const stallSeat=s.map==='toilet'||s.seats?.[p.seatId]?.surface==='toilet';
  const storageDoor=(stallSeat||s.map==='dorm')&&!p.officeChair;
  if(s.paused||s.status!=='playing'||s.elevator?.phase==='travel')return null;
- if(s.art?.active)return key==='Q'?intent('artInput',['put'],'放下画笔'):null;
  if(key==='E'){
   if(s.stage==='dismissal'||p.caught||p.computerActive||p.mapActivity||s.exam?.mode||['stunned','carried','bound'].includes(p.captivity))return null;
   if(target?.kind==='ground-item'&&s.groundItems&&!withinPickupReach(p,s.map,s.groundItems.find(item=>item.id===target.id)))return null;
@@ -85,8 +84,6 @@ export function interactionIntent(s,target,key){
    if(!Number.isSafeInteger(lap)||lap<0||s.mealsTaken?.[id]===lap)return null;
    return intent('takeMeal',[id,lap],'取餐');
   }
-  if(target?.kind==='art-paper'&&s.art&&p.seated&&target.id===p.seatId&&!d.open&&!p.officeChair)
-   return s.art.full?null:intent('artInput',['take',target.id,s.art.serial],'拿起画笔');
   if(target?.kind==='exam-paper')return intent('setExamMode',['paper'],'拿起红笔');
   if(target?.kind==='exam-card')return intent('setExamMode',['card',target.id],'拿起答案卡');
  }

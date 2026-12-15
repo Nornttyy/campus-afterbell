@@ -1,5 +1,5 @@
 import {computerControls} from './computer-rules55.js?v=campus-287&rev=287';
-import {attacks} from './teacher-attacks129.js?v=campus-288&rev=288';
+import {attacks} from './teacher-attacks129.js?v=campus-289&rev=289';
 import {readControls,keyLabel} from './control-settings64.js?v=campus-249&rev=249';
 // Presentation consumes authoritative scores; names and points are never
 // invented from an animation or inferred from the number of eaten objects.
@@ -7,7 +7,7 @@ export function hud54Model(s){
  const rows=(s.leaderboard||[]).filter(p=>Number.isFinite(p.points)&&p.points>=0).map(p=>({id:p.id,name:String(p.name||'同学'),points:p.points,caught:!!p.caught,isSelf:!!p.isSelf})).sort((a,b)=>b.points-a.points||a.id-b.id);
  return {rows,score:s.score,target:s.target,caught:s.caughtCount,total:s.teamSize,winner:s.status==='won'?'学生':'老师',reason:s.status==='won'?'捣蛋度已满':s.resultReason==='timeout'?'下课时间到':s.resultReason==='teacher-left'?'老师已离开':'所有学生已抓捕',teacherName:s.teacher?.name||'老师'};
 }
-import {heldUseLabel} from './round-guide287.js?v=campus-288&rev=288';
+import {heldUseLabel} from './round-guide287.js?v=campus-289&rev=289';
 export {heldUseLabel};
 export function createReferenceHUD({document:doc=globalThis.document,root,bindings=readControls,touchMode=()=>false}){
  if(!doc?.createElement||!root?.append)return {update(){},finish(){},dispose(){}};
@@ -60,7 +60,7 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
    if(signature!==lastRank){lastRank=signature;rankList.replaceChildren(...model.rows.map((p,i)=>{const li=make('li');li.dataset.self=String(p.isSelf);li.append(make('span','rank-place',(i+1)+'.'),make('span','rank-name',p.name),make('strong','rank-points',Math.floor(p.points+1e-8)));return li;}));}
    const p=s.player,carrying=s.drawer.drawnSlot!=null,pen=carrying&&s.selected==='pen',reading=p.seated&&p.bookRaised&&!carrying;
    const pc=p.computerActive?p.computer:null,pcKeys=pc?computerControls(pc):null;
-   const heldKey=JSON.stringify([pc?.app,pcKeys?.primary,s.drawer.canReturn,carrying,reading,s.selected,p.penWriting,p.caught,p.seated,s.paused,s.stage,s.teacher?.variant,s.role,s.map,p.crouched,p.onBed,p.lying,p.broomHook,s.art?.active,s.art?.finished,s.exam?.mode,s.teacher?.carriedId,mobile,bindings().keys]);
+   const heldKey=JSON.stringify([pc?.app,pcKeys?.primary,s.drawer.canReturn,carrying,reading,s.selected,p.penWriting,p.caught,p.seated,s.paused,s.stage,s.teacher?.variant,s.role,s.map,p.crouched,p.onBed,p.lying,p.broomHook,s.exam?.mode,s.teacher?.carriedId,mobile,bindings().keys]);
    if(heldKey!==lastHeld){lastHeld=heldKey;held.replaceChildren();held.hidden=p.caught||s.paused;if(!held.hidden){
     if(pc){
      if(!mobile){
@@ -80,10 +80,6 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
     if(s.role==='teacher'){
      held.append(keyLine('鼠标',s.teacher.variant==='doubao'?'横劈':'扔粉笔'));
      if(s.stage==='class'){skill.replaceChildren(keyLine(mobile?'技能':keyLabel(key.skill),s.teacher.variant==='doubao'?'竖劈':'黑板擦'),skillText,bar);held.append(skill);}
-    }
-    if(s.art?.active){
-     if(!s.art.finished)held.append(keyLine('鼠标','上色'));
-     held.append(keyLine('Q','放下画笔'));
     }
     if(s.exam?.mode)held.append(keyLine('鼠标',s.exam.mode==='card'?'看答案':'答题'),keyLine('Q',s.exam.mode==='card'?'放回卡片':'放下红笔'));
     if(s.role==='teacher'&&s.teacher.carriedId!=null)held.append(keyLine('Q','放下同学'));

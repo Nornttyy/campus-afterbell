@@ -1,5 +1,5 @@
-import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-283&rev=283';
-import {CLASSROOM} from './classroom-layout.js?v=campus-288&rev=288';
+import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-289&rev=289';
+import {CLASSROOM} from './classroom-layout.js?v=campus-289&rev=289';
 import {handSkinShading} from './first-person-skin112.js?v=campus-281&rev=281';
 import * as T from './vendor/three.module.js';
 
@@ -149,7 +149,7 @@ export function setCharacterNight(model,night=false,windowShadows=false){
    if(night)lit.defines={...lit.defines,CAMPUS_NIGHT:1};
    if(!night){
     lit.defines={...lit.defines,CAMPUS_DAY_LIGHT:1};
-    if(day.userData.studentSceneDaylight)lit.defines.CAMPUS_SCENE_DAYLIGHT=1;
+    if(day.userData.sceneDaylight)lit.defines.CAMPUS_SCENE_DAYLIGHT=1;
     if(day.defines?.CAMPUS_PALM)lit.defines.CAMPUS_PALM=1;
     // The direct-to-canvas path uses the same display transform as the compositor.
     lit.fog=false;
@@ -168,7 +168,7 @@ export function setCharacterNight(model,night=false,windowShadows=false){
        if(!actorWindowsOn||any(lessThan(p.xz,actorRoom.xy))||any(greaterThan(p.xz,actorRoom.zw)))return vec3(1.);
        vec2 field=texture2D(actorWindowMap,p.xz*actorWindowUV.xy+actorWindowUV.zw).rg;
        float light=mix(field.r,field.g,smoothstep(.4,2.25,p.y));
-       return mix(vec3(.82,.85,.89),vec3(1.16,1.11,1.05),smoothstep(.09,.78,light));
+       return mix(vec3(.77,.825,.90),vec3(1.20,1.135,1.045),smoothstep(.09,.78,light));
       }
       vec3 campusHemisphereTint(float upward){
        return mix(dayGroundTint,daySkyTint,upward)*localWindowFill;
@@ -186,13 +186,13 @@ export function setCharacterNight(model,night=false,windowShadows=false){
         vec3 outgoingLight=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse+totalEmissiveRadiance)*localWindowFill;
         float up=dot(normal,viewMatrix[1].xyz);
         float wrap=smoothstep(-.65,.80,dot(normal,mat3(viewMatrix)*campusActorSunDir)+.25*up);
-        vec3 bounce=mix(vec3(.75,.75,.81),vec3(1.05,1.025,1.00),wrap);
+        vec3 bounce=mix(vec3(.68,.72,.82),vec3(1.07,1.04,1.00),wrap);
         outgoingLight*=bounce;
        #else
         vec3 outgoingLight=diffuseColor.rgb*(skyLight+${DAY_SUN_SCALE.toFixed(2)}*directLightOnCloth);
        #endif`);
     };
-    lit.customProgramCacheKey=()=>day.customProgramCacheKey()+'-map-day281-'+Boolean(day.userData.studentSceneDaylight);
+    lit.customProgramCacheKey=()=>day.customProgramCacheKey()+'-map-day281-'+Boolean(day.userData.sceneDaylight);
    }
    cache.set(day,lit);dayMaterials.set(lit,day);
    day.addEventListener('dispose',()=>{lit.dispose();cache.delete(day);dayMaterials.delete(lit);});

@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {SHADED_FACE_ALPHA} from './surface-contact281.js?v=campus-285&rev=285';
+import {SHADED_FACE_ALPHA} from './surface-contact281.js?v=campus-289&rev=289';
 import {sculptStudentFace} from './student-face-shape75.js?v=campus-285&rev=285';
 import {uniformCrestCenter} from './uniform-detail102.js?v=campus-285&rev=285';
 import {STUDENT_EYE_REGIONS,STUDENT_FRINGE_Y} from './student-eyes56.js?v=campus-285&rev=285';
@@ -187,7 +187,8 @@ export function createFacialEffects(model,{variant='boy',barrette=null}={}){
    (mouthAnchor?`faceRestPosition.w=(faceRestFromLocal*vec4(position,1.)).y-${mouthHeight.toFixed(5)};`:'');
   const patch=source=>{
    const material=source.clone(),previous=source.onBeforeCompile,cache=source.customProgramCacheKey.bind(source);
-   material.userData.studentSceneDaylight=variant!=='teacher';
+   // The teacher and pupils share the same diffuse light at the board.
+   material.userData.sceneDaylight=true;
    // All student skin and uniforms are closed outer surfaces. Casting from
    // the back faces removes triangle-shaped self-shadow acne on their fronts.
    if(variant!=='teacher')material.shadowSide=T.BackSide;

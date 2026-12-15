@@ -2,19 +2,19 @@ import {courtyardBlocks,createCampusSkyline} from './campus-skyline284.js?v=camp
 import {createWallFinish} from './wall-finish190.js?v=campus-117&rev=191';
 import {DORM_CORRIDOR_SOLIDS} from './dorm-layout70.js?v=campus-95&rev=202';
 import {createBoardInk} from './board-ink93.js?v=campus-93&rev=196';
-import {makeOfficeFloor,fitOfficeInterior,staffroomFinish} from './staff-office92.js?v=campus-101&rev=191';
+import {makeOfficeFloor,fitOfficeInterior,staffroomFinish} from './staff-office92.js?v=campus-289&rev=289';
 import {cloneFurniture67,placeFurniture67} from './furniture-assets67.js?v=campus-99';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSnapshot} from './school-door-motion65.js?v=campus-92&rev=185';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
-import {createCampusWallProps} from './campus-wall-props54.js?v=campus-288&rev=288';
-import {buildDesktop55} from './computer-hardware55.js?v=campus-288&rev=288';
+import {createCampusWallProps} from './campus-wall-props54.js?v=campus-289&rev=289';
+import {buildDesktop55} from './computer-hardware55.js?v=campus-289&rev=289';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-270&rev=270';
-import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-270&rev=270';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-288&rev=288';
-import {CLASS_TURN,turnedClass,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,TIER_STEPS} from './classroom-layout.js?v=campus-288&rev=288';
-import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-288&rev=288';
+import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-289&rev=289';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-289&rev=289';
+import {CLASS_TURN,turnedClass,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,TIER_STEPS} from './classroom-layout.js?v=campus-289&rev=289';
+import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-289&rev=289';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=189';
 const [OFFICE_DESK]=OFFICE_DESKS,[OFFICE_CHAIR]=OFFICE_CHAIRS;
 // Editable architecture based on the observed classroom/corridor, not a flat photo.
@@ -508,7 +508,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  for(let i=0;i<3;i++){cylinder(boards,[-.21+i*.13,1.01,-.26],[.017,1.95,.017],[0,0,-.05+i*.045],clutter);B(cabinetBack,[-.21+i*.13,.12,-.26],[.13,.15,.08],clutter);}
  // Office shares the north wall with the classroom and can actually be entered.
  const office=new T.Group();office.name='walkable-teacher-office';ends.add(office);
- makeOfficeFloor(officeFloor,assets,mesh,office);
+ makeOfficeFloor(staffroomFinish(officeFloor,'floor',officeDay),assets,mesh,office);
  const officeWidth=OFFICE.maxX-OFFICE.minX,officeMidX=(OFFICE.minX+OFFICE.maxX)/2,officeStart=CLASSROOM.maxZ,officeEnd=OFFICE.maxZ+.20,officeDepth=officeEnd-officeStart,officeMidZ=(officeStart+officeEnd)/2;
  const officeCeiling=staffroomFinish(mat('#c6c5b7',{roughness:.95}),'ceiling',officeDay);
  for(const x of[OFFICE.minX-.10,OFFICE.maxX+.10])B(officePaint,[x,wallY,officeMidZ],[.20,wallHeight,officeDepth],office);
@@ -786,9 +786,9 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  // Positions are local to the movable classroom ceiling, as are the fixtures.
  const classroomLamps=[-6.40,-.70,4.58].flatMap(z=>[-3.60,3.64].map(x=>({x,y:4.090,z,halfLength:.755})));
  const fluorescents=createFluorescentLighting([
-  {...CORRIDOR,minZ:doorwayZ,height:CEILING_HEIGHT,lamps:hallLampCenters,power:5.6},
-  {...OFFICE_WORLD,maxZ:doorwayZ,lamps:officeLampCenters,power:11.4,desks:OFFICE_WORLD_DESKS},
-  {...CLASSROOM,height:CEILING_HEIGHT,lamps:classroomLamps,power:6.2,housingSpill:.036,reflector:true,maxLift:TIERED_CEILING_HEIGHT-CEILING_HEIGHT}
+  {...CORRIDOR,minZ:doorwayZ,height:CEILING_HEIGHT,lamps:hallLampCenters,power:6.9,housingSpill:.22},
+  {...OFFICE_WORLD,maxZ:doorwayZ,lamps:officeLampCenters,power:13.2,desks:OFFICE_WORLD_DESKS},
+  {...CLASSROOM,height:CEILING_HEIGHT,lamps:classroomLamps,power:6.9,housingSpill:.065,reflector:true,maxLift:TIERED_CEILING_HEIGHT-CEILING_HEIGHT}
  ],assets);
  const daylight=createClassroomDaylight(openings,hallLampCenters,assets);
  assets.add(daylight.seatShade);assets.add(daylight.sky);assets.add(daylight.afternoonSky);assets.add(daylight.fieldSky);assets.add(daylight.coachSky);assets.add(daylight.coolSky);
@@ -973,7 +973,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    newspaperMaterial.map=['toilet','exam'].includes(mapKind(map))&&artwork.dayChalkboard?artwork.dayChalkboard:poster;
    newspaper.scale.x=newspaperScale*fitPrint(5.38,2.28,newspaperMaterial.map===artwork.dayChalkboard?1060/450:1881/836)[0]/5.38;
    const turn=turnedClass(map);
-   sashPaint.color.set(['classroom','cleanup','tiered','computer','exam','hotpot','art'].includes(mapKind(map))?'#496663':'#748e8f');
+   sashPaint.color.set(['classroom','cleanup','tiered','computer','exam','hotpot'].includes(mapKind(map))?'#496663':'#748e8f');
    for(const group of [teachingFixtures,rearFixtures]){
     group.rotation.y=turn?Math.PI:0;
     group.position.set(turn?CLASS_TURN.x:0,0,turn?CLASS_TURN.z:0);

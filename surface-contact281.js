@@ -64,7 +64,7 @@ export function createSurfaceContacts(seats){
   // The field shadow map spans the full track. Hold a slightly wider
   // contact under each grounded sole where its filtered shadow falls away.
   const pad=outdoor?size*1.13:size;
-  add(foot.x,floor+(outdoor?.011:.005),foot.z,yaw,.147*pad,.216*pad,(outdoor?.57:.39)*fade);
+  add(foot.x,floor+(outdoor?.011:.005),foot.z,yaw,.147*pad,.216*pad,(outdoor?.62:.49)*fade);
  }
  function actor(bones,floor,yaw,teacher=false,outdoor=false){
   if(!bones||!Number.isFinite(floor))return;

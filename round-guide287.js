@@ -1,5 +1,5 @@
-import {campusFloor,mapKind} from './classroom-layout.js?v=campus-288&rev=288';
-import {destinations} from './reference-notices55.js?v=campus-288&rev=288';
+import {campusFloor,mapKind} from './classroom-layout.js?v=campus-289&rev=289';
+import {destinations} from './reference-notices55.js?v=campus-289&rev=289';
 import {QUESTION_COUNT} from './upper-floors85.js?v=campus-286&rev=286';
 
 // Only use the public snapshot here. A teacher must never learn who is
@@ -15,7 +15,6 @@ const lessons={
  cafeteria:['对准传送带上的餐点取餐。每份只有一人能拿。','沿传送带巡查两边的餐桌。'],
  exam:['看答案卡获得灵感，换红笔后对准试卷答题。','沿过道观察谁在看别人的试卷。'],
  cleanup:['窗边取扫帚，按住清扫旧包装，再捡起发现物。','巡视桌脚和垃圾桶，留意捡起物品的同学。'],
- art:['对准画纸拿笔，按住上色。画好后放笔，打开抽屉取物。','留意画完后打开抽屉的同学。'],
  bus:['走前后楼梯换层，坐下后查看座旁的柜子。','两座楼梯都能换层，别漏掉上层的桌区。'],
  playground:['在补给站打开推车，或捡起售货机掉出的零食。','沿跑道巡查，留意补给站和牌子后面。']
 };
@@ -26,7 +25,6 @@ export function useVerb(s){
  if((s.lobbyRole||s.role)==='teacher')return s.teacher?.variant==='doubao'?'横劈':'扔粉笔';
  if(p.captivity==='bound')return '吹泡泡';
  if(p.burpReadyLeft>0)return '打嗝';
- if(s.art?.active&&!s.art.finished)return '上色';
  if(s.exam?.mode)return s.exam.mode==='card'?'看答案':'答题';
  if(s.drawer?.drawnSlot!=null)return heldUseLabel(s.selected);
  if(s.cleanup&&p.broomHook!=null)return '清扫';
@@ -49,11 +47,7 @@ export function courseInfo(s){
    else if(s.teacherAim?.grabReady)task='靠近眩晕的同学，抓住后带到空柱旁';
   }else if(p.captivity==='bound')task='等待同学救援，按住使用可以吹泡泡';
   else if(p.captivity==='carried')task='被老师抓住了，挂上木桩后才算被捕';
-  else if(s.art&&p.seated&&!p.officeChair){
-   if(s.art.finished)task='放下画笔后，打开抽屉取物';
-   else if(s.art.active)task=s.art.using?'正在上色 · '+Math.floor(s.art.progress*100)+'%':s.art.progress?'已上色 '+Math.floor(s.art.progress*100)+'% · 松手保留进度':'';
-   else if(s.art.full&&!s.drawer?.open)task='抽屉已满，先取出一件物品';
-  }else if(s.exam&&p.seated&&!p.officeChair){
+  else if(s.exam&&p.seated&&!p.officeChair){
    let count=0;
    for(let bits=s.exam.answered>>>0;bits;bits&=bits-1)count++;
    task='已答 '+count+' / '+QUESTION_COUNT+'　灵感 '+s.exam.hints.length+' / 4　可抄 '+Math.max(0,2-s.exam.copies)+' 次';
@@ -81,7 +75,7 @@ export function createRoundGuide({root,pause,result,make}){
   root.dataset.lastMinute=String(s.stage==='class'&&s.timed!==false&&s.timeLeft<=60);
   root.dataset.screenUse=String(!!s.player.computerActive||s.surveillance?.viewing!=null);
   label.hidden=s.elevator?.phase==='travel'||s.paused||s.status!=='playing';
-  const intro=s.stage==='class'&&s.elapsed-firstSeen<6&&!s.art?.active&&s.drawer?.drawnSlot==null&&!s.drawer?.open;
+  const intro=s.stage==='class'&&s.elapsed-firstSeen<6&&s.drawer?.drawnSlot==null&&!s.drawer?.open;
   const text=g.task||(intro?g.intro:'');
   task.hidden=label.hidden||!text||root.dataset.screenUse==='true'||s.holding||s.fixtureUse!=null||s.rescue?.id!=null||s.exam?.mode==='card';
   if(!task.hidden)set(task,text);

@@ -1,4 +1,4 @@
-import {cleaningBins} from './cleanup215.js?v=campus-288&rev=288';
+import {cleaningBins} from './cleanup215.js?v=campus-289&rev=289';
 import {POOL_HALL,POOL_SEATS,POOL_BOARD,POOL_POSTS,POOL_WALLS,POOL_FIXTURES,poolFloor} from './pool-layout.js?v=campus-117&rev=180';
 import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,moveOnBus} from './bus-layout86.js?v=campus-275&rev=275';
 import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-286&rev=286';
@@ -52,7 +52,7 @@ const tierTiles=Object.freeze(TIER_STEPS.flatMap(({minZ,maxX,height},i)=>{
 // All indoor teaching maps share the ordinary classroom's direction: the board
 // is at the same end of the room and the board-side/rear door is the entry.
 // Other purpose-built rooms (toilet, cafeteria, dorm, etc.) retain their own axes.
-export const turnedClass=map=>['classroom','night','cleanup','tiered','computer','hotpot','exam','art'].includes(mapKind(map));
+export const turnedClass=map=>['classroom','night','cleanup','tiered','computer','hotpot','exam'].includes(mapKind(map));
 // The unused inner bay starts after the classroom ends, on the way to the lift.
 export const ALCOVE_ENTRY=Object.freeze({wallX:CORRIDOR.minX,stopX:CORRIDOR.minX-.75,
  minZ:CLASSROOM.maxZ+.68,maxZ:CORRIDOR.maxZ-.80,height:3.42});
@@ -99,7 +99,7 @@ export function withinOfficeReach(player,chair){
 export const OFFICE_BOARD=Object.freeze(endPoint(officeBoardPlan.x,officeBoardPlan.z));
 export const ROLE_LOCKER=Object.freeze({x:CORRIDOR.maxX-.36,z:CORRIDOR.minZ+1.90,yaw:-Math.PI/2});
 export const START_BELL_POSITION=Object.freeze({x:7.43,z:-.50});
-export const CAMPUS_MAPS=Object.freeze(['playground','classroom','night','tiered','computer','toilet','hotpot','dorm','cafeteria','exam','cleanup','art','bus','pool']);
+export const CAMPUS_MAPS=Object.freeze(['playground','classroom','night','tiered','computer','toilet','hotpot','dorm','cafeteria','exam','cleanup','bus','pool']);
 export function mapKind(map='classroom'){const kind=String(map).replace(/[0-9]+$/,'');return kind;}
 // Saved pre-expansion sessions used names such as computer7 and tiered8.
 // Preserve those names and their floor number, while new lobbies use the
@@ -122,7 +122,7 @@ export function createSeatLayout(seed=73,arrangement=null,map='classroom'){
  const ordinary=['classroom','night','cleanup'].includes(mapKind(map));
  const patterns=ordinary?[...LAYOUT_PATTERNS,'facing-aisle']:LAYOUT_PATTERNS;
  const index=Number(seed)>>>0;
- const pattern=mapKind(map)==='cleanup'?'cleanup-aisle':mapKind(map)==='art'?(index%2?'single':'pairs'):patterns.includes(arrangement)?arrangement:ordinary&&index%7===6?'facing-aisle':LAYOUT_PATTERNS[index%LAYOUT_PATTERNS.length];
+ const pattern=mapKind(map)==='cleanup'?'cleanup-aisle':patterns.includes(arrangement)?arrangement:ordinary&&index%7===6?'facing-aisle':LAYOUT_PATTERNS[index%LAYOUT_PATTERNS.length];
  const random=layoutRandom(seed),raw=[];
  // Translate each left-hand desk cluster intact, preserving paired tops, the
  // fixed right-hand stair lane and all authored model sizes.
@@ -173,7 +173,7 @@ export function createSeatLayout(seed=73,arrangement=null,map='classroom'){
   const shift=Math.max(0,...raw.map(s=>s.deskX-lip));
   if(shift>0)for(const desk of raw)desk.deskX-=shift;
  }
- const seats=raw.map((s,id)=>Object.freeze({...s,...(mapKind(map)==='cleanup'?{standing:true,hideBook:true,hidePen:true}:kind==='art'?{hideBook:true,hidePen:true}:{}),id,row:Math.floor(id/6),col:id%6,x:s.deskX-Math.sin(s.yaw)*.78,z:s.deskZ-Math.cos(s.yaw)*.78,pattern,map:mapKind(map)}));
+ const seats=raw.map((s,id)=>Object.freeze({...s,...(mapKind(map)==='cleanup'?{standing:true,hideBook:true,hidePen:true}:{}),id,row:Math.floor(id/6),col:id%6,x:s.deskX-Math.sin(s.yaw)*.78,z:s.deskZ-Math.cos(s.yaw)*.78,pattern,map:mapKind(map)}));
  return Object.freeze(seats);
 }
 function examSeats(seed,turn=false){
@@ -245,7 +245,7 @@ export const WALLS=Object.freeze([...baseWalls,...DOOR_LEAVES,...sealedLift]);
 export const WALL_VOLUMES=Object.freeze([...baseWalls.map(d=>V(d.minX,d.maxX,d.minZ,d.maxZ,d.minY??0,d.maxY??CEILING_HEIGHT)),...DOOR_LEAVES,...sealedLift,...headers]);
 const fixedCeilings=Object.freeze([V(LIFT_ALCOVE.minX-.20,LIFT_ALCOVE.maxX,LIFT_ALCOVE.minZ-.20,LIFT_ALCOVE.maxZ+.20,ALCOVE_ENTRY.height,ALCOVE_ENTRY.height+.16),V(CORRIDOR.minX-.20,CORRIDOR.maxX+.20,CORRIDOR.minZ-.22,portalZ+.20,CEILING_HEIGHT,CEILING_HEIGHT+.16),V(OFFICE.minX-.20,OFFICE.maxX+.20,OFFICE.minZ-.20,OFFICE.maxZ,OFFICE.height,OFFICE.height+.16),V(LIFT.minX-.20,LIFT.maxX+.20,portalZ+.20,LIFT.maxZ+.20,3.12,3.28)]);
 // Height to underside of each room ceiling. The hallway and office have their own slabs.
-const teachingHeights=Object.freeze({classroom:4.72,art:4.72,cleanup:4.10,night:4.10,computer:4.08,hotpot:4.18,toilet:4.04,cafeteria:4.25,exam:4.14,tiered:TIERED_CEILING_HEIGHT});
+const teachingHeights=Object.freeze({classroom:4.72,cleanup:4.10,night:4.10,computer:4.08,hotpot:4.18,toilet:4.04,cafeteria:4.25,exam:4.14,tiered:TIERED_CEILING_HEIGHT});
 export function teachingRoomHeight(map){return mapKind(map)==='pool'?POOL_HALL.height:teachingHeights[mapKind(map)]??CEILING_HEIGHT;}
 const roomCeilings=Object.fromEntries(Object.entries(teachingHeights).map(([map,h])=>[map,Object.freeze([V(west-.20,7.40,-10.20,9.02,h,h+.16),...fixedCeilings])]));
 const poolCeilings=Object.freeze([V(-26,1,-10,8.8,5.2,5.36),V(1,7.2,-10,8.8,3.29,3.41),...fixedCeilings]);
@@ -643,7 +643,7 @@ class RouteHeap{
 // a diagonal aisle crossing into two long detours. Shorten only clear spans
 // on regular desk maps, using the same doors and furniture as the search.
 export function arrivalPath(start,path,context){
-  if(path.length<3||!['classroom','night','tiered','computer','exam','art','cleanup'].includes(mapKind(context.map)))return path;
+  if(path.length<3||!['classroom','night','tiered','computer','exam','cleanup'].includes(mapKind(context.map)))return path;
   const turns=path.filter((b,i)=>{
     if(i===0||i===path.length-1)return true;
     const a=path[i-1],c=path[i+1];

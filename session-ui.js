@@ -1,6 +1,6 @@
-import {useVerb} from './round-guide287.js?v=campus-288&rev=288';
+import {useVerb} from './round-guide287.js?v=campus-289&rev=289';
 import {computerControls} from './computer-rules55.js?v=campus-287&rev=287';
-import {createRadioUI} from './radio-player93.js?v=campus-288&rev=288';
+import {createRadioUI} from './radio-player93.js?v=campus-289&rev=289';
 import {RULE_FIELDS,tuningForm,readTuning} from './round-tuning93.js?v=campus-271&rev=271';
 import {readControls,applyTouchStyle,actionForCode,usesTouchControls} from './control-settings64.js?v=campus-249&rev=249';
 // Browser input and presentation only; score, inventory and Snake live on the server.
@@ -182,10 +182,9 @@ export function createSessionUI({root,commands}){
     if(pc)$('#touch-q').textContent=pc.back;
     $('#touch-use').hidden=!!pc&&!pc.primary;
     $('#touch-use').textContent=pc?.primary||useVerb(s);
-    const drawing=!!s.art?.active;
-    $('#touch-jump').hidden=computer?!s.player.seated:drawing;
+    $('#touch-jump').hidden=computer&&!s.player.seated;
     const posture=$('#touch-crawl');
-    posture.hidden=computer||drawing;
+    posture.hidden=computer;
     posture.textContent=s.player.onBed?(s.player.lying?'坐起':'躺下'):s.role==='teacher'?'奔跑':s.player.crouched?'起身':'爬行';
     $('#touch-jump').textContent=computer?'起身':'跳跃';
     const skillButton=$('#touch-skill');skillButton.hidden=computer||s.role!=='teacher'||s.stage!=='class';skillButton.disabled=(s.teacher?.skillCooldown||0)>0;skillButton.textContent=(s.teacher?.variant==='doubao'?'竖劈':'黑板擦')+(skillButton.disabled?' '+Math.ceil(s.teacher.skillCooldown)+'秒':'');paused=!!s.paused;$('#touch-controls').hidden=!touch||paused;},reset(){radio?.reset();clearTouchInput();settingsDraft.clear();settingsOwner=null;settingsStage=null;settingsEditable=true;lockerAllowed=false;settingsButton.hidden=true;microphoneError='';$('#session-mic').title='';touchSide=touchForward=0;crawl=false;stickId=lookId=null;lookPoint=null;stick.firstElementChild.style.transform='';$('#touch-crawl').setAttribute('aria-pressed','false');computer=false;host.querySelectorAll('dialog[open]').forEach(d=>d.close());},dispose(){radio?.dispose();clearTouchInput();cleanups.forEach(f=>f());settingsButton.remove();host.remove();}};

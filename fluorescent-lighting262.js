@@ -128,7 +128,7 @@ export function createFluorescentLighting(campusRooms,assets){
       vec4 field=texture(schoolTubeField,p*schoolTubeStep+schoolTubeBias);
       vec3 n=normal*mat3(viewMatrix);
       float direct=max(0.,dot(n,field.rgb*2.-1.));
-      vec3 lamp=vec3(1.,.981,.924)*${cap.toFixed(1)}*field.a*(.23+.85*direct);
+      vec3 lamp=vec3(.975,1.,1.)*${cap.toFixed(1)}*field.a*(.19+.91*direct);
       if(inClass)lamp*=schoolClassOutput;
       // Convert tube irradiance to diffuse radiance in the same units as the daylight pass.
       outgoingLight+=lamp*RECIPROCAL_PI*${m.isMeshStandardMaterial?'material.diffuseColor':'diffuseColor.rgb*.64'};

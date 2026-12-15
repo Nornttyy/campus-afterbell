@@ -1,9 +1,9 @@
 import {fieldBlocks,createCampusSkyline} from './campus-skyline284.js?v=campus-284&rev=284';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
-import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-288&rev=288';
+import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-289&rev=289';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
-import {createDeskItem} from './game-actors.js?v=campus-288&rev=288';
+import {createDeskItem} from './game-actors.js?v=campus-289&rev=289';
 import {practiceHurdles,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-283&rev=283';
 export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-283&rev=283';
 
@@ -106,7 +106,7 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  const geometries=new Set(),materials=new Set(),textures=new Set(),batches=new Map(),referenceObjects=[];
  const ownGeo=g=>(geometries.add(g),g),ownTexture=t=>(t&&textures.add(t),t);
  const mat=(color,extra={})=>{const m=new T.MeshStandardMaterial({color,roughness:.77,...extra});materials.add(m);return m;};
- const grass=mat('#ffffff',{map:finishes.turf||ownTexture(surfaceTexture('grass')),roughness:.94}),track=mat('#ffffff',{map:finishes.track||ownTexture(surfaceTexture('track')),roughness:.86});
+ const grass=mat('#ffffff',{map:finishes.turf||ownTexture(surfaceTexture('grass')),roughness:.94}),track=mat('#fff3f9',{map:finishes.track||ownTexture(surfaceTexture('track')),roughness:.86});
  // Use the same patch at a given point on the ground as the player moves.
  // The image supplies the close-cut blades, the two patch sizes supply the slower colour changes.
  grass.onBeforeCompile=shader=>{
@@ -123,8 +123,8 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
    vec2 metres=vMapUv*1.6;
    float patchMix=.64*turfPatch(metres*vec2(.97,1.26))+.36*turfPatch(metres*2.63+vec2(7.3,2.9));
    float wear=smoothstep(.14,.84,patchMix);
-   vec3 clippedGrass=mix(vec3(.139,.189,.022),diffuseColor.rgb,.68);
-   diffuseColor.rgb=clippedGrass*mix(vec3(.50,.53,.27),vec3(.74,.75,.37),wear);`);
+   vec3 clippedGrass=mix(vec3(.114,.197,.033),diffuseColor.rgb,.68);
+   diffuseColor.rgb=clippedGrass*mix(vec3(.462,.52,.34),vec3(.697,.76,.49),wear);`);
  };grass.customProgramCacheKey=()=> 'school-turf214';
  const concrete=mat('#ffffff',{map:ownTexture(surfaceTexture('concrete')),roughness:.86}),wall=mat('#e9e4d3',{map:finishes.wall||null,roughness:.94}),cap=mat('#c9cabc'),steel=mat('#516d6a',{metalness:.27,roughness:.6}),white=mat('#f0efdc'),wood=mat('#ffffff',{map:ownTexture(surfaceTexture('wood')),roughness:.75}),chalk=mat('#0c251c',{roughness:.98}),frame=mat('#84958a',{metalness:.45,roughness:.42});
  // Let rubber aggregate show through the lane paint at the same metre-based UV as the track.
