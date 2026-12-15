@@ -97,15 +97,12 @@ test('an interrupted interaction finger leaves movement and an independent use f
  }finally{f.close();}
 });
 
-test('touch buttons follow art tools, bed posture and seated movement restrictions',()=>{
+test('touch buttons keep the seated layout and follow bed posture',()=>{
  const f=fixture();try{
   f.update({stage:'class',player:{seated:true}});
   assert.equal(f.el('#touch-jump').hidden,false);
   assert.equal(f.el('#touch-crawl').hidden,false);
   assert.equal(f.el('#touch-crawl').textContent,'爬行');
-  f.update({stage:'class',player:{seated:true},art:{active:true}});
-  assert.equal(f.el('#touch-jump').hidden,true);assert.equal(f.el('#touch-crawl').hidden,true);
-  assert.equal(f.el('#touch-use').textContent,'上色');
   f.update({stage:'class',player:{seated:true,onBed:true,lying:true}});
   assert.equal(f.el('#touch-crawl').hidden,false);assert.equal(f.el('#touch-crawl').textContent,'坐起');
   f.update({stage:'class',player:{seated:false,crouched:true}});

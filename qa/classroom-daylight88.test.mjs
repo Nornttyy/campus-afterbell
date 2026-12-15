@@ -5,6 +5,22 @@ import {CLASSROOM,CORRIDOR,DOORS,OFFICE_DESKS,START_BELL_POSITION} from '../dist
 import {createPlaygroundRoom} from '../dist/playground-room70.js';
 import {setCharacterClassroomDay,setCharacterNight} from '../dist/character-materials.js';
 import {campusScene} from './campus-geometry54-helpers.mjs';
+import {createRiggedTeacher} from '../dist/imported-actors.js';
+import {loadGeometry} from './gltf-geometry.mjs';
+
+test('the teacher receives classroom lighting once and returns to the original night material',async()=>{
+ const actor=createRiggedTeacher(await loadGeometry('teacher-v2.glb'));
+ try{
+  const body=actor.group.getObjectByProperty('isSkinnedMesh',true);
+  setCharacterNight(actor.group,true);
+  const night=body.material;
+  assert.ok(night.defines.CAMPUS_NIGHT&&!night.defines.CAMPUS_SCENE_DAYLIGHT);
+  setCharacterNight(actor.group,false,true);
+  assert.ok(body.material.defines.CAMPUS_SCENE_DAYLIGHT&&body.receiveShadow);
+  setCharacterNight(actor.group,true);
+  assert.equal(body.material,night);
+ }finally{actor.dispose();}
+});
 
 test('a moving character uses the current classroom window field and releases it on other floors',()=>{
  const {campus,dispose}=campusScene(),daylight=campus.daylight;
@@ -44,6 +60,9 @@ test('ordinary classroom floor shade follows the physical desk and chair when a 
   setSeats([{deskX:2,deskZ:-2,x:2,z:-2.78,yaw:0}]);
   assert.equal(sample(-2,1),0);
   assert.ok(sample(2,-2)>95&&sample(2,-2.78)>75);
+  setSeats([{deskX:2,deskZ:-2,x:2,z:-2.78,yaw:0,standing:true}]);
+  assert.ok(sample(2,-2)>95);
+  assert.equal(sample(2,-2.78),0,'no chair shadow in the cleared aisle');
  }finally{dispose();}
 });
 

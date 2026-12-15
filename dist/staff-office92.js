@@ -16,12 +16,19 @@ export function staffroomFinish(material,kind,day){
     float nearGlass=smoothstep(${office.minZ.toFixed(3)},${office.maxZ.toFixed(3)},p.y)*(1.0-smoothstep(2.5,6.5,abs(p.x-${((office.minX+office.maxX)/2).toFixed(3)})));
     float edge=max(0.0,min(min(p.x-${office.minX.toFixed(3)},${office.maxX.toFixed(3)}-p.x),min(p.y-${office.minZ.toFixed(3)},${office.maxZ.toFixed(3)}-p.y)));
     ${kind==='ceiling'?`float cove=smoothstep(.04,.95,edge);
-     vec3 ceilingBounce=mix(vec3(.39,.43,.42),vec3(.66,.69,.67),cove)+vec3(.08,.11,.13)*nearGlass;
+     vec3 ceilingBounce=mix(vec3(.40,.45,.48),vec3(.70,.75,.78),cove)+vec3(.11,.14,.17)*nearGlass;
      reflectedLight.indirectDiffuse*=ceilingBounce;
      reflectedLight.directDiffuse*=mix(vec3(.77,.81,.79),vec3(.94,.96,.94),cove);`
+    :kind==='floor'?`
+     // The oak floor carries a baked footprint for each desk in its vertex colours.
+     vec3 woodBounce=mix(vec3(.85,.90,.97),vec3(1.25,1.19,1.10),nearGlass);
+     #ifdef USE_COLOR
+      woodBounce*=mix(.71,1.0,smoothstep(.45,1.,vColor.r));
+     #endif
+     reflectedLight.indirectDiffuse*=woodBounce*mix(.78,1.,smoothstep(.02,.61,edge));`
     :`float footing=smoothstep(.1,.86,staffPosition.y)*smoothstep(.0,.48,3.95-staffPosition.y);
      float corner=smoothstep(.0,1.32,min(min(abs(p.x-${office.minX.toFixed(3)}),abs(${office.maxX.toFixed(3)}-p.x))+min(abs(p.y-${office.minZ.toFixed(3)}),abs(${office.maxZ.toFixed(3)}-p.y)),2.0));
-     reflectedLight.indirectDiffuse*=mix(vec3(.57,.60,.55),vec3(.81,.80,.75),footing*corner)+vec3(.09,.14,.18)*nearGlass;`}
+     reflectedLight.indirectDiffuse*=mix(vec3(.51,.55,.57),vec3(.82,.84,.84),footing*corner)+vec3(.18,.22,.25)*nearGlass;`}
    }`);
  };
  material.customProgramCacheKey=()=>key+'-office-'+kind+'-101';

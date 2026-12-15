@@ -39,7 +39,7 @@ test('peer hosted rooms and client snapshots accept every reopened map',()=>{
  }
 });
 
-for(const map of ['pool'])test(map+' is unavailable in saved selections, rooms and lift controls',()=>{
+for(const map of ['pool','art'])test(map+' is unavailable in saved selections, rooms and lift controls',()=>{
  assert.equal(playableCampusMap(map),null);
  assert.equal(createSoloRound({map}).map,'classroom');
  const room=CampusRoom.forPlay({map,floor:campusFloor(map)});
@@ -48,6 +48,6 @@ for(const map of ['pool'])test(map+' is unavailable in saved selections, rooms a
  assert.equal(solo.travelFloor(map),false);assert.equal(solo.elevator.used,false);
  const host=new PeerRoomHost({code:'981181',map,floor:campusFloor(map)},()=>{});
  try{const join=host.request('host','/join',{});assert.equal(join.room.map,'classroom');board(host.clients.get('host').context.player);
- assert.throws(()=>host.request('host','/api/command',{name:'travelFloor',args:[map]}),/暂未开放/);
+ assert.throws(()=>host.request('host','/api/command',{name:'travelFloor',args:[map]}),map==='art'?/楼层不存在/:/暂未开放/);
  }finally{host.close();}
 });
