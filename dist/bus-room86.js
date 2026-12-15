@@ -8,7 +8,7 @@ import {END_ORIGIN} from './campus-ends.js?v=campus-101&rev=189';
 import {BUS,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-275&rev=275';
 import {seatPads,stationBay,stationFrost,stationSunlight,coachSunlight,queuePrint} from './coach-finish93.js?v=campus-275&rev=275';
 import {paintCityBays,paintFoliage} from './excursion-city93.js?v=campus-93';
-import {createToiletRoom} from './toilet-room70.js?v=campus-270&rev=270';
+import {createToiletRoom} from './toilet-room70.js?v=campus-290&rev=290';
 
 export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationDoorModel,roleLocker,schoolBell,hallLamp,boardInk,stationFloor,fluorescents,finishes={}}){
  const group=new T.Group();group.name='excursion-ground-floor';scene.add(group);group.visible=false;
@@ -57,7 +57,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
    }
   });
   grain.wrapS=grain.wrapT=T.RepeatWrapping;
-  const asphalt=C('#fff',.96,{map:grain}),floor=C('#edf1f0',.88,{metalness:0});
+  const asphalt=C('#fff',.96,{map:grain}),floor=C('#d3dce5',.88,{metalness:0});
   const tread=texture(192,192,(c,w,h)=>{
    c.fillStyle='#9ba8ac';c.fillRect(0,0,w,h);
    for(let y=-12;y<h+12;y+=24)for(let x=-12;x<w+12;x+=24){

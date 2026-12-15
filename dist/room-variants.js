@@ -1,21 +1,53 @@
-import {createCleanupView} from './cleanup-view215.js?v=campus-289&rev=289';
-import {createBusRoom} from './bus-room86.js?v=campus-275&rev=275';
-import {createPoolRoom} from './pool-room.js?v=campus-270&rev=270';
+import {createCleanupView} from './cleanup-view215.js?v=campus-290&rev=290';
+import {createBusRoom} from './bus-room86.js?v=campus-290&rev=290';
+import {createPoolRoom} from './pool-room.js?v=campus-290&rev=290';
 import {VisibleGroup} from './visible-group158.js?v=campus-117&rev=158';
-import {mountCooler} from './field-fixtures116.js?v=campus-289&rev=289';
-import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-289&rev=289';
-import {createUpperFloorView} from './upper-floor-view85.js?v=campus-289&rev=289';
-import {createToiletRoom} from './toilet-room70.js?v=campus-270&rev=270';
+import {mountCooler} from './field-fixtures116.js?v=campus-290&rev=290';
+import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-290&rev=290';
+import {createUpperFloorView} from './upper-floor-view85.js?v=campus-290&rev=290';
+import {createToiletRoom} from './toilet-room70.js?v=campus-290&rev=290';
 import {createDormRoom} from './dorm-room70.js?v=campus-95&rev=202';
-import {createPlaygroundRoom} from './playground-room70.js?v=campus-289&rev=289';
+import {createPlaygroundRoom} from './playground-room70.js?v=campus-290&rev=290';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-94&rev=156';
-import {createHotpotRoom} from './hotpot-room70.js?v=campus-289&rev=289';
+import {createHotpotRoom} from './hotpot-room70.js?v=campus-290&rev=290';
 import {placeFurniture67,hasComputer67,MONITOR67} from './furniture-assets67.js?v=campus-99';
 import * as T from './vendor/three.module.js';
-import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-289&rev=289';
-import {buildLaptop55,buildComputerDrawer55} from './computer-hardware55.js?v=campus-289&rev=289';
+import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-290&rev=290';
+import {buildLaptop55,buildComputerDrawer55} from './computer-hardware55.js?v=campus-290&rev=290';
 import {createComputerChair} from './computer-chair273.js?v=campus-273&rev=273';
-import {SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,BOARD,LAB_LAPTOP,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-289&rev=289';
+import {SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,BOARD,LAB_LAPTOP,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-290&rev=290';
+// Static baking puts the divider strips and writing surface in workstation
+// coordinates. Reuse those coordinates across all instances and seat layouts.
+function labBounce(material,desk){
+ const prepare=material.onBeforeCompile,cacheKey=material.customProgramCacheKey();
+ const divider=LAB_DIVIDER;
+ material.onBeforeCompile=function(shader,renderer){
+  prepare.call(this,shader,renderer);
+  shader.uniforms.labExtents={value:new T.Vector4(divider.side,divider.depth*.5,divider.bottom,divider.top)};
+  shader.uniforms.labScreenZ={value:LAB_MONITOR.forward};
+  const varying='varying vec3 stationPoint;\n';
+  shader.vertexShader=varying+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nstationPoint=position;');
+  shader.fragmentShader=varying+'uniform vec4 labExtents;uniform float labScreenZ;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+   float sideRoom=max(0.,labExtents.x-abs(stationPoint.x));
+   float backRoom=max(0.,labExtents.y-stationPoint.z);
+   float screenDistance=abs(stationPoint.z-labScreenZ);
+   ${desk?`// The stand interrupts the diffuse return from the upper partitions.
+    vec2 d=max(vec2(0.),vec2(abs(stationPoint.x),screenDistance)-vec2(.154,.077));
+    float baseContact=1.-smoothstep(.0,.104,length(d));
+    float surround=smoothstep(.0,.155,min(sideRoom,backRoom));
+    diffuseColor.rgb*=mix(.44,1.02,surround)*(1.-.56*baseContact);`:`
+    float height=smoothstep(labExtents.z,labExtents.w,stationPoint.y);
+    float corner=1.-smoothstep(.005,.283,max(sideRoom,backRoom));
+    float behind=1.-smoothstep(.0,.34,backRoom);
+    float nearScreen=1.-smoothstep(.02,.43,screenDistance);
+    float openFace=smoothstep(labScreenZ-.32,labScreenZ+.16,stationPoint.z);
+    float occlusion=(.43*corner+.18*behind+.22*openFace)*(1.-.46*height);
+    diffuseColor.rgb*=mix(.74,1.14,height)*(1.-occlusion);
+    diffuseColor.rgb+=vec3(.035,.045,.057)*nearScreen;`}
+  `);
+ };
+ material.customProgramCacheKey=()=>cacheKey+(desk?'-lab-top':'-lab-etched');
+}
 export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeStatic,batchHardware,boardInk,finishes={},menus=null,drawerRecords=null,screenContent=null,officeScreens=new Map(),coachFixtures}){
  const upper=createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,drawerRecords,finishes});
  const builders={
@@ -46,7 +78,7 @@ export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeS
  function buildLab(){
   if(laptop)return;
   const labTop=texture(512,336,(c,w,h)=>{
-   c.fillStyle='#b7c2bd';c.fillRect(0,0,w,h);
+   c.fillStyle='#cbc7bc';c.fillRect(0,0,w,h);
    let seed=94;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
    for(let i=0;i<21000;i++){c.fillStyle=i%2?'rgba(70,85,80,.10)':'rgba(245,246,224,.19)';c.fillRect(rand()*w,rand()*h,1.1,1);}
    const shade=(x,y,r,dx,dy)=>{c.save();c.translate(x,y);c.scale(dx,dy);const g=c.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,'rgba(41,53,52,.26)');g.addColorStop(.66,'rgba(42,55,54,.12)');g.addColorStop(1,'rgba(50,59,51,0)');c.fillStyle=g;c.fillRect(-r,-r,2*r,2*r);c.restore();};
@@ -56,12 +88,13 @@ export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeS
   cableGeometry=new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(.13,.866,.19),new T.Vector3(.23,.87,.22),new T.Vector3(.256,.869,.277),new T.Vector3(.303,.869,.328),new T.Vector3(.314,.868,.346)]),10,.004,5,false);
   const shell=mat('#424b59',{roughness:.48}),keys=mat('#d5d9df',{roughness:.72}),base=mat('#909ba9',{metalness:.35,roughness:.48}),top=mat('#fff',{map:labTop,roughness:.77}),trim=mat('#607d7b',{roughness:.62}),shadow=mat('#27353d',{roughness:.85});
   const rail=mat('#317693',{roughness:.54}),frame=mat('#454d52',{metalness:.25,roughness:.55});
-  const frost=mat('#b5b1a9',{roughness:.65});
-  const stripe=mat('#94928c',{transparent:true,opacity:.97,roughness:.42,depthWrite:false});
+  const frost=mat('#d2cec7',{roughness:.65});
+  const stripe=mat('#aaa7a1',{transparent:true,opacity:.97,roughness:.42,depthWrite:false});
   for(const m of [top,trim,base,frost,stripe])daylight?.bind(m,'fixture');
   // The divider is etched glass. The denser bands occlude the next workstation; a narrow highlight separates
   // frosted bands; the dense laminate below keeps a broad, quiet highlight.
-  frost.userData.campusReflection=.26;stripe.userData.campusReflection=.49;
+  frost.userData.campusReflection=.22;stripe.userData.campusReflection=.35;
+  labBounce(top,true);labBounce(frost,false);labBounce(stripe,false);
   const imported=hasComputer67();
   // Top of the home row in seat space. The supplied keyboard has lower
   // keycaps and a wider front rim than the fallback keyboard.

@@ -1,8 +1,8 @@
-import {POT_MOUTH} from './hotpot-rules94.js?v=campus-289&rev=289';
+import {POT_MOUTH} from './hotpot-rules94.js?v=campus-290&rev=290';
 import {hotpotFood,setDish} from './hotpot-food94.js?v=campus-94&rev=206';
 import * as T from './vendor/three.module.js';
 
-import {CORRIDOR} from './classroom-layout.js?v=campus-289&rev=289';
+import {CORRIDOR} from './classroom-layout.js?v=campus-290&rev=290';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-94&rev=156';
 export {HOTPOT_TABLE_SIZE,HOTPOT_TABLE_HEIGHT,HOTPOT_TABLES,HOTPOT_SEATS,HOTPOT_SCREENS,HOTPOT_SOLIDS} from './hotpot-layout70.js?v=campus-94&rev=156';
 function chamferedSlab(width,depth,height,cut){
@@ -40,9 +40,24 @@ export function createHotpotRoom({daylight,parent,box,rounded,mat,texture,bakeSt
  const ownGeometry=g=>(ownedGeometries.add(g),g),material=(color,extra={})=>{const m=mat(color,extra);ownedMaterials.add(m);return m;};
  const render=(geo,m,p,root=fixed,rotation=null)=>{const mesh=new T.Mesh(geo,m);mesh.position.set(...p);if(rotation)mesh.rotation.set(...rotation);mesh.castShadow=true;mesh.receiveShadow=true;root.add(mesh);return mesh;};
  const grain=texture(512,256,(c,w,h)=>{c.fillStyle='#dda63e';c.fillRect(0,0,w,h);for(let i=0;i<112;i++){const y=(i*37.71)%h;c.strokeStyle=i%3?'rgba(126,64,19,.085)':'rgba(255,226,142,.16)';c.lineWidth=.5+(i%4)*.36;c.beginPath();c.moveTo(0,y);c.bezierCurveTo(w*.25,y+Math.sin(i)*4,w*.7,y+Math.cos(i)*5,w,y+Math.sin(i*.7)*3);c.stroke();}});ownedTextures.add(grain);grain.wrapS=grain.wrapT=T.RepeatWrapping;
- const wood=material(finishes.veneer?'#fff0be':'#ffffff',{map:finishes.veneer||grain,roughness:.46}),edge=material('#a35d21',{roughness:.56}),pedestal=material('#8d391f',{roughness:.61}),screenWood=material('#985723',{roughness:.58}),screenLight=material('#bb7830',{roughness:.57}),potEnamel=material('#75443b',{metalness:.22,roughness:.39}),silver=material('#d3cfc0',{metalness:.68,roughness:.29}),broth=material(finishes.broth?'#ffffff':'#a61713',{map:finishes.broth||null,roughness:.225,metalness:0}),cabbage=material('#e8d9a0',{roughness:.67}),greens=material('#6e8d38',{roughness:.68});
- silver.userData.campusReflection=.88;
- broth.userData.campusReflection=.57;
+ const wood=material(finishes.veneer?'#fff0be':'#ffffff',{map:finishes.veneer||grain,roughness:.46}),edge=material('#a35d21',{roughness:.56}),pedestal=material('#8d391f',{roughness:.61}),screenWood=material('#985723',{roughness:.58}),screenLight=material('#bb7830',{roughness:.57}),potEnamel=material('#e5e2dd',{metalness:.38,roughness:.33}),silver=material('#d3cfc0',{metalness:.68,roughness:.29}),broth=material(finishes.broth?'#db8d86':'#980c0d',{map:finishes.broth||null,roughness:.292,metalness:0}),cabbage=material('#e8d9a0',{roughness:.67}),greens=material('#6e8d38',{roughness:.68});
+ // The slab's upper UVs are in metres around its own centre, before batching.
+ // The bowl base has a .58 m radius. Soften its shadow out past the flared rim.
+ wood.defines={...wood.defines,USE_UV:1};
+ wood.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
+   float diningTop=smoothstep(.42,.94,dot(normal,viewMatrix[1].xyz));
+   float potDistance=length(vUv);
+   float potOcclusion=.43+.57*smoothstep(.55,.88,potDistance);
+   vec3 returned=mix(vec3(.77,.65,.57),vec3(1.14,1.19,1.22)*potOcclusion,diningTop);
+   reflectedLight.indirectDiffuse*=returned;
+   reflectedLight.directDiffuse*=returned;
+  `);
+ };
+ wood.customProgramCacheKey=()=> 'dining-slab-contact290';
+ potEnamel.userData.campusReflection=1.10;
+ silver.userData.campusReflection=1.06;
+ broth.userData.campusReflection=.32;
  // The oil film changes the reflection at the edge of the red broth.
  if(finishes.broth){broth.bumpMap=finishes.broth;broth.bumpScale=.0014;}
  const soupTime={value:0};broth.onBeforeCompile=shader=>{shader.uniforms.hotpotTime=soupTime;shader.vertexShader='uniform float hotpotTime;\n'+shader.vertexShader;shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed.z += .0016 * sin(uv.x*19. + hotpotTime*1.5) * cos(uv.y*17. - hotpotTime);');};broth.customProgramCacheKey=()=> 'hotpot-broth70';

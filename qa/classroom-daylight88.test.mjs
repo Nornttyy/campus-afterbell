@@ -7,6 +7,8 @@ import {setCharacterClassroomDay,setCharacterNight} from '../dist/character-mate
 import {campusScene} from './campus-geometry54-helpers.mjs';
 import {createRiggedTeacher} from '../dist/imported-actors.js';
 import {loadGeometry} from './gltf-geometry.mjs';
+import {toiletPlan,stallPoint} from '../dist/toilet-layout70.js';
+import {hotpotLayout} from '../dist/hotpot-layout70.js';
 
 test('the teacher receives classroom lighting once and returns to the original night material',async()=>{
  const actor=createRiggedTeacher(await loadGeometry('teacher-v2.glb'));
@@ -66,6 +68,33 @@ test('ordinary classroom floor shade follows the physical desk and chair when a 
  }finally{dispose();}
 });
 
+test('partition, table and screen shadows use the selected plan and clear on room changes',()=>{
+ const {campus,dispose}=campusScene();
+ try{
+  const {setSeats,seatShade}=campus.daylight,{data,width,height}=seatShade.image;
+  function sample({x,z}){
+   const col=Math.floor((x-CLASSROOM.minX)/(CLASSROOM.maxX-CLASSROOM.minX)*width);
+   const row=Math.floor((z-CLASSROOM.minZ)/(CLASSROOM.maxZ-CLASSROOM.minZ)*height);
+   return data[row*width+col];
+  }
+  for(const seed of [0,1,2]){
+   const plan=toiletPlan(seed),s=plan.stalls[0];
+   setSeats(plan.seats);
+   assert.ok(sample(plan.seats[0])>120);
+   assert.equal(sample({x:0,z:0}),0);
+   assert.equal(sample(stallPoint(s,.84,0))>83,s.groupSize===1);
+  }
+  for(const turned of [true,false])for(const seed of [0,1]){
+   const plan=hotpotLayout(seed,turned);
+   setSeats(plan.seats);
+   for(const table of plan.tables)assert.ok(sample(table)>190);
+   for(const screen of plan.screens)assert.ok(sample(screen)>130);
+  }
+  setSeats([]);
+  assert.ok(data.every(x=>x===0));
+ }finally{dispose();}
+});
+
 test('daylight comes through real openings and follows both rows of hall fixtures',()=>{
  const {campus,dispose}=campusScene();
  try{
@@ -77,6 +106,8 @@ test('daylight comes through real openings and follows both rows of hall fixture
    return data.subarray(offset,offset+4);
   }
   assert.ok(at(-6,.8)[1]>at(0,.8)[1]+90,'the courtyard window lights the nearest desk');
+  const between=at(0,-.70)[2];
+  for(const tube of campus.classroomLamps)assert.ok(at(tube.x,tube.z)[2]>between+160);
   assert.ok(at(12.3,CORRIDOR.maxZ-6.7)[0]>at(12.3,-6)[0]+90,'the lift-side exterior window lights the hall floor');
   const mid=(CORRIDOR.minX+CORRIDOR.maxX)/2,z=CORRIDOR.minZ+3+4.5;
   for(const x of [mid-1.16,mid+1.16]){
