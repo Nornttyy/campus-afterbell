@@ -1,7 +1,7 @@
-import {DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-293&rev=293';
+import {DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-294&rev=294';
 import * as T from './vendor/three.module.js';
-import {createDeskItem} from './game-actors.js?v=campus-293&rev=293';
-import {CORRIDOR,CLASSROOM,CLASS_TURN,turnedClass} from './classroom-layout.js?v=campus-293&rev=293';
+import {createDeskItem} from './game-actors.js?v=campus-294&rev=294';
+import {CORRIDOR,CLASSROOM,CLASS_TURN,turnedClass} from './classroom-layout.js?v=campus-294&rev=294';
 import {restDeskItem} from './prop-assets.js?v=campus-83';
 import {SERVING_BELTS,MEAL_COUNT,mealPortion,mealInReach,EXAM_QUESTIONS,EXAM_CARD_SLOTS} from './upper-floors85.js?v=campus-291&rev=291';
 

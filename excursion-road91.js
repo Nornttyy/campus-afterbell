@@ -2,10 +2,10 @@
 // section that has left the camera's range is redressed for the road ahead.
 import * as T from './vendor/three.module.js';
 import {ROAD_SECTION_LENGTH as LENGTH,ROAD_RADIUS,roadSectionAt,sectionRandom} from './excursion-journey91.js?v=campus-93';
-import {cityGlazing,leafCards,streetCrown} from './excursion-city93.js?v=campus-93';
+import {cityGlazing,leafCards,streetCrown} from './excursion-city93.js?v=campus-294&rev=294';
 
 const PLASTER=['#d9c6a7','#b5c8c7','#c7b0a0','#c0b5a4'];
-const TREE=['#51824d','#95a34a','#699147','#859946','#598458','#98a350'];
+const TREE=['#789739','#aabc48','#779d38','#9eae4d','#688d46','#96b03e'];
 const position=new T.Vector3(),scale=new T.Vector3(),angle=new T.Euler(),orientation=new T.Quaternion(),matrix=new T.Matrix4(),tint=new T.Color();
 
 export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={}){
@@ -108,7 +108,7 @@ export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={})
      tree(x+1.2,z,1.25+random()*.48);
      if(random()>.4){structure('#987953',x,.52,nearZ,.49,.13,1.8);structure('#686e66',x-.10,.26,nearZ-.56,.11,.49,.12);structure('#686e66',x-.10,.26,nearZ+.56,.11,.49,.12);}
     }
-    if(i%2===0||park)tree(x-2.1,nearZ+side*.85,.82+random()*.36);
+    if(i%2===0||park)tree(x-2.1,nearZ+side*.85,.91+random()*.38);
    }
    for(const x of [4,28]){
     if(side>0&&key===0&&x<17)continue;

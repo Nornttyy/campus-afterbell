@@ -1,8 +1,8 @@
-import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-290&rev=290';
+import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-294&rev=294';
 import * as T from './vendor/three.module.js';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-293&rev=293';
 import {toiletPlanForSeats,TOILET_STALL_SIZE,stallPoint} from './toilet-layout70.js?v=campus-293&rev=293';
-import {CLASSROOM,CORRIDOR,OFFICE,teachingRoomHeight,hasWideCourtyard} from './classroom-layout.js?v=campus-293&rev=293';
+import {CLASSROOM,CORRIDOR,OFFICE,teachingRoomHeight,hasWideCourtyard} from './classroom-layout.js?v=campus-294&rev=294';
 // The three colour channels store window bounce near the floor, window bounce
 // at eye height, and light near the suspended tubes in each room. One bilinear
 // lookup covers the architecture on both desktop and touch devices.
@@ -395,7 +395,15 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[])
      }`)
     .replace('#include <aomap_fragment>',`#include <aomap_fragment>
      if(campusDay88&&inside88){
-      reflectedLight.indirectDiffuse*=mix(vec3(.63,.69,.78),vec3(1.28,1.215,1.12),day88);
+      // Preserve light at corridor lamps. Inside the teaching room, model
+      // a separate cool return below the sill and a wider bright window bay.
+      float windowWeight=hall88?day88:smoothstep(.06,.91,day88);
+      vec3 returnedLight=mix(vec3(.63,.69,.78),vec3(1.28,1.215,1.12),windowWeight);
+      if(!hall88){
+       float vertical=smoothstep(.06,1.38,p88.y);
+       returnedLight*=mix(vec3(.75,.81,.88),vec3(1.08,1.053,1.02),vertical+(1.-vertical)*windowWeight);
+      }
+      reflectedLight.indirectDiffuse*=returnedLight;
       if(ordinaryClass103&&!hall88){
        // A cool shadow at the far aisle, a soft warm return from the courtyard.
        reflectedLight.indirectDiffuse*=mix(vec3(.916,.898,.897),vec3(1.035,1.01,.987),day88);
