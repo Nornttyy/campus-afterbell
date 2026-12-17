@@ -1,19 +1,19 @@
 import {COMPUTER_GAMES,computerControls} from './computer-rules55.js?v=campus-287&rev=287';
-import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-292&rev=292';
-import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-292&rev=292';
+import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-293&rev=293';
+import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-293&rev=293';
 import {dishLabels} from './hotpot-food94.js?v=campus-94&rev=206';
 import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus-271&rev=271';
 import {readControls,actionForCode,keyLabel} from './control-settings64.js?v=campus-249&rev=249';
-import {createReferenceHUD} from './reference-hud54.js?v=campus-292&rev=292';
-import {interactionIntent} from './interaction-intent54.js?v=campus-292&rev=292';
-import {createSessionUI} from './session-ui.js?v=campus-292&rev=292';
+import {createReferenceHUD} from './reference-hud54.js?v=campus-293&rev=293';
+import {interactionIntent} from './interaction-intent54.js?v=campus-293&rev=293';
+import {createSessionUI} from './session-ui.js?v=campus-293&rev=293';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createVisionEffects} from './vision-effects.js?v=campus-111&rev=215';
 
-import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-292&rev=292';
+import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-293&rev=293';
 import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
-import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-292&rev=292';
+import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-293&rev=293';
 // Input/UI only. Perception, movement and team results live in rules.
 export function createClassroomGame({scene,audio,onExit,round:providedRound=null,sessionFactory=createSessionUI}){
   let round=providedRound||createSoloRound(),externalRound=providedRound,options={role:'student',map:'classroom'};
@@ -363,9 +363,11 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     else if(active)options={...options,...round.snapshot().settings};
     // The first solo lobby is random. Continue the round sequence for
     // restarts; multiplayer and elevators keep the host's existing seed.
-    const seed=externalRound?externalRound.seed:round.status==='ready'||round.network?Date.now()>>>0:(round.seed+1)>>>0;
-    if(!externalRound)round=createSoloRound({...options,seed});
-    cancelAnimationFrame(raf);if(pauseDialog.open)pauseDialog.close();if(resultDialog.open)resultDialog.close();release();keys.clear();session.reset();teacherFootsteps.reset();if(externalRound)round.reset(seed);if(!round.network&&options.character){round.player.character=options.character;round.player.variant=options.character;}round.start({gathering:!externalRound||nextOptions?.gathering===true});yaw=round.player.yaw||0;pitch=round.player.pitch||0;round.setLook(yaw,pitch);
+    if(!externalRound){
+      const seed=round.network||round.status==='ready'?Date.now()>>>0:(round.seed+1)>>>0;
+      round=createSoloRound({...options,seed});
+    }
+    cancelAnimationFrame(raf);if(pauseDialog.open)pauseDialog.close();if(resultDialog.open)resultDialog.close();release();keys.clear();session.reset();teacherFootsteps.reset();if(externalRound)round.reset(round.seed);if(!round.network&&options.character){round.player.character=options.character;round.player.variant=options.character;}round.start({gathering:!externalRound||nextOptions?.gathering===true});yaw=round.player.yaw||0;pitch=round.player.pitch||0;round.setLook(yaw,pitch);
     computerStation=null;releasedStation=null;focusRetryAt=0;keyboardSelection=false;framedApp=null;centerMove=null;resetDrawerLook();
     queuedBell=null;lastPrompt=null;hintUntil=0;hallNotice=createHallNotice();active=true;finished=false;continued=false;lastFriends='';lastTeacher=null;lastSeated=null;document.body.classList.add('playing');ui.hidden=false;$('#menu').inert=true;$('#menu').setAttribute('aria-hidden','true');
     $('#speech').hidden=true;roundNotices.reset();
@@ -506,5 +508,5 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     if(!active||finished)return;
     pause();
   });document.addEventListener('visibilitychange',()=>{if(document.hidden&&active&&!finished)pause();});
-  return{start,exit,setRound(value){externalRound=value;round=value;},get active(){return active;},dispose(){exit();window.removeEventListener('campus-controls-change',refreshControls);heldInput.dispose();vision?.dispose();session.dispose();referenceHUD.dispose();}};
+  return{start,exit,setRound(value){externalRound=value;if(value)round=value;},get active(){return active;},dispose(){exit();window.removeEventListener('campus-controls-change',refreshControls);heldInput.dispose();vision?.dispose();session.dispose();referenceHUD.dispose();}};
 }
