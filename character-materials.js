@@ -1,5 +1,5 @@
-import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-294&rev=294';
-import {CLASSROOM} from './classroom-layout.js?v=campus-294&rev=294';
+import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-295&rev=295';
+import {CLASSROOM} from './classroom-layout.js?v=campus-295&rev=295';
 import {handSkinShading} from './first-person-skin112.js?v=campus-281&rev=281';
 import * as T from './vendor/three.module.js';
 
@@ -179,7 +179,7 @@ export function setCharacterNight(model,night=false,windowShadows=false){
         float side=abs(p.z-.5*(actorCoachBounds.y+actorCoachBounds.w));
         float sill=smoothstep(actorCoachDeck-2.36,actorCoachDeck-1.12,p.y);
         float sky=smoothstep(actorCoachDeck-.64,actorCoachDeck+.48,p.y);
-        vec3 cabin=mix(vec3(.94,.93,.98),vec3(1.39,1.34,1.26),sill);
+        vec3 cabin=mix(vec3(.94,.93,.98),vec3(1.32,1.29,1.19),sill);
         cabin+=sill*smoothstep(.3,2.22,side)*vec3(.035,.092,.15);
         return mix(cabin,vec3(1.08,1.12,1.10),sky);
        }

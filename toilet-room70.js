@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js';
 import {placeFurniture67} from './furniture-assets67.js?v=campus-99';
-import {stallPoint,hasLeftPanel,hasRightPanel,STALL_PIERS,toiletPlanForSeats,toiletDoorPose,TOILET_STALL_SIZE,TOILET_DOOR,TOILET_CABINET,TOILET_SHELVES,TOILET_TRACK,toiletCabinetDoorPose,toiletDoorSolids,toiletCabinetDoorSolids} from './toilet-layout70.js?v=campus-293&rev=293';
-export * from './toilet-layout70.js?v=campus-293&rev=293';
+import {stallPoint,stallFrontZ,stallHeight,stallDoorHeight,hasLeftPanel,hasRightPanel,STALL_PIERS,toiletPlanForSeats,toiletDoorPose,TOILET_STALL_SIZE,TOILET_DOOR,TOILET_CABINET,TOILET_SHELVES,TOILET_TRACK,toiletCabinetDoorPose,toiletDoorSolids,toiletCabinetDoorSolids} from './toilet-layout70.js?v=campus-295&rev=295';
+export * from './toilet-layout70.js?v=campus-295&rev=295';
 
 function ellipseRing(outerX,outerZ,innerX,innerZ,height){
  const shape=new T.Shape();shape.absellipse(0,0,outerX,outerZ,0,Math.PI*2,false);const hole=new T.Path();hole.absellipse(0,0,innerX,innerZ,0,Math.PI*2,true);shape.holes.push(hole);
@@ -46,8 +46,9 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
  const geometries=new Set(),materials=new Set(),textures=new Set(),borrowedGeometry=new Set();
  const own=g=>(geometries.add(g),g),material=(c,o={})=>{const m=mat(c,o);materials.add(m);return m;};
  const render=(g,m,p,root=fixed,r=null)=>{const mesh=new T.Mesh(g,m);mesh.position.set(...p);if(r)mesh.rotation.set(...r);mesh.castShadow=mesh.receiveShadow=true;root.add(mesh);return mesh;};
+ const coach=plan.pattern==='coach-washroom';
  const compactLaminate=texture(64,256,(c,w,h)=>{
-  const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#b2b9bb');g.addColorStop(.20,'#9ca6a8');g.addColorStop(.77,'#858e94');g.addColorStop(1,'#727d84');c.fillStyle=g;c.fillRect(0,0,w,h);
+  const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,coach?'#fffef9':'#b2b9bb');g.addColorStop(.20,coach?'#f1f1ef':'#9ca6a8');g.addColorStop(.77,coach?'#e2e5e6':'#858e94');g.addColorStop(1,coach?'#c4cdda':'#727d84');c.fillStyle=g;c.fillRect(0,0,w,h);
   let seed=314;for(let i=0;i<2200;i++){seed=Math.imul(seed,1664525)+1013904223>>>0;const x=seed%w,y=(seed>>>9)%h;c.fillStyle=i%2?'rgba(88,98,104,.045)':'rgba(253,254,250,.044)';c.fillRect(x,y,1,1);}
  });textures.add(compactLaminate);
  const panel=material('#fff',{map:compactLaminate,roughness:.73,metalness:0}),edge=material('#303a3a',{roughness:.58}),feet=material('#784d47',{roughness:.56}),porcelain=material('#e7e7db',{roughness:.24}),seatMat=material('#f4f2e5',{roughness:.31}),inside=material('#afb5a7',{roughness:.36}),water=material('#8fa79a',{roughness:.18,metalness:.06}),steel=material('#a3aaa5',{metalness:.56,roughness:.31});
@@ -86,16 +87,17 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
  for(const [index,s] of plan.stalls.entries()){
   const seat=plan.seats[index],point=(x,y,z)=>{const p=stallPoint(s,x,z);return [p.x,y,p.z];};
   const stall=new T.Group();stall.name='toilet-stall-'+s.id;stall.position.set(s.x,0,s.z);stall.rotation.y=s.yaw;fixed.add(stall);
-  const sideTop=TOILET_STALL_SIZE.bottom+TOILET_STALL_SIZE.height,sideMiddle=TOILET_STALL_SIZE.bottom+TOILET_STALL_SIZE.height/2;
+  const height=stallHeight(s),doorHeight=stallDoorHeight(s);
+  const sideTop=TOILET_STALL_SIZE.bottom+height,sideMiddle=TOILET_STALL_SIZE.bottom+height/2;
   const halfWidth=TOILET_STALL_SIZE.width/2;
-  const sideEnd=1.19,sideZ=(sideEnd-1.19)/2,sideLength=sideEnd+1.19;
-  for(const x of [...(hasLeftPanel(s)?[-halfWidth]:[]),...(hasRightPanel(s)?[halfWidth]:[])]){box(panel,[x,sideMiddle,sideZ],[.045,TOILET_STALL_SIZE.height,sideLength],null,stall);for(const z of[-1.19,sideEnd]){box(edge,[x,sideMiddle,z],[.06,TOILET_STALL_SIZE.height,.055],null,stall);box(feet,[x,.115,z],[.065,.18,.07],null,stall);}box(edge,[x,sideTop-.0225,sideZ],[.06,.045,sideLength+.05],null,stall);}
+  const sideEnd=stallFrontZ(s),sideZ=(sideEnd-1.19)/2,sideLength=sideEnd+1.19;
+  for(const x of [...(hasLeftPanel(s)?[-halfWidth]:[]),...(hasRightPanel(s)?[halfWidth]:[])]){box(panel,[x,sideMiddle,sideZ],[.045,height,sideLength],null,stall);for(const z of[-1.19,sideEnd]){box(edge,[x,sideMiddle,z],[.06,height,.055],null,stall);box(feet,[x,.115,z],[.065,.18,.07],null,stall);}box(edge,[x,sideTop-.0225,sideZ],[.06,.045,sideLength+.05],null,stall);}
   if(s.col===0&&!s.sharedBack){
    const rowWidth=TOILET_STALL_SIZE.width*plan.columns,midX=rowWidth/2-halfWidth;
-   box(panel,[midX,sideMiddle,-1.198],[rowWidth,TOILET_STALL_SIZE.height,.045],null,stall);
+   box(panel,[midX,sideMiddle,-1.198],[rowWidth,height,.045],null,stall);
    box(edge,[midX,sideTop-.015,-1.198],[rowWidth,.035,.057],null,stall);
   }
-  for(const [a,b] of STALL_PIERS)box(panel,[(a+b)/2,sideMiddle,1.19],[b-a,TOILET_STALL_SIZE.height,.045],null,stall);
+  for(const [a,b] of STALL_PIERS)box(panel,[(a+b)/2,sideMiddle,sideEnd],[b-a,height,.045],null,stall);
   const fixture=new T.Group();fixture.name='toilet-fixture-'+s.id;fixture.position.set(-.18,0,-.48);stall.add(fixture);
   placeFixture(fixture);
   // Non-rendered anchors survive baking; callers raycast/seat against these
@@ -107,14 +109,14 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
   mouth.scale.set(1.22,1,1.22);mouth.name='toilet-bowl-opening-'+s.id;mouth.castShadow=mouth.receiveShadow=false;
   seats.set(s.id,{group:stall,toilet:pick,target:pick,fixture,mouth,seatTarget,exitTarget,...seat});
   {
-  const hinge=new T.Group();hinge.name='toilet-door-hinge-'+s.id;hinge.position.set(...point(TOILET_DOOR.hingeX,0,TOILET_DOOR.hingeZ));hinge.rotation.y=s.yaw;group.add(hinge);
-  const door=box(panel,[TOILET_DOOR.width/2,TOILET_DOOR.bottom+TOILET_DOOR.height/2,0],[TOILET_DOOR.width,TOILET_DOOR.height,TOILET_DOOR.depth],null,hinge);door.name='toilet-door-'+s.id;door.userData={animated:true,seatId:s.id,doorId:s.id,interaction:'cubicle-door'};
+  const hinge=new T.Group();hinge.name='toilet-door-hinge-'+s.id;hinge.position.set(...point(TOILET_DOOR.hingeX,0,sideEnd));hinge.rotation.y=s.yaw;group.add(hinge);
+  const door=box(panel,[TOILET_DOOR.width/2,TOILET_DOOR.bottom+doorHeight/2,0],[TOILET_DOOR.width,doorHeight,TOILET_DOOR.depth],null,hinge);door.name='toilet-door-'+s.id;door.userData={animated:true,seatId:s.id,doorId:s.id,interaction:'cubicle-door'};
   box(steel,[TOILET_DOOR.handleX,.91,0],[.098,.148,.057],null,hinge);
-  for(const y of[.49,1.55])render(hingeGeo,steel,[.004,y,0],hinge);
+  for(const y of[.49,Math.min(1.55,doorHeight+.105)])render(hingeGeo,steel,[.004,y,0],hinge);
   for(const side of[-1,1])render(knobGeo,edge,[TOILET_DOOR.handleX,.91,side*.048],hinge);
-  const plaque=render(signGeo,signMaps[0],[TOILET_DOOR.width*.56,1.59,.027],hinge);
+  const plaque=render(signGeo,signMaps[0],[TOILET_DOOR.width*.56,doorHeight-.06,.027],hinge);
   plaque.name='toilet-occupancy-'+s.id;
-  const notice=render(posterGeo,posterMat,[TOILET_DOOR.width/2,1.07,-.027],hinge,[0,Math.PI,0]);
+  const notice=render(posterGeo,posterMat,[TOILET_DOOR.width/2,TOILET_DOOR.bottom+doorHeight*.5+.005,-.027],hinge,[0,Math.PI,0]);
   notice.name='toilet-notice-'+s.id;
   hinge.traverse(o=>{o.userData.animated=true;});
   Object.assign(hinge.userData,{doorId:s.id,interaction:'cubicle-door'});

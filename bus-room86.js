@@ -3,13 +3,13 @@
 import * as T from './vendor/three.module.js';
 import {instanceRigidProps} from './rigid-instances.js?v=campus-83';
 import {coachDistanceAt,COACH_BRAKE_SECONDS,ROAD_SECTION_LENGTH,sectionRandom} from './excursion-journey91.js?v=campus-93';
-import {createExcursionRoad} from './excursion-road91.js?v=campus-294&rev=294';
+import {createExcursionRoad} from './excursion-road91.js?v=campus-295&rev=295';
 import {END_ORIGIN} from './campus-ends.js?v=campus-101&rev=189';
 import {makeSchoolChair} from './school-furniture91.js?v=campus-283&rev=283';
-import {BUS,COACH_STORAGE,coachStorageFor,coachItemOffset,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-294&rev=294';
-import {seatPads,stationBay,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-294&rev=294';
+import {BUS,COACH_STORAGE,coachStorageFor,coachItemOffset,coachSeatAhead,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-295&rev=295';
+import {seatPads,stationBay,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-295&rev=295';
 import {paintCityBays,paintFoliage} from './excursion-city93.js?v=campus-294&rev=294';
-import {createToiletRoom} from './toilet-room70.js?v=campus-293&rev=293';
+import {createToiletRoom} from './toilet-room70.js?v=campus-295&rev=295';
 
 export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationDoorModel,roleLocker,schoolBell,hallLamp,boardInk,stationFloor,fluorescents,finishes={}}){
  const group=new T.Group();group.name='excursion-ground-floor';scene.add(group);group.visible=false;
@@ -22,9 +22,20 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   if(built)return;built=true;
   const coach=new T.Group();stop=new T.Group();stop.name='excursion-origin-station';world.add(stop);vehicle.add(coach);shells.push(stop,coach);let fixed=stop;
   const C=(color,rough=.75,extra={})=>mat(color,{roughness:rough,...extra});
-  const paint=C('#ffc420',.42,{metalness:.16}),edge=C('#cfa944',.51),night=C('#293442',.55),tire=C('#28272c',.93);
-  const iron=C('#94a1a3',.36,{metalness:.61}),cream=C('#ddd6c4',.59),lip=C('#596c65',.66),amber=C('#be5b26');
-  const red=C('#c82330',.37,{metalness:.17}),white=C('#f0eedd'),cab=C('#c9c2b3',.56),rubber=C('#505963',.92);
+  const paint=C('#f5c509',.46,{metalness:.05}),edge=C('#cfa944',.51),night=C('#293442',.55),tire=C('#28272c',.93);
+  // A saturated yellow finish should hold its colour on the sunlit flank.
+  // Compress the brightest diffuse response before adding specular light.
+  paint.onBeforeCompile=shader=>{
+   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+    vec3 diffuseCoat=reflectedLight.indirectDiffuse+reflectedLight.directDiffuse;
+    float peakCoat=max(diffuseCoat.r,max(diffuseCoat.g,diffuseCoat.b));
+    float coatShoulder=max(0.,peakCoat-.74);
+    outgoingLight-=diffuseCoat*((coatShoulder-.24*coatShoulder/(.24+coatShoulder))/max(.001,peakCoat));
+    #include <opaque_fragment>`);
+  };
+  paint.customProgramCacheKey=()=>'coach-enamel295';
+  const iron=C('#94a1a3',.36,{metalness:.61}),cream=C('#e0dfd5',.69),lip=C('#596c65',.66),amber=C('#be5b26');
+  const red=C('#ce1428',.35,{metalness:.09}),white=C('#f0eedd'),cab=C('#d9bf9f',.65),rubber=C('#505963',.92);
   const glass=C('#85abba',.19,{transparent:true,opacity:.19,depthWrite:false}),lit=C('#fff7d6',.38,{emissive:'#ffefb2',emissiveIntensity:.5});
   const plaster=C('#ece4ce',.88,{map:finishes.wall||null});
   const B=(m,x,y,z,w,h,d,parent=fixed,rot=null)=>box(m,[x,y,z],[w,h,d],rot,parent);
@@ -48,13 +59,13 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   const wall=(x,y,z,w,h,d)=>tiledSlab(plaster,x,y,z,w,h,d,1.05);
   function art(name){const tex=new T.TextureLoader().load(new URL('./assets/posters/'+name,import.meta.url).href,t=>{if(disposed)t.dispose();});tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;ownedTextures.push(tex);return tex;}
   const fabric={map:finishes.upholstery||null,vertexColors:true};
-  const felt=C(finishes.upholstery?'#ffa68d':'#ac4120',.71,fabric);
-  const cushionTop=C(finishes.upholstery?'#fff4cd':'#ca7629',.75,fabric);
+  const felt=C(finishes.upholstery?'#f2a89c':'#a34723',.71,fabric);
+  const cushionTop=C(finishes.upholstery?'#f2d2b0':'#bc652c',.75,fabric);
   const oak=C(finishes.veneer?'#ffdf9b':'#d9902b',.46,{map:finishes.veneer||null,vertexColors:true});
   const desktop=C(finishes.veneer?'#fff7b5':'#f5bc47',.38,{map:finishes.veneer||null,vertexColors:true});
   // The exposed horizontal laminate catches the sky. Keep the cut edge
   // darker and warmer, with continuous grain across the softly bevelled rim.
-  desktop.color.multiplyScalar(1.22);
+  desktop.color.multiplyScalar(1.46);
   felt.userData.campusReflection=.085;
   const grain=texture(256,256,(c,w,h)=>{
    c.fillStyle='#484c4e';c.fillRect(0,0,w,h);
@@ -65,7 +76,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
    }
   });
   grain.wrapS=grain.wrapT=T.RepeatWrapping;
-  const asphalt=C('#fff',.96,{map:grain}),floor=C('#8b979e',.93),deck=C('#586771',.94);
+  const asphalt=C('#fff',.96,{map:grain}),floor=C('#6b8391',.89),deck=C('#596967',.91);
   // The two decks use continuous metric UVs. Keep the rubber grain subtle
   // at eye height; light, not a grid of bright studs, defines the floor.
   const tread=texture(256,256,(c,w,h)=>{
@@ -214,12 +225,33 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   for(const z of [-8.65,-7.39])for(const x of [-.50,1.02,2.54,4.06,5.58,7.10])groundPrint(waitingMark,x,.018,z,1.26,.93);
   for(const [a,b]of [[-8.5,8.92],[11.15,15.35]])B(edge,(a+b)*.5,.009,-9.88,b-a,.014,.095);
   const cityAtlas=texture(1024,256,paintCityBays);cityAtlas.anisotropy=8;
-  const roadGrain=grain.clone();roadGrain.repeat.set(ROAD_SECTION_LENGTH,15.4);ownedTextures.push(roadGrain);
-  road=createExcursionRoad(world,{asphalt:C('#fff',.96,{map:roadGrain}),facade:finishes.facade,cityAtlas,leaves:texture(256,256,paintFoliage)});
+  const roadGrain=grain.clone();roadGrain.repeat.set(ROAD_SECTION_LENGTH,23.6);ownedTextures.push(roadGrain);
+  road=createExcursionRoad(world,{asphalt:C('#fff',.96,{map:roadGrain,emissive:'#66594c',emissiveIntensity:.36}),facade:finishes.facade,cityAtlas,leaves:texture(256,256,paintFoliage)});
   road.update(0,0);
   const coachShell=new T.Group();coachShell.name='coach-shell-and-passenger-cabin';coach.add(coachShell);fixed=coachShell;
   // Wheel arches, laminated glass, sloping cab windscreen and double belt line.
   const min=body.minX,max=body.maxX,near=body.maxZ,far=body.minZ,midZ=(near+far)/2;
+  const nose=BUS.nose,axles=[-4.83,nose.axle];
+  // Cross sections keep the two side skins, windscreen and front overhang
+  // in a single local frame. The upper deck still ends at the original rail.
+  function profile(material,path,z,d){
+   const outline=new T.Shape(path.map(([x,y])=>new T.Vector2(x,y)));
+   outline.closePath();
+   return shape(new T.ExtrudeGeometry(outline,{depth:d,bevelEnabled:false,steps:1}),material,0,0,z);
+  }
+  const blackSeal=C('#24212a',.64),windowPost=C('#28242a',.75),postLining=C('#8b897b',.9);
+  // A continuous patch beneath the chassis is visible at the stop and
+  // during travel. It follows the vehicle through the streamed sections.
+  const underbody=texture(512,128,(c,w,h)=>{
+   const g=c.createLinearGradient(0,0,0,h);
+   for(const [k,opacity] of [[0,0],[.069,.45],[.133,.81],[.27,.95],[.74,.95],[.87,.81],[.93,.45],[1,0]])
+    g.addColorStop(k,'rgba(15,14,21,'+opacity+')');
+   c.fillStyle=g;c.fillRect(0,0,w,h);
+   const ends=c.createLinearGradient(0,0,w,0);
+   for(const [q,a] of [[0,0],[.042,1],[.956,1],[1,0]])ends.addColorStop(q,'rgba(0,0,0,'+a+')');
+   c.globalCompositeOperation='destination-in';c.fillStyle=ends;c.fillRect(0,0,w,h);
+  });
+  groundPrint(underbody,(min+nose.tip)/2,.016,midZ,nose.tip-min+1.32,6.56);
   B(night,3.35,.43,midZ,19.58,.32,4.69);tiledSlab(floor,3.35,L-.085,midZ,20.09,.17,5.04,.72);
   for(const [level,finish] of [floor,deck].entries()){
    const ao=texture(1024,256,(c,w,h)=>coachFloorOcclusion(c,w,h,level));
@@ -233,15 +265,15 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   // both inside and outside. The upper area remains clear enough to see out.
   const tint=texture(32,256,(c,w,h)=>{
    const grad=c.createLinearGradient(0,0,0,h);
-   for(const [t,value] of [[0,'rgba(21,43,79,.57)'],[.12,'rgba(5,98,149,.22)'],[.58,'rgba(20,32,118,.43)'],[.61,'rgba(14,18,94,.72)'],[.70,'rgba(26,24,98,.68)'],[1,'rgba(42,35,81,.73)']])grad.addColorStop(t,value);
+   for(const [t,value] of [[0,'rgba(21,43,79,.57)'],[.12,'rgba(37,60,108,.24)'],[.47,'rgba(44,45,126,.50)'],[.57,'rgba(31,23,103,.71)'],[.70,'rgba(30,26,115,.71)'],[1,'rgba(49,36,92,.79)']])grad.addColorStop(t,value);
    c.fillStyle=grad;c.fillRect(0,0,w,h);
   });
   const sideGlass=new T.MeshBasicMaterial({map:tint,transparent:true,side:T.DoubleSide,depthWrite:false,toneMapped:false});
   sideGlass.forceSinglePass=true;owned.add(sideGlass);
-  const tintGlass=C('#26264b',.46,{transparent:true,opacity:.64,side:T.FrontSide,depthWrite:false}),gasket=C('#20202c',.66),belt=C('#32313b',.61),skirt=C('#3d4950',.67);
+  const gasket=C('#20202c',.66),belt=C('#32313b',.61),skirt=C('#3d4950',.67);
   function skirtPanel(a,b,z,dir){
    if(b-a<.02)return;const outline=new T.Shape();outline.moveTo(a,1.22);outline.lineTo(b,1.22);outline.lineTo(b,.45);
-   const arches=[11.72,-4.83].filter(x=>x+.66>=a&&x-.66<=b);
+   const arches=[...axles].reverse().filter(x=>x+.66>=a&&x-.66<=b);
    for(const x of arches){outline.lineTo(Math.min(b,x+.66),.45);for(let k=0;k<=20;k++){
     const angle=k*Math.PI/20,px=x+.66*Math.cos(angle);if(px<a||px>b)continue;outline.lineTo(px,.48+.68*Math.sin(angle));
    }}
@@ -250,24 +282,38 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
     const arch=new T.TorusGeometry(.626,.044,6,26,Math.PI);shape(arch,skirt,x,.53,z+dir*.077);
    }
   }
-  for(const z of [far+.04,near-.04]){const dir=z<-13?-1:1,segments=dir>0?[[min,9.15],[10.95,max]]:[[min,max]];
+  for(const z of [far+.04,near-.04]){const dir=z<-13?-1:1,segments=dir>0?[[min,9.15],[10.95,nose.tip-.013]]:[[min,nose.tip-.013]];
    for(const [a,b]of segments){
-    skirtPanel(a,b,z,dir);B(paint,(a+b)/2,1.47,z,b-a,.55,.13);
-    B(belt,(a+b)/2,1.54,z+dir*.080,b-a,.116,.031);B(belt,(a+b)/2,1.34,z+dir*.080,b-a,.049,.027);
-    let start=a;for(const wheel of [-4.83,11.72,b+.73]){
+    skirtPanel(a,b,z,dir);
+    B(paint,(a+b)/2,1.481,z,b-a,.584,.13);
+    // Deep lower belt and a fine stripe just below the window line.
+    B(blackSeal,(a+b)/2,1.487,z+dir*.075,b-a,.133,.024);
+    B(blackSeal,(a+b)/2,1.638,z+dir*.075,b-a,.039,.024);
+    let start=a;for(const wheel of [...axles,b+.73]){
      const end=Math.min(b,wheel-.73);
      if(end>start)B(skirt,(start+end)/2,.53,z+dir*.074,end-start,.16,.032);
      start=Math.max(start,wheel+.73);
     }
-    B(cream,(a+b)/2,1.24,z-dir*.086,b-a,1.01,.042);B(edgeLight,(a+b)/2,1.731,z-dir*.111,b-a,.046,.12);
-    for(let x=a+1.10;x<b-.50;x+=2.23){if([-4.83,11.72].some(wheel=>Math.abs(x-wheel)<.86))continue;B(amber,x,.81,z+dir*.071,.015,.56,.012);B(belt,x+.15,1.12,z+dir*.080,.16,.036,.018);}
+    const end=Math.min(b,max);
+    B(cream,(a+end)/2,1.24,z-dir*.086,end-a,1.01,.042);
+    B(windowPost,(a+end)/2,1.731,z-dir*.111,end-a,.05,.115);
+    for(let x=a+1.10;x<b-.50;x+=2.23){if(axles.some(wheel=>Math.abs(x-wheel)<.86))continue;B(amber,x,.81,z+dir*.071,.015,.56,.012);B(belt,x+.15,1.12,z+dir*.080,.16,.036,.018);}
    }
-   for(const [a,b]of (dir>0?[[min,9.15]]:[[min,10.95]])){const n=Math.ceil((b-a)/2.65);B(night,(a+b)/2,1.75,z,b-a,.12,.15);B(night,(a+b)/2,3.055,z,b-a,.12,.15);
-    for(let i=0;i<n;i++){const x0=a+(b-a)*i/n,x1=a+(b-a)*(i+1)/n;B(gasket,x0+.039,2.4,z,.106,1.35,.15);
-     sign(sideGlass,(x0+x1)/2,2.4,z,x1-x0-.076,1.24,dir>0?0:Math.PI);
-    }B(night,b-.037,2.4,z,.075,1.34,.15);}
-   B(paint,(min+12.62)/2,3.22,z,12.62-min,.31,.18);
-   for(const wheelX of [-4.83,11.72]){
+   // The broad bays end in inset tinted glass. The dark reveals sit on
+   // the inside and a continuous painted header ties both decks together.
+   const end=dir>0?BUS.entry.minX:BUS.entry.maxX;
+   const n=Math.ceil((end-min)/2.8);
+   for(let i=0;i<n;i++){
+    const x0=min+(end-min)*i/n,x1=min+(end-min)*(i+1)/n;
+    B(windowPost,x0+.045,2.377,z,.103,1.292,.147);
+    sign(sideGlass,(x0+x1)/2,2.378,z,x1-x0-.076,1.224,dir>0?0:Math.PI);
+   }
+   B(windowPost,end-.037,2.38,z,.078,1.28,.152);
+   for(const y of [1.753,2.998])B(windowPost,(min+end)/2,y,z,end-min,.07,.15);
+   B(paint,(min+max)/2,3.18,z,max-min,.311,.165);
+   B(postLining,(min+end)/2,2.998,z-dir*.112,end-min,.183,.10);
+   if(dir>0)B(paint,BUS.cab.doorX,2.986,z,BUS.entry.maxX-BUS.entry.minX,.093,.15);
+   for(const wheelX of axles){
     const hub=new T.Group();hub.position.set(wheelX,.55,z);vehicle.add(hub);wheels.push(hub);
     rod(tire,[0,0,-dir*.18],[0,0,dir*.16],.60,hub,24);rod(night,[0,0,dir*.161],[0,0,dir*.172],.457,hub,24);rod(red,[0,0,dir*.173],[0,0,dir*.19],.38,hub,22);
     rod(iron,[0,0,dir*.19],[0,0,dir*.205],.165,hub,16);
@@ -275,34 +321,64 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
     bakeStatic(hub);
    }
   }
-  B(paint,min+.03,1.25,midZ,.12,1.40,5.03);sign(sideGlass,min+.04,2.36,midZ,4.88,1.29,Math.PI/2);
-  B(gasket,min+.055,2.99,midZ,.11,.114,5.02);B(gasket,min+.055,1.745,midZ,.11,.085,5.02);
-  B(cream,min+.13,2.42,midZ,.10,1.42,1.05);
-  // Both sides of the cowl share the sloped windscreen and roof edge.
-  const roofNose=new T.Shape();roofNose.moveTo(12.60,3.375);roofNose.lineTo(12.90,3.32);
-  roofNose.lineTo(max+.02,2.83);roofNose.lineTo(max+.02,2.64);roofNose.lineTo(12.60,3.065);roofNose.closePath();
-  shape(new T.ExtrudeGeometry(roofNose,{depth:.16,bevelEnabled:false}),paint,0,0,far-.036);
-  shape(new T.ExtrudeGeometry(roofNose,{depth:.16,bevelEnabled:false}),paint,0,0,near-.124);
-  B(paint,max-.04,1.19,midZ,.13,1.0,4.98);B(night,max+.031,.76,midZ,.04,.16,4.72);
-  B(glass,max-.37,2.39,midZ,.085,1.61,4.81,fixed,[0,0,.43]);
-  const windshield=shape(new T.PlaneGeometry(4.77,1.59),tintGlass,max-.314,2.40,midZ);windshield.rotation.order='ZYX';windshield.rotation.set(0,Math.PI/2,.43);
-  for(const z of [far+.04,near-.04]){
-   // A continuous trapezoid runs from the front door to the raked windscreen.
+  // One rear window above the aisle. The old full-height central pillar
+  // hid the outside horizon behind the stairs.
+  B(paint,min+.03,1.153,midZ,.12,1.226,5.03);
+  B(cream,min+.102,1.258,midZ,.076,1.055,5.006);
+  for(const side of [-1,1])B(cream,min+.088,2.423,midZ+side*2.292,.141,1.41,.444);
+  B(cream,min+.085,3.027,midZ,.12,.223,4.19);
+  B(paint,min+.012,3.165,midZ,.118,.332,5.04);
+  sign(sideGlass,min+.076,2.354,midZ,4.15,1.115,Math.PI/2);
+  for(const side of [-1,1])B(blackSeal,min+.081,2.355,midZ+side*2.077,.151,1.213,.076);
+  for(const y of [1.778,2.925])B(blackSeal,min+.081,y,midZ,.15,.076,4.17);
+  // Raked windscreen, raised scuttle, projecting bonnet and wraparound
+  // bumper. The profile spans the full width including the curved shoulders.
+  const {tip,glassBase:toe,glassTop:crest,sill,brow}=nose;
+  const rake=Math.atan2(toe-crest,brow-sill);
+  const glassHeight=Math.hypot(toe-crest,brow-sill);
+  const cap=[[crest-.26,3.335],[max-.05,3.335],[max+.084,3.256],[max+.14,3.13],
+   [toe+.232,sill+.06],[toe+.18,sill-.012],[toe-.025,sill-.037],[crest-.033,brow-.01],[crest-.26,brow]];
+  const hood=[[max-.37,1.54],[max-.37,1.884],[toe+.17,1.884],[tip-.083,1.764],[tip,1.677],[tip,1.04],[tip-.088,.55],[tip-.76,.43],[max-.37,.43]];
+  profile(paint,hood,far+.062,near-far-.124);
+  R(blackSeal,tip-.013,.543,midZ,.206,.21,4.97,.035);
+  B(blackSeal,tip+.011,1.175,midZ,.038,.483,3.034);
+  for(const y of [1.075,1.195,1.315])B(skirt,tip+.035,y,midZ,.035,.028,2.98);
+  B(blackSeal,tip+.013,1.487,midZ,.037,.133,4.96);
+  B(blackSeal,tip+.013,1.638,midZ,.037,.039,4.96);
+  R(edge,tip+.064,.748,midZ,.031,.198,.73,.009);
+  const windshield=shape(new T.PlaneGeometry(4.97,glassHeight+.02),sideGlass,(crest+toe)/2,(sill+brow)/2,midZ);
+  windshield.rotation.set(0,Math.PI/2,rake,'ZYX');windshield.castShadow=false;
+  B(windowPost,crest,2.995,midZ,.127,.122,4.95);
+  B(windowPost,toe-.032,1.855,midZ,.13,.083,4.95);
+  B(cream,crest-.205,3.053,midZ,.393,.111,4.948);
+  profile(paint,[[crest-.036,3.013],[crest+.013,2.968],[max+.134,3.123],[max+.079,3.252],
+   [max,3.322],[max-.06,3.327],[max-.06,3.157]],far+.122,near-far-.244);
+  // There is a separate triangular side light to either side of the dash.
+  for(const side of [-1,1]){
+   const z=midZ+side*((near-far)/2-.039),outside=z+side*.095;
+   profile(paint,cap,z-.087,.174);
    const pane=new T.BufferGeometry();
-   pane.setAttribute('position',new T.Float32BufferAttribute([10.95,1.735,z,max-.055,1.735,z,max-.74,3.08,z,10.95,3.08,z],3));
-   pane.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,.72,1,0,1],2));
+   pane.setAttribute('position',new T.Float32BufferAttribute([10.95,1.77,z,toe,1.77,z,crest,2.995,z,10.95,2.995,z],3));
+   pane.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,.63,1,0,1],2));
    pane.setIndex([0,1,2,0,2,3]);pane.computeVertexNormals();
    const glassPane=shape(pane,sideGlass,0,0,0);glassPane.castShadow=false;
-   rod(paint,[max-.041,1.675,z],[max-.73,3.12,z],.103);
-   rod(gasket,[max-.158,1.73,z],[max-.79,3.04,z],.054);
-   B(gasket,11.012,2.405,z,.124,1.35,.15);
-   B(gasket,12.108,1.756,z,2.31,.109,.16);
-   B(gasket,11.78,3.04,z,1.66,.113,.16);
+   rod(blackSeal,[toe-.048,sill-.048,z],[crest-.077,brow+.011,z],.065);
+   B(windowPost,11.007,2.383,z,.113,1.27,.144);
+   B(windowPost,(10.95+toe)/2,1.755,z,toe-10.95,.077,.152);
+   B(windowPost,(10.95+crest)/2,brow,z,crest-10.95,.09,.15);
+   B(blackSeal,tip-.007,1.487,z,.069,.133,.161);
+   B(blackSeal,tip-.007,1.638,z,.069,.039,.161);
+   R(blackSeal,tip-.021,1.178,midZ+side*1.94,.095,.34,.679,.023);
+   R(lit,tip+.024,1.191,midZ+side*1.94,.064,.236,.55,.014);
+   R(lit,11.582,1.562,outside,.216,.189,.039,.009);
+   B(red,min-.055,1.27,z-side*.2,.055,.29,.21);B(lit,min-.057,.98,z-side*.2,.055,.12,.21);
+   const mirror=[crest+.67,2.958,outside+side*.336];
+   R(blackSeal,crest-.10,2.99,outside,.145,.232,.091,.012);
+   rod(blackSeal,[crest-.10,3.026,outside],mirror,.022);
+   rod(blackSeal,mirror,[mirror[0]+.12,2.635,mirror[2]],.021);
+   R(blackSeal,mirror[0]+.078,2.72,mirror[2],.133,.288,.191,.027);
+   R(iron,mirror[0]+.012,2.72,mirror[2],.019,.254,.157,.004);
   }
-  for(const z of [far+.24,near-.24]){B(red,min-.055,1.27,z,.055,.29,.21);B(lit,min-.057,.98,z,.055,.12,.21);}
-  for(const z of [far+.42,near-.42])B(lit,max+.032,1.21,z,.07,.20,.49);
-  B(paint,max-.17,1.72,midZ,.53,.15,4.93);B(night,max+.04,1.18,midZ,.07,.28,1.49);B(edge,max+.09,.92,midZ,.025,.17,.51);
-  for(const z of [far-.19,near+.19]){rod(night,[max-.91,2.89,z],[max-.54,2.92,z+(z<midZ?-.18:.18)],.035);R(night,max-.53,2.80,z+(z<midZ?-.19:.19),.25,.29,.12,.035);}
   for(const v of BUS_DECK_SLABS){
    const x=(v.minX+v.maxX)/2,z=(v.minZ+v.maxZ)/2,w=v.maxX-v.minX,d=v.maxZ-v.minZ;
    // The thick slab shades the cabin. The 12 mm finish only receives
@@ -320,7 +396,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
    c.fillStyle='#b4ac9f';c.fillRect(0,0,2,h);c.fillStyle='#f8f1e6';c.fillRect(2,0,2,h);
   });
   linerPrint.wrapS=T.RepeatWrapping;
-  const liner=C('#fffdf9',.83,{map:linerPrint,emissive:'#fbf5e9',emissiveMap:linerPrint,emissiveIntensity:.205});
+  const liner=C('#fff',.83,{map:linerPrint,emissive:'#f2f5fd',emissiveMap:linerPrint,emissiveIntensity:.16});
   const seam=C('#b8b1a1',.7),hatch=C('#e4ddce',.71,{emissive:'#c6beaf',emissiveIntensity:.12});
   for(const slab of BUS_DECK_SLABS){
    const x=(slab.minX+slab.maxX)*.5,z=(slab.minZ+slab.maxZ)*.5,w=slab.maxX-slab.minX,d=slab.maxZ-slab.minZ,ceiling=slab.minY-.008;
@@ -339,15 +415,28 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
     B(gasket,x,ceiling-.108,sideZ,w,.022,.36);
    }
   }
-  function bentRail(a,b,z){
-   const r=.086,y=U+.82,path=new T.CurvePath(),V=(x,h)=>new T.Vector3(x,h,z);
+  function bentRail(a,b,z,parent=fixed){
+   const r=.097,y=U+.822,path=new T.CurvePath(),V=(x,h)=>new T.Vector3(x,h,z);
    path.add(new T.LineCurve3(V(a,U+.40),V(a,y-r)));path.add(new T.QuadraticBezierCurve3(V(a,y-r),V(a,y),V(a+r,y)));
    path.add(new T.LineCurve3(V(a+r,y),V(b-r,y)));path.add(new T.QuadraticBezierCurve3(V(b-r,y),V(b,y),V(b,y-r)));
-   path.add(new T.LineCurve3(V(b,y-r),V(b,U+.40)));shape(new T.TubeGeometry(path,28,.037,8,false),red,0,0,0);
+   path.add(new T.LineCurve3(V(b,y-r),V(b,U+.40)));shape(new T.TubeGeometry(path,28,.042,9,false),red,0,0,0,parent);
   }
-  for(const z of [far+.13,near-.13]){for(let i=0;i<10;i++){const x=min+.26+i*1.98;bentRail(x,x+1.84,z);}
-   B(paint,(min+max)/2,U+.209,z,max-min-.08,.447,.149);B(paint,(min+max)/2,U+.439,z,max-min-.10,.035,.157);}
-  for(const x of [min+.15,max-.16]){B(paint,x,U+.209,midZ,.156,.447,near-far-.13);for(const h of [.446,.79])rod(red,[x,U+h,far+.13],[x,U+h,near-.13],h>.6?.049:.029);}
+  for(const z of [far+.13,near-.13]){for(let i=0;i<10;i++){const x=min+.22+i*1.99;bentRail(x,x+1.82,z);}
+   // Wrap the yellow shoulder round the upper end rail, following
+   // the angle of the windscreen instead of ending it in a square step.
+   const runEnd=max-.24;
+   B(paint,(min+runEnd)/2,U+.209,z,runEnd-min-.08,.447,.149);
+   B(paint,(min+runEnd)/2,U+.439,z,runEnd-min-.10,.035,.157);
+   profile(paint,[[runEnd-.064,U+.005],[runEnd-.064,U+.455],[max-.16,U+.455],
+    [max-.083,U+.434],[max-.034,U+.38],[max-.003,U+.294],[max-.003,U+.005]],z-.076,.152);
+   B(skirt,(min+max)/2,U+.033,z+Math.sign(midZ-z)*.082,max-min-.30,.066,.023);}
+  for(const x of [min+.15,max-.16]){
+   B(paint,x,U+.209,midZ,.156,.447,near-far-.13);
+   B(skirt,x-Math.sign(x)*.082,U+.033,midZ,.023,.066,near-far-.402);
+   const turn=new T.Group();turn.position.set(x,0,midZ);turn.rotation.y=Math.PI/2;
+   fixed.add(turn);
+   for(const start of [-2.30,.18])bentRail(start,start+2.12,0,turn);
+  }
   // One closed stepped flight. Sloping solid cheeks keep the diagonal
   // legible from both ends of the aisle. The movement ramp is shared.
   // The underside of a tread cuts off the skylight at the leading edge.
@@ -357,10 +446,10 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
    for(const [u,col] of [[0,'#8697a5'],[.10,'#e0e4e7'],[.55,'#fff'],[.91,'#f2f4f6'],[1,'#94a3ac']])across.addColorStop(u,col);
    c.fillStyle=across;c.fillRect(0,0,w,h);
    const edge=c.createLinearGradient(0,0,0,h);
-   for(const [v,alpha] of [[0,.5],[.16,.08],[.48,0],[.84,.11],[1,.42]])edge.addColorStop(v,'rgba(21,36,52,'+alpha+')');
+   for(const [v,alpha] of [[0,.86],[.17,.26],[.45,0],[.79,.25],[1,.85]])edge.addColorStop(v,'rgba(21,36,52,'+alpha+')');
    c.fillStyle=edge;c.fillRect(0,0,w,h);
   });
-  const stepRubber=C('#303637',.78),riser=C('#a4bfcc',.59,{map:stepContact}),stepNose=C('#ffe79e',.59);
+  const stepRubber=C('#303637',.78),riser=C('#597385',.67,{map:stepContact}),stepNose=C('#ffcf48',.56);
   const stepWall=C('#f5f1e7',.77),stepFoot=C('#1c305e',.75);
   for(const S of BUS.flights){
    const bottom=S.rise>0?S.minX:S.maxX,run=(S.maxX-S.minX)*S.rise,z=(S.minZ+S.maxZ)/2;
@@ -375,13 +464,13 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
     const edge=z+side*span/2;
     const cheek=new T.Shape();
     cheek.moveTo(bottom,L+.004);cheek.lineTo(bottom,L+.32);
-    cheek.lineTo(bottom+run,U+.32);cheek.lineTo(bottom+run,U-.145);
+    cheek.lineTo(bottom+run*(1-.32/(U-L)),U);cheek.lineTo(bottom+run,U);cheek.lineTo(bottom+run,U-.145);
     cheek.lineTo(bottom+run,L+.004);cheek.closePath();
     shape(new T.ExtrudeGeometry(cheek,{depth:.077,bevelEnabled:false}),stepWall,0,0,edge-.0385);
     const stripe=new T.Shape();
     stripe.moveTo(bottom,L);stripe.lineTo(bottom,L+.30);
-    stripe.lineTo(bottom+run*.17,L+.30+.17*(U-L));
-    stripe.lineTo(bottom+run*.17,L);stripe.closePath();
+    stripe.lineTo(bottom+run*.23,L+.30+.23*(U-L));
+    stripe.lineTo(bottom+run*.23,L);stripe.closePath();
     shape(new T.ExtrudeGeometry(stripe,{depth:.081,bevelEnabled:false}),stepFoot,0,0,edge-.0405);
    }
   }
@@ -414,15 +503,18 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   bakeStatic(tableChair);
   const partition=BUS.cab,stairEdge=BUS.flights[0].maxZ;
   const {doorX,half,z:wallZ}=partition;
-  B(cream,partition.minX,L+1.29,(stairEdge+wallZ)/2,.11,2.58,wallZ-stairEdge,cockpit);
+  // Terminate the cab at the underside of the deck, including the glazed
+  // transom. A full deck-to-deck jamb would be visible through the floor.
+  const partitionH=BUS_DECK_SLABS[0].minY-L+.009;
+  B(cream,partition.minX,L+partitionH/2,(stairEdge+wallZ)/2,.11,partitionH,wallZ-stairEdge,cockpit);
   for(const [a,b] of [[partition.minX,doorX-half],[doorX+half,partition.maxX]]){
-   B(cream,(a+b)/2,L+1.29,wallZ,b-a,2.58,.11,cockpit);
+   B(cream,(a+b)/2,L+partitionH/2,wallZ,b-a,partitionH,.11,cockpit);
   }
   // The front of the cabin reads as one light bulkhead. Keep the small
   // glazed panel, the dark header and the recess within the sliding leaf.
   const enamel=C('#f5f7f4',.48),trim=C('#a2b4b9',.38,{metalness:.32}),navy=C('#14396f',.56);
   const cabGlass=C('#a4c9d4',.27,{emissive:'#b3dbe4',emissiveIntensity:.14});
-  for(const edge of [doorX-half,doorX+half])B(trim,edge,L+1.29,wallZ,.037,2.58,.133,cockpit);
+  for(const edge of [doorX-half,doorX+half])B(trim,edge,L+partitionH/2,wallZ,.037,partitionH,.133,cockpit);
   driverGate=new T.Group();driverGate.name='coach-driver-partition-door';
   driverGate.position.set(doorX,L,wallZ-.148);driverGate.rotation.y=Math.PI/2;vehicle.add(driverGate);
   B(enamel,0,1.133,0,.108,2.266,2*half+.018,driverGate);
@@ -445,7 +537,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
    }
   }
   B(trim,doorX,L+2.29,wallZ,2*half,.066,.14,cockpit);
-  B(cabGlass,doorX,L+2.46,wallZ,2*half,.28,.07,cockpit);
+  B(cabGlass,doorX,L+(partitionH+2.32)/2,wallZ,2*half,partitionH-2.32,.07,cockpit);
   bakeStatic(driverGate);
   // Reuse the same shaped upholstery and piping as passenger seats, then add
   // a proper pedestal and arm supports instead of assembling the seat from boxes.
@@ -490,7 +582,11 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   R(night,-.016,0,0,.072,.111,.136,.025,wheelGroup);
   for(const [i,z] of [-14.96,-14.65].entries())B(skirt,12.64,L+.16,z,.11,.05,i?.12:.16,controls,[0,0,-.33]);
   for(let i=0;i<5;i++)R(i===4?red:night,12.84,L+1.032,-13.72+i*.094,.11,.033,.068,.012,controls);
-  for(const z of [-14.15,-12.21]){rod(gasket,[13.27,L+1.09,z],[12.99,L+1.72,z-.48],.016,controls);rod(night,[13.08,L+1.55,z-.67],[12.91,L+1.92,z-.36],.023,controls);}
+  const glassX=y=>toe+.023-(y-sill)*Math.tan(rake);
+  for(const z of [-14.15,-12.21]){
+   rod(gasket,[glassX(1.88),1.88,z],[glassX(2.32),2.32,z-.48],.016,controls);
+   rod(night,[glassX(2.18),2.18,z-.67],[glassX(2.56),2.56,z-.36],.023,controls);
+  }
   R(night,12.59,L+.18,dz+.57,.20,.15,.23,.035,controls);
   rod(iron,[12.59,L+.245,dz+.57],[12.52,L+.50,dz+.57],.024,controls,10);
   R(night,12.52,L+.535,dz+.57,.083,.075,.085,.03,controls);
@@ -500,25 +596,34 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   B(iron,board.x,L+1.36,board.faceZ-.045,2.09,1.09,.07,cockpit);
   sign(boardFace,board.x,L+1.36,board.faceZ-.004,2.04,1.01);
   if(boardInk)sign(boardInk,board.x,L+1.36,board.faceZ,2.01,.99);
-  const cabinetFace=C('#476366',.69),cabinetFrame=C('#42494c',.62);
+  const cabinetFace=C('#536462',.69),cabinetFrame=C('#4b4944',.62);
   // Side-window skylight reaches the upper seat backs before it reaches the
   // footwell. Height and cross-coach distance are stable while the bus travels.
-  for(const material of [felt,cushionTop,ivory,cab]){
+  for(const material of [felt,cushionTop,ivory,cab,cream,stepWall,cabinetFace,cabinetFrame]){
    material.onBeforeCompile=shader=>{
-    shader.vertexShader='varying vec2 vCoachYZ;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+    shader.vertexShader='varying vec3 vCoachPoint;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
      vec4 seatPoint=vec4(transformed,1.0);
      #ifdef USE_INSTANCING
       seatPoint=instanceMatrix*seatPoint;
      #endif
-     vCoachYZ=(modelMatrix*seatPoint).yz;`);
-    shader.fragmentShader='varying vec2 vCoachYZ;\n'+shader.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
-     if(vCoachYZ.x<${U.toFixed(3)}){
-      float sill=smoothstep(${(L+.25).toFixed(3)},1.92,vCoachYZ.x);
-      float nearGlass=smoothstep(.14,2.35,abs(vCoachYZ.y-(${midZ.toFixed(3)})));
-      reflectedLight.indirectDiffuse*=mix(vec3(.49,.45,.43),vec3(1.32,1.28,1.20),sill*(.62+.38*nearGlass));
+     vCoachPoint=(modelMatrix*seatPoint).xyz;`);
+    shader.fragmentShader='varying vec3 vCoachPoint;\n'+shader.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
+     float height=vCoachPoint.y-${L.toFixed(3)};
+     float across=abs(vCoachPoint.z-(${midZ.toFixed(3)}));
+     if(height<${(U-L).toFixed(3)} && across<2.60){
+      float windowBand=smoothstep(.10,1.40,height);
+      float windowEdge=smoothstep(.08,2.22,across);
+      float ceiling=1.0-.36*smoothstep(1.96,2.45,height);
+      float distanceFromSeats=1.0-smoothstep(2.25,4.7,abs(vCoachPoint.x-1.95));
+      float occlusion=1.0-.27*distanceFromSeats*windowEdge*(1.0-windowBand);
+      vec3 skylight=mix(vec3(.38,.38,.43),vec3(1.17,1.17,1.19),windowBand*(.65+.35*windowEdge));
+      reflectedLight.indirectDiffuse*=skylight*ceiling*occlusion;
+     }else if(across<2.60){
+      float upperEdge=smoothstep(.05,1.11,height-${(U-L).toFixed(3)});
+      reflectedLight.indirectDiffuse*=mix(vec3(.56,.53,.52),vec3(1.05),upperEdge);
      }`);
    };
-   material.customProgramCacheKey=()=>'coach-window-light211';
+   material.customProgramCacheKey=()=>'coach-window-light295';
   }
   for(const s of BUS_SEATS){const h=s.busDeck?U:L,g=new T.Group();g.position.set(s.x,h,s.z);g.rotation.y=s.yaw;vehicle.add(g);chairs.set(s.id,g);
    const tableSeat=s.surface==='bus-table';
@@ -545,14 +650,23 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
    const bulkhead=hasCoachBulkhead(s);
    if(bulkhead){
     const {endWidth,endDepth,faceDepth,faceInset}=COACH_STORAGE;
-    B(cabinetFrame,0,top/2,(depth-endDepth)/2,endWidth,top,endDepth,cabinet);
-    B(cabinetFace,0,top/2,(depth+faceDepth)/2-faceInset,endWidth-.031,top-.032,faceDepth,cabinet);
+    B(cabinetFrame,0,(top+.077)/2,(depth-endDepth)/2,endWidth,top+.077,endDepth,cabinet);
+    B(cabinetFace,0,(top+.077)/2,(depth+faceDepth)/2-faceInset,endWidth,top+.042,faceDepth,cabinet);
    }
    // Stop the shelves at the end panel, keeping the drawer face aligned.
    const insetBack=bulkhead?COACH_STORAGE.endDepth:0;
    for(const side of [-1,1])B(cab,side*(width/2-.015),(bottom+top)/2,-insetBack/2,.03,height-.031,depth-insetBack,cabinet);
    for(const y of [bottom,top])B(cab,0,y,-insetBack/2,width,.031,depth-insetBack,cabinet);
    if(!bulkhead)B(cab,0,(top+bottom)/2,depth/2-.022,width-.06,height-.031,.028,cabinet);
+   if(!tableSeat&&!bulkhead){
+    // Fix the locker to the sloping back of the next seat. The front and
+    // rear banks use different row pitches, so the spacers must span them.
+    const ahead=coachSeatAhead(s),back=depth/2-.012;
+    for(const [y,padOffset] of [[.42,.26],[.793,.30]]){
+     const end=ahead.x-s.deskX-padOffset;
+     B(cabinetFrame,0,y,(end+back)/2,width-.084,.068,end-back,cabinet);
+    }
+   }
    if(!tableSeat){
     B(cab,0,shelf,-insetBack/2,width-.06,.025,depth-.04-insetBack,cabinet);
     B(cab,0,(shelf+bottom)/2,face+.014,width-.06,shelf-bottom-.028,.028,cabinet);
@@ -574,7 +688,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   for(let i=0;i<topPos.count;i++){
    const x=topPos.getX(i),y=topPos.getY(i),z=topPos.getZ(i);
    const lamination=T.MathUtils.smoothstep(topN.getY(i),.0,.92);
-   topTone.push(.88+lamination*.21,.68+lamination*.54,.51+lamination*.70);
+   topTone.push(.88+lamination*.21,.53+lamination*.67,.32+lamination*.98);
    topUV.setXY(i,(Math.abs(topN.getX(i))>.7?z:x)/1.58,(Math.abs(topN.getY(i))>.7?z:y)/.79);
   }
   topGeo.setAttribute('color',new T.Float32BufferAttribute(topTone,3));
@@ -586,7 +700,21 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   // A blue zenith, bright horizon and sparse summer clouds stay outside all
   // shadow casters. Distant buildings drift only after the door actually closes.
   const skyTex=new T.TextureLoader().load(new URL('./assets/materials/outing-sky119.webp',import.meta.url).href);skyTex.colorSpace=T.SRGBColorSpace;ownedTextures.push(skyTex);
-  const skyM=new T.MeshBasicMaterial({map:skyTex,side:T.BackSide,fog:false,depthWrite:false,toneMapped:false});sky=shape(new T.SphereGeometry(151,50,24),skyM,2,0,-10,group);sky.castShadow=false;sky.receiveShadow=false;sky.renderOrder=-100;
+  const skyM=new T.MeshBasicMaterial({map:skyTex,side:T.BackSide,fog:false,depthWrite:false,toneMapped:false});
+  // Match the distant skyline to the road fog without tinting glass, seats
+  // or the foreground. Use the viewing ray so the horizon stays at eye level.
+  skyM.onBeforeCompile=shader=>{
+   shader.uniforms.horizonColor={value:scene.fog?.color||new T.Color('#cee3e1')};
+   shader.vertexShader='varying vec3 skyRay;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+    skyRay=(modelMatrix*vec4(transformed,1.0)).xyz-cameraPosition;`);
+   shader.fragmentShader='varying vec3 skyRay; uniform vec3 horizonColor;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    float altitude=normalize(skyRay).y;
+    float haze=smoothstep(-.043,.254,altitude);
+    outgoingLight=mix(horizonColor,outgoingLight*vec3(.99,1.055,.99),haze);
+    #include <opaque_fragment>`);
+  };
+  skyM.customProgramCacheKey=()=>'coach-sky-haze295';
+  sky=shape(new T.SphereGeometry(151,50,24),skyM,2,0,-10,group);sky.castShadow=false;sky.receiveShadow=false;sky.renderOrder=-100;
   bakeStatic(stop);bakeStatic(coachShell);bakeStatic(cockpit);fluorescents?.bind(stop);
   restroom=createToiletRoom({parent:vehicle,box,rounded,mat,texture,bakeStatic,finishes,plan:BUS_RESTROOM,standaloneFloor:false});
   restroom.group.position.y=L;

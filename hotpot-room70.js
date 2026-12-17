@@ -1,8 +1,8 @@
-import {POT_MOUTH} from './hotpot-rules94.js?v=campus-294&rev=294';
+import {POT_MOUTH} from './hotpot-rules94.js?v=campus-295&rev=295';
 import {hotpotFood,setDish} from './hotpot-food94.js?v=campus-94&rev=206';
 import * as T from './vendor/three.module.js';
 
-import {CORRIDOR} from './classroom-layout.js?v=campus-294&rev=294';
+import {CORRIDOR} from './classroom-layout.js?v=campus-295&rev=295';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-293&rev=293';
 export {HOTPOT_TABLE_SIZE,HOTPOT_TABLE_HEIGHT,HOTPOT_TABLES,HOTPOT_SEATS,HOTPOT_SCREENS,HOTPOT_SOLIDS} from './hotpot-layout70.js?v=campus-293&rev=293';
 function chamferedSlab(width,depth,height,cut){

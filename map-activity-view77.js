@@ -1,11 +1,11 @@
 import * as T from './vendor/three.module.js';
 import {PLAYGROUND_LAYOUT} from './playground-layout70.js?v=campus-291&rev=291';
-import {TOILET_STALLS} from './toilet-layout70.js?v=campus-293&rev=293';
-import {toiletBowl} from './map-activities77.js?v=campus-294&rev=294';
-import {broomPalm,shaftContact,activityHandTargets,plungerPose,plungerOrigin} from './map-activity-pose77.js?v=campus-294&rev=294';
-import {handFrame} from './hand-motion.js?v=campus-294&rev=294';
-import {createDeskItem,setWasteModel} from './game-actors.js?v=campus-294&rev=294';
-import {BUS_RESTROOM} from './bus-layout86.js?v=campus-294&rev=294';
+import {TOILET_STALLS} from './toilet-layout70.js?v=campus-295&rev=295';
+import {toiletBowl} from './map-activities77.js?v=campus-295&rev=295';
+import {broomPalm,shaftContact,activityHandTargets,plungerPose,plungerOrigin} from './map-activity-pose77.js?v=campus-295&rev=295';
+import {handFrame} from './hand-motion.js?v=campus-295&rev=295';
+import {createDeskItem,setWasteModel} from './game-actors.js?v=campus-295&rev=295';
+import {BUS_RESTROOM} from './bus-layout86.js?v=campus-295&rev=295';
 import {POOL_SEATS} from './pool-layout.js?v=campus-117&rev=180';
 import {setDish} from './hotpot-food94.js?v=campus-94&rev=206';
 const handRigs=new WeakMap();

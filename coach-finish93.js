@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {BUS,BUS_SEATS,BUS_POSTS} from './bus-layout86.js?v=campus-294&rev=294';
+import {BUS,BUS_SEATS,BUS_POSTS,BUS_RESTROOM} from './bus-layout86.js?v=campus-295&rev=295';
 import {sectionRandom} from './excursion-journey91.js?v=campus-93';
 
 // Upholstered pieces taper and lean independently of the passenger's level
@@ -164,6 +164,21 @@ export function coachFloorOcclusion(c,w,h,deck){
   const g=c.createRadialGradient(0,0,0,0,0,1);
   g.addColorStop(0,'rgba(0,0,0,'+amount+')');g.addColorStop(.52,'rgba(0,0,0,'+amount*.52+')');g.addColorStop(1,'transparent');
   c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
+ }
+ // Stock shade in the wall returns and along the seat banks is baked
+ // once in deck coordinates, independent of sun position and route speed.
+ for(const z of [body.minZ,body.maxZ]){
+  const edge=(z===body.minZ?1:-1)*(deck?.31:.52);
+  const g=c.createLinearGradient(0,z,0,z+edge);
+  g.addColorStop(0,'rgba(0,0,0,.74)');g.addColorStop(.45,'rgba(0,0,0,.23)');g.addColorStop(1,'transparent');
+  c.fillStyle=g;c.fillRect(body.minX,z,spanX,edge);
+ }
+ if(!deck){
+  const midZ=(body.minZ+body.maxZ)*.5;
+  for(const side of [-1,1])shade(1.92,midZ+side*1.61,4.01,1.39,.37);
+  for(const s of BUS_RESTROOM.solids)if(/^toilet-(left|right|rear|pier)-/.test(s.id)){
+   shade((s.minX+s.maxX)/2,(s.minZ+s.maxZ)/2,(s.maxX-s.minX)*.66+.23,(s.maxZ-s.minZ)*.66+.23,.64);
+  }
  }
  for(const s of BUS_SEATS)if(s.busDeck===deck){
   shade(s.x,s.z,.55,.52,s.surface==='bus-table'?.26:.59);

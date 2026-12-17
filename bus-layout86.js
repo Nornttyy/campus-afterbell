@@ -1,4 +1,4 @@
-import {buildPlan,toiletDynamicSolids} from './toilet-layout70.js?v=campus-293&rev=293';
+import {buildPlan,toiletDynamicSolids,stallFrontZ} from './toilet-layout70.js?v=campus-295&rev=295';
 // The station stays in lift coordinates. The two saloons occupy the same x/z
 // footprint, so a position on the coach includes its deck.
 import {HALL,endBounds,liftPlan} from './campus-ends.js?v=campus-101&rev=189';
@@ -12,6 +12,9 @@ const volume=(id,minX,maxX,minZ,maxZ,minY,maxY)=>({id,minX,maxX,minZ,maxZ,minY,m
 const cab=Object.freeze({minX:9.12,maxX:12.77,z:-13.22,doorX:10.05,half:.62});
 const boardX=(cab.maxX+cab.doorX+cab.half)/2;
 export const BUS=Object.freeze({
+ // A sloping windshield leads to a short bonnet, entirely outside the
+ // walkable driver compartment. The roof deck keeps its two real landings.
+ nose:Object.freeze({tip:14.62,glassBase:14.09,glassTop:12.975,sill:1.82,brow:2.978,axle:12.52}),
  body:rect(-6.7,13.4,-15.85,-10.75), station:rect(7.2,12.44,-6.9,stationEndZ),
  lift:rect(schoolCabin.minX,schoolCabin.maxX,schoolCabin.minZ+BUS_LIFT_OFFSET,schoolCabin.maxZ+BUS_LIFT_OFFSET), apron:rect(-8.6,15.5,-18.1,-6.9), forecourt:rect(-8.6,7.18,-7.45,3.2),
  entry:rect(9.15,10.95,-11.20,-9.72), flights:[
@@ -26,7 +29,7 @@ export const BUS=Object.freeze({
 const {low,high,body}=BUS;
 // Heights are above each deck. The lip ends behind the passenger's shins.
 export const COACH_CUSHION=Object.freeze({
- 'bus-seat':Object.freeze({top:.410,width:.754,depth:.558,centerZ:-.037}),
+ 'bus-seat':Object.freeze({top:.410,width:.693,depth:.558,centerZ:-.037}),
  'bus-table':Object.freeze({top:.421,width:.548,depth:.481,centerZ:.024})
 });
 const within=(r,x,z,p=0)=>x>=r.minX+p&&x<=r.maxX-p&&z>=r.minZ+p&&z<=r.maxZ-p;
@@ -53,7 +56,10 @@ function seat(x,z,yaw,deck,surface,reach){
 // Centre the aisle on the shell. Allow room for the upholstered back and
 // the storage box on the next row without reducing the knee space.
 const middle=(body.minZ+body.maxZ)/2;
-const leftPair=[middle-1.77,middle-.955],rightPair=[middle+.955,middle+1.77];
+// The paired seats line up with the side windows. Leave the open centre
+// lane in full view from the boarding steps through to the rear flight.
+const outer=1.91,inner=1.135;
+const leftPair=[middle-outer,middle-inner],rightPair=[middle+inner,middle+outer];
 for(const x of [-.33,1.14,2.61,4.08])for(const z of [...leftPair,...rightPair])seat(x,z,Math.PI/2,0,'bus-seat',.89);
 for(const yaw of [0,Math.PI/2,Math.PI,-Math.PI/2]){
  const {x,z}=BUS.table;
@@ -66,14 +72,14 @@ for(const [x,zs] of [[-4.78,leftPair],[-3.15,leftPair],[-1.52,leftPair],[-.78,ri
 export const BUS_SEATS=Object.freeze(seats);
 // The same two complete cubicles used by the toilet floor, with passenger
 // and fixture IDs kept separate. All geometry is in deck-local coordinates.
-export const BUS_RESTROOM=buildPlan('coach-washroom',[-5.64,-3.96].map((x,col)=>({x,z:-14.48,yaw:0,col,row:0,groupSize:1})),2,seats.length);
+export const BUS_RESTROOM=buildPlan('coach-washroom',[-5.64,-3.96].map((x,col)=>({x,z:-14.48,yaw:0,col,row:0,groupSize:1,front:.59,panelHeight:1.56})),2,seats.length);
 export const BUS_ALL_SEATS=Object.freeze([...seats,...BUS_RESTROOM.seats.map(s=>Object.freeze({...s,map:'bus',busDeck:0,supportHeight:low,playerOnly:true}))]);
 const onLowerDeck=s=>({...s,minY:s.minY+low,maxY:s.maxY+low});
 const fixtureWall=s=>/^toilet-(left|right|rear|pier)-/.test(s.id);
 export const coachDoorSolids=(state={})=>toiletDynamicSolids(state.toiletDoors,state.toiletCabinets,BUS_RESTROOM.stalls).map(onLowerDeck);
 const closedRestroom=coachDoorSolids();
 function insideRestroom(x,z,r=0){
- return BUS_RESTROOM.stalls.some(s=>Math.abs(x-s.x)<.84+r&&Math.abs(z-s.z)<1.19+r);
+ return BUS_RESTROOM.stalls.some(s=>Math.abs(x-s.x)<.84+r&&z>s.z-1.19-r&&z<s.z+stallFrontZ(s)+r);
 }
 export const BUS_WALLS=Object.freeze([
  volume('station-west-rear',7.13,7.23,-6.95,BUS.stationDoor.minZ,0,3.68),
@@ -85,6 +91,12 @@ export const BUS_WALLS=Object.freeze([
  wall('coach-side-back',body.minX,9.15,body.maxZ-.10,body.maxZ),wall('coach-side-front',10.95,body.maxX,body.maxZ-.10,body.maxZ),
  wall('upper-rail',body.minX,body.maxX,body.maxZ-.10,body.maxZ,1,.99),
  ...BUS_RESTROOM.solids.filter(fixtureWall).map(onLowerDeck),
+ volume('coach-bonnet',body.maxX,BUS.nose.tip,body.minZ+.04,body.maxZ-.04,.19,BUS.nose.sill),
+ ...Array.from({length:4},(_,i)=>{
+  const n=BUS.nose;
+  return volume('coach-rake-'+i,body.maxX-.045,Math.max(body.maxX,n.glassBase-(n.glassBase-n.glassTop)*i/4),
+   body.minZ,body.maxZ,n.sill+(n.brow-n.sill)*i/4,n.sill+(n.brow-n.sill)*(i+1)/4);
+ }),
  wall('driver-divider',cab.minX-.055,cab.minX+.055,BUS.flights[0].maxZ,cab.z),
  wall('driver-jamb',cab.minX,cab.doorX-cab.half,cab.z-.055,cab.z+.055),
  wall('driver-board',cab.doorX+cab.half,cab.maxX,cab.z-.055,cab.z+.055),
@@ -117,9 +129,9 @@ export function busFootprint(x,z,r=0,deck=0){
   (z>BUS.stationDoor.minZ+r&&z<BUS.stationDoor.maxZ-r&&Math.abs(x-BUS.stationDoor.x)<r+.10)||
   (x>=BUS.lift.minX+r&&x<=BUS.lift.maxX-r&&z>stationEndZ-.2-r&&z<BUS.lift.minZ+r+.01);
 }
-export const COACH_STORAGE=Object.freeze({width:.59,depth:.33,bottom:.205,shelf:.425,top:.87,inset:0,
- endWidth:.775,endDepth:.048,faceDepth:.012,faceInset:.002});
-const tableTray=Object.freeze({width:.59,depth:.34,bottom:.588,shelf:.588,top:.783,inset:.045});
+export const COACH_STORAGE=Object.freeze({width:.542,depth:.327,bottom:.213,shelf:.425,top:.898,inset:0,
+ endWidth:outer-inner,endDepth:.048,faceDepth:.012,faceInset:.002});
+const tableTray=Object.freeze({width:.59,depth:.34,bottom:.588,shelf:.588,top:.783,inset:.218});
 // Choose by furniture type: the upper deck has both kinds of storage.
 export const coachStorageFor=seat=>seat.surface==='bus-table'?tableTray:seat.surface==='bus-seat'?COACH_STORAGE:null;
 // Stow all three rows behind the closed leaf. Delay their forward travel
@@ -127,9 +139,12 @@ export const coachStorageFor=seat=>seat.surface==='bus-table'?tableTray:seat.sur
 export const coachItemOffset=open=>-.208*Math.max(0,Math.min(1,(open-.24)/.76));
 // Only the leading seats of each uninterrupted bank have a full bulkhead.
 // Keep the rendered panels, item contact and the walking clearance in sync.
-export function hasCoachBulkhead(s){
- return s.surface==='bus-seat'&&!BUS_SEATS.some(next=>next.busDeck===s.busDeck&&next.surface==='bus-seat'&&
+export function coachSeatAhead(s){
+ return BUS_SEATS.find(next=>next.busDeck===s.busDeck&&next.surface==='bus-seat'&&
   Math.abs(next.z-s.z)<.01&&next.x>s.x&&next.x-s.x<1.85);
+}
+export function hasCoachBulkhead(s){
+ return s.surface==='bus-seat'&&!coachSeatAhead(s);
 }
 const fixedFurniture=BUS_SEATS.map(s=>{
  const half=COACH_CUSHION[s.surface].width/2,table=s.surface==='bus-table';
@@ -148,7 +163,7 @@ for(const s of BUS_SEATS.filter(s=>s.surface==='bus-seat')){
  fixedFurniture.push(volume('seat-cabinet-'+s.id,s.deskX-depth/2,s.deskX+depth/2,s.z-width/2,s.z+width/2,y+bottom,y+top));
  if(hasCoachBulkhead(s)){
   const {endWidth,endDepth,faceDepth,faceInset}=COACH_STORAGE,x=s.deskX+depth/2;
-  fixedFurniture.push(wall('coach-bulkhead-'+s.id,x-endDepth,x+faceDepth-faceInset,s.z-endWidth/2,s.z+endWidth/2,s.busDeck,top));
+  fixedFurniture.push(wall('coach-bulkhead-'+s.id,x-endDepth,x+faceDepth-faceInset,s.z-endWidth/2,s.z+endWidth/2,s.busDeck,top+.077));
  }
 }
 const {x:tx,z:tz,size}=BUS.table;
