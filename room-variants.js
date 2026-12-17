@@ -1,21 +1,21 @@
-import {createCleanupView} from './cleanup-view215.js?v=campus-291&rev=291';
-import {createBusRoom} from './bus-room86.js?v=campus-291&rev=291';
-import {createPoolRoom} from './pool-room.js?v=campus-290&rev=290';
+import {createCleanupView} from './cleanup-view215.js?v=campus-292&rev=292';
+import {createBusRoom} from './bus-room86.js?v=campus-292&rev=292';
+import {createPoolRoom} from './pool-room.js?v=campus-292&rev=292';
 import {VisibleGroup} from './visible-group158.js?v=campus-117&rev=158';
-import {mountCooler} from './field-fixtures116.js?v=campus-291&rev=291';
-import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-291&rev=291';
-import {createUpperFloorView} from './upper-floor-view85.js?v=campus-291&rev=291';
-import {createToiletRoom} from './toilet-room70.js?v=campus-290&rev=290';
-import {createDormRoom} from './dorm-room70.js?v=campus-95&rev=202';
-import {createPlaygroundRoom} from './playground-room70.js?v=campus-291&rev=291';
-import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-94&rev=156';
-import {createHotpotRoom} from './hotpot-room70.js?v=campus-291&rev=291';
+import {mountCooler} from './field-fixtures116.js?v=campus-292&rev=292';
+import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-292&rev=292';
+import {createUpperFloorView} from './upper-floor-view85.js?v=campus-292&rev=292';
+import {createToiletRoom} from './toilet-room70.js?v=campus-292&rev=292';
+import {createDormRoom} from './dorm-room70.js?v=campus-292&rev=292';
+import {createPlaygroundRoom} from './playground-room70.js?v=campus-292&rev=292';
+import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-292&rev=292';
+import {createHotpotRoom} from './hotpot-room70.js?v=campus-292&rev=292';
 import {placeFurniture67,hasComputer67,MONITOR67} from './furniture-assets67.js?v=campus-99';
 import * as T from './vendor/three.module.js';
-import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-291&rev=291';
-import {buildLaptop55,buildComputerDrawer55} from './computer-hardware55.js?v=campus-291&rev=291';
+import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-292&rev=292';
+import {buildLaptop55,buildComputerDrawer55} from './computer-hardware55.js?v=campus-292&rev=292';
 import {createComputerChair} from './computer-chair273.js?v=campus-273&rev=273';
-import {SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,BOARD,LAB_LAPTOP,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-291&rev=291';
+import {SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,BOARD,LAB_LAPTOP,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-292&rev=292';
 // Static baking puts the divider strips and writing surface in workstation
 // coordinates. Reuse those coordinates across all instances and seat layouts.
 function labBounce(material,desk){
@@ -87,10 +87,11 @@ export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeS
   const wire=mat('#343c39',{roughness:.82});
   cableGeometry=new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(.13,.866,.19),new T.Vector3(.23,.87,.22),new T.Vector3(.256,.869,.277),new T.Vector3(.303,.869,.328),new T.Vector3(.314,.868,.346)]),10,.004,5,false);
   const shell=mat('#424b59',{roughness:.48}),keys=mat('#d5d9df',{roughness:.72}),base=mat('#909ba9',{metalness:.35,roughness:.48}),top=mat('#fff',{map:labTop,roughness:.77}),trim=mat('#607d7b',{roughness:.62}),shadow=mat('#27353d',{roughness:.85});
+  const endPanel=mat('#3382ad',{roughness:.63});
   const rail=mat('#317693',{roughness:.54}),frame=mat('#454d52',{metalness:.25,roughness:.55});
   const frost=mat('#d2cec7',{roughness:.65});
   const stripe=mat('#aaa7a1',{transparent:true,opacity:.97,roughness:.42,depthWrite:false});
-  for(const m of [top,trim,base,frost,stripe])daylight?.bind(m,'fixture');
+  for(const m of [top,trim,base,frost,stripe,endPanel])daylight?.bind(m,'fixture');
   // The divider is etched glass. The denser bands occlude the next workstation; a narrow highlight separates
   // frosted bands; the dense laminate below keeps a broad, quiet highlight.
   frost.userData.campusReflection=.22;stripe.userData.campusReflection=.35;
@@ -111,6 +112,7 @@ export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeS
    const d=LAB_DIVIDER,band=(d.top-d.bottom)/7;
    for(const side of [-1,1]){
     const x=side*d.side;
+    box(endPanel,[x,.425,0],[d.thickness,.78,d.depth],null,hardware);
     for(let i=0;i<7;i++)box(i%2?stripe:frost,[x,d.bottom+(i+.5)*band,0],[d.thickness,band,d.depth],null,hardware);
     box(rail,[x,.844,0],[.04,.054,d.depth+.013],null,hardware);
     box(frame,[x,d.top+.007,0],[.032,.014,d.depth+.01],null,hardware);

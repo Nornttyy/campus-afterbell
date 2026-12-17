@@ -13,7 +13,7 @@ export function stallPoint(s,x,z){
  return {x:s.x+c*x+t*z,z:s.z-t*x+c*z};
 }
 export const hasLeftPanel=s=>s.col===0;
-export const hasRightPanel=s=>(s.col+1)%s.groupSize===0;
+export const hasRightPanel=s=>s.lastInGroup??((s.col+1)%s.groupSize===0);
 export const STALL_PIERS=Object.freeze([[-.84,TOILET_DOOR.hingeX],[TOILET_DOOR.hingeX+TOILET_DOOR.width,.84]]);
 function seatFor(s,pattern){
  const bowl=stallPoint(s,-.18,-.48),cab=stallPoint(s,TOILET_CABINET.x,TOILET_CABINET.z);
@@ -37,7 +37,7 @@ export function buildPlan(pattern,positions,columns=8,firstId=0){
  const fixed=stalls.flatMap(s=>{
   return [...(hasLeftPanel(s)?[localBox(s,'left',-.87,-.81,-1.22,1.22,.18,2.01)]:[]),
    ...(hasRightPanel(s)?[localBox(s,'right',.81,.87,-1.22,1.22,.18,2.01)]:[]),
-   ...(s.col===0?[localBox(s,'rear',-.84,TOILET_STALL_SIZE.width*(columns-.5),-1.22,-1.16,.18,2.01)]:[]),
+   ...(s.col===0&&!s.sharedBack?[localBox(s,'rear',-.84,TOILET_STALL_SIZE.width*(columns-.5),-1.22,-1.16,.18,2.01)]:[]),
    ...STALL_PIERS.map(([a,b],i)=>localBox(s,'pier-'+i,a,b,1.1675,1.2125,.18,2.01)),
    localBox(s,'bowl',-.437,.077,-.822,-.174,0,.365),localBox(s,'tank',-.437,.077,-1.073,-.687,0,.75)];
  });
@@ -49,16 +49,32 @@ export function buildPlan(pattern,positions,columns=8,firstId=0){
   ...TOILET_SHELVES.map((y,i)=>cabinetBox(s,'shelf-'+i,-.2025,.2025,-.175,i===2?.175:TOILET_TRACK.shelfFront,y,y+c.shelfThickness))])]);
  return {pattern,columns,stalls,seats,solids,walk:Object.freeze([...fixed,...stalls.map(s=>cabinetBox(s,'footprint',-.215,.215,-.175,.175,0,c.height))])};
 }
-// Each row has eight bowls and eight independent doors. Full dividers occur
-// only at the boundaries of adjoining one-, two- or four-person enclosures.
-function sharedRows(pattern,groupSize){
- return buildPlan(pattern,[1,-1].flatMap((side,row)=>Array.from({length:8},(_,col)=>({
-  row,col,x:-side*3.3,z:side*(5.88-col*1.68)-.55,yaw:side*Math.PI/2,groupSize,shared:groupSize>1
- }))));
+// Two outer banks face the central, back-to-back island. Share its spine so
+// the two rows cannot flicker through one another. Each bay keeps its own ID.
+const columns=7,midX=(TOILET_BOUNDS.minX+TOILET_BOUNDS.maxX)/2;
+const banks=[
+ [TOILET_BOUNDS.minX+1.29,1],[midX-1.198,-1],
+ [midX+1.198,1],[TOILET_BOUNDS.maxX-1.29,-1]
+];
+function sharedRows(pattern,groups){
+ const positions=[];
+ for(const [row,[x,side]] of banks.entries()){
+  let col=0;
+  for(const groupSize of groups){
+   const groupStart=positions.length;
+   for(let i=0;i<groupSize;i++,col++)positions.push({
+    row,col,x,z:side*((columns-1)/2-col)*TOILET_STALL_SIZE.width-.55+(row===0||row===3?side*.22:0),yaw:side*Math.PI/2,
+    groupStart,groupSize,lastInGroup:i===groupSize-1,shared:groupSize>1,sharedBack:row===2,
+    // Offset opposing hinges and keep the opened handle visible from inside.
+    openAngle:-Math.PI*.504
+   });
+  }
+ }
+ return buildPlan(pattern,positions,columns);
 }
-const cubicles=sharedRows('toilet-cubicle',1);
-const doubleRow=sharedRows('toilet-two-rows',2);
-const groups=sharedRows('toilet-facing-four',4);
+const cubicles=sharedRows('toilet-cubicle',[1,1,1,1,1,1,1]);
+const doubleRow=sharedRows('toilet-two-rows',[2,2,2,1]);
+const groups=sharedRows('toilet-facing-four',[4,2,1]);
 const plans=[cubicles,doubleRow,groups];
 export const toiletPlan=(seed=0)=>plans[((Number(seed)>>>0)+2)%3];
 export const toiletPlanForSeats=seats=>plans.find(p=>p.pattern===seats?.[0]?.pattern)||cubicles;
@@ -76,7 +92,7 @@ export function toiletDoorReach(actor,id){
 }
 export function toiletDoorPose(id,openness=0){
  const s=stallFor(id);if(!s)return null;
- return{...stallPoint(s,TOILET_DOOR.hingeX,TOILET_DOOR.hingeZ),angle:s.yaw+TOILET_DOOR.angle*clamp(openness),openness:clamp(openness)};
+ return{...stallPoint(s,TOILET_DOOR.hingeX,TOILET_DOOR.hingeZ),angle:s.yaw+(s.openAngle??TOILET_DOOR.angle)*clamp(openness),openness:clamp(openness)};
 }
 export function toiletDoorSolids(id,openness=0){
  const p=toiletDoorPose(id,openness);if(!p||p.openness>0&&p.openness<1)return[];

@@ -1,10 +1,10 @@
 import {teacherViewHeight} from './camera-height58.js?v=campus-83';
-import {actorEyePosition,blocked,clearWallSegment,floorHeight,mapKind,segmentBox,teachingRoomHeight,CLASSROOM} from './classroom-layout.js?v=campus-291&rev=291';
-import {BUS} from './bus-layout86.js?v=campus-291&rev=291';
-import {DORM_ROOMS,dormPoint} from './dorm-layout70.js?v=campus-95&rev=202';
+import {actorEyePosition,blocked,clearWallSegment,floorHeight,mapKind,segmentBox,teachingRoomHeight,CLASSROOM} from './classroom-layout.js?v=campus-292&rev=292';
+import {BUS} from './bus-layout86.js?v=campus-292&rev=292';
+import {DORM_ROOMS,dormPoint} from './dorm-layout70.js?v=campus-292&rev=292';
 import {COMPUTER_GAMES} from './computer-rules55.js?v=campus-287&rev=287';
 import {ITEM50_TUNING} from './item-rules50.js?v=campus-117';
-import {projectileVolumes} from './smoke-physics.js?v=campus-291&rev=291';
+import {projectileVolumes} from './smoke-physics.js?v=campus-292&rev=292';
 
 const rad=Math.PI/180,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const CAMERA_TRAP=Object.freeze({sweep:75*rad,speed:20*rad,rest:5,trackSpeed:120*rad,alarm:5,check:.5,halfAngle:15*rad,range:12});
@@ -38,8 +38,8 @@ const mountsByMap={
  bus:[wallMount('front',6.55,BUS.body.maxZ-.115,Math.PI,2.12,{x:-1,y:1.1,z:-14.4},0,0),
       wallMount('back',-5.85,BUS.body.maxZ-.154,Math.PI,1.66,{x:3.1,y:.98,z:-13.9},0,1,1.20)],
  playground:Object.freeze([]),
- toilet:[wallMount('front',4.0,C.maxZ,Math.PI,2.68,{x:.28,y:1.15,z:-1.4}),
-         wallMount('back',.28,C.minZ,0,2.68,{x:.28,y:1.15,z:.3})]
+ toilet:[wallMount('front',.28,C.minZ,0,2.68,{x:.28,y:1.15,z:.3}),
+         wallMount('back',4.0,C.maxZ,Math.PI,2.68,{x:.28,y:1.15,z:-1.4})]
 };
 export const surveillanceMounts=map=>mountsByMap[mapKind(map)]||SURVEILLANCE_MOUNTS;
 export function cameraControlApproach(m,layout){
