@@ -1,6 +1,6 @@
 import {courtyardBlocks,createCampusSkyline} from './campus-skyline284.js?v=campus-284&rev=284';
 import {createWallFinish} from './wall-finish190.js?v=campus-117&rev=191';
-import {DORM_CORRIDOR_SOLIDS} from './dorm-layout70.js?v=campus-292&rev=292';
+import {DORM_CORRIDOR_SOLIDS} from './dorm-layout70.js?v=campus-293&rev=293';
 import {createBoardInk} from './board-ink93.js?v=campus-93&rev=196';
 import {makeOfficeFloor,fitOfficeInterior,staffroomFinish} from './staff-office92.js?v=campus-289&rev=289';
 import {cloneFurniture67,placeFurniture67} from './furniture-assets67.js?v=campus-99';
@@ -8,13 +8,13 @@ import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSnapshot} from './school-door-motion65.js?v=campus-92&rev=185';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
-import {createCampusWallProps} from './campus-wall-props54.js?v=campus-292&rev=292';
-import {buildDesktop55} from './computer-hardware55.js?v=campus-292&rev=292';
+import {createCampusWallProps} from './campus-wall-props54.js?v=campus-293&rev=293';
+import {buildDesktop55} from './computer-hardware55.js?v=campus-293&rev=293';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-270&rev=270';
 import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-290&rev=290';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-292&rev=292';
-import {CLASS_TURN,turnedClass,hasWideCourtyard,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,TIER_STEPS} from './classroom-layout.js?v=campus-292&rev=292';
-import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-292&rev=292';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-293&rev=293';
+import {CLASS_TURN,turnedClass,hasWideCourtyard,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,TIER_STEPS} from './classroom-layout.js?v=campus-293&rev=293';
+import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-293&rev=293';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=189';
 const [OFFICE_DESK]=OFFICE_DESKS,[OFFICE_CHAIR]=OFFICE_CHAIRS;
 // Editable architecture based on the observed classroom/corridor, not a flat photo.

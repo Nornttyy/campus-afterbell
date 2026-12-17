@@ -32,7 +32,7 @@ function fixture({map='classroom',teacher=false,scene={}}={}){
  for(const s of round.students)s._decisionAt=Infinity;round.teacher.x=round.teacher.z=40;
  const send=(type,props={})=>{const e=new Event(type,{cancelable:true});for(const[k,v]of Object.entries(props))Object.defineProperty(e,k,{value:v});doc.dispatchEvent(e);};
  const advance=seconds=>{for(let left=seconds;left>1e-9;){const dt=Math.min(1/60,left);left-=dt;now+=dt*1000;const pending=[...frames.values()];frames.clear();for(const fn of pending)fn(now);}};
- return{round,commands,get lockerOpens(){return lockerOpens;},get rendered(){return rendered;},element:doc.querySelector,advance,mouse:pressed=>send(pressed?'mousedown':'mouseup',{button:0}),down:code=>send('keydown',{code}),up:code=>send('keyup',{code}),key:code=>{send('keydown',{code});send('keyup',{code});},target:t=>target=t,
+ return{game,round,commands,get lockerOpens(){return lockerOpens;},get rendered(){return rendered;},element:doc.querySelector,advance,mouse:pressed=>send(pressed?'mousedown':'mouseup',{button:0}),down:code=>send('keydown',{code}),up:code=>send('keyup',{code}),key:code=>{send('keydown',{code});send('keyup',{code});},target:t=>target=t,
   rebind(keys){const e=new Event('campus-controls-change');e.detail={keys};win.dispatchEvent(e);},
   take(kind){round.player._slots[0]={id:0,action:kind,progress:0,readyAt:0};round.player._selectedSlot=0;round.player._drawnSlot=null;round.selected=round.player.action=kind;target={kind:'desk'};if(!round.player._drawerOpen)this.key('KeyE');target={kind:'item',slot:0};this.key('KeyE');target=null;assert.equal(round.snapshot().drawer.drawnSlot,0);},
   close(){game.dispose();for(const[name,descriptor]of saved){if(descriptor)Object.defineProperty(globalThis,name,descriptor);else delete globalThis[name];}}
@@ -327,5 +327,25 @@ test('clicking with a hotpot plate requires the highlighted pot, and never uses 
   f.target({kind:'hotpot',id:pot.id});f.mouse(true);f.mouse(false);
   assert.equal(pot.pieces.length,HOTPOT_RECIPES[dish]);assert.equal(r.snapshot().drawer.drawnSlot,null);
   assert.equal(r.score,0);
+ }finally{f.close();}
+});
+
+test('menu solo entry can detach the room and start successive rounds without losing layout rotation',()=>{
+ const f=fixture();
+ try{
+  for(const map of ['computer','toilet','hotpot','dorm','classroom']){
+   let previous=null;
+   for(let n=0;n<2;n++){
+    f.game.exit();
+    f.game.setRound(null);
+    f.game.start({role:'student',map,solo:true});
+    f.advance(.05);
+    assert.equal(f.rendered.map,map);
+    assert.equal(f.rendered.stage,'gathering');
+    const next=f.rendered.seats[0].pattern;
+    if(map!=='dorm')assert.notEqual(next,previous);
+    previous=next;
+   }
+  }
  }finally{f.close();}
 });
