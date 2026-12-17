@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CampusRoom} from '../server/room-simulation.js';
 import {createCampusServer} from '../server/server.js';
-import {LAYOUT_PATTERNS,DETENTION} from '../dist/classroom-layout.js';
+import {DETENTION,createSeatLayout} from '../dist/classroom-layout.js';
 
 function census(room,capacity=20){
  const actors=room.sim.students,students=[...room.members.values()].filter(m=>m.role==='student');
@@ -15,16 +15,19 @@ function census(room,capacity=20){
  const seated=actors.filter(a=>a.seated&&a.seatId>=0);assert.equal(new Set(seated.map(a=>a.seatId)).size,seated.length,'no two students occupy one seat');
  return{capacity,humans,offline,retired,ai};
 }
-function fixture(count=3,seed=76){const room=new CampusRoom({code:'575757',seed});const people=Array.from({length:count},(_,i)=>room.join({name:`玩家${i}`,character:'ponytail',rolePreference:i===0?'teacher':'student'}));return{room,people};}
+function fixture(count=3,seed=76,map='classroom'){const room=new CampusRoom({code:'575757',seed,map});const people=Array.from({length:count},(_,i)=>room.join({name:`玩家${i}`,character:'ponytail',rolePreference:i===0?'teacher':'student'}));return{room,people};}
 function beginClass(room,host){room.begin(host);for(let i=0;i<301;i++)room.tick(.1);assert.equal(room.sim.stage,'class');}
 
-for(const [index,pattern]of LAYOUT_PATTERNS.entries())test(`${pattern}: 1–8 humans replace ordinary AI within a 20-pupil roster, with remaining desks free`,()=>{
+for(const [map,patterns] of Object.entries({
+ classroom:['mixed','pairs','facing-aisle','quads'],computer:['pairs','lab-islands','lab-cross'],
+ tiered:['quads','pairs','single']
+}))for(const [index,pattern]of patterns.entries())test(`${map} ${pattern}: 1–8 humans replace ordinary AI within a 20-pupil roster, with remaining desks free`,()=>{
  for(let count=1;count<=8;count++){
-  const {room,people}=fixture(count,42+index);assert.equal(room.sim.seats[0].pattern,pattern);assert.equal(room.sim.seats.length,pattern.startsWith('rows-')?20:30);
+  const {room,people}=fixture(count,48+index,map);assert.equal(room.sim.seats[0].pattern,pattern);assert.equal(room.sim.seats.length,pattern==='facing-aisle'?28:30);
   assert.equal(census(room).ai.length,20-count);
   assert.throws(()=>{while(room.members.size<8)room.join({});room.join({});},/房间已满/);
   // Use a fresh room so the capacity-limit check does not change this roster.
-  const current=fixture(count,42+index),r=current.room;
+  const current=fixture(count,48+index,map),r=current.room;
   if(count===1){assert.throws(()=>r.begin(current.people[0]),/两位/);continue;}
   r.begin(current.people[0]);const tally=census(r);assert.equal(tally.humans.length,count-1);assert.equal(tally.ai.length,tally.capacity-(count-1));assert.equal(r.teacherActor.id,-1);
   const formerStudent=r.sim.students[r.teacherMember.studentId];assert.equal(formerStudent.networkHuman,false);assert.equal(formerStudent.name,'同学');assert.equal(formerStudent.character,undefined,'teacher promotion restores the original AI identity');
@@ -73,7 +76,10 @@ test('a departing uncaptured student cannot leave a finished capture condition p
 test('changing maps and rematching repartitions capacities while retaining members only once',()=>{
  const {room,people}=fixture(8,75);room._rebuild('computer7',76);assert.equal(census(room).capacity,20);assert.equal(room.sim._team.size,8);room.begin(people[0]);census(room);
  room.sim._finish('won','mischief');room.rematch(people[0]);census(room);assert.equal(room.sim._team.size,8);room.begin(people[0]);census(room);
- room.sim._finish('won','mischief');room.rematch(people[0]);assert.equal(census(room,30).capacity,30);room.begin(people[0]);assert.equal(census(room,30).ai.length,23);
+ room.sim._finish('won','mischief');room.rematch(people[0]);assert.equal(census(room).capacity,20);
+ assert.deepEqual(room.sim.seats,createSeatLayout(78,null,'computer7'));
+ assert.equal(room.sim.seats.length,30);
+ room.begin(people[0]);assert.equal(census(room).ai.length,13);
 });
 
 test('human seating before AI arrival makes the arriving AI choose a free seat',()=>{

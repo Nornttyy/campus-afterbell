@@ -19,7 +19,9 @@ test('each layout uses the same anchors for seats, exit and cabinet on server an
    assert.ok(Math.hypot(anchor.x-seat.x,anchor.z-seat.z)<.00001);
    const front=stallPoint(seat,0,.8);assert.ok(!blocked(front.x,front.z,.18,ctx));
    if(!plan.stalls[seat.id].shared)continue;
-   const width=plan.stalls[seat.id].groupSize,start=seat.id-seat.id%width;
+   const {groupSize:width,groupStart:start}=plan.stalls[seat.id];
+   assert.equal(seats[start].row,seats[start+width-1].row);
+   assert.ok(seat.id>=start&&seat.id<start+width);
    for(const other of seats.slice(start,start+width))assert.ok(clearWallSegment(seat,other,ctx),'students in the same enclosure have an uninterrupted view');
   }
   room.dispose();helpers.dispose();
@@ -110,7 +112,7 @@ test('arrival closes only the occupied stall and the door remains manually opera
 test('the cabinet backs onto the fixed pier on the right of each seated pupil',()=>{
  for(const seed of [73,74,75]){
   const plan=toiletPlan(seed);
-  assert.deepEqual([0,1].map(row=>plan.stalls.filter(s=>s.row===row).length),[8,8]);
+  assert.deepEqual([0,1,2,3].map(row=>plan.stalls.filter(s=>s.row===row).length),[7,7,7,7]);
   for(const stall of plan.stalls){
    const seat=plan.seats[stall.id],cab=TOILET_CABINET;
    assert.ok((seat.cabinetX-seat.x)*Math.cos(seat.yaw)-(seat.cabinetZ-seat.z)*Math.sin(seat.yaw)<0);
@@ -120,6 +122,25 @@ test('the cabinet backs onto the fixed pier on the right of each seated pupil',(
     assert.ok(edge.x>=pier.minX-1e-8&&edge.x<=pier.maxX+1e-8&&edge.z>=pier.minZ-1e-8&&edge.z<=pier.maxZ+1e-8);
    }
    assert.ok(cab.bottom>=pier.minY&&cab.bottom+cab.height<=pier.maxY);
+  }
+ }
+});
+
+test('all 28 places have separate doors and the central island has a single opaque spine',()=>{
+ for(const seed of [73,74,75]){
+  const plan=toiletPlan(seed),r=new ClassroomRound({map:'toilet',seed});r.start();
+  assert.equal(plan.solids.filter(p=>p.id.startsWith('toilet-rear-')).length,3);
+  assert.equal(r.groundItems.size,28);
+  for(const s of plan.stalls){
+   const seat=plan.seats[s.id],next=plan.stalls[s.id+1];
+   if(next?.row===s.row)assert.equal(clearWallSegment(seat,plan.seats[next.id],r.layout),!s.lastInGroup);
+   if(s.row===1)assert.ok(!clearWallSegment(seat,plan.seats[20-s.col],r.layout));
+   Object.assign(r.player,{x:seat.x,z:seat.z,seatId:seat.id,seated:true});
+   assert.ok(r.toggleToiletDoor(s.id));
+   assert.deepEqual(Object.keys(r._toiletDoorTargets).filter(k=>r._toiletDoorTargets[k]),[String(s.id)]);
+   r.toiletDoors[s.id]=1;r._advanceFurniture(0);
+   assert.ok(r.toggleToiletDoor(s.id),'close door from seat '+s.id);
+   r.toiletDoors[s.id]=0;r._advanceFurniture(0);
   }
  }
 });

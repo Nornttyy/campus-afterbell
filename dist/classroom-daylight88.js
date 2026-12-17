@@ -1,8 +1,8 @@
 import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-290&rev=290';
 import * as T from './vendor/three.module.js';
-import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-94&rev=156';
-import {toiletPlanForSeats,TOILET_STALL_SIZE,stallPoint} from './toilet-layout70.js?v=campus-270&rev=270';
-import {CLASSROOM,CORRIDOR,OFFICE,teachingRoomHeight,hasWideCourtyard} from './classroom-layout.js?v=campus-291&rev=291';
+import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-292&rev=292';
+import {toiletPlanForSeats,TOILET_STALL_SIZE,stallPoint} from './toilet-layout70.js?v=campus-292&rev=292';
+import {CLASSROOM,CORRIDOR,OFFICE,teachingRoomHeight,hasWideCourtyard} from './classroom-layout.js?v=campus-292&rev=292';
 // The three colour channels store window bounce near the floor, window bounce
 // at eye height, and light near the suspended tubes in each room. One bilinear
 // lookup covers the architecture on both desktop and touch devices.
@@ -43,7 +43,7 @@ function makeSeatShade(){
    for(const s of plan.stalls){
     // A joined enclosure has one area of soft shade. Overlapping one
     // footprint per bowl would imply partitions through the shared space.
-    if(s.col%s.groupSize)continue;
+    if(s.id!==s.groupStart)continue;
     const center=stallPoint(s,(s.groupSize-1)*TOILET_STALL_SIZE.width/2,0);
     footprint(center.x,center.z,s.yaw,TOILET_STALL_SIZE.width*(s.groupSize*.5-.08),TOILET_STALL_SIZE.depth*.36,.23,.59);
    }
@@ -342,7 +342,7 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[])
  const ceilingY={value:0},bounce={value:null},transmission={value:null},plans=new Map();
  function setWindowPlan(map){
   ceilingY.value=teachingRoomHeight(map);
-  const key=hasWideCourtyard(map)?'poster':map==='tiered'||map==='toilet'||map==='hotpot'?map:'standard';
+  const key=map==='hotpot'||map==='tiered'||map==='toilet'?map:hasWideCourtyard(map)?'poster':'standard';
   let plan=plans.get(key);
   if(!plan){
    const facade={poster:0,standard:0,tiered:1,toilet:2,hotpot:3}[key];

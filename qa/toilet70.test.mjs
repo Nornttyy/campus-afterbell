@@ -10,7 +10,7 @@ const intersects=(x,z,solids,r=.2)=>solids.some(s=>x>s.minX-r&&x<s.maxX+r&&z>s.m
 
 test('toilet layout is immutable server-compatible data, with genuine cubicle seat and cabinet anchors',async()=>{
  const code=await readFile(new URL('../dist/toilet-layout70.js',import.meta.url),'utf8');assert.doesNotMatch(code,/^import\s/m);
- assert.ok(Object.isFrozen(TOILET_SEATS)&&Object.isFrozen(TOILET_SOLIDS));assert.equal(TOILET_SEATS.length,16);assert.equal(new Set(TOILET_SEATS.map(s=>s.id)).size,TOILET_SEATS.length);
+ assert.ok(Object.isFrozen(TOILET_SEATS)&&Object.isFrozen(TOILET_SOLIDS));assert.equal(TOILET_SEATS.length,28);assert.equal(new Set(TOILET_SEATS.map(s=>s.id)).size,TOILET_SEATS.length);
  for(const s of TOILET_SEATS){assert.ok(s.hideBook&&s.hidePen);assert.equal(s.surface,'toilet');assert.ok(Math.hypot(s.deskX-s.x,s.deskZ-s.z)>.7);assert.equal(s.deskX,s.cabinetX);assert.ok(Number.isFinite(s.yaw));}
 });
 test('open cubicle doors connect every seat approach to a common aisle, while both right-hand classroom doors stay clear',()=>{
@@ -38,7 +38,7 @@ test('renderer creates hollow toilet fixtures, separate two-level food cabinets,
 test('each cubicle and cabinet animates independently, occupancy indicators update without changing geometry size',()=>{
  const helpers=hotpotHelpers(new T.Group()),room=createToiletRoom(helpers),d=room.doors.get(0),c=room.cabinets.get(1);
  room.update({toiletDoors:{0:true},toiletCabinets:new Map([[1,true]]),students:[{id:'a',seated:true,seatId:0}]},.016);
- assert.ok(d.open>0&&d.open<.2);assert.equal(room.doors.get(1).open,0);assert.ok(c.open>0);assert.equal(room.cabinets.get(0).open,0);assert.equal(d.occupied,true);assert.equal(d.hinge.rotation.y,TOILET_STALLS[0].yaw+TOILET_DOOR.angle*d.open);assert.equal(c.door.rotation.y,TOILET_STALLS[1].yaw+TOILET_CABINET.yaw);assert.equal(c.door.rotation.x,0);
+ assert.ok(d.open>0&&d.open<.2);assert.equal(room.doors.get(1).open,0);assert.ok(c.open>0);assert.equal(room.cabinets.get(0).open,0);assert.equal(d.occupied,true);assert.equal(d.hinge.rotation.y,toiletDoorPose(TOILET_STALLS[0],d.open).angle);assert.equal(c.door.rotation.y,TOILET_STALLS[1].yaw+TOILET_CABINET.yaw);assert.equal(c.door.rotation.x,0);
  for(let i=0;i<70;i++)room.update({toiletDoors:{0:true},toiletCabinets:{1:true}},.016);assert.ok(d.open>.999);assert.equal(d.occupied,false);
  room.update({toiletDoors:{0:false},toiletCabinets:{1:false}},.016);assert.ok(d.open<.999&&d.open>.5);assert.ok(c.open<.999&&c.open>.5);
  assert.equal(room.dynamicSolids().length,TOILET_SEATS.length*13-13);room.dispose();helpers.dispose();

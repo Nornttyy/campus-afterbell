@@ -33,7 +33,7 @@ function diningLayout(rows,pattern,screenZ){
 }
 const pairs=[[-3.10,2],[3.20,2]],small=[[-3.10,1],[3.20,1]];
 const four=diningLayout([[-6.4,pairs],[1.5,pairs]],'hotpot-four',-2.5);
-const seven=diningLayout([[-6.90,pairs],[-1.97,[[-4.32,1],[.22,1],[4.77,1]]],[3.20,small]],'hotpot-seven',.64);
+const seven=diningLayout([[-6.90,pairs],[-1.97,[[-4.32,1],[4.77,1]]],[-.69,[[.22,1]]],[3.20,small]],'hotpot-seven',-4.25);
 // Dining furniture, seats and collision volumes turn together with the other
 // classroom fixtures. These values mirror CLASS_TURN in classroom-layout.js.
 const CLASS_TURN=Object.freeze({x:.55,z:-1.20});

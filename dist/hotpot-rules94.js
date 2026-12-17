@@ -1,5 +1,5 @@
-import {actorEyeHeight} from './classroom-layout.js?v=campus-291&rev=291';
-import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-94&rev=156';
+import {actorEyeHeight} from './classroom-layout.js?v=campus-292&rev=292';
+import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-292&rev=292';
 export const HOTPOT_RECIPES=Object.freeze({beef:3,cabbage:3,meatball:2,lotus:3,luncheon:1,shiitake:3});
 export const COOK_SECONDS=10;
 const dishes=Object.keys(HOTPOT_RECIPES);

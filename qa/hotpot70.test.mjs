@@ -73,3 +73,17 @@ test('a preloaded hotpot room keeps its pots on the active tables when the class
   assert.equal(initial.group.parent,null);
  }finally{v.dispose();helpers.dispose();}
 });
+
+test('seven-pot arrangement puts both screens between the large rear tables and the five smaller ones',()=>{
+ const plan=hotpotLayout(74,true);
+ const big=plan.tables.filter(t=>t.perSide===2),small=plan.tables.filter(t=>t.perSide===1);
+ assert.equal(big.length,2);assert.equal(small.length,5);
+ for(const screen of plan.screens){
+  const bounds=plan.walk.find(b=>b.id==='hotpot-screen-'+screen.id);
+  assert.ok(big.every(t=>t.z-t.size/2>bounds.maxZ));
+  assert.ok(small.every(t=>t.z+t.size/2<bounds.minZ));
+  for(const s of plan.seats){
+   assert.ok(s.x<bounds.minX-.25||s.x>bounds.maxX+.25||s.z<bounds.minZ-.25||s.z>bounds.maxZ+.25);
+  }
+ }
+});

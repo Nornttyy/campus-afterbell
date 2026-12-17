@@ -1,10 +1,10 @@
-import {POT_MOUTH} from './hotpot-rules94.js?v=campus-291&rev=291';
+import {POT_MOUTH} from './hotpot-rules94.js?v=campus-292&rev=292';
 import {hotpotFood,setDish} from './hotpot-food94.js?v=campus-94&rev=206';
 import * as T from './vendor/three.module.js';
 
-import {CORRIDOR} from './classroom-layout.js?v=campus-291&rev=291';
-import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-94&rev=156';
-export {HOTPOT_TABLE_SIZE,HOTPOT_TABLE_HEIGHT,HOTPOT_TABLES,HOTPOT_SEATS,HOTPOT_SCREENS,HOTPOT_SOLIDS} from './hotpot-layout70.js?v=campus-94&rev=156';
+import {CORRIDOR} from './classroom-layout.js?v=campus-292&rev=292';
+import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-292&rev=292';
+export {HOTPOT_TABLE_SIZE,HOTPOT_TABLE_HEIGHT,HOTPOT_TABLES,HOTPOT_SEATS,HOTPOT_SCREENS,HOTPOT_SOLIDS} from './hotpot-layout70.js?v=campus-292&rev=292';
 function chamferedSlab(width,depth,height,cut){
  const x=width/2,z=depth/2,s=new T.Shape();s.moveTo(-x+cut,-z);s.lineTo(x-cut,-z);s.lineTo(x,-z+cut);s.lineTo(x,z-cut);s.lineTo(x-cut,z);s.lineTo(-x+cut,z);s.lineTo(-x,z-cut);s.lineTo(-x,-z+cut);s.closePath();
  const g=new T.ExtrudeGeometry(s,{depth:height,bevelEnabled:true,bevelThickness:.008,bevelSize:.008,bevelSegments:1,steps:1,curveSegments:1});g.translate(0,0,-height/2);g.rotateX(-Math.PI/2);return g;

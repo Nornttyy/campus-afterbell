@@ -10,7 +10,7 @@ function validRoute(a,b,r,ctx){const path=walkRoute(a,b,r,ctx);assert.ok(path.le
 
 test('six deterministic twenty/thirty-seat arrangements preserve furniture sizes and free seat positions',()=>{
  for(const pattern of LAYOUT_PATTERNS){const seats=createSeatLayout(73,pattern),ctx=createLayoutContext(seats);assert.equal(seats.length,pattern.startsWith('rows-')?20:30);assert.equal(new Set(seats.map(s=>s.id)).size,seats.length);assert.deepEqual(seats,createSeatLayout(73,pattern));for(const s of seats){assert.ok([0,Math.PI].includes(s.yaw));assert.equal(blocked(s.x,s.z,.23,ctx),false);assert.ok(Math.abs(Math.hypot(s.x-s.deskX,s.z-s.deskZ)-.78)<1e-9);}for(let i=0;i<ctx.desks.length;i++)for(let j=i+1;j<ctx.desks.length;j++){const a=ctx.desks[i],b=ctx.desks[j];assert.ok(a.maxX<=b.minX||a.minX>=b.maxX||a.maxZ<=b.minZ||a.minZ>=b.maxZ,'tables must not overlap');}}
- assert.notDeepEqual(createSeatLayout(0),createSeatLayout(1));assert.notDeepEqual(createSeatLayout(3),createSeatLayout(7));
+ assert.notDeepEqual(createSeatLayout(0),createSeatLayout(1));assert.notDeepEqual(createSeatLayout(0),createSeatLayout(4));
 });
 
 test('actual shipped desk meshes do not intersect in single, pair, square or mixed layouts',async()=>{
@@ -182,4 +182,41 @@ test('all four running lanes stay clear past the gate and lift alcove',async()=>
    assert.ok(Math.abs(end.x-x)<.001&&Math.abs(end.z-start.z-sign*10)<.001);
   }
  }
+});
+
+test('successive rounds choose distinct usable arrangements and replay the same seats on every peer',()=>{
+ for(const [map,count] of Object.entries({classroom:4,night:4,tiered:3,computer:3,hotpot:2,toilet:3,exam:4})){
+  const patterns=new Set();let last;
+  for(let i=0;i<2*count;i++){
+   const seed=73+i,seats=createSeatLayout(seed,null,map);
+   assert.deepEqual(seats,createSeatLayout(seed,null,map));
+   assert.notEqual(seats[0].pattern,last,map);
+   last=seats[0].pattern;patterns.add(last);
+  }
+  assert.equal(patterns.size,count,map);
+ }
+});
+test('computer workstations have clear approaches, drawers in front and solid ends below the dividers',()=>{
+ for(const seed of [73,74,75]){
+  const seats=createSeatLayout(seed,null,'computer'),ctx=createLayoutContext(seats);
+  assert.equal(seats.length,30);
+  for(const s of seats){
+   assert.ok(Math.abs((s.deskX-s.x)*Math.sin(s.yaw)+(s.deskZ-s.z)*Math.cos(s.yaw)-.78)<1e-6);
+   validRoute({x:6.74,z:-8},{x:s.x,z:s.z},.20,ctx);
+   const end=ctx.furnitureVolumes.find(v=>v.id==='lab-divider-'+s.id+'-1-base');
+   assert.ok(end.minY<.05&&end.maxY>.80&&ctx.walkSolids.includes(end));
+   const a=ctx.desks[s.id];
+   for(const b of ctx.desks.slice(s.id+1)){
+    assert.ok(a.minX>=b.maxX||a.maxX<=b.minX||a.minZ>=b.maxZ||a.maxZ<=b.minZ,'workstation footprint overlap');
+   }
+  }
+ }
+});
+test('each dorm room has a route past its table to every bed and to the end window',()=>{
+ const seats=createSeatLayout(73,null,'dorm'),ctx=createLayoutContext(seats,{dormDoors:{1:1,2:1,3:1,4:1}});
+ const hall={x:9.92,z:-.55};
+ for(const s of seats.filter(s=>!s.level))validRoute(hall,{x:s.exitX,z:s.exitZ},.18,ctx);
+ const posts=detentionForMap('dorm');
+ assert.equal(posts.filter(p=>p.x<7||p.x>13).length,4);
+ for(const p of posts)validRoute(hall,postApproach(p,'dorm'),.23,ctx);
 });

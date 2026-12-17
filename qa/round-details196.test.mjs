@@ -31,7 +31,8 @@ test('all three stall plans have uninterrupted rear walls and cycle on rematch',
   patterns.add(r.seats[0].pattern);
   const p=toiletPlan(r.seed);
   for(const s of p.stalls){
-   const wall=p.solids.find(b=>b.id==='toilet-rear-'+(s.row*8));
+   const spine=s.sharedBack?s.row-1:s.row;
+   const wall=p.solids.find(b=>b.id==='toilet-rear-'+spine*p.columns);
    for(const dx of [-.84,.0,.84]){
     const v=stallPoint(s,dx,-1.19);
     assert.ok(v.x>=wall.minX-1e-8&&v.x<=wall.maxX+1e-8&&v.z>=wall.minZ-1e-8&&v.z<=wall.maxZ+1e-8);

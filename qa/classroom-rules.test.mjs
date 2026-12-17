@@ -378,6 +378,8 @@ test('pausing during the half-second landing delay cannot ignite a grenade',()=>
 
 test('book interaction changes real cover, survives leaving the seat, and freezes on pause',()=>{
  const r=quietFixture(11);const id=r.player.seatId;
+ // A 30-seat room can assign the player a desk whose book starts down.
+ if(!r.books[id].raised){assert.ok(r.setBookRaised(true));r.step(.25);}
  assert.equal(r.snapshot().books[id].raised,true);r.toggleBook();r.step(.25);
  assert.equal(r.snapshot().books[id].amount,0);
  const observer={x:r.player.x+Math.sin(r.player.seatYaw)*3,z:r.player.z+Math.cos(r.player.seatYaw)*3,yaw:r.player.seatYaw+Math.PI};

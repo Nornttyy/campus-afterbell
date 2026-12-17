@@ -81,7 +81,9 @@ test('partition, table and screen shadows use the selected plan and clear on roo
    const plan=toiletPlan(seed),s=plan.stalls[0];
    setSeats(plan.seats);
    assert.ok(sample(plan.seats[0])>120);
-   assert.equal(sample({x:0,z:0}),0);
+   assert.equal(sample({x:-3.06,z:0}),0);
+   assert.equal(sample({x:3.61,z:0}),0);
+   assert.ok(sample({x:.275,z:0})>0);
    assert.equal(sample(stallPoint(s,.84,0))>83,s.groupSize===1);
   }
   for(const turned of [true,false])for(const seed of [0,1]){
@@ -193,7 +195,7 @@ test('ordinary classroom prints occupy opposite solid window piers and the hall 
   }
   const door=DOORS.find(d=>d.id==='front');assert.ok(sign.position.z-sign.geometry.parameters.width/2>door.maxZ);
   assert.ok(Math.abs(sign.position.z-START_BELL_POSITION.z)>1);
-  campus.setMap('classroom');assert.equal(far.parent.visible,true);campus.setMap('computer');assert.equal(far.parent.visible,false);
+  campus.setMap('classroom');assert.equal(far.parent.visible,true);campus.setMap('computer');assert.equal(far.parent.visible,true);campus.setMap('tiered');assert.equal(far.parent.visible,false);
  }finally{dispose();}
 });
 
