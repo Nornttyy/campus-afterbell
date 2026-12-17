@@ -15,9 +15,15 @@ export function stallPoint(s,x,z){
 export const hasLeftPanel=s=>s.col===0;
 export const hasRightPanel=s=>s.lastInGroup??((s.col+1)%s.groupSize===0);
 export const STALL_PIERS=Object.freeze([[-.84,TOILET_DOOR.hingeX],[TOILET_DOOR.hingeX+TOILET_DOOR.width,.84]]);
+// A coach cubicle uses the same back wall, bowl and fittings. Only the
+// front assembly moves inward so the rear glazing stays visible from the aisle.
+export const stallFrontZ=s=>s.front??TOILET_DOOR.hingeZ;
+export const stallHeight=s=>s.panelHeight??TOILET_STALL_SIZE.height;
+export const stallDoorHeight=s=>s.panelHeight==null?TOILET_DOOR.height:s.panelHeight-.18;
+const cabinetZ=s=>TOILET_CABINET.z+(stallFrontZ(s)-TOILET_DOOR.hingeZ);
 function seatFor(s,pattern){
- const bowl=stallPoint(s,-.18,-.48),cab=stallPoint(s,TOILET_CABINET.x,TOILET_CABINET.z);
- const exit=stallPoint(s,.25,1.75);
+ const bowl=stallPoint(s,-.18,-.48),cab=stallPoint(s,TOILET_CABINET.x,cabinetZ(s));
+ const exit=stallPoint(s,.25,stallFrontZ(s)+.56);
  return Object.freeze({...bowl,id:s.id,row:s.row,col:s.col,y:.36,yaw:s.yaw,
   deskX:cab.x,deskZ:cab.z,cabinetX:cab.x,cabinetZ:cab.z,cabinetYaw:s.yaw+TOILET_CABINET.yaw,
   exitX:exit.x,exitZ:exit.z,map:'toilet',pattern,surface:'toilet',hideBook:true,hidePen:true});
@@ -29,16 +35,17 @@ function localBox(s,part,x1,x2,z1,z2,y1,y2){
 }
 function cabinetBox(s,part,x1,x2,z1,z2,y1,y2){
  const c=TOILET_CABINET;
- return localBox(s,'cabinet-'+part,c.x-x2,c.x-x1,c.z-z2,c.z-z1,c.bottom+y1,c.bottom+y2);
+ return localBox(s,'cabinet-'+part,c.x-x2,c.x-x1,cabinetZ(s)-z2,cabinetZ(s)-z1,c.bottom+y1,c.bottom+y2);
 }
 export function buildPlan(pattern,positions,columns=8,firstId=0){
  const stalls=Object.freeze(positions.map((s,id)=>Object.freeze({...s,id:firstId+id})));
  const seats=Object.freeze(stalls.map(s=>seatFor(s,pattern)));
  const fixed=stalls.flatMap(s=>{
-  return [...(hasLeftPanel(s)?[localBox(s,'left',-.87,-.81,-1.22,1.22,.18,2.01)]:[]),
-   ...(hasRightPanel(s)?[localBox(s,'right',.81,.87,-1.22,1.22,.18,2.01)]:[]),
-   ...(s.col===0&&!s.sharedBack?[localBox(s,'rear',-.84,TOILET_STALL_SIZE.width*(columns-.5),-1.22,-1.16,.18,2.01)]:[]),
-   ...STALL_PIERS.map(([a,b],i)=>localBox(s,'pier-'+i,a,b,1.1675,1.2125,.18,2.01)),
+  const front=stallFrontZ(s),top=TOILET_STALL_SIZE.bottom+stallHeight(s);
+  return [...(hasLeftPanel(s)?[localBox(s,'left',-.87,-.81,-1.22,front+.03,.18,top)]:[]),
+   ...(hasRightPanel(s)?[localBox(s,'right',.81,.87,-1.22,front+.03,.18,top)]:[]),
+   ...(s.col===0&&!s.sharedBack?[localBox(s,'rear',-.84,TOILET_STALL_SIZE.width*(columns-.5),-1.22,-1.16,.18,top)]:[]),
+   ...STALL_PIERS.map(([a,b],i)=>localBox(s,'pier-'+i,a,b,front-.0225,front+.0225,.18,top)),
    localBox(s,'bowl',-.437,.077,-.822,-.174,0,.365),localBox(s,'tank',-.437,.077,-1.073,-.687,0,.75)];
  });
  const c=TOILET_CABINET;
@@ -92,16 +99,16 @@ export function toiletDoorReach(actor,id){
 }
 export function toiletDoorPose(id,openness=0){
  const s=stallFor(id);if(!s)return null;
- return{...stallPoint(s,TOILET_DOOR.hingeX,TOILET_DOOR.hingeZ),angle:s.yaw+(s.openAngle??TOILET_DOOR.angle)*clamp(openness),openness:clamp(openness)};
+ return{...stallPoint(s,TOILET_DOOR.hingeX,stallFrontZ(s)),angle:s.yaw+(s.openAngle??TOILET_DOOR.angle)*clamp(openness),openness:clamp(openness)};
 }
 export function toiletDoorSolids(id,openness=0){
  const p=toiletDoorPose(id,openness);if(!p||p.openness>0&&p.openness<1)return[];
- return leafVolumes('toilet-door-'+stallFor(id).id,p.x,p.z,TOILET_DOOR.width,TOILET_DOOR.depth,p.angle,TOILET_DOOR.bottom,TOILET_DOOR.bottom+TOILET_DOOR.height);
+ return leafVolumes('toilet-door-'+stallFor(id).id,p.x,p.z,TOILET_DOOR.width,TOILET_DOOR.depth,p.angle,TOILET_DOOR.bottom,TOILET_DOOR.bottom+stallDoorHeight(stallFor(id)));
 }
 export function toiletCabinetDoorPose(id,openness=0){
  const s=stallFor(id);if(!s)return null;const c=TOILET_CABINET;
  const amount=clamp(openness);
- return {...stallPoint(s,c.x,c.z-TOILET_TRACK.z),y:c.bottom+c.doorHeight*(1+amount),
+ return {...stallPoint(s,c.x,cabinetZ(s)-TOILET_TRACK.z),y:c.bottom+c.doorHeight*(1+amount),
   yaw:s.yaw+c.yaw,openness:amount};
 }
 export function toiletCabinetDoorSolids(id,openness=0){

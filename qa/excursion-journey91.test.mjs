@@ -53,6 +53,16 @@ test('streamed route stays contiguous, deterministic and bounded across seams an
  const root=new T.Group(),mirror=new T.Group(),a=createExcursionRoad(root),b=createExcursionRoad(mirror);
  const ids=()=>root.children.map(s=>s.userData.section).sort((x,y)=>x-y);
  a.update(0,8302);const identities=root.children.map(s=>s.uuid);
+ const lamps=root.children.flatMap(s=>{
+  const batch=s.children.find(m=>m.name==='road-lamps');
+  assert.equal(batch.geometry.type,'TubeGeometry');
+  return Array.from({length:batch.count},(_,i)=>{
+   const m=new T.Matrix4();batch.getMatrixAt(i,m);
+   return new T.Vector3().setFromMatrixPosition(m).add(s.position);
+  });
+ });
+ for(const dir of [-1,1])assert.ok(lamps.some(p=>dir*(p.z+13.3)>10.8));
+ assert.ok(!lamps.some(p=>p.z>-8&&p.x>-8.8&&p.x<15.7));
  const keep=root.children.find(c=>c.userData.section===1),initial=keep.children.find(m=>m.name==='road-shell').instanceMatrix.array.slice();
  a.update(ROAD_SECTION_LENGTH+.05,8302);assert.ok(root.children.includes(keep)&&keep.userData.section===1);
  assert.deepEqual(keep.children.find(m=>m.name==='road-shell').instanceMatrix.array,initial);

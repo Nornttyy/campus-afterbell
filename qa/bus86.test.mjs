@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createSoloRound,SoloTeacherRound,SoloStudentRound} from '../dist/solo-round.js';
 import {CampusRoom} from '../dist/room-simulation.js';
-import {BUS,BUS_POSTS,BUS_SEATS,BUS_FURNITURE,COACH_STORAGE,busSight,busFloorHeight,busBlocked,onBusStair,busRoute,moveOnBus} from '../dist/bus-layout86.js';
+import {BUS,BUS_POSTS,BUS_SEATS,BUS_RESTROOM,BUS_FURNITURE,COACH_STORAGE,coachStorageFor,coachSeatAhead,hasCoachBulkhead,busSight,busFloorHeight,busBlocked,onBusStair,busRoute,moveOnBus} from '../dist/bus-layout86.js';
+import {toiletDoorPose,toiletDoorSolids} from '../dist/toilet-layout70.js';
 import {LIFT,postApproach,createLayoutContext,clearWallSegment,actorFloorHeight} from '../dist/classroom-layout.js';
 import {elevatorDuration} from '../dist/elevator-session.js';
 import {canSee,chalkHit} from '../dist/classroom-rules.js';
@@ -31,6 +32,42 @@ test('two diagonal flights rise in opposite directions and both have walkable la
  assert.equal(BUS_SEATS.filter(s=>s.surface==='bus-table').length,4);
 });
 
+test('the front profile is solid at the stop, with a walkable strip around the bonnet',()=>{
+ const {nose,body,apron}=BUS,mid=(body.minZ+body.maxZ)*.5;
+ assert.ok(nose.glassTop<body.maxX && nose.glassBase>body.maxX && nose.tip>nose.glassBase);
+ const x=(apron.maxX+nose.tip)/2,from={x,z:body.maxZ+.48,busDeck:0};
+ const to=moveOnBus(from,0,body.minZ-.45-from.z,.22);
+ assert.ok(to.z<body.minZ-.44);
+ assert.equal(busBlocked(nose.tip-.07,mid,.12,0),true);
+ const edge=moveOnBus({x,z:mid,busDeck:0},-1,0,.22);
+ assert.ok(edge.x>=nose.tip+.219 && edge.x<x);
+ assert.ok(!busBlocked(nose.tip+.26,mid,.22,0));
+});
+test('the four trays sit inside the table lip and each seat locker has a solid backing',()=>{
+ for(const s of BUS_SEATS){
+  const unit=coachStorageFor(s);
+  if(s.surface==='bus-table'){
+   const reach=Math.hypot(s.deskX-s.x,s.deskZ-s.z)-unit.inset-unit.depth/2;
+   const offset=reach-(BUS.table.chairDistance-BUS.table.size/2);
+   assert.ok(offset>=0&&offset<.065);
+   continue;
+  }
+  if(hasCoachBulkhead(s)){
+   assert.ok(BUS_FURNITURE.some(f=>f.id==='coach-bulkhead-'+s.id));
+  }else{
+   const ahead=coachSeatAhead(s);
+   assert.ok(ahead.z===s.z && ahead.busDeck===s.busDeck);
+   const gap=ahead.x-s.deskX-unit.depth/2;
+   assert.ok(gap>.30&&gap<.5);
+  }
+ }
+});
+test('the rear flight and the shortened twin cubicles leave the end of the lower aisle open',()=>{
+ const mid=(BUS.body.minZ+BUS.body.maxZ)*.5;
+ const end=moveOnBus({x:-1,z:mid,busDeck:0},-4.55,0,.22);
+ assert.ok(Math.abs(end.x+5.55)<.001);
+ assert.ok(busSight({x:4.8,z:mid},end));
+});
 function walk(from,to,ctx={},radius=.18){
  const path=busRoute(from,to,radius,ctx);assert.ok(path.length,'reachable '+JSON.stringify(to));let p={busDeck:0,...from};
  for(const q of path){const dx=q.x-p.x,dz=q.z-p.z,n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.08));
@@ -47,7 +84,7 @@ test('every passenger can reach a seat, use its storage and get back to the aisl
   assert.ok(busBlocked(panel.maxX-.004,panel.minZ+.01,.001,Number(panel.minY===BUS.high)));
  }
  const middle=(BUS.body.minZ+BUS.body.maxZ)/2;
- for(const z of [middle-.29,middle+.29]){
+ for(const z of [middle-.48,middle+.48]){
   const end=moveOnBus({x:5.7,z,busDeck:0},-7,0,.22);
   assert.ok(Math.abs(end.x+1.3)<.001);
  }
@@ -126,12 +163,15 @@ test('both coach cubicles admit players and support the same cabinet, flush and 
  for(const id of [38,39]){
   const r=new SoloStudentRound({map:'bus'});r.start();r._advanceTeacher=()=>{};
   const p=r.player,seat=r.seats[id],x=seat.x+.5;
-  Object.assign(p,{seated:false,seatId:null,busDeck:0,x,z:seat.z+2.12});
+  const stall=BUS_RESTROOM.stalls.find(s=>s.id===id),doorZ=toiletDoorPose(stall,0).z;
+  assert.ok(doorZ<-13.8&&seat.z<doorZ-.9);
+  assert.ok(Math.abs(toiletDoorSolids(stall,0)[0].maxY-stall.panelHeight-.06)<1e-6);
+  Object.assign(p,{seated:false,seatId:null,busDeck:0,x,z:doorZ+.45});
   const walkIn=actor=>moveOnBus(actor,0,-.92,.18,r.layout);
-  assert.ok(walkIn(p).z>seat.z+1.55,'closed door blocks the aisle');
+  assert.ok(walkIn(p).z>doorZ+.17,'closed door blocks the aisle');
   assert.ok(r.toggleToiletDoor(id));r.step(.55);
-  assert.ok(walkIn({...p,isPlayer:false,networkHuman:false}).z>seat.z+1.6);
-  Object.assign(p,walkIn(p));assert.ok(p.z<seat.z+1.24);
+  assert.ok(walkIn({...p,isPlayer:false,networkHuman:false}).z>doorZ+.17);
+  Object.assign(p,walkIn(p));assert.ok(p.z<doorZ-.4);
   assert.equal(r.interact(id),'seated');assert.equal(r.setDrawerOpen(true),true);
   assert.equal(r.snapshot().drawer.slots.length,2);
   p._slots[0].action='drink';assert.ok(r.takeSlot(0));
