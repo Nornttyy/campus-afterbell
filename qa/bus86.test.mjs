@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createSoloRound,SoloTeacherRound,SoloStudentRound} from '../dist/solo-round.js';
 import {CampusRoom} from '../dist/room-simulation.js';
-import {BUS,BUS_POSTS,BUS_SEATS,busSight,busFloorHeight,busBlocked,onBusStair,busRoute,moveOnBus} from '../dist/bus-layout86.js';
+import {BUS,BUS_POSTS,BUS_SEATS,BUS_FURNITURE,COACH_STORAGE,busSight,busFloorHeight,busBlocked,onBusStair,busRoute,moveOnBus} from '../dist/bus-layout86.js';
 import {LIFT,postApproach,createLayoutContext,clearWallSegment,actorFloorHeight} from '../dist/classroom-layout.js';
 import {elevatorDuration} from '../dist/elevator-session.js';
 import {canSee,chalkHit} from '../dist/classroom-rules.js';
@@ -38,6 +38,33 @@ function walk(from,to,ctx={},radius=.18){
  }
  assert.ok(Math.hypot(p.x-to.x,p.z-to.z)<.01);assert.equal(p.busDeck,to.busDeck||0);return p;
 }
+test('every passenger can reach a seat, use its storage and get back to the aisle without crossing a bulkhead',()=>{
+ const origin={x:BUS.cab.doorX,z:(BUS.body.maxZ+BUS.cab.z)/2,busDeck:0};
+ const panels=BUS_FURNITURE.filter(f=>f.id.startsWith('coach-bulkhead-'));
+ assert.equal(panels.filter(f=>f.minY===BUS.low).length,4);
+ for(const panel of panels){
+  assert.ok(Math.abs(panel.maxZ-panel.minZ-COACH_STORAGE.endWidth)<1e-6);
+  assert.ok(busBlocked(panel.maxX-.004,panel.minZ+.01,.001,Number(panel.minY===BUS.high)));
+ }
+ const middle=(BUS.body.minZ+BUS.body.maxZ)/2;
+ for(const z of [middle-.29,middle+.29]){
+  const end=moveOnBus({x:5.7,z,busDeck:0},-7,0,.22);
+  assert.ok(Math.abs(end.x+1.3)<.001);
+ }
+ const round=new SoloStudentRound({map:'bus'});round.start();
+ // Vacate the seats to visit each one on the same floor in a running class.
+ for(const a of round.students)a.seated=false;
+ for(const s of BUS_SEATS){
+  const target={x:s.exitX,z:s.exitZ,busDeck:s.busDeck};
+  walk(origin,target);
+  Object.assign(round.player,target);
+  assert.equal(round.interact(s.id),'seated','sit '+s.id);
+  assert.equal(round.setDrawerOpen(true),true,'open '+s.id);
+  assert.equal(round.setDrawerOpen(false),true);
+  assert.equal(round.interact(),'stood','stand '+s.id);
+  walk(round.player,origin);
+ }
+});
 test('the two saloons share a footprint and connect only on the flight of stairs',()=>{
  const origin={x:(BUS.lift.minX+BUS.lift.maxX)/2,z:(BUS.lift.minZ+BUS.lift.maxZ)/2},a=walk(origin,{x:-4.38,z:-12.77,busDeck:0}),b=walk(a,{x:6.03,z:-12.91,busDeck:1}),c=walk(b,{x:9.70,z:-13.1,busDeck:0});
  assert.equal(actorFloorHeight(b,'bus'),BUS.high);assert.equal(actorFloorHeight(c,'bus'),BUS.low);

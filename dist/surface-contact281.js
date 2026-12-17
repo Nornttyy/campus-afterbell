@@ -71,7 +71,7 @@ export function createSurfaceContacts(seats){
   shoe(bones.LeftFoot,bones.LeftToeBase,floor,yaw,teacher,outdoor);
   shoe(bones.RightFoot,bones.RightToeBase,floor,yaw,teacher,outdoor);
  }
- function desk(book,pen){
+ function desk(book,pen,penYaw=book.rotation.y){
   const yaw=book.rotation.y,s=Math.sin(yaw),c=Math.cos(yaw);
   const top=(book.userData.floorY||0)+.876;
   if(book.visible){
@@ -81,7 +81,7 @@ export function createSurfaceContacts(seats){
   }
   if(pen?.visible){
    pen.getWorldPosition(foot);
-   add(foot.x,top,foot.z,yaw,.119,.024,.47,.28);
+   add(foot.x,top,foot.z,penYaw,.119,.024,.47,.28);
   }
  }
  return {mesh,actor,desk,begin(){mesh.count=0;},end(){

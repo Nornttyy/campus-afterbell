@@ -53,6 +53,13 @@ export function cityGlazing(atlas,fallback){
     float skyline=.20+.27*fract(sin(floor(vFace93.x*7.+.1)*23.7+4.9)*372.2);
     float shadow=1.-smoothstep(skyline-.006,skyline+.006,vFace93.y);
     surface.rgb *= 1.+glass*((room-.5)*.16+.17*vFace93.y-.22*shadow*float(vElevation.z<1.5));
+    // Adjacent upper bays pick up cool sky together, while the lowest
+    // storeys reflect the depth of the street instead of a flat white tint.
+    float height=smoothstep(.05,.95,vFace93.y);
+    vec3 daylight=mix(vec3(.68,.81,.84),vec3(.76,1.02,1.14),height);
+    float pane=glass*mix(.52,.86,1.-step(1.5,vElevation.z));
+    surface.rgb*=mix(vec3(1.),daylight,pane);
+    surface.rgb+=pane*height*vec3(.012,.052,.068);
     diffuseColor *= surface;`);
  };
  return material;

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {advanceDeskDrawer,drawerHandTarget} from '../dist/drawer-hand-target58.js';
+import {BUS_ALL_SEATS,BUS_SEATS,coachStorageFor,coachItemOffset} from '../dist/bus-layout86.js';
 import {createSeatLayout,LAYOUT_PATTERNS,OFFICE_DESKS,OFFICE_CHAIRS} from '../dist/classroom-layout.js';
 
 test('all classroom layouts keep the open tray in front of seated hands without double applying floor height',()=>{
@@ -13,6 +14,24 @@ test('all classroom layouts keep the open tray in front of seated hands without 
   }
  }
 });
+test('both bus decks track the cabinet anchor, with a separate shallow drawer for table passengers',()=>{
+ assert.equal(Math.abs(coachItemOffset(0)),0);
+ assert.equal(coachItemOffset(.20),coachItemOffset(0));
+ assert.ok(coachItemOffset(.50)<0&&coachItemOffset(.50)>coachItemOffset(1));
+ for(const s of BUS_ALL_SEATS){
+  const player={...s,seatId:s.id,seatYaw:s.yaw,seated:true};
+  for(const amount of [0,.5,1]){
+   const target=drawerHandTarget({player,drawer:{open:true},seats:BUS_ALL_SEATS,map:'bus',amount});
+   if(s.id>=BUS_SEATS.length){assert.equal(target,null);continue;}
+   const unit=coachStorageFor(s),forward=Math.hypot(s.deskX-s.x,s.deskZ-s.z);
+   assert.ok(Math.abs(target.centerX)<1e-8);
+   assert.ok(Math.abs(-target.centerZ-(forward-unit.inset+coachItemOffset(amount)))<1e-8);
+   assert.ok(Math.abs(target.floor-(s.surface==='bus-table'?.604:.441))<1e-8);
+   assert.ok(target.floor<target.lip&&target.lip<unit.top);
+  }
+ }
+});
+
 test('office targets follow each real desk and retain its full drawer width',()=>{
  for(const desk of OFFICE_DESKS){const chair=OFFICE_CHAIRS.find(c=>c.deskId===desk.id),p={...chair,seated:true,seatYaw:chair.yaw,officeChair:true,officeDeskId:desk.id};
   const target=drawerHandTarget({player:p,drawer:{open:true},seats:[],map:'classroom',amount:1});

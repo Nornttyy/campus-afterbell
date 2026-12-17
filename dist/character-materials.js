@@ -1,5 +1,5 @@
-import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-290&rev=290';
-import {CLASSROOM} from './classroom-layout.js?v=campus-293&rev=293';
+import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-294&rev=294';
+import {CLASSROOM} from './classroom-layout.js?v=campus-294&rev=294';
 import {handSkinShading} from './first-person-skin112.js?v=campus-281&rev=281';
 import * as T from './vendor/three.module.js';
 
@@ -12,10 +12,16 @@ const daylightDirection={value:new T.Vector3(-17,6.75,2.4).normalize()};
 const daySkyTint={value:new T.Color(1,1,1)},dayGroundTint={value:new T.Color(1,1,1)},daySunTint={value:new T.Color(1,1,1)};
 const skyShare={value:.55};
 const windowLight={
+ actorCoachBounds:{value:new T.Vector4()},actorCoachDeck:{value:0},
  actorWindowsOn:{value:false},actorWindowMap:{value:null},actorWindowUV:{value:new T.Vector4()},
  actorRoom:{value:new T.Vector4(CLASSROOM.minX,CLASSROOM.minZ,CLASSROOM.maxX,CLASSROOM.maxZ)}
 };
-export function setCharacterClassroomDay(active,sun,sky,daylight=null){
+export function setCharacterClassroomDay(active,sun,sky,daylight=null,coach=null){
+ windowLight.actorCoachDeck.value=active&&coach?coach.high:0;
+ if(active&&coach){
+  const {minX,minZ,maxX,maxZ}=coach.body;
+  windowLight.actorCoachBounds.value.set(minX,minZ,maxX,maxZ);
+ }
  classroomDay.value=Boolean(active);
  windowLight.actorWindowsOn.value=Boolean(active&&daylight);
  windowLight.actorWindowMap.value=active&&daylight?daylight.map:null;
@@ -162,9 +168,21 @@ export function setCharacterNight(model,night=false,windowShadows=false){
       uniform float skyShare;
       uniform bool actorWindowsOn;
       uniform sampler2D actorWindowMap;
-      uniform vec4 actorWindowUV,actorRoom;
+      uniform vec4 actorWindowUV,actorRoom,actorCoachBounds;
+      uniform float actorCoachDeck;
       vec3 localWindowFill;
       vec3 actorWindowBounce(vec3 p){
+       // Reflected daylight from the coach windows. Use the same world
+       // height for moving riders, eye shells and their uniforms. The ramp
+       // through an open stairwell must not switch colour at its midpoint.
+       if(actorCoachDeck>0.&&all(greaterThanEqual(p.xz,actorCoachBounds.xy))&&all(lessThanEqual(p.xz,actorCoachBounds.zw))){
+        float side=abs(p.z-.5*(actorCoachBounds.y+actorCoachBounds.w));
+        float sill=smoothstep(actorCoachDeck-2.36,actorCoachDeck-1.12,p.y);
+        float sky=smoothstep(actorCoachDeck-.64,actorCoachDeck+.48,p.y);
+        vec3 cabin=mix(vec3(.94,.93,.98),vec3(1.39,1.34,1.26),sill);
+        cabin+=sill*smoothstep(.3,2.22,side)*vec3(.035,.092,.15);
+        return mix(cabin,vec3(1.08,1.12,1.10),sky);
+       }
        if(!actorWindowsOn||any(lessThan(p.xz,actorRoom.xy))||any(greaterThan(p.xz,actorRoom.zw)))return vec3(1.);
        vec2 field=texture2D(actorWindowMap,p.xz*actorWindowUV.xy+actorWindowUV.zw).rg;
        float light=mix(field.r,field.g,smoothstep(.4,2.25,p.y));
@@ -192,7 +210,7 @@ export function setCharacterNight(model,night=false,windowShadows=false){
         vec3 outgoingLight=diffuseColor.rgb*(skyLight+${DAY_SUN_SCALE.toFixed(2)}*directLightOnCloth);
        #endif`);
     };
-    lit.customProgramCacheKey=()=>day.customProgramCacheKey()+'-map-day281-'+Boolean(day.userData.sceneDaylight);
+    lit.customProgramCacheKey=()=>day.customProgramCacheKey()+'-map-day294-'+Boolean(day.userData.sceneDaylight);
    }
    cache.set(day,lit);dayMaterials.set(lit,day);
    day.addEventListener('dispose',()=>{lit.dispose();cache.delete(day);dayMaterials.delete(lit);});

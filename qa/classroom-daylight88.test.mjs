@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.module.js';
+import {BUS} from '../dist/bus-layout86.js';
 import {CLASSROOM,CORRIDOR,DOORS,OFFICE_DESKS,START_BELL_POSITION} from '../dist/classroom-layout.js';
 import {createPlaygroundRoom} from '../dist/playground-room70.js';
 import {setCharacterClassroomDay,setCharacterNight} from '../dist/character-materials.js';
@@ -43,7 +44,13 @@ test('a moving character uses the current classroom window field and releases it
    assert.ok(eyeLight(CLASSROOM.minX+.65,0)>eyeLight(1,0)+50,'a student by the windows receives more sky than one across the room');
    assert.ok(u.actorRoom.value.z<CORRIDOR.minX);
   }
+  setCharacterClassroomDay(true,null,null,null,BUS);
+  const b=BUS.body;
+  assert.equal(u.actorCoachDeck.value,BUS.high);
+  assert.deepEqual(u.actorCoachBounds.value.toArray(),[b.minX,b.minZ,b.maxX,b.maxZ]);
+  assert.equal(u.actorWindowsOn.value,false);
   setCharacterClassroomDay(true,null,null);
+  assert.equal(u.actorCoachDeck.value,0);
   assert.equal(u.actorWindowsOn.value,false);assert.equal(u.actorWindowMap.value,null);
   setCharacterClassroomDay(false,null,null,daylight);
   assert.equal(u.actorWindowsOn.value,false);assert.equal(u.actorWindowMap.value,null);

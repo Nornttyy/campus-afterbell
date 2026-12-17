@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.module.js';
 import {createRiggedStudent,createRiggedPalm,STUDENT_ASSETS} from '../dist/student-assets.js';
 import {createDeskHands} from '../dist/game-actors.js';
+import {makeSchoolChair} from '../dist/school-furniture91.js';
 import {seatPads} from '../dist/coach-finish93.js';
 import {COACH_CUSHION,BUS_SEATS} from '../dist/bus-layout86.js';
 import {ordinaryStudyState} from '../dist/npc-study58.js';
@@ -11,9 +12,25 @@ import {loadGeometry} from './gltf-geometry.mjs';
 
 const v=()=>new T.Vector3();
 
-test('every visible cushion triangle has fabric area on both coach decks',()=>{
- for(const [surface,cushion] of Object.entries(COACH_CUSHION)){
-  for(const geo of Object.values(seatPads(cushion,surface==='bus-table'))){
+test('the four deck chairs fit the seat and hip anchors of the pressed wooden panel',()=>{
+ const mat=new T.MeshBasicMaterial(),model=makeSchoolChair(mat,mat,mat),board=model.getObjectByName('school-plywood-seat'),size=COACH_CUSHION['bus-table'];
+ const box=new T.Box3().setFromObject(board),span=box.getSize(v());
+ assert.ok(Math.abs(span.x-size.width)<.001&&Math.abs(span.z-size.depth)<.001);
+ assert.ok(Math.abs(box.getCenter(v()).z-size.centerZ)<.001);
+ const {position}=board.geometry.attributes;
+ let centre=-Infinity;
+ for(let i=0;i<position.count;i++){
+  if(Math.hypot(position.getX(i),position.getZ(i)-size.centerZ)<.001)centre=Math.max(centre,position.getY(i));
+ }
+ assert.ok(Math.abs(centre-size.top)<.001);
+ mat.dispose();
+ const geometry=new Set();model.traverse(o=>{if(o.isMesh)geometry.add(o.geometry);});
+ for(const g of geometry)g.dispose();
+});
+
+test('the driver and passenger seats have UV area on every upholstery triangle',()=>{
+ for(const [surface,cushion] of Object.entries({passenger:COACH_CUSHION['bus-seat'],driver:{top:.55,width:.66,depth:.64,centerZ:0}})){
+  for(const geo of Object.values(seatPads(cushion))){
    const uv=geo.attributes.uv,indices=geo.index.array;
    for(let i=0;i<indices.length;i+=3){
     const a=indices[i],b=indices[i+1],c=indices[i+2];

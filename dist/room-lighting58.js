@@ -18,20 +18,22 @@ export const DAY_SUN_SCALE=.75;
 const classroom={ambient:4.72,sky:'#f7f7f8',ground:'#ede7dd',fill:.84,teaching:.86,sunColor:'#fff0df',ceiling:'#d7d7d8'};
 const mapDay={
  cleanup:{...classroom,ambient:2.63,sky:'#f4e0d2',ground:'#c4ad9d',sunColor:'#ffc281',fill:.40,teaching:.43,ceiling:'#e0d2c5',direct:4.21,exposure:1.10},
- classroom:{...classroom,ambient:4.00,sky:'#f1f5f9',ground:'#dedbd6',fill:.58,teaching:.64,sunColor:'#fff4e3',ceiling:'#eae9e5',direct:5.20,exposure:1.14},
- tiered:{...classroom,ambient:4.15,sky:'#f5f4f0',ground:'#dad6ce',fill:.60,teaching:.68,ceiling:'#e9e8e4',direct:4.72,exposure:1.13},
- computer:{ambient:3.96,sky:'#eff4f7',ground:'#d5d0c8',fill:.57,teaching:.62,sunColor:'#fff2df',ceiling:'#e7e1d6',direct:4.46,exposure:1.12},
- toilet:{ambient:3.74,sky:'#e9edf5',ground:'#cbccca',fill:.49,teaching:.52,sunColor:'#f6f6f0',ceiling:'#dcdddf',direct:4.22,exposure:1.10},
- hotpot:{...classroom,ambient:4.00,sky:'#f4ede6',ground:'#d3c6bb',fill:.57,teaching:.55,sunColor:'#ffe5c5',ceiling:'#e4d8c9',direct:4.66,exposure:1.12},
- exam:{...classroom,ambient:4.06,sky:'#f6f5f1',ground:'#ded6ca',fill:.57,teaching:.63,sunColor:'#fff1df',ceiling:'#e4e6e3',direct:4.74,exposure:1.12},
- cafeteria:{...classroom,ambient:4.08,sky:'#f4f1ed',ground:'#dbcfbf',fill:.58,teaching:.61,sunColor:'#ffedcf',ceiling:'#e6e1d9',direct:4.83,exposure:1.12},
- bus:{ambient:3.72,sky:'#e0edf9',ground:'#d1cbc2',fill:.54,teaching:.47,sunColor:'#fff3df',ceiling:'#e9e1d7',direct:5.28,exposure:1.11},
- playground:{ambient:2.94,sky:'#e0edff',ground:'#a69f85',fill:.42,teaching:.36,sunColor:'#fff0db',ceiling:'#d8deda',direct:6.16,exposure:1.12}
+ classroom:{...classroom,ambient:4.00,sky:'#f1f5f9',ground:'#dedbd6',fill:.58,teaching:.64,sunColor:'#fff4e3',ceiling:'#eae9e5',direct:5.67,exposure:1.16},
+ tiered:{...classroom,ambient:4.15,sky:'#f5f4f0',ground:'#dad6ce',fill:.60,teaching:.68,ceiling:'#e9e8e4',direct:5.19,exposure:1.14},
+ computer:{ambient:3.96,sky:'#eff4f7',ground:'#d5d0c8',fill:.57,teaching:.62,sunColor:'#fff2df',ceiling:'#e7e1d6',direct:4.92,exposure:1.13},
+ toilet:{ambient:3.74,sky:'#e9edf5',ground:'#cbccca',fill:.49,teaching:.52,sunColor:'#f6f6f0',ceiling:'#dcdddf',direct:4.48,exposure:1.11},
+ hotpot:{...classroom,ambient:4.00,sky:'#f4ede6',ground:'#d3c6bb',fill:.57,teaching:.55,sunColor:'#ffe5c5',ceiling:'#e4d8c9',direct:5.14,exposure:1.14},
+ exam:{...classroom,ambient:4.06,sky:'#f6f5f1',ground:'#ded6ca',fill:.57,teaching:.63,sunColor:'#fff1df',ceiling:'#e4e6e3',direct:5.21,exposure:1.14},
+ cafeteria:{...classroom,ambient:4.08,sky:'#f4f1ed',ground:'#dbcfbf',fill:.58,teaching:.61,sunColor:'#ffedcf',ceiling:'#e6e1d9',direct:5.23,exposure:1.14},
+ bus:{ambient:2.88,fog:'#c8e4e4',sky:'#e4edff',ground:'#c8b8ae',fill:.41,teaching:.33,sunColor:'#fff1d8',ceiling:'#e9e1d7',direct:7.22,exposure:1.12},
+ playground:{ambient:2.94,sky:'#e0edff',ground:'#a69f85',fill:.42,teaching:.36,sunColor:'#fff0db',ceiling:'#d8deda',direct:6.48,exposure:1.12}
 };
 export function applyDayMapLighting(map,{ambient,sun,fill,teachingFill,ceilingMaterial}){
  const profile=mapDay[map]||classroom;
  ambient.color.set(profile.sky);ambient.groundColor.set(profile.ground);// A high ceiling and open sky need different amounts of ground bounce.
- const indirect=map==='playground'?.85:map==='bus'?.95:map==='toilet'?1.01:map==='cleanup'?.93:.96;
+ // Keep shafts of light distinct from the indirect sky, without a screen
+ // tint. Cool lab light and the dining room's warmer bounce stay independent.
+ const indirect=map==='playground'?.79:map==='bus'?.95:map==='toilet'?.93:map==='cleanup'?.93:.855;
  ambient.intensity=profile.ambient*indirect;
  fill.intensity=profile.fill;teachingFill.intensity=profile.teaching;
  sun.color.set(profile.sunColor);sun.intensity=(profile.direct??4.45)*DAY_SUN_SCALE;

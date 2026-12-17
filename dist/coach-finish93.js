@@ -1,10 +1,10 @@
 import * as T from './vendor/three.module.js';
-import {BUS,BUS_SEATS} from './bus-layout86.js?v=campus-293&rev=293';
+import {BUS,BUS_SEATS,BUS_POSTS} from './bus-layout86.js?v=campus-294&rev=294';
 import {sectionRandom} from './excursion-journey91.js?v=campus-93';
 
 // Upholstered pieces taper and lean independently of the passenger's level
 // sitting surface. The ivory piping follows the same cross section as the pad.
-export function coachPad(rings,{lumbar=false,openEnds=false}={}){
+export function coachPad(rings,{openEnds=false,tones=null,seat=false}={}){
  const p=[],uv=[],colors=[],indices=[],segments=5,loop=4*(segments+2),stride=loop+1;
  // A single run of fabric wraps the side. The broad faces of a rounded
  // rectangle occupy most of its perimeter, even though they have few vertices.
@@ -18,12 +18,9 @@ export function coachPad(rings,{lumbar=false,openEnds=false}={}){
     points.push([sx*(width*.5-radius)+Math.cos(a)*radius,y,z+sz*(depth*.5-radius)+Math.sin(a)*radius]);
    }
    // A slight crown between the rounded corners catches the window light.
-   const crown=row===0||row===rings.length-1?0:.012;
+   const crown=row===0||row===rings.length-1?0:.002;
    if(corner%2===0){
-    // At the shoulders the bolsters stand proud of the centre. The lower
-    // part rolls out under the spine, while the back of the seat stays convex.
-    const scoop=lumbar&&sz>0&&row>1&&row<rings.length-2?.039:0;
-    points.push([0,y,z+sz*(depth*.5+crown-scoop)]);
+    points.push([0,y,z+sz*(depth*.5+crown)]);
    }
    else points.push([sx*(width*.5+crown),y,z]);
   }
@@ -32,9 +29,11 @@ export function coachPad(rings,{lumbar=false,openEnds=false}={}){
   for(const [i,point] of points.entries()){
    if(i)distance+=Math.hypot(point[0]-points[i-1][0],point[2]-points[i-1][2]);
    p.push(...point);uv.push(distance/tile,y/tile);
-   const seam=row===0?.69:row===rings.length-1?.89:1;
-   const value=seam*(i%(segments+2)===segments+1?1:.93);
-   colors.push(value,value,value);
+   // Local occlusion stays on the stitched cushion when the bus turns.
+   // A darker side panel wraps around the ends of the lighter face.
+   const [red,green,blue]=tones?.[row]??[1,1,1];
+   const end=1-.27*T.MathUtils.smoothstep(Math.abs(point[0])*2/width,.88,1);
+   colors.push(red*end,green*end,blue*end);
   }
  }
  for(let i=0;i<rings.length-1;i++)for(let j=0;j<loop;j++){
@@ -47,7 +46,9 @@ export function coachPad(rings,{lumbar=false,openEnds=false}={}){
   const cap=p.length/3;
   for(let j=0;j<loop;j++){
    const k=(row*stride+j)*3;
-   p.push(p[k],p[k+1],p[k+2]);uv.push(p[k]/tile,p[k+2]/tile);colors.push(1,1,1);
+   const contact=seat&&row?T.MathUtils.smoothstep(p[k+2],-.145,.05):1;
+   const light=row?.32+.68*contact:.41;
+   p.push(p[k],p[k+1],p[k+2]);uv.push(p[k]/tile,p[k+2]/tile);colors.push(light,light,light);
   }
   const center=p.length/3,[y,,,z]=rings[row];
   p.push(0,y,z);uv.push(0,z/tile);colors.push(1,1,1);
@@ -69,13 +70,56 @@ export function coachPad(rings,{lumbar=false,openEnds=false}={}){
  return g;
 }
 
-export function seatPads(cushion,upper){
- const width=cushion.width,top=cushion.top,high=upper?.94:1.115;
+// Narrow bevels preserve the straight cushion edges in the aisle view.
+// The side profile changes direction at the lumbar break. The front welt
+// follows these same rings instead of passing through the centre of the pad.
+export function seatPads(cushion){
+ const {width:w,top:y,depth:d,centerZ:z}=cushion,high=y+.68;
+ const base=[
+  [y-.154,w-.055,d-.074,z,.038],[y-.118,w-.012,d-.012,z,.031],
+  [y-.019,w,d,z,.032],[y-.004,w-.018,d-.018,z,.026],[y,w-.042,d-.041,z,.021]
+ ];
+ const back=[
+  [y-.114,w-.05,.147,-.217,.023],[y+.014,w-.006,.172,-.201,.025],
+  [y+.148,w,.183,-.203,.024],[y+.37,w-.012,.158,-.249,.022],
+  [high-.043,w-.052,.157,-.294,.023],[high-.009,w-.069,.145,-.294,.021],
+  [high,w-.096,.123,-.294,.017]
+ ];
+ const head=[
+  [high-.003,w-.226,.139,-.298,.019],[high+.028,w-.176,.186,-.292,.03],
+  [high+.17,w-.176,.186,-.292,.03],[high+.201,w-.221,.143,-.293,.021]
+ ];
+ // UVs stay continuous on each longitudinal strip, including the headrest.
+ const xyz=[],uv=[],index=[];
+ // Fit the piping to both faces of the upholstered back and headrest.
+ // Its outer edge turns into the side radius at every change of section.
+ function edgeStrip(rings,side,face){
+  const start=xyz.length/3;
+  for(const [i,[h,width,depth,offset,r]] of rings.entries()){
+   for(const outer of [false,true]){
+    const x=width/2-r+(outer?r*.60:-.019);
+    xyz.push(side*x,h,offset+face*(depth/2+.003-(outer?r*.188:0)));
+    uv.push(+outer,i);
+   }
+   if(i){
+    const a=start+(i-1)*2;
+    if(side===face)index.push(a,a+1,a+2,a+2,a+1,a+3);
+    else index.push(a,a+2,a+1,a+2,a+3,a+1);
+   }
+  }
+ }
+ for(const rings of [back,head])for(const side of [-1,1])for(const face of [-1,1])edgeStrip(rings,side,face);
+ const trim=(profile,a,b)=>profile.slice(a,b).map(([h,w,d,z,r])=>[h,w+.006,d+.006,z,r]);
+ const piping=new T.BufferGeometry();
+ piping.setAttribute('position',new T.Float32BufferAttribute(xyz,3));piping.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+ piping.setIndex(index);piping.computeVertexNormals();
+ // Tan facing, russet sides and a warm crown. The crease where the back
+ // meets the seat is shaded in the mesh, independently of sun direction.
  return {
-  base:coachPad([[top-.115,width-.08,cushion.depth-.07,cushion.centerZ,.071],[top-.091,width,cushion.depth,cushion.centerZ,.083],[top-.025,width,cushion.depth,cushion.centerZ,.083],[top,width-.055,cushion.depth-.053,cushion.centerZ,.078]]),
-  back:coachPad([[top-.032,width-.12,.145,-.20,.060],[top+.065,width-.048,.199,-.208,.080],[top+.19,width-.01,.204,-.225,.085],[high-.19,width,.197,-.265,.084],[high-.064,width-.027,.179,-.281,.077],[high-.010,width-.083,.165,-.282,.067],[high+.008,width-.142,.145,-.284,.064]],{lumbar:true}),
-  piping:coachPad([[high-.031,width-.059,.174,-.282,.073],[high-.027,width-.055,.181,-.282,.074],[high-.020,width-.068,.173,-.282,.071]],{openEnds:true}),
-  head:coachPad([[high,width-.165,.125,-.286,.058],[high+.030,width-.135,.158,-.290,.069],[high+.129,width-.144,.170,-.301,.074],[high+.183,width-.182,.148,-.308,.067],[high+.202,width-.244,.112,-.308,.050]])
+  base:coachPad(base,{seat:true,tones:[[.29,.18,.15],[.47,.27,.20],[.59,.34,.22],[1,1,1],[1,1,1]]}),
+  back:coachPad(back,{tones:[[.31,.22,.14],[.32,.19,.21],[.91,.80,.82],[1.14,1.12,1.06],[1.22,1.26,1.14],[1,1,1],[.82,.74,.68]]}),
+  head:coachPad(head,{tones:[[.32,.21,.17],[.86,.70,.55],[1.34,1.60,1.07],[1.46,1.93,1.27]]}),
+  piping,lip:coachPad(trim(base,2,4),{openEnds:true}),shoulder:coachPad(trim(back,4,6),{openEnds:true})
  };
 }
 
@@ -107,23 +151,51 @@ export function stationFrost(c,w,h){
  c.fillStyle=sheen;c.fillRect(0,0,w,h);
 }
 
-export function coachSunlight(c,w,h){
- const {body}=BUS,rangeX=body.maxX-body.minX,rangeZ=body.maxZ-body.minZ;
- // Local +z maps towards the bottom of a horizontal plane's texture.
- const toX=x=>(x-body.minX)/rangeX*w,toZ=z=>(z-body.minZ)/rangeZ*h;
- c.fillStyle='rgba(28,41,56,.37)';c.fillRect(0,0,w,h);
- function light(x0,x1,start,end){
-  c.save();c.globalCompositeOperation='destination-out';c.fillStyle='rgba(0,0,0,.86)';c.shadowColor='rgba(0,0,0,.67)';c.shadowBlur=5;
-  c.beginPath();c.moveTo(toX(x0),toZ(start));c.lineTo(toX(x1),toZ(start));
-  c.lineTo(toX(x1+1.40),toZ(end));c.lineTo(toX(x0+1.40),toZ(end));c.closePath();c.fill();c.restore();
+// One static contact map per deck, drawn in the same XZ frame as the
+// furniture. Transmitted sunlight comes from the actual window openings.
+export function coachFloorOcclusion(c,w,h,deck){
+ const {body,table}=BUS,spanX=body.maxX-body.minX,spanZ=body.maxZ-body.minZ;
+ c.fillStyle='#fff';c.fillRect(0,0,w,h);
+ c.save();
+ c.scale(w/spanX,h/spanZ);
+ c.translate(-body.minX,-body.minZ);
+ function shade(x,z,rx,rz,amount){
+  c.save();c.translate(x,z);c.scale(rx,rz);
+  const g=c.createRadialGradient(0,0,0,0,0,1);
+  g.addColorStop(0,'rgba(0,0,0,'+amount+')');g.addColorStop(.52,'rgba(0,0,0,'+amount*.52+')');g.addColorStop(1,'transparent');
+  c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
  }
- for(let x=body.minX+.11;x<body.maxX-.66;x+=2.56)light(x,x+2.23,body.minZ-.05,body.maxZ-.42);
- for(const s of BUS_SEATS)if(!s.busDeck){
-  const x=toX(s.x+.17),y=toZ(s.z+.09);
-  c.save();c.translate(x,y);c.scale(w/rangeX,h/rangeZ);
-  const contact=c.createRadialGradient(0,0,0,0,0,.55);contact.addColorStop(0,'rgba(20,25,32,.37)');contact.addColorStop(.48,'rgba(22,27,32,.22)');contact.addColorStop(1,'transparent');
-  c.fillStyle=contact;c.fillRect(-.55,-.55,1.1,1.1);c.restore();
+ for(const s of BUS_SEATS)if(s.busDeck===deck){
+  shade(s.x,s.z,.55,.52,s.surface==='bus-table'?.26:.59);
+  if(s.surface==='bus-seat'){
+   shade(s.x-.04,s.z,.24,.24,.67);
+   shade(s.deskX,s.z,.40,.48,.32);
+  }else{
+   const dx=Math.round(Math.sin(s.yaw)),dz=Math.round(Math.cos(s.yaw));
+   for(const u of [-.225,.225])for(const v of [-.277,.224])shade(s.x+u*dz+v*dx,s.z-u*dx+v*dz,.085,.085,.63);
+  }
  }
+ // Recessed joints where the stair cheeks and the dividers meet the deck.
+ for(const f of BUS.flights){
+  const centre=(f.minX+f.maxX)*.5;
+  for(const z of [f.minZ,f.maxZ])shade(centre,z,(f.maxX-f.minX)*.7,.26,deck?.30:.64);
+ }
+ if(!deck){
+  const cab=BUS.cab;
+  shade((cab.minX+cab.maxX)/2,cab.z,(cab.maxX-cab.minX)*.72,.39,.65);
+ }
+ if(deck===1){
+  shade(table.x,table.z,1.5,1.5,.54);
+  const leg=table.size/2-.09;
+  for(const x of [-leg,leg])for(const z of [-leg,leg])shade(table.x+x,table.z+z,.11,.11,.65);
+ }
+ for(const p of BUS_POSTS)if(p.busDeck===deck)shade(p.x,p.z,.34,.34,.61);
+ for(const z of [body.minZ,body.maxZ]){
+  const g=c.createLinearGradient(0,z,0,z+(z===body.minZ?.53:-.53));
+  g.addColorStop(0,'rgba(0,0,0,.68)');g.addColorStop(1,'transparent');
+  c.fillStyle=g;c.fillRect(body.minX,body.minZ,spanX,spanZ);
+ }
+ c.restore();
 }
 
 export function stationBay(i){

@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {SHADED_FACE_ALPHA} from './surface-contact281.js?v=campus-289&rev=289';
+import {SHADED_FACE_ALPHA} from './surface-contact281.js?v=campus-294&rev=294';
 
 // Half-resolution volume integration, clipped by the real classroom depth.
 // Each cloud is a 3D density field: no billboard circles or screen-wide fog wash.
