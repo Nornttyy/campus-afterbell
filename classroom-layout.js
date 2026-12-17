@@ -1,12 +1,12 @@
-import {cleaningBins} from './cleanup215.js?v=campus-290&rev=290';
+import {cleaningBins} from './cleanup215.js?v=campus-291&rev=291';
 import {POOL_HALL,POOL_SEATS,POOL_BOARD,POOL_POSTS,POOL_WALLS,POOL_FIXTURES,poolFloor} from './pool-layout.js?v=campus-117&rev=180';
-import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,moveOnBus} from './bus-layout86.js?v=campus-275&rev=275';
-import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-286&rev=286';
+import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,moveOnBus} from './bus-layout86.js?v=campus-291&rev=291';
+import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-291&rev=291';
 import {STUDENT_PROPORTIONS} from './student-proportions73.js?v=campus-83';
 import {hotpotLayout,diningPlanForSeats} from './hotpot-layout70.js?v=campus-94&rev=156';
 import {toiletPlan,toiletPlanForSeats,toiletDynamicSolids,stallPoint} from './toilet-layout70.js?v=campus-270&rev=270';
 import {DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_BOUNDS,DORM_ROOMS,DORM_ROOM_RECTS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,dormDoorSolids,DORM_WATCH,DORM_POSTS,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-95&rev=202';
-import {hurdleSolids,playgroundForPlayers,PLAYGROUND_SEATS,PLAYGROUND_LAYOUT,PLAYGROUND_SOLIDS,PLAYGROUND_BOARD,PLAYGROUND_POSTS,playgroundFloorHeight,playgroundWalkable} from './playground-layout70.js?v=campus-283&rev=283';
+import {hurdleSolids,playgroundForPlayers,PLAYGROUND_SEATS,PLAYGROUND_LAYOUT,PLAYGROUND_SOLIDS,PLAYGROUND_BOARD,PLAYGROUND_POSTS,playgroundFloorHeight,playgroundWalkable} from './playground-layout70.js?v=campus-291&rev=291';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSegments,schoolDoorSnapshot,SCHOOL_DOOR_IDS} from './school-door-motion65.js?v=campus-92&rev=185';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
 // Elevator operation is enabled; boarding and per-round limits are authoritative.
@@ -51,8 +51,10 @@ const tierTiles=Object.freeze(TIER_STEPS.flatMap(({minZ,maxX,height},i)=>{
 
 // All indoor teaching maps share the ordinary classroom's direction: the board
 // is at the same end of the room and the board-side/rear door is the entry.
-// Other purpose-built rooms (toilet, cafeteria, dorm, etc.) retain their own axes.
-export const turnedClass=map=>['classroom','night','cleanup','tiered','computer','hotpot','exam'].includes(mapKind(map));
+// Other purpose-built rooms (toilet, dorm, etc.) retain their own axes.
+export const turnedClass=map=>['classroom','night','cleanup','tiered','computer','hotpot','exam','cafeteria'].includes(mapKind(map));
+// Two wide banks meet at a single pier in first-detail 0060, 1970 and 2340.
+export const hasWideCourtyard=map=>['classroom','exam','cafeteria','cleanup'].includes(mapKind(map));
 // The unused inner bay starts after the classroom ends, on the way to the lift.
 export const ALCOVE_ENTRY=Object.freeze({wallX:CORRIDOR.minX,stopX:CORRIDOR.minX-.75,
  minZ:CLASSROOM.maxZ+.68,maxZ:CORRIDOR.maxZ-.80,height:3.42});
@@ -124,18 +126,28 @@ export function createSeatLayout(seed=73,arrangement=null,map='classroom'){
  const index=Number(seed)>>>0;
  const pattern=mapKind(map)==='cleanup'?'cleanup-aisle':patterns.includes(arrangement)?arrangement:ordinary&&index%7===6?'facing-aisle':LAYOUT_PATTERNS[index%LAYOUT_PATTERNS.length];
  const random=layoutRandom(seed),raw=[];
- // Translate each left-hand desk cluster intact, preserving paired tops, the
- // fixed right-hand stair lane and all authored model sizes.
+ // A paired desktop is 1.20m across. Centre pairs as a unit so a lateral
+ // correction to an outer bank cannot pull adjoining edges apart.
+ const halfPair=.625,midX=CLASS_TURN.x/2;
+ const pair=(x,z,yaw=0)=>{
+  for(const side of [-1,1])raw.push({deskX:x+side*halfPair,deskZ:z,yaw});
+ };
  const kind=mapKind(map);
  const add=(x,z,yaw=0)=>raw.push({deskX:mapKind(map)==='tiered'?(x< -3?x+.15:x):x< -3?x+.45:x,deskZ:z,yaw});
  if(pattern==='cleanup-aisle'){
-  for(const z of [-7,-4.35,-1.70,.95,3.60])for(const x of [-5.45,-4.05,-2.55,2.10,3.60,5.10])add(x,z);
+  // 11F, board 01 at 01:30: two walkways between three double banks.
+  for(const z of [-7,-4.35,-1.70,.95,3.60])for(const x of [midX-4.05,midX,midX+4.05])pair(x,z);
  }else if(pattern==='facing-aisle'){
   // The desks meet in islands; the two inner chairs face away from the aisle.
   for(const z of [-4.06,-2.82,-.41,.83,3.35,4.59]){
    for(const [x,yaw] of [[-3.09,Math.PI/2],[-1.78,-Math.PI/2],[1.78,Math.PI/2],[2.64,-Math.PI/2]])add(x,z,yaw);
   }
-  for(const [i,x] of [-4.65,-1.55,1.55,4.65].entries())add(x,-6.45,i%2?Math.PI:0);
+  // Looking towards the rear display, the aisle terminates at a joined
+  // table group. Its chairs face along the room (02:20, 02:40, 04:10).
+  if(kind==='classroom'){
+   pair(midX,-6.45-.43);
+   pair(midX,-6.45+.43,Math.PI);
+  }else for(const [i,x] of [-4.65,-1.55,1.55,4.65].entries())add(x,-6.45,i%2?Math.PI:0);
  }else if(pattern==='rows-wide'||pattern==='rows-long'){
   const wide=pattern==='rows-wide',xs=wide?[-5,-2.5,0,2.5,5]:[-4.8,-1.6,1.6,4.8];
   // Four rows of five or five rows of four. On terraces the front two rows
@@ -154,7 +166,10 @@ export function createSeatLayout(seed=73,arrangement=null,map='classroom'){
  }else if(pattern==='single'||pattern==='pairs'){
   const xs=pattern==='single'?[-5.90,-3.55,-1.20,1.20,3.55,5.90]:[-5.80,-4.52,-.64,.64,4.07,5.35];
   const rowDepths=kind==='computer'?[-7.44,-4.49,-1.54,1.41,4.36]:[-7.10,-4.42,-1.74,.94,3.62];
-  for(const z of rowDepths)for(const x of xs)add(x,z);
+  for(const z of rowDepths){
+   if(kind==='classroom'&&pattern==='pairs')for(const x of [-4.71,0,4.71])pair(x,z);
+   else for(const x of xs)add(x,z);
+  }
  }else{
   const blockRows=kind==='computer'?[-6.50,-1.65,3.20]:[-6.22,-1.65,2.92];
   const blocks=blockRows.flatMap(z=>[-4.75,0,4.75].map(x=>({x,z})));
@@ -179,7 +194,7 @@ export function createSeatLayout(seed=73,arrangement=null,map='classroom'){
 function examSeats(seed,turn=false){
  const variant=(Number(seed)>>>0)%4,seats=[];
  const wide=variant!==1;
- const xs=wide?(variant===2?[-5.5,-4.24,-2.42,-1.16,1.05,2.31,4.24,5.5]:[-5.50,-3.98,-2.46,-.94,.94,2.46,3.98,5.5]):[-4.83,-1.65,1.65,4.83];
+ const xs=wide?(variant===2?[-4.87,-1.79,1.68,4.87].flatMap(x=>[x-.61,x+.61]):[-5.50,-3.98,-2.46,-.94,.94,2.46,3.98,5.5]):[-4.83,-1.65,1.65,4.83];
  const zs=wide?[-7.50,-3.72,.06,3.84]:[-7.70,-5.91,-4.12,-2.33,-.54,1.25,3.04,4.83];
  for(const [row,z] of zs.entries())for(const [col,baseX] of xs.entries()){
   const x=baseX+(variant===3?(row%2?.36:-.24):0);
@@ -198,11 +213,51 @@ export const AISLES=Object.freeze([CLASSROOM.minX+.27,-3.35,1.14,6.84]);
 const prefabBoard=Object.freeze({x:1.25,z:7.45});
 const prefabPosts=Object.freeze([-5.85,-5.00,-4.15,4.60,5.45,6.30].map((x,id)=>Object.freeze({id,x,z:8.08})));
 export const BOARD=Object.freeze({...turnPoint(prefabBoard),yaw:Math.PI});
-export const DETENTION=Object.freeze(prefabPosts.map(p=>Object.freeze(turnPoint(p))));
-const cleanupPosts=Object.freeze([...DETENTION,Object.freeze(turnPoint({id:6,x:3.75,z:8.08}))]);
+const frontPosts=Object.freeze(prefabPosts.map(p=>Object.freeze(turnPoint(p))));
+// Wall normals determine the occupied position and the approach lane. The
+// IDs are still the original slots, so remote clients can keep using postId.
+const wallPost=(id,x,z,yaw)=>Object.freeze({id,x,z,yaw});
+const nearDoor=wallPost(1,CLASSROOM.maxX-.36,-6.80,-Math.PI/2);
+const cornerPost=wallPost(2,CLASSROOM.minX+.36,frontPosts[3].z,0);
+const nearWindow=wallPost(4,CLASSROOM.minX+.36,-7.77,Math.PI/2);
+const rearPost=(id,x)=>wallPost(id,x,CLASSROOM.maxZ-.34,Math.PI);
+// Classroom 01:40, 02:20 and 03:10, looking in opposite directions.
+// Keep the corner pair and split the two posts straddling the board-side door.
+export const DETENTION=Object.freeze([frontPosts[0],nearDoor,cornerPost,
+ frontPosts[3],nearWindow,rearPost(5,3.10)]);
+// 15:50–17:00 shows two posts on the upper landing against a bare wall.
+const tieredPosts=Object.freeze([frontPosts[0],nearDoor,rearPost(2,1.95),
+ frontPosts[3],nearWindow,rearPost(5,-2.18)]);
+// 39:00–39:10 shows the same window corner and the post beside the entrance.
+const examPosts=Object.freeze([frontPosts[0],nearDoor,frontPosts[2],frontPosts[3],nearWindow,frontPosts[5]]);
+// 32:53 and 33:10 show the end posts beyond the serving belts.
+const diningPosts=Object.freeze([frontPosts[0],frontPosts[1],rearPost(2,3.10),
+ frontPosts[3],nearWindow,rearPost(5,-4.95)]);
+// 04:07 and 05:00 show two window-corner posts and a separate hall post.
+// Keep the passage from the door to the office open.
+const cleanupPosts=Object.freeze([frontPosts[0],nearDoor,cornerPost,
+ frontPosts[3],nearWindow,rearPost(5,3.10),wallPost(6,CORRIDOR.minX+1.08,-8.99,0)]);
+export function postApproach(post,map,distance=1.10){
+ const yaw=post.yaw??(map==='bus'||turnedClass(map)?0:Math.PI);
+ return {x:post.x+Math.round(Math.sin(yaw))*distance,z:post.z+Math.round(Math.cos(yaw))*distance,
+  ...(post.busDeck!=null?{busDeck:post.busDeck}:{})};
+}
 export const teacherSpawnFor=map=>map==='bus'?{...BUS.driver,busDeck:0}:TEACHER_SPAWN;
 export function boardForMap(map='classroom'){if(map==='pool')return POOL_BOARD;if(map==='bus')return BUS.board;return mapKind(map)==='playground'?PLAYGROUND_BOARD.writePosition:mapKind(map)==='dorm'?DORM_WATCH:turnedClass(map)?BOARD:prefabBoard;}
-export function detentionForMap(map='classroom'){if(map==='cleanup')return cleanupPosts;if(map==='pool')return POOL_POSTS;if(map==='bus')return BUS_POSTS;return mapKind(map)==='playground'?PLAYGROUND_POSTS:mapKind(map)==='dorm'?DORM_POSTS:turnedClass(map)?DETENTION:prefabPosts;}
+export function detentionForMap(map='classroom'){
+ switch(mapKind(map)){
+  case 'classroom':return DETENTION;
+  case 'tiered':return tieredPosts;
+  case 'exam':return examPosts;
+  case 'cafeteria':return diningPosts;
+  case 'cleanup':return cleanupPosts;
+  case 'pool':return POOL_POSTS;
+  case 'bus':return BUS_POSTS;
+  case 'playground':return PLAYGROUND_POSTS;
+  case 'dorm':return DORM_POSTS;
+  default:return turnedClass(map)?frontPosts:prefabPosts;
+ }
+}
 export const DOORS=Object.freeze([-8.00,7.00].map((center,i)=>Object.freeze({id:i===0?'rear':'front',center,minZ:center-.80,maxZ:center+.80})));
 export const PARTITIONS=Object.freeze([{minX:7.20,maxX:7.40,minZ:-10.20,maxZ:DOORS[0].minZ},{minX:7.20,maxX:7.40,minZ:DOORS[0].maxZ,maxZ:DOORS[1].minZ},{minX:7.20,maxX:7.40,minZ:DOORS[1].maxZ,maxZ:9.02}]);
 export const PODIUM=Object.freeze({halfWidth:3.15,front:6.50,back:CLASSROOM.maxZ,height:.16,tread:.17});
@@ -222,11 +277,16 @@ const endWalls=Object.freeze([
  V(OFFICE.minX,OFFICE.maxX,OFFICE.minZ-.20,OFFICE.minZ),
  V(LIFT.minX-.20,LIFT.minX,portalZ,LIFT.maxZ+.20),V(LIFT.maxX,LIFT.maxX+.20,portalZ,LIFT.maxZ+.20),V(LIFT.minX,LIFT.maxX,LIFT.maxZ,LIFT.maxZ+.20)
 ]);
-const corridorEdges=[
+const commonCorridorEdges=[
  V(CORRIDOR.maxX,CORRIDOR.maxX+.20,CORRIDOR.minZ,CORRIDOR.maxZ),
  V(CLASSROOM.maxX,CORRIDOR.minX,CORRIDOR.minZ,CLASSROOM.minZ-.20),
  V(CLASSROOM.maxX,CORRIDOR.minX,CLASSROOM.maxZ+.22,ALCOVE_ENTRY.minZ),
  V(CLASSROOM.maxX,CORRIDOR.minX,ALCOVE_ENTRY.maxZ,CORRIDOR.maxZ),
+];
+// The lift-side storage recess is behind the classroom. On the field floor
+// its footprint lies on the outer two lanes and the track-side apron.
+const corridorEdges=[...commonCorridorEdges,
+ V(ALCOVE_STORAGE.x-.35,ALCOVE_STORAGE.x+.35,ALCOVE_STORAGE.z-.36,ALCOVE_STORAGE.z+.36,0,1.99),
  V(LIFT_ALCOVE.minX-.20,LIFT_ALCOVE.maxX,LIFT_ALCOVE.minZ-.20,LIFT_ALCOVE.minZ),
  V(LIFT_ALCOVE.minX-.20,LIFT_ALCOVE.maxX,LIFT_ALCOVE.maxZ,LIFT_ALCOVE.maxZ+.20),
  V(LIFT_ALCOVE.minX-.20,LIFT_ALCOVE.minX,LIFT_ALCOVE.minZ,LIFT_ALCOVE.maxZ)
@@ -243,7 +303,8 @@ const liftThreshold=()=>V(LIFT.minX,LIFT.maxX,portalZ-.02,portalZ+.22,.02,3.12);
 const sealedLift=ELEVATOR_ENABLED?[]:[liftThreshold()];
 export const WALLS=Object.freeze([...baseWalls,...DOOR_LEAVES,...sealedLift]);
 export const WALL_VOLUMES=Object.freeze([...baseWalls.map(d=>V(d.minX,d.maxX,d.minZ,d.maxZ,d.minY??0,d.maxY??CEILING_HEIGHT)),...DOOR_LEAVES,...sealedLift,...headers]);
-const fixedCeilings=Object.freeze([V(LIFT_ALCOVE.minX-.20,LIFT_ALCOVE.maxX,LIFT_ALCOVE.minZ-.20,LIFT_ALCOVE.maxZ+.20,ALCOVE_ENTRY.height,ALCOVE_ENTRY.height+.16),V(CORRIDOR.minX-.20,CORRIDOR.maxX+.20,CORRIDOR.minZ-.22,portalZ+.20,CEILING_HEIGHT,CEILING_HEIGHT+.16),V(OFFICE.minX-.20,OFFICE.maxX+.20,OFFICE.minZ-.20,OFFICE.maxZ,OFFICE.height,OFFICE.height+.16),V(LIFT.minX-.20,LIFT.maxX+.20,portalZ+.20,LIFT.maxZ+.20,3.12,3.28)]);
+const hallCeilings=Object.freeze([V(CORRIDOR.minX-.20,CORRIDOR.maxX+.20,CORRIDOR.minZ-.22,portalZ+.20,CEILING_HEIGHT,CEILING_HEIGHT+.16),V(OFFICE.minX-.20,OFFICE.maxX+.20,OFFICE.minZ-.20,OFFICE.maxZ,OFFICE.height,OFFICE.height+.16),V(LIFT.minX-.20,LIFT.maxX+.20,portalZ+.20,LIFT.maxZ+.20,3.12,3.28)]);
+const fixedCeilings=Object.freeze([V(LIFT_ALCOVE.minX-.20,LIFT_ALCOVE.maxX,LIFT_ALCOVE.minZ-.20,LIFT_ALCOVE.maxZ+.20,ALCOVE_ENTRY.height,ALCOVE_ENTRY.height+.16),...hallCeilings]);
 // Height to underside of each room ceiling. The hallway and office have their own slabs.
 const teachingHeights=Object.freeze({classroom:4.72,cleanup:4.10,night:4.10,computer:4.08,hotpot:4.18,toilet:4.04,cafeteria:4.25,exam:4.14,tiered:TIERED_CEILING_HEIGHT});
 export function teachingRoomHeight(map){return mapKind(map)==='pool'?POOL_HALL.height:teachingHeights[mapKind(map)]??CEILING_HEIGHT;}
@@ -254,7 +315,7 @@ const upperWallsByMap=Object.fromEntries(Object.entries(teachingHeights).filter(
  V(west-.20,west,-10.20,9.02,CEILING_HEIGHT,h),V(7.20,7.40,-10.20,9.02,CEILING_HEIGHT,h),
  V(west,7.20,-10.20,-10.00,CEILING_HEIGHT,h),V(west,7.20,8.80,9.02,CEILING_HEIGHT,h)
 ])]));
-export function ceilingVolumes(map='classroom'){const kind=mapKind(map);return kind==='pool'?poolCeilings:kind==='dorm'?dormCeilings:roomCeilings[kind]||fixedCeilings;}
+export function ceilingVolumes(map='classroom'){const kind=mapKind(map);return kind==='playground'?hallCeilings:kind==='pool'?poolCeilings:kind==='dorm'?dormCeilings:roomCeilings[kind]||fixedCeilings;}
 // The teacher laptop is only present on computer floors. Separate base and
 // lid bounds avoid treating the air above its keyboard as a solid monitor.
 const labDesk=lecternForMap('computer');
@@ -278,10 +339,10 @@ export function specialFurnitureVolumes(map='classroom',seats){
 function specialWalkSolids(map,seats){const kind=mapKind(map);return kind==='dorm'?DORM_WALK_SOLIDS:kind==='hotpot'?diningPlanForSeats(seats).walk:kind==='toilet'?toiletPlanForSeats(seats).walk:specialFurnitureVolumes(map).filter(s=>!s.walkable);}
 // Keep the office, lift and right corridor enclosed. The replaced classroom
 // has only its actual outdoor perimeter and gate, never an invisible roof.
-const outdoorFixedWalls=Object.freeze([...corridorEdges,...endWalls]);
-const poolWalls=Object.freeze([...PARTITIONS,...outdoorFixedWalls,...POOL_WALLS]);
+const outdoorFixedWalls=Object.freeze([...commonCorridorEdges,...endWalls]);
+const poolWalls=Object.freeze([...PARTITIONS,...corridorEdges,...endWalls,...POOL_WALLS]);
 const outdoorWalls=Object.freeze([...outdoorFixedWalls,...PLAYGROUND_SOLIDS.filter(s=>s.id.includes('-wall'))]);
-const outdoorHeaders=Object.freeze([...headers.slice(DOORS.length),V(PLAYGROUND_LAYOUT.entrance.x-.02,PLAYGROUND_LAYOUT.entrance.x+.12,PLAYGROUND_LAYOUT.entrance.minZ-.07,PLAYGROUND_LAYOUT.entrance.maxZ+.07,2.05,2.15)]);
+const outdoorHeaders=Object.freeze([...headers.slice(DOORS.length,-1),V(PLAYGROUND_LAYOUT.entrance.x-.02,PLAYGROUND_LAYOUT.entrance.x+.12,PLAYGROUND_LAYOUT.entrance.minZ-.07,PLAYGROUND_LAYOUT.entrance.maxZ+.07,2.05,2.15)]);
 // The physical shaft is separate from the bind/rescue target at its centre.
 function postVolumes(map){
  const kind=mapKind(map);
@@ -306,8 +367,7 @@ export const OFFICE_SOLIDS=Object.freeze([
   V(officeBinPlan.x-.165,officeBinPlan.x+.165,officeBinPlan.z-.165,officeBinPlan.z+.165,0,.51),
   V(officeBoardPlan.x-1.35,officeBoardPlan.x+1.35,officeBoardPlan.z-.37,officeBoardPlan.z+.37,0,2.48)
  ].map(endBounds),
- V(ROLE_LOCKER.x-.37,ROLE_LOCKER.x+.35,ROLE_LOCKER.z-1.40,ROLE_LOCKER.z+1.40,0,2.28),
- V(ALCOVE_STORAGE.x-.35,ALCOVE_STORAGE.x+.35,ALCOVE_STORAGE.z-.36,ALCOVE_STORAGE.z+.36,0,1.99)
+ V(ROLE_LOCKER.x-.37,ROLE_LOCKER.x+.35,ROLE_LOCKER.z-1.40,ROLE_LOCKER.z+1.40,0,2.28)
 ]);
 export function floorHeight(x,z,map='classroom',deck=0){
  if(map==='pool')return poolFloor(x,z);
@@ -365,7 +425,7 @@ export function walkableFootprint(x,z,r=.18,context=null){
  const kind=mapKind(context?.map);if(kind==='playground'&&playgroundWalkable(x,z,r))return true;
  const room=kind==='dorm'?DORM_ROOM_RECTS.some(b=>x>=b.minX+r&&x<=b.maxX-r&&z>=b.minZ+r&&z<=b.maxZ-r):(x>=(kind==='pool'?POOL_HALL.minX:CLASSROOM.minX)+r&&x<=CORRIDOR.maxX-r&&z>=CLASSROOM.minZ+r&&z<=CLASSROOM.maxZ-r);
  const mouth=ALCOVE_ENTRY;
- const entry=kind!=='dorm'&&x<=mouth.wallX+r&&x>=mouth.stopX+r&&z>=mouth.minZ+r&&z<=mouth.maxZ-r;
+ const entry=kind!=='dorm'&&kind!=='playground'&&x<=mouth.wallX+r&&x>=mouth.stopX+r&&z>=mouth.minZ+r&&z<=mouth.maxZ-r;
  return entry||room||(x>=CORRIDOR.minX+r&&x<=CORRIDOR.maxX-r&&z>=CORRIDOR.minZ+r&&z<=CORRIDOR.maxZ-r)||(x>=OFFICE.minX+r&&x<=OFFICE.maxX-r&&z>=OFFICE.minZ+r&&z<=CORRIDOR.minZ+r)||(x>=LIFT.minX+r&&x<=LIFT.maxX-r&&z>=CORRIDOR.maxZ-r&&z<=LIFT.maxZ-r);
 }
 export function segmentBox(a,b,box){
@@ -643,7 +703,7 @@ class RouteHeap{
 // a diagonal aisle crossing into two long detours. Shorten only clear spans
 // on regular desk maps, using the same doors and furniture as the search.
 export function arrivalPath(start,path,context){
-  if(path.length<3||!['classroom','night','tiered','computer','exam','cleanup'].includes(mapKind(context.map)))return path;
+  if(path.length<3||!['classroom','night','tiered','computer','exam','cleanup','cafeteria'].includes(mapKind(context.map)))return path;
   const turns=path.filter((b,i)=>{
     if(i===0||i===path.length-1)return true;
     const a=path[i-1],c=path[i+1];

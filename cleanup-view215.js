@@ -1,8 +1,8 @@
 import * as T from './vendor/three.module.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
-import {broomHooks,cleaningBins} from './cleanup215.js?v=campus-290&rev=290';
-import {broomFrame} from './map-activity-pose77.js?v=campus-290&rev=290';
-import {createDeskItem} from './game-actors.js?v=campus-290&rev=290';
+import {broomHooks,cleaningBins} from './cleanup215.js?v=campus-291&rev=291';
+import {broomFrame} from './map-activity-pose77.js?v=campus-291&rev=291';
+import {createDeskItem} from './game-actors.js?v=campus-291&rev=291';
 
 let broomAsset,binAsset;
 function loadBroom(){
@@ -43,7 +43,7 @@ export function createCleanupView(parent){
  loadBroom().then(source=>{if(disposed)return;template=source;for(const {mount,held} of mounts)fitBroom(mount,held);})
   .catch(error=>console.warn('Classroom broom could not load',error));
  const hooks=broomHooks.map(p=>{
-  const holder=new T.Group();holder.position.set(p.x,0,p.z);holder.rotation.y=Math.PI/2;group.add(holder);
+  const holder=new T.Group();holder.position.set(p.x,0,p.z);holder.rotation.y=p.yaw;group.add(holder);
   box(holder,rim,0,.95,-.103,.12,.074,.21);
   for(const side of [-1,1])box(holder,enamel,side*.03,.97,.008,.025,.062,.056);
   const tool=newBroom();tool.position.y=.023;holder.add(tool);return {holder,tool};

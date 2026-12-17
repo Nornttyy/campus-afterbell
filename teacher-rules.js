@@ -1,13 +1,13 @@
 import {chalkStaminaCost,canThrowWithStamina} from './round-settings55.js?v=campus-271&rev=271';
-import {deploySurveillance,viewSurveillance,closeSurveillance} from './surveillance54.js?v=campus-290&rev=290';
-import {ClassroomRound,chalkHit} from './classroom-rules.js?v=campus-290&rev=290';
+import {deploySurveillance,viewSurveillance,closeSurveillance} from './surveillance54.js?v=campus-291&rev=291';
+import {ClassroomRound,chalkHit} from './classroom-rules.js?v=campus-291&rev=291';
 import {teacherViewHeight} from './camera-height58.js?v=campus-83';
-import {DETENTION,teacherSpawnFor,TEACHER_SPAWN,BOARD,mapKind,OFFICE_CHAIR,clearWallSegment,actorFloorHeight} from './classroom-layout.js?v=campus-290&rev=290';
+import {DETENTION,teacherSpawnFor,TEACHER_SPAWN,BOARD,mapKind,OFFICE_CHAIR,clearWallSegment,actorFloorHeight} from './classroom-layout.js?v=campus-291&rev=291';
 // Shared with the AI teacher: a visible projectile must hit before it can stun.
-export {chalkHit,segmentBox} from './classroom-rules.js?v=campus-290&rev=290';
-import {PLAYGROUND_BOARD} from './playground-layout70.js?v=campus-283&rev=283';
+export {chalkHit,segmentBox} from './classroom-rules.js?v=campus-291&rev=291';
+import {PLAYGROUND_BOARD} from './playground-layout70.js?v=campus-291&rev=291';
 import {BOARD_SECONDS} from './board-lesson93.js?v=campus-93&rev=196';
-import {castTeacherAttack} from './teacher-attacks129.js?v=campus-290&rev=290';
+import {castTeacherAttack} from './teacher-attacks129.js?v=campus-291&rev=291';
 export class TeacherRound extends ClassroomRound{
   reset(seed){
     super.reset(seed);
@@ -114,7 +114,7 @@ export class TeacherRound extends ClassroomRound{
   canWriteBoard(){
     if(this._restrained())return false;
     const p=this.player,yaw=Math.atan2(Math.sin(p.yaw),Math.cos(p.yaw));
-    if(this.map==='bus')return this._classInputAllowed()&&!p.seated&&!p.crouched&&!p.busDeck&&this.teacher.carriedId===null&&Math.abs(p.x-this.board.x)<1.25&&Math.abs(p.z-this.board.z)<1.25&&Math.abs(yaw)>Math.PI-.85&&Math.abs(p.pitch)<.72;
+    if(this.map==='bus')return this._classInputAllowed()&&!p.seated&&!p.crouched&&!p.busDeck&&this.teacher.carriedId===null&&Math.abs(p.x-this.board.x)<1.25&&p.z>this.board.faceZ&&Math.abs(p.z-this.board.z)<1.25&&Math.abs(yaw)>Math.PI-.85&&Math.abs(p.pitch)<.72;
     const facing=this.board.yaw||0,depth=(p.z-this.board.z)*Math.cos(facing);
     const forward=Math.cos(yaw-facing);
     if(this.stage!=='class'||p.crouched||this.teacher.carriedId!==null||!(depth> -1&&depth<.65&&forward>Math.cos(.85)))return false;

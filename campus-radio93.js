@@ -1,9 +1,9 @@
-import {CLASSROOM,floorHeight,teachingRoomHeight} from './classroom-layout.js?v=campus-290&rev=290';
+import {CLASSROOM,floorHeight,teachingRoomHeight} from './classroom-layout.js?v=campus-291&rev=291';
 import {DORM_ROOMS,DORM_ROOM_BOUNDS,dormPoint} from './dorm-layout70.js?v=campus-95&rev=202';
 import {POOL_HALL} from './pool-layout.js?v=campus-117&rev=180';
 import {radioBeats} from './radio-beats156.js?v=campus-117&rev=194';
-import {BUS,onBus} from './bus-layout86.js?v=campus-275&rev=275';
-import {PLAYGROUND_LAYOUT} from './playground-layout70.js?v=campus-283&rev=283';
+import {BUS,onBus} from './bus-layout86.js?v=campus-291&rev=291';
+import {PLAYGROUND_LAYOUT} from './playground-layout70.js?v=campus-291&rev=291';
 
 export const RADIO_SONGS=Object.freeze([
  {id:'track-window',title:'雨爱（司凤版）',bpm:162,bars:32},
@@ -59,7 +59,7 @@ export function radioAnchor(map,corner=0){
   const room=DORM_ROOMS[index],p=dormPoint(room,back?2.38:-2.38,9.51);
   return {...p,y:DORM_ROOM_BOUNDS.height-.54,yaw:room.yaw+Math.PI};
  }
- if(map==='cleanup')return {x:7.09,y:3.06,z:-5.24,yaw:-Math.PI/2};
+ if(map==='cleanup')return {x:CLASSROOM.maxX-.11,y:3.06,z:CLASSROOM.maxZ-.50,yaw:-Math.PI/2};
  if(map==='bus')return BUS.speaker;
  const b=map==='pool'?POOL_HALL:CLASSROOM;
  const x=east?b.maxX-.43:b.minX+.43,z=back?b.maxZ-.095:b.minZ+.095;

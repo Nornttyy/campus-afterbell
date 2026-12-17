@@ -36,11 +36,20 @@ export function createPlaygroundLayout(options={}){
  const stationZ=minZ+4.45;
  const coolers=Object.freeze([cooler,...[-1.78,1.78].map(offset=>Object.freeze({x:maxX-1.18,z:stationZ+offset,yaw:-Math.PI/2}))]);
  const supplySign=Object.freeze({x:maxX-.084,z:stationZ,y:1.57,width:4.05,height:1.18,yaw:-Math.PI/2});
- const notices=[{x:cx+innerRadius-.18,z:cz-1.4,yaw:Math.PI/2},{x:cx-innerRadius+.18,z:cz+1.6,yaw:-Math.PI/2}].map((p,i)=>Object.freeze({...p,id:'playground-notice-'+i,width:5.6,height:1.16}));
- for(const [i,v] of vending.entries())notices.push(Object.freeze({
-  id:'playground-vending-notice-'+i,x:cx-outerRadius,z:v.z+.62,
-  yaw:v.yaw,width:4.85,height:1.10
- }));
+ // The gate is visible beside the inner sign at 05:10 and 09:30.
+ // Leave a direct sightline down the full width of the doorway.
+ const innerWidth=5.6;
+ const notices=[{x:cx+innerRadius-.18,z:entranceMin-innerWidth/2-.20,yaw:Math.PI/2},{x:cx-innerRadius+.18,z:cz+1.6,yaw:-Math.PI/2}].map((p,i)=>Object.freeze({...p,id:'playground-notice-'+i,width:innerWidth,height:1.16}));
+ // At 05:20 a pupil on the straight can see the machine beside the sign.
+ // Keep each sign on the white seam and avoid covering the button or tray.
+ for(const [i,v] of vending.entries()){
+  const width=4.85,gap=(width+v.width)/2+.40,limit=straightHalf-width/2;
+  const z=v.z+gap<=cz+limit?v.z+gap:v.z-gap;
+  notices.push(Object.freeze({
+   id:'playground-vending-notice-'+i,x:cx-outerRadius,z:cz+Math.max(-limit,Math.min(limit,z-cz)),
+   yaw:v.yaw,width,height:1.10
+  }));
+ }
  notices.push(Object.freeze({id:'playground-supply-cover',x:maxX-2.90,z:stationZ,yaw:-Math.PI/2,width:4.85,height:1.20}));
  // Share the same framed panel dimensions with the renderer and collision.
  for(const [i,notice] of notices.entries()){
