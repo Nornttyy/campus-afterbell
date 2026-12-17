@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CampusRoom} from '../dist/room-simulation.js';
 import {createSoloRound} from '../dist/solo-round.js';
-import {actorEyePosition,campusFloor,detentionForMap,LIFT} from '../dist/classroom-layout.js';
+import {actorEyePosition,campusFloor,detentionForMap,postApproach,LIFT} from '../dist/classroom-layout.js';
 import {radioAnchor} from '../dist/campus-radio93.js';
 import {broomHooks,cleaningBins,cleanupRules} from '../dist/cleanup215.js';
 
@@ -18,7 +18,7 @@ function openRoom(){
  return {room,teacher,one,two};
 }
 function tool(room,who,i){
- aim(who.context.player,broomHooks[i],.8,0);
+ aim(who.context.player,broomHooks[i],.8*Math.sin(broomHooks[i].yaw),0);
  assert.equal(room.command(who,'setFixtureUse',['hook-'+i]),true);
 }
 test('a party boards the ordinary elevator together and arrives on floor 11 with the same supplies',()=>{
@@ -70,10 +70,10 @@ test('turning away, releasing input and being stunned discard only the current c
 });
 test('music keeps scoring while a pupil with a broom searches the bin, and resets in the next round',()=>{
  const {room,one}=openRoom();room.sim.stage='class';tool(room,one,3);
- const p=one.context.player;aim(p,radioAnchor('cleanup'),-.8,0);
+ const p=one.context.player;aim(p,radioAnchor('cleanup'),-.85,-.77);
  assert.equal(room.command(one,'setFixtureUse',['radio']),true);room.tick(2.01);
  assert.ok(room.sim.radio);const score=room.sim.score,count=room.sim.groundItems.size;
- aim(p,cleaningBins[1],.9,0);assert.equal(room.command(one,'setFixtureUse',['bin-1']),true);
+ aim(p,cleaningBins[1],-.9,0);assert.equal(room.command(one,'setFixtureUse',['bin-1']),true);
  room.tick(1.90);assert.equal(room.sim.groundItems.size,count);room.tick(.15);
  assert.ok(room.sim.score>score);assert.equal(room.sim.groundItems.size,count+1);
  assert.equal(room.command(one,'setFixtureUse',['bin-1']),false);assert.equal(room.snapshot(one).player.broomHook,3);
@@ -99,7 +99,7 @@ for(const [target,score,detained] of [[150,99,7],[150,150,3],[80,82,3]]){
   for(let i=0;i<detained;i++){
    const p=pupils[i].context.player,post=sim.posts[i];
    Object.assign(p,{x:0,z:0,seated:false});sim.teacher.x=0;sim.teacher.z=.85;
-   assert.ok(sim._stun(p));assert.ok(sim._grab(p));sim.teacher.x=post.x;sim.teacher.z=post.z+.9;assert.ok(sim._bind(post.id));
+   assert.ok(sim._stun(p));assert.ok(sim._grab(p));Object.assign(sim.teacher,postApproach(post,sim.map,.9));assert.ok(sim._bind(post.id));
   }
   if(score>=target)sim._completeAction(pupils[6].context.player,{id:0,action:'snack',progress:1});
   room.tick(.05);
@@ -111,10 +111,30 @@ for(const [target,score,detained] of [[150,99,7],[150,150,3],[80,82,3]]){
 test('a long bin cooldown starts on the first search, and the broom returns only to its own rack',()=>{
  const {room,one}=openRoom();const p=one.context.player;
  room.sim.tuning.binCooldown=2000;tool(room,one,3);
- aim(p,cleaningBins[1],.9,0);
+ aim(p,cleaningBins[1],-.9,0);
  assert.equal(room.command(one,'setFixtureUse',['return-broom']),false);
  assert.equal(room.command(one,'setFixtureUse',['bin-1']),true);
  room.tick(2.1);assert.equal(room.command(one,'setFixtureUse',['bin-1']),false);
  aim(p,broomHooks[3],.8,0);assert.equal(room.command(one,'setFixtureUse',['return-broom']),true);
  assert.equal(p.broomHook,null);
+});
+
+test('the wall racks work from both aisles, and each bin has its own search cooldown',()=>{
+ const {room,one}=openRoom(),p=one.context.player;
+ assert.equal(broomHooks.filter(h=>h.x<0).length,4);
+ assert.equal(broomHooks.filter(h=>h.x>0).length,4);
+ for(const [i,hook] of broomHooks.entries()){
+  tool(room,one,i);assert.equal(p.broomHook,i);
+  assert.ok(!room.sim._blocked(p.x,p.z,.18));
+  assert.ok(room.command(one,'setFixtureUse',['return-broom']));
+  assert.equal(p.broomHook,null);
+ }
+ assert.equal(cleaningBins.length,3);
+ for(const [i,bin] of cleaningBins.entries()){
+  aim(p,bin,.90*Math.sin(bin.yaw),.90*Math.cos(bin.yaw));
+  assert.ok(!room.sim._blocked(p.x,p.z,.18));
+  assert.ok(room.command(one,'setFixtureUse',['bin-'+i]));room.tick(2.1);
+  assert.notEqual(room.sim.cleanup.bins[i],null);
+ }
+ assert.throws(()=>room.command(one,'setFixtureUse',['bin-3']),{status:400});
 });

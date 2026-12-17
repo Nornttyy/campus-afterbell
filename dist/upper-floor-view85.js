@@ -1,9 +1,9 @@
-import {DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-290&rev=290';
+import {DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-291&rev=291';
 import * as T from './vendor/three.module.js';
-import {createDeskItem} from './game-actors.js?v=campus-290&rev=290';
-import {CORRIDOR} from './classroom-layout.js?v=campus-290&rev=290';
+import {createDeskItem} from './game-actors.js?v=campus-291&rev=291';
+import {CORRIDOR,CLASSROOM,CLASS_TURN,turnedClass} from './classroom-layout.js?v=campus-291&rev=291';
 import {restDeskItem} from './prop-assets.js?v=campus-83';
-import {SERVING_BELTS,MEAL_COUNT,mealPortion,mealInReach,EXAM_QUESTIONS,EXAM_CARD_SLOTS} from './upper-floors85.js?v=campus-286&rev=286';
+import {SERVING_BELTS,MEAL_COUNT,mealPortion,mealInReach,EXAM_QUESTIONS,EXAM_CARD_SLOTS} from './upper-floors85.js?v=campus-291&rev=291';
 
 const paperWidth=.89,paperDepth=.60;
 const paperFont='"PingFang SC","Microsoft YaHei",sans-serif';
@@ -123,10 +123,12 @@ export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,
    leaf.setZ(i,.001+fold+.005*Math.abs(x)**6+.011*Math.max(0,x*y)**7);
   }
   plane.computeVertexNormals();
-  const banner=printedMap('exam');
-  // Extend the plain red margins while keeping the lettering at its printed aspect.
-  banner.repeat.set(3.47/.34/(1080/378)*.55,.55);banner.offset.set((1-banner.repeat.x)/2,.225);
-  face(group,mat('#fff',{map:banner}),0,3.64,8.696,3.47,.34,Math.PI);
+  // 39:00: the red strip is above the teaching board, not the rear display.
+  // Preserve the lettering aspect inside the gap between the frame and trim.
+  const banner=printedMap('exam'),width=4.60,height=.274,turn=turnedClass('exam');
+  banner.repeat.set(width/height/(1080/378)*.39,.39);banner.offset.set((1-banner.repeat.x)/2,.305);
+  face(group,mat('#fff',{map:banner}),turn?CLASS_TURN.x:0,3.647,
+   turn?CLASSROOM.minZ+.038:CLASSROOM.maxZ-.038,width,height,turn?0:Math.PI).name='exam-front-banner';
   const print=texture(1200,760,drawSheet);liveSheet=mat('#e9e7de',{map:print,roughness:.98});
   for(const m of [clean,liveSheet])daylight?.bind(m,'fixture');
   paperPrint.set('blank',clean);

@@ -1,4 +1,4 @@
-import {BUS_SEATS as coachSeats} from './bus-layout86.js?v=campus-275&rev=275';
+import {BUS_SEATS as coachSeats} from './bus-layout86.js?v=campus-291&rev=291';
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 

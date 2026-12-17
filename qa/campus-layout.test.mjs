@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {SEATS,CLASSROOM,ALCOVE_ENTRY,START_BELL_POSITION,OFFICE,LIFT,boardForMap,BOARD,TEACHER_SPAWN,OFFICE_CHAIR,OFFICE_CHAIRS,OFFICE_DESKS,DETENTION,DOORS,DOOR_LEAVES,CORRIDOR,CAMPUS_MAPS,LAYOUT_PATTERNS,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,createSeatLayout,createLayoutContext,updateLayoutDoors,mapKind,teachingRoomHeight,ceilingVolumes,enclosureVolumes,blocked,moveInRoom,walkRoute,clearWallSegment,floorHeight,actorFloorHeight,floorTiles} from '../dist/classroom-layout.js';
+import {SEATS,CLASSROOM,ALCOVE_ENTRY,START_BELL_POSITION,OFFICE,LIFT,boardForMap,BOARD,TEACHER_SPAWN,OFFICE_CHAIR,OFFICE_CHAIRS,OFFICE_DESKS,DETENTION,detentionForMap,postApproach,DOORS,DOOR_LEAVES,CORRIDOR,CAMPUS_MAPS,LAYOUT_PATTERNS,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,createSeatLayout,createLayoutContext,updateLayoutDoors,mapKind,teachingRoomHeight,ceilingVolumes,enclosureVolumes,blocked,moveInRoom,walkRoute,clearWallSegment,floorHeight,actorFloorHeight,floorTiles} from '../dist/classroom-layout.js';
 import {DORM_BOUNDS} from '../dist/dorm-layout70.js';
 import {OPEN_CAMPUS_MAPS} from '../dist/campus-destinations.js';
 import {chalkHit} from '../dist/teacher-rules.js';
@@ -25,7 +25,7 @@ test('multiple room layout and door contexts cannot mutate each other or the def
 });
 
 test('every seat in every layout can reach the front and rear of class and the detention posts',()=>{
- for(const pattern of LAYOUT_PATTERNS){const seats=createSeatLayout(73,pattern),ctx=createLayoutContext(seats);for(const radius of [.20,.23])for(const seat of seats){validRoute(seat,{x:6.8,z:DOORS[0].center},radius,ctx);for(const post of DETENTION)validRoute(seat,{x:post.x,z:post.z+1.1},radius,ctx);}}
+ for(const pattern of LAYOUT_PATTERNS){const seats=createSeatLayout(73,pattern),ctx=createLayoutContext(seats);for(const radius of [.20,.23])for(const seat of seats){validRoute(seat,{x:6.8,z:DOORS[0].center},radius,ctx);for(const post of DETENTION)validRoute(seat,postApproach(post,ctx.map),radius,ctx);}}
 });
 
 test('both classroom door apertures open onto the long corridor, while partition and leaves are solid',()=>{
@@ -127,6 +127,59 @@ test('ordinary pupils face the board with the hall to their right and can walk i
    assert.ok(moveInRoom(stop,0,4,radius,ctx).z<=mouth.maxZ-radius+.001);
    assert.ok(moveInRoom(stop,1,0,radius,ctx).x>mouth.wallX);
    assert.ok(blocked(8.10,CORRIDOR.maxZ+.10,radius,ctx),'former end-wall opening is closed');
+  }
+ }
+});
+
+test('the rear group closes the facing aisle, and paired banks keep both walkways open',()=>{
+ const seats=createSeatLayout(6,'facing-aisle','classroom'),rear=seats.filter(s=>s.deskZ>4);
+ assert.equal(seats.length,28);assert.equal(rear.length,4);
+ assert.equal(new Set(rear.map(s=>s.deskX)).size,2);
+ assert.equal(new Set(rear.map(s=>s.deskZ)).size,2);
+ for(const s of rear)assert.ok(Math.abs(s.deskX)<1&&Math.abs(s.z-5.25)>Math.abs(s.deskZ-5.25));
+ for(const map of ['classroom','cleanup']){
+  const banks=createSeatLayout(73,'pairs',map);
+  assert.equal(banks.length,30);
+  for(const z of new Set(banks.map(s=>s.deskZ))){
+   const row=banks.filter(s=>s.deskZ===z).map(s=>s.deskX).sort((a,b)=>a-b);
+   assert.equal(row.length,6);
+   for(let i=1;i<6;i++)assert.ok(i%2?Math.abs(row[i]-row[i-1]-1.25)<.001:row[i]-row[i-1]>2);
+  }
+ }
+});
+test('the back two posts are accessible on the highest landing of the tiered room',()=>{
+ const ctx=createLayoutContext(createSeatLayout(73,null,'tiered'));
+ const rear=detentionForMap('tiered').filter(p=>p.z>7);
+ assert.equal(rear.length,2);
+ for(const p of rear){
+  const dest=postApproach(p,'tiered');
+  assert.ok(dest.z<p.z&&floorHeight(p.x,p.z,'tiered')>1);
+  assert.equal(floorHeight(dest.x,dest.z,'tiered'),floorHeight(p.x,p.z,'tiered'));
+  validRoute({x:6.75,z:-8},dest,.23,ctx);
+ }
+});
+test('the twenty serving places face the ordinary teaching end and flank both belts',async()=>{
+ const {SERVING_BELTS}=await import('../dist/upper-floors85.js');
+ const seats=createSeatLayout(73,null,'cafeteria');
+ assert.equal(boardForMap('classroom').z,boardForMap('cafeteria').z);
+ assert.equal(seats.length,20);
+ for(const s of seats){
+  const belt=SERVING_BELTS[Math.floor(s.col/2)];
+  assert.ok(s.z>s.deskZ&&s.deskZ>belt.minZ&&s.deskZ<belt.maxZ);
+  const gap=Math.abs(s.deskX-belt.x)-belt.width/2-.60;
+  assert.ok(gap>=0&&gap<.04);
+ }
+});
+test('all four running lanes stay clear past the gate and lift alcove',async()=>{
+ const {track,entrance}= (await import('../dist/playground-layout70.js')).PLAYGROUND_LAYOUT;
+ const ctx=createLayoutContext(createSeatLayout(73,null,'playground'));
+ assert.equal(track.laneCount,4);
+ for(let i=0;i<track.laneCount;i++){
+  const x=track.cx+track.innerRadius+(i+.5)*track.laneWidth;
+  for(const sign of [-1,1]){
+   const start={x,z:entrance.z+3-sign*5};
+   const end=moveInRoom(start,0,sign*10,.23,ctx);
+   assert.ok(Math.abs(end.x-x)<.001&&Math.abs(end.z-start.z-sign*10)<.001);
   }
  }
 });

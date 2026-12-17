@@ -28,7 +28,7 @@ function training(map){
 }
 test('the shorter routes cross the wall only at the door nearest the blackboard',()=>{
  const wallX=(CLASSROOM.maxX+CORRIDOR.minX)/2;
- for(const map of ['classroom','tiered','computer','exam','night','cleanup']){
+ for(const map of ['classroom','tiered','computer','exam','night','cleanup','cafeteria']){
   const r=new TeacherRound({map,seed:3});
   r.start({gathering:true});assert.ok(r.startBell());
   const board=boardForMap(map);
@@ -185,7 +185,7 @@ test('bin lid starts with the search, cancels and shares cooldown with both clie
    assert.equal(c.searching[1],open);assert.equal(c.ready[1],ready);assert.equal(c.searching[0],false);
   }
  };
- for(const m of [one,two])aimAt(m.context.player,cleaningBins[1],.9,0);
+ for(const m of [one,two])aimAt(m.context.player,cleaningBins[1],-.9,0);
  const count=room.sim.groundItems.size;
  assert.ok(room.command(one,'setFixtureUse',['bin-1']));room.tick(.4);observe(true,true);
  assert.ok(room.command(one,'setFixtureUse',[null]));observe(false,true);

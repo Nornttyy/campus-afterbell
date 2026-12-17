@@ -2,14 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ClassroomRound,BUBBLE_TUNING} from '../dist/classroom-rules.js';
 import {TeacherRound} from '../dist/teacher-rules.js';
-import {DETENTION} from '../dist/classroom-layout.js';
+import {DETENTION,postApproach} from '../dist/classroom-layout.js';
 
 const DT=1/60;
 function quiet(Round=ClassroomRound){const r=new Round({seed:44,target:120});r.start();for(const s of r.students)s._decisionAt=Infinity;silenceTeacher(r);return r;}
 function silenceTeacher(r){r._thinkAt=r._plan.until=Infinity;r.teacher.x=r.teacher.z=30;}
 function bind(r,actor,index=0){
  r.teacher.x=actor.x;r.teacher.z=actor.z-.9;r._stun(actor);assert.ok(r._grab(actor));
- r.teacher.x=DETENTION[index].x;r.teacher.z=DETENTION[index].z+1.1;assert.ok(r._bind(index));silenceTeacher(r);
+ Object.assign(r.teacher,postApproach(DETENTION[index],r.map));assert.ok(r._bind(index));silenceTeacher(r);
 }
 
 test('a bound pupil can blow while movement, ordinary items and self-rescue remain unavailable',()=>{
@@ -47,9 +47,18 @@ test('pause freezes inflation and cooling; rescue and finish cancel without rele
 
 test('only bound team AI blows; an ordinary misidentified pupil never gets the action',()=>{
  const r=quiet(TeacherRound),team=r.students[[...r._team][0]],ordinary=r.students.find(s=>!r._team.has(s.id));
- bind(r,team,0);bind(r,ordinary,1);team._decisionAt=ordinary._decisionAt=0;r.step(14);
+ bind(r,team,0);bind(r,ordinary,3);team._decisionAt=ordinary._decisionAt=0;r.step(14);
  const events=r.drainEvents().filter(e=>e.type==='bubble-release');assert.equal(events.length,1);assert.equal(events[0].studentId,team.id);
  assert.equal(r.snapshot().students[ordinary.id].bubble.available,false);assert.equal(r.snapshot().students[ordinary.id].bubble.progress,0);assert.equal(r.score,0);
+});
+
+test('a nearby pupil across the entrance intercepts the bubble before free flight',()=>{
+ const r=quiet(TeacherRound),team=r.students[[...r._team][0]],ordinary=r.students.find(s=>!r._team.has(s.id));
+ bind(r,team,0);bind(r,ordinary,1);team._decisionAt=ordinary._decisionAt=0;r.step(14);
+ const events=r.drainEvents();
+ assert.deepEqual(events.filter(e=>e.type==='bubble-attached').map(e=>[e.studentId,e.targetId]),[[team.id,ordinary.id]]);
+ assert.equal(events.filter(e=>e.type==='bubble-release').length,0);
+ assert.equal(r.snapshot().students[ordinary.id].bubble.available,false);
 });
 
 test('five captures resolve at the next fixed tick with no extended grace period and goal priority',()=>{

@@ -8,13 +8,13 @@ import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSnapshot} from './school-door-motion65.js?v=campus-92&rev=185';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
-import {createCampusWallProps} from './campus-wall-props54.js?v=campus-290&rev=290';
-import {buildDesktop55} from './computer-hardware55.js?v=campus-290&rev=290';
+import {createCampusWallProps} from './campus-wall-props54.js?v=campus-291&rev=291';
+import {buildDesktop55} from './computer-hardware55.js?v=campus-291&rev=291';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-270&rev=270';
 import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-290&rev=290';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-290&rev=290';
-import {CLASS_TURN,turnedClass,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,TIER_STEPS} from './classroom-layout.js?v=campus-290&rev=290';
-import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-290&rev=290';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-291&rev=291';
+import {CLASS_TURN,turnedClass,hasWideCourtyard,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,TIER_STEPS} from './classroom-layout.js?v=campus-291&rev=291';
+import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-291&rev=291';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=189';
 const [OFFICE_DESK]=OFFICE_DESKS,[OFFICE_CHAIR]=OFFICE_CHAIRS;
 // Editable architecture based on the observed classroom/corridor, not a flat photo.
@@ -107,11 +107,11 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   for(const y of [.40,1.46,2.49])B(edge,[0,y,.025],[.085,.095,.045],parent);
   for(const x of [-.058,.058]){rounded(seal,[x,1.08,width-.13],[.027,.20,.052],.007,null,parent);rounded(edge,[x+Math.sign(x)*.016,1.08,width-.13],[.035,.12,.027],.009,null,parent);}
  }
- function buildWindow(side,z,width,parent,top=3.83,bottom=1.10){
+ function buildWindow(side,z,width,parent,top=3.83,bottom=1.10,lights=2){
   const x=side===-1?westWallX:side===1?7.30:CORRIDOR.maxX+.10;
   const regular=side!==2&&(parent===facades[0]||parent===posterBay||parent===standardBay);
   if(regular)top=3.60;
-  if(side!==2&&width>1.72){
+  if(side!==2&&width>1.72&&(side===1||lights===2)){
    let start=z-width/2,end=z+width/2;
    for(const [sign,at] of [[-1,start],[1,end]]){
     // Pairs of sliding sashes share a thin central pier; the plaster columns
@@ -125,16 +125,18 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   }
   const height=top-bottom,mid=(bottom+top)/2,inward=side===-1?1:-1,transom=top-(regular?.60:.50);
   const bay=parent===posterBay?'poster':parent===standardBay?'standard':null;
-  openings.push({side,x,minZ:z-width/2,maxZ:z+width/2,bottom,top,transom,facade:bay?0:facades.indexOf(parent),bay});
+  openings.push({side,x,minZ:z-width/2,maxZ:z+width/2,bottom,top,transom,lights,facade:bay?0:facades.indexOf(parent),bay});
   if(bottom>1.2){B(cream,[x,bottom/2,z],[.16,bottom,width],parent);}else B(wallGreen,[x,.54,z],[.16,1.08,width],parent);
   B(cream,[x,(top+CEILING_HEIGHT)/2,z],[.16,CEILING_HEIGHT-top,width],parent);
-  for(const zz of [z-width/2,z,z+width/2])profile(x,mid,zz,height+.08,true,inward,parent);
+  const pitch=width/lights;
+  for(let i=0;i<=lights;i++)profile(x,mid,z-width/2+i*pitch,height+.08,true,inward,parent);
   for(const y of [bottom,transom,top])profile(x,y,z,width+.11,false,inward,parent);
-  // Two independently recessed lower sashes and two upper lights. Offset the
+  // Alternate pairs share one sill and header. Offset the
   // sliding tracks in depth so their overlap and seals are readable obliquely.
   const rail=regular?.068:.10,offset=regular?.060:.085,upperInset=regular?.060:.080;
-  for(const [bay,zz]of [z-width*.25,z+width*.25].entries())for(const [low,high,isTop]of [[bottom+offset,transom-upperInset,false],[transom+offset,top-upperInset,true]]){
-   const paneWidth=width*.5-(regular?.12:.16),paneHeight=high-low,cy=(low+high)/2,px=x+inward*(bay===0?.030:.004);
+  for(let i=0;i<lights;i++)for(const [low,high,isTop]of [[bottom+offset,transom-upperInset,false],[transom+offset,top-upperInset,true]]){
+   const bay=i%2,zz=z-width/2+(i+.5)*pitch;
+   const paneWidth=pitch-(regular?.12:.16),paneHeight=high-low,cy=(low+high)/2,px=x+inward*(bay===0?.030:.004);
    // The old 43mm sash rails stopped 20mm short of the structural mullions.
    // Join the physical profiles; do not conceal the opening with extra glass.
    for(const edgeZ of [zz-paneWidth/2,zz+paneWidth/2]){B(sashPaint,[px,cy,edgeZ],[.052,paneHeight+rail,rail],parent);B(frameLip,[px+inward*.030,cy,edgeZ-rail*.37],[.007,paneHeight,.007],parent);}
@@ -179,13 +181,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  }
  function exteriorWindow(z,width){
   const side=-1;
-  // The two clear openings end against a common plaster pier bearing the print.
-  if(Math.abs(Math.abs(z-noticeZ)-bayDepth/2)<.01){
-   const direction=Math.sign(z-noticeZ),inset=.40;
-   buildWindow(side,z+direction*inset/2,width-inset,posterBay);
-   B(cream,[westWallX,wallY,z-direction*(width-inset)/2],[.20,wallHeight,inset],posterBay);
-   buildWindow(side,z,width,standardBay);
-  }else buildWindow(side,z,width,facades[0]);
+  buildWindow(side,z,width,standardBay);
   buildWindow(side,z,width,facades[1],2.95);
   const inset=.52;buildWindow(side,z,width-2*inset,facades[3]);
   for(const sign of [-1,1])B(cream,[westWallX,CEILING_HEIGHT/2,z+sign*(width-inset)/2],[.17,CEILING_HEIGHT,inset],facades[3]);
@@ -205,12 +201,28 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  floor(CORRIDOR.minX,CORRIDOR.maxX,CLASSROOM.maxZ,CORRIDOR.maxZ,floorMat,enclosure);
  const wallHeight=4.51,wallY=wallHeight/2;
  // Exterior windows retain genuinely clear glazing and a visible courtyard.
- const bays=6,bayDepth=(CLASSROOM.maxZ-CLASSROOM.minZ)/bays,noticeZ=CLASSROOM.minZ+2*bayDepth;
+ const bays=6,bayDepth=(CLASSROOM.maxZ-CLASSROOM.minZ)/bays,noticeZ=CLASS_TURN.z/2;
  const posterBay=new T.Group(),standardBay=new T.Group();standardBay.visible=false;
+ // Only the narrow-window variants have five intervening masonry joints.
+ // Avoid baking any of these piers across the wide glazing.
  for(let i=0;i<bays;i++)exteriorWindow(CLASSROOM.minZ+(i+.5)*bayDepth,bayDepth-.22);
- for(let i=0;i<=bays;i++){
-  const center=CLASSROOM.minZ+i*bayDepth,lo=i===0?CLASSROOM.minZ-.20:center-.11,hi=i===bays?CLASSROOM.maxZ+.22:center+.11;
-  B(cream,[westWallX,wallY,(lo+hi)/2],[.20,wallHeight,hi-lo]).name=i===0||i===bays?'classroom-exterior-end-pier':'classroom-exterior-window-pier';
+ function westPier(parent,lo,hi,name){
+  B(cream,[westWallX,wallY,(lo+hi)/2],[.20,wallHeight,hi-lo],parent).name=name;
+ }
+ const westStart=CLASSROOM.minZ+.11,westEnd=CLASSROOM.maxZ-.11;
+ westPier(room,CLASSROOM.minZ-.20,westStart,'classroom-exterior-end-pier');
+ westPier(room,westEnd,CLASSROOM.maxZ+.22,'classroom-exterior-end-pier');
+ for(let i=1;i<bays;i++){
+  const center=CLASSROOM.minZ+i*bayDepth;
+  for(const parent of [standardBay,...facades.slice(1)])westPier(parent,center-.11,center+.11,'classroom-exterior-window-pier');
+ }
+ // Keep the camera and switch on solid plaster at the room centreline.
+ const endReturn=bayDepth/2,halfPier=.55;
+ westPier(posterBay,westStart,CLASSROOM.minZ+endReturn,'courtyard-front-return');
+ westPier(posterBay,noticeZ-halfPier,noticeZ+halfPier,'courtyard-notice-pier');
+ westPier(posterBay,CLASSROOM.maxZ-endReturn,westEnd,'courtyard-rear-return');
+ for(const [lo,hi] of [[CLASSROOM.minZ+endReturn,noticeZ-halfPier],[noticeZ+halfPier,CLASSROOM.maxZ-endReturn]]){
+  buildWindow(-1,(lo+hi)/2,hi-lo,posterBay,3.60,1.10,4);
  }
  strip(westWallX,-.59,.20,19.22,room,true,ceilingRig);
  // Pale blue internal panes read as glass without opening an unreal sightline
@@ -220,7 +232,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   let edgeZ=p.minZ;
   for(const [lo,hi] of windows){
    B(cream,[7.30,wallY,(edgeZ+lo)/2],[.20,wallHeight,lo-edgeZ],enclosure);
-   for(const [skin,parent] of facades.entries())buildWindow(1,(lo+hi)/2,hi-lo,parent,skin===1?2.95:3.83);
+   for(const [skin,parent] of facades.entries())buildWindow(1,(lo+hi)/2,hi-lo,parent,skin===1?2.95:3.83,1.10,skin===1?4:2);
    edgeZ=hi;
   }
   B(cream,[7.30,wallY,(edgeZ+p.maxZ)/2],[.20,wallHeight,p.maxZ-edgeZ],enclosure);
@@ -438,19 +450,20 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  B(officePaint,[(OFFICE.doorMaxX+CORRIDOR.maxX)/2,wallY,8.91],[CORRIDOR.maxX-OFFICE.doorMaxX,wallHeight,.22],ends).name='office-entry-right-pier';
  B(cream,[(CORRIDOR.minX+LIFT.minX)/2,wallY,LIFT.maxZ+.10],[LIFT.minX-CORRIDOR.minX,wallHeight,.20],ends).name='lift-entry-left-pier';
  // The bay opens off the inner wall past the end of the classroom.
+ const alcove=new T.Group();alcove.name='indoor-lift-alcove';
  const bay=LIFT_ALCOVE,bayMidX=(bay.minX+bay.maxX)/2,bayMidZ=(bay.minZ+bay.maxZ)/2;
  const alcoveDepth=bay.maxZ-bay.minZ,bayWidth=bay.maxX-bay.minX;
  const bayPlaster=mat('#d3cdb9',{map:plaster,roughness:.97,vertexColors:true}),baySkirt=mat('#69796a',{roughness:.91,vertexColors:true});
  const bayFloor=mat('#cbc7b8',{map:floorMat.map,roughness:.93,vertexColors:true});
- floor(bay.minX,bay.maxX,bay.minZ,bay.maxZ,bayFloor,corridorSkin);
- B(bayPlaster,[bay.minX-.10,entry.height/2,bayMidZ],[.20,entry.height,alcoveDepth],corridorSkin);
+ floor(bay.minX,bay.maxX,bay.minZ,bay.maxZ,bayFloor,alcove);
+ B(bayPlaster,[bay.minX-.10,entry.height/2,bayMidZ],[.20,entry.height,alcoveDepth],alcove);
  for(const sign of [-1,1]){
   const sideZ=sign<0?bay.minZ:bay.maxZ;
-  B(bayPlaster,[bayMidX-.10,entry.height/2,sideZ+sign*.10],[bayWidth-.20,entry.height,.20],corridorSkin);
-  B(baySkirt,[bayMidX,.08,sideZ-sign*.012],[bayWidth,.16,.024],corridorSkin);
+  B(bayPlaster,[bayMidX-.10,entry.height/2,sideZ+sign*.10],[bayWidth-.20,entry.height,.20],alcove);
+  B(baySkirt,[bayMidX,.08,sideZ-sign*.012],[bayWidth,.16,.024],alcove);
  }
- B(bayPlaster,[bayMidX-.10,entry.height+.08,bayMidZ],[bayWidth-.20,.16,alcoveDepth],corridorSkin);
- for(const part of corridorSkin.children.filter(o=>o.isMesh&&[bayPlaster,bayFloor,baySkirt].includes(o.material))){
+ B(bayPlaster,[bayMidX-.10,entry.height+.08,bayMidZ],[bayWidth-.20,.16,alcoveDepth],alcove);
+ for(const part of alcove.children.filter(o=>o.isMesh&&[bayPlaster,bayFloor,baySkirt].includes(o.material))){
   // Local bounce from the opening falls off toward the blind end. Shared
   // unit boxes must keep their original colours for the rest of the building.
   const geo=part.geometry.clone();assets.add(geo);part.geometry=geo;part.updateMatrix();
@@ -503,7 +516,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  B(cabinetBack,[.047,.119,.113],[.124,.058,.01],phone);
  for(let row=0;row<4;row++)for(let col=0;col<3;col++)B(edge,[.012+col*.035,.053-row*.035,.116],[.023,.019,.009],phone);
  tube([[-.096,-.168,.14],[-.115,-.29,.13],[-.065,-.32,.10],[-.025,-.21,.08]],.009,receiver,phone);
- const clutter=new T.Group();clutter.name='recessed-hall-storage';clutter.position.set(ALCOVE_STORAGE.x,0,ALCOVE_STORAGE.z);corridorSkin.add(clutter);
+ const clutter=new T.Group();clutter.name='recessed-hall-storage';clutter.position.set(ALCOVE_STORAGE.x,0,ALCOVE_STORAGE.z);alcove.add(clutter);
  const cardboard=mat('#716246',{roughness:.98});for(const [x,y,z,w,h,d]of [[0,.35,0,.64,.70,.64],[-.03,.95,.05,.58,.50,.58],[.03,1.36,.08,.50,.32,.50]]){B(cardboard,[x,y,z],[w,h,d],clutter);B(darkWood,[x,y+h/2+.003,z],[w,.006,.04],clutter);}
  for(let i=0;i<3;i++){cylinder(boards,[-.21+i*.13,1.01,-.26],[.017,1.95,.017],[0,0,-.05+i*.045],clutter);B(cabinetBack,[-.21+i*.13,.12,-.26],[.13,.15,.08],clutter);}
  // Office shares the north wall with the classroom and can actually be entered.
@@ -952,7 +965,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  for(const object of indoorObjects)indoorEnclosure.attach(object);
  return{boardInk,fluorescents,classroomLamps,alcoveDarkness:darkness,hallLamp:sharedHallLamp,roleLocker:locker,enclosure,indoorEnclosure,corridorSkin,ceilingMaterial,ceilingRig,upperWalls,curtains,tiered,lift,liftPanel,liftDoors,facades,doors,officeDoors,officeDrawer,officeDrawers,officeScreens,
   attachUpperArchitecture(){
-   corridorSkin.add(darkness);
+   bakeStatic(alcove);alcove.add(darkness);corridorSkin.add(alcove);
    bakeStatic(classroomCabinet);classroomCabinet.removeFromParent();bakeStatic(rearFixtures);rearFixtures.add(classroomCabinet);bakeStatic(teachingFixtures);room.add(rearFixtures);indoorEnclosure.add(teachingFixtures);
    bakeStatic(teachingHeader);teachingFixtures.add(teachingHeader);
    bakeStatic(campusWallProps.ordinaryFront);teachingFixtures.add(campusWallProps.ordinaryFront);
@@ -968,9 +981,10 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   setOfficeDrawer(open){drawerOpen=!!open;},
   setMap(map,liftDock=ends){
    daylight.setWindowPlan(mapKind(map));
+   alcove.visible=mapKind(map)!=='playground';
    if(lift.parent!==liftDock)liftDock.add(lift);
-   showFloor(campusFloor(map));finish.set(mapKind(map));lettering.visible=mapKind(map)!=='exam';
-   newspaperMaterial.map=['toilet','exam'].includes(mapKind(map))&&artwork.dayChalkboard?artwork.dayChalkboard:poster;
+   showFloor(campusFloor(map));finish.set(mapKind(map));teachingHeader.visible=mapKind(map)!=='exam';
+   newspaperMaterial.map=['toilet','exam','cleanup','cafeteria'].includes(mapKind(map))&&artwork.dayChalkboard?artwork.dayChalkboard:poster;
    newspaper.scale.x=newspaperScale*fitPrint(5.38,2.28,newspaperMaterial.map===artwork.dayChalkboard?1060/450:1881/836)[0]/5.38;
    const turn=turnedClass(map);
    sashPaint.color.set(['classroom','cleanup','tiered','computer','exam','hotpot'].includes(mapKind(map))?'#496663':'#748e8f');
@@ -979,6 +993,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
     group.position.set(turn?CLASS_TURN.x:0,0,turn?CLASS_TURN.z:0);
    }
    const stepped=mapKind(map)==='tiered';
+   rearFixtures.visible=!stepped;
    rearFixtures.position.y=stepped?TIER_STEPS.at(-1).height:0;
    // Window sills stay put. Keep the two chalk marks below them on the
    // board-side wall instead of burying them under the raised back rows.
@@ -1006,7 +1021,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
     if(dorm)studentTutorial.position.set(dormTutorialWall.maxX+.012,2.68,(dormTutorialWall.minZ+dormTutorialWall.maxZ)/2);
     else studentTutorial.position.set(CORRIDOR.maxX-.004,2.05,CORRIDOR.minZ+7.8);
    }
-   const raised=mapKind(map)==='tiered',outdoor=['playground','pool','bus'].includes(mapKind(map)),dorm=mapKind(map)==='dorm';room.visible=!outdoor&&!dorm;indoorEnclosure.visible=!outdoor&&!dorm;ceilingRig.visible=!outdoor&&!dorm;doors.get('front').visible=!dorm;doors.get('front').scale.y=map==='playground'?.66:1;doors.get('rear').visible=!dorm&&map!=='playground';dormDoorNumber.visible=false;corridorSkin.visible=!dorm;tiered.visible=raised;const variant=mapKind(map);posterBay.visible=variant==='classroom';standardBay.visible=!posterBay.visible;facades[0].visible=!raised&&!outdoor&&!dorm&&variant!=='toilet'&&variant!=='hotpot';facades[1].visible=raised;facades[2].visible=variant==='toilet';facades[3].visible=variant==='hotpot';},
+   const raised=mapKind(map)==='tiered',outdoor=['playground','pool','bus'].includes(mapKind(map)),dorm=mapKind(map)==='dorm';room.visible=!outdoor&&!dorm;indoorEnclosure.visible=!outdoor&&!dorm;ceilingRig.visible=!outdoor&&!dorm;doors.get('front').visible=!dorm;doors.get('front').scale.y=map==='playground'?.66:1;doors.get('rear').visible=!dorm&&map!=='playground';dormDoorNumber.visible=false;corridorSkin.visible=!dorm;tiered.visible=raised;const variant=mapKind(map);posterBay.visible=hasWideCourtyard(variant);standardBay.visible=!posterBay.visible;facades[0].visible=!raised&&!outdoor&&!dorm&&variant!=='toilet'&&variant!=='hotpot';facades[1].visible=raised;facades[2].visible=variant==='toilet';facades[3].visible=variant==='hotpot';},
   update(state,dt=1/60){boardInk.update(state?.teacher);setDoors(state);advanceSchoolDoors(schoolDoorMotion,dt);placeSchoolDoors();const step=Math.max(0,Math.min(.1,dt));liftAmount+=Math.sign(liftTarget-liftAmount)*Math.min(Math.abs(liftTarget-liftAmount),step*2.5);placeLiftDoors();drawerOpen=!!(state?.officeDeskOpen??state?.office?.open??drawerOpen);const openById=new Map((state?.officeDrawers||[]).map(d=>[d.id,d.open]));for(const[id,drawer]of officeDrawers){const open=openById.has(id)?openById.get(id):id===OFFICE_DESK.id?drawerOpen:false,old=drawerAmounts.get(id)||0,amount=old+((open?1:0)-old)*(1-Math.exp(-step*14));drawerAmounts.set(id,amount);drawer.position.z=-.08-amount*.52;}},
   setNight(night){distantBlocks.visible=!night;officeDay.value=!night;sky.color.set(night?'#0d172e':'#c9e8f5');officeLight.intensity=night?.12:0;lamp.emissiveIntensity=night?.01:1.55;}
  };

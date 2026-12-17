@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createSoloRound,SoloTeacherRound,SoloStudentRound} from '../dist/solo-round.js';
 import {CampusRoom} from '../dist/room-simulation.js';
-import {BUS,BUS_SEATS,busFloorHeight,busBlocked,onBusStair,busRoute,moveOnBus} from '../dist/bus-layout86.js';
-import {LIFT,createLayoutContext,clearWallSegment,actorFloorHeight} from '../dist/classroom-layout.js';
+import {BUS,BUS_POSTS,BUS_SEATS,busSight,busFloorHeight,busBlocked,onBusStair,busRoute,moveOnBus} from '../dist/bus-layout86.js';
+import {LIFT,postApproach,createLayoutContext,clearWallSegment,actorFloorHeight} from '../dist/classroom-layout.js';
 import {elevatorDuration} from '../dist/elevator-session.js';
 import {canSee,chalkHit} from '../dist/classroom-rules.js';
 import {surveillanceMounts,reachesSurveillance} from '../dist/surveillance54.js';
@@ -49,7 +49,7 @@ test('the two saloons share a footprint and connect only on the flight of stairs
 });
 test('every seat admits an ordinary-speed arrival before the bell, with no duplicated assignments',()=>{
  const r=new SoloTeacherRound({map:'bus'});r.start({gathering:true});assert.ok(r.startBell());assert.equal(r.layout.officeLocked,true);
- assert.equal(busBlocked(11.12,-13,.18,0,r.layout),true);
+ assert.equal(busBlocked(BUS.cab.doorX,BUS.cab.z-.14,.18,0,r.layout),true);
  for(let i=0;i<30;i++)r.step(1);assert.equal(r.stage,'class');assert.equal(r._seatingRoutes.size,0);
  assert.equal(r.students.filter(s=>s.seated).length,BUS_SEATS.length);assert.equal(new Set(r.students.map(s=>s.seatId)).size,38);
  for(const s of r.students){const seat=BUS_SEATS[s.seatId];assert.equal(s.busDeck,seat.busDeck);assert.equal(actorFloorHeight(s,'bus'),seat.supportHeight);assert.equal(busBlocked(seat.exitX,seat.exitZ,.18,seat.busDeck),false);}
@@ -159,5 +159,39 @@ test('all four seats around the upper table keep their own book on the wood thro
    assert.ok(outerRadius<table.size/2-.01);
    assert.ok(Math.abs(Math.hypot(seat.deskX-seat.x,seat.deskZ-seat.z)-TEXTBOOK.deskInset-TEXTBOOK.seatDistance)<1e-6);
   }
+ }
+});
+
+test('the passenger entrance faces the cab, with an accessible writing position beyond the sliding door',()=>{
+ const {cab,entry,driver,board,speaker}=BUS;
+ assert.ok(cab.doorX>entry.minX&&cab.doorX<entry.maxX&&cab.z<entry.minZ);
+ assert.ok(board.x>cab.doorX+cab.half&&board.z>board.faceZ);
+ assert.equal(onBusStair(board.x,board.z),false);
+ const outside={x:cab.doorX,z:cab.z+.65},inside={x:cab.doorX,z:cab.z-.65};
+ for(const officeLocked of [true,false]){
+  const ctx={officeLocked,busDeparted:true};
+  assert.equal(busSight(inside,outside,ctx),!officeLocked);
+  assert.equal(busBlocked(cab.doorX,cab.z-.15,.23,0,ctx),officeLocked);
+  assert.equal(busRoute(driver,board,.23,ctx).length>0,!officeLocked);
+ }
+ assert.ok(speaker.x<BUS.table.x&&speaker.z<BUS.table.z);
+ const byRadio={x:speaker.x,z:speaker.z+.82};
+ assert.ok(busRoute(outside,byRadio,.18,{busDeparted:true}).length);
+});
+test('the rail pairs and the lower posts can be reached only on their own deck',()=>{
+ const upper=BUS_POSTS.filter(p=>p.busDeck===1);
+ assert.equal(upper.length,4);
+ for(const side of [-1,1]){
+  const row=upper.filter(p=>Math.sign(p.z-BUS.table.z)===side);
+  assert.equal(row.length,2);
+  assert.ok(row.some(p=>p.x<BUS.table.x)&&row.some(p=>p.x>BUS.table.x));
+ }
+ for(const post of BUS_POSTS){
+  const target=postApproach(post,'bus'),bound=postApproach(post,'bus',.39),ctx={busDeparted:true};
+  assert.equal(busBlocked(bound.x,bound.z,.18,post.busDeck,ctx),false);
+  assert.equal(busBlocked(target.x,target.z,.23,post.busDeck,ctx),false);
+  assert.ok(busRoute(BUS.driver,target,.23,ctx).length);
+  assert.ok(busSight(target,post,ctx));
+  assert.equal(busSight({...target,busDeck:1-post.busDeck},post,ctx),false);
  }
 });

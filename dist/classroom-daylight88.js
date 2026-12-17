@@ -2,7 +2,7 @@ import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-290&rev=290';
 import * as T from './vendor/three.module.js';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-94&rev=156';
 import {toiletPlanForSeats,TOILET_STALL_SIZE,stallPoint} from './toilet-layout70.js?v=campus-270&rev=270';
-import {CLASSROOM,CORRIDOR,OFFICE,teachingRoomHeight} from './classroom-layout.js?v=campus-290&rev=290';
+import {CLASSROOM,CORRIDOR,OFFICE,teachingRoomHeight,hasWideCourtyard} from './classroom-layout.js?v=campus-291&rev=291';
 // The three colour channels store window bounce near the floor, window bounce
 // at eye height, and light near the suspended tubes in each room. One bilinear
 // lookup covers the architecture on both desktop and touch devices.
@@ -164,7 +164,8 @@ function makeWindowMask(openings){
   let value=0;
   if(pane){
    const jamb=Math.min(z-pane.minZ,pane.maxZ-z,y-pane.bottom,pane.top-y);
-   const stile=Math.abs(z-(pane.minZ+pane.maxZ)/2),rail=Math.abs(y-pane.transom);
+   const pitch=(pane.maxZ-pane.minZ)/(pane.lights??2);
+   const stile=Math.abs(z-pane.minZ-Math.round((z-pane.minZ)/pitch)*pitch),rail=Math.abs(y-pane.transom);
    value=T.MathUtils.smoothstep(Math.min(jamb-.065,stile-.035,rail-.04),0,.075);
   }
   const index=(row*w+col)*4;data[index]=data[index+1]=data[index+2]=Math.round(value*255);data[index+3]=255;
@@ -341,7 +342,7 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[])
  const ceilingY={value:0},bounce={value:null},transmission={value:null},plans=new Map();
  function setWindowPlan(map){
   ceilingY.value=teachingRoomHeight(map);
-  const key=map==='classroom'?'poster':map==='tiered'||map==='toilet'||map==='hotpot'?map:'standard';
+  const key=hasWideCourtyard(map)?'poster':map==='tiered'||map==='toilet'||map==='hotpot'?map:'standard';
   let plan=plans.get(key);
   if(!plan){
    const facade={poster:0,standard:0,tiered:1,toilet:2,hotpot:3}[key];

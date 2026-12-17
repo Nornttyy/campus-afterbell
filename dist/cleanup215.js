@@ -1,7 +1,15 @@
 import {GROUND_ITEM_ANCHOR} from './ground-item-size191.js?v=campus-274&rev=274';
-// Classroom coordinates. The corridor bin sits outside the rear classroom door.
-export const broomHooks=Array.from({length:8},(_,i)=>({x:-6.46,y:.92,z:-4.9+i*1.27}));
-export const cleaningBins=[{x:-2.7,y:.66,z:8.24,yaw:Math.PI},{x:7.94,y:.66,z:-2.70,yaw:Math.PI/2}];
+// Board 01, 01:30 and 03:20–03:25. Two hooks under each bank of windows.
+// The same normal locates the rack, its front and the return interaction.
+export const broomHooks=Object.freeze([1,-1].flatMap(side=>
+ [-4.90,-4.10,2.64,3.44].map(z=>Object.freeze({x:side===1?-6.46:7.01,y:.92,z,yaw:side*Math.PI/2}))));
+export const broomApproach=b=>({x:b.x+.72*Math.sin(b.yaw),z:b.z});
+// Preserve the corridor bin ID. The two classroom bins flank the rear display.
+export const cleaningBins=Object.freeze([
+ {x:-2.70,y:.66,z:8.24,yaw:Math.PI},
+ {x:11.93,y:.66,z:-6.55,yaw:-Math.PI/2},
+ {x:2.10,y:.66,z:8.24,yaw:Math.PI}
+].map(Object.freeze));
 export const cleanupRules=Object.freeze({sweepSeconds:5,binSeconds:2,binCooldown:22,litterRespawn:45,scorePerBag:0});
 const wrappers=['snack','chips','noodles'];
 function floorItem(round,point,action,dish){
@@ -23,9 +31,9 @@ export function createCleanup(round){
  });
  sites.push({x:-5.94,z:-4.65},{x:-5.82,z:-4.02},{x:-6.11,z:-.61},{x:-5.97,z:-2.32},{x:.12,z:2.2},{x:7.93,z:4.9},{x:8.34,z:-3.7});
  for(const site of sites){site.dish=wrappers[Math.floor(round._random()*wrappers.length)];placeLitter(round,site);}
- return {sites,bins:[null,null],drawers:{},cleaned:0};
+ return {sites,bins:cleaningBins.map(()=>null),drawers:{},cleaned:0};
 }
-export function cleanupKey(id){return typeof id==='string'&&/^(sweep-[1-9]\d{0,9}|bin-[01]|hook-[0-7]|return-broom|clean-(?:drawer|stock)-\d{1,2})$/.test(id);}
+export function cleanupKey(id){return typeof id==='string'&&/^(sweep-[1-9]\d{0,9}|bin-[0-2]|hook-[0-7]|return-broom|clean-(?:drawer|stock)-\d{1,2})$/.test(id);}
 export function cleanDuration(id,tuning={}){
  if(id?.startsWith('sweep-'))return tuning.sweepSeconds??cleanupRules.sweepSeconds;
  if(id?.startsWith('bin-'))return tuning.binSeconds??cleanupRules.binSeconds;
@@ -134,7 +142,7 @@ function chooseJob(round,p){
  if(p.broomHook==null&&now>=(p._borrowAfter||0)&&
     !round.students.some(o=>o!==p&&o._cleanJob?.kind==='borrow'&&now-o._cleanJob.started<.7)){
   // Leave two hooks for players. Walking towards a tool never locks it.
-  const free=broomHooks.map((b,hook)=>({x:b.x+.72,z:b.z,hook}))
+  const free=broomHooks.map((b,hook)=>({...broomApproach(b),hook}))
    .filter(point=>!waitingAtRack(round,p,point.hook))
    .sort((a,b)=>distance(p,a)-distance(p,b));
   // Reserve space for pupils who can discover food even if their turn
@@ -148,7 +156,7 @@ function chooseJob(round,p){
  if(p.broomHook!=null){
   if(!(p._sweepsLeft>0)){
    const hook=p.broomHook,b=broomHooks[hook];
-   if(walkTo(round,p,{x:b.x+.72,z:b.z},{kind:'return',hook}))return;
+   if(walkTo(round,p,broomApproach(b),{kind:'return',hook}))return;
   }else if(p.isTeammate||canLeaveDiscovery(round)){
    // Leave the human's current work untouched when selecting a new job.
    const items=[...round.groundItems.values()].filter(i=>i.litterSite&&

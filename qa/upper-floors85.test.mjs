@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createSoloRound} from '../dist/solo-round.js';
 import {CampusRoom,MAX_ROOM_PLAYERS} from '../dist/room-simulation.js';
-import {CAMPUS_MAPS,LIFT,campusFloor,blocked} from '../dist/classroom-layout.js';
+import {CAMPUS_MAPS,LIFT,campusFloor,blocked,boardForMap} from '../dist/classroom-layout.js';
 import {elevatorDuration} from '../dist/elevator-session.js';
 import {MEAL_COUNT,QUESTION_COUNT,mealPortion} from '../dist/upper-floors85.js';
 import {paperQuestion} from '../dist/upper-floor-view85.js';
@@ -166,4 +166,19 @@ test('a delayed pickup from lap zero cannot claim a fresh meal on the next lap',
  const fresh=interactionIntent(room.snapshot(b),{kind:'meal',id:0,lap:next.lap},'E');
  assert.equal(room.command(b,fresh.method,fresh.args),true);assert.equal(room.command(a,fresh.method,fresh.args),false);
  assert.equal(room.snapshot(b).drawer.source.lap,1);assert.equal(room.snapshot(a).mealsTaken[0],1);
+});
+
+test('the exam banner hangs above the teaching board and clears the rear display',async()=>{
+ const T=await import('../dist/vendor/three.module.js');
+ const {createUpperFloorView}=await import('../dist/upper-floor-view85.js');
+ const view=createUpperFloorView({scene:new T.Scene(),box(){},mat:(color,opts)=>new T.MeshBasicMaterial({color,map:opts?.map||null}),texture:()=>new T.Texture()});
+ try{
+  view.setMap('exam');
+  const banner=view.root.getObjectByName('exam-front-banner'),board=boardForMap('exam');
+  const extent=new T.Box3().setFromObject(banner);
+  assert.ok(extent.min.y>3.49&&extent.max.y<3.807);
+  assert.ok(Math.abs(board.z-banner.position.z)<1.5);
+  assert.ok(banner.getWorldDirection(new T.Vector3()).z*(board.z-banner.position.z)>0);
+  view.setMap('cafeteria');assert.equal(banner.parent.visible,false);
+ }finally{view.dispose();}
 });
