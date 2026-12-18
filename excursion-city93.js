@@ -56,10 +56,15 @@ export function cityGlazing(atlas,fallback){
     // Adjacent upper bays pick up cool sky together, while the lowest
     // storeys reflect the depth of the street instead of a flat white tint.
     float height=smoothstep(.05,.95,vFace93.y);
+    // A 01:10.5 shows pale green horizontal glass. B 05:35 and 05:50
+    // have cooler vertical glazing and a darker band at street level.
     vec3 daylight=mix(vec3(.68,.81,.84),vec3(.76,1.02,1.14),height);
+    if(vElevation.z<.5)daylight*=vec3(.81,1.04,.84);
+    else if(vElevation.z<1.5)daylight*=vec3(.49,.62,.89);
     float pane=glass*mix(.52,.86,1.-step(1.5,vElevation.z));
     surface.rgb*=mix(vec3(1.),daylight,pane);
-    surface.rgb+=pane*height*vec3(.012,.052,.068);
+    surface.rgb+=pane*height*vec3(.008,.024,.032);
+    surface.rgb*=mix(.65,.94,smoothstep(.0,.19,vFace93.y));
     diffuseColor *= surface;`);
  };
  return material;
@@ -86,7 +91,7 @@ export function leafCards(){
  for(let i=0;i<3;i++){
   const a=i*Math.PI/3,dx=Math.cos(a),dz=Math.sin(a),j=i*4;
   p.push(-dx,-1,-dz,dx,-1,dz,dx,1,dz,-dx,1,-dz);uv.push(0,0,1,0,1,1,0,1);
-  colour.push(.53,.62,.55,.57,.65,.57,1,.99,.82,.94,.98,.80);
+  colour.push(.31,.42,.39,.34,.49,.42,1,.99,.82,.94,.98,.80);
   for(let j=0;j<4;j++)normals.push(-.19,.96,.20);
   indices.push(j,j+1,j+2,j,j+2,j+3);
  }

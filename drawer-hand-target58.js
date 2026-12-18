@@ -1,5 +1,5 @@
 import {coachStorageFor,coachItemOffset} from './bus-layout86.js?v=campus-295&rev=295';
-import {mapKind,OFFICE_DESKS} from './classroom-layout.js?v=campus-295&rev=295';
+import {mapKind,OFFICE_DESKS} from './classroom-layout.js?v=campus-296&rev=296';
 export const DESK_DRAWER_TRAVEL=.40;
 export const LAB_DRAWER_TRAVEL=.36;
 export const DRAWER_LOOK_PITCH=1.18;

@@ -2,10 +2,10 @@
 // section that has left the camera's range is redressed for the road ahead.
 import * as T from './vendor/three.module.js';
 import {ROAD_SECTION_LENGTH as LENGTH,ROAD_RADIUS,roadSectionAt,sectionRandom} from './excursion-journey91.js?v=campus-93';
-import {cityGlazing,leafCards,streetCrown} from './excursion-city93.js?v=campus-294&rev=294';
+import {cityGlazing,leafCards,streetCrown} from './excursion-city93.js?v=campus-296&rev=296';
 
 const PLASTER=['#d9c6a7','#b5c8c7','#c7b0a0','#c0b5a4'];
-const TREE=['#6c933f','#93ab4d','#718f4f','#8ba44c','#588454','#89a843'];
+const TREE=['#627f42','#88974b','#687e4d','#7c9345','#4f744d','#799447'];
 const position=new T.Vector3(),scale=new T.Vector3(),angle=new T.Euler(),orientation=new T.Quaternion(),matrix=new T.Matrix4(),tint=new T.Color();
 
 export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={}){
@@ -17,7 +17,28 @@ export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={})
  arm.add(new T.CubicBezierCurve3(V(4.96,0),V(5.71,0),V(6.014,.44),V(6.014,1.22)));
  const lamp=new T.TubeGeometry(arm,22,.054,7,false);
  const solid=new T.MeshStandardMaterial({color:0xffffff,roughness:.83});
- const fallbackRoad=asphalt?null:new T.MeshStandardMaterial({color:0x525b5e,roughness:.96});
+ // Shade the foot of trunks, lamp posts and façades where they meet the
+ // verge. Use section coordinates so driving and wrapping cannot slide it.
+ solid.onBeforeCompile=shader=>{
+  shader.vertexShader='varying vec2 streetFace;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+   streetFace=vec2((instanceMatrix*vec4(position,1.)).y,1.-abs(normal.y));`);
+  shader.fragmentShader='varying vec2 streetFace;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+   float foot=1.-smoothstep(.03,1.10,streetFace.x);
+   diffuseColor.rgb*=1.-.36*foot*streetFace.y;`);
+ };
+ const fallbackRoad=asphalt?null:new T.MeshStandardMaterial({color:0x696157,roughness:.96});
+ // B 06:05 shows a warm grey road with the white and yellow marks
+ // distinct from it. The station uses its own dark paving.
+ if(asphalt?.map){
+  asphalt.onBeforeCompile=shader=>{
+   shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+    diffuseColor.rgb*=vec3(1.96,1.61,1.34);
+    float across=abs(vMapUv.y-11.8);
+    float curb=smoothstep(10.27,10.66,across);
+    float divider=1.-smoothstep(.05,.39,abs(across-5.63));
+    diffuseColor.rgb*=1.-.34*curb-.16*divider;`);
+  };
+ }
  const glazing=cityGlazing(cityAtlas,facade);
  const greenery=leaves?new T.MeshLambertMaterial({color:0xffffff,map:leaves,alphaTest:.44,side:T.DoubleSide,vertexColors:true,emissive:'#323b1c',emissiveIntensity:.22}):new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.96});
  // Each leaf card represents a rounded tuft. Use the same soft, outward
@@ -87,7 +108,7 @@ export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={})
   // A wide boulevard and a quiet verge separate the moving railings,
   // intermediate trees and distant blocks. Exclude the real station from
   // the curb, lane markings and street furniture at both ends of the trip.
-  ground('#768659',middle,-.48,axis,LENGTH,.50,223);
+  ground('#777a61',middle,-.48,axis,LENGTH,.50,223);
   put('asphalt','#ffffff',middle,-.129,axis,LENGTH,.17,23.6);
   const left=stationX-8.9-key*LENGTH,right=stationX+15.8-key*LENGTH;
   function strip(color,y,z,height,depth){
@@ -100,12 +121,12 @@ export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={})
   for(const side of [-1,1]){
    // A separate shoulder reaches the foot of the buildings and trees.
    // It stops at the station so it cannot bleed through the bay's paving.
-   strip('#768659',-.117,axis+side*61.97,.23,99.2);
+   strip('#777a61',-.117,axis+side*61.97,.23,99.2);
    for(const d of [5.03,6.17,10.38])strip('#f3eeda',-.036,axis+side*d,.01,.103);
-   strip('#c3baa7',-.058,axis+side*11.6,.184,1.85);
-   strip('#d3c9b7',.078,axis+side*10.76,.17,.23);
-   strip('#8e9485',.282,axis+side*5.63,.215,.123);
-   strip('#b4b5a8',.423,axis+side*5.63,.072,.16);
+   strip('#a29a8e',-.058,axis+side*11.6,.184,1.85);
+   strip('#b6b0a4',.078,axis+side*10.76,.17,.23);
+   strip('#77766f',.282,axis+side*5.63,.215,.123);
+   strip('#95948e',.423,axis+side*5.63,.072,.16);
    for(let x=1.5;x<LENGTH;x+=3){
     if(side===1&&x>left-.15&&x<right+.15)continue;
     ground('#696d64',x,.137,axis+side*5.63,.111,.35,.103);

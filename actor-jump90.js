@@ -1,4 +1,4 @@
-import {floorHeight,jumpHeadroom} from './classroom-layout.js?v=campus-295&rev=295';
+import {floorHeight,jumpHeadroom} from './classroom-layout.js?v=campus-296&rev=296';
 // Local tuning. The original's launch speed and gravity have not been measured.
 export const JUMP_SPEED=4.6, JUMP_GRAVITY=17;
 export function freeToJump(actor){
@@ -22,6 +22,6 @@ export function stepJump(flight,dt,ground,limit=Infinity){
  return y>ground||speed>0;
 }
 export function jumpBounds(actor,map){
- const ground=floorHeight(actor.x,actor.z,map,actor.busDeck);
+ const ground=floorHeight(actor.x,actor.z,map,actor.busDeck,actor);
  return {ground,limit:ground+jumpHeadroom(actor,map,ground)};
 }

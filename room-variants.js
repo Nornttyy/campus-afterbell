@@ -1,21 +1,21 @@
-import {createCleanupView} from './cleanup-view215.js?v=campus-295&rev=295';
-import {createBusRoom} from './bus-room86.js?v=campus-295&rev=295';
-import {createPoolRoom} from './pool-room.js?v=campus-295&rev=295';
+import {createCleanupView} from './cleanup-view215.js?v=campus-296&rev=296';
+import {createBusRoom} from './bus-room86.js?v=campus-296&rev=296';
+import {createPoolRoom} from './pool-room.js?v=campus-296&rev=296';
 import {VisibleGroup} from './visible-group158.js?v=campus-117&rev=158';
-import {mountCooler} from './field-fixtures116.js?v=campus-295&rev=295';
-import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-295&rev=295';
-import {createUpperFloorView} from './upper-floor-view85.js?v=campus-295&rev=295';
-import {createToiletRoom} from './toilet-room70.js?v=campus-295&rev=295';
-import {createDormRoom} from './dorm-room70.js?v=campus-293&rev=293';
-import {createPlaygroundRoom} from './playground-room70.js?v=campus-295&rev=295';
+import {mountCooler} from './field-fixtures116.js?v=campus-296&rev=296';
+import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-296&rev=296';
+import {createUpperFloorView} from './upper-floor-view85.js?v=campus-296&rev=296';
+import {createToiletRoom} from './toilet-room70.js?v=campus-296&rev=296';
+import {createDormRoom} from './dorm-room70.js?v=campus-296&rev=296';
+import {createPlaygroundRoom} from './playground-room70.js?v=campus-296&rev=296';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-293&rev=293';
-import {createHotpotRoom} from './hotpot-room70.js?v=campus-295&rev=295';
+import {createHotpotRoom} from './hotpot-room70.js?v=campus-296&rev=296';
 import {placeFurniture67,hasComputer67,MONITOR67} from './furniture-assets67.js?v=campus-99';
 import * as T from './vendor/three.module.js';
-import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-295&rev=295';
-import {buildLaptop55,buildComputerDrawer55} from './computer-hardware55.js?v=campus-295&rev=295';
+import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-296&rev=296';
+import {buildLaptop55,buildComputerDrawer55} from './computer-hardware55.js?v=campus-296&rev=296';
 import {createComputerChair} from './computer-chair273.js?v=campus-273&rev=273';
-import {SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,BOARD,LAB_LAPTOP,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-295&rev=295';
+import {SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,BOARD,LAB_LAPTOP,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-296&rev=296';
 // Static baking puts the divider strips and writing surface in workstation
 // coordinates. Reuse those coordinates across all instances and seat layouts.
 function labBounce(material,desk){
@@ -45,6 +45,15 @@ function labBounce(material,desk){
     diffuseColor.rgb*=mix(.74,1.14,height)*(1.-occlusion);
     diffuseColor.rgb+=vec3(.035,.045,.057)*nearScreen;`}
   `);
+  if(!desk){
+   // Each strip is still a closed box for picking. Ignore its horizontal
+   // end faces so the seven adjacent strips read as one sheet of glass.
+   // A normal in view space already includes the workstation's rotation.
+   shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
+    if(abs(dot(normal,viewMatrix[1].xyz))>.98)discard;
+    float labGlance=1.-clamp(abs(dot(normal,normalize(vViewPosition))),.0,1.);
+    diffuseColor.a+=.15*(1.-diffuseColor.a)*labGlance*labGlance;`);
+  }
  };
  material.customProgramCacheKey=()=>cacheKey+(desk?'-lab-top':'-lab-etched');
 }
@@ -88,12 +97,14 @@ export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeS
   cableGeometry=new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(.13,.866,.19),new T.Vector3(.23,.87,.22),new T.Vector3(.256,.869,.277),new T.Vector3(.303,.869,.328),new T.Vector3(.314,.868,.346)]),10,.004,5,false);
   const shell=mat('#424b59',{roughness:.48}),keys=mat('#d5d9df',{roughness:.72}),base=mat('#909ba9',{metalness:.35,roughness:.48}),top=mat('#fff',{map:labTop,roughness:.77}),trim=mat('#607d7b',{roughness:.62}),shadow=mat('#27353d',{roughness:.85});
   const endPanel=mat('#3382ad',{roughness:.63});
-  const rail=mat('#317693',{roughness:.54}),frame=mat('#454d52',{metalness:.25,roughness:.55});
-  const frost=mat('#d2cec7',{roughness:.65});
-  const stripe=mat('#aaa7a1',{transparent:true,opacity:.97,roughness:.42,depthWrite:false});
+  const rail=mat('#317693',{roughness:.54}),frame=mat('#353433',{metalness:.25,roughness:.55});
+  // BV1LsWj6eEEU 22:20–22:40. The neighbouring monitor and occupants
+  // remain visible between the milky bands, including across paired desks.
+  // Keep depth testing against the solid desk, frame and monitor. Writing
+  // depth here would hide further strips submitted in the same instance batch.
+  const frost=mat('#e3ded4',{transparent:true,opacity:.54,roughness:.68,depthWrite:false});
+  const stripe=mat('#cccac4',{transparent:true,opacity:.115,roughness:.34,depthWrite:false});
   for(const m of [top,trim,base,frost,stripe,endPanel])daylight?.bind(m,'fixture');
-  // The divider is etched glass. The denser bands occlude the next workstation; a narrow highlight separates
-  // frosted bands; the dense laminate below keeps a broad, quiet highlight.
   frost.userData.campusReflection=.22;stripe.userData.campusReflection=.35;
   labBounce(top,true);labBounce(frost,false);labBounce(stripe,false);
   const imported=hasComputer67();
@@ -138,6 +149,12 @@ export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeS
   laptop=buildLaptop55({parent:group,box,rounded,mat,...LAB_LAPTOP,bakeStatic});
   laptop.root.rotation.y=LAB_LAPTOP.yaw;teacherScreen=laptop.screen;
   hardwareBatch=batchHardware?.([...hardwareRoots,...chairs.values(),...Array.from(drawers.values(),d=>d.group)],scene);
+  // Ray tests use the hidden sources and skip translucent materials.
+  // Retain the original four blocking bands on those sources only. The
+  // GPU instances keep their own etched material and the same transforms.
+  if(hardwareBatch)for(const root of hardwareRoots)root.traverse(o=>{
+   if(o.userData.rigidInstanceSource&&o.material===frost)o.material=frame;
+  });
  }
  let currentMap='classroom',seats=SEATS;
  function setSeats(next){if(!Array.isArray(next)||!next.length||next.length>MAX_CAMPUS_SEATS)return;seats=next;

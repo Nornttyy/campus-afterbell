@@ -1,9 +1,16 @@
-import {createSmokeProjectile,stepSmokeProjectile} from './smoke-physics.js?v=campus-295&rev=295';
-import {enclosureVolumes,OFFICE_SOLIDS,floorTiles,floorHeight,actorEyePosition as effectEye,actorBodyVolume,mapKind} from './classroom-layout.js?v=campus-295&rev=295';
+import {createSmokeProjectile,stepSmokeProjectile} from './smoke-physics.js?v=campus-296&rev=296';
+import {enclosureVolumes,OFFICE_SOLIDS,floorTiles,floorHeight,actorEyePosition as effectEye,actorBodyVolume,mapKind} from './classroom-layout.js?v=campus-296&rev=296';
 // Local reconstruction parameters, not measured single-projectile durations.
 export const PROJECTILE_EFFECT_TUNING=Object.freeze({flashFuse:1.2,flashRange:8,flashWhite:4.5,flashFade:2.5,inkRange:2.2,inkDuration:7});
 const clamp=n=>Math.max(0,Math.min(1,n)),occluders=new Map();
-function boxesFor(map,layout=null){if(map==='bus')return enclosureVolumes(map,layout);if(layout)return [...enclosureVolumes(map,layout),...OFFICE_SOLIDS,...(mapKind(map)==='playground'?[]:floorTiles(map).map(t=>({...t,minY:0,maxY:t.height})))];if(!occluders.has(map))occluders.set(map,[...enclosureVolumes(map),...OFFICE_SOLIDS,...(mapKind(map)==='playground'?[]:floorTiles(map).map(t=>({...t,minY:0,maxY:t.height})))]);return occluders.get(map);}
+function boxesFor(map,layout=null){
+ if(map==='bus')return enclosureVolumes(map,layout);
+ if(!layout&&occluders.has(map))return occluders.get(map);
+ const tiles=mapKind(map)==='playground'?[]:floorTiles(map,layout).map(t=>({...t,minY:0,maxY:t.height}));
+ const boxes=[...enclosureVolumes(map,layout),...OFFICE_SOLIDS,...tiles];
+ if(!layout)occluders.set(map,boxes);
+ return boxes;
+}
 function segmentTime(a,b,box){
  let lo=0,hi=1;
  for(const axis of ['x','y','z']){
@@ -29,7 +36,7 @@ export function createThrowableProjectile(actor,id,kind,charge=0,map='classroom'
  // Aim along the camera with a small lift at level pitch. Rotation naturally
  // approaches vertical; only the actual environment interrupts the arc.
  const pitch=actor.pitch||0,yaw=actor.yaw||0;
- const height=Math.max(.01,effectEye(actor,map).y-.06-floorHeight(actor.x,actor.z,map,actor.busDeck)-.075);
+ const height=Math.max(.01,effectEye(actor,map).y-.06-floorHeight(actor.x,actor.z,map,actor.busDeck,layout??actor)-.075);
  const oldY=8*Math.sin(.66),range=1.4*8*Math.cos(.66)*(oldY+Math.sqrt(oldY*oldY+19.6*height))/9.8;
  const speed=Math.sqrt(9.8*range*range*1.0625/(2*(height+.25*range)));
  const horizontal=Math.cos(pitch),up=-Math.sin(pitch)+.25*horizontal;

@@ -48,10 +48,22 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
  const render=(g,m,p,root=fixed,r=null)=>{const mesh=new T.Mesh(g,m);mesh.position.set(...p);if(r)mesh.rotation.set(...r);mesh.castShadow=mesh.receiveShadow=true;root.add(mesh);return mesh;};
  const coach=plan.pattern==='coach-washroom';
  const compactLaminate=texture(64,256,(c,w,h)=>{
-  const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,coach?'#fffef9':'#b2b9bb');g.addColorStop(.20,coach?'#f1f1ef':'#9ca6a8');g.addColorStop(.77,coach?'#e2e5e6':'#858e94');g.addColorStop(1,coach?'#c4cdda':'#727d84');c.fillStyle=g;c.fillRect(0,0,w,h);
+  // BV18CWa6iE7r 00:36 and 01:21. Daylight already shades the lower
+  // panels so keep the laminate pale all the way down to its bottom edge.
+  const g=c.createLinearGradient(0,0,0,h);
+  g.addColorStop(0,coach?'#fffef9':'#f3f5f5');
+  g.addColorStop(.20,coach?'#f1f1ef':'#eceff1');
+  g.addColorStop(.77,coach?'#e2e5e6':'#e8ecf0');
+  g.addColorStop(1,coach?'#c4cdda':'#d7dde4');
+  c.fillStyle=g;c.fillRect(0,0,w,h);
   let seed=314;for(let i=0;i<2200;i++){seed=Math.imul(seed,1664525)+1013904223>>>0;const x=seed%w,y=(seed>>>9)%h;c.fillStyle=i%2?'rgba(88,98,104,.045)':'rgba(253,254,250,.044)';c.fillRect(x,y,1,1);}
  });textures.add(compactLaminate);
  const panel=material('#fff',{map:compactLaminate,roughness:.73,metalness:0}),edge=material('#303a3a',{roughness:.58}),feet=material('#784d47',{roughness:.56}),porcelain=material('#e7e7db',{roughness:.24}),seatMat=material('#f4f2e5',{roughness:.31}),inside=material('#afb5a7',{roughness:.36}),water=material('#8fa79a',{roughness:.18,metalness:.06}),steel=material('#a3aaa5',{metalness:.56,roughness:.31});
+ if(!coach){
+  panel.roughness=.56;
+  edge.color.set('#302e30');
+  feet.color.copy(edge.color);
+ }
  daylight?.bind(panel,standaloneFloor?'toiletPanel':'fixture');
  for(const m of [porcelain,seatMat,steel])daylight?.bind(m,'fixture');
  const woodMap=texture(256,512,(c,w,h)=>{c.fillStyle='#c7bda8';c.fillRect(0,0,w,h);for(let i=0;i<85;i++){const x=(i*43.271)%w;c.strokeStyle=i%3?'rgba(101,77,45,.024)':'rgba(255,241,196,.13)';c.lineWidth=.5+(i%3)*.35;c.beginPath();c.moveTo(x,0);c.bezierCurveTo(x+Math.sin(i)*3,h*.3,x+Math.cos(i)*3,h*.7,x,h);c.stroke();}});textures.add(woodMap);const wood=material('#fff',{map:woodMap,bumpMap:woodMap,bumpScale:.0014,roughness:.60}),shelf=material('#786443',{roughness:.76});
@@ -69,15 +81,38 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
  });
  joints.colorSpace=T.NoColorSpace;joints.wrapS=joints.wrapT=T.RepeatWrapping;
  joints.repeat.copy(floorMap.repeat);textures.add(joints);
- const floor=material('#b5c1ca',{map:floorMap,bumpMap:joints,bumpScale:.0018,roughnessMap:joints,roughness:.79});
+ const floor=material('#c9cfdf',{map:floorMap,bumpMap:joints,bumpScale:.0018,roughnessMap:joints,roughness:.79});
  floor.userData.campusReflection=.32;
  daylight?.bind(floor,'toiletFloor');
  const floorMesh=render(own(new T.PlaneGeometry(13.85,18.80)),floor,[.275,.007,-.60],fixed,[-Math.PI/2,0,0]);floorMesh.name='toilet-tiled-floor';floorMesh.castShadow=false;
  }
  const placeFixture=toiletFixtures({own,render,rounded,box,porcelain,seatMat,water,steel});
  const knobGeo=own(new T.SphereGeometry(.055,12,8)),hingeGeo=own(new T.CylinderGeometry(.018,.018,.10,10));
- const signMaps=[false,true].map(occupied=>{const map=texture(256,80,(c,w,h)=>{c.fillStyle='#f1efe0';c.fillRect(0,0,w,h);c.strokeStyle='#adad9d';c.lineWidth=5;c.strokeRect(3,3,w-6,h-6);c.fillStyle=occupied?'#c84231':'#51a54c';c.fillRect(8,8,95,h-16);c.fillStyle='#fffce6';c.font='bold 27px sans-serif';c.textAlign='center';c.fillText(occupied?'有人':'无人',55,49);c.fillStyle='#343b35';c.font='23px sans-serif';c.fillText('洗手间',178,35);c.font='16px sans-serif';c.fillText('Toilet',178,58);});textures.add(map);return material('#fff',{map,roughness:.75,side:T.FrontSide});});
- const signGeo=own(new T.PlaneGeometry(.43,.134));
+ const signMaps=[false,true].map(occupied=>{
+  const map=texture(256,80,(c,w,h)=>{
+   c.textAlign='center';
+   if(coach){
+    c.fillStyle='#f1efe0';c.fillRect(0,0,w,h);c.strokeStyle='#adad9d';c.lineWidth=5;c.strokeRect(3,3,w-6,h-6);
+    c.fillStyle=occupied?'#c84231':'#51a54c';c.fillRect(8,8,95,h-16);
+    c.fillStyle='#fffce6';c.font='bold 27px sans-serif';c.fillText(occupied?'有人':'无人',55,49);
+   }else{
+    // The sliding indicator exposes opposite ends in the two states (00:56, 01:21).
+    const capsule=(x,y,width,height,color)=>{
+     c.fillStyle=color;c.beginPath();c.roundRect(x,y,width,height,height/2);c.fill();
+    };
+    capsule(0,0,w,h,'#b57a39');
+    capsule(5,5,w-10,h-10,occupied?'#e8281f':'#63da40');
+    capsule(occupied?104:5,5,147,h-10,'#fffdf6');
+    c.fillStyle=occupied?'#ffffff':'#133626';c.font='bold 32px sans-serif';
+    c.fillText(occupied?'有人':'无人',occupied?58:198,51);
+   }
+   const label=coach||occupied?178:78;
+   c.fillStyle='#343b35';c.font=coach?'23px sans-serif':'bold 23px sans-serif';c.fillText('洗手间',label,35);
+   c.font='16px sans-serif';c.fillText('Toilet',label,58);
+  });
+  textures.add(map);return material('#fff',{map,roughness:.75,side:T.FrontSide,alphaTest:coach?0:.46});
+ });
+ const signGeo=own(coach?new T.PlaneGeometry(.43,.134):new T.PlaneGeometry(.47,.17));
  const posterMap=typeof document==='undefined'||typeof Image==='undefined'?new T.Texture():new T.TextureLoader().load(new URL('./assets/toilet-notice185.webp',import.meta.url).href);
  posterMap.colorSpace=T.SRGBColorSpace;textures.add(posterMap);
  const posterMat=material('#fff',{map:posterMap,roughness:.92}),posterGeo=own(new T.PlaneGeometry(.85,.85*560/437));
@@ -91,7 +126,14 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
   const sideTop=TOILET_STALL_SIZE.bottom+height,sideMiddle=TOILET_STALL_SIZE.bottom+height/2;
   const halfWidth=TOILET_STALL_SIZE.width/2;
   const sideEnd=stallFrontZ(s),sideZ=(sideEnd-1.19)/2,sideLength=sideEnd+1.19;
-  for(const x of [...(hasLeftPanel(s)?[-halfWidth]:[]),...(hasRightPanel(s)?[halfWidth]:[])]){box(panel,[x,sideMiddle,sideZ],[.045,height,sideLength],null,stall);for(const z of[-1.19,sideEnd]){box(edge,[x,sideMiddle,z],[.06,height,.055],null,stall);box(feet,[x,.115,z],[.065,.18,.07],null,stall);}box(edge,[x,sideTop-.0225,sideZ],[.06,.045,sideLength+.05],null,stall);}
+  for(const x of [...(hasLeftPanel(s)?[-halfWidth]:[]),...(hasRightPanel(s)?[halfWidth]:[])]){
+   box(panel,[x,sideMiddle,sideZ],[.045,height,sideLength],null,stall);
+   for(const z of[-1.19,sideEnd]){
+    box(edge,[x,sideMiddle,z],[.06,height,.055],null,stall);
+    box(feet,[x,coach ? .115 : .1025,z],[.065,coach ? .18 : .205,.07],null,stall);
+   }
+   box(edge,[x,sideTop-.0225,sideZ],[.06,.045,sideLength+.05],null,stall);
+  }
   if(s.col===0&&!s.sharedBack){
    const rowWidth=TOILET_STALL_SIZE.width*plan.columns,midX=rowWidth/2-halfWidth;
    box(panel,[midX,sideMiddle,-1.198],[rowWidth,height,.045],null,stall);

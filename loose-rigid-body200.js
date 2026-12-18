@@ -1,6 +1,6 @@
 import {World, SAPBroadphase, Body, Vec3, Box, Sphere, Cylinder, Quaternion, Plane} from './vendor/cannon-es-0.20.0.min.js';
-import {projectileVolumes} from './smoke-physics.js?v=campus-295&rev=295';
-import {mapBounds, mapKind, PODIUM, CLASS_TURN, turnedClass, floorTiles} from './classroom-layout.js?v=campus-295&rev=295';
+import {projectileVolumes} from './smoke-physics.js?v=campus-296&rev=296';
+import {mapBounds, mapKind, PODIUM, CLASS_TURN, turnedClass, floorTiles} from './classroom-layout.js?v=campus-296&rev=296';
 import {BUS,busPropDeck} from './bus-layout86.js?v=campus-295&rev=295';
 import {BASIN} from './pool-layout.js?v=campus-117&rev=180';
 
@@ -16,7 +16,7 @@ function solid(world,x,y,z,w,h,d){
 function block(world,b,lo,hi){
  return solid(world,(b.minX+b.maxX)/2,(lo+hi)/2,(b.minZ+b.maxZ)/2,b.maxX-b.minX,hi-lo,b.maxZ-b.minZ);
 }
-function terrain(world,map){
+function terrain(world,map,layout=null){
  const b=mapBounds(map),kind=mapKind(map),floor=new Body({mass:0,shape:new Plane()});
  floor.quaternion.setFromEuler(-Math.PI/2,0,0);floor.position.y=kind==='pool'?-BASIN.depth:0;world.addBody(floor);
  for(const x of [b.minX-.25,b.maxX+.25])solid(world,x,4,(b.minZ+b.maxZ)/2,.5,12,b.maxZ-b.minZ+1);
@@ -38,14 +38,14 @@ function terrain(world,map){
   for(const [extra,top] of [[PODIUM.tread,PODIUM.height/2],[0,PODIUM.height]]){
    const z=cz-extra/2;solid(world,turn?CLASS_TURN.x:0,top/2,turn?CLASS_TURN.z-z:z,(PODIUM.halfWidth+extra)*2,top,PODIUM.back-PODIUM.front+extra);
   }
- }else if(kind==='playground')for(const tile of floorTiles(map))if(tile.height>0)block(world,tile,0,tile.height);
+ }else if(kind==='playground')for(const tile of floorTiles(map,layout))if(tile.height>0)block(world,tile,0,tile.height);
 }
 function createWorld(round){
  const world=new World({gravity:new Vec3(0,-9.81,0),allowSleep:true});
  world.broadphase=new SAPBroadphase(world);
  world.solver.iterations=18;world.solver.tolerance=1e-6;
  Object.assign(world.defaultContactMaterial,{friction:.52,restitution:.10,contactEquationStiffness:2e7});
- terrain(world,round.map);
+ terrain(world,round.map,round.layout);
  const state={world,items:new Map(),statics:new Map(),volumes:null,time:0};
  worlds.set(round.groundItems,state);return state;
 }

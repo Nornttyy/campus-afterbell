@@ -1,10 +1,10 @@
 import {teacherViewHeight} from './camera-height58.js?v=campus-83';
-import {actorEyePosition,blocked,clearWallSegment,floorHeight,mapKind,segmentBox,teachingRoomHeight,CLASSROOM} from './classroom-layout.js?v=campus-295&rev=295';
+import {actorEyePosition,blocked,clearWallSegment,floorHeight,mapKind,segmentBox,teachingRoomHeight,CLASSROOM} from './classroom-layout.js?v=campus-296&rev=296';
 import {BUS} from './bus-layout86.js?v=campus-295&rev=295';
 import {DORM_ROOMS,dormPoint} from './dorm-layout70.js?v=campus-293&rev=293';
 import {COMPUTER_GAMES} from './computer-rules55.js?v=campus-287&rev=287';
 import {ITEM50_TUNING} from './item-rules50.js?v=campus-117';
-import {projectileVolumes} from './smoke-physics.js?v=campus-295&rev=295';
+import {projectileVolumes} from './smoke-physics.js?v=campus-296&rev=296';
 
 const rad=Math.PI/180,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const CAMERA_TRAP=Object.freeze({sweep:75*rad,speed:20*rad,rest:5,trackSpeed:120*rad,alarm:5,check:.5,halfAngle:15*rad,range:12});
@@ -82,7 +82,7 @@ export function reachesSurveillance(round,id){
  const m=surveillanceMounts(round.map).find(v=>v.id===id),p=round.player;
  if(!m||m.busDeck!=null&&m.busDeck!==(p.busDeck||0)||p.id!==-1||p.seated||round._restrained(p)||!round._classInputAllowed()||round.teacher.carriedId!=null)return false;
  const base=mountFloor(m,round.map),eye=actorEyePosition(p,round.map),cp=Math.cos(p.pitch||0);
- eye.y=floorHeight(p.x,p.z,round.map,p.busDeck)+teacherViewHeight(p);
+ eye.y=floorHeight(p.x,p.z,round.map,p.busDeck,round.layout??p)+teacherViewHeight(p);
  return [{...m.panel,y:base+m.panel.y}, {...m,y:base+m.y}].some(point=>{
   const dx=point.x-eye.x,dy=point.y-eye.y,dz=point.z-eye.z,d=Math.hypot(dx,dy,dz);
   return d<=2.5&&d>.001&&(dx*Math.sin(p.yaw)*cp-dy*Math.sin(p.pitch||0)+dz*Math.cos(p.yaw)*cp)/d>.90&&clearWallSegment(p,{...point,busDeck:m.busDeck},round.layout);
