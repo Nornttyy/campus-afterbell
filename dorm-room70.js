@@ -22,6 +22,45 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
  const plaster=material('#fff',{map:plasterMap,roughness:.92}),trim=material('#5b7f79',{roughness:.72}),paint=material('#a8bdb9',{roughness:.62}),steel=material('#a2b0a6',{metalness:.28,roughness:.55}),blue=material('#497d83',{roughness:.68}),curtainMat=material('#43878b',{roughness:.96,side:T.DoubleSide});
  const doors=new Map();
  const b=DORM_ROOM_BOUNDS,w=b.maxX-b.minX,d=b.maxZ-b.minZ;
+ // BV1LsWj6eEEU 30:00 and 30:40. Lighter upward-facing rails and cloth
+ // catch the window return. Keep the lower bunks and the ceiling in shade.
+ // Resolve the mirrored rooms after static batching, including the moving
+ // cabinet doors. No extra light or shadow maps are needed.
+ const xs=DORM_ROOMS.map(room=>room.x),zs=DORM_ROOMS.map(room=>room.z);
+ const portals=new T.Vector4(Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs));
+ function roomBounce(surface,table=false){
+  surface.onBeforeCompile=shader=>{
+   shader.uniforms.dormPortals={value:portals};
+   shader.vertexShader='varying vec3 dormLocal; uniform vec4 dormPortals;\n'+shader.vertexShader.replace('#include <worldpos_vertex>',`#include <worldpos_vertex>
+    vec3 pos=(modelMatrix*vec4(transformed,1.)).xyz;
+    vec2 bank=step(.5*(dormPortals.xz+dormPortals.yw),pos.xz);
+    vec2 delta=pos.xz-mix(dormPortals.xz,dormPortals.yw,bank);
+    float side=2.*bank.x-1.;
+    dormLocal=vec3(-side*delta.y,pos.y,side*delta.x);`);
+   shader.fragmentShader='varying vec3 dormLocal;\n'+shader.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
+    float upwards=clamp(dot(normal,viewMatrix[1].xyz),0.,1.);
+    float windowSide=smoothstep(.7,${d},dormLocal.z);
+    float high=smoothstep(.18,1.92,dormLocal.y)*(1.-smoothstep(2.9,3.48,dormLocal.y));
+    vec3 bounce=vec3(.043,.029,.009)*(.34+.65*high+.88*upwards);
+    bounce+=vec3(.011,.021,.036)*windowSide*(.15+.85*upwards);
+    ${table?`
+     vec2 point=dormLocal.xz-vec2(0.,${DORM_TABLE_Z});
+     vec2 extent=point/vec2(.51,.72);
+     float pool=1.-smoothstep(.02,1.63,dot(extent,extent));
+     bounce+=vec3(.109,.059,.020)*pool*upwards;
+     float flask=length(point-vec2(-.24,-.28));
+     float cup=min(length(point-vec2(.12,-.17)),length(point-vec2(.30,-.17)));
+     float contact=min(smoothstep(.076,.177,flask),smoothstep(.027,.080,cup));
+     float occlusion=mix(.26,1.,contact);
+     reflectedLight.directDiffuse*=occlusion;
+     reflectedLight.indirectDiffuse*=occlusion;
+     bounce*=occlusion;`:''}
+    reflectedLight.indirectDiffuse+=diffuseColor.rgb*bounce;`);
+  };
+  surface.customProgramCacheKey=()=>table?'dorm-table-bounce':'dorm-window-bounce';
+ }
+ for(const surface of [wood,endWood,mattressMat,pillowMat,plaster,paint,curtainMat])roomBounce(surface);
+ roomBounce(tableWood,true);
  const glassMap=texture(64,128,(c,w,h)=>{
   const sky=c.createLinearGradient(0,0,0,h);
   sky.addColorStop(0,'#52778c');sky.addColorStop(.26,'#96bfd2');sky.addColorStop(.86,'#6892af');sky.addColorStop(1,'#435e70');
@@ -47,7 +86,7 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
    float contact=(.36+.64*smoothstep(.02,.17,foot))*(.74+.26*smoothstep(.0,.46,min(tableEdge,bedEdge)));
    float lightEnd=1.-smoothstep(.04,.64,roomUV.y);
    float sash=(1.-smoothstep(.29,.48,abs(roomUV.x-.5)))*smoothstep(.018,.07,abs(roomUV.x-.5));
-   reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.016,.030,.055)*lightEnd*sash;
+   reflectedLight.indirectDiffuse+=diffuseColor.rgb*(vec3(.015,.011,.003)+vec3(.016,.029,.043)*lightEnd*sash);
    reflectedLight.indirectDiffuse*=contact*mix(.74,1.0,smoothstep(.06,.28,min(roomUV.x,1.-roomUV.x)));
    reflectedLight.directDiffuse*=contact;`);
  };floorMat.customProgramCacheKey=()=> 'dorm-window-on-floor91';
@@ -89,6 +128,7 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
  const bottleGeo=turned([[0,0],[.087,0],[.095,.01],[.095,.027],[.091,.033],[.091,.29],[.088,.305],[.074,.326],[.072,.34],[0,.34]]);
  const capGeo=turned([[.074,.322],[.083,.331],[.083,.347],[.066,.35],[.062,.373],[.048,.383],[.048,.397],[.044,.405],[0,.405]]);
  const enamel=material('#c9d6cf',{roughness:.33}),aqua=material('#337ca5',{roughness:.42,metalness:.12});
+ for(const surface of [enamel,aqua,...cups])roomBounce(surface);
  const handle=own(new T.TorusGeometry(.07,.012,5,12,Math.PI)),cupGeo=own(new T.CylinderGeometry(.046,.038,.073,12,1,true)),cupBaseGeo=own(new T.CylinderGeometry(.037,.037,.006,12));
  const doorPaint=material('#91b8bb',{roughness:.7}),doorDark=material('#466e75',{roughness:.68}),doorMetal=material('#b2beb6',{roughness:.44,metalness:.5}),numberGeo=own(new T.PlaneGeometry(.57,.57));
  for(const room of DORM_ROOMS){
