@@ -1,9 +1,9 @@
 import {fieldBlocks,createCampusSkyline} from './campus-skyline284.js?v=campus-284&rev=284';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
-import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-296&rev=296';
+import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-297&rev=297';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
-import {createDeskItem} from './game-actors.js?v=campus-296&rev=296';
+import {createDeskItem} from './game-actors.js?v=campus-297&rev=297';
 import {practiceHurdles,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-291&rev=291';
 export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-291&rev=291';
 
@@ -62,7 +62,7 @@ function paintedTexture(kind){
 // below a pixel and left isolated dots as the camera crossed the field.
 // UVs are in mesh pitches. Blend towards mean coverage after Nyquist.
 function createWireFence(){
- const fence=new T.MeshBasicMaterial({color:'#233b3c',transparent:true,depthWrite:false,side:T.DoubleSide});
+ const fence=new T.MeshBasicMaterial({color:'#203332',transparent:true,depthWrite:false,side:T.DoubleSide});
  fence.name='playground-wire';fence.forceSinglePass=true;
  fence.defines={USE_UV:1};
  fence.onBeforeCompile=shader=>{
@@ -70,9 +70,9 @@ function createWireFence(){
    vec2 woven=vec2(vUv.x+vUv.y,vUv.x-vUv.y);
    vec2 pixel=max(fwidth(woven),vec2(.0001));
    vec2 d=abs(fract(woven+.5)-.5);
-   vec2 radius=clamp(.33*pixel,vec2(.025),vec2(.070));
+   vec2 radius=clamp(.285*pixel,vec2(.022),vec2(.061));
    vec2 wire=1.-smoothstep(radius-.48*pixel,radius+.48*pixel,d);
-   wire=mix(wire,vec2(.095),smoothstep(.35,.97,pixel));
+   wire=mix(wire,vec2(.074),smoothstep(.35,.97,pixel));
    diffuseColor.a*=1.-(1.-wire.x)*(1.-wire.y);
    diffuseColor.rgb*=mix(.75,1.24,smoothstep(-.2,.7,sin(6.28318*vUv.x)));
    #include <alphatest_fragment>`);
@@ -101,9 +101,9 @@ function fieldPerimeter(material,layout){
    float atEdge=1.-smoothstep(.01,2.25,min(gap.x,gap.y));
    float atCorner=1.-smoothstep(.04,2.20,max(gap.x,gap.y));
    float coping=smoothstep(1.80,2.06,court.y);
-   float blocked=atEdge*(.22+.29*foot+.13*coping)+.21*atCorner;
+   float blocked=atEdge*(.28+.34*foot+.18*coping)+.24*atCorner;
    reflectedLight.indirectDiffuse*=1.-blocked;
-   reflectedLight.directDiffuse*=1.-atEdge*(.14*foot+.28*coping);
+   reflectedLight.directDiffuse*=1.-atEdge*(.22*foot+.43*coping);
   `);
  };
  material.customProgramCacheKey=()=>cacheKey+'-field-edge';
@@ -114,14 +114,15 @@ function receiveFieldSun(material){
  const prepare=material.onBeforeCompile,cacheKey=material.customProgramCacheKey();
  const sunPass=T.ShaderChunk.lights_fragment_begin.replace(
   /(directLight\.color \*= )([^;]*getShadow\( directionalShadowMap\[ i \][^;]*);/,
-  'fieldSunVisibility = $2; directLight.color *= fieldSunVisibility;'
+  'fieldSunVisibility = $2; fieldSunVisibility = smoothstep(.08,.89,fieldSunVisibility); directLight.color *= fieldSunVisibility;'
  );
  material.onBeforeCompile=function(shader,renderer){
   prepare.call(this,shader,renderer);
   shader.fragmentShader=shader.fragmentShader
    .replace('#include <lights_fragment_begin>','float fieldSunVisibility=1.0;\n'+sunPass)
    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
-    reflectedLight.indirectDiffuse *= mix(.22,1.0,fieldSunVisibility);`);
+    reflectedLight.indirectDiffuse *= mix(.185,1.0,fieldSunVisibility);
+    reflectedLight.directDiffuse *= mix(.78,1.0,fieldSunVisibility);`);
  };
  material.customProgramCacheKey=()=>cacheKey+'-field-sun198';
 }
@@ -153,18 +154,30 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   }`).replace('#include <map_fragment>',`#include <map_fragment>
    vec2 metres=vMapUv*1.6;
    vec2 rotated=mat2(.8,.6,-.6,.8)*metres;
-   float patchMix=.56*turfPatch(rotated*vec2(.73,1.17))+.44*turfPatch(metres*vec2(2.25,4.35)+vec2(7.3,2.9));
-   float wear=smoothstep(.14,.84,patchMix);
-   vec3 clippedGrass=mix(vec3(.125,.167,.019),diffuseColor.rgb,.72);
-   diffuseColor.rgb=clippedGrass*mix(vec3(.52,.555,.15),vec3(.78,.794,.24),wear);
+   float broad=turfPatch(rotated*vec2(.255,.39));
+   float wear=turfPatch(metres*vec2(1.8,3.65)+vec2(7.3,2.9));
+   float patchMix=smoothstep(.05,.95,.68*broad+.32*wear);
+   vec3 clippedGrass=mix(vec3(.133,.183,.019),diffuseColor.rgb,.43);
+   diffuseColor.rgb=clippedGrass*mix(vec3(.445,.505,.13),vec3(.733,.757,.212),patchMix);
    // Contact falls off from the actual step and the two support shoes.
    // No projected building masks or additional shadow casters.
    vec2 edgeGap=max(abs(metres-fieldStage.xy)-fieldStage.zw,vec2(0.));
    vec2 shoe=abs(metres-fieldBoard.xy);
    shoe.x=abs(shoe.x-fieldBoard.z);
    vec2 footGap=max(shoe-vec2(.08,.27),vec2(0.));
-   float contact=max(1.-smoothstep(.0,.30,length(edgeGap)),1.-smoothstep(.0,.13,length(footGap)));
-   diffuseColor.rgb*=1.-.32*contact;`);
+   float contact=max(1.-smoothstep(.0,.42,length(edgeGap)),1.-smoothstep(.0,.18,length(footGap)));
+   diffuseColor.rgb*=1.-.46*contact;`)
+   .replace('#include <aomap_fragment>',`#include <aomap_fragment>
+    // At 05:50 and 07:50 the yellow-green sheen moves across the blades
+    // with the viewing direction. Both vectors here are in view space.
+    #if NUM_DIR_LIGHTS > 0
+     vec3 fieldSun=directionalLights[0].direction;
+     float backscatter=smoothstep(.53,1.,dot(geometryViewDir,fieldSun));
+     float grazing=smoothstep(.48,.99,dot(geometryViewDir,reflect(-fieldSun,geometryNormal)));
+     float sheenField=(.72*backscatter+grazing)*(.8+.36*wear)*(1.-.72*contact);
+     reflectedLight.directDiffuse+=vec3(.051,.029,.012)*directionalLights[0].color
+       *max(0.,dot(geometryNormal,fieldSun))*sheenField*fieldSunVisibility;
+    #endif`);
  };grass.customProgramCacheKey=()=> 'field-turf-contact';
  const concrete=mat('#d5d1c9',{map:ownTexture(surfaceTexture('concrete')),roughness:.86}),wall=mat('#d2cbbb',{map:finishes.wall||null,roughness:.94}),cap=mat('#acae9f'),steel=mat('#516d6a',{metalness:.27,roughness:.6}),white=mat('#f0efdc'),wood=mat('#ffffff',{map:ownTexture(surfaceTexture('wood')),roughness:.75}),chalk=mat('#0c251c',{roughness:.98}),frame=mat('#84958a',{metalness:.45,roughness:.42});
  // In the 09:30 bend the exposed rubber has visible flecks, while the
@@ -191,8 +204,8 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  // Bake the colours of the plain satin surfaces into the static batch.
  // They share a finish. Painted metal, glass and printed sheets retain theirs.
  const felt=mat('#3c3026'),satin=mat('#ffffff',{vertexColors:true});
- const coping=mat('#6d7c6f'),boardTrim=mat('#cbc6b7');
- const satinColours=new Set([cap,coping,boardTrim,white,dark,amber,blue,red,yellow,felt]);
+ const coping=mat('#425e52'),boardTrim=mat('#cbc6b7'),fieldPaint=mat('#d3cfb7');
+ const satinColours=new Set([cap,coping,boardTrim,fieldPaint,white,dark,amber,blue,red,yellow,felt]);
  // The platform at 06:30 is pale, speckled concrete. Reuse the existing
  // aggregate and project it at the same size on treads and risers.
  const platformWhite=mat('#f5eee2',{map:concrete.map,roughness:.92}),stepEdge=mat('#949180',{roughness:.84});
@@ -246,10 +259,10 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   box(lanePaint,[t.cx-t.outerRadius+lane*t.laneWidth,.0085,runZ],[t.lineWidth,.001,t.runout]);
  // Broad field markings visible in the reference. No invented sports goal.
  const fieldW=t.innerRadius*1.45,fieldL=t.straightHalf*2+t.innerRadius*1.05;
- for(const x of[-1,1])box(white,[t.cx+x*fieldW/2,.007,t.cz],[.065,.004,fieldL]);
- for(const z of[-1,0,1])box(white,[t.cx,.007,t.cz+z*fieldL/2],[fieldW,.004,.065]);
+ for(const x of[-1,1])box(fieldPaint,[t.cx+x*fieldW/2,.007,t.cz],[.065,.004,fieldL]);
+ for(const z of[-1,0,1])box(fieldPaint,[t.cx,.007,t.cz+z*fieldL/2],[fieldW,.004,.065]);
  // The field line belongs to the field plane, never a floating white box.
- const centerCircle=new T.RingGeometry(1.36,1.42,64);add(centerCircle,white,[t.cx,.009,t.cz],[-Math.PI/2,0,0]);centerCircle.dispose();
+ const centerCircle=new T.RingGeometry(1.36,1.42,64);add(centerCircle,fieldPaint,[t.cx,.009,t.cz],[-Math.PI/2,0,0]);centerCircle.dispose();
  // Painted straight start line on the track. All four lanes retain real width.
  box(white,[t.cx+t.innerRadius+(t.outerRadius-t.innerRadius)/2,.009,t.cz-t.straightHalf*.55],[t.outerRadius-t.innerRadius,.004,.075]);
  for(const gate of [layout.entrance])box(concrete,[b.maxX+.10,-.06,gate.z],[.20,.12,gate.width]);
@@ -427,6 +440,19 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   box(concrete,[t.cx,-.14,t.cz],[115,.12,115]);
 
   const skyline=createCampusSkyline(fieldBlocks(layout));
+  // The exposed towers behind the fence in 07:00 and 07:50 have warmer
+  // concrete and lower contrast with distance. Leave their shadows off.
+  skyline.material.color.set('#efe8da');
+  const shadeBays=skyline.material.onBeforeCompile;
+  skyline.material.onBeforeCompile=function(shader,renderer){
+   shadeBays.call(this,shader,renderer);
+   shader.fragmentShader=shader.fragmentShader.replace('#include <fog_fragment>',`
+    #ifdef USE_FOG
+     gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,.21*smoothstep(22.,74.,vFogDepth));
+    #endif
+    #include <fog_fragment>`);
+  };
+  skyline.material.customProgramCacheKey=()=> 'field-bays-haze';
   ownGeo(skyline.geometry);materials.add(skyline.material);group.add(skyline);
  }
  if(includeSky){

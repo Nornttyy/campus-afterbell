@@ -1,5 +1,5 @@
-import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-295&rev=295';
-import {CLASSROOM} from './classroom-layout.js?v=campus-296&rev=296';
+import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-297&rev=297';
+import {CLASSROOM} from './classroom-layout.js?v=campus-297&rev=297';
 import {handSkinShading} from './first-person-skin112.js?v=campus-281&rev=281';
 import * as T from './vendor/three.module.js';
 
@@ -13,7 +13,7 @@ const daySkyTint={value:new T.Color(1,1,1)},dayGroundTint={value:new T.Color(1,1
 const skyShare={value:.55};
 const windowLight={
  actorCoachBounds:{value:new T.Vector4()},actorCoachDeck:{value:0},
- actorWindowsOn:{value:false},actorWindowMap:{value:null},actorWindowUV:{value:new T.Vector4()},
+ actorLegShade:{value:null},actorWindowsOn:{value:false},actorWindowMap:{value:null},actorWindowUV:{value:new T.Vector4()},
  actorRoom:{value:new T.Vector4(CLASSROOM.minX,CLASSROOM.minZ,CLASSROOM.maxX,CLASSROOM.maxZ)}
 };
 export function setCharacterClassroomDay(active,sun,sky,daylight=null,coach=null){
@@ -25,6 +25,7 @@ export function setCharacterClassroomDay(active,sun,sky,daylight=null,coach=null
  classroomDay.value=Boolean(active);
  windowLight.actorWindowsOn.value=Boolean(active&&daylight);
  windowLight.actorWindowMap.value=active&&daylight?daylight.map:null;
+ windowLight.actorLegShade.value=active&&daylight?daylight.legShade:null;
  if(active&&daylight)windowLight.actorWindowUV.value.copy(daylight.worldToUV);
  if(active&&sun){
   daylightDirection.value.subVectors(sun.position,sun.target.position).normalize();
@@ -167,7 +168,7 @@ export function setCharacterNight(model,night=false,windowShadows=false){
      shader.fragmentShader=`uniform vec3 daySkyTint,dayGroundTint,daySunTint,campusActorSunDir;
       uniform float skyShare;
       uniform bool actorWindowsOn;
-      uniform sampler2D actorWindowMap;
+      uniform sampler2D actorWindowMap,actorLegShade;
       uniform vec4 actorWindowUV,actorRoom,actorCoachBounds;
       uniform float actorCoachDeck;
       vec3 localWindowFill;
@@ -186,7 +187,13 @@ export function setCharacterNight(model,night=false,windowShadows=false){
        if(!actorWindowsOn||any(lessThan(p.xz,actorRoom.xy))||any(greaterThan(p.xz,actorRoom.zw)))return vec3(1.);
        vec2 field=texture2D(actorWindowMap,p.xz*actorWindowUV.xy+actorWindowUV.zw).rg;
        float light=mix(field.r,field.g,smoothstep(.4,2.25,p.y));
-       return mix(vec3(.77,.825,.90),vec3(1.20,1.135,1.045),smoothstep(.09,.78,light));
+       vec3 bounced=mix(vec3(.69,.74,.81),vec3(1.19,1.16,1.08),smoothstep(.09,.78,light));
+       if(p.y<2.17){
+        vec2 relief=texture2D(actorLegShade,(p.xz-actorRoom.xy)/(actorRoom.zw-actorRoom.xy)).rg;
+        float below=1.-smoothstep(.43,.89,p.y-relief.g*(255./160.));
+        bounced*=1.-.78*smoothstep(.035,.59,relief.r)*below;
+       }
+       return bounced;
       }
       vec3 campusHemisphereTint(float upward){
        return mix(dayGroundTint,daySkyTint,upward)*localWindowFill;
@@ -201,11 +208,11 @@ export function setCharacterNight(model,night=false,windowShadows=false){
         // Use the map's actual diffuse illumination once. The previous
         // normalised light followed by another facing multiplier dulled white
         // uniforms independently of the room and left eyes much brighter.
-        vec3 outgoingLight=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse+totalEmissiveRadiance)*localWindowFill;
+        vec3 outgoingLight=reflectedLight.directDiffuse+totalEmissiveRadiance;
         float up=dot(normal,viewMatrix[1].xyz);
         float wrap=smoothstep(-.65,.80,dot(normal,mat3(viewMatrix)*campusActorSunDir)+.25*up);
-        vec3 bounce=mix(vec3(.68,.72,.82),vec3(1.07,1.04,1.00),wrap);
-        outgoingLight*=bounce;
+        vec3 bounce=mix(vec3(.62,.68,.76),vec3(1.06,1.04,1.00),wrap);
+        outgoingLight+=reflectedLight.indirectDiffuse*localWindowFill*bounce;
        #else
         vec3 outgoingLight=diffuseColor.rgb*(skyLight+${DAY_SUN_SCALE.toFixed(2)}*directLightOnCloth);
        #endif`);

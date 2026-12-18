@@ -299,3 +299,27 @@ test('tube lighting follows the excursion station and switches off on unpowered 
   assert.equal((shader.fragmentShader.match(/texture\(schoolTubeField/g)||[]).length,1);
  }finally{target.geometry.dispose();m.dispose();dispose();}
 });
+
+test('the shade under actors follows each raised platform and clears in the next room',async()=>{
+ const {createSeatLayout,floorHeight}=await import('../dist/classroom-layout.js');
+ const {campus,dispose}=campusScene();
+ try{
+  const {setSeats,legShade}=campus.daylight;
+  const {data,width,height}=legShade.image;
+  for(const seed of [72,73,74]){
+   const seats=createSeatLayout(seed,null,'tiered');
+   setSeats(seats);
+   for(const s of seats){
+    const col=Math.floor(width*(s.deskX-CLASSROOM.minX)/(CLASSROOM.maxX-CLASSROOM.minX));
+    const row=Math.floor(height*(s.deskZ-CLASSROOM.minZ)/(CLASSROOM.maxZ-CLASSROOM.minZ));
+    const i=2*(row*width+col);
+    assert.ok(data[i]>100);
+    assert.ok(Math.abs(data[i+1]/160-floorHeight(s.x,s.z,'tiered',0,s))<.004);
+   }
+  }
+  setSeats(createSeatLayout(72,null,'classroom'));
+  assert.ok(data.every((v,i)=>i%2===0||v===0));
+  setSeats([]);
+  assert.ok(data.every(v=>v===0));
+ }finally{dispose();}
+});

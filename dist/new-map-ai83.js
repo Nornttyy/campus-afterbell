@@ -1,10 +1,10 @@
-import {takeLoose,takeCooler,setCoolerOpen,coolerPoint} from './field-items116.js?v=campus-296&rev=296';
+import {takeLoose,takeCooler,setCoolerOpen,coolerPoint} from './field-items116.js?v=campus-297&rev=297';
 import {PLAYGROUND_LAYOUT} from './playground-layout70.js?v=campus-291&rev=291';
 import {DORM_ROOMS,DORM_BUNK_ROWS,dormRoomPoint} from './dorm-layout70.js?v=campus-293&rev=293';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-293&rev=293';
 import {toiletPlanForSeats,stallPoint} from './toilet-layout70.js?v=campus-295&rev=295';
 import {normalWalkSpeed} from './movement55.js?v=campus-291&rev=291';
-import {releaseMapActivity} from './map-activities77.js?v=campus-296&rev=296';
+import {releaseMapActivity} from './map-activities77.js?v=campus-297&rev=297';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export const vendingApproach=v=>({x:v.x+Math.sin(v.yaw)*.94+Math.cos(v.yaw)*.51,z:v.z+Math.cos(v.yaw)*.94-Math.sin(v.yaw)*.51});
 // Locations come from the existing reference-based furnishings. Delays and

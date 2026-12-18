@@ -263,13 +263,13 @@ function eyeShellMaterial(source,variant,rest,optics){
     // The same scene irradiance tints it indoors and outside. Keep the
     // iris and closed lid out of the diffuse white.
     vec3 pearl=outgoingLight*softWhite*reflected;
-    vec3 returnLight=vec3(1.,.981,.996)*campusHemisphereTint(.61)
-                     *(1.01+.17*sunVisibility)*mix(.84,1.,smoothstep(-1.,.31,eyeHeight));
+    vec3 returnLight=reflectedLight.indirectDiffuse*localWindowFill
+                     *vec3(1.,.984,.956)*mix(.81,1.,smoothstep(-1.,.31,eyeHeight));
     // Broad diffuse whites with a narrow falloff under the fringe.
     // Restrict the transition to the perimeter so the surface never
     // reads as a small glowing lamp in side light.
     float edgeShade=1.-smoothstep(.22,.83,eyeGradient.z);
-    pearl=mix(pearl,returnLight,.58)*(1.-.19*browShade-.061*edgeShade);
+    pearl=mix(pearl,returnLight,.32)*(1.-.19*browShade-.061*edgeShade);
     outgoingLight=mix(outgoingLight,pearl,eyeFinish*(1.-faceClosed)*(1.-faceInk));
     }
    #elif defined(CAMPUS_DAY_LIGHT)
