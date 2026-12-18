@@ -3,13 +3,13 @@
 import * as T from './vendor/three.module.js';
 import {instanceRigidProps} from './rigid-instances.js?v=campus-83';
 import {coachDistanceAt,COACH_BRAKE_SECONDS,ROAD_SECTION_LENGTH,sectionRandom} from './excursion-journey91.js?v=campus-93';
-import {createExcursionRoad} from './excursion-road91.js?v=campus-295&rev=295';
+import {createExcursionRoad} from './excursion-road91.js?v=campus-296&rev=296';
 import {END_ORIGIN} from './campus-ends.js?v=campus-101&rev=189';
 import {makeSchoolChair} from './school-furniture91.js?v=campus-283&rev=283';
 import {BUS,COACH_STORAGE,coachStorageFor,coachItemOffset,coachSeatAhead,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-295&rev=295';
 import {seatPads,stationBay,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-295&rev=295';
-import {paintCityBays,paintFoliage} from './excursion-city93.js?v=campus-294&rev=294';
-import {createToiletRoom} from './toilet-room70.js?v=campus-295&rev=295';
+import {paintCityBays,paintFoliage} from './excursion-city93.js?v=campus-296&rev=296';
+import {createToiletRoom} from './toilet-room70.js?v=campus-296&rev=296';
 
 export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationDoorModel,roleLocker,schoolBell,hallLamp,boardInk,stationFloor,fluorescents,finishes={}}){
  const group=new T.Group();group.name='excursion-ground-floor';scene.add(group);group.visible=false;

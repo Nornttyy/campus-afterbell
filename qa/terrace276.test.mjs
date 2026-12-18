@@ -22,13 +22,16 @@ test('terraces are present under every seat and desktop, right up to the back wa
   }
   assert.ok(Math.abs(reportY()-original-1.26)<1e-6);
   for(const pattern of LAYOUT_PATTERNS){
-   for(const s of createSeatLayout(73,pattern,'tiered')){
-    const target=floorHeight(s.x,s.z,'tiered');
+   const seats=createSeatLayout(73,pattern,'tiered');
+   campus.setLectureSurface(seats);scene.updateMatrixWorld(true);
+   for(const s of seats){
+    const target=floorHeight(s.x,s.z,'tiered',0,seats);
     for(const [x,z] of [[s.x,s.z],[s.deskX,s.deskZ],[s.deskX-.59,s.deskZ-.42],[s.deskX+.59,s.deskZ+.42]]){
      assert.ok(Math.abs(surface(x,z)-target)<.003,pattern+' seat '+s.id+' does not rest on its rendered landing');
     }
    }
   }
+  campus.setLectureSurface(null);scene.updateMatrixWorld(true);
   for(let i=0;i<=12;i++){
    const x=CLASSROOM.maxX-.05-i*.10,z=7.35;
    assert.ok(Math.abs(surface(x,z)-.105*i)<.003,'corridor tread '+i);
@@ -52,5 +55,19 @@ test('loose items stop on all four landings, including the top row near the wall
  for(const [id,item] of groundItems){
   assert.ok(item.settled,'landing '+id);
   assert.ok(Math.abs(item.y-GROUND_ITEM_ANCHOR-id*.42)<.002,'item fell through landing '+id);
+ }
+});
+
+test('a loose phone dropped in the same aisle settles on the landing selected by each room',()=>{
+ const map='tiered',rooms=[72,73,74].map(seed=>{
+  const layout=createLayoutContext(createSeatLayout(seed,null,map));
+  const groundItems=new Map([[0,{id:0,x:0,z:8.06,y:2.2,action:'phone',age:0,yaw:0}]]);
+  return {map,layout,groundItems};
+ });
+ for(let i=0;i<200;i++)for(const r of rooms)simulateLooseItems(r,1/60,()=>[105,26,176]);
+ for(const [index,r] of rooms.entries()){
+  const item=r.groundItems.get(0),h=index===0?.63:1.26;
+  assert.ok(item.settled,r.layout.tierPlan);
+  assert.ok(Math.abs(item.y-GROUND_ITEM_ANCHOR-h)<.002,r.layout.tierPlan+' dropped at '+item.y);
  }
 });

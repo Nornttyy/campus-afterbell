@@ -1,9 +1,9 @@
-import {DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-295&rev=295';
+import {DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-296&rev=296';
 import * as T from './vendor/three.module.js';
-import {createDeskItem} from './game-actors.js?v=campus-295&rev=295';
-import {CORRIDOR,CLASSROOM,CLASS_TURN,turnedClass} from './classroom-layout.js?v=campus-295&rev=295';
+import {createDeskItem} from './game-actors.js?v=campus-296&rev=296';
+import {CORRIDOR,CLASSROOM,CLASS_TURN,turnedClass} from './classroom-layout.js?v=campus-296&rev=296';
 import {restDeskItem} from './prop-assets.js?v=campus-83';
-import {SERVING_BELTS,MEAL_COUNT,mealPortion,mealInReach,EXAM_QUESTIONS,EXAM_CARD_SLOTS} from './upper-floors85.js?v=campus-291&rev=291';
+import {SERVING_BELTS,SERVING_LAP,MEAL_COUNT,mealPortion,mealInReach,EXAM_QUESTIONS,EXAM_CARD_SLOTS} from './upper-floors85.js?v=campus-296&rev=296';
 
 const paperWidth=.89,paperDepth=.60;
 const paperFont='"PingFang SC","Microsoft YaHei",sans-serif';
@@ -12,6 +12,31 @@ export function paperQuestion(u,v){
  const x=u-columnLeft,y=1-v-rowTop;
  if(x<0||x>=2*columnWidth||y<0||y>=6*rowHeight)return null;
  return Math.floor(x/columnWidth)*6+Math.floor(y/rowHeight);
+}
+// Mitre the belt at the elbow. Its centre vertices carry the same distance
+// along the path as the server's dishes, including through the turn.
+function runnerGeometry(run,width){
+ const {path:[a,b,c],bend,length}=run;
+ const dx=(b.x-a.x)/bend,dz=(b.z-a.z)/bend;
+ const ex=(c.x-b.x)/(length-bend),ez=(c.z-b.z)/(length-bend);
+ const points=[],uv=[],index=[];
+ function section(x,z,nx,nz,d){
+  const first=points.length/3;
+  for(const side of [-1,0,1]){
+   points.push(x+nx*side*width/2,0,z+nz*side*width/2);
+   uv.push((side+1)/2,(d-.21)/(length-.42));
+  }
+  if(first)for(const i of [first-3,first-2])index.push(i,i+1,i+3,i+3,i+1,i+4);
+ }
+ section(a.x,a.z,-dz,dx,0);
+ section(b.x-dx*width,b.z-dz*width,-dz,dx,bend-width);
+ section(b.x,b.z,-dz-ez,dx+ex,bend);
+ section(b.x+ex*width,b.z+ez*width,-ez,ex,bend+width);
+ section(c.x,c.z,-ez,ex,length);
+ const geo=new T.BufferGeometry();
+ geo.setAttribute('position',new T.Float32BufferAttribute(points,3));
+ geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+ geo.setIndex(index);geo.computeVertexNormals();return geo;
 }
 export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,drawerRecords}){
  const root=new T.Group();root.name='upper-floor-furnishings';root.visible=false;scene.add(root);
@@ -46,26 +71,35 @@ export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,
    c.fillStyle='rgba(70,52,43,.15)';
    for(let y=0;y<h;y+=8)c.fillRect(0,y,w,1.1);
    c.fillStyle='#fff2de';c.beginPath();c.moveTo(w*.5,h*.16);c.lineTo(w*.87,h*.76);c.quadraticCurveTo(w*.88,h*.79,w*.84,h*.79);c.lineTo(w*.16,h*.79);c.quadraticCurveTo(w*.12,h*.79,w*.13,h*.76);c.closePath();c.fill();
-  });runner.wrapT=T.RepeatWrapping;runner.repeat.y=8;beltTexture=runner;
+  });runner.wrapT=T.RepeatWrapping;runner.repeat.y=5;beltTexture=runner;
   const beltMat=mat('#ffffff',{map:runner,roughness:.88});
   for(const m of [beltMat,orange,steel,cream,lip])daylight?.bind(m,'fixture');
-  for(const b of SERVING_BELTS){
-   const center=(b.maxZ+b.minZ)/2,len=b.maxZ-b.minZ;
-   box(cream,[b.x,b.top/2,center],[b.width-.08,b.top-.07,len-.03],null,fixed);
-   box(steel,[b.x,.09,center],[b.width-.04,.10,len],null,fixed);
-   box(lip,[b.x,b.top-.065,center],[b.width,.13,len],null,fixed);
-   const top=surface(fixed,own(new T.PlaneGeometry(b.width-.12,len-.035)),beltMat,b.x,b.top+.001,center,true);
-   if(b.id)top.rotation.z=0;
-   for(const side of [-1,1]){
-    const x=b.x+side*(b.width/2-.034);
-    for(let z=b.minZ+.57;z<b.maxZ-.45;z+=1.65){
-     box(lip,[x,b.top-.19,z],[.024,.039,1.53],null,fixed);
-     box(steel,[x+side*.013,b.top-.30,z],[.014,.023,.20],null,fixed);
+  for(const b of SERVING_BELTS)for(const run of b.runs){
+   const {long,arm}=run;
+   // Separate cabinet and steel feet leave the visible strip of floor in
+   // 32:53. Both pieces of the countertop exactly cover their colliders.
+   for(const part of [long,arm]){
+    const x=(part.minX+part.maxX)/2,z=(part.minZ+part.maxZ)/2;
+    const w=part.maxX-part.minX,d=part.maxZ-part.minZ;
+    box(lip,[x,b.top-.065,z],[w,.13,d],null,fixed);
+    box(cream,[x,b.top/2+.02,z],[w-.072,b.top-.30,d-.072],null,fixed);
+    for(const sx of [-1,1])for(const sz of [-1,1]){
+     const px=x+sx*(w/2-.064),pz=z+sz*(d/2-.064);
+     box(steel,[px,.47,pz],[.059,.94,.059],null,fixed);
     }
-    box(steel,[x+side*.026,.18,center],[.018,.023,len-.08],null,fixed);
    }
-   for(const side of [-1,1])box(orange,[b.x+side*(b.width/2-.012),b.top-.013,center],[.024,.035,len],null,fixed);
-   for(let z=b.minZ+.56;z<b.maxZ;z+=1.65)for(const side of [-1,1])box(steel,[b.x+side*(b.width/2-.034),b.top*.46,z],[.012,b.top*.73,.012],null,fixed);
+   const top=surface(fixed,own(runnerGeometry(run,b.width-.12)),beltMat,0,b.top+.001,0);
+   top.name='serving-run-'+run.key;
+   // Stop the guide at the inside corner so no lip crosses the food.
+   const side=Math.sign(b.x),end=run.front?-1:1;
+   const bend=run.path[1],gap=run.front?long.maxZ:long.minZ;
+   for(const sign of [-1,1]){
+    const x=b.x+sign*side*(b.width/2-.018);
+    const z=bend.z+sign*end*(b.width/2-.018);
+    const tip=side>0?arm.minX:arm.maxX;
+    box(orange,[x,b.top-.013,(gap+z)/2],[.036,.035,Math.abs(gap-z)],null,fixed);
+    box(orange,[(tip+x)/2,b.top-.013,z],[Math.abs(tip-x),.035,.036],null,fixed);
+   }
   }
   const label=printedMap('canteen');
   face(fixed,mat('#fff',{map:label}),CORRIDOR.maxX-.075,2.12,CORRIDOR.minZ+7.8,2.34*1080/515,2.34,-Math.PI/2);
@@ -160,15 +194,12 @@ export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,
  function update(state,dt=0){
   if(!mode||!state)return;
   if(mode==='cafeteria'){
+   const elapsed=Math.max(0,state.sceneElapsed??state.elapsed??0);
+   beltTexture.offset.y=-(elapsed/SERVING_LAP*beltTexture.repeat.y)%1;
    for(const [id,r]of portions.entries()){
-    const p=mealPortion(id,state.sceneElapsed??state.elapsed??0);r.carrier.visible=state.mealsTaken?.[id]!==p.lap;
+    const p=mealPortion(id,elapsed);r.carrier.visible=state.mealsTaken?.[id]!==p.lap;
     r.carrier.position.set(p.x,p.y,p.z);
     r.lap=p.lap;
-    if(id===0){
-     const belt=SERVING_BELTS[0],length=belt.maxZ-belt.minZ;
-     const travel=p.lap*(length-.42)+p.z-belt.minZ-.21;
-     beltTexture.offset.y=-(travel*beltTexture.repeat.y/(length-.035))%1;
-    }
     if(r.dish!==p.dish){
      if(r.model){r.carrier.remove(r.model);dishPool.get(r.dish).push(r.model);}
      if(!dishPool.has(p.dish))dishPool.set(p.dish,[]);

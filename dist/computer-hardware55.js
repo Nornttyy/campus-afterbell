@@ -1,4 +1,4 @@
-import {LAB_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-295&rev=295';
+import {LAB_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-296&rev=296';
 import {placeFurniture67,hasComputer67,MONITOR67} from './furniture-assets67.js?v=campus-99';
 import * as T from './vendor/three.module.js';
 

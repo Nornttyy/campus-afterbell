@@ -45,7 +45,7 @@ test('replacement frames meet the supplied wooden panels, stay within the real f
    }
   }
  }
- for(const place of createSeatLayout(1,null,'tiered')){
-  assert.equal(floorHeight(place.x,place.z,'tiered'),floorHeight(place.deskX,place.deskZ,'tiered'));
+ for(const seed of [0,1,2])for(const place of createSeatLayout(seed,null,'tiered')){
+  assert.equal(floorHeight(place.x,place.z,'tiered',0,place),floorHeight(place.deskX,place.deskZ,'tiered',0,place));
  }
 });

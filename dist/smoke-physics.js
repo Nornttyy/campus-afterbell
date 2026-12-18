@@ -1,4 +1,4 @@
-import {mapBounds,DESKS,enclosureVolumes,lecternForMap,OFFICE_SOLIDS,floorTiles,floorHeight,actorEyePosition,mapKind} from './classroom-layout.js?v=campus-295&rev=295';
+import {mapBounds,DESKS,enclosureVolumes,lecternForMap,OFFICE_SOLIDS,floorTiles,floorHeight,actorEyePosition,mapKind} from './classroom-layout.js?v=campus-296&rev=296';
 const R=.075,GRAVITY=9.8;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const colliderCache=new Map();
@@ -9,8 +9,8 @@ export function projectileVolumes(map='classroom',layout=null){
  if(!cache.has(key)){
   // These maps supply the real pot, cabinet, bunk and outdoor fixture volumes
   // through enclosureVolumes. Flattening them into a desktop loses their shape.
-  const tables=furnishedMaps.has(mapKind(map))?[]:(layout?.desks||DESKS).map(d=>{const h=floorHeight((d.minX+d.maxX)/2,(d.minZ+d.maxZ)/2,map);return{...d,minY:h+.80,maxY:h+.895};});
-  cache.set(key,[...tables,...enclosureVolumes(map,layout),...OFFICE_SOLIDS,...(mapKind(map)==='playground'?[]:floorTiles(map).map(t=>({...t,minY:0,maxY:t.height}))),...(['toilet','dorm','playground','pool'].includes(mapKind(map))?[]:[{...lecternForMap(map),minY:.16,maxY:1.15}])]);
+  const tables=furnishedMaps.has(mapKind(map))?[]:(layout?.desks||DESKS).map(d=>{const h=floorHeight((d.minX+d.maxX)/2,(d.minZ+d.maxZ)/2,map,0,layout);return{...d,minY:h+.80,maxY:h+.895};});
+  cache.set(key,[...tables,...enclosureVolumes(map,layout),...OFFICE_SOLIDS,...(mapKind(map)==='playground'?[]:floorTiles(map,layout).map(t=>({...t,minY:0,maxY:t.height}))),...(['toilet','dorm','playground','pool'].includes(mapKind(map))?[]:[{...lecternForMap(map),minY:.16,maxY:1.15}])]);
  }
  return cache.get(key);
 }
@@ -30,7 +30,7 @@ function safeRelease(origin,hand,map,layout){
   }
   const p=Object.fromEntries(['x','y','z'].map(axis=>[axis,origin[axis]+(hand[axis]-origin[axis])*travel]));
   p.x=clamp(p.x,bounds.minX+R,bounds.maxX-R);p.z=clamp(p.z,bounds.minZ+R,bounds.maxZ-R);
-  p.y=Math.max(p.y,floorHeight(p.x,p.z,map)+R);return p;
+  p.y=Math.max(p.y,floorHeight(p.x,p.z,map,0,layout)+R);return p;
 }
 
 export function createSmokeProjectile(actor,id,charge=0,map='classroom',layout=null){
@@ -62,7 +62,8 @@ export function stepSmokeProjectile(p,dt,layout=null,half=null){
     // flatten the arc or change its apex; collisions start a new ballistic leg.
     p.x+=p.vx*h;p.y+=p.vy*h-.5*GRAVITY*h*h;p.z+=p.vz*h;p.vy-=GRAVITY*h;
     let normal=null;
-    if(p.y<floorHeight(p.x,p.z,map)+ry){p.y=floorHeight(p.x,p.z,map)+ry;normal=[0,1,0];}
+    const floor=floorHeight(p.x,p.z,map,0,layout)+ry;
+    if(p.y<floor){p.y=floor;normal=[0,1,0];}
     if(p.x<bounds.minX+rx){p.x=bounds.minX+rx;normal=[1,0,0];}
     else if(p.x>bounds.maxX-rx){p.x=bounds.maxX-rx;normal=[-1,0,0];}
     if(p.z<bounds.minZ+rz){p.z=bounds.minZ+rz;normal=[0,0,1];}

@@ -1,9 +1,9 @@
 import {fieldBlocks,createCampusSkyline} from './campus-skyline284.js?v=campus-284&rev=284';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
-import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-295&rev=295';
+import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-296&rev=296';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
-import {createDeskItem} from './game-actors.js?v=campus-295&rev=295';
+import {createDeskItem} from './game-actors.js?v=campus-296&rev=296';
 import {practiceHurdles,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-291&rev=291';
 export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-291&rev=291';
 
@@ -133,10 +133,15 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  const ownGeo=g=>(geometries.add(g),g),ownTexture=t=>(t&&textures.add(t),t);
  const mat=(color,extra={})=>{const m=new T.MeshStandardMaterial({color,roughness:.77,...extra});materials.add(m);return m;};
  const grass=mat('#ffffff',{map:finishes.turf||ownTexture(surfaceTexture('grass')),roughness:.94}),track=mat('#f6dcde',{map:finishes.track||ownTexture(surfaceTexture('track')),roughness:.86});
- // Use the same patch at a given point on the ground as the player moves.
- // The image supplies the close-cut blades, the two patch sizes supply the slower colour changes.
+ // 05:30, 05:50 and 07:00 show fine blades within wider yellow-green
+ // patches. Use field coordinates so the pattern stays put during a turn.
+ const stage=layout.steps[0],boardFoot=layout.board;
  grass.onBeforeCompile=shader=>{
+  shader.uniforms.fieldStage={value:new T.Vector4(stage.x,stage.z,stage.width*.5,stage.depth*.5)};
+  shader.uniforms.fieldBoard={value:new T.Vector3(boardFoot.x,boardFoot.z,boardFoot.width*.5-.28)};
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
+  uniform vec4 fieldStage;
+  uniform vec3 fieldBoard;
   float turfHash(vec2 p){
    vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
    q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);
@@ -147,20 +152,35 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
               mix(turfHash(cell+vec2(0,1)),turfHash(cell+vec2(1,1)),f.x),f.y);
   }`).replace('#include <map_fragment>',`#include <map_fragment>
    vec2 metres=vMapUv*1.6;
-   float patchMix=.64*turfPatch(metres*vec2(.97,1.26))+.36*turfPatch(metres*2.63+vec2(7.3,2.9));
+   vec2 rotated=mat2(.8,.6,-.6,.8)*metres;
+   float patchMix=.56*turfPatch(rotated*vec2(.73,1.17))+.44*turfPatch(metres*vec2(2.25,4.35)+vec2(7.3,2.9));
    float wear=smoothstep(.14,.84,patchMix);
    vec3 clippedGrass=mix(vec3(.125,.167,.019),diffuseColor.rgb,.72);
-   diffuseColor.rgb=clippedGrass*mix(vec3(.51,.47,.23),vec3(.751,.69,.37),wear);`);
- };grass.customProgramCacheKey=()=> 'school-turf214';
+   diffuseColor.rgb=clippedGrass*mix(vec3(.52,.555,.15),vec3(.78,.794,.24),wear);
+   // Contact falls off from the actual step and the two support shoes.
+   // No projected building masks or additional shadow casters.
+   vec2 edgeGap=max(abs(metres-fieldStage.xy)-fieldStage.zw,vec2(0.));
+   vec2 shoe=abs(metres-fieldBoard.xy);
+   shoe.x=abs(shoe.x-fieldBoard.z);
+   vec2 footGap=max(shoe-vec2(.08,.27),vec2(0.));
+   float contact=max(1.-smoothstep(.0,.30,length(edgeGap)),1.-smoothstep(.0,.13,length(footGap)));
+   diffuseColor.rgb*=1.-.32*contact;`);
+ };grass.customProgramCacheKey=()=> 'field-turf-contact';
  const concrete=mat('#d5d1c9',{map:ownTexture(surfaceTexture('concrete')),roughness:.86}),wall=mat('#d2cbbb',{map:finishes.wall||null,roughness:.94}),cap=mat('#acae9f'),steel=mat('#516d6a',{metalness:.27,roughness:.6}),white=mat('#f0efdc'),wood=mat('#ffffff',{map:ownTexture(surfaceTexture('wood')),roughness:.75}),chalk=mat('#0c251c',{roughness:.98}),frame=mat('#84958a',{metalness:.45,roughness:.42});
- // Let rubber aggregate show through the lane paint at the same metre-based UV as the track.
+ // In the 09:30 bend the exposed rubber has visible flecks, while the
+ // line paint only picks up a little of that grain.
+ track.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+   float aggregate=clamp(diffuseColor.r-.39,-.19,.29);
+   diffuseColor.rgb*=1.+1.18*aggregate;`);
+ };
  track.bumpMap=track.map;track.bumpScale=.0022;
  const lanePaint=mat('#e8dfcb',{map:track.map,roughness:.92});
  lanePaint.bumpMap=track.map;lanePaint.bumpScale=.0011;
  lanePaint.onBeforeCompile=shader=>{
   shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
    vec3 grain=texture2D(map,vMapUv).rgb;
-   float coverage=.70+.23*smoothstep(.04,.42,grain.r);
+   float coverage=.78+.18*smoothstep(.04,.42,grain.r);
    diffuseColor.rgb=mix(grain,diffuseColor.rgb,coverage);`);
  };
  lanePaint.customProgramCacheKey=()=> 'worn-track-markings101';
@@ -171,12 +191,16 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  // Bake the colours of the plain satin surfaces into the static batch.
  // They share a finish. Painted metal, glass and printed sheets retain theirs.
  const felt=mat('#3c3026'),satin=mat('#ffffff',{vertexColors:true});
- const satinColours=new Set([cap,white,dark,amber,blue,red,yellow,felt]);
+ const coping=mat('#6d7c6f'),boardTrim=mat('#cbc6b7');
+ const satinColours=new Set([cap,coping,boardTrim,white,dark,amber,blue,red,yellow,felt]);
+ // The platform at 06:30 is pale, speckled concrete. Reuse the existing
+ // aggregate and project it at the same size on treads and risers.
+ const platformWhite=mat('#f5eee2',{map:concrete.map,roughness:.92}),stepEdge=mat('#949180',{roughness:.84});
  const unitBox=new T.BoxGeometry(1,1,1); // Geometry transforms are baked, never stretch a downloaded prop.
  const v=new T.Vector3(),q=new T.Quaternion(),s=new T.Vector3(),matrix=new T.Matrix4();
  function add(geometry,material,position=[0,0,0],rotation=[0,0,0],scale=[1,1,1],bucket='static'){
   const g=geometry.clone();q.setFromEuler(new T.Euler(...rotation));matrix.compose(v.set(...position),q,s.set(...scale));g.applyMatrix4(matrix);
-  if(material===wall&&material.map){
+  if((material===wall||material===platformWhite)&&material.map){
    // Keep plaster grain at the same scale on a long wall, an end face and a short return.
    const {position,normal,uv}=g.attributes;
    for(let i=0;i<uv.count;i++){
@@ -233,7 +257,7 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  const visibleWalls=wallSections.map(w=>w.id.startsWith('playground-east')?{...w,minX:w.minX-.065}:w);
  for(const w of visibleWalls){
   box(wall,[(w.minX+w.maxX)/2,1.04,(w.minZ+w.maxZ)/2],[w.maxX-w.minX,2.08,w.maxZ-w.minZ]);
-  box(cap,[(w.minX+w.maxX)/2,2.10,(w.minZ+w.maxZ)/2],[w.maxX-w.minX+.055,.10,w.maxZ-w.minZ+.055]);
+  box(coping,[(w.minX+w.maxX)/2,2.10,(w.minZ+w.maxZ)/2],[w.maxX-w.minX+.055,.10,w.maxZ-w.minZ+.055]);
   // Painted low plinth and recessed panel joints give the perimeter thickness.
   const joint=dark;
   const alongWallZ=w.maxZ-w.minZ>w.maxX-w.minX;
@@ -253,10 +277,9 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  const paneWidth=1.72,paneZ=gate.maxZ+.19+paneWidth/2,paneX=gate.x-.085;
  box(white,[paneX,1.12,paneZ],[.065,1.70,paneWidth+.10]);
 
- box(cap,[gate.x,2.10,gate.z],[.21,.10,gate.width+.06]);
+ box(coping,[gate.x,2.10,gate.z],[.21,.10,gate.width+.06]);
  panel(fence,[gate.x,3.12,gate.z],gate.width,2,Math.PI/2,.51,'fence');
  box(steel,[gate.x,4.14,gate.z],[.04,.04,gate.width+.04]);
- const platformWhite=mat('#b2ac9d',{roughness:.92}),stepEdge=mat('#949180',{roughness:.84});
  for(const step of layout.steps){
   box(platformWhite,[step.x,(step.top+step.bottom)/2,step.z],[step.width,step.top-step.bottom,step.depth]);
   box(stepEdge,[step.x,step.top-.018,step.z-step.depth/2-.006],[step.width,.036,.026]);
@@ -290,11 +313,11 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  }
  for(const side of [-1,1]){
   const x=board.x+side*span,top=board.y+board.height/2-.025;
-  box(steel,[x,top/2,back-.036],[.075,top,.069]);
-  box(frame,[x,.035,board.z],[.16,.07,.54]);
+  box(boardTrim,[x,top/2,back-.036],[.075,top,.069]);
+  box(boardTrim,[x,.035,board.z],[.16,.07,.54]);
   box(steel,[x,.1,back-.036],[.116,.064,.116]);
  }
- box(frame,[board.x,board.y,board.z],[board.width+.10,board.height+.10,.10]);
+ box(boardTrim,[board.x,board.y,board.z],[board.width+.10,board.height+.10,.10]);
  panel(chalk,[board.x,board.y,board.z+.056],board.width,board.height,board.yaw);
  if(boardInk){const inkGeo=ownGeo(new T.PlaneGeometry(board.width-.03,board.height-.03)),marks=new T.Mesh(inkGeo,boardInk);
   marks.position.set(board.x,board.y,board.z+board.faceOffset);marks.rotation.y=board.yaw;marks.castShadow=false;group.add(marks);

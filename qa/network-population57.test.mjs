@@ -106,3 +106,21 @@ test('the server preserves the 60-second reconnect lease, then retires that slot
   assert.equal(room.findToken(guest.token),null);assert.equal(room.sim.students[guest.studentId],actor);assert.equal(actor._networkDeparted,true);assert.equal(census(room).retired.length,1);
  }finally{await runtime.close();}
 });
+
+test('simultaneous lecture rooms keep the same tier support on both clients and independent platforms across rooms',async()=>{
+ const {floorHeight,actorFloorHeight,createLayoutContext}=await import('../dist/classroom-layout.js');
+ const rooms=[72,73,74].map(seed=>fixture(2,seed,'tiered'));
+ const profiles=new Set();
+ for(const {room,people} of rooms){
+  const snapshots=people.map(m=>JSON.parse(JSON.stringify(room.snapshot(m))));
+  assert.deepEqual(snapshots[0].seats,snapshots[1].seats);
+  const ctx=createLayoutContext(snapshots[0].seats);profiles.add(ctx.tierPlan);
+  for(const s of snapshots)for(const a of [s.player,s.teacher,...s.students]){
+   assert.equal(a.tierPlan,ctx.tierPlan);
+   for(const pt of [{x:4.1,z:-4},{x:-4.3,z:5.6},{x:2.1,z:3.5}]){
+    assert.equal(actorFloorHeight({...a,...pt,jumpHeight:0},'tiered'),floorHeight(pt.x,pt.z,'tiered',0,room.sim.layout));
+   }
+  }
+ }
+ assert.equal(profiles.size,3);
+});

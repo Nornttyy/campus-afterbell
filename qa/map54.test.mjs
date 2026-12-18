@@ -33,10 +33,48 @@ test('all six tiered patterns support every real desk and chair on one complete 
 test('tiered seats have navigable routes and chair exits; path support rises by at most one twelve-centimetre step',()=>{
  for(const pattern of LAYOUT_PATTERNS){const seats=createSeatLayout(73,pattern,'tiered'),ctx=createLayoutContext(seats);
   for(const seat of seats){assert.equal(blocked(seat.x,seat.z,.23,ctx),false);assert.ok(chairExit(seat,.18,ctx));
-   const route=walkRoute(LIFT,seat,.23,ctx);assert.ok(route.length,`${pattern}/${seat.id}: no route`);let from=LIFT,last=floorHeight(from.x,from.z,'tiered');
-   for(const to of route){const n=Math.max(1,Math.ceil(Math.hypot(to.x-from.x,to.z-from.z)/.015));for(let i=1;i<=n;i++){const p={x:from.x+(to.x-from.x)*i/n,z:from.z+(to.z-from.z)*i/n},h=floorHeight(p.x,p.z,'tiered');assert.equal(blocked(p.x,p.z,.23,ctx),false);assert.ok(Math.abs(h-last)<=.120001,`route crosses cliff ${pattern}/${seat.id}`);last=h;}from=to;}
+   const route=walkRoute(LIFT,seat,.23,ctx);assert.ok(route.length,`${pattern}/${seat.id}: no route`);let from=LIFT,last=floorHeight(from.x,from.z,'tiered',0,ctx);
+   for(const to of route){const n=Math.max(1,Math.ceil(Math.hypot(to.x-from.x,to.z-from.z)/.015));for(let i=1;i<=n;i++){const p={x:from.x+(to.x-from.x)*i/n,z:from.z+(to.z-from.z)*i/n},h=floorHeight(p.x,p.z,'tiered',0,ctx);assert.equal(blocked(p.x,p.z,.23,ctx),false);assert.ok(Math.abs(h-last)<=.120001,`route crosses cliff ${pattern}/${seat.id}`);last=h;}from=to;}
   }
  }
+});
+
+test('three actual lecture floors change the steps themselves, keep all feet supported and survive a round trip',async()=>{
+ const {scene,campus,dispose}=campusScene();
+ try{
+  const [{scene:desk},{scene:chair}]=await Promise.all([loadGeometry('desk-v2.glb'),loadGeometry('chair-v2.glb')]);
+  const deskBox=new T.Box3().setFromObject(desk.getObjectByName('DeskBody'),true),chairBox=new T.Box3().setFromObject(chair,true);
+  const layouts=new Map();
+  campus.setMap('tiered');
+  for(const seed of [72,73,74,72]){
+   const seats=createSeatLayout(seed,null,'tiered'),ctx=createLayoutContext(seats),tiles=floorTiles('tiered',ctx);
+   assert.equal(ctx.tierPlan,['islands','banks','wings'][seed%3]);
+   campus.setLectureSurface(seats);scene.updateMatrixWorld(true);
+   assert.equal(campus.tiered.children.length,2);
+   const height=(x,z)=>floorHeight(x,z,'tiered',0,ctx);
+   assert.equal(height(7.16,6.8),0);
+   if(ctx.tierPlan==='wings')assert.ok(seats.some(s=>Math.abs(Math.sin(s.yaw))>.1));
+   if(ctx.tierPlan==='islands')assert.ok(height(4.1,-4)>height(0,-4));
+   if(ctx.tierPlan==='banks')assert.equal(new Set(seats.map(s=>height(s.x,s.z))).size,5);
+   layouts.set(ctx.tierPlan,JSON.stringify(tiles));
+   for(const [i,t] of tiles.entries()){
+    const x=(t.minX+t.maxX)/2,z=(t.minZ+t.maxZ)/2;
+    const hit=new T.Raycaster(new T.Vector3(x,3,z),new T.Vector3(0,-1,0)).intersectObject(campus.tiered,true)[0];
+    assert.ok(hit&&Math.abs(hit.point.y-height(x,z))<1e-5);
+    for(const a of tiles.slice(i+1))assert.ok(a.maxX<=t.minX||a.minX>=t.maxX||a.maxZ<=t.minZ||a.minZ>=t.maxZ);
+   }
+   for(const seat of seats){
+    const h=height(seat.x,seat.z);
+    for(const [box,x,z] of [[deskBox,seat.deskX,seat.deskZ],[chairBox,seat.x,seat.z]]){
+     for(const dx of [box.min.x,box.max.x])for(const dz of [box.min.z,box.max.z]){
+      const v=new T.Vector3(dx,0,dz).applyAxisAngle(new T.Vector3(0,1,0),seat.yaw);
+      assert.equal(height(x+v.x,z+v.z),h,ctx.tierPlan+' unsupported furniture at '+seat.id);
+     }
+    }
+   }
+  }
+  assert.equal(new Set(layouts.values()).size,3);
+ }finally{dispose();}
 });
 
 test('tier floor rendered surfaces are non-overlapping and exactly match walking support',()=>{

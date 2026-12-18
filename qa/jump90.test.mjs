@@ -7,23 +7,23 @@ import {CampusRoom} from '../dist/room-simulation.js';
 import {actorFloorHeight,floorHeight,CLASSROOM} from '../dist/classroom-layout.js';
 import {JUMP_SPEED,stepJump} from '../dist/actor-jump90.js';
 
-for(const role of ['student','teacher']){
- test(role+' leaves the floor once, falls back to the same support, and respects restricted poses',()=>{
-  const r=createSoloRound({role,map:'tiered',seed:90});r.start({gathering:true});const p=r.player;
+for(const role of ['student','teacher'])for(const seed of [90,91,92]){
+ test(role+' leaves the floor once, falls back to the same support, and respects restricted poses on lecture plan '+seed,()=>{
+  const r=createSoloRound({role,map:'tiered',seed});r.start({gathering:true});const p=r.player;
   // The high landing is behind the last row, opposite the board.
   Object.assign(p,{x:0,z:CLASSROOM.maxZ-.65,seated:false,crouched:false,captivity:'free',caught:false});
-  const start=actorFloorHeight(p,r.map);assert.equal(start,1.26);
+  const start=actorFloorHeight(p,r.map);assert.equal(start,seed===90?.63:1.26);
   assert.equal(r.jump(),true);assert.equal(r.jump(),false);
   for(let i=0;i<15;i++)r.step(1/60);
   const apex=r.snapshot().player.jumpHeight;assert.ok(apex>.60&&apex<.64,String(apex));assert.equal(r.jump(),false);
   assert.ok(Math.abs(actorFloorHeight(p,r.map)-start-apex)<.002);
   if(role==='teacher'){
    assert.equal(r.throwChalk(),true);const here=r.chalks.at(-1).y;
-   const grounded=createSoloRound({role,map:'tiered',seed:90});grounded.start({gathering:true});Object.assign(grounded.player,{x:p.x,z:p.z,seated:false});
+   const grounded=createSoloRound({role,map:'tiered',seed});grounded.start({gathering:true});Object.assign(grounded.player,{x:p.x,z:p.z,seated:false});
    assert.equal(grounded.throwChalk(),true);assert.ok(Math.abs(here-grounded.chalks.at(-1).y-apex)<.002);
   }
   for(let i=0;i<30;i++)r.step(1/60);
-  assert.equal(p.jumpSpeed,undefined);assert.equal(actorFloorHeight(p,r.map),floorHeight(p.x,p.z,r.map));
+  assert.equal(p.jumpSpeed,undefined);assert.equal(actorFloorHeight(p,r.map),floorHeight(p.x,p.z,r.map,0,r.layout));
   for(const [key,value] of [['seated',true],['crouched',true],['captivity','bound'],['stunLeft',1],['mapActivity',{kind:'bed'}]]){
    const old=p[key];p[key]=value;assert.equal(r.jump(),false,key);p[key]=old;
   }

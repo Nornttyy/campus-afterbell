@@ -1,25 +1,52 @@
-// Food moves along the two long serving counters. The snapshot only carries
-// the last portion removed from each lane slot; position uses the room clock.
-// Face -Z with the courtyard on the left (33:10). Mirror the old distances
-// from the teaching end, keeping the belt IDs, approach lanes and lap timing.
-const alongDiningHall=z=>-1.20-z;
-export const SERVING_BELTS=Object.freeze([-2.84,2.84].map((x,id)=>Object.freeze({id,x,minZ:alongDiningHall(5.35),maxZ:alongDiningHall(-8.30),width:.96,top:1.055})));
-export const SERVING_SOLIDS=Object.freeze(SERVING_BELTS.map(b=>Object.freeze({id:'serving-counter-'+b.id,minX:b.x-b.width/2,maxX:b.x+b.width/2,minZ:b.minZ,maxZ:b.maxZ,minY:0,maxY:b.top})));
-export const CAFETERIA_SEATS=Object.freeze([-6.95,-4.28,-1.61,1.06,3.73].flatMap((localZ,row)=>{
- const deskZ=alongDiningHall(localZ);
- return SERVING_BELTS.flatMap(b=>[-1,1].map((side,i)=>{
+// The camera passes between two separate counters at 32:51. The returns
+// face inwards at the board and rear wall (32:49, 32:52 and 38:33).
+// Retain the original end lines, desktop clearance, slot IDs and lap clock.
+// Widths and aisle clearances are fitted to the classroom and desk meshes.
+const width=.96,top=1.055,half=width/2,tip=.86;
+const minZ=-6.55,maxZ=7.10;
+export const SERVING_AISLE=Object.freeze({minZ:.92,maxZ:2.10});
+export const SERVING_LAP=(maxZ-minZ-.42)/.53;
+function lane(x,id){
+ const side=Math.sign(x);
+ function run(front){
+  const key=id+(front?'-front':'-rear');
+  const end=front?minZ:maxZ,elbow=end+(front?half:-half);
+  const gap=front?SERVING_AISLE.minZ:SERVING_AISLE.maxZ;
+  const solid=(name,x1,x2,z1,z2)=>Object.freeze({id:'serving-counter-'+key+'-'+name,
+   minX:Math.min(x1,x2),maxX:Math.max(x1,x2),minZ:Math.min(z1,z2),maxZ:Math.max(z1,z2),minY:0,maxY:top});
+  const long=solid('long',x-half,x+half,end,gap);
+  const arm=solid('arm',side*tip,x-side*half,elbow-half,elbow+half);
+  const point=(x,z)=>Object.freeze({x,z});
+  const path=[point(side*tip,elbow),point(x,elbow),point(x,gap)];
+  if(front!==(id===0))path.reverse();
+  const distance=(a,b)=>Math.hypot(b.x-a.x,b.z-a.z);
+  const bend=distance(path[0],path[1]),length=bend+distance(path[1],path[2]);
+  return Object.freeze({key,front,long,arm,path:Object.freeze(path),bend,length});
+ }
+ return Object.freeze({id,x,minZ,maxZ,width,top,runs:Object.freeze([run(true),run(false)])});
+}
+export const SERVING_BELTS=Object.freeze([lane(-3.84,0),lane(3.84,1)]);
+export const SERVING_SOLIDS=Object.freeze(SERVING_BELTS.flatMap(b=>b.runs.flatMap(r=>[r.long,r.arm])));
+export const CAFETERIA_SEATS=Object.freeze([4.82,2.55,-.37,-2.65,-4.93].flatMap((deskZ,row)=>
+ SERVING_BELTS.flatMap(b=>[-1,1].map((side,i)=>{
   const col=2*b.id+i,deskX=b.x+side*(b.width/2+.60+.02);
   return Object.freeze({id:row*4+col,row,col,deskX,deskZ,x:deskX,z:deskZ+.78,yaw:Math.PI,map:'cafeteria',pattern:'counter-rows'});
- }));
-}));
+ }))
+));
 export const SERVING_MENU=Object.freeze(['burger','drink','snack','banana']);
 export const MEAL_COUNT=10;
 export function mealPortion(id,time=0){
  if(!Number.isInteger(id)||id<0||id>=MEAL_COUNT)return null;
- const count=MEAL_COUNT/2,belt=SERVING_BELTS[Math.floor(id/count)],slot=id%count,span=belt.maxZ-belt.minZ-.42;
- const travel=slot*span/count+Math.max(0,time)*.53,lap=Math.floor(travel/span),offset=travel-lap*span;
+ const count=MEAL_COUNT/2,belt=SERVING_BELTS[Math.floor(id/count)],slot=id%count;
+ // Three slots on the longer front run, two on the rear one. A meal
+ // belongs to one physical L for its whole lap, never crossing the aisle.
+ const run=belt.runs[slot%2];
+ const travel=slot/count+Math.max(0,time)/SERVING_LAP,lap=Math.floor(travel);
+ const span=run.length-.42,offset=(travel-lap)*span,distance=offset+.21;
+ const i=distance<run.bend?0:1,a=run.path[i],b=run.path[i+1];
+ const t=i?(distance-run.bend)/(run.length-run.bend):distance/run.bend;
  const dish=SERVING_MENU[(id+lap)%SERVING_MENU.length];
- return {id,lap,action:dish,dish,x:belt.x,y:belt.top+.012,z:belt.id?belt.maxZ-.21-offset:belt.minZ+.21+offset,edge:Math.min(offset,span-offset)};
+ return {id,lap,action:dish,dish,x:a.x+(b.x-a.x)*t,y:belt.top+.012,z:a.z+(b.z-a.z)*t,edge:Math.min(offset,span-offset)};
 }
 export function mealInReach(p,portion){return !!portion&&Math.hypot(p.x-portion.x,p.z-portion.z)<1.72;}
 export const EXAM_QUESTIONS=Object.freeze([

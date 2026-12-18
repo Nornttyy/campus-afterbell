@@ -1,6 +1,6 @@
-import {campusFloor,mapKind} from './classroom-layout.js?v=campus-295&rev=295';
-import {destinations} from './reference-notices55.js?v=campus-295&rev=295';
-import {QUESTION_COUNT} from './upper-floors85.js?v=campus-291&rev=291';
+import {campusFloor,mapKind} from './classroom-layout.js?v=campus-296&rev=296';
+import {destinations} from './reference-notices55.js?v=campus-296&rev=296';
+import {QUESTION_COUNT} from './upper-floors85.js?v=campus-296&rev=296';
 
 // Only use the public snapshot here. A teacher must never learn who is
 // actually misbehaving, or which desk has stock, through a hint.

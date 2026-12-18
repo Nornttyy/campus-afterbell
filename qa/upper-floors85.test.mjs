@@ -4,7 +4,7 @@ import {createSoloRound} from '../dist/solo-round.js';
 import {CampusRoom,MAX_ROOM_PLAYERS} from '../dist/room-simulation.js';
 import {CAMPUS_MAPS,LIFT,campusFloor,blocked,boardForMap} from '../dist/classroom-layout.js';
 import {elevatorDuration} from '../dist/elevator-session.js';
-import {MEAL_COUNT,QUESTION_COUNT,mealPortion} from '../dist/upper-floors85.js';
+import {MEAL_COUNT,QUESTION_COUNT,mealPortion,SERVING_BELTS,SERVING_LAP,SERVING_SOLIDS} from '../dist/upper-floors85.js';
 import {paperQuestion} from '../dist/upper-floor-view85.js';
 import {interactionIntent} from '../dist/interaction-intent54.js';
 
@@ -100,33 +100,79 @@ test('the serving belts dispense available foods with matching inventory',async(
  assert.ok(r.score>=2&&r.score<=3.6);
 });
 
-test('both conveyor prints travel with the meals through a serving-slot wrap',async()=>{
+test('each dish follows a printed L around its corner and stays on the counter through lap wrap',async()=>{
  const T=await import('../dist/vendor/three.module.js');
  const {createUpperFloorView}=await import('../dist/upper-floor-view85.js');
- const {SERVING_BELTS}=await import('../dist/upper-floors85.js');
- const view=createUpperFloorView({scene:new T.Scene(),box(){},mat:(color,opts)=>new T.MeshBasicMaterial({color,map:opts?.map||null}),texture:()=>new T.Texture()});
+ const scene=new T.Scene(),unit=new T.BoxGeometry();
+ const view=createUpperFloorView({scene,box(m,p,s,r,g){
+  const mesh=new T.Mesh(unit,m);mesh.scale.set(...s);mesh.position.set(...p);g.add(mesh);
+ },mat:(color,opts)=>new T.MeshBasicMaterial({color,map:opts?.map||null}),texture:()=>new T.Texture()});
  try{
   view.setMap('cafeteria');
-  const strips=[];
-  view.root.traverse(o=>{if(o.material?.map?.wrapT===T.RepeatWrapping)strips.push(o);});
-  assert.equal(strips.length,2);
-  function printPhase(strip,z){
-   const local=strip.worldToLocal(new T.Vector3(strip.position.x,strip.position.y,z));
-   const uv=local.y/strip.geometry.parameters.height+.5;
-   const map=strip.material.map;return uv*map.repeat.y+map.offset.y;
+  const strips=[],caps=[];
+  view.root.traverse(o=>{
+   if(o.material?.map?.wrapT===T.RepeatWrapping)strips.push(o);
+   if(o.geometry===unit&&Math.abs(o.position.y+o.scale.y/2-SERVING_BELTS[0].top)<1e-6)caps.push(o);
+  });
+  assert.equal(strips.length,4);
+  assert.equal(caps.length,SERVING_SOLIDS.length);
+  for(const s of SERVING_SOLIDS)assert.ok(caps.some(o=>Math.abs(o.position.x-o.scale.x/2-s.minX)<1e-6&&Math.abs(o.position.x+o.scale.x/2-s.maxX)<1e-6&&Math.abs(o.position.z-o.scale.z/2-s.minZ)<1e-6&&Math.abs(o.position.z+o.scale.z/2-s.maxZ)<1e-6));
+  const ray=new T.Raycaster(),visited=new Map(),phases=new Map();
+  for(const time of [...Array.from({length:100},(_,i)=>SERVING_LAP*i/100),SERVING_LAP-.01,SERVING_LAP+.01]){
+   view.update({sceneElapsed:time});scene.updateMatrixWorld(true);
+   for(let id=0;id<MEAL_COUNT;id++){
+    const p=mealPortion(id,time),carrier=view.target('meal',id);
+    assert.ok(carrier.visible&&carrier.children.length===1);
+    assert.deepEqual(carrier.position.toArray(),[p.x,p.y,p.z]);
+    if(time===0){
+     const bounds=new T.Box3().setFromObject(carrier,true);
+     assert.ok(Math.abs(bounds.min.y-SERVING_BELTS[0].top)<.009);
+    }
+    const part=SERVING_SOLIDS.find(b=>p.x>=b.minX&&p.x<=b.maxX&&p.z>=b.minZ&&p.z<=b.maxZ);
+    assert.ok(part,'portion '+id+' above an aisle at '+time);
+    if(!visited.has(id))visited.set(id,new Set());
+    visited.get(id).add(part.id);
+    ray.set(new T.Vector3(p.x,2,p.z),new T.Vector3(0,-1,0));
+    const hit=ray.intersectObjects(strips,false)[0];
+    assert.ok(hit,'visible conveyor under portion '+id+' at '+time);
+    const map=hit.object.material.map,phase=hit.uv.y*map.repeat.y+map.offset.y;
+    if(!phases.has(id))phases.set(id,phase);
+    const delta=phase-phases.get(id);
+    assert.ok(Math.abs(delta-Math.round(delta))<1e-6,'conveyor slip at '+time);
+   }
   }
-  function sample(time){
-   view.update({sceneElapsed:time});
-   return strips.map((strip,i)=>{
-    const carrier=view.target('meal',i*MEAL_COUNT/2+1);
-    assert.equal(carrier.children.length,1);
-    const bounds=new T.Box3().setFromObject(carrier,true);
-    assert.ok(Math.abs(bounds.min.y-SERVING_BELTS[i].top)<.009);
-    return printPhase(strip,carrier.position.z);
-   });
+  for(const parts of visited.values()){
+   assert.equal(parts.size,2,'one longitudinal strip and its own return');
+   assert.equal(new Set([...parts].map(id=>id.slice(0,id.lastIndexOf('-')))).size,1);
   }
-  const before=sample(24.9),after=sample(25.1);
-  for(let i=0;i<2;i++){const delta=after[i]-before[i];assert.ok(Math.abs(delta-Math.round(delta))<1e-6);}
+ }finally{view.dispose();unit.dispose();}
+});
+
+test('the visible E target and the host agree on meals at all four inward returns',async()=>{
+ const T=await import('../dist/vendor/three.module.js');
+ const {createUpperFloorView}=await import('../dist/upper-floor-view85.js');
+ const view=createUpperFloorView({scene:new T.Scene(),box(){},mat:(color,opts)=>new T.MeshBasicMaterial({color,map:opts?.map||null}),texture:()=>new T.Texture()});
+ const round=createSoloRound({map:'cafeteria',seed:73});round.start();
+ try{
+  view.setMap('cafeteria');
+  for(const b of SERVING_BELTS)for(const run of b.runs){
+   const id=b.id*MEAL_COUNT/2+(run.front?0:1);
+   const phase=run.path[0].z===run.path[1].z?.03:.97;
+   const time=SERVING_LAP*((phase-id%5/5+1)%1);
+   const portion=mealPortion(id,time);
+   round._sessionElapsed=time;
+   Object.assign(round.player,{x:0,z:portion.z,seated:false,seatId:null});
+   assert.ok(!blocked(0,portion.z,.23,round.layout));
+   const state=round.snapshot();
+   view.update(state);
+   const target=view.targets(state).find(t=>t.id===id);
+   assert.ok(target);
+   const intent=interactionIntent(state,target,'E');
+   assert.deepEqual(intent.args,[id,portion.lap]);
+   assert.ok(round.takeMeal(...intent.args));
+   view.update(round.snapshot());assert.equal(view.target('meal',id).visible,false);
+   assert.ok(round.returnItem());view.update(round.snapshot());assert.equal(view.target('meal',id).visible,true);
+  }
  }finally{view.dispose();}
 });
 

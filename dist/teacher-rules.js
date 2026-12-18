@@ -1,13 +1,13 @@
 import {chalkStaminaCost,canThrowWithStamina} from './round-settings55.js?v=campus-271&rev=271';
-import {deploySurveillance,viewSurveillance,closeSurveillance} from './surveillance54.js?v=campus-295&rev=295';
-import {ClassroomRound,chalkHit} from './classroom-rules.js?v=campus-295&rev=295';
+import {deploySurveillance,viewSurveillance,closeSurveillance} from './surveillance54.js?v=campus-296&rev=296';
+import {ClassroomRound,chalkHit} from './classroom-rules.js?v=campus-296&rev=296';
 import {teacherViewHeight} from './camera-height58.js?v=campus-83';
-import {DETENTION,teacherSpawnFor,TEACHER_SPAWN,BOARD,mapKind,OFFICE_CHAIR,clearWallSegment,actorFloorHeight} from './classroom-layout.js?v=campus-295&rev=295';
+import {DETENTION,teacherSpawnFor,TEACHER_SPAWN,BOARD,mapKind,OFFICE_CHAIR,clearWallSegment,actorFloorHeight} from './classroom-layout.js?v=campus-296&rev=296';
 // Shared with the AI teacher: a visible projectile must hit before it can stun.
-export {chalkHit,segmentBox} from './classroom-rules.js?v=campus-295&rev=295';
+export {chalkHit,segmentBox} from './classroom-rules.js?v=campus-296&rev=296';
 import {PLAYGROUND_BOARD} from './playground-layout70.js?v=campus-291&rev=291';
 import {BOARD_SECONDS} from './board-lesson93.js?v=campus-93&rev=196';
-import {castTeacherAttack} from './teacher-attacks129.js?v=campus-295&rev=295';
+import {castTeacherAttack} from './teacher-attacks129.js?v=campus-296&rev=296';
 export class TeacherRound extends ClassroomRound{
   reset(seed){
     super.reset(seed);
@@ -21,7 +21,7 @@ export class TeacherRound extends ClassroomRound{
       s._decisionAt=this._range(1,6);s._chalkUntil=0;
     }
     this.classSlotsBySeat=new Map(this.students.filter(a=>a._slots.length).map(a=>[a.seatId,a._slots]));
-    this.player={id:-1,...teacherSpawnFor(this.map),seated:false,crouched:false,caught:false,captivity:'free',seatId:null,holding:false,
+    this.player={id:-1,...(this.layout.tierPlan?{tierPlan:this.layout.tierPlan}:{}),...teacherSpawnFor(this.map),seated:false,crouched:false,caught:false,captivity:'free',seatId:null,holding:false,
       _slots:[],_selectedSlot:0,_drawnSlot:null,_drawerOpen:false};
     this.selected='chalk';this.chalks=[];this._chalkId=0;this._nextThrow=0;this._lastThrow=-100;this.wrongGrabs=0;this._writing=false;this._writeTime=0;
     Object.assign(this.teacher,{...(this.map==='bus'?{busDeck:this.player.busDeck||0}:{}),x:this.player.x,z:this.player.z,yaw:this.player.yaw,phase:'watching',intent:'player',warning:false,stamina:100,writing:false,writeProgress:0});
