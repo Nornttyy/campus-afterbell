@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {CAMERA_TRAP,rayFraction} from './surveillance54.js?v=campus-297&rev=297';
+import {CAMERA_TRAP,rayFraction} from './surveillance54.js?v=campus-298&rev=298';
 
 const range=CAMERA_TRAP.range,outerSlope=Math.tan(CAMERA_TRAP.halfAngle),aperture=.034;
 const spread=outerSlope-aperture/range,gridSize=13;

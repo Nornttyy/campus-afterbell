@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as T from '../dist/vendor/three.module.js';
 import {campusScene} from './campus-geometry54-helpers.mjs';
-import {CLASSROOM,LAYOUT_PATTERNS,createSeatLayout,createLayoutContext,floorHeight} from '../dist/classroom-layout.js';
+import {CLASSROOM,LAYOUT_PATTERNS,createSeatLayout,createLayoutContext,floorHeight,blocked} from '../dist/classroom-layout.js';
 import {simulateLooseItems} from '../dist/loose-rigid-body200.js';
 import {GROUND_ITEM_ANCHOR} from '../dist/ground-item-size191.js';
 
@@ -70,4 +70,13 @@ test('a loose phone dropped in the same aisle settles on the landing selected by
   assert.ok(item.settled,r.layout.tierPlan);
   assert.ok(Math.abs(item.y-GROUND_ITEM_ANCHOR-h)<.002,r.layout.tierPlan+' dropped at '+item.y);
  }
+});
+
+test('the first raised island steps down only on its aisle side',()=>{
+ const ctx=createLayoutContext(createSeatLayout(72,'quads','tiered'));
+ const h=(x,z)=>Math.round(floorHeight(x,z,'tiered',0,ctx)/.105);
+ assert.deepEqual([2.17,2.38,2.56,2.66].map(x=>h(x,-4.03)),[0,1,2,3]);
+ assert.deepEqual([-5.42,-5.30].map(z=>h(4.16,z)),[0,3]);
+ assert.equal(blocked(4.16,-5.32,.07,ctx),true);
+ assert.equal(blocked(2.56,-4.03,.07,ctx),false);
 });

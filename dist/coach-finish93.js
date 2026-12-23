@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {BUS,BUS_SEATS,BUS_POSTS,BUS_RESTROOM} from './bus-layout86.js?v=campus-295&rev=295';
+import {BUS,BUS_SEATS,BUS_POSTS,BUS_RESTROOM} from './bus-layout86.js?v=campus-298&rev=298';
 import {sectionRandom} from './excursion-journey91.js?v=campus-93';
 
 // Upholstered pieces taper and lean independently of the passenger's level
@@ -81,13 +81,20 @@ export function seatPads(cushion){
  ];
  const back=[
   [y-.114,w-.05,.147,-.217,.023],[y+.014,w-.006,.172,-.201,.025],
-  [y+.148,w,.183,-.203,.024],[y+.37,w-.012,.158,-.249,.022],
-  [high-.043,w-.052,.157,-.294,.023],[high-.009,w-.069,.145,-.294,.021],
-  [high,w-.096,.123,-.294,.017]
+  [y+.148,w,.183,-.203,.036],[y+.37,w-.023,.182,-.249,.039],
+  [high-.066,w-.074,.174,-.287,.038],[high-.015,w-.087,.162,-.292,.035],
+  [high,w-.109,.143,-.294,.028]
  ];
+ // A rolled cap over a tapered back. Its entire cross-section curves
+ // through the shoulder seam instead of ending in a second square block.
  const head=[
-  [high-.003,w-.226,.139,-.298,.019],[high+.028,w-.176,.186,-.292,.03],
-  [high+.17,w-.176,.186,-.292,.03],[high+.201,w-.221,.143,-.293,.021]
+  [high-.005,w-.166,.136,-.295,.028],
+  [high+.014,w-.130,.165,-.292,.033],
+  [high+.048,w-.111,.193,-.289,.043],
+  [high+.123,w-.111,.198,-.289,.048],
+  [high+.162,w-.136,.182,-.292,.048],
+  [high+.190,w-.178,.132,-.294,.035],
+  [high+.201,w-.229,.078,-.296,.022]
  ];
  // UVs stay continuous on each longitudinal strip, including the headrest.
  const xyz=[],uv=[],index=[];
@@ -97,8 +104,8 @@ export function seatPads(cushion){
   const start=xyz.length/3;
   for(const [i,[h,width,depth,offset,r]] of rings.entries()){
    for(const outer of [false,true]){
-    const x=width/2-r+(outer?r*.60:-.019);
-    xyz.push(side*x,h,offset+face*(depth/2+.003-(outer?r*.188:0)));
+    const x=width/2-r+(outer?r*.48:-.007);
+    xyz.push(side*x,h,offset+face*(depth/2+.003-(outer?r*.129:0)));
     uv.push(+outer,i);
    }
    if(i){
@@ -118,7 +125,7 @@ export function seatPads(cushion){
  return {
   base:coachPad(base,{seat:true,tones:[[.29,.18,.15],[.47,.27,.20],[.59,.34,.22],[1,1,1],[1,1,1]]}),
   back:coachPad(back,{tones:[[.31,.22,.14],[.32,.19,.21],[.91,.80,.82],[1.14,1.12,1.06],[1.22,1.26,1.14],[1,1,1],[.82,.74,.68]]}),
-  head:coachPad(head,{tones:[[.32,.21,.17],[.86,.70,.55],[1.34,1.60,1.07],[1.46,1.93,1.27]]}),
+  head:coachPad(head,{tones:[[.32,.21,.17],[.86,.70,.55],[.97,.92,.84],[1.12,1.15,1.03],[1.24,1.35,1.06],[1.34,1.60,1.07],[1.46,1.93,1.27]]}),
   piping,lip:coachPad(trim(base,2,4),{openEnds:true}),shoulder:coachPad(trim(back,4,6),{openEnds:true})
  };
 }

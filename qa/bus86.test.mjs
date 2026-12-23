@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createSoloRound,SoloTeacherRound,SoloStudentRound} from '../dist/solo-round.js';
 import {CampusRoom} from '../dist/room-simulation.js';
-import {BUS,BUS_POSTS,BUS_SEATS,BUS_RESTROOM,BUS_FURNITURE,COACH_STORAGE,coachStorageFor,coachSeatAhead,hasCoachBulkhead,busSight,busFloorHeight,busBlocked,onBusStair,busRoute,moveOnBus} from '../dist/bus-layout86.js';
+import {BUS,coachWindowBays,BUS_POSTS,BUS_SEATS,BUS_RESTROOM,BUS_FURNITURE,COACH_STORAGE,coachStorageFor,coachSeatAhead,hasCoachBulkhead,busSight,busFloorHeight,busBlocked,onBusStair,busRoute,moveOnBus} from '../dist/bus-layout86.js';
 import {toiletDoorPose,toiletDoorSolids} from '../dist/toilet-layout70.js';
 import {LIFT,postApproach,createLayoutContext,clearWallSegment,actorFloorHeight} from '../dist/classroom-layout.js';
 import {elevatorDuration} from '../dist/elevator-session.js';
@@ -260,5 +260,18 @@ test('the rail pairs and the lower posts can be reached only on their own deck',
   assert.ok(busRoute(BUS.driver,target,.23,ctx).length);
   assert.ok(busSight(target,post,ctx));
   assert.equal(busSight({...target,busDeck:1-post.busDeck},post,ctx),false);
+ }
+});
+
+test('bus window runs stop at the door and cab, with a short pane only on the boarding side',()=>{
+ for(const boarding of [true,false]){
+  const bays=coachWindowBays(boarding),width=b=>b.to-b.from;
+  assert.equal(bays[0].from,BUS.body.minX);
+  assert.equal(bays.at(-1).to,boarding?BUS.entry.minX:BUS.entry.maxX);
+  assert.equal(width(bays.at(-1))<width(bays[0])*.8,boarding);
+  for(const [i,b] of bays.entries()){
+   assert.ok(width(b)>.2);
+   if(i)assert.equal(b.from,bays[i-1].to);
+  }
  }
 });

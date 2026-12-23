@@ -6,8 +6,8 @@ import {coachDistanceAt,COACH_BRAKE_SECONDS,ROAD_SECTION_LENGTH,sectionRandom} f
 import {createExcursionRoad} from './excursion-road91.js?v=campus-296&rev=296';
 import {END_ORIGIN} from './campus-ends.js?v=campus-101&rev=189';
 import {makeSchoolChair} from './school-furniture91.js?v=campus-283&rev=283';
-import {BUS,COACH_STORAGE,coachStorageFor,coachItemOffset,coachSeatAhead,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-295&rev=295';
-import {seatPads,stationBay,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-295&rev=295';
+import {BUS,coachWindowBays,COACH_STORAGE,coachStorageFor,coachItemOffset,coachSeatAhead,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-298&rev=298';
+import {seatPads,stationBay,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-298&rev=298';
 import {paintCityBays,paintFoliage} from './excursion-city93.js?v=campus-296&rev=296';
 import {createToiletRoom} from './toilet-room70.js?v=campus-296&rev=296';
 
@@ -302,11 +302,16 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
    // The broad bays end in inset tinted glass. The dark reveals sit on
    // the inside and a continuous painted header ties both decks together.
    const end=dir>0?BUS.entry.minX:BUS.entry.maxX;
-   const n=Math.ceil((end-min)/2.8);
-   for(let i=0;i<n;i++){
-    const x0=min+(end-min)*i/n,x1=min+(end-min)*(i+1)/n;
-    B(windowPost,x0+.045,2.377,z,.103,1.292,.147);
-    sign(sideGlass,(x0+x1)/2,2.378,z,x1-x0-.076,1.224,dir>0?0:Math.PI);
+   // The narrow opening beside the passenger door has its own surround.
+   // Separate the quarter light from the long run with a solid jamb.
+   const bays=coachWindowBays(dir>0);
+   for(const [i,{from:x0,to:x1}] of bays.entries()){
+    const small=dir>0&&i===bays.length-1;
+    const jamb=small?.155:.103;
+    B(windowPost,x0+.045,2.377,z,jamb,1.292,.147);
+    const left=x0+.095,right=x1-.005;
+    sign(sideGlass,(left+right)/2,2.378,z,right-left,1.224,dir>0?0:Math.PI);
+    if(small)B(paint,x0+.045,2.377,z+dir*.074,.101,1.33,.021);
    }
    B(windowPost,end-.037,2.38,z,.078,1.28,.152);
    for(const y of [1.753,2.998])B(windowPost,(min+end)/2,y,z,end-min,.07,.15);
@@ -462,22 +467,35 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
    }
    for(const side of [-1,1]){
     const edge=z+side*span/2;
-    const cheek=new T.Shape();
-    cheek.moveTo(bottom,L+.004);cheek.lineTo(bottom,L+.32);
-    cheek.lineTo(bottom+run*(1-.32/(U-L)),U);cheek.lineTo(bottom+run,U);cheek.lineTo(bottom+run,U-.145);
-    cheek.lineTo(bottom+run,L+.004);cheek.closePath();
-    shape(new T.ExtrudeGeometry(cheek,{depth:.077,bevelEnabled:false}),stepWall,0,0,edge-.0385);
-    const stripe=new T.Shape();
-    stripe.moveTo(bottom,L);stripe.lineTo(bottom,L+.30);
-    stripe.lineTo(bottom+run*.23,L+.30+.23*(U-L));
-    stripe.lineTo(bottom+run*.23,L);stripe.closePath();
-    shape(new T.ExtrudeGeometry(stripe,{depth:.081,bevelEnabled:false}),stepFoot,0,0,edge-.0405);
+    // The first tread is exposed. A low plinth under the flight carries
+    // the sloping stringer, which terminates flush with the deck cut-out.
+    const at=t=>bottom+run*t,lip=tread/Math.abs(run),cap=L+rise*2;
+    const top=1-(cap-L)/(U-L);
+    profile(stepFoot,[[bottom,L],[bottom,L+rise],[at(lip),L+rise],
+      [at(lip),cap],[at(.24),cap+.12],[at(1),cap+.12],[at(1),L]],edge-.0385,.077);
+    profile(stepWall,[[at(lip),cap],[at(lip),cap+rise*.66],
+      [at(top+lip*.34),U],[at(1),U],[at(1),cap+.12],[at(.24),cap+.12]],edge-.0385,.077);
    }
   }
-  for(let i=0;i<4;i++){const z=-9.82-i*.24;B(rubber,10.05,.081+i*.087,z,1.74,.16+i*.175,.25);B(stepNose,10.05,.163+i*.174,z+.10,1.70,.014,.037);}
+  // Passenger access is a single flight fitted between solid side plates.
+  // Derive the rise and run from the same entry span as busFloorHeight.
+  const entry=BUS.entry,entryRun=entry.maxZ-near,entryWidth=entry.maxX-entry.minX;
+  const threshold=(entry.minX+entry.maxX)/2,steps=4;
+  for(let i=0;i<steps;i++){
+   const z=entry.maxZ-(i+.5)*entryRun/steps,h=L*(i+1)/steps;
+   B(rubber,threshold,h*.5,z,entryWidth-.056,h,entryRun/steps);
+   B(stepNose,threshold,h+.002,z+entryRun/(2*steps)-.027,entryWidth-.06,.005,.046);
+  }
+  for(const x of [entry.minX,entry.maxX]){
+   const cheek=new T.Shape();
+   cheek.moveTo(0,0);cheek.lineTo(0,L/steps+.028);
+   cheek.lineTo(entryRun,L+.075);cheek.lineTo(entryRun,0);cheek.closePath();
+   const sidePlate=shape(new T.ExtrudeGeometry(cheek,{depth:.06,bevelEnabled:false}),iron,x-.03,0,entry.maxZ);
+   sidePlate.rotation.y=Math.PI/2;
+  }
   for(const side of [-1,1]){
-   const jamb=new T.Group(),knuckle=new T.Group(),half=.45;
-   jamb.position.set(10.05+side*.90,L-.35,near+.015);knuckle.position.x=-side*half;jamb.add(knuckle);vehicle.add(jamb);
+   const jamb=new T.Group(),knuckle=new T.Group(),half=entryWidth/4;
+   jamb.position.set(threshold+side*entryWidth/2,L-.35,near+.015);knuckle.position.x=-side*half;jamb.add(knuckle);vehicle.add(jamb);
    for(const hinge of [jamb,knuckle]){
     const leaf=new T.Group(),x=-side*half*.5;hinge.add(leaf);
     B(paint,x,.27,0,half-.012,.45,.067,leaf);
@@ -487,7 +505,6 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
     bakeStatic(leaf);
    }
    leaves.push({o:jamb,knuckle,side});
-   for(const y of [.37,1.10])rod(iron,[10.05+side*.91,y,-9.80],[10.05+side*.91,y+.42,near-.06],.028);
   }
   // Keep the driver's compartment as a separate assembly inside the coach.
   // Its door remains a movable module while the surrounding shell stays fixed.

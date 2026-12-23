@@ -8,14 +8,17 @@ import {hotpotHelpers} from './hotpot70-helpers.mjs';
 import {loadGeometry} from './gltf-geometry.mjs';
 const inside=(x,z,r=0)=>HOTPOT_SOLIDS.some(s=>x>s.minX-r&&x<s.maxX+r&&z>s.minZ-r&&z<s.maxZ+r);
 test('hotpot layout data can be shared by renderer and server without loading Three or DOM',async()=>{const code=await readFile(new URL('../dist/hotpot-layout70.js',import.meta.url),'utf8');assert.doesNotMatch(code,/^import\s/m);assert.ok(Object.isFrozen(HOTPOT_SEATS)&&Object.isFrozen(HOTPOT_SOLIDS));});
-test('both dining rooms have four-sided seating, complete drawer anchors and accessible places',()=>{
+test('both dining rooms have one seat per square or octagonal edge, complete drawer anchors and accessible places',()=>{
  for(const [seed,count,places] of [[73,4,32],[6,7,36]]){
   const plan=hotpotLayout(seed);assert.equal(plan.tables.length,count);assert.equal(plan.seats.length,places);
   for(const table of plan.tables){
-   const seats=plan.seats.filter(s=>s.tableId===table.id);assert.equal(seats.length,4*table.perSide);assert.equal(new Set(seats.map(s=>s.yaw)).size,4);
+   const seats=plan.seats.filter(s=>s.tableId===table.id);assert.equal(seats.length,4*table.perSide);assert.equal(new Set(seats.map(s=>s.yaw)).size,4*table.perSide);
+   const corner=table.size/2-.12;
+   const atCorner=plan.walk.some(v=>table.x+corner>v.minX&&table.x+corner<v.maxX&&table.z+corner>v.minZ&&table.z+corner<v.maxZ);
+   assert.equal(atCorner,table.perSide===1);
    for(const s of seats){
     assert.equal(s.map,'hotpot');assert.ok(Math.abs(Math.hypot(s.x-s.deskX,s.z-s.deskZ)-.78)<1e-9);
-    const dx=table.x-s.x,dz=table.z-s.z;assert.ok(Math.abs(dx*Math.sin(s.yaw)+dz*Math.cos(s.yaw)-(table.size/2+.395))<1e-6);
+    const dx=table.x-s.x,dz=table.z-s.z;assert.ok(Math.abs(dx*Math.cos(s.yaw)-dz*Math.sin(s.yaw))<1e-6);assert.ok(Math.abs(dx*Math.sin(s.yaw)+dz*Math.cos(s.yaw)-(table.size/2+.395))<1e-6);
     assert.ok(!plan.walk.some(v=>s.x>v.minX-.2&&s.x<v.maxX+.2&&s.z>v.minZ-.2&&s.z<v.maxZ+.2));
    }
   }
@@ -44,9 +47,28 @@ test('steam and broth animate by shared time without scaling furniture or leakin
 test('disposing the hotpot scene removes it and releases its own resources once without disposing borrowed helper geometry',()=>{
  const parent=new T.Group(),helpers=hotpotHelpers(parent);let sharedDisposed=0;for(const g of helpers.sharedGeometries)g.addEventListener('dispose',()=>sharedDisposed++);const room=createHotpotRoom(helpers),pot=room.group.getObjectByName('hotpot-pot-0');let bowlDisposed=0;pot.children[0].geometry.addEventListener('dispose',()=>bowlDisposed++);room.dispose();room.dispose();room.update(100);assert.equal(parent.children.length,0);assert.equal(sharedDisposed,0);assert.equal(bowlDisposed,1);helpers.dispose();
 });
-test('the real imported drawers clear the shared tabletop and corner apron throughout their full open travel',async()=>{
+test('the imported drawers clear the top, pedestal and adjacent drawers through the full travel',async()=>{
  const {scene}=await loadGeometry('desk-v2.glb'),source=scene.getObjectByName('DeskDrawer'),parent=new T.Group(),helpers=hotpotHelpers(parent),room=createHotpotRoom(helpers);parent.updateMatrixWorld(true);
- for(const s of HOTPOT_SEATS){const drawer=source.clone(true);drawer.rotation.y=s.yaw;for(const amount of[0,.25,.5,.75,1]){drawer.position.set(s.deskX-Math.sin(s.yaw)*amount*.24,0,s.deskZ-Math.cos(s.yaw)*amount*.24);drawer.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(drawer,true);const table=room.group.getObjectByName('hotpot-table-'+s.tableId);for(const mesh of table.children.filter(o=>o.isMesh)){const other=new T.Box3().setFromObject(mesh,true);const dx=Math.min(bounds.max.x,other.max.x)-Math.max(bounds.min.x,other.min.x),dy=Math.min(bounds.max.y,other.max.y)-Math.max(bounds.min.y,other.min.y),dz=Math.min(bounds.max.z,other.max.z)-Math.max(bounds.min.z,other.min.z);assert.ok(dx<=.0001||dy<=.0001||dz<=.0001,`seat ${s.id}, drawer ${amount}: furniture overlap ${dx}, ${dy}, ${dz}`);}}}
+ for(const s of HOTPOT_SEATS){
+  const drawer=source.clone(true),t=HOTPOT_TABLES[s.tableId];
+  drawer.scale.set(s.drawerScale,1,s.drawerScale);
+  // Test in the drawer's coordinate system: the world AABB includes
+  // empty corners outside a rotated drawer.
+  const local=new T.Matrix4().makeRotationY(s.yaw).setPosition(s.deskX,0,s.deskZ).invert();
+  const table=room.group.getObjectByName('hotpot-table-'+s.tableId);
+  for(const amount of[0,.25,.5,.75,1]){
+   drawer.position.set(0,0,-amount*.40);
+   drawer.updateMatrixWorld(true);
+   const bounds=new T.Box3().setFromObject(drawer,true);
+   const inner=t.size/2-.385-bounds.max.z;
+   assert.ok(Math.max(-bounds.min.x,bounds.max.x)<inner*Math.tan(Math.PI/t.sides),'drawers share a corner at '+s.id);
+   for(const mesh of table.children.filter(o=>o.isMesh)){
+    const other=new T.Box3().setFromBufferAttribute(mesh.geometry.attributes.position).applyMatrix4(local.clone().multiply(mesh.matrixWorld));
+    const overlap=other.intersect(bounds).getSize(new T.Vector3());
+    assert.ok(Math.min(overlap.x,overlap.y,overlap.z)<=.0001,'furniture overlap at '+s.id+' travel '+amount);
+   }
+  }
+ }
  room.dispose();helpers.dispose();
 });
 

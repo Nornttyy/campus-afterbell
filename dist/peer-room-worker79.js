@@ -1,4 +1,4 @@
-import {PeerRoomHost} from './peer-room-host79.js?v=campus-297&rev=297';
+import {PeerRoomHost} from './peer-room-host79.js?v=campus-298&rev=298';
 let host,timer;
 const advance=()=>host.advance(performance.now());
 self.onmessage=({data:m})=>{

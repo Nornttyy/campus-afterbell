@@ -27,6 +27,16 @@ export const BUS=Object.freeze({
  cab,board:{x:boardX,z:cab.z+.84,faceZ:cab.z+.13,yaw:Math.PI}, lockerZ:-5.02
 });
 const {low,high,body}=BUS;
+// The boarding-side run ends in a short quarter light at the front
+// staircase (00:52). The opposite bank runs through to the cab.
+export function coachWindowBays(boardingSide){
+ const start=body.minX,end=boardingSide?BUS.entry.minX:BUS.entry.maxX;
+ const quarter=boardingSide?(BUS.entry.maxX-BUS.entry.minX)*.62:0;
+ const count=boardingSide?7:Math.ceil((end-start)/2.8);
+ const horizontal=Array.from({length:count+1},(_,i)=>start+(end-quarter-start)*i/count);
+ if(boardingSide)horizontal.push(end);
+ return horizontal.slice(1).map((to,i)=>({from:horizontal[i],to}));
+}
 // Heights are above each deck. The lip ends behind the passenger's shins.
 export const COACH_CUSHION=Object.freeze({
  'bus-seat':Object.freeze({top:.410,width:.693,depth:.558,centerZ:-.037}),

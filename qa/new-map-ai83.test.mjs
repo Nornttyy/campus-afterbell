@@ -60,11 +60,12 @@ test('dorm lower and upper bunk visibility uses their real heights and each room
  const remote=r.students.find(a=>r.seats[a.seatId].roomId===2);assert.equal(canSee(face({...r.teacher,...point},remote),remote,[],r.layout),false);
 });
 
-test('hotpot all four orientations preserve their own book, drawer and chair exit',()=>{
- const r=quiet('hotpot');r._advanceTeacher=()=>{};r._perceive=()=>{};
+for(const [seed,places] of [[73,32],[6,36]])test('hotpot all eight orientations preserve their own book, drawer and chair exit for '+places+' seats',()=>{
+ const r=new SoloStudentRound({map:'hotpot',target:10000,seed});r.start();r._advanceTeacher=()=>{};r._perceive=()=>{};
  for(const a of r.students)if(a!==r.player){a.seated=false;a.visible=false;a.seatId=null;}
  const plan=diningPlanForSeats(r.seats);
- assert.equal(new Set(plan.seats.map(s=>s.yaw)).size,4);
+ assert.equal(plan.seats.length,places);
+ assert.equal(new Set(plan.seats.map(s=>s.yaw)).size,8);
  for(const seat of plan.seats){
   Object.assign(r.player,{seated:false,seatId:null,x:seat.x,z:seat.z,_drawnSlot:null,_heldSource:null,_slots:[]});
   assert.equal(r.interact(seat.id),'seated');assert.equal(r.setDrawerOpen(true),true);

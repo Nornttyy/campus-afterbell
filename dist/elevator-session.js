@@ -1,6 +1,6 @@
-import {BUS} from './bus-layout86.js?v=campus-295&rev=295';
-import {LIFT,isCampusMap,campusFloor,ELEVATOR_ENABLED,moveInRoom} from './classroom-layout.js?v=campus-297&rev=297';
-import {playableCampusMap} from './campus-destinations.js?v=campus-297&rev=297';
+import {BUS} from './bus-layout86.js?v=campus-298&rev=298';
+import {LIFT,isCampusMap,campusFloor,ELEVATOR_ENABLED,moveInRoom} from './classroom-layout.js?v=campus-298&rev=298';
+import {playableCampusMap} from './campus-destinations.js?v=campus-298&rev=298';
 import {normalWalkSpeed,movementScale} from './movement55.js?v=campus-291&rev=291';
 
 // Two seconds for closing/settling, plus one second per floor crossed.
