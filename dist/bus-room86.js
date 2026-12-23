@@ -6,10 +6,10 @@ import {coachDistanceAt,COACH_BRAKE_SECONDS,ROAD_SECTION_LENGTH,sectionRandom} f
 import {createExcursionRoad} from './excursion-road91.js?v=campus-296&rev=296';
 import {END_ORIGIN} from './campus-ends.js?v=campus-101&rev=189';
 import {makeSchoolChair} from './school-furniture91.js?v=campus-283&rev=283';
-import {BUS,coachWindowBays,COACH_STORAGE,coachStorageFor,coachItemOffset,coachSeatAhead,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-298&rev=298';
-import {seatPads,stationBay,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-298&rev=298';
+import {BUS,coachWindowBays,COACH_STORAGE,coachStorageFor,coachItemOffset,coachSeatAhead,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=299';
+import {seatPads,stationBay,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-299&rev=299';
 import {paintCityBays,paintFoliage} from './excursion-city93.js?v=campus-296&rev=296';
-import {createToiletRoom} from './toilet-room70.js?v=campus-296&rev=296';
+import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=299';
 
 export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationDoorModel,roleLocker,schoolBell,hallLamp,boardInk,stationFloor,fluorescents,finishes={}}){
  const group=new T.Group();group.name='excursion-ground-floor';scene.add(group);group.visible=false;
@@ -458,23 +458,28 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   const stepWall=C('#f5f1e7',.77),stepFoot=C('#1c305e',.75);
   for(const S of BUS.flights){
    const bottom=S.rise>0?S.minX:S.maxX,run=(S.maxX-S.minX)*S.rise,z=(S.minZ+S.maxZ)/2;
-   const count=12,tread=Math.abs(run)/count,rise=(U-L)/count,span=S.maxZ-S.minZ;
+   const count=S.treads,tread=Math.abs(run)/count,rise=(U-L)/count,span=S.maxZ-S.minZ;
    for(let i=0;i<count;i++){
     const x=bottom+run*(i+.5)/count,h=L+(i+1)*rise;
     B(riser,x,h-rise*.5-.014,z,tread-.002,rise-.017,span);
     B(stepRubber,x-S.rise*.005,h-.014,z,tread+.009,.028,span);
     B(stepNose,x-S.rise*(tread*.5-.021),h+.002,z,.042,.005,span-.016);
    }
+   // The upper stringer carries the whole run clear of the floor.
+   const at=t=>bottom+run*t,lip=1/count,cap=L+rise*2;
+   const heel=lip*3,join=cap+.08,end=U-rise*.78;
+   profile(stepWall,[[at(heel),join+.016],[at(1),end+.016],
+     [at(1),end-rise*.32],[at(heel),join-rise*.32]],S.minZ+.002,span-.004);
    for(const side of [-1,1]){
     const edge=z+side*span/2;
     // The first tread is exposed. A low plinth under the flight carries
     // the sloping stringer, which terminates flush with the deck cut-out.
-    const at=t=>bottom+run*t,lip=tread/Math.abs(run),cap=L+rise*2;
-    const top=1-(cap-L)/(U-L);
+    // The dark base ends below the third tread. The upper run has a
+    // sloping underside, visible past the front seat divider (03:20).
     profile(stepFoot,[[bottom,L],[bottom,L+rise],[at(lip),L+rise],
-      [at(lip),cap],[at(.24),cap+.12],[at(1),cap+.12],[at(1),L]],edge-.0385,.077);
-    profile(stepWall,[[at(lip),cap],[at(lip),cap+rise*.66],
-      [at(top+lip*.34),U],[at(1),U],[at(1),cap+.12],[at(.24),cap+.12]],edge-.0385,.077);
+      [at(lip),cap],[at(heel),join],[at(heel),L]],edge-.0385,.077);
+    profile(stepWall,[[at(lip),cap],[at(lip),cap+rise*.55],
+      [at(1-1.55*lip),U],[at(1),U],[at(1),end-rise*.32],[at(heel),join-rise*.32],[at(heel),join]],edge-.0385,.077);
    }
   }
   // Passenger access is a single flight fitted between solid side plates.
@@ -534,7 +539,8 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   for(const edge of [doorX-half,doorX+half])B(trim,edge,L+partitionH/2,wallZ,.037,partitionH,.133,cockpit);
   driverGate=new T.Group();driverGate.name='coach-driver-partition-door';
   driverGate.position.set(doorX,L,wallZ-.148);driverGate.rotation.y=Math.PI/2;vehicle.add(driverGate);
-  B(enamel,0,1.133,0,.108,2.266,2*half+.018,driverGate);
+  const leafHeight=2.14;
+  B(enamel,0,leafHeight/2,0,.108,leafHeight,2*half+.018,driverGate);
   const legend=texture(768,216,(c,w,h)=>{
    c.fillStyle='#132849';c.textAlign='center';
    c.font='bold 109px "PingFang SC","Microsoft YaHei",sans-serif';c.fillText('驾驶室',w*.57,109);
@@ -544,17 +550,27 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   });
   const ink=C('#f8fcff',.89,{transparent:true,map:legend,depthWrite:false});
   for(const side of [-1,1]){
-   B(navy,side*.056,2.145,0,.012,.199,2*half,driverGate);
-   B(trim,side*.061,1.628,0,.024,.804,.805,driverGate);
-   B(cabGlass,side*.074,1.628,0,.014,.743,.746,driverGate);
-   sign(ink,side*.059,1.058,0,1.12,.315,side*Math.PI/2,driverGate);
+   B(navy,side*.056,leafHeight-.122,0,.012,.199,2*half,driverGate);
+   B(trim,side*.061,1.518,0,.024,.804,.805,driverGate);
+   B(cabGlass,side*.074,1.518,0,.014,.743,.746,driverGate);
+   sign(ink,side*.059,.953,0,1.12,.315,side*Math.PI/2,driverGate);
    for(const z of [-.529,.529]){
-    B(trim,side*.062,.956,z,.027,.213,.062,driverGate);
-    B(skirt,side*.077,.956,z,.012,.166,.036,driverGate);
+    B(trim,side*.062,.91,z,.027,.213,.062,driverGate);
+    B(skirt,side*.077,.91,z,.012,.166,.036,driverGate);
    }
   }
-  B(trim,doorX,L+2.29,wallZ,2*half,.066,.14,cockpit);
-  B(cabGlass,doorX,L+(partitionH+2.32)/2,wallZ,2*half,partitionH-2.32,.07,cockpit);
+  // From the passenger stair (00:56, 05:20) a recessed louvre fills the
+  // lower panel. It slides behind the blackboard with the door.
+  B(navy,-.057,.379,0,.012,.736,2*half,driverGate);
+  B(trim,-.065,.392,0,.018,.60,.941,driverGate);
+  B(blackSeal,-.076,.392,0,.012,.55,.882,driverGate);
+  for(let i=0;i<10;i++){
+   const vane=B(skirt,-.086,.148+i*.054,0,.017,.024,.872,driverGate);
+   vane.rotation.z=-.48;
+  }
+  B(trim,doorX,L+leafHeight+.024,wallZ,2*half,.066,.14,cockpit);
+  const transomBase=leafHeight+.054;
+  B(cabGlass,doorX,L+(partitionH+transomBase)/2,wallZ,2*half,partitionH-transomBase,.07,cockpit);
   bakeStatic(driverGate);
   // Reuse the same shaped upholstery and piping as passenger seats, then add
   // a proper pedestal and arm supports instead of assembling the seat from boxes.

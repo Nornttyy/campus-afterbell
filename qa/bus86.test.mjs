@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createSoloRound,SoloTeacherRound,SoloStudentRound} from '../dist/solo-round.js';
 import {CampusRoom} from '../dist/room-simulation.js';
-import {BUS,coachWindowBays,BUS_POSTS,BUS_SEATS,BUS_RESTROOM,BUS_FURNITURE,COACH_STORAGE,coachStorageFor,coachSeatAhead,hasCoachBulkhead,busSight,busFloorHeight,busBlocked,onBusStair,busRoute,moveOnBus} from '../dist/bus-layout86.js';
-import {toiletDoorPose,toiletDoorSolids} from '../dist/toilet-layout70.js';
+import {BUS,coachWindowBays,BUS_POSTS,BUS_SEATS,BUS_RESTROOM,coachDoorSolids,BUS_FURNITURE,COACH_STORAGE,coachStorageFor,coachSeatAhead,hasCoachBulkhead,busSight,busFloorHeight,busBlocked,onBusStair,busRoute,moveOnBus} from '../dist/bus-layout86.js';
+import {stallPoint,stallFrontZ,toiletDoorPose,toiletDoorSolids} from '../dist/toilet-layout70.js';
 import {LIFT,postApproach,createLayoutContext,clearWallSegment,actorFloorHeight} from '../dist/classroom-layout.js';
 import {elevatorDuration} from '../dist/elevator-session.js';
 import {canSee,chalkHit} from '../dist/classroom-rules.js';
@@ -162,20 +162,22 @@ test('left station door is shut through recess and opens onto the yard at the be
 test('both coach cubicles admit players and support the same cabinet, flush and plunger as the toilet floor',()=>{
  for(const id of [38,39]){
   const r=new SoloStudentRound({map:'bus'});r.start();r._advanceTeacher=()=>{};
-  const p=r.player,seat=r.seats[id],x=seat.x+.5;
-  const stall=BUS_RESTROOM.stalls.find(s=>s.id===id),doorZ=toiletDoorPose(stall,0).z;
-  assert.ok(doorZ<-13.8&&seat.z<doorZ-.9);
+  const p=r.player,seat=r.seats[id];
+  const stall=BUS_RESTROOM.stalls.find(s=>s.id===id),front=stallFrontZ(stall);
+  const dx=Math.round(Math.sin(stall.yaw)),dz=Math.round(Math.cos(stall.yaw));
+  const fromDoor=q=>(q.x-stall.x)*dx+(q.z-stall.z)*dz-front;
+  assert.ok(fromDoor(seat)<-.9);
   assert.ok(Math.abs(toiletDoorSolids(stall,0)[0].maxY-stall.panelHeight-.06)<1e-6);
-  Object.assign(p,{seated:false,seatId:null,busDeck:0,x,z:doorZ+.45});
-  const walkIn=actor=>moveOnBus(actor,0,-.92,.18,r.layout);
-  assert.ok(walkIn(p).z>doorZ+.17,'closed door blocks the aisle');
+  Object.assign(p,{seated:false,seatId:null,busDeck:0,...stallPoint(stall,.32,front+.45)});
+  const walkIn=actor=>moveOnBus(actor,-dx*.92,-dz*.92,.18,r.layout);
+  assert.ok(fromDoor(walkIn(p))>.17,'closed door blocks the aisle');
   assert.ok(r.toggleToiletDoor(id));r.step(.55);
-  assert.ok(walkIn({...p,isPlayer:false,networkHuman:false}).z>doorZ+.17);
-  Object.assign(p,walkIn(p));assert.ok(p.z<doorZ-.4);
+  assert.ok(fromDoor(walkIn({...p,isPlayer:false,networkHuman:false}))>.17);
+  Object.assign(p,walkIn(p));assert.ok(fromDoor(p)<-.4);
   assert.equal(r.interact(id),'seated');assert.equal(r.setDrawerOpen(true),true);
   assert.equal(r.snapshot().drawer.slots.length,2);
   p._slots[0].action='drink';assert.ok(r.takeSlot(0));
-  r.setLook(0,1.1);r._drawerRoll=()=>.04;assert.ok(r.dropIntoToilet(id));
+  r.setLook(stall.yaw,1.1);r._drawerRoll=()=>.04;assert.ok(r.dropIntoToilet(id));
   assert.ok(r.snapshot().toiletClogs[id]);assert.equal(r.snapshot().toiletFlushes[id].item,'drink');
   const tool=[...r.groundItems.values()].find(t=>t.action==='plunger'&&Math.hypot(t.x-seat.x,t.z-seat.z)<.65);
   assert.ok(tool);assert.equal(r.takeGroundItem(tool.id),false);
@@ -190,10 +192,10 @@ test('two players share the coach stall door and cannot flush through the deck a
  const host=room.join({rolePreference:'teacher'}),a=room.join({}),b=room.join({});
  room.begin(host);room.sim.stage='class';
  const id=38,seat=room.sim.seats[id],player=a.context.player;
- Object.assign(player,{x:seat.x+.5,z:seat.z+2.12,seated:false,seatId:null,busDeck:0});
+ Object.assign(player,{...stallPoint(seat,.5,2.12),seated:false,seatId:null,busDeck:0});
  assert.ok(room.command(a,'toggleToiletDoor',[id]));room.tick(.55);
  const opened=room.snapshot(a).toiletDoors[id];assert.ok(opened>.95);assert.equal(room.snapshot(b).toiletDoors[id],opened);
- Object.assign(player,{x:seat.x,z:seat.z+.75,busDeck:1,pitch:1.2,_selectedSlot:0,_drawnSlot:0});
+ Object.assign(player,{...stallPoint(seat,0,.75),busDeck:1,pitch:1.2,_selectedSlot:0,_drawnSlot:0});
  player._slots=[{id:0,action:'drink',heldBy:player.id,progress:0,temporary:true}];
  assert.equal(room.command(a,'dropIntoToilet',[id]),false);
  player.busDeck=0;assert.ok(room.command(a,'dropIntoToilet',[id]));
@@ -273,5 +275,28 @@ test('bus window runs stop at the door and cab, with a short pane only on the bo
    assert.ok(width(b)>.2);
    if(i)assert.equal(b.from,bays[i-1].to);
   }
+ }
+});
+
+test('the staggered lower banks have an entry-side divider and leave a gap at each stair',()=>{
+ const rear=BUS_SEATS.filter(s=>s.busDeck===0&&s.z<-13.3);
+ const near=BUS_SEATS.filter(s=>s.busDeck===0&&s.z>-13.3);
+ assert.equal(rear.length,8);assert.equal(near.length,8);
+ assert.ok(rear[0].x<near[0].x);
+ assert.equal(rear[0].x,BUS.speaker.x);
+ assert.ok(rear.at(-1).deskX+COACH_STORAGE.depth/2+.81<BUS.flights[0].minX);
+ assert.ok(near[0].x-.39-.81>BUS.flights[1].maxX);
+});
+test('both independent coach stall doors open clear of the centreline and the stepwell',()=>{
+ const [tail,side]=BUS_RESTROOM.stalls;
+ assert.ok(Math.abs(Math.cos(tail.yaw-side.yaw))<1e-6);
+ assert.ok(tail.x+.87<BUS.flights[1].minX);
+ assert.equal(BUS_RESTROOM.solids.filter(s=>s.id.startsWith('toilet-rear-')).length,2);
+ const ctx={busDeparted:true,furnitureDynamicSolids:coachDoorSolids({toiletDoors:{38:1,39:1}})};
+ const start={x:1,z:(BUS.body.minZ+BUS.body.maxZ)/2,busDeck:0};
+ assert.ok(moveOnBus(start,-6.55,0,.23,ctx).x<-5.54);
+ for(const s of BUS_RESTROOM.seats){
+  assert.equal(busBlocked(s.exitX,s.exitZ,.23,0,ctx),false);
+  assert.ok(busRoute(start,{x:s.exitX,z:s.exitZ,busDeck:0},.18,ctx).length);
  }
 });

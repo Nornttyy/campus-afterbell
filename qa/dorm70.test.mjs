@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import * as T from '../dist/vendor/three.module.js';
-import {DORM_BUNKS,DORM_BEDS,DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_PILLOW,DORM_CABINET,DORM_BOUNDS,DORM_ROOMS,DORM_ROOM_BOUNDS,DORM_SHELL_SOLIDS,dormBodyOffset,dormCabinetDoorPose,dormCabinetDoorSolids} from '../dist/dorm-layout70.js';
+import {DORM_BUNKS,DORM_BEDS,DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_PILLOW,DORM_CABINET,DORM_SHELVES,DORM_BOUNDS,DORM_ROOMS,DORM_ROOM_BOUNDS,DORM_SHELL_SOLIDS,dormBodyOffset,dormCabinetDoorPose,dormCabinetDoorSolids} from '../dist/dorm-layout70.js';
 import {createDormRoom} from '../dist/dorm-room70.js';
 import {createLayoutContext,walkRoute,blocked,moveInRoom,enclosureVolumes,clearWallSegment,ceilingVolumes} from '../dist/classroom-layout.js';
 import {hotpotHelpers} from './hotpot70-helpers.mjs';
@@ -76,4 +76,32 @@ test('crawling students fit under either row of bunks and cannot stand until cle
   const platform=DORM_SOLIDS.find(s=>s.id==='dorm-platform-'+b.id+'-0');
   assert.ok(platform.minY>.92);
  }
+});
+
+test('wall cupboards leave the bunk entrance open and hold two objects on distinct local shelves',()=>{
+ const parent=new T.Group(),helpers=hotpotHelpers(parent),room=createDormRoom(helpers);
+ try{
+  parent.updateMatrixWorld(true);
+  for(const bed of DORM_BEDS){
+   const cabinet=room.cabinets.get(bed.id),wall=DORM_ROOMS.find(r=>r.id===bed.roomId);
+   assert.equal(cabinet.foodAnchors.length,2);
+   const fromCenter=Math.abs(bed.cabinetZ-wall.z);
+   assert.ok(Math.abs(fromCenter+DORM_CABINET.depth/2-DORM_ROOM_BOUNDS.maxX)<1e-6);
+   assert.ok(bed.cabinetY>bed.supportHeight);
+   assert.ok(bed.cabinetY+DORM_CABINET.height<(bed.level?DORM_ROOM_BOUNDS.height:DORM_BEDS[bed.id+1].supportHeight-.27));
+   for(const [index,anchor] of cabinet.foodAnchors.entries()){
+    const p=anchor.getWorldPosition(new T.Vector3());
+    const shelf=DORM_SOLIDS.find(v=>v.id==='dorm-cabinet-shelf-'+bed.id+'-'+index);
+    assert.ok(Math.abs(p.y-shelf.maxY)<1e-6);
+    assert.ok(Math.abs(anchor.position.y-DORM_SHELVES[index])<1e-6);
+   }
+  }
+  for(const bunk of DORM_BUNKS){
+   const frame=room.group.getObjectByName('dorm-bunk-'+bunk.id);
+   const start=frame.localToWorld(new T.Vector3(0,2.77,1.05));
+   const dir=new T.Vector3(0,0,-1).transformDirection(frame.matrixWorld);
+   assert.equal(new T.Raycaster(start,dir,0,.95).intersectObject(frame,true).length,0);
+   assert.ok(!DORM_SOLIDS.some(v=>v.id==='dorm-upper-frontrail-'+bunk.id));
+  }
+ }finally{room.dispose();helpers.dispose();}
 });

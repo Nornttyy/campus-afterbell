@@ -99,7 +99,9 @@ export function toiletDoorReach(actor,id){
 }
 export function toiletDoorPose(id,openness=0){
  const s=stallFor(id);if(!s)return null;
- return{...stallPoint(s,TOILET_DOOR.hingeX,stallFrontZ(s)),angle:s.yaw+(s.openAngle??TOILET_DOOR.angle)*clamp(openness),openness:clamp(openness)};
+ const amount=clamp(openness),swing=(s.openAngle??TOILET_DOOR.angle)*amount;
+ const pivot=TOILET_DOOR.hingeX+(s.hingeAtEnd?TOILET_DOOR.width:0);
+ return {...stallPoint(s,pivot,stallFrontZ(s)),angle:s.yaw+(s.hingeAtEnd?Math.PI-swing:swing),openness:amount};
 }
 export function toiletDoorSolids(id,openness=0){
  const p=toiletDoorPose(id,openness);if(!p||p.openness>0&&p.openness<1)return[];

@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js';
 import {placeFurniture67} from './furniture-assets67.js?v=campus-99';
-import {stallPoint,stallFrontZ,stallHeight,stallDoorHeight,hasLeftPanel,hasRightPanel,STALL_PIERS,toiletPlanForSeats,toiletDoorPose,TOILET_STALL_SIZE,TOILET_DOOR,TOILET_CABINET,TOILET_SHELVES,TOILET_TRACK,toiletCabinetDoorPose,toiletDoorSolids,toiletCabinetDoorSolids} from './toilet-layout70.js?v=campus-295&rev=295';
-export * from './toilet-layout70.js?v=campus-295&rev=295';
+import {stallPoint,stallFrontZ,stallHeight,stallDoorHeight,hasLeftPanel,hasRightPanel,STALL_PIERS,toiletPlanForSeats,toiletDoorPose,TOILET_STALL_SIZE,TOILET_DOOR,TOILET_CABINET,TOILET_SHELVES,TOILET_TRACK,toiletCabinetDoorPose,toiletDoorSolids,toiletCabinetDoorSolids} from './toilet-layout70.js?v=campus-299&rev=299';
+export * from './toilet-layout70.js?v=campus-299&rev=299';
 
 function ellipseRing(outerX,outerZ,innerX,innerZ,height){
  const shape=new T.Shape();shape.absellipse(0,0,outerX,outerZ,0,Math.PI*2,false);const hole=new T.Path();hole.absellipse(0,0,innerX,innerZ,0,Math.PI*2,true);shape.holes.push(hole);
@@ -151,14 +151,16 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
   mouth.scale.set(1.22,1,1.22);mouth.name='toilet-bowl-opening-'+s.id;mouth.castShadow=mouth.receiveShadow=false;
   seats.set(s.id,{group:stall,toilet:pick,target:pick,fixture,mouth,seatTarget,exitTarget,...seat});
   {
-  const hinge=new T.Group();hinge.name='toilet-door-hinge-'+s.id;hinge.position.set(...point(TOILET_DOOR.hingeX,0,sideEnd));hinge.rotation.y=s.yaw;group.add(hinge);
+  const hinge=new T.Group();hinge.name='toilet-door-hinge-'+s.id;const closed=toiletDoorPose(s,0);
+  hinge.position.set(closed.x,0,closed.z);hinge.rotation.y=closed.angle;group.add(hinge);
+  const outside=s.hingeAtEnd?-1:1;
   const door=box(panel,[TOILET_DOOR.width/2,TOILET_DOOR.bottom+doorHeight/2,0],[TOILET_DOOR.width,doorHeight,TOILET_DOOR.depth],null,hinge);door.name='toilet-door-'+s.id;door.userData={animated:true,seatId:s.id,doorId:s.id,interaction:'cubicle-door'};
   box(steel,[TOILET_DOOR.handleX,.91,0],[.098,.148,.057],null,hinge);
   for(const y of[.49,Math.min(1.55,doorHeight+.105)])render(hingeGeo,steel,[.004,y,0],hinge);
   for(const side of[-1,1])render(knobGeo,edge,[TOILET_DOOR.handleX,.91,side*.048],hinge);
-  const plaque=render(signGeo,signMaps[0],[TOILET_DOOR.width*.56,doorHeight-.06,.027],hinge);
+  const plaque=render(signGeo,signMaps[0],[TOILET_DOOR.width*.56,doorHeight-.06,.027*outside],hinge,[0,s.hingeAtEnd?Math.PI:0,0]);
   plaque.name='toilet-occupancy-'+s.id;
-  const notice=render(posterGeo,posterMat,[TOILET_DOOR.width/2,TOILET_DOOR.bottom+doorHeight*.5+.005,-.027],hinge,[0,Math.PI,0]);
+  const notice=render(posterGeo,posterMat,[TOILET_DOOR.width/2,TOILET_DOOR.bottom+doorHeight*.5+.005,-.027*outside],hinge,[0,s.hingeAtEnd?0:Math.PI,0]);
   notice.name='toilet-notice-'+s.id;
   hinge.traverse(o=>{o.userData.animated=true;});
   Object.assign(hinge.userData,{doorId:s.id,interaction:'cubicle-door'});

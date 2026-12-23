@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {CAMPUS_MAPS,LECTERN,OFFICE,OFFICE_DESKS,BOARD,DETENTION,createSeatLayout,createLayoutContext,updateLayoutDoors,updateSpecialFurnitureCollisions,blocked,moveInRoom,clearWallSegment,ceilingVolumes,enclosureVolumes,floorHeight,actorFloorHeight,actorEyeHeight,actorBodyVolume,boardForMap,detentionForMap} from '../dist/classroom-layout.js';
 import {diningPlanForSeats} from '../dist/hotpot-layout70.js';
 import {TOILET_STALLS,TOILET_CABINET,TOILET_TRACK,TOILET_SHELVES,toiletDoorSolids,toiletCabinetDoorSolids} from '../dist/toilet-layout70.js';
-import {DORM_BEDS,dormCabinetDoorSolids} from '../dist/dorm-layout70.js';
+import {DORM_BEDS,DORM_CABINET,DORM_SHELVES,dormCabinetDoorSolids} from '../dist/dorm-layout70.js';
 import {PLAYGROUND_LAYOUT} from '../dist/playground-layout70.js';
 import {syncDrawerCollisions} from '../dist/drawer-collision58.js';
 import {createSmokeProjectile,stepSmokeProjectile} from '../dist/smoke-physics.js';
@@ -105,8 +105,8 @@ test('projectiles see empty space under hotpot edges and inside open food cupboa
  assert.equal(under.firstImpact,null);assert.ok(under.z>t.z-1,'a narrow pedestal leaves real air below the tabletop');
  for(const map of['toilet','dorm']){
   const c=context(map),place=c.seats[0],toilet=map==='toilet';
-  const front=toilet?TOILET_TRACK.z:.307;
-  const y=toilet?TOILET_CABINET.bottom+(TOILET_SHELVES[1]+TOILET_CABINET.shelfThickness+TOILET_CABINET.doorHeight)/2:place.cabinetY+.6;
+  const front=toilet?TOILET_TRACK.z:DORM_CABINET.depth/2+.017;
+  const y=toilet?TOILET_CABINET.bottom+(TOILET_SHELVES[1]+TOILET_CABINET.shelfThickness+TOILET_CABINET.doorHeight)/2:place.cabinetY+(DORM_SHELVES[1]+.034+DORM_SHELVES[2])/2;
   const yaw=place.cabinetYaw||0,point=d=>({x:place.cabinetX+Math.sin(yaw)*d,y,z:place.cabinetZ+Math.cos(yaw)*d}),a=point(front+.23),b=point(front-.16),key=toilet?'toiletCabinets':'dormCabinets';
   assert.equal(clearEffectSight(a,b,map,c),false,'closed cabinet door occludes its interior');
   updateSpecialFurnitureCollisions(c,{[key]:{0:1}});assert.equal(clearEffectSight(a,b,map,c),true,'open cupboard interior is hollow');

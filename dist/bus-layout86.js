@@ -1,4 +1,4 @@
-import {buildPlan,toiletDynamicSolids,stallFrontZ} from './toilet-layout70.js?v=campus-295&rev=295';
+import {buildPlan,toiletDynamicSolids,stallFrontZ,stallPoint} from './toilet-layout70.js?v=campus-299&rev=299';
 // The station stays in lift coordinates. The two saloons occupy the same x/z
 // footprint, so a position on the coach includes its deck.
 import {HALL,endBounds,liftPlan} from './campus-ends.js?v=campus-101&rev=189';
@@ -18,11 +18,14 @@ export const BUS=Object.freeze({
  body:rect(-6.7,13.4,-15.85,-10.75), station:rect(7.2,12.44,-6.9,stationEndZ),
  lift:rect(schoolCabin.minX,schoolCabin.maxX,schoolCabin.minZ+BUS_LIFT_OFFSET,schoolCabin.maxZ+BUS_LIFT_OFFSET), apron:rect(-8.6,15.5,-18.1,-6.9), forecourt:rect(-8.6,7.18,-7.45,3.2),
  entry:rect(9.15,10.95,-11.20,-9.72), flights:[
-  {...rect(6.14,10.05,-15.62,-14.45),rise:1},
-  {...rect(-5.48,-1.60,-12.15,-10.99),rise:-1}
+  // 00:59–01:03: the front flight meets the end of the cab. The rear
+  // landing extends over the end compartment, beyond the stairwell.
+  {...rect(5.21,cab.minX,-15.62,-14.45),rise:1,treads:9},
+  {...rect(-4.61,-1.60,-12.15,-10.99),rise:-1,treads:9}
  ],
  table:{x:3.06,z:-13.28,size:1.78,top:.875,thickness:.075,chairDistance:1.23},
- speaker:{x:-.86,y:2.91,z:-15.71,yaw:0},
+ // The speaker hangs above the last side-window pair (01:03.5).
+ speaker:{x:-1.80,y:2.91,z:-15.71,yaw:0},
  low:.70, high:3.28, stationDoor:Object.freeze({x:7.18,minZ:-6.04,maxZ:-4.44}), driver:{x:12.29,z:-14.18,yaw:-Math.PI/2,pitch:0},
  cab,board:{x:boardX,z:cab.z+.84,faceZ:cab.z+.13,yaw:Math.PI}, lockerZ:-5.02
 });
@@ -70,7 +73,14 @@ const middle=(body.minZ+body.maxZ)/2;
 // lane in full view from the boarding steps through to the rear flight.
 const outer=1.91,inner=1.135;
 const leftPair=[middle-outer,middle-inner],rightPair=[middle+inner,middle+outer];
-for(const x of [-.33,1.14,2.61,4.08])for(const z of [...leftPair,...rightPair])seat(x,z,Math.PI/2,0,'bus-seat',.89);
+// From the entry (00:57.5–00:58.5) the near bulkhead comes first.
+// On the reverse view (01:02.5–01:03) the window-side bank reaches
+// almost to the side cubicle. Preserve the original seat IDs and pitch.
+for(let row=0;row<4;row++){
+ const pitch=row*1.47;
+ for(const z of leftPair)seat(BUS.speaker.x+pitch,z,Math.PI/2,0,'bus-seat',.89);
+ for(const z of rightPair)seat(.11+pitch,z,Math.PI/2,0,'bus-seat',.89);
+}
 for(const yaw of [0,Math.PI/2,Math.PI,-Math.PI/2]){
  const {x,z}=BUS.table;
  seat(x-Math.sin(yaw)*BUS.table.chairDistance,z-Math.cos(yaw)*BUS.table.chairDistance,yaw,1,'bus-table',.78);
@@ -82,14 +92,24 @@ for(const [x,zs] of [[-4.78,leftPair],[-3.15,leftPair],[-1.52,leftPair],[-.78,ri
 export const BUS_SEATS=Object.freeze(seats);
 // The same two complete cubicles used by the toilet floor, with passenger
 // and fixture IDs kept separate. All geometry is in deck-local coordinates.
-export const BUS_RESTROOM=buildPlan('coach-washroom',[-5.64,-3.96].map((x,col)=>({x,z:-14.48,yaw:0,col,row:0,groupSize:1,front:.59,panelHeight:1.56})),2,seats.length);
+// From the lower aisle (01:01) the two end panels frame the rear
+// window. From the rear stairs (01:03.5) the side door opens along
+// the window beside the last pair of seats. Each has its own back.
+const coachStall={col:0,groupSize:1,front:.59,panelHeight:1.56,hingeAtEnd:true};
+export const BUS_RESTROOM=buildPlan('coach-washroom',[
+ {...coachStall,row:0,x:-5.59,z:-12.22,yaw:Math.PI},
+ {...coachStall,row:1,x:-3.95,z:-14.78,yaw:Math.PI/2}
+],1,seats.length);
 export const BUS_ALL_SEATS=Object.freeze([...seats,...BUS_RESTROOM.seats.map(s=>Object.freeze({...s,map:'bus',busDeck:0,supportHeight:low,playerOnly:true}))]);
 const onLowerDeck=s=>({...s,minY:s.minY+low,maxY:s.maxY+low});
 const fixtureWall=s=>/^toilet-(left|right|rear|pier)-/.test(s.id);
 export const coachDoorSolids=(state={})=>toiletDynamicSolids(state.toiletDoors,state.toiletCabinets,BUS_RESTROOM.stalls).map(onLowerDeck);
 const closedRestroom=coachDoorSolids();
 function insideRestroom(x,z,r=0){
- return BUS_RESTROOM.stalls.some(s=>Math.abs(x-s.x)<.84+r&&z>s.z-1.19-r&&z<s.z+stallFrontZ(s)+r);
+ return BUS_RESTROOM.stalls.some(s=>{
+  const p=stallPoint({x:0,z:0,yaw:-s.yaw},x-s.x,z-s.z);
+  return Math.abs(p.x)<.84+r&&p.z>-1.19-r&&p.z<stallFrontZ(s)+r;
+ });
 }
 export const BUS_WALLS=Object.freeze([
  volume('station-west-rear',7.13,7.23,-6.95,BUS.stationDoor.minZ,0,3.68),

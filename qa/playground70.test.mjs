@@ -82,7 +82,9 @@ test('the midfield stage supports two evenly spaced rows and the teacher can wri
   }
  }
  assert.ok(posts[4].z-posts[0].z>2);
- assert.ok(steps[0].width>9&&steps[0].depth>5);
+ const pitch=(posts[1].x-posts[0].x)/posts[0].height;
+ assert.ok(pitch>.46&&pitch<.58,'post spacing is about half the visible post height');
+ assert.ok(steps[0].width>steps[2].width&&steps[0].depth>steps[2].depth);
  assert.equal(board.x,track.cx);
  assert.ok(board.z>track.cz+steps[0].depth/2&&board.z-track.cz<5);
  Object.assign(r.player,board.writePosition,{seated:false,pitch:0});
@@ -119,4 +121,30 @@ test('field poles scale with the room roster, keep stable in class, and match re
   const solo=createSoloRound({map:'playground'}),teacher=createSoloRound({map:'playground',role:'teacher'});
   assert.equal(solo.snapshot().posts.length,1);assert.equal(teacher.snapshot().posts.length,teacher._team.size);
  }finally{view.dispose();}
+});
+
+test('four midfield stair flights leave open grass at the corners, including physical support and rendering',()=>{
+ const r=createPlaygroundRoom({includeBackground:false,includeSky:false});
+ try{
+  r.group.updateMatrixWorld(true);
+  const {steps,stageParts,colliders}=r.layout,deck=steps[2];
+  const verify=(dx,dz,expected)=>{
+   const x=deck.x+dx,z=deck.z+dz;
+   const y=playgroundFloorHeight(x,z,r.layout);
+   const hit=new T.Raycaster(new T.Vector3(x,2,z),new T.Vector3(0,-1,0),0,3).intersectObject(r.group,true)[0];
+   const boxes=colliders.filter(b=>b.walkable&&x>=b.minX&&x<=b.maxX&&z>=b.minZ&&z<=b.maxZ);
+   assert.equal(Math.max(0,...boxes.map(b=>b.maxY)),expected);
+   assert.equal(y,expected);
+   assert.ok(hit&&Math.abs(hit.point.y-expected)<.005,'rendered surface follows the step at '+[dx,dz]);
+  };
+  assert.equal(stageParts.length,7);
+  for(const sx of [-1,1])for(const sz of [-1,1]){
+   for(const step of steps.slice(0,2)){
+    const x=sx*(step.width/2-.10),z=sz*(step.depth/2-.10);
+    verify(x,sz*.2,step.top);
+    verify(sx*.2,z,step.top);
+    verify(x,z,0);
+   }
+  }
+ }finally{r.dispose();}
 });

@@ -1,11 +1,11 @@
 import {fieldBlocks,createCampusSkyline} from './campus-skyline284.js?v=campus-284&rev=284';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
-import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-298&rev=298';
+import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-299&rev=299';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
-import {createDeskItem} from './game-actors.js?v=campus-298&rev=298';
-import {practiceHurdles,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-291&rev=291';
-export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-291&rev=291';
+import {createDeskItem} from './game-actors.js?v=campus-299&rev=299';
+import {practiceHurdles,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-299&rev=299';
+export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-299&rev=299';
 
 // The reference has an OPEN sports ground, not desks standing on a green floor.
 // The track, platform and vending machines share their placement with the rules.
@@ -293,11 +293,15 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  box(coping,[gate.x,2.10,gate.z],[.21,.10,gate.width+.06]);
  panel(fence,[gate.x,3.12,gate.z],gate.width,2,Math.PI/2,.51,'fence');
  box(steel,[gate.x,4.14,gate.z],[.04,.04,gate.width+.04]);
- for(const step of layout.steps){
-  box(platformWhite,[step.x,(step.top+step.bottom)/2,step.z],[step.width,step.top-step.bottom,step.depth]);
-  box(stepEdge,[step.x,step.top-.018,step.z-step.depth/2-.006],[step.width,.036,.026]);
-  box(stepEdge,[step.x,step.top-.018,step.z+step.depth/2+.006],[step.width,.036,.026]);
-  for(let x=step.x-step.width/2+.9;x<step.x+step.width/2;x+=.9)box(stepEdge,[x,step.top+.001,step.z],[.008,.002,step.depth]);
+ // Each staircase ends at the edge of the deck. Use the same
+ // corner cutouts as the floor surface and projectile collision.
+ for(const part of layout.stageParts){
+  box(platformWhite,[part.x,(part.top+part.bottom)/2,part.z],[part.width,part.top-part.bottom,part.depth]);
+ }
+ const deck=layout.steps[2];
+ for(const step of layout.steps)for(const side of [-1,1]){
+  box(stepEdge,[step.x,step.top-.018,step.z+side*(step.depth/2+.006)],[deck.width,.036,.026]);
+  box(stepEdge,[step.x+side*(step.width/2+.006),step.top-.018,step.z],[.026,.036,deck.depth]);
  }
  const poles=new T.InstancedMesh(ownGeo(new T.CylinderGeometry(1,1,1,12)),wood,8);
  poles.name='playground-capture-posts';poles.castShadow=poles.receiveShadow=true;group.add(poles);
