@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {BUS,BUS_SEATS,BUS_POSTS,BUS_RESTROOM} from './bus-layout86.js?v=campus-298&rev=298';
+import {BUS,BUS_SEATS,BUS_POSTS,BUS_RESTROOM,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=299';
 import {sectionRandom} from './excursion-journey91.js?v=campus-93';
 
 // Upholstered pieces taper and lean independently of the passenger's level
@@ -85,9 +85,18 @@ export function seatPads(cushion){
   [high-.066,w-.074,.174,-.287,.038],[high-.015,w-.087,.162,-.292,.035],
   [high,w-.109,.143,-.294,.028]
  ];
- // A rolled cap over a tapered back. Its entire cross-section curves
- // through the shoulder seam instead of ending in a second square block.
- const head=[
+ // The passenger head pad has flat sides with a narrow band at
+ // each end (01:00.5 and 01:08.5). Keep the driver's rolled head pad.
+ const passenger=cushion===COACH_CUSHION['bus-seat'];
+ const head=passenger?[
+  [high-.005,w-.17,.14,-.293,.018],
+  [high+.008,w-.158,.161,-.294,.019],
+  [high+.033,w-.149,.182,-.294,.020],
+  [high+.141,w-.149,.182,-.294,.020],
+  [high+.168,w-.152,.167,-.294,.020],
+  [high+.191,w-.162,.137,-.294,.019],
+  [high+.200,w-.181,.105,-.294,.016]
+ ]:[
   [high-.005,w-.166,.136,-.295,.028],
   [high+.014,w-.130,.165,-.292,.033],
   [high+.048,w-.111,.193,-.289,.043],
@@ -104,7 +113,7 @@ export function seatPads(cushion){
   const start=xyz.length/3;
   for(const [i,[h,width,depth,offset,r]] of rings.entries()){
    for(const outer of [false,true]){
-    const x=width/2-r+(outer?r*.48:-.007);
+    const x=width/2-r+(outer?r*.48:passenger&&rings===head?-.011:-.007);
     xyz.push(side*x,h,offset+face*(depth/2+.003-(outer?r*.129:0)));
     uv.push(+outer,i);
    }

@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {radioAnchor,broadcastBeat,broadcastScale} from './campus-radio93.js?v=campus-298&rev=298';
+import {radioAnchor,broadcastBeat,broadcastScale} from './campus-radio93.js?v=campus-299&rev=299';
 export function mountSchoolRadio(parent,{rounded,mat}){
  const root=new T.Group(),speaker=new T.Group();
  root.name='wall-radio-mount';speaker.name='wall-radio';root.add(speaker);parent.add(root);root.visible=false;

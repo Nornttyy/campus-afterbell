@@ -16,16 +16,33 @@ export function createPlaygroundLayout(options={}){
  const laneCount=4,laneWidth=1.00,outerRadius=width/2-2.35,innerRadius=outerRadius-laneCount*laneWidth;
  const straightHalf=length/2-2.35-outerRadius;
  const track=Object.freeze({cx,cz,outerRadius,innerRadius,straightHalf,laneCount,laneWidth,lineWidth:.07,runout:Math.min(8,outerRadius*.36)});
- const stageZ=cz,stageWidth=Math.min(9.8,innerRadius*1.7),stageDepth=5.1;
- const steps=Array.from({length:3},(_,i)=>Object.freeze({id:'playground-stage-'+i,x:cx,z:stageZ,width:stageWidth-i*.34,depth:stageDepth-i*.34,bottom:i*.18,top:(i+1)*.18}));
+ // In first-detail/0360 the near row spans three gaps of roughly half
+ // a post height each. 0440, 0490 and 0540 show four separate stair
+ // runs, with grass between the ends instead of wraparound corners.
+ // Dimensions are estimates in this scene's units. Keep the board anchor.
+ const stageZ=cz,postHeight=2.12,tread=.27;
+ const deckWidth=Math.min(5.50,Math.max(3.4,innerRadius*1.7-4*tread)),deckDepth=4.02;
+ const steps=Array.from({length:3},(_,i)=>{
+  const run=(2-i)*tread;
+  return Object.freeze({id:'playground-stage-'+i,x:cx,z:stageZ,width:deckWidth+2*run,depth:deckDepth+2*run,bottom:i*.18,top:(i+1)*.18,run});
+ });
+ // Partition each layer into disjoint rectangles shared by the mesh,
+ // ray tests, floor height and physical support for dropped objects.
+ const stageParts=Object.freeze(steps.flatMap(step=>[
+  Object.freeze({...step,depth:deckDepth}),
+  ...(step.run?[-1,1].map(side=>Object.freeze({...step,
+    id:step.id+(side<0?'-north':'-south'),
+    z:stageZ+side*(deckDepth+step.run)/2,width:deckWidth,depth:step.run
+  })):[])
+ ]));
  const postCount=Math.min(8,Math.max(1,Math.round(finite(options.postCount,8))));
  const rows=[Math.ceil(postCount/2),Math.floor(postCount/2)];
- const spacing=(steps[2].width-1.45)/3;
+ const spacing=Math.min(postHeight*.53,(deckWidth-1.1)/3);
  const posts=rows.flatMap((count,row)=>Array.from({length:count},(_,column)=>Object.freeze({
   id:(row?rows[0]:0)+column,x:cx+(column-(count-1)/2)*spacing,
-  z:stageZ+(postCount===1?0:(row?1:-1)*1.13),y:steps[2].top,height:2.12,radius:.103,yaw:Math.PI
+  z:stageZ+(postCount===1?0:(row?1:-1)*1.36),y:steps[2].top,height:postHeight,radius:.103,yaw:Math.PI
  })));
- const boardZ=cz+stageDepth/2+2.20;
+ const boardZ=cz+4.75;
  // Keep the lectern side clear of the stepped platform. The writing surface,
  // teacher, line of sight and the support feet share this one definition.
  const board=Object.freeze({id:'playground-teacher-board',x:cx,z:boardZ,y:1.39,width:5.42,height:1.46,faceOffset:.061,yaw:0,
@@ -74,7 +91,7 @@ export function createPlaygroundLayout(options={}){
   volume('playground-south-wall',minX,maxX+.15,maxZ,maxZ+.15),
   volume('playground-east-wall-a',maxX,maxX+.15,minZ,entranceMin),
   volume('playground-east-wall-b',maxX,maxX+.15,entranceMax,maxZ),
-  ...steps.map(s=>volume(s.id,s.x-s.width/2,s.x+s.width/2,s.z-s.depth/2,s.z+s.depth/2,s.bottom,s.top,{walkable:true,kind:'step'})),
+  ...stageParts.map(s=>volume(s.id,s.x-s.width/2,s.x+s.width/2,s.z-s.depth/2,s.z+s.depth/2,s.bottom,s.top,{walkable:true,kind:'step'})),
   ...posts.map(p=>volume('playground-post-'+p.id,p.x-p.radius,p.x+p.radius,p.z-p.radius,p.z+p.radius,p.y,p.y+p.height,{kind:'post'})),
   ...vending.map(v=>volume(v.id,v.x-v.depth/2,v.x+v.depth/2,v.z-v.width/2,v.z+v.width/2,0,v.height,{kind:'vending'})),
   ...coolers.map((c,i)=>volume(i?'station-cart-'+i:'ice-cream-cart',c.x-.365,c.x+.365,c.z-.75,c.z+.75,.22,.97)),
@@ -86,7 +103,7 @@ export function createPlaygroundLayout(options={}){
    })
   ])
  ];
- return Object.freeze({cooler,coolers,supplySign,speaker,bounds:Object.freeze({minX,maxX,minZ,maxZ,width,length}),track,steps:Object.freeze(steps),posts:Object.freeze(posts),board,bars:Object.freeze(bars),vending:Object.freeze(vending),notices:Object.freeze(notices),colliders:Object.freeze(colliders),entrance:Object.freeze({x:maxX,z:entranceZ,minZ:entranceMin,maxZ:entranceMax,width:entranceWidth,yaw:-Math.PI/2}),connector:Object.freeze({minX:maxX,maxX:maxX+.20,minZ:entranceMin,maxZ:entranceMax}),evidence:'reference-ratio reconstruction from 0300/0310/0340; exact dimensions unmeasured'});
+ return Object.freeze({cooler,coolers,supplySign,speaker,bounds:Object.freeze({minX,maxX,minZ,maxZ,width,length}),track,steps:Object.freeze(steps),stageParts,posts:Object.freeze(posts),board,bars:Object.freeze(bars),vending:Object.freeze(vending),notices:Object.freeze(notices),colliders:Object.freeze(colliders),entrance:Object.freeze({x:maxX,z:entranceZ,minZ:entranceMin,maxZ:entranceMax,width:entranceWidth,yaw:-Math.PI/2}),connector:Object.freeze({minX:maxX,maxX:maxX+.20,minZ:entranceMin,maxZ:entranceMax}),evidence:'reference-ratio reconstruction from 0300/0310/0340; exact dimensions unmeasured'});
 }
 // Shared points on the front of the cabinet, in metres. Picking and reach
 // checks use the same points for every orientation of the cabinet.
@@ -136,5 +153,5 @@ export function onRunningTrack(x,z,track=PLAYGROUND_LAYOUT.track){
  const west=track.cx-x,along=track.cz-z-track.straightHalf;
  return (r>=track.innerRadius&&r<=track.outerRadius)||(along>=0&&along<=track.runout&&west>=track.innerRadius&&west<=track.outerRadius);
 }
-export function playgroundFloorHeight(x,z,layout=PLAYGROUND_LAYOUT){let y=0;for(const s of layout.steps)if(Math.abs(x-s.x)<=s.width/2&&Math.abs(z-s.z)<=s.depth/2)y=Math.max(y,s.top);return y;}
+export function playgroundFloorHeight(x,z,layout=PLAYGROUND_LAYOUT){let y=0;for(const s of layout.stageParts)if(Math.abs(x-s.x)<=s.width/2&&Math.abs(z-s.z)<=s.depth/2)y=Math.max(y,s.top);return y;}
 export function playgroundWalkable(x,z,r=.18,layout=PLAYGROUND_LAYOUT){const b=layout.bounds,c=layout.connector;return(x>=b.minX+r&&x<=b.maxX-r&&z>=b.minZ+r&&z<=b.maxZ-r)||(x>=b.maxX-r-.01&&x<=c.maxX+r&&z>=c.minZ+r&&z<=c.maxZ-r);}

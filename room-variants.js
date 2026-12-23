@@ -1,21 +1,21 @@
-import {createCleanupView} from './cleanup-view215.js?v=campus-298&rev=298';
-import {createBusRoom} from './bus-room86.js?v=campus-298&rev=298';
-import {createPoolRoom} from './pool-room.js?v=campus-296&rev=296';
+import {createCleanupView} from './cleanup-view215.js?v=campus-299&rev=299';
+import {createBusRoom} from './bus-room86.js?v=campus-299&rev=299';
+import {createPoolRoom} from './pool-room.js?v=campus-299&rev=299';
 import {VisibleGroup} from './visible-group158.js?v=campus-117&rev=158';
-import {mountCooler} from './field-fixtures116.js?v=campus-298&rev=298';
-import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-298&rev=298';
-import {createUpperFloorView} from './upper-floor-view85.js?v=campus-298&rev=298';
-import {createToiletRoom} from './toilet-room70.js?v=campus-296&rev=296';
-import {createDormRoom} from './dorm-room70.js?v=campus-297&rev=297';
-import {createPlaygroundRoom} from './playground-room70.js?v=campus-298&rev=298';
+import {mountCooler} from './field-fixtures116.js?v=campus-299&rev=299';
+import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-299&rev=299';
+import {createUpperFloorView} from './upper-floor-view85.js?v=campus-299&rev=299';
+import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=299';
+import {createDormRoom} from './dorm-room70.js?v=campus-299&rev=299';
+import {createPlaygroundRoom} from './playground-room70.js?v=campus-299&rev=299';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=298';
-import {createHotpotRoom} from './hotpot-room70.js?v=campus-298&rev=298';
+import {createHotpotRoom} from './hotpot-room70.js?v=campus-299&rev=299';
 import {placeFurniture67,hasComputer67,MONITOR67} from './furniture-assets67.js?v=campus-99';
 import * as T from './vendor/three.module.js';
-import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-298&rev=298';
-import {buildLaptop55,buildComputerDrawer55} from './computer-hardware55.js?v=campus-298&rev=298';
+import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-299&rev=299';
+import {buildLaptop55,buildComputerDrawer55} from './computer-hardware55.js?v=campus-299&rev=299';
 import {createComputerChair} from './computer-chair273.js?v=campus-273&rev=273';
-import {CLASSROOM,SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,BOARD,LAB_LAPTOP,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-298&rev=298';
+import {CLASSROOM,SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,BOARD,LAB_LAPTOP,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-299&rev=299';
 // Static baking puts the divider strips and writing surface in workstation
 // coordinates. Reuse those coordinates across all instances and seat layouts.
 function labBounce(material,desk){
@@ -47,7 +47,7 @@ function labBounce(material,desk){
   `);
   if(!desk){
    // Each strip is still a closed box for picking. Ignore its horizontal
-   // end faces so the seven adjacent strips read as one sheet of glass.
+   // end faces so the adjacent strips read as one sheet of glass.
    // A normal in view space already includes the workstation's rotation.
    shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
     if(abs(dot(normal,viewMatrix[1].xyz))>.98)discard;
@@ -83,7 +83,30 @@ export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeS
  let coolers=[],fieldRadio;
  const radioTools={box,rounded,mat,texture,bakeStatic},radio=mountSchoolRadio(scene,radioTools);
  const group=new VisibleGroup(),screens=new Map(),stations=new Map(),chairs=new Map(),drawers=new Map(),hardwareRoots=[];group.name='computer-lab-workstations';scene.add(group);group.visible=false;
- let laptop,teacherScreen,screenGeo,cableGeometry,hardwareBatch,chairModel,keyRow;
+ let laptop,teacherScreen,screenGeo,cableGeometry,hardwareBatch,chairModel,keyRow,labMonitorGeometry;
+ // In the supplied lab footage (BV1bU1SzXEBm, 11:38 and 11:58), the
+ // rectangular foot spans a little over one third of the bezel. The
+ // monitor-v67 mesh has its case above .09 m and the foot below .035 m.
+ // Refit only the desk stand, sharing a single copy across the room.
+ function placeLabMonitor(display){
+  const monitor=placeFurniture67(display,'monitor');
+  const shell=monitor?.getObjectByName('monitor-surface');
+  if(!shell?.isMesh)return;
+  if(!labMonitorGeometry){
+   labMonitorGeometry=shell.geometry.clone();
+   const pos=labMonitorGeometry.attributes.position;
+   for(let i=0;i<pos.count;i++){
+    const y=pos.getY(i);
+    if(y>=.09)continue;
+    const foot=y<.036;
+    pos.setXYZ(i,pos.getX(i)*(foot?.85:.49),foot?y*.58:y,pos.getZ(i)*.84);
+   }
+   labMonitorGeometry.computeBoundingBox();
+   labMonitorGeometry.computeBoundingSphere();
+   labMonitorGeometry.computeVertexNormals();
+  }
+  shell.geometry=labMonitorGeometry;
+ }
  function buildLab(){
   if(laptop)return;
   const labTop=texture(512,336,(c,w,h)=>{
@@ -120,21 +143,21 @@ export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeS
    // over books. School desks keep their designed physical dimensions.
    rounded(top,[0,.83,0],[1.22,.065,.80],.018,null,hardware);box(trim,[0,.789,0],[1.18,.025,.77],null,hardware);
    for(const x of[-.53,.53]){rounded(base,[x,.41,.15],[.045,.78,.46],.008,null,hardware);rounded(shadow,[x,.024,.15],[.08,.045,.47],.008,null,hardware);}box(base,[0,.22,.33],[1.05,.04,.045],null,hardware);
-   const d=LAB_DIVIDER,band=(d.top-d.bottom)/7;
+   // 11:53 side view, 11:58 from the seat: four frosted bands with
+   // clear margins at both ends. Only the uprights reach the top.
+   const d=LAB_DIVIDER,bands=9,band=(d.top-d.bottom)/bands;
    for(const side of [-1,1]){
     const x=side*d.side;
     box(endPanel,[x,.425,0],[d.thickness,.78,d.depth],null,hardware);
-    for(let i=0;i<7;i++)box(i%2?stripe:frost,[x,d.bottom+(i+.5)*band,0],[d.thickness,band,d.depth],null,hardware);
+    for(let i=0;i<bands;i++)box(i%2?frost:stripe,[x,d.bottom+(i+.5)*band,0],[d.thickness,band,d.depth],null,hardware);
     box(rail,[x,.844,0],[.04,.054,d.depth+.013],null,hardware);
-    box(frame,[x,d.top+.007,0],[.032,.014,d.depth+.01],null,hardware);
-    for(const z of [-d.depth/2,d.depth/2])box(frame,[x,(d.bottom+d.top)/2,z],[.033,d.top-d.bottom+.018,.014],null,hardware);
+    for(const z of [-d.depth/2,d.depth/2])box(frame,[x,(d.bottom+d.top)/2,z],[d.thickness,d.top-d.bottom,.014],null,hardware);
    }
    const backZ=(d.depth-d.thickness)/2,backWidth=2*d.side-d.thickness;
-   for(let i=0;i<7;i++)box(i%2?stripe:frost,[0,d.bottom+(i+.5)*band,backZ],[backWidth,band,d.thickness],null,hardware);
-   box(frame,[0,d.top+.007,backZ],[backWidth,.014,.032],null,hardware);
+   for(let i=0;i<bands;i++)box(i%2?frost:stripe,[0,d.bottom+(i+.5)*band,backZ],[backWidth,band,d.thickness],null,hardware);
    box(rail,[0,.844,backZ],[backWidth,.054,.04],null,hardware);
    const m=LAB_MONITOR,display=new T.Group();display.position.set(0,m.deskTop,m.forward);display.scale.setScalar(m.scale);hardware.add(display);
-   if(imported){placeFurniture67(hardware,'computer-tower',.35,.002,0);placeFurniture67(display,'monitor');placeFurniture67(hardware,'keyboard',-.08,.8625,-.19);placeFurniture67(hardware,'mouse',-.46,.8625,-.18);}else{
+   if(imported){placeFurniture67(hardware,'computer-tower',.35,.002,0);placeLabMonitor(display);placeFurniture67(hardware,'keyboard',-.08,.8625,-.19);placeFurniture67(hardware,'mouse',-.46,.8625,-.18);}else{
    rounded(shell,[.40,.43,.15],[.22,.50,.43],.013,null,hardware);box(shadow,[.40,.43,-.071],[.17,.43,.009],null,hardware);for(let k=0;k<5;k++)box(base,[.40,.32+k*.035,-.077],[.13,.009,.006],null,hardware);box(keys,[.40,.59,-.078],[.025,.025,.008],null,hardware);
    rounded(shell,[0,m.screenY,0],[.66,.40,.092],.018,null,display);box(base,[0,.095,0],[.075,.19,.075],null,display);rounded(base,[0,.011,0],[.32,.022,.20],.008,null,display);
    rounded(shell,[-.08,.88,-.19],[.58,.028,.16],.008,null,hardware);for(let r=0;r<3;r++)for(let k=0;k<11;k++)box(keys,[-.32+k*.046,.897,-.245+r*.045],[.035,.008,.029],null,hardware);rounded(shell,[.39,.886,-.18],[.08,.035,.12],.016,null,hardware);
@@ -222,6 +245,6 @@ export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeS
    }
    screenContent?.update(state,group.visible?new Map([...screens].filter(([id])=>stations.get(id)?.visible)):new Map(),group.visible?teacherScreen:null,officeScreens);
    if(light.visible){const t=state?.teacher||{x:BOARD.x,z:BOARD.z,yaw:Math.PI},pitch=state?.role==='teacher'?state.player.pitch:(t.pitch??.08),height=TEACHER_EYE_HEIGHT+floorHeight(t.x,t.z,state?.map);light.position.set(t.x,height,t.z);light.target.position.set(t.x+Math.sin(t.yaw)*6,height-Math.tan(pitch)*6,t.z+Math.cos(t.yaw)*6);}
-  },dispose(){windowSpill.removeFromParent();radio.dispose();upper.dispose();for(const slot of Object.values(rooms)){slot.view?.dispose();slot.root.removeFromParent();}screenContent?.dispose();hardwareBatch?.dispose();chairModel?.dispose();screenGeo?.dispose();cableGeometry?.dispose();laptop?.screen.geometry.dispose();light.shadow.map?.dispose();}
+  },dispose(){windowSpill.removeFromParent();radio.dispose();upper.dispose();for(const slot of Object.values(rooms)){slot.view?.dispose();slot.root.removeFromParent();}screenContent?.dispose();hardwareBatch?.dispose();chairModel?.dispose();labMonitorGeometry?.dispose();screenGeo?.dispose();cableGeometry?.dispose();laptop?.screen.geometry.dispose();light.shadow.map?.dispose();}
  };
 }

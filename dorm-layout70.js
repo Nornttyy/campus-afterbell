@@ -14,7 +14,11 @@ export const DORM_BED_SIZE=Object.freeze({length:2.46,width:1.32,lower:1.21,uppe
 export const DORM_PILLOW=Object.freeze({x:-.84,z:0,width:.49,depth:.94,height:.135,aboveMattress:.028});
 // The head rests on its side facing across the aisle and slightly towards the feet.
 export const DORM_REST_VIEW=Object.freeze({yawOffset:Math.PI/6,pitch:.055,roll:-Math.PI/2});
-export const DORM_CABINET=Object.freeze({x:-1.65,z:-.30,width:.66,depth:.58,height:.90,bottom:1.04,levelStep:1.44,yaw:0,doorAngle:-Math.PI*.48});
+// 29:09 and 30:30, BV1LsWj6eEEU. Independent wall cupboards over
+// each mattress; keep the hinge away from the seated occupant's shoulder.
+export const DORM_CABINET=Object.freeze({x:0,z:-.72,width:.48,depth:.38,height:.58,bottom:DORM_BED_SIZE.lower+.04,levelStep:DORM_BED_SIZE.upper-DORM_BED_SIZE.lower,yaw:0,doorAngle:Math.PI*.48});
+export const DORM_SHELVES=Object.freeze([0,(DORM_CABINET.height-.034)/2,DORM_CABINET.height-.034]);
+export const DORM_RUNGS=Object.freeze([.33,.85,1.37,1.89,2.41]);
 export const DORM_TABLE_Z=2.42;
 export const DORM_TABLES=Object.freeze(DORM_ROOMS.map(r=>Object.freeze({id:r.id,...dormPoint(r,0,DORM_TABLE_Z),yaw:r.yaw,width:1.02,depth:1.44,height:.78})));
 export const DORM_TABLE=DORM_TABLES[0];
@@ -33,7 +37,7 @@ export const DORM_BEDS=Object.freeze(DORM_BUNKS.flatMap(b=>[0,1].map(level=>{
  return Object.freeze({id,bedId:id,seatId:id,bunkId:b.id,roomId:b.roomId,row:b.row,col:b.col,level,...sit,y:supportHeight,supportHeight,yaw:b.yaw+Math.PI,bunkYaw:b.yaw,
  lieX:b.x,lieZ:b.z,lieYaw:b.yaw,headX:head.x,headZ:head.z,
  deskX:desk.x,deskZ:desk.z,cabinetYaw:b.yaw+DORM_CABINET.yaw,cabinetId:id,cabinetX:cab.x,cabinetZ:cab.z,cabinetY:DORM_CABINET.bottom+level*DORM_CABINET.levelStep,
- foodY:DORM_CABINET.bottom+level*DORM_CABINET.levelStep+.045,
+ foodY:DORM_CABINET.bottom+level*DORM_CABINET.levelStep+.034,
  exitX:exit.x,exitZ:exit.z,ladderX:ladder.x,ladderZ:ladder.z,
  map:'dorm',pattern:'wall-side-bunks',surface:'bed',hideBook:true,hidePen:true});
 })));
@@ -79,10 +83,9 @@ const tableSolids=DORM_TABLES.flatMap(t=>[
  ...[-1,1].flatMap(x=>[-1,1].map(z=>volume('dorm-table-leg-'+t.id+'-'+x+'-'+z,x*.445-.022,x*.445+.022,z*.65-.022,z*.65+.022,0,.735)))
 ].map(v=>rotateVolume(v,t)));
 export const DORM_WALK_SOLIDS=Object.freeze([...DORM_HALL_CABINETS,...DORM_BUNKS.flatMap(b=>[
- Object.freeze({...rotateVolume(volume('dorm-bunk-footprint-'+b.id,-1.28,1.28,-.70,.90,0,3.01),b),crawlUnder:true}),
+ Object.freeze({...rotateVolume(volume('dorm-bunk-footprint-'+b.id,-1.28,1.28,-.70,.70,0,3.01),b),crawlUnder:true}),
  ...[-1,1].flatMap(x=>[-1,1].map(z=>rotateVolume(volume('dorm-leg-'+b.id,x*1.22-.06,x*1.22+.06,z*.65-.05,z*.65+.05,0,3.01),b))),
- rotateVolume(volume('dorm-ladder-foot-'+b.id,.595,1.175,.70,.90,0,2.48),b),
- rotateVolume(volume('dorm-cabinet-footprint-'+b.id,-1.98,-1.32,-.59,-.01,0,3.38),b)
+ rotateVolume(volume('dorm-ladder-foot-'+b.id,.595,1.175,.685,.805,0,2.86),b)
 ]),...DORM_TABLES.map(t=>rotateVolume(volume('dorm-table-footprint-'+t.id,-.51,.51,-.72,.72,0,.78),t))]);
 export const DORM_SOLIDS=Object.freeze([...DORM_HALL_CABINETS,...DORM_BUNKS.flatMap(world=>{
  const b={id:world.id,x:0,z:0};
@@ -91,35 +94,32 @@ export const DORM_SOLIDS=Object.freeze([...DORM_HALL_CABINETS,...DORM_BUNKS.flat
  for(const level of[0,1]){
   const y=(level?DORM_BED_SIZE.upper:DORM_BED_SIZE.lower)-.64;
   volumes.push(volume(`dorm-platform-${b.id}-${level}`,b.x-1.23,b.x+1.23,b.z-.66,b.z+.66,.37+y,.64+y));
-  for(const sx of[-1,1]){volumes.push(volume(`dorm-endrail-${b.id}-${level}-${sx}`,b.x+sx*1.22-.05,b.x+sx*1.22+.05,b.z-.65,b.z+.65,.90+y,1.01+y));volumes.push(volume(`dorm-midrail-${b.id}-${level}-${sx}`,b.x+sx*1.22-.0325,b.x+sx*1.22+.0325,b.z-.625,b.z+.625,.725+y,.795+y));}
+  for(const sx of[-1,1]){volumes.push(volume(`dorm-endrail-${b.id}-${level}-${sx}`,b.x+sx*1.22-.05,b.x+sx*1.22+.05,b.z-.65,b.z+.65,.90+y,1.01+y));}
   const p=DORM_PILLOW,centerY=.64+y+p.aboveMattress;
   volumes.push(volume(`dorm-pillow-${b.id}-${level}`,p.x-p.width/2,p.x+p.width/2,p.z-p.depth/2,p.z+p.depth/2,centerY-p.height/2,centerY+p.height/2));
  }
- volumes.push(volume('dorm-upper-backrail-'+b.id,b.x-1.22,b.x+1.22,b.z-.685,b.z-.615,2.73,2.84));
- volumes.push(volume('dorm-upper-frontrail-'+b.id,b.x-1.22,b.x+.54,b.z+.615,b.z+.685,2.73,2.84));
- for(const x of[.63,1.14])volumes.push(volume(`dorm-ladder-${b.id}-${x}`,b.x+x-.035,b.x+x+.035,b.z+.70,b.z+.90,.025,2.86));
- for(let n=0;n<8;n++)volumes.push(volume(`dorm-rung-${b.id}-${n}`,b.x+.635,b.x+1.135,b.z+.74,b.z+.86,.215+n*.31,.285+n*.31));
- for(const x of[-1.22,-.54,.54,1.22])volumes.push(volume(`dorm-back-spindle-${b.id}-${x}`,b.x+x-.0275,b.x+x+.0275,b.z-.68,b.z-.62,2.475,2.775));
- for(const x of[-1.22,-.54,.50])volumes.push(volume(`dorm-front-spindle-${b.id}-${x}`,b.x+x-.0275,b.x+x+.0275,b.z+.62,b.z+.68,2.475,2.775));
+ for(const x of[.63,1.14])volumes.push(volume(`dorm-ladder-${b.id}-${x}`,x-.035,x+.035,.70,.79,0,2.86));
+ for(const [n,y] of DORM_RUNGS.entries())volumes.push(volume(`dorm-rung-${b.id}-${n}`,.635,1.135,.685,.805,y-.035,y+.035));
  const c=DORM_CABINET,localCabinet={x:c.x,z:c.z,yaw:c.yaw};
  const cv=(id,x0,x1,z0,z1,y0,y1)=>volumes.push(rotateVolume(volume(id,x0,x1,z0,z1,y0,y1),localCabinet));
- cv('dorm-cabinet-base-'+b.id,-.33,.33,-.29,.29,0,c.bottom);cv('dorm-cabinet-divider-'+b.id,-.33,.33,-.29,.29,c.bottom+c.height,c.bottom+c.levelStep);
+ const w=c.width/2,d=c.depth/2;
  for(const level of[0,1]){const id=b.id*2+level,y=c.bottom+level*c.levelStep;
-  cv('dorm-cabinet-back-'+id,-.33,.33,-.29,-.256,y,y+c.height);cv('dorm-cabinet-left-'+id,-.33,-.296,-.29,.29,y,y+c.height);cv('dorm-cabinet-right-'+id,.296,.33,-.29,.29,y,y+c.height);
-  for(const shelf of[0,1])cv(`dorm-cabinet-shelf-${id}-${shelf}`,-.33,.33,-.29,.29,y+shelf*(c.height-.034),y+shelf*(c.height-.034)+.034);
+  cv('dorm-cabinet-back-'+id,-w,w,-d,-d+.034,y,y+c.height);
+  cv('dorm-cabinet-left-'+id,-w,-w+.034,-d,d,y,y+c.height);
+  cv('dorm-cabinet-right-'+id,w-.034,w,-d,d,y,y+c.height);
+  for(const [shelf,dy] of DORM_SHELVES.entries())cv(`dorm-cabinet-shelf-${id}-${shelf}`,-w,w,-d,d,y+dy,y+dy+.034);
  }
-
  return volumes.map(v=>rotateVolume(v,world));
 }),...tableSolids]);
 const clamp=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
 export function dormCabinetDoorPose(id,openness=0){
  const s=DORM_BEDS.find(b=>b.id===Number(id));if(!s)return null;
- const p=dormPoint({x:s.cabinetX,z:s.cabinetZ,yaw:s.cabinetYaw},-DORM_CABINET.width/2,DORM_CABINET.depth/2+.017);return{...p,y:s.cabinetY,angle:s.cabinetYaw+DORM_CABINET.doorAngle*clamp(openness),openness:clamp(openness)};
+ const p=dormPoint({x:s.cabinetX,z:s.cabinetZ,yaw:s.cabinetYaw},DORM_CABINET.width/2,DORM_CABINET.depth/2+.017);return{...p,y:s.cabinetY,angle:s.cabinetYaw+DORM_CABINET.doorAngle*clamp(openness),openness:clamp(openness)};
 }
 export function dormCabinetDoorSolids(id,openness=0){
  const p=dormCabinetDoorPose(id,openness);if(!p||openness>0&&openness<1)return[];
  const count=8,width=DORM_CABINET.width,depth=.035,step=width/count,c=Math.cos(p.angle),s=Math.sin(p.angle),rx=Math.abs(c)*step/2+Math.abs(s)*depth/2,rz=Math.abs(s)*step/2+Math.abs(c)*depth/2;
- return Array.from({length:count},(_,i)=>{const along=(i+.5)*step,x=p.x+c*along,z=p.z-s*along;return volume(`dorm-cabinet-door-${id}-${i}`,x-rx,x+rx,z-rz,z+rz,p.y,p.y+DORM_CABINET.height);});
+ return Array.from({length:count},(_,i)=>{const along=-(i+.5)*step,x=p.x+c*along,z=p.z-s*along;return volume(`dorm-cabinet-door-${id}-${i}`,x-rx,x+rx,z-rz,z+rz,p.y,p.y+DORM_CABINET.height);});
 }
 
 // Align feet-to-head along the bed length, even when opposite wall bunks turn.
