@@ -5,22 +5,32 @@ function diningLayout(rows,pattern,screenZ){
  const tables=[],seats=[],solids=[],walk=[];
  for(const [row,[z,places]] of rows.entries())for(const [col,[x,perSide]] of places.entries()){
   const id=tables.length,size=perSide===2?HOTPOT_TABLE_SIZE:2.48,half=size/2;
-  tables.push(Object.freeze({id,x,z,row,col,size,perSide}));
+  const sides=perSide*4,cut=sides===8?half*(2-Math.SQRT2):.022;
+  tables.push(Object.freeze({id,x,z,row,col,size,perSide,sides,cut}));
   function part(name,cx,cz,w,d,low,high){solids.push(volume('hotpot-'+name+'-'+id,cx-w/2,cx+w/2,cz-d/2,cz+d/2,low,high));}
-  part('table',x,z,size,size,.819,.875);part('pot',x,z,1.55,1.55,.875,1.16);
-  part('foot',x,z,1.416,1.416,.003,.119);part('pedestal',x,z,1.28,1.28,.10,.64);part('cap',x,z,.996,.996,.622,.778);part('support',x,z,.84,.84,.775,.827);
-  walk.push({...volume('hotpot-table-footprint-'+id,x-half,x+half,z-half,z+half,0,.875),crawlUnder:true},solids.find(s=>s.id==='hotpot-foot-'+id));
-  const corners=[-1,1].map(sign=>sign*(half-.135));
-  for(const side of [-1,1])for(const c of corners){
-   part('apron-x-'+side+'-'+c,x+c,z+side*(half-.065),.24,.06,.712,.822);
-   part('apron-z-'+side+'-'+c,x+side*(half-.065),z+c,.06,.24,.712,.822);
+  // Share the clipped tabletop footprint with walking and dropped items.
+  // Axis-aligned strips follow the diagonal edges to within 3 cm.
+  function top(name,cz,w,d){
+   part(name,x,cz,w,d,.819,HOTPOT_TABLE_HEIGHT);
+   walk.push({...solids.at(-1),minY:0,crawlUnder:true});
   }
-  for(const [side,yaw] of [0,-Math.PI/2,Math.PI,Math.PI/2].entries()){
-   const sin=Math.sin(yaw),cos=Math.cos(yaw);
-   for(const off of perSide===2?[-.59,.59]:[0]){
-    const deskX=x-sin*(half-.385)+cos*off,deskZ=z-cos*(half-.385)-sin*off;
-    seats.push(Object.freeze({id:seats.length,tableId:id,side,row,col,deskX,deskZ,x:deskX-sin*.78,z:deskZ-cos*.78,yaw,map:'hotpot',pattern}));
+  if(sides===4)top('table',z,size,size);
+  else {
+   top('table',z,size,size-cut*2);
+   const bands=16,depth=cut/bands;
+   for(const sign of [-1,1])for(let i=0;i<bands;i++){
+    const offset=(i+.5)*depth;
+    top('table-'+sign+'-'+i,z+sign*(half-cut+offset),size-2*offset,depth+.00001);
    }
+  }
+  part('pot',x,z,1.55,1.55,.875,1.16);
+  part('foot',x,z,1.416,1.416,.003,.119);part('pedestal',x,z,1.28,1.28,.10,.64);part('cap',x,z,.996,.996,.622,.778);part('support',x,z,.84,.84,.775,.827);
+  walk.push(solids.find(s=>s.id==='hotpot-foot-'+id));
+  for(let side=0;side<sides;side++){
+   const yaw=(sides===8?Math.PI/4:0)-side*2*Math.PI/sides;
+   const sin=Math.sin(yaw),cos=Math.cos(yaw),drawerScale=sides===8?.78:1;
+   const deskX=x-sin*(half-.385),deskZ=z-cos*(half-.385);
+   seats.push(Object.freeze({id:seats.length,tableId:id,side,row,col,deskX,deskZ,x:deskX-sin*.78,z:deskZ-cos*.78,yaw,drawerScale,map:'hotpot',pattern}));
   }
  }
  const screens=[];

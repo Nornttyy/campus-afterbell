@@ -1,5 +1,5 @@
-import {coachStorageFor,coachItemOffset} from './bus-layout86.js?v=campus-295&rev=295';
-import {mapKind,OFFICE_DESKS} from './classroom-layout.js?v=campus-297&rev=297';
+import {coachStorageFor,coachItemOffset} from './bus-layout86.js?v=campus-298&rev=298';
+import {mapKind,OFFICE_DESKS} from './classroom-layout.js?v=campus-298&rev=298';
 export const DESK_DRAWER_TRAVEL=.40;
 export const LAB_DRAWER_TRAVEL=.36;
 export const DRAWER_LOOK_PITCH=1.18;
@@ -25,7 +25,8 @@ export function drawerHandTarget({player,drawer,seats,map,amount=0,geometry=null
  const a=Math.max(0,Math.min(1,amount)),yaw=desk.yaw||0;
  const coach=map==='bus'&&!office?coachStorageFor(desk):null;
  if(map==='bus'&&!office&&!coach)return null;
- const localZ=coach?coachItemOffset(a)-coach.inset:office?-.08-.52*a:-.08-(computer?LAB_DRAWER_TRAVEL:DESK_DRAWER_TRAVEL)*a;
+ const scale=desk?.drawerScale??1;
+ const localZ=coach?coachItemOffset(a)-coach.inset:office?-.08-.52*a:-.08*scale-(computer?LAB_DRAWER_TRAVEL:DESK_DRAWER_TRAVEL)*a;
  const trayX=office?(geometry?.x||0):0;
  const dx=(office?desk.x:desk.deskX)+Math.cos(yaw)*trayX+Math.sin(yaw)*localZ-player.x;
  const dz=(office?desk.z:desk.deskZ)-Math.sin(yaw)*trayX+Math.cos(yaw)*localZ-player.z;
@@ -33,5 +34,5 @@ export function drawerHandTarget({player,drawer,seats,map,amount=0,geometry=null
  return {amount:a,centerX:c*dx-s*dz,centerZ:s*dx+c*dz,
   floor:coach?coach.shelf+.016:office?(geometry?.floor??.57):computer?.620:.659,
   lip:coach?coach.top-.016:office?(geometry?.lip??.82):computer?.770:.811,
-  width:coach?coach.width-.06:office?(geometry?.width??1.38):computer?.51:.93,depth:coach?coach.depth:office?(geometry?.depth??.70):.60};
+  width:coach?coach.width-.06:office?(geometry?.width??1.38):computer?.51:.93*scale,depth:coach?coach.depth:office?(geometry?.depth??.70):.60*scale};
 }

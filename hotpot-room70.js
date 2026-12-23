@@ -1,10 +1,10 @@
-import {POT_MOUTH} from './hotpot-rules94.js?v=campus-297&rev=297';
+import {POT_MOUTH} from './hotpot-rules94.js?v=campus-298&rev=298';
 import {hotpotFood,setDish} from './hotpot-food94.js?v=campus-94&rev=206';
 import * as T from './vendor/three.module.js';
 
-import {CORRIDOR} from './classroom-layout.js?v=campus-297&rev=297';
-import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-293&rev=293';
-export {HOTPOT_TABLE_SIZE,HOTPOT_TABLE_HEIGHT,HOTPOT_TABLES,HOTPOT_SEATS,HOTPOT_SCREENS,HOTPOT_SOLIDS} from './hotpot-layout70.js?v=campus-293&rev=293';
+import {CORRIDOR} from './classroom-layout.js?v=campus-298&rev=298';
+import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=298';
+export {HOTPOT_TABLE_SIZE,HOTPOT_TABLE_HEIGHT,HOTPOT_TABLES,HOTPOT_SEATS,HOTPOT_SCREENS,HOTPOT_SOLIDS} from './hotpot-layout70.js?v=campus-298&rev=298';
 function chamferedSlab(width,depth,height,cut){
  const x=width/2,z=depth/2,s=new T.Shape();s.moveTo(-x+cut,-z);s.lineTo(x-cut,-z);s.lineTo(x,-z+cut);s.lineTo(x,z-cut);s.lineTo(x-cut,z);s.lineTo(-x+cut,z);s.lineTo(-x,z-cut);s.lineTo(-x,-z+cut);s.closePath();
  const g=new T.ExtrudeGeometry(s,{depth:height,bevelEnabled:true,bevelThickness:.008,bevelSize:.008,bevelSegments:1,steps:1,curveSegments:1});g.translate(0,0,-height/2);g.rotateX(-Math.PI/2);return g;
@@ -92,7 +92,11 @@ export function createHotpotRoom({daylight,parent,box,rounded,mat,texture,bakeSt
  if(finishes.broth){broth.bumpMap=finishes.broth;broth.bumpScale=.0014;}
  const soupTime={value:0};broth.onBeforeCompile=shader=>{shader.uniforms.hotpotTime=soupTime;shader.vertexShader='uniform float hotpotTime;\n'+shader.vertexShader;shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed.z += .0016 * sin(uv.x*19. + hotpotTime*1.5) * cos(uv.y*17. - hotpotTime);');};broth.customProgramCacheKey=()=> 'hotpot-broth70';
  for(const m of [wood,edge,pedestal,screenWood,screenLight,potEnamel,silver,broth])daylight?.bind(m,'fixture');
- const tops=new Map(plan.tables.map(t=>t.size).filter((s,i,a)=>a.indexOf(s)===i).map(size=>[size,ownGeometry(chamferedSlab(size-.016,size-.016,.040,.13))]));
+ const tops=new Map();
+ for(const {size,cut} of plan.tables)if(!tops.has(size)){
+  const width=size-.016;
+  tops.set(size,ownGeometry(chamferedSlab(width,width,.040,cut*width/size)));
+ }
  const footGeo=ownGeometry(chamferedSlab(1.40,1.40,.10,.24)),capGeo=ownGeometry(chamferedSlab(.98,.98,.14,.17)),neckGeo=ownGeometry(new T.CylinderGeometry(.49,.64,.54,8));
  const bowlGeo=ownGeometry(bowlGeometry()),rimGeo=ownGeometry(new T.TorusGeometry(.748,.015,6,48)),soupGeo=ownGeometry(new T.CircleGeometry(.728,48));
  const steamGeo=ownGeometry(new T.PlaneGeometry(.65,1.18,1,1));const steamMaterial=new T.ShaderMaterial({transparent:true,depthWrite:false,depthTest:true,side:T.DoubleSide,uniforms:{uTime:{value:0}},vertexShader:steamVertex,fragmentShader:steamFragment});ownedMaterials.add(steamMaterial);
@@ -101,9 +105,7 @@ export function createHotpotRoom({daylight,parent,box,rounded,mat,texture,bakeSt
  for(const t of plan.tables){
   const table=new T.Group();table.name='hotpot-table-'+t.id;table.position.set(t.x,0,t.z);fixed.add(table);
   render(tops.get(t.size),wood,[0,.847,0],table);
-  // Keep four real drawer openings under the shared top, not a solid apron
-  // passing through the imported sliding drawers (whose top is .8104m).
-  for(const side of[-1,1])for(const corner of[-t.size/2+.135,t.size/2-.135]){box(edge,[corner,.767,side*(t.size/2-.065)],[.24,.11,.06],null,table);box(edge,[side*(t.size/2-.065),.767,corner],[.06,.11,.24],null,table);}render(footGeo,pedestal,[0,.061,0],table);render(neckGeo,pedestal,[0,.370,0],table);render(capGeo,edge,[0,.700,0],table);box(edge,[0,.801,0],[.84,.052,.84],null,table);
+  render(footGeo,pedestal,[0,.061,0],table);render(neckGeo,pedestal,[0,.370,0],table);render(capGeo,edge,[0,.700,0],table);box(edge,[0,.801,0],[.84,.052,.84],null,table);
   const pot=new T.Group();pot.name='hotpot-pot-'+t.id;pot.position.y=.875;table.add(pot);render(bowlGeo,potEnamel,[0,0,0],pot);render(rimGeo,silver,[0,.257,0],pot,[Math.PI/2,0,0]);const soup=render(soupGeo,broth,[0,.214,0],pot,[-Math.PI/2,0,0]);soup.userData.animated=true;
   const target=render(pickGeometry,pickMaterial,[t.x,POT_MOUTH.height,t.z],group,[-Math.PI/2,0,0]);target.castShadow=target.receiveShadow=false;targets.push(target);
   const plume=render(steamGeo,steamMaterial,[t.x,1.70,t.z],group);plume.name='hotpot-steam-'+t.id;plume.castShadow=false;plume.receiveShadow=false;plume.userData.animated=true;plume.renderOrder=2;steam.push(plume);
