@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {createFingerRig,handFrame} from './hand-motion.js?v=campus-312&rev=312';
+import {createFingerRig,handFrame} from './hand-motion.js?v=campus-313&rev=313';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Q=()=>new T.Quaternion();
 
 // Measured on each skinned body. The neck turns in radians. For the side

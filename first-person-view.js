@@ -1,12 +1,12 @@
-import {CARRY_LIFT} from './teacher-hand-pose278.js?v=campus-281&rev=306';
+import {CARRY_LIFT} from './teacher-hand-pose278.js?v=campus-281&rev=313';
 import {teacherViewHeight,STUDENT_VIEW_HEIGHT} from './camera-height58.js?v=campus-83';
 import {TEACHER_RUN_SPEED} from './movement55.js?v=campus-299&rev=309';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
 import * as T from './vendor/three.module.js';
-import {setCharacterNight} from './character-materials.js?v=campus-312&rev=312';
+import {setCharacterNight} from './character-materials.js?v=campus-313&rev=313';
 // Hands follow horizontal body turns, never camera pitch. Seated/restrained
 // hands keep their body heading while the player looks around.
-export function sampleFirstPersonMotion(previous,player,time){
+export function sampleFirstPersonMotion(previous,player,time,cutAfterStop=false){
  const seated=player?.seated!==false,restricted=Boolean(player?.caught||['carried','bound','stunned'].includes(player?.captivity));
  const locked=seated||restricted,yaw=Number.isFinite(player?.yaw)?player.yaw:0;
  const reset=!previous||!Number.isFinite(time)||time<previous.time;
@@ -20,10 +20,15 @@ export function sampleFirstPersonMotion(previous,player,time){
  // intervening render frames do not falsely alternate walking and stopping.
  const rawSpeed=dt>0?Math.min(6,travelled/dt):0;
  const speed=reset||locked?0:dt>0?T.MathUtils.damp(previous.speed||0,rawSpeed,12,dt):previous.speed||0;
- const crawl=Boolean(!seated&&player.crouched),amount=reset?0:T.MathUtils.damp(previous.amount,speed>.015?Math.min(1,speed/1.4):0,10,dt);
+ // Position samples can repeat between network ticks. Give a step a
+ // short grace period without letting the speed filter play another swing
+ // in place. The clip, gait phase and camera are left alone.
+ const stationary=(reset||locked||distance>limit) ? .1 : travelled>1e-5 ? 0 : (previous.stationary??0)+dt;
+ const crawl=Boolean(!seated&&player.crouched);
+ const amount=reset||(cutAfterStop&&stationary>=.1-1e-6)?0:T.MathUtils.damp(previous.amount,speed>.015?Math.min(1,speed/1.4):0,10,dt);
  const crawlBlend=reset?(crawl?1:0):T.MathUtils.damp(previous.crawlBlend,crawl?1:0,12,dt);
  const bodyYaw=locked?(seated?(player.seatYaw||0):previous?.locked?previous.bodyYaw:previous?.yaw??yaw):yaw;
- return{x:player?.x||0,z:player?.z||0,time,yaw,locked,bodyYaw,speed,amount,crawlBlend,phase:(previous?.phase||0)+(travelled*(crawl?11:4.1))};
+ return{x:player?.x||0,z:player?.z||0,time,yaw,locked,bodyYaw,speed,stationary,amount,crawlBlend,phase:(previous?.phase||0)+(travelled*(crawl?11:4.1))};
 }
 export function firstPersonEyeHeight(player,role='student'){
  if(player?.onBed)return Number.isFinite(player.eyeHeight)?player.eyeHeight:.23;
