@@ -16,8 +16,8 @@ const schoolSeatFits={
 // The new uniform needs a shallower thigh angle to clear the curved front
 // lip. Adjust the pelvis and ankle together to preserve the desk reach.
 const castChairFits={
- boy:{lift:.027,ankleLift:.130},girl:{lift:.020,ankleLift:.160},
- glasses:{lift:.035,ankleLift:.160},ponytail:{lift:.017,ankleLift:.150}
+ boy:{lift:.027,ankleLift:.130,paperLift:.022},girl:{lift:.020,ankleLift:.160,paperLift:.029,paperReach:.155},
+ glasses:{lift:.035,ankleLift:.160,paperLift:.031},ponytail:{lift:.017,ankleLift:.150,paperLift:.035}
 };
 export function createStudentSize(group,model,bones,variant){
  const factor=STUDENT_PROPORTIONS.height/STUDENT_PROPORTIONS.sourceHeight;
@@ -49,7 +49,7 @@ export function createStudentSize(group,model,bones,variant){
  });
  const armOffsets=armRoots.map(()=>V());let shouldersShifted=false;
  const spread=V(),shoulderWorld=V(),basis=Q(),outAxis=V(),armParent=Q(),outTurn=Q();
- const sleeveClearance=cast==='glasses' ? .17 : STANDING_SLEEVE_ANGLE[variant]??0;
+ const sleeveClearance=cast ? {boy:.15,girl:.116,glasses:.139,ponytail:.197}[variant] : STANDING_SLEEVE_ANGLE[variant]??0;
  function save(b){if(!saved.has(b))saved.set(b,b.quaternion.clone());}
  function aim(a,b,target){const from=b.getWorldPosition(V()).sub(a.getWorldPosition(V())).normalize(),to=target.clone().sub(a.getWorldPosition(V())).normalize(),parent=a.parent.getWorldQuaternion(Q()),turn=Q().setFromUnitVectors(from,to);save(a);a.quaternion.premultiply(parent.clone().invert().multiply(turn).multiply(parent));a.updateWorldMatrix(false,true);}
  function limb(a,b,end,target,rotation,palmAlong=null,deskPole=null,poleWeight=0){
@@ -200,7 +200,7 @@ export function createStudentSize(group,model,bones,variant){
     if(writingReach>.0001){
      // Both wrists come across the front edge. Keep the nib on its
      // calibrated stroke plane and ease the other palm onto the paper.
-     hand.position.z+=(side==='Left'?.165:penReach)*writingReach;
+     hand.position.z+=(side==='Left'?(seatFit.paperReach??.165):penReach)*writingReach;
      if(side==='Left'){
       hand.position.y+=seatFit.paperLift*writingReach;
       const forward=V().set(0,0,1).applyQuaternion(group.getWorldQuaternion(Q()));

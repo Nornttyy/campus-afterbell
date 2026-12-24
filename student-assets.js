@@ -1,11 +1,11 @@
 import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-300&rev=300';
-import {fitRestingHands} from './student-rest-hands184.js?v=campus-300&rev=300';
+import {fitRestingHands} from './student-rest-hands184.js?v=campus-300&rev=303';
 import {useStudentHandSkin,useTeacherWristSkin} from './first-person-skin112.js?v=campus-281&rev=281';
 import {prepareCast300} from './cast300.js?v=campus-300&rev=301';
 import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
 import {servingFrames} from './serving-pose206.js?v=campus-206&rev=206';
 import {setHeldDish} from './hotpot-food94.js?v=campus-94&rev=206';
-import {createStudentSize} from './student-size73.js?v=campus-300&rev=300';
+import {createStudentSize} from './student-size73.js?v=campus-300&rev=303';
 import {createFacialEffects} from './facial-effects64.js?v=campus-300&rev=300';
 import {requireModelBudget} from './model-budget64.js';
 import {WRITING_PROPS} from './writing-props58.js?v=campus-83';
@@ -23,7 +23,7 @@ import {propContact} from './prop-assets.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-270&rev=270';
 import {useCharacterBaseColor} from './character-materials.js?v=campus-300&rev=300';
 import {createCrawlPose} from './crawl-pose.js?v=campus-300&rev=300';
-import {createStudentGestures} from './student-gestures.js?v=campus-300&rev=300';
+import {createStudentGestures} from './student-gestures.js?v=campus-300&rev=303';
 import {createSeatedHandClearance} from './seated-hand-clearance.js?v=campus-249&rev=249';
 import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-300&rev=300';
 import {createSchoolPen,SCHOOL_PEN,createPenFingerContact,penTwirlQuaternion} from './pen-motion.js?v=campus-117&rev=191';
@@ -39,6 +39,14 @@ export const STUDENT_ASSETS=Object.freeze({
  glasses:Object.freeze({file:'student-glasses300',contact:'boy'}),
  ponytail:Object.freeze({file:'student-ponytail300',contact:'girl'})
 });
+// Wrist scale and seated pen contact in the local palm frame, in metres.
+// The full-size pen and textbook are shared with the first-person view.
+const castHands={
+ boy:     {size:.77,pen:[-.004,.005,-.001]},
+ girl:    {size:.81,pen:[-.001,.001,-.003]},
+ glasses: {size:.79,pen:[-.002,.001,-.002]},
+ ponytail:{size:.88,pen:[-.001,0,-.001],thumbClearance:{drink:.00194,burger:.0008}}
+};
 // Resting gaze above an upright book, fitted to each rig’s brow and glasses.
 const readingPitch={boy:.22,girl:.26,glasses:.24,ponytail:.27};
 export function normalizeStudentVariant(value,{glasses=false}={}){
@@ -156,6 +164,12 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
 
  for(const name of ['Head','Hips','LeftArm','LeftForeArm','LeftHand','RightArm','RightForeArm','RightHand'])if(!bones[name])throw new Error(`${group.userData.asset}: missing ${name} bone`);
 
+ // The four imported hand rigs have different bind dimensions. Calibrate both
+ // wrists once, using the same scale for the held-item frame in every pose.
+ const fit=cast?castHands[variant]:null;
+ const handSize=fit?.size??1;
+ if(cast)for(const side of ['Left','Right'])bones[side+'Hand'].scale.setScalar(handSize);
+
  const head=bones.Head,levelHead=head.getWorldQuaternion(new T.Quaternion());
  // The head joint's local Z runs from ear to ear on these four source rigs.
  // Fit the whole head after binding the optics so the eyes, ears and glasses
@@ -181,6 +195,7 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
  const digitRest=new Map(Object.entries(bones).filter(([name])=>/^LeftHand(?:Index|Middle|Ring|Pinky|Thumb)\d$/.test(name)).map(([,bone])=>[bone,bone.quaternion.clone()]));
  const grips={left:new T.Group(),right:new T.Group()};
  for(const [side,anchor]of Object.entries(grips)){
+  if(side==='left')anchor.scale.setScalar(handSize);
   anchor.name=side+'-student-hand';group.add(anchor);
   anchor.userData.attachments={phone:{position:[0,.075,-.035],rotation:[0,Math.PI,0]}};
   if(metric)for(const kind of ['phone']){const contact=metricSmallGrip[variant][kind];anchor.userData.attachments[kind]={position:[...contact[0]],rotation:[contact[1],Math.PI,0]};}
@@ -214,7 +229,14 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
   }
  }
  const seatedClearance=metric?createSeatedHandClearance(group,bones):null;
- const foods=Object.fromEntries(['snack','drink','burger'].map(kind=>{const prop=createDeskItem(kind);prop.position.set(0,kind==='burger'?.047:.065,-.035);prop.rotation.y=Math.PI;fitHeldSurface(prop,kind,variant,metric);prop.visible=false;grips.left.add(prop);return[kind,prop];}));
+ const foods=Object.fromEntries(['snack','drink','burger'].map(kind=>{
+  const prop=createDeskItem(kind);
+  prop.position.set(0,kind==='burger'?.047:.065,-.035);prop.rotation.y=Math.PI;
+  fitHeldSurface(prop,kind,variant,metric);
+  prop.position.z-=fit?.thumbClearance?.[kind]??0;
+  prop.visible=false;grips.left.add(prop);
+  return[kind,prop];
+ }));
  function ensureFood(kind){if(!foods[kind]){const prop=createDeskItem(kind);prop.position.set(0,kind==='lunch'?.047:.065,-.035);prop.rotation.y=Math.PI;fitHeldSurface(prop,kind,variant,metric);prop.visible=false;grips.left.add(prop);foods[kind]=prop;}return foods[kind];}
  const throwables={};
  function ensureThrowable(kind){if(!throwables[kind]){const prop=createDeskItem(kind);prop.position.set(0,.061,-.028);prop.rotation.y=Math.PI;fitHeldSurface(prop,kind,variant,metric);prop.visible=false;grips.left.add(prop);throwables[kind]=prop;}return throwables[kind];}
@@ -228,6 +250,7 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
  const writingGrip=Object.entries(WRITING_GRIPS[variant]||{}).map(([name,q])=>({bone:bones[name],delta:new T.Quaternion().fromArray(q)}));
  const pageGrip=Object.entries(PAGE_GRIPS[variant]||{}).map(([name,delta])=>[bones[name],new T.Quaternion().fromArray(delta).normalize()]);
  const pencilRest={position:pencil.position.clone(),quaternion:pencil.quaternion.clone()},penFinger=createPenFingerContact(group,bones),penDigits=createFingerRig(group,bones,'Right');
+ const penSeat=fit?V(...fit.pen):V();
  const seatedPenOffset=pencilRest.position.clone().add(V(0,({boy:.056,girl:.067,glasses:.069,ponytail:.068}[variant]??.06),0).applyQuaternion(pencilRest.quaternion));
  // For a standing pupil, take only the pen arm from the writing clip.
  // The hips, legs and free arm continue to use the ordinary standing/walking clip.
@@ -390,7 +413,7 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
   const onPaper=Number(Boolean(writingFit)&&study==='writing');
   pageGripWeight=reset||cut?onPaper:T.MathUtils.damp(pageGripWeight,onPaper,8,dt);
   if(Math.abs(pageGripWeight-onPaper)<.0001)pageGripWeight=onPaper;
-  currentPenOffset.lerpVectors(pencilRest.position,seatedPenOffset,pageGripWeight);
+  currentPenOffset.lerpVectors(pencilRest.position,seatedPenOffset,pageGripWeight).multiplyScalar(handSize).addScaledVector(penSeat,pageGripWeight);
   const standingPen=!isSeated&&heldPen&&captivity==='free';
   const carriesInLeft=held&&!standingPen;
   const target=passengerRest?'Idle':isSeated?(itemKind==='phone'?'Phone':heldPen?'Write':idleCarry?(THROWABLE_ITEM_KINDS.includes(itemKind)?'Sit':'Snack'):(mapping[poseMood]||'Sit')):(moving>.03?(carriesInLeft?'WalkCarry':'Walk'):(carriesInLeft?'Carry':'Idle'));

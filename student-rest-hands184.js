@@ -9,19 +9,36 @@ const flexByStudent={
   glasses: [.49,.63,.68,.73],
   ponytail:[.50,.62,.69,.76]
 };
+// With the fitted sleeves, the original rest tracks already supply most
+// of the finger curl. Keep the wrist facing inwards in Idle and Walk.
+const castRest={
+  boy:     {curl:.14,roll:-.07},
+  girl:    {curl:0,  roll:-.07,tilt:.05},
+  glasses: {curl:.16,roll:-.07},
+  ponytail:{curl:.18,roll:0}
+};
 const shapedClips=new WeakMap();
 
 export function fitRestingHands(clips,group,bones,variant){
   let fitted=shapedClips.get(clips);
   if(!fitted){fitted=new Map();shapedClips.set(clips,fitted);}
-  if(fitted.has(variant))return fitted.get(variant);
+  const fit=group.userData.cast300?castRest[variant]:null;
+  const key=fit??variant;
+  if(fitted.has(key))return fitted.get(key);
   const flex=flexByStudent[variant],offsets=new Map();
   for(const side of ['Left','Right']){
-    const {digits}=createFingerRig(group,bones,side);
+    const {digits,frame}=createFingerRig(group,bones,side);
+    if(fit&&frame&&fit.roll){
+      const wrist=bones[side+'Hand'],inverse=wrist.getWorldQuaternion(new Quaternion()).invert();
+      const along=frame.along.applyQuaternion(inverse);
+      const delta=new Quaternion().setFromAxisAngle(along,side==='Left'?fit.roll:-fit.roll);
+      if(fit.tilt)delta.premultiply(new Quaternion().setFromAxisAngle(frame.across.applyQuaternion(inverse),fit.tilt));
+      offsets.set(wrist.name+'.quaternion',{side,delta});
+    }
     for(const {finger,n,bone,axis} of digits){
       const index=['Index','Middle','Ring','Pinky'].indexOf(finger);
       const angle=finger==='Thumb'?[.10,.23,.15][n-1]:flex[index]*[.48,1,.76][n-1];
-      const delta=new Quaternion().setFromAxisAngle(axis,angle);
+      const delta=new Quaternion().setFromAxisAngle(axis,angle*(fit?.curl??1));
       if(finger==='Thumb'&&n===1){
         // Fold the thumb diagonally across the side of the index finger.
         const tip=bones[side+'HandThumb3'],indexPad=bones[side+'HandIndex2'];
@@ -63,6 +80,6 @@ export function fitRestingHands(clips,group,bones,variant){
     });
     return new AnimationClip(clip.name,clip.duration,tracks,clip.blendMode);
   });
-  fitted.set(variant,result);
+  fitted.set(key,result);
   return result;
 }
