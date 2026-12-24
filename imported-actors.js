@@ -1,6 +1,6 @@
 import {CHALK_AXIS,chalkStroke} from './teacher-hand-pose278.js?v=campus-281&rev=306';
 import {createDeskSkinSupport} from './desk-rest189.js?v=campus-281&rev=281';
-import {createArmRoll,prepareCast300} from './cast300.js?v=campus-300&rev=306';
+import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-300&rev=307';
 import {TEACHER_PROPORTIONS} from './teacher-proportions73.js?v=campus-83';
 import {createFacialEffects} from './facial-effects64.js?v=campus-300&rev=300';
 import {requireModelBudget} from './model-budget64.js';
@@ -15,7 +15,7 @@ import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.j
 import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-300&rev=306';
 
 export async function loadTeacherModel(){
-  const url=new URL('./assets/models/teacher-male300.glb?v=mesh-306',import.meta.url);
+  const url=new URL('./assets/models/teacher-male300.glb?v=mesh-307',import.meta.url);
   const source=await new GLTFLoader().loadAsync(url.href);
   requireModelBudget(source,'teacher-male300');
   const create=()=>createRiggedTeacher({...source,scene:cloneSkin(source.scene)});
@@ -92,7 +92,7 @@ export function createRiggedTeacher(gltf){
   const crawlPose=createCrawlPose(group,bones),capturePose=createCapturePose(group,bones),handMotion=createStudentHandMotion(group,bones,{authoredNeutral:metric}),gripRig=createFingerRig(group,bones,'Left'),poseSaved=new Map();
   const neckPose=new Map(),groundPose=new Map();
   let previousAction=null;
-  const armRoll=cast?createArmRoll(model,bones):null;
+  const deformation=cast?createCastDeformation(model,bones):null;
   const walkingArms=metric?createWalkingArmPose(group,bones):null;
   function saveBone(bone){if(!poseSaved.has(bone))poseSaved.set(bone,bone.quaternion.clone());}
   function aimBone(bone,child,target,save=saveBone){
@@ -270,6 +270,7 @@ export function createRiggedTeacher(gltf){
     // stride when the walk clip lowers the shoulders.
     const blend=collar&&lastTime-collarStart>.22?1:1-Math.exp(-(collar?19:10)*lastDt);
     for(const bone of affected){bone.quaternion.copy(before.get(bone).slerp(bone.quaternion,blend));neckPose.set(bone,bone.quaternion.clone());}
+    deformation?.syncGripTwist();
     syncAnchors();
   }
   function settleNeckPose(time,dt){
@@ -335,7 +336,7 @@ export function createRiggedTeacher(gltf){
     walkRate=moving?requestedRate*(1+.42*run)*(1+.28*stride):0;
     actions.Walk.setEffectiveTimeScale(backwards?-walkRate:walkRate);
     actions.Throw.paused=true;actions.Throw.time=THREE.MathUtils.clamp(gesture.cast,0,1)*actions.Throw.getClip().duration;
-    armRoll?.restore();
+    deformation?.restore();
     for(const [bone,q]of groundPose)bone.quaternion.copy(q);groundPose.clear();
     capturePose.restore();crawlPose.restore();
     if(seatHipSaved){bones.Hips.position.copy(seatHipSaved);seatHipSaved=null;}
@@ -376,7 +377,7 @@ export function createRiggedTeacher(gltf){
     syncAnchors();
     if(chalk.visible&&!winding&&stroke)writeOnBoard(stroke);
     const action=weights.Throw?'throw':write?'board':'rest';
-    armRoll?.apply(reset||previousAction!==action,dt);
+    deformation?.apply(reset||previousAction!==action,dt);
     previousAction=action;
   }
   update(0,{phase:'watching'});

@@ -1,7 +1,7 @@
 import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-300&rev=300';
 import {fitRestingHands} from './student-rest-hands184.js?v=campus-300&rev=306';
 import {useStudentHandSkin,useTeacherWristSkin} from './first-person-skin112.js?v=campus-281&rev=281';
-import {createArmRoll,prepareCast300} from './cast300.js?v=campus-300&rev=306';
+import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-300&rev=307';
 import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
 import {servingFrames} from './serving-pose206.js?v=campus-206&rev=206';
 import {setHeldDish} from './hotpot-food94.js?v=campus-94&rev=206';
@@ -125,7 +125,7 @@ export async function loadStudentAssets({corridorEntry=false}={}){
  const handLoader=new GLTFLoader(handManager);
  async function load(file){
   const source=file.startsWith('teacher-hand-')?handLoader:loader;
-  const version=file===STUDENT_ASSETS.glasses.file?'mesh-302':'mesh-64';
+  const version=file.endsWith('300')?'mesh-307':'mesh-64';
   const model=await source.loadAsync(new URL(`./assets/models/${file}.glb?v=${version}`,import.meta.url).href);
   requireModelBudget(model,file);return model;
  }
@@ -157,7 +157,7 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
  if(!cast)useCharacterBaseColor(model);
  const faceShape=createStudentFaceShape(model,{variant,enabled:metric&&!cast&&referenceShape});
  const character=cast?prepareCast300(model):null;
- const armRoll=cast?createArmRoll(model,bones):null;
+ const deformation=cast?createCastDeformation(model,bones,variant):null;
  // On atlas models create the eye layer first. The material pass must see
  // its opticalShell marker so the hair clip never projects across an eye.
  const eyes=character?.eyes??createStudentEyes(model,{variant,enabled:metric});
@@ -428,7 +428,7 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
    const fixedPose=name==='Phone'||name==='Snack'&&(idleCarry||observerHolding);
    a.setEffectiveTimeScale(name.startsWith('Walk')?(backwards?-walkRate:walkRate):fixedPose?0:1);if(fixedPose)a.time=0;
   }
-  snackPose.restore();armRoll?.restore();bedPose.restore();mapPose.restore();coachPose?.restore();toiletPose.restore();seatedClearance?.restore();bodySize?.restore();
+  snackPose.restore();deformation?.restore();bedPose.restore();mapPose.restore();coachPose?.restore();toiletPose.restore();seatedClearance?.restore();bodySize?.restore();
   for(const [bone,rotation]of headLookSaved)bone.quaternion.copy(rotation);headLookSaved.clear();
   crawlPose.restore();
   for(const [bone,rotation]of throwSaved)bone.quaternion.copy(rotation);throwSaved.clear();
@@ -475,7 +475,7 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
   }
   // Capture the final rotations before the snack layer locks the off arm.
   // Fitted food props already include the left forearm in their contact fit.
-  armRoll?.apply(reset||cut||resumed,dt,capturePose.state().weight>.001,Boolean(foods[itemKind]?.userData.propAsset&&held));
+  deformation?.apply(reset||cut||resumed,dt,capturePose.state().weight>.001,foods[itemKind]?.userData.propAsset&&held?itemKind:null);
   snackPose.apply(observerHolding?itemKind+(isSeated?'-sit':'-stand'):null,!isWaste&&using,foodProgress);
   for(const [side,a]of Object.entries(grips)){
    const b=bones[side==='left'?'LeftHand':'RightHand'];b.getWorldPosition(pos);a.position.copy(group.worldToLocal(pos));const prefix=side==='left'?'Left':'Right',center=bones[prefix+'HandMiddle1'].getWorldPosition(V()),index=bones[prefix+'HandIndex1'].getWorldPosition(V()),pinky=bones[prefix+'HandPinky1'].getWorldPosition(V());
