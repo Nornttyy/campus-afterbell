@@ -1,4 +1,4 @@
-import {createWorkshopHUD} from './workshop-menu309.js?v=campus-309&rev=309';
+import {createWorkshopHUD} from './workshop-menu309.js?v=campus-309&rev=310';
 import {isEnergy,ENERGY_VALUES,ENERGY_LABELS} from './workshop-items309.js?v=campus-309&rev=309';
 import {resolveTeacherAppearance,activeTeacherSnapshot} from './teacher-roster304.js?v=campus-309&rev=309';
 import {COMPUTER_GAMES,computerControls} from './computer-rules55.js?v=campus-287&rev=287';
@@ -7,9 +7,9 @@ import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-299&rev=299';
 import {dishLabels} from './hotpot-food94.js?v=campus-94&rev=206';
 import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus-271&rev=271';
 import {readControls,actionForCode,keyLabel} from './control-settings64.js?v=campus-249&rev=249';
-import {createReferenceHUD} from './reference-hud54.js?v=campus-309&rev=309';
+import {createReferenceHUD} from './reference-hud54.js?v=campus-309&rev=310';
 import {interactionIntent} from './interaction-intent54.js?v=campus-309&rev=309';
-import {createSessionUI} from './session-ui.js?v=campus-309&rev=309';
+import {createSessionUI} from './session-ui.js?v=campus-309&rev=310';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createVisionEffects} from './vision-effects.js?v=campus-111&rev=215';
