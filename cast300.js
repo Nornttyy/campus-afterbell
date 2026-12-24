@@ -61,6 +61,47 @@ function garmentShader(role){
  `;
 }
 
+// The frame, lens and eye are separate meshes. A milky pane should block
+// the pupil from the front and still leave the side of the eye visible.
+const paneMaterials=new WeakMap();
+function schoolGlasses(source){
+ let pane=paneMaterials.get(source);
+ if(pane)return pane;
+ pane=source.clone();
+ pane.defaultAttributeValues=source.defaultAttributeValues;
+ pane.transparent=false;pane.opacity=1;pane.depthWrite=true;
+ pane.userData.sceneDaylight=true;
+ pane.customProgramCacheKey=()=>source.customProgramCacheKey()+'-frosted-301';
+ pane.onBeforeCompile=(shader,renderer)=>{
+  source.onBeforeCompile(shader,renderer);
+  const vary='varying vec2 paneUV;\n';
+  shader.vertexShader=vary+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+   paneUV=uv-.5;`);
+  shader.fragmentShader=vary+shader.fragmentShader.replace('#include <opaque_fragment>',`
+   #ifdef CAMPUS_DAY_LIGHT
+    // Use the room's daylight, window bounce and any actual sun occlusion.
+    // Keep the two panes individually lit without a glow on dark floors.
+    vec3 paneNormal=normalize(classroomNormalV);
+    float key=dot(paneNormal,mat3(viewMatrix)*campusActorSunDir);
+    float beam=sunVisibility*smoothstep(-.42,.86,key)*(1.-skyShare);
+    vec3 frost=diffuseColor.rgb;
+    vec3 light=skyLight+beam*daySunTint*vec3(.83,.78,.65);
+    vec3 tint=actorWindowsOn?vec3(1.165,1.19,1.145):vec3(.895,.85,.737);
+    float offset=paneUV.y-.43*paneUV.x+.12+.075*paneNormal.x;
+    float spread=clamp(.65*fwidth(offset),.009,.08);
+    float sheen=1.-smoothstep(.064-spread,.064+spread,abs(offset));
+    float glint=1.-smoothstep(.018-spread,.018+spread,abs(offset+.138));
+    float angle=smoothstep(.14,.90,abs(paneNormal.z));
+    vec3 paneLight=frost*light*tint;
+    paneLight+=light*(sheen*.061+glint*.018)*angle*(actorWindowsOn?1.:.38);
+    outgoingLight=mix(outgoingLight,paneLight,.86);
+   #endif
+   #include <opaque_fragment>`);
+ };
+ paneMaterials.set(source,pane);
+ return pane;
+}
+
 export function prepareCast300(model){
  useCharacterBaseColor(model);
  let head,castUnit,variant;
@@ -70,8 +111,10 @@ export function prepareCast300(model){
  model.traverse(mesh=>{
   if(!mesh.isSkinnedMesh)return;
   if(!mesh.userData.cast300){
-   mesh.material.userData.sceneDaylight=true;
-   if(mesh.name==='Lenses')mesh.castShadow=false;
+   if(mesh.name==='Lenses'){
+    mesh.material=schoolGlasses(mesh.material);
+    mesh.castShadow=false;
+   }else mesh.material.userData.sceneDaylight=true;
    return;
   }
   const role=mesh.userData.cast300,eye=eyes[role],glasses=role==='glasses';

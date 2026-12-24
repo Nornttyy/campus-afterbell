@@ -1,7 +1,7 @@
 import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-300&rev=300';
 import {fitRestingHands} from './student-rest-hands184.js?v=campus-300&rev=300';
 import {useStudentHandSkin,useTeacherWristSkin} from './first-person-skin112.js?v=campus-281&rev=281';
-import {prepareCast300} from './cast300.js?v=campus-300&rev=300';
+import {prepareCast300} from './cast300.js?v=campus-300&rev=301';
 import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
 import {servingFrames} from './serving-pose206.js?v=campus-206&rev=206';
 import {setHeldDish} from './hotpot-food94.js?v=campus-94&rev=206';
@@ -117,7 +117,8 @@ export async function loadStudentAssets({corridorEntry=false}={}){
  const handLoader=new GLTFLoader(handManager);
  async function load(file){
   const source=file.startsWith('teacher-hand-')?handLoader:loader;
-  const model=await source.loadAsync(new URL(`./assets/models/${file}.glb?v=mesh-64`,import.meta.url).href);
+  const version=file===STUDENT_ASSETS.glasses.file?'mesh-301':'mesh-64';
+  const model=await source.loadAsync(new URL(`./assets/models/${file}.glb?v=${version}`,import.meta.url).href);
   requireModelBudget(model,file);return model;
  }
  function prepare(variant){
