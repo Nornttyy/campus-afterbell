@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {Vector3} from '../dist/vendor/three.module.js';
 import {fitUniform} from '../dist/uniform-detail102.js';
-import {createRiggedStudent,STUDENT_ASSETS} from '../dist/student-assets.js';
+import {createRiggedStudent} from '../dist/student-assets.js';
+import {SOURCE_STUDENTS as STUDENT_ASSETS} from './source-students40.mjs';
 import {loadGeometry} from './gltf-geometry.mjs';
 
 for(const [variant,{file}] of Object.entries(STUDENT_ASSETS)){

@@ -7,7 +7,8 @@ import {fittedStudent} from './fitted-student199.mjs';
 import {STUDENT_EYE_REGIONS,createStudentEyes} from '../dist/student-eyes56.js';
 import {useCharacterBaseColor,setCharacterNight,setCharacterClassroomDay} from '../dist/character-materials.js';
 import {applyDayMapLighting} from '../dist/room-lighting58.js';
-import {createRiggedStudent,STUDENT_ASSETS} from '../dist/student-assets.js';
+import {createRiggedStudent} from '../dist/student-assets.js';
+import {SOURCE_STUDENTS as STUDENT_ASSETS} from './source-students40.mjs';
 const load=variant=>loadGeometry(STUDENT_ASSETS[variant].file+'.glb');
 const v=(x,y,z)=>new T.Vector3(x,y,z);
 for(const variant of Object.keys(STUDENT_EYE_REGIONS))test(variant+' has two recessed matte pupils behind a continuous white surface',async()=>{

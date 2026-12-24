@@ -15,7 +15,8 @@ function visibleSkin(actor){
   const cloth=[],hands=[[],[]];
   actor.group.updateMatrixWorld(true);
   actor.group.traverse(mesh=>{
-    if(mesh.morphTargetDictionary?.SeatedJacket===undefined)return;
+    // The re-bound cast stores the original hand skin separately from the uniform.
+    if(mesh.morphTargetDictionary?.SeatedJacket===undefined&&mesh.name!=='Hands')return;
     mesh.skeleton.update();
     const {index,attributes:{skinWeight,skinIndex}}=mesh.geometry;
     const points=[],trunk=[];

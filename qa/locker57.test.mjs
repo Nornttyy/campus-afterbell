@@ -10,6 +10,8 @@ import {createRolePortraits} from '../dist/role-figures57.js';
 import {createRiggedStudent} from '../dist/student-assets.js';
 import {createRiggedTeacher} from '../dist/imported-actors.js';
 import {loadGeometry} from './gltf-geometry.mjs';
+import {mountDoubao} from '../dist/teacher-effects129.js';
+import {GLTFLoader} from '../dist/vendor/addons/loaders/GLTFLoader.js';
 import * as T from '../dist/vendor/three.module.js';
 
 function solo(){const r=createSoloRound({seed:55,map:'night6',duration:420,target:83});r.start({gathering:true});return r;}
@@ -55,7 +57,7 @@ function uiFixture({network=false,guest=false}={}){
  const pause=new Element();pause.id='pause-dialog';pause.showModal();const document={activeElement:null,createElement:()=>new Element(),querySelector:s=>nodes.get(s)||null},root=new Element();
  for(const[name,value]of Object.entries({document,matchMedia:()=>({matches:false}),navigator:{maxTouchPoints:0}})){saved.set(name,Object.getOwnPropertyDescriptor(globalThis,name));Object.defineProperty(globalThis,name,{value,writable:true,configurable:true});}
  const room=network?new CampusRoom({code:'570003',seed:73}):null,host=room?.join({}),peer=room?.join({}),member=guest?peer:host;let round=room?{room:room.publicRoom(member)}:solo(),resumed=0,suspended=0;
- const ui=createSessionUI({root,commands:{unlock(){},suspend(){suspended++;round.pause?.(true);},resumeLook(){resumed++;round.pause?.(false);},previews:()=>({student:'data:student',teacher:'data:teacher'}),preference:role=>{if(room){room.command(member,'setPreference',[{rolePreference:role}]);return true;}const next=switchSoloRole(round,role);if(!next)return false;round=next;return true;},configure:settings=>room?room.configureRound(member,settings):round.configureRound(settings)}});
+ const ui=createSessionUI({root,commands:{unlock(){},suspend(){suspended++;round.pause?.(true);},resumeLook(){resumed++;round.pause?.(false);},previews:appearance=>({student:'data:student',teacher:appearance==='doubao'?'data:doubao':'data:teacher'}),preference:(role,teacherAppearance)=>{if(room){room.command(member,'setPreference',[{rolePreference:role,teacherAppearance}]);return true;}const next=switchSoloRole(round,role);if(!next)return false;next.teacher.appearance=teacherAppearance;round=next;return true;},configure:settings=>room?room.configureRound(member,settings):round.configureRound(settings)}});
  const update=()=>{if(room)round.room=room.publicRoom(member);ui.update(room?room.snapshot(member):round.snapshot(),round);};update();
  return{ui,pause,nodes,room,host,member,update,get round(){return round;},get resumed(){return resumed;},get suspended(){return suspended;},click(id){nodes.get(id).dispatchEvent(new Event('click'));},type(id,value){nodes.get(id).value=String(value);nodes.get(id).dispatchEvent(new Event('input'));nodes.get(id).dispatchEvent(new Event('change'));},close(){ui.dispose();for(const[name,d]of saved)if(d)Object.defineProperty(globalThis,name,d);else delete globalThis[name];}};
 }
@@ -84,4 +86,65 @@ test('the original physical cabinet remains the world target; no teacher/student
 test('centre crosshair hits each of the three locker doors and their role target',()=>{
  const f=campusScene();try{const locker=f.campus.getTargets().lockers[0].object;const direction=new T.Vector3(1,-Math.tan(.06),0).normalize();for(const z of[-.99,0,.99].map(offset=>ROLE_LOCKER.z+offset)){const ray=new T.Raycaster(new T.Vector3(ROLE_LOCKER.x-1.79,1.65,z),direction,0,2.5),hit=ray.intersectObject(locker,true)[0];assert.ok(hit,'centred crosshair must not pass through an empty door seam');assert.equal(locker.getObjectsByProperty('name','locker-door').length,3);assert.equal(hit.object.userData.campusTarget.type,'locker');const blocker=ray.intersectObject(f.scene,true).find(h=>!h.object.material.transparent);assert.equal(blocker.object,hit.object,'no invisible or through-wall target');}}
  finally{f.dispose();}
+});
+
+test('solo locker changes the AI teacher, keeps appearance across roles and resets, and preserves combat rules',()=>{
+ const f=uiFixture();
+ try{
+  f.pause.close();f.ui.openLocker();f.click('#locker-doubao');
+  assert.equal(f.ui.modal,true);assert.equal(f.nodes.get('#locker-teacher-image').src,'data:doubao');
+  f.click('#locker-student');assert.equal(f.round.snapshot().role,'student');
+  assert.equal(f.round.snapshot().teacher.appearance,'doubao');
+  f.update();f.ui.openLocker();assert.equal(f.nodes.get('#locker-doubao').attrs['aria-pressed'],'true');
+  f.click('#locker-teacher');assert.equal(f.round.snapshot().role,'teacher');
+  assert.equal(f.round.teacher.variant,'male');assert.equal(f.round.teacher.appearance,'doubao');
+  f.round.reset(42);assert.equal(f.round.teacher.appearance,'doubao');
+  f.round.start({gathering:true});f.update();f.ui.openLocker();f.click('#locker-male');f.click('#locker-teacher');
+  assert.equal(f.round.teacher.appearance,'male');
+ }finally{f.close();}
+});
+
+test('room sends each lobby skin, then the selected teacher appearance to every player',()=>{
+ const f=uiFixture({network:true,guest:true});
+ try{
+  f.pause.close();f.ui.openLocker();f.click('#locker-doubao');f.click('#locker-teacher');
+  const {room,host,member}=f;
+  assert.equal(room.snapshot(host).teacher.appearance,'male');
+  assert.equal(room.snapshot(host).students.find(s=>s.id===member.studentId).previewTeacherAppearance,'doubao');
+  room.command(member,'setPreference',[{character:'girl',teacherVariant:'doubao'}]);
+  assert.equal(room.snapshot(member).teacher.appearance,'doubao');
+  room.begin(host);
+  assert.equal(room.teacherMember,member);
+  for(const m of [member,host]){
+   const {teacher}=room.snapshot(m);assert.equal(teacher.appearance,'doubao');assert.equal(teacher.variant,'male');
+  }
+  assert.throws(()=>room.command(member,'setPreference',[{teacherAppearance:'male'}]),/开始后/);
+ }finally{f.close();}
+});
+
+test('new homeroom skin loads once on demand, follows walk and preserves board and collar contact',async t=>{
+ const actor=createRiggedTeacher(await loadGeometry('teacher-male300.glb'));
+ const load=t.mock.method(GLTFLoader.prototype,'loadAsync',url=>{
+  assert.match(url,/teacher-homeroom300\.glb$/);return loadGeometry('teacher-homeroom300.glb');
+ });
+ const skin=mountDoubao(actor.group,null,actor.alignAppearance),male=actor.group.children[0];
+ skin({teacher:{appearance:'male'}});assert.equal(load.mock.callCount(),0);
+ const [body,other]=await Promise.all([skin.prepare(),skin.prepare()]);
+ assert.equal(load.mock.callCount(),1);assert.equal(body,other);assert.equal(body.visible,false);
+ const point=o=>o.getWorldPosition(new T.Vector3());
+ for(let i=0;i<36;i++){
+  const writing=i>4&&i<20,carrying=i>=20;
+  actor.update(i/10,{phase:writing?'board':'watching',speed:i>0&&i<5?2:0});
+  if(carrying)actor.gripNeck(new T.Vector3(.28,1.32,.53),true);
+  skin({teacher:{variant:'male',appearance:'doubao',writing,carriedId:carrying?0:null}},.1);
+  actor.group.updateMatrixWorld(true);
+  assert.equal(body.visible,true);assert.equal(male.visible,false);
+  const side=carrying?'Left':'Right',wrist=body.getObjectByName('mixamorig'+side+'Hand');
+  assert.ok(point(actor.getHand(side.toLowerCase())).distanceTo(point(wrist))<1e-5);
+  if(i===0)assert.ok(Math.abs(new T.Box3().setFromObject(body,true).max.y-2.40)<.005);
+  if(i===15||i===32){
+   assert.equal(actor.chalk.visible,writing);assert.ok(point(actor.bones[side+'Hand']).distanceTo(point(wrist))<.005);
+  }
+ }
+ skin({teacher:{appearance:'male'}});assert.equal(male.visible,true);assert.equal(body.visible,false);actor.dispose();
 });

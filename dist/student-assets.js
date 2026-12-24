@@ -1,31 +1,31 @@
-import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-117&rev=196';
-import {fitRestingHands} from './student-rest-hands184.js?v=campus-299&rev=299';
+import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-300&rev=300';
+import {fitRestingHands} from './student-rest-hands184.js?v=campus-300&rev=300';
 import {useStudentHandSkin,useTeacherWristSkin} from './first-person-skin112.js?v=campus-281&rev=281';
-import {fitUniform} from './uniform-detail102.js?v=campus-285&rev=285';
+import {prepareCast300} from './cast300.js?v=campus-300&rev=300';
 import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
 import {servingFrames} from './serving-pose206.js?v=campus-206&rev=206';
 import {setHeldDish} from './hotpot-food94.js?v=campus-94&rev=206';
-import {createStudentSize} from './student-size73.js?v=campus-283&rev=283';
-import {createFacialEffects} from './facial-effects64.js?v=campus-297&rev=297';
+import {createStudentSize} from './student-size73.js?v=campus-300&rev=300';
+import {createFacialEffects} from './facial-effects64.js?v=campus-300&rev=300';
 import {requireModelBudget} from './model-budget64.js';
 import {WRITING_PROPS} from './writing-props58.js?v=campus-83';
 import {WRITING_GRIPS,PAGE_GRIPS} from './writing-grips58.js?v=campus-83&rev=200';
 import {THIRD_PALM_PROFILES} from './third-palm-profiles55.js?v=campus-83';
-import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-299&rev=299';
+import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-300&rev=300';
 import {createCapturePose} from './capture-poses.js?v=campus-83';
-import {createToiletSeatPose} from './toilet-seat78.js?v=campus-299&rev=299';
-import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-299&rev=299';
-import {createBedPose} from './bed-pose78.js?v=campus-299&rev=299';
-import {createMapActivityPose} from './map-activity-pose77.js?v=campus-299&rev=299';
+import {createToiletSeatPose} from './toilet-seat78.js?v=campus-300&rev=300';
+import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-300&rev=300';
+import {createBedPose} from './bed-pose78.js?v=campus-300&rev=300';
+import {createMapActivityPose} from './map-activity-pose77.js?v=campus-300&rev=300';
 import * as T from './vendor/three.module.js';
-import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-299&rev=299';
+import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-300&rev=300';
 import {propContact} from './prop-assets.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-270&rev=270';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-299&rev=299';
-import {createCrawlPose} from './crawl-pose.js?v=campus-299&rev=299';
-import {createStudentGestures} from './student-gestures.js?v=campus-299&rev=299';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-300&rev=300';
+import {createCrawlPose} from './crawl-pose.js?v=campus-300&rev=300';
+import {createStudentGestures} from './student-gestures.js?v=campus-300&rev=300';
 import {createSeatedHandClearance} from './seated-hand-clearance.js?v=campus-249&rev=249';
-import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-270&rev=270';
+import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-300&rev=300';
 import {createSchoolPen,SCHOOL_PEN,createPenFingerContact,penTwirlQuaternion} from './pen-motion.js?v=campus-117&rev=191';
 import {createStudentFaceShape} from './student-face-shape75.js?v=campus-285&rev=285';
 import {createStudentEyes} from './student-eyes56.js?v=campus-297&rev=297';
@@ -34,10 +34,10 @@ import {normalWalkCycleRate} from './movement55.js?v=campus-299&rev=299';
 import {writingStroke,thirdPersonPenTime} from './study-motion64.js?v=campus-280&rev=280';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 export const STUDENT_ASSETS=Object.freeze({
- boy:Object.freeze({file:'student-boy-v4',contact:'boy'}),
- girl:Object.freeze({file:'student-girl-v4',contact:'girl'}),
- glasses:Object.freeze({file:'student-glasses-v2',contact:'boy'}),
- ponytail:Object.freeze({file:'student-ponytail-v1',contact:'girl'})
+ boy:Object.freeze({file:'student-boy300',contact:'boy'}),
+ girl:Object.freeze({file:'student-girl300',contact:'girl'}),
+ glasses:Object.freeze({file:'student-glasses300',contact:'boy'}),
+ ponytail:Object.freeze({file:'student-ponytail300',contact:'girl'})
 });
 // Resting gaze above an upright book, fitted to each rig’s brow and glasses.
 const readingPitch={boy:.22,girl:.26,glasses:.24,ponytail:.27};
@@ -110,92 +110,6 @@ function cloneSkin(source){
 }
 // The two tapered separations in the fringe bend the actual head mesh. Use
 // the bind pose so the valleys remain joined to the hair through animation.
-function sculptFringe(model){
- model.updateMatrixWorld(true);
- model.traverse(mesh=>{
-  if(!mesh.isSkinnedMesh)return;
-  const geometry=mesh.geometry,positions=geometry.attributes.position;
-  const p=new T.Vector3(),inverse=mesh.matrixWorld.clone().invert();
-  for(let i=0;i<positions.count;i++){
-   p.fromBufferAttribute(positions,i).applyMatrix4(mesh.matrixWorld);
-   if(p.z<-.10&&p.y>1.375){
-    // Slim the raised tail and sweep the end back over one shoulder. The
-    // empty gap between the tail and scalp widens toward its free tip.
-    const crest=T.MathUtils.smoothstep(p.y,1.662,1.729);
-    const split=-.347+.196*crest;
-    const strand=(1-T.MathUtils.smoothstep(p.z,split-.014,split+.018))*T.MathUtils.smoothstep(p.y,1.375,1.43);
-    if(strand){
-     const travel=T.MathUtils.smoothstep(-p.z,.165,.390);
-     p.x+=(.055*travel-.32*p.x)*strand;
-     p.z-=.025*strand*travel;
-     p.y+=strand*(.039*travel*(1-crest)-.012*crest);
-     p.applyMatrix4(inverse);positions.setXYZ(i,p.x,p.y,p.z);
-    }
-    continue;
-   }
-   if(p.y<1.442||p.y>1.596||p.z<.179||Math.abs(p.x)>.14)continue;
-   const t=(p.y-1.442)/.154;
-   const left=-.063+.023*t,right=.070-.018*t;
-   const distance=Math.min(Math.abs(p.x-left),Math.abs(p.x-right));
-   const width=.024*(1-t)+.005;
-   const cut=1-T.MathUtils.smoothstep(distance,0,width);
-   if(!cut)continue;
-   p.z-=.016*(1-t)*cut;p.y+=.006*cut*(1-t)*(1-t);
-   p.applyMatrix4(inverse);positions.setXYZ(i,p.x,p.y,p.z);
-  }
-  positions.needsUpdate=true;geometry.computeBoundingSphere();
- });
-}
-// Shape the existing forelock and crown in bind space, once for all instances.
-function sculptSweptHair(model){
- const smooth=T.MathUtils.smoothstep;
- function contour(p){
-  const {x,y,z}=p;
-  const crown=smooth(y,1.559,1.650);
-  const front=smooth(z,.10,.29);
-  // The front edge sits just outside the forehead. Bring the overshooting
-  // corner in as well as the tip, so the short cut reads from the side.
-  const corner=1-smooth(x,-.20,-.06);
-  // Bring the square overhang in over the temple and soften its
-  // leading corner. Move the existing vertices and their tangent frame.
-  p.z-=crown*front*(.065+.068*corner);
-  p.y+=.013*crown*front*(1-smooth(Math.abs(x),.08,.20));
-  p.x-=crown*(Math.sign(x)*Math.max(0,Math.abs(x)-.166)*.65);
-  p.y-=.024*smooth(y,1.66,1.795)+.013*crown*front*(1-smooth(x,-.15,.10));
-  return p;
- }
- model.updateMatrixWorld(true);
- model.traverse(mesh=>{
-  if(!mesh.isSkinnedMesh)return;
-  const g=mesh.geometry,{position:pos,normal}=g.attributes,rest=mesh.matrixWorld;
-  const inv=rest.clone().invert(),intoHead=new T.Matrix3().getNormalMatrix(rest),outOfHead=new T.Matrix3().getNormalMatrix(inv);
-  const p=new T.Vector3(),next=new T.Vector3(),n=new T.Vector3(),u=new T.Vector3(),v=new T.Vector3();
-  for(let i=0;i<pos.count;i++){
-   p.fromBufferAttribute(pos,i).applyMatrix4(rest);
-   if(p.y<=1.559)continue;
-   contour(next.copy(p));
-   if(normal){
-    n.fromBufferAttribute(normal,i).applyMatrix3(intoHead).normalize();
-    u.set(0,1,0);if(Math.abs(n.y)>.9)u.set(0,0,1);
-    u.cross(n).normalize();v.crossVectors(n,u);
-    contour(u.multiplyScalar(.0005).add(p)).sub(next);
-    contour(v.multiplyScalar(.0005).add(p)).sub(next);
-    n.crossVectors(u,v).applyMatrix3(outOfHead).normalize();
-    normal.setXYZ(i,n.x,n.y,n.z);
-   }
-   next.applyMatrix4(inv);pos.setXYZ(i,next.x,next.y,next.z);
-  }
-  pos.needsUpdate=true;if(normal)normal.needsUpdate=true;g.computeBoundingBox();g.computeBoundingSphere();
- });
-}
-// The barrette is shared by every purple-haired student, including their night material.
-let barretteTexture;
-function loadBarrette(){
- if(!barretteTexture)barretteTexture=new T.TextureLoader().loadAsync(new URL('./assets/materials/student-bob-barrette251.webp',import.meta.url).href).then(map=>{
-  map.colorSpace=T.SRGBColorSpace;return map;
- }).catch(()=>{barretteTexture=null;return null;});
- return barretteTexture;
-}
 export async function loadStudentAssets({corridorEntry=false}={}){
  const loader=new GLTFLoader(),sources={},pending=new Map();
  const handManager=new T.LoadingManager().setURLModifier(url=>url.endsWith('/shared-91f9bbacccfcbac153d1.jpg')?
@@ -209,11 +123,8 @@ export async function loadStudentAssets({corridorEntry=false}={}){
  function prepare(variant){
   if(sources[variant])return Promise.resolve(sources[variant]);
   if(!pending.has(variant)){
-   const job=Promise.all([load(STUDENT_ASSETS[variant].file),variant==='girl'?loadBarrette():null]).then(([model,barrette])=>{
-    model.barrette=barrette;
-    if(variant==='ponytail')sculptFringe(model.scene);
-    if(variant==='boy')sculptSweptHair(model.scene);
-    fitUniform(model.scene,variant);sources[variant]=model;return model;
+   const job=load(STUDENT_ASSETS[variant].file).then(model=>{
+    sources[variant]=model;return model;
    }).finally(()=>pending.delete(variant));
    pending.set(variant,job);
   }
@@ -225,17 +136,22 @@ export async function loadStudentAssets({corridorEntry=false}={}){
   Promise.all((corridorEntry?[]:variants).map(prepare))
  ]);
  return {prepare,has:variant=>Boolean(sources[variant]),prepareAll:()=>Promise.all(variants.map(prepare)),
- createStudent:(options={})=>{const variant=normalizeStudentVariant(options.variant,options),source=sources[variant];return createRiggedStudent({scene:cloneSkin(source.scene),animations:source.animations},{...options,variant,barrette:source.barrette,metric:true,motionProfile:source.parser.json.asset.extras.characters40,asset:STUDENT_ASSETS[variant].file});},createHand:(side,scale)=>createRiggedPalm(hands[side<0?0:1],side,scale),createTeacherHand:(side,scale)=>{const hand=createRiggedPalm(hands[side<0?2:3],side,scale,'teacher');hand.group.userData.characterRole='teacher';hand.group.userData.asset=side<0?'teacher-hand-left-v1':'teacher-hand-right-v1';return hand;}};
+ createStudent:(options={})=>{const variant=normalizeStudentVariant(options.variant,options),source=sources[variant];return createRiggedStudent({scene:cloneSkin(source.scene),animations:source.animations},{...options,variant,metric:true,motionProfile:source.parser.json.asset.extras.characters40,asset:STUDENT_ASSETS[variant].file});},createHand:(side,scale)=>createRiggedPalm(hands[side<0?0:1],side,scale),createTeacherHand:(side,scale)=>{const hand=createRiggedPalm(hands[side<0?2:3],side,scale,'teacher');hand.group.userData.characterRole='teacher';hand.group.userData.asset=side<0?'teacher-hand-left-v1':'teacher-hand-right-v1';return hand;}};
 }
 export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,variant='boy',glasses=false,metric=gltf.parser?.json?.asset?.extras?.characters40?.normalized===true,motionProfile=gltf.parser?.json?.asset?.extras?.characters40||{},asset=null,referenceShape=true,barrette=null}={}){
  variant=normalizeStudentVariant(variant,{glasses});glasses=variant==='glasses';
  const group=new T.Group();group.name=`student-${variant}-tripo`;group.userData.character=variant;group.userData.asset=asset||(metric?STUDENT_ASSETS[variant].file:glasses?'student-glasses-v1':`student-${variant}-v3`);
  const model=gltf.scene;model.scale.setScalar(metric?1:1.80);group.add(model);
  const bones={};model.traverse(o=>{if(o.isBone)bones[o.name.replace(/^mixamorig[:_]?/,'')]=o;if(o.isMesh){o.castShadow=true;o.frustumCulled=false;}});
- useCharacterBaseColor(model);
- const faceShape=createStudentFaceShape(model,{variant,enabled:metric&&referenceShape});
- const eyes=createStudentEyes(model,{variant,enabled:metric});
- const faceEffects=createFacialEffects(model,{variant,barrette});let faceInkLeft=0,faceStunned=false;
+ const cast=Boolean(motionProfile.cast300);
+ group.userData.cast300=cast;
+ if(!cast)useCharacterBaseColor(model);
+ const faceShape=createStudentFaceShape(model,{variant,enabled:metric&&!cast&&referenceShape});
+ const character=cast?prepareCast300(model):null;
+ // On atlas models create the eye layer first. The material pass must see
+ // its opticalShell marker so the hair clip never projects across an eye.
+ const eyes=character?.eyes??createStudentEyes(model,{variant,enabled:metric});
+ const faceEffects=character??createFacialEffects(model,{variant,barrette});let faceInkLeft=0,faceStunned=false;
 
  for(const name of ['Head','Hips','LeftArm','LeftForeArm','LeftHand','RightArm','RightForeArm','RightHand'])if(!bones[name])throw new Error(`${group.userData.asset}: missing ${name} bone`);
 
@@ -243,10 +159,11 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
  // The head joint's local Z runs from ear to ear on these four source rigs.
  // Fit the whole head after binding the optics so the eyes, ears and glasses
  // follow the same width through head turns and the original animations.
- if(metric)head.scale.z*=({boy:1.132,glasses:1.091,girl:1.083,ponytail:1.080})[variant];
- const snackPose=createObserverSnackPose(group,bones);
+ if(metric&&!cast)head.scale.z*=({boy:1.132,glasses:1.091,girl:1.083,ponytail:1.080})[variant];
  let observerFood=true;
  const bodySize=metric?createStudentSize(group,model,bones,variant):null;
+ // Snapshot the whole fitted shoulder chain, including the socket above the arm.
+ const snackPose=createObserverSnackPose(group,bones);
  const mixer=new T.AnimationMixer(model),actions={},weights={};
  const studentClips=metric?fitRestingHands(gltf.animations,group,bones,variant):gltf.animations;
  for(const clip of studentClips){const a=mixer.clipAction(clip);actions[clip.name]=a;a.setEffectiveWeight(0).play();a.time=(seed*.17)%clip.duration;weights[clip.name]=0;}

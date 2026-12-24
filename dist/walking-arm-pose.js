@@ -1,6 +1,9 @@
 import * as T from './vendor/three.module.js';
 export const STANDING_SLEEVE_ANGLE=Object.freeze({boy:.17,girl:.152,glasses:.212,ponytail:.197});
 
+// Rotation needed to clear each tailored cuff as it passes the hip.
+const castSwing={boy:.225,girl:.29,glasses:.34,ponytail:.302};
+
 // Enlarge the existing gait in its own phase. Rotate real shoulder, elbow and
 // wrist joints; keep the original foot timing and limb lengths.
 export function createWalkingArmPose(group,bones){
@@ -40,7 +43,7 @@ export function createWalkingArmPose(group,bones){
    }
    // Allow the free elbow to pass the widest part of each student's jacket.
    const variant=group.userData.character;
-   const angle=teacher?0:fittedJacket?STANDING_SLEEVE_ANGLE[variant]??.14:T.MathUtils.degToRad(variant==='ponytail'?21:variant==='glasses'?22:17);
+   const angle=group.userData.cast300 ? castSwing[variant] : teacher?0:fittedJacket?STANDING_SLEEVE_ANGLE[variant]??.14:T.MathUtils.degToRad(variant==='ponytail'?21:variant==='glasses'?22:17);
    const blend=T.MathUtils.clamp(weight,0,1);
    const phase=walkTime/Math.max(.001,cycleDuration)*Math.PI*2;
    let ankleDifference=0;

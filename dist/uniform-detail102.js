@@ -212,6 +212,8 @@ function fitStudentDetails(mesh,variant){
 }
 
 export function fitUniform(model,variant){
+ // The new cast ships with a tailored jacket, badge and seated morph.
+ if(model.getObjectByProperty('isSkinnedMesh',true)?.userData.cast300)return;
  const fit=fits[variant];if(!fit)return;
  repairJacketWeights(model);
  model.updateMatrixWorld(true);

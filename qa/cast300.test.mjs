@@ -1,0 +1,202 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import * as T from '../dist/vendor/three.module.js';
+import {GLTFLoader} from '../dist/vendor/addons/loaders/GLTFLoader.js';
+import {STUDENT_ASSETS,createRiggedStudent} from '../dist/student-assets.js';
+import {loadTeacherModel} from '../dist/imported-actors.js';
+import {mountDoubao} from '../dist/teacher-effects129.js';
+import {setCharacterNight} from '../dist/character-materials.js';
+
+// Keep the shipping materials, alpha, morphs and all skin primitives. These
+// GLBs have vertex colours and require no browser image decoder.
+async function loadGLB(url){
+ const bytes=await readFile(new URL(url));
+ return new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
+}
+const skins=root=>root.getObjectsByProperty('isSkinnedMesh',true);
+const vertices=mesh=>new Set(mesh.geometry.index?.array??mesh.geometry.attributes.position.array.keys().filter(i=>i<mesh.geometry.attributes.position.count));
+
+function validatePose(root){
+ root.updateWorldMatrix(true,true);
+ const point=new T.Vector3(),extent=new T.Box3(),weights=new Map();
+ for(const mesh of skins(root)){
+  mesh.skeleton.update();
+  const {skinIndex,skinWeight}=mesh.geometry.attributes;
+  for(const i of vertices(mesh)){
+   mesh.getVertexPosition(i,point).applyMatrix4(mesh.matrixWorld);
+   assert.ok(Number.isFinite(point.x+point.y+point.z),mesh.name+' invalid posed vertex '+i);
+   extent.expandByPoint(point);
+   let sum=0;
+   for(let j=0;j<4;j++){
+    const w=skinWeight.getComponent(i,j);
+    assert.ok(w>=0&&w<=1);
+    sum+=w;
+    if(!w)continue;
+    const bone=mesh.skeleton.bones[skinIndex.getComponent(i,j)];
+    assert.ok(bone?.isBone);
+    const part=bone.name.replace(/^mixamorig[:_]?/,'').replace(/\d+$/,'');
+    weights.set(part,(weights.get(part)||0)+w);
+   }
+   assert.ok(Math.abs(sum-1)<1e-4,'skin weights must be normalized');
+  }
+ }
+ assert.ok(!extent.isEmpty()&&extent.max.y-extent.min.y>.8);
+ // A wrist can animate even if the palm faces have gone missing. Check for
+ // real, indexed surface area controlled by each palm and finger chain.
+ for(const side of ['Left','Right']){
+  const wrist=side+'Hand';
+  for(const finger of ['','Thumb','Index','Middle','Pinky']){
+   assert.ok(weights.get(wrist+finger)>1,'missing skin for '+wrist+finger);
+  }
+ }
+}
+
+// Feed the material the engine's shader chunks. The uniforms exposed here
+// must still drive the shader after changing floors.
+function faceUniforms(root,role,night){
+ setCharacterNight(root,night,!night);
+ const body=skins(root).find(m=>m.userData.cast300===role);
+ assert.ok(body,'missing body for '+role);
+ for(const mesh of skins(root)){
+  const material=mesh.material;
+  assert.ok(material.vertexColors);
+  assert.equal(Boolean(material.defines?.CAMPUS_NIGHT),night);
+  assert.equal(Boolean(material.defines?.CAMPUS_SCENE_DAYLIGHT),!night);
+ }
+ const material=body.material;
+ const {vertexShader,fragmentShader}=T.ShaderLib[material.isMeshLambertMaterial?'lambert':'basic'];
+ const shader={uniforms:{},vertexShader,fragmentShader};
+ material.onBeforeCompile(shader);
+ for(const key of ['castInk','castLids']){
+  assert.ok(shader.fragmentShader.split(key).length>=3,key+' must affect the fragment colour');
+ }
+ return shader;
+}
+
+// The seams inherit exactly the same pattern, normals and skinning on
+// both sides, even after the body sits down or the elbow bends.
+function checkGarment(body,shader){
+ const {position,normal,skinIndex,skinWeight,_garment:cloth}=body.geometry.attributes;
+ assert.equal(cloth.itemSize,4);
+ assert.equal(cloth.count,position.count);
+ assert.ok(cloth.normalized);
+ assert.match(shader.vertexShader,/pattern300\s*=\s*_garment/);
+ assert.match(shader.fragmentShader,/uniform300\(pattern300\)/);
+ const at=(a,i)=>Array.from({length:a.itemSize},(_,k)=>a.getComponent(i,k));
+ const seen=new Map();
+ let joined=0;
+ for(const i of vertices(body)){
+  if(!cloth.getW(i))continue;
+  const key=at(position,i).join(',');
+  const j=seen.get(key);
+  if(j===undefined){seen.set(key,i);continue;}
+  for(const a of [cloth,skinIndex,skinWeight,normal,...body.geometry.morphAttributes.position]){
+   assert.deepEqual(at(a,i),at(a,j),'split uniform seam at '+key);
+  }
+  joined++;
+ }
+ assert.ok(joined>50,'colour boundaries covered');
+ const index=body.geometry.index;
+ for(let i=0;i<index.count;i+=3){
+  const group=k=>cloth.getW(index.getX(i+k))>0;
+  assert.ok(group(0)===group(1)&&group(1)===group(2),'partial pattern on face or collar');
+ }
+}
+
+function checkGlasses(root){
+ const [body,lenses]=[skins(root).find(m=>m.userData.cast300==='glasses'),root.getObjectByName('Lenses')];
+ assert.ok(lenses&&lenses.material.vertexColors);
+ assert.equal(lenses.material.transparent,false,'warm lenses must obscure the eyes');
+ assert.equal(lenses.material.opacity,1);
+ assert.equal(lenses.material.depthWrite,true);
+ assert.equal(lenses.castShadow,false);
+ // The lenses share vertex buffers with the face. Inspect only the vertices
+ // referenced by each separate draw call, on each side of the face.
+ for(const side of [-1,1]){
+  const white=new T.Box3(),black=new T.Box3(),glass=new T.Box3(),p=new T.Vector3(),rgb=new T.Vector3();
+  for(const mesh of [body,lenses]){
+   const {position,color,uv,skinIndex}=mesh.geometry.attributes;
+   for(const i of vertices(mesh)){
+    p.fromBufferAttribute(position,i);
+    if(side*p.x<=0||mesh===body&&uv.getY(i)<.5)continue;
+    assert.match(mesh.skeleton.bones[skinIndex.getX(i)].name,/Head$/);
+    if(mesh===lenses){glass.expandByPoint(p);continue;}
+    rgb.fromBufferAttribute(color,i);
+    if(Math.min(rgb.x,rgb.y,rgb.z)>.65)white.expandByPoint(p);
+    if(Math.max(rgb.x,rgb.y,rgb.z)<.05)black.expandByPoint(p);
+   }
+  }
+  assert.ok(!white.isEmpty()&&!black.isEmpty()&&!glass.isEmpty());
+  const size=white.getSize(p);
+  assert.ok(size.x>.02&&size.x<.10&&size.y>.02&&size.z>.01,'small convex white eye');
+  assert.ok(black.getSize(rgb).x>0&&rgb.x<size.x*.6,'small black pupil');
+  black.getCenter(p);
+  assert.ok(p.x>white.min.x&&p.x<white.max.x&&p.y>white.min.y&&p.y<white.max.y);
+  assert.ok(p.x>glass.min.x&&p.x<glass.max.x&&p.y>glass.min.y&&p.y<glass.max.y&&p.z<glass.min.z,'pupil behind lens');
+ }
+}
+
+for(const variant of ['boy','girl','glasses','ponytail'])test(variant+' cast: uniform, hands, page tracking and face effects across floors',async()=>{
+ const source=await loadGLB(new URL('../dist/assets/models/'+STUDENT_ASSETS[variant].file+'.glb',import.meta.url));
+ const actor=createRiggedStudent(source,{variant,seated:true}),root=source.scene;
+ const page=new T.Group(),world=new T.Group();
+ world.position.set(-2,0,4);world.rotation.y=.83;world.add(actor.group,page);
+ let frame=0;
+ function settle(){for(let i=0;i<24;i++)actor.update(++frame/30);world.updateMatrixWorld(true);}
+ try{
+  const day=faceUniforms(root,variant,false);
+  assert.ok(day.vertexShader.split('castGaze').length>=3);
+  if(variant==='glasses')checkGlasses(root);
+  const body=skins(root).find(m=>m.userData.cast300===variant);
+  checkGarment(body,day);
+  const jacket=body.morphTargetDictionary?.SeatedJacket;
+  const delta=body.geometry.morphAttributes.position?.[jacket];
+  assert.ok(delta&&body.geometry.morphTargetsRelative);
+  assert.ok(delta.array.every(Number.isFinite)&&delta.array.some(v=>Math.abs(v)>.005),'jacket actually folds');
+  const gaze=day.uniforms.castGaze.value;
+  page.position.set(-.26,.89,.76);actor.setStudyBook(page);actor.setMotion({seated:true});actor.setMood('reading');settle();
+  assert.ok(body.morphTargetInfluences[jacket]>.95);
+  assert.ok(gaze.x<0,'looks left at the page');
+  page.position.x=.26;settle();assert.ok(gaze.x>0,'tracks the page to the right');
+  actor.setMood('writing');settle();assert.ok(gaze.y<0,'looks down at the pen');
+  validatePose(root);
+  actor.setMood('resting');actor.setMotion({seated:false,speed:1.2});settle();
+  assert.ok(gaze.length()<1e-5&&body.morphTargetInfluences[jacket]<.01,'standing releases gaze and jacket');
+  validatePose(root);
+  const night=faceUniforms(root,variant,true);
+  if(variant==='glasses')checkGlasses(root);
+  actor.setMotion({seated:false,speed:0,inkLeft:2,stunLeft:2});settle();
+  assert.ok(night.uniforms.castInk.value>.99&&night.uniforms.castLids.value>.99);
+  const restored=faceUniforms(root,variant,false);
+  assert.ok(restored.uniforms.castInk.value>.99&&restored.uniforms.castLids.value>.99);
+  actor.setMotion({seated:false,inkLeft:0,stunLeft:0});settle();
+  assert.ok(restored.uniforms.castInk.value<.01&&restored.uniforms.castLids.value<.01);
+ }finally{actor.dispose();}
+});
+
+test('both teacher GLBs keep weighted palms, posed vertices and individual face states',async t=>{
+ // Use the actual loading paths, replacing just the browser file transport.
+ t.mock.method(GLTFLoader.prototype,'loadAsync',loadGLB);
+ const actor=await loadTeacherModel();
+ try{
+  const skin=mountDoubao(actor.group,undefined,actor.alignAppearance);
+  const roots={male:actor.group.children[0],doubao:await skin.prepare()};
+  let tick=0;
+  for(const [appearance,root] of Object.entries(roots)){
+   function pose(phase,inkLeft=0){
+    const teacher={appearance,variant:'male',phase,inkLeft,speed:phase==='watching'?1.2:0};
+    for(let i=0;i<24;i++){actor.update(++tick/30,teacher);skin({teacher},1/30);}
+    assert.ok(root.visible);
+   }
+   const day=faceUniforms(root,appearance,false);
+   pose('watching');validatePose(root);
+   pose('board');validatePose(root);
+   const night=faceUniforms(root,appearance,true);
+   pose('stunned',2);
+   assert.ok(night.uniforms.castInk.value>.99&&night.uniforms.castLids.value>.99);
+   faceUniforms(root,appearance,false);pose('watching');
+   assert.ok(day.uniforms.castInk.value<.01&&day.uniforms.castLids.value<.01);
+  }
+ }finally{actor.dispose();}
+});
