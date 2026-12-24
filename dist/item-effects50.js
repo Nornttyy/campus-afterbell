@@ -1,12 +1,12 @@
-import {createSnackCrumbs} from './snack-crumbs314.js?v=campus-314&rev=314';
+import {createSnackCrumbs} from './snack-crumbs314.js?v=campus-314&rev=315';
 import {GROUND_ITEM_SCALE} from './ground-item-size191.js?v=campus-274&rev=274';
 import * as T from './vendor/three.module.js';
 
 // A small, stable set of readable meshes; simulation snapshots own every clock.
 // No new particle is allocated each frame and pause cannot keep effects moving.
-export function createItemEffects50(scene,{floorAt=()=>0,getActor=()=>null,camera=null}={}){
+export function createItemEffects50(scene,{floorAt=()=>0,getActor=()=>null,camera=null,viewAnchor=null}={}){
  const root=new T.Group();root.name='classroom-item-effects50';scene.add(root);
- const crumbs=createSnackCrumbs(root,camera,getActor);
+ const crumbs=createSnackCrumbs(root,camera,getActor,viewAnchor);
  const pools={peels:new Map(),burps:new Map(),stars:new Map(),ink:new Map(),flash:new Map()},geometries=new Set(),materials=new Set();
  const geometry=g=>(geometries.add(g),g),material=m=>(materials.add(m),m);
  const peelOuter=material(new T.MeshStandardMaterial({color:'#f4cf43',roughness:.72,side:T.DoubleSide})),peelInner=material(new T.MeshStandardMaterial({color:'#fff2b6',roughness:.88,side:T.DoubleSide}));
@@ -48,8 +48,8 @@ export function createItemEffects50(scene,{floorAt=()=>0,getActor=()=>null,camer
  function acquire(pool,id,create){let item=pool.get(id);if(!item){item=create();root.add(item);pool.set(id,item);}item.visible=true;return item;}
  const headPosition=new T.Vector3(),worldQuaternion=new T.Quaternion(),up=new T.Vector3(0,1,0);
  function actorHead(s,state){const record=getActor(s.id??-1),actor=record?.actor||record;const head=actor?.bones?.Head;if(head){head.getWorldPosition(headPosition);return headPosition.clone();}return new T.Vector3(s.x,floorAt(s.x,s.z,state.map)+(s.stunLeft>0?1.05:s.id===-1?1.97:s.seated?1.47:1.73),s.z);}
- function update(state){
-  crumbs.update(state);
+ function update(state,localFood){
+  crumbs.update(state,localFood);
   for(const pool of Object.values(pools))for(const entry of pool.values())entry.visible=false;
   if(!state)return;const time=Number.isFinite(state.elapsed)?state.elapsed:0;
   for(const p of state.peels||[]){const mesh=acquire(pools.peels,p.id,makePeel);mesh.scale.setScalar(p.armed?GROUND_ITEM_SCALE:1);mesh.position.set(p.x,p.y+(p.armed?-.06:0),p.z);mesh.rotation.set(p.armed?0:p.spinX||0,p.id*.74,p.armed?0:p.spinZ||0);}
