@@ -30,7 +30,7 @@ const readingGrip={
 // Reading lengthens the two arm segments along their rig axes to reach the desk.
 export function createStudentGestures(group,bones,clips,attachments){
  const saved=new Map(),previous=new Map(),sideBlend={Left:0,Right:0};let blend=0,typingBlend=0,lastMood=null,settled=0;
- const readingLengths=new Map();
+ const armLengths=new Map();
  const managed=Object.entries(bones).filter(([name])=>armName.test(name)).map(([,b])=>b);
  const seatedHands={Left:[],Right:[]};
  for(const track of clips.find(clip=>clip.name==='Sit')?.tracks??[]){
@@ -130,6 +130,20 @@ export function createStudentGestures(group,bones,clips,attachments){
  }
  const taps={Left:V(),Right:V()};
  let tapping=false;
+ // Keep a little bend when reaching a book or key. Extend only along the
+ // arm segment axes and restore their lengths before sampling the next pose.
+ function extendTo(side,goal,slack){
+  const upper=bones[side+'Arm'],forearm=bones[side+'ForeArm'],hand=bones[side+'Hand'];
+  const shoulder=upper.getWorldPosition(V()),elbow=forearm.getWorldPosition(V());
+  const length=shoulder.distanceTo(elbow)+elbow.distanceTo(hand.getWorldPosition(V()));
+  const extension=T.MathUtils.clamp((shoulder.distanceTo(goal)+slack)/length,1,1.85);
+  if(extension<=1)return;
+  for(const joint of [forearm,hand]){
+   armLengths.set(joint,joint.position.clone());
+   joint.position.multiplyScalar(extension);
+  }
+  upper.updateWorldMatrix(false,true);
+ }
  function keyboard(time,keyRow){
   const character=group.getWorldQuaternion(Q());
   for(const side of ['Left','Right']){
@@ -146,6 +160,11 @@ export function createStudentGestures(group,bones,clips,attachments){
    const thumb=bones[side+'HandThumb1'],parent=thumb.parent.getWorldQuaternion(Q()),turn=Q().setFromAxisAngle(V(0,0,1).applyQuaternion(character),side==='Left'?-.38:.38);thumb.quaternion.premultiply(parent.clone().invert().multiply(turn).multiply(parent));group.updateMatrixWorld(true);
    const contact=taps[side].set((left?.075:-.18)+keyOffset,(keyRow?.top??.901)+.001+.009*tap,keyRow?.reach??.535);
    group.localToWorld(contact);
+   if(group.userData.cast300){
+    const hand=bones[side+'Hand'];
+    const goal=hand.getWorldPosition(V()).add(contact.clone().sub(typingPoint(side,true)));
+    extendTo(side,goal,.002);
+   }
    for(let k=0;k<3;k++){const tip=typingPoint(side,true),wrist=bones[side+'Hand'],rotation=wrist.getWorldQuaternion(Q()),target=wrist.getWorldPosition(V()).add(contact.clone().sub(tip));arm(side,target);wrist.quaternion.copy(wrist.parent.getWorldQuaternion(Q()).invert().multiply(rotation));group.updateMatrixWorld(true);}
   }
  }
@@ -182,20 +201,10 @@ export function createStudentGestures(group,bones,clips,attachments){
    const fit=(readingGrip[group.userData.character]||readingGrip.boy)[side];
    bones[side+'HandThumb1'].quaternion.multiply(Q().fromArray(fit.thumb).normalize());
    orient(side,V(sign*.04,.20,1).applyQuaternion(orientation),V(sign,.02,.05).applyQuaternion(orientation));
-   const edge=group.localToWorld(V(sign*(TEXTBOOK.leafWidth-.041),.078,fit.depth).applyQuaternion(page).applyQuaternion(bookRotation).add(V(...pose.position)));
-   // Lengthen both segments from the shoulder toward the actual wrist target.
-   // Offsetting the child joints along their bind axes keeps the hands, sleeve
-   // width and knuckle spacing constant. Leave a little flex at each elbow.
-   const upper=bones[side+'Arm'],forearm=bones[side+'ForeArm'],hand=bones[side+'Hand'];
-   const shoulderPoint=upper.getWorldPosition(V()),elbowPoint=forearm.getWorldPosition(V()),handPoint=hand.getWorldPosition(V());
-   const wristGoal=handPoint.clone().add(edge).sub(readingTips[side]());
-   const armLength=shoulderPoint.distanceTo(elbowPoint)+elbowPoint.distanceTo(handPoint);
-   const extension=T.MathUtils.clamp((shoulderPoint.distanceTo(wristGoal)+.017)/armLength,1,1.85);
-   for(const joint of [forearm,hand]){
-    readingLengths.set(joint,joint.position.clone());
-    joint.position.multiplyScalar(extension);
-   }
-   upper.updateWorldMatrix(false,true);
+   const size=group.userData.cast300?bones[side+'Hand'].scale.x:1;
+   const edge=group.localToWorld(V(sign*(TEXTBOOK.leafWidth-.041*size),.078,fit.depth*size).applyQuaternion(page).applyQuaternion(bookRotation).add(V(...pose.position)));
+   const wristGoal=bones[side+'Hand'].getWorldPosition(V()).add(edge).sub(readingTips[side]());
+   extendTo(side,wristGoal,.017);
    // Move the wrist and elbow together, preserving the fitted hand rotation.
    for(let k=0;k<3;k++){
     group.updateMatrixWorld(true);
@@ -209,8 +218,8 @@ export function createStudentGestures(group,bones,clips,attachments){
 
  return {
   restore(){
-   for(const [joint,position] of readingLengths)joint.position.copy(position);
-   readingLengths.clear();
+   for(const [joint,position] of armLengths)joint.position.copy(position);
+   armLengths.clear();
    for(const [bone,rotation] of saved)bone.quaternion.copy(rotation);
    saved.clear();
   },

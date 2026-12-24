@@ -215,3 +215,61 @@ test('both teacher GLBs keep weighted palms, posed vertices and individual face 
   }
  }finally{actor.dispose();}
 });
+
+// The imported rigs have different bind dimensions. Compare actual visible
+// silhouettes, not bone scales or the unused vertices outside the index.
+test('four students share a hand silhouette range and keep their palm size across poses',async()=>{
+ const widths=[],lengths=[],point=new T.Vector3();
+ for(const [variant,{file}] of Object.entries(STUDENT_ASSETS)){
+  const source=await loadGLB(new URL('../dist/assets/models/'+file+'.glb',import.meta.url));
+  const actor=createRiggedStudent(source,{variant,seated:false});
+  let time=0;
+  const pose=(mood,state)=>{
+   actor.setMood(mood);actor.setMotion(state);
+   for(let frame=0;frame<30;frame++)actor.update(time+=1/30);
+   actor.group.updateMatrixWorld(true);
+  };
+  const span=side=>actor.bones[side+'Hand'].getWorldPosition(new T.Vector3())
+   .distanceTo(actor.bones[side+'HandMiddle1'].getWorldPosition(new T.Vector3()));
+  try{
+   pose('resting',{seated:false,carrying:false,speed:0});
+   const body=new T.Box3(),hands={Left:new T.Box3(),Right:new T.Box3()};
+   for(const mesh of skins(source.scene)){
+    mesh.skeleton.update();
+    const {skinIndex,skinWeight}=mesh.geometry.attributes;
+    for(const i of vertices(mesh)){
+     mesh.getVertexPosition(i,point).applyMatrix4(mesh.matrixWorld);
+     body.expandByPoint(point);
+     if(mesh.name!=='Hands')continue;
+     const weights={Left:0,Right:0};
+     for(let j=0;j<4;j++){
+      const name=mesh.skeleton.bones[skinIndex.getComponent(i,j)].name;
+      const side=name.match(/(Left|Right)Hand/)?.[1];
+      if(side)weights[side]+=skinWeight.getComponent(i,j);
+     }
+     for(const side of Object.keys(hands))if(weights[side]>=.5)hands[side].expandByPoint(point);
+    }
+   }
+   const height=body.max.y-body.min.y;
+   const idle={Left:span('Left'),Right:span('Right')};
+   for(const [side,box] of Object.entries(hands)){
+    const size=box.getSize(new T.Vector3());
+    const width=size.x/height,length=size.y/height;
+    assert.ok(width>.05&&width<.064,variant+' '+side+' hand width '+width);
+    assert.ok(length>.098&&length<.116,variant+' '+side+' hand length '+length);
+    widths.push(width);lengths.push(length);
+   }
+   for(const [mood,state] of [
+    ['resting',{seated:false,speed:1.5}],
+    ['writing',{seated:true,speed:0}],
+    ['drink',{seated:true,carrying:true,heldAction:'drink'}]
+   ]){
+    pose(mood,state);
+    for(const side of Object.keys(idle))
+     assert.ok(Math.abs(idle[side]-span(side))<.0001,variant+' '+side+' palm changed size in '+mood);
+   }
+  }finally{actor.dispose();}
+ }
+ assert.ok(Math.max(...widths)-Math.min(...widths)<.007,'inconsistent hand widths');
+ assert.ok(Math.max(...lengths)-Math.min(...lengths)<.009,'inconsistent hand lengths');
+});
