@@ -1,14 +1,20 @@
 import * as T from './vendor/three.module.js';
-import {handFrame} from './hand-motion.js?v=campus-299&rev=299';
+import {handFrame} from './hand-motion.js?v=campus-300&rev=300';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Q=()=>new T.Quaternion();
 // Metre-space bearing positions fitted to each rig on the same porcelain rim.
 const toiletFit={
  boy:{lift:.026,toePitch:.20},girl:{lift:.023,toePitch:.22},
  glasses:{lift:.034,toePitch:.23},ponytail:{lift:.015,toePitch:.20}
 };
+const castRimLift={boy:.030,girl:.031,glasses:.038,ponytail:.025};
 // Seat the pelvis on the ring. Let the lower legs hang at their natural length.
 export function createToiletSeatPose(group,bones,variant){
  const saved=new Map();
+ const fit=toiletFit[variant]||toiletFit.boy;
+ const cast=group.getObjectByProperty('isSkinnedMesh',true)?.userData.cast300;
+ const lift=cast ? (castRimLift[variant]??fit.lift) : fit.lift;
+ // Keep the longer heels clear of the pedestal without shifting the pelvis.
+ const shinForward=cast ? .18 : .13;
  function save(b){if(!saved.has(b))saved.set(b,{q:b.quaternion.clone(),p:b.position.clone()});}
  function aim(a,b,target){const origin=a.getWorldPosition(V()),from=b.getWorldPosition(V()).sub(origin).normalize(),to=target.clone().sub(origin).normalize(),parent=a.parent.getWorldQuaternion(Q());save(a);a.quaternion.premultiply(parent.clone().invert().multiply(Q().setFromUnitVectors(from,to)).multiply(parent));a.updateWorldMatrix(false,true);}
  function limb(a,b,end,target,bend,rotation){
@@ -19,15 +25,14 @@ export function createToiletSeatPose(group,bones,variant){
   restore(){for(const[b,s]of saved){b.quaternion.copy(s.q);b.position.copy(s.p);}saved.clear();},
   apply({active=false,carrying=false}){
    if(!active)return;group.updateMatrixWorld(true);const world=group.getWorldQuaternion(Q()),feet={};
-   const fit=toiletFit[variant]||toiletFit.boy;
    for(const side of ['Left','Right']){
     feet[side]=bones[side+'Foot'].getWorldQuaternion(Q()).premultiply(Q().setFromAxisAngle(V(1,0,0).applyQuaternion(world),fit.toePitch));
    }
-   const hips=bones.Hips,p=hips.getWorldPosition(V()).add(V(0,fit.lift,.03).applyQuaternion(world));save(hips);hips.position.copy(hips.parent.worldToLocal(p));hips.updateWorldMatrix(false,true);
+   const hips=bones.Hips,p=hips.getWorldPosition(V()).add(V(0,lift,.03).applyQuaternion(world));save(hips);hips.position.copy(hips.parent.worldToLocal(p));hips.updateWorldMatrix(false,true);
    for(const side of ['Left','Right']){
     const foot=feet[side],leg=bones[side+'UpLeg'],shin=bones[side+'Leg'],ankle=bones[side+'Foot'],out=side==='Left'?1:-1;
     aim(leg,shin,leg.getWorldPosition(V()).add(V(.06*out,-.17,1).applyQuaternion(world)));
-    aim(shin,ankle,shin.getWorldPosition(V()).add(V(.08*out,-1,.13).applyQuaternion(world)));
+    aim(shin,ankle,shin.getWorldPosition(V()).add(V(.08*out,-1,shinForward).applyQuaternion(world)));
     save(ankle);ankle.quaternion.copy(ankle.parent.getWorldQuaternion(Q()).invert().multiply(foot));ankle.updateWorldMatrix(false,true);
     // Preserve the complete fitted grip when carrying a prop.
     if(carrying)continue;

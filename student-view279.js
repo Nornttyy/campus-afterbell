@@ -1,5 +1,5 @@
 import {Euler,Quaternion,Vector3} from './vendor/three.module.js';
-import {isSnack,snackLift} from './snack-motion196.js?v=campus-117&rev=196';
+import {isSnack,snackLift} from './snack-motion196.js?v=campus-300&rev=300';
 
 // Centres and angles in the student's body frame (metres below/in front
 // of the eyes). Looking away from the drawer must leave the hands there.

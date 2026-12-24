@@ -1,80 +1,70 @@
 import * as T from './vendor/three.module.js';
-import {attacks} from './teacher-attacks129.js?v=campus-299&rev=299';
+import {attacks} from './teacher-attacks129.js?v=campus-300&rev=300';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {TEACHER_PROPORTIONS} from './teacher-proportions73.js?v=campus-83';
 
 import {cloneCharacter} from './clone-character57.js?v=campus-83';
-import {JUMP_SPEED,JUMP_GRAVITY} from './actor-jump90.js?v=campus-299&rev=299';
+import {prepareCast300} from './cast300.js?v=campus-300&rev=300';
 let template;
 
-function restRig(model){
- let skin;model.traverse(o=>{if(!skin&&o.isSkinnedMesh)skin=o.skeleton;});
- const bones=new Map();
- if(skin)skin.bones.forEach((bone,i)=>{
-  const matrix=skin.boneInverses[i].clone().invert(),orientation=new T.Quaternion();
-  matrix.decompose(new T.Vector3(),orientation,new T.Vector3());
-  bones.set(bone.name,{bone,orientation});
+// Both exports use the same bone axes. Keep each one's rest lengths and copy
+// only the motion on top of them, including the final chalk / collar IK pose.
+function teacherPosePairs(source,body){
+ const skin=source.getObjectsByProperty('isSkinnedMesh',true)[0].skeleton,bones=new Map();
+ skin.bones.forEach((bone,i)=>bones.set(bone.name,{bone,bind:skin.boneInverses[i].clone().invert()}));
+ const pairs=[];
+ body.updateMatrixWorld(true);
+ body.traverse(dst=>{
+  if(!dst.isBone)return;
+  const entry=bones.get(dst.name);
+  if(!entry)return;
+  const parent=bones.get(dst.parent.name)?.bind||dst.parent.matrixWorld;
+  const rest=parent.clone().invert().multiply(entry.bind);
+  const offset=dst.position.clone().sub(new T.Vector3().setFromMatrixPosition(rest));
+  pairs.push({src:entry.bone,dst,offset});
  });
- return bones;
+ return pairs;
 }
-export function mountDoubao(group){
- const male=group.children[0];
- let body,mixer,clips={},playing,loading,failed=false,pairs=[],pointer;
- const rotation=new T.Quaternion(),parentRotation=new T.Quaternion();
- function load(){
-  template??=new GLTFLoader().loadAsync(new URL('./assets/models/doubao-teacher136.glb',import.meta.url).href);
+
+export function mountDoubao(group,onReady,alignAppearance){
+ const male=group.children[0],rig={};
+ let body,face,pairs,loading,failed=false;
+ function prepare(){
+  if(loading)return loading;
+  failed=false;
+  template??=new GLTFLoader().loadAsync(new URL('./assets/models/teacher-homeroom300.glb',import.meta.url).href).catch(error=>{template=null;throw error;});
   loading=template.then(asset=>{
-   body=cloneCharacter(asset.scene);
-   pointer=body.getObjectByName('HomeroomPointer');
-   const source=restRig(male),dest=restRig(body);
-   body.traverse(b=>{const from=source.get(b.name),to=dest.get(b.name);if(from&&to)pairs.push({src:from.bone,dst:b,offset:from.orientation.clone().invert().multiply(to.orientation)});});
-   const bounds=new T.Box3().setFromObject(body,true);
-   body.scale.multiplyScalar(TEACHER_PROPORTIONS.height/(bounds.max.y-bounds.min.y));
-   body.traverse(o=>{if(o.isSkinnedMesh){o.frustumCulled=false;o.castShadow=true;}});
-   body.visible=false;group.add(body);
-   mixer=new T.AnimationMixer(body);
-   for(const original of asset.animations){
-    const clip=original.clone();
-    // Physics supplies flight height. The clip contributes limb poses and compression.
-    if(clip.name==='Jump')for(const track of clip.tracks)if(track.name.endsWith('Hips.position')){
-     const rest=track.values[1];for(let i=1;i<track.values.length;i+=3)track.values[i]=Math.min(rest,track.values[i]);
-    }
-    clips[clip.name]=mixer.clipAction(clip);
-   }
-  }).catch(e=>{failed=true;console.error('女班主任模型加载失败',e);});
+   const clone=cloneCharacter(asset.scene);
+   pairs=teacherPosePairs(male,clone);
+   for(const {dst} of pairs)rig[dst.name.replace(/^mixamorig[:_]?/,'')]=dst;
+   face=prepareCast300(clone);
+   clone.scale.multiplyScalar(TEACHER_PROPORTIONS.height/TEACHER_PROPORTIONS.sourceHeight);
+   clone.traverse(o=>{if(o.isSkinnedMesh){o.frustumCulled=false;o.castShadow=true;}});
+   clone.visible=false;
+   group.add(clone);
+   onReady?.(clone);
+   body=clone;
+   return body;
+  }).catch(error=>{loading=null;failed=true;throw error;});
+  return loading;
  }
- return (state,dt,speed)=>{
-  const t=state.teacher,wanted=t.variant==='doubao';
-  if(wanted&&!loading&&!failed)load();
+ function update({teacher:t},dt=0){
+  const wanted=t.appearance==='doubao'||t.variant==='doubao';
+  if(wanted&&!loading&&!failed)prepare().catch(error=>console.error('豆包老师模型加载失败',error));
+  group.userData.teacherAppearance=wanted&&body?'doubao':'male';
   if(!body)return;
   male.visible=!wanted;body.visible=wanted;
-  if(!wanted){if(playing)mixer.stopAllAction();playing=null;return;}
-  const attack=attacks[t.attackKind];
-  const action=t.attackKind==='vertical'?'VerticalSlash':'HorizontalSlash';
-  let name=attack&&t.attackAge!=null&&clips[action]&&t.attackAge<attack.duration?action:
-    t.jumpHeight>.015?'Jump':speed>.10?(t.sprinting?'Run':'Walk'):'PointerIdle';
-  const a=clips[name];
-  if(playing!==a){
-   const before=playing;playing=a;a.reset().setEffectiveWeight(1).play();
-   if(before)before.crossFadeTo(a,.085,false);
+  if(!wanted)return;
+  for(const {src,dst,offset} of pairs){
+   dst.position.copy(src.position).add(offset);
+   dst.quaternion.copy(src.quaternion);
+   dst.scale.copy(src.scale);
   }
-  if(name===action){a.time=t.attackAge*a.getClip().duration/attack.duration;a.timeScale=0;}
-  else a.timeScale=1;
-  if(name==='Jump'&&Number.isFinite(t.jumpSpeed)){
-   a.time=.40+T.MathUtils.clamp((JUMP_SPEED-t.jumpSpeed)/JUMP_GRAVITY,0,.55);a.timeScale=0;
-  }
-  mixer.update(dt);
-  const contextual=t.phase==='stunned'||t.seated||t.writing||t.carriedId!=null;
-  if(pointer)pointer.visible=!contextual;
-  if(contextual){
-   // Apply the actor's existing seated, stun and interaction poses in rest-bone space.
-   for(const {src,dst,offset} of pairs){
-    src.getWorldQuaternion(rotation).multiply(offset);
-    dst.parent.getWorldQuaternion(parentRotation);
-    dst.quaternion.copy(parentRotation.invert().multiply(rotation));
-   }
-  }
- };
+  face.update({stunned:t.phase==='stunned',inkLeft:t.inkLeft},dt);
+  alignAppearance?.(rig,t.carriedId!=null&&t.phase!=='stunned');
+ }
+ update.prepare=prepare;
+ return update;
 }
 
 // Rounded leading edge and a translucent swept tail. The crown rises above

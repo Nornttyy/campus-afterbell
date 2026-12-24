@@ -11,7 +11,7 @@ export function createObserverSnackPose(group,bones){
  for(const side of ['Left','Right']){
   const shoulder=bones[side+'Shoulder']||bones[side+'Arm'];
   shoulder.traverse(bone=>{
-   if(bone.isBone)joints.push({bone,shoulder:bone===shoulder,carry:new Matrix4(),saved:new Matrix4(),auto:true});
+   if(bone.isBone||bone.userData.armSocket)joints.push({bone,shoulder:bone===shoulder,carry:new Matrix4(),saved:new Matrix4(),auto:true});
   });
  }
  const upper=bones.LeftArm,fore=bones.LeftForeArm,wrist=bones.LeftHand;

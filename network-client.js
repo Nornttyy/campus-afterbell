@@ -1,9 +1,9 @@
-import {freeToJump,JUMP_SPEED,jumpBounds,stepJump} from './actor-jump90.js?v=campus-299&rev=299';
-import {createLayoutContext,updateLayoutDoors,updateSpecialFurnitureCollisions,moveInRoom} from './classroom-layout.js?v=campus-299&rev=299';
+import {freeToJump,JUMP_SPEED,jumpBounds,stepJump} from './actor-jump90.js?v=campus-300&rev=300';
+import {createLayoutContext,updateLayoutDoors,updateSpecialFurnitureCollisions,moveInRoom} from './classroom-layout.js?v=campus-300&rev=300';
 import {groundMoveSpeed,movementScale} from './movement55.js?v=campus-299&rev=299';
-import {moveElevatorPassenger} from './elevator-session.js?v=campus-299&rev=299';
+import {moveElevatorPassenger} from './elevator-session.js?v=campus-300&rev=300';
 import {applyNetworkDelta} from './network-state65.js?v=campus-83';
-import {playableCampusMap} from './campus-destinations.js?v=campus-299&rev=299';
+import {playableCampusMap} from './campus-destinations.js?v=campus-300&rev=300';
 // Server-authoritative room adapter. No client command can assign scores,
 // positions, inventory, another player's identity or the room's teacher.
 const NO_ROOM_SERVICE='这个地址没有多人房间服务，请先玩单人模式，或填写已部署的联机服务器地址。';
@@ -277,7 +277,7 @@ export class NetworkRound{
   return{students:this._state.students.map(p=>p.isPlayer?p:blend(a.students?.get(p.id),b.students?.get(p.id))||p),teacher:this._state.role==='teacher'?this._state.teacher:blend(a.state.teacher,b.state.teacher)};
  }
  pause(value=true){this._localPaused=Boolean(value);if(value){this.command('setComputerPlayback',{playing:false,visible:false,mediaTime:0});this.command('setMovement',0,0);this.command('hold',false);this.command(this.player?.id===-1||this._state?.role==='teacher'?'setSprint':'setCrouch',false);this.command('setRescue',null);}return this.snapshot();}
- setPreference(rolePreference,character,teacherVariant){return this.command('setPreference',{rolePreference,character,teacherVariant});}
+ setPreference(rolePreference,character,teacherVariant,teacherAppearance){return this.command('setPreference',{rolePreference,character,teacherVariant,teacherAppearance});}
  travelFloor(map){return this.command('travelFloor',map);}
  async continueAfterClass(){const r=await this._post('/api/command',{name:'continueAfterClass',args:[]});return r.results?.[0]!==false;}
  async rematch(){return this.continueAfterClass();}

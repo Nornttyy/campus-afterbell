@@ -39,23 +39,23 @@ export function selectHandAnimationClip(state={}){
  return teacher?'teacher-walk':'student-walk';
 }
 // Rig-measured standing mounts in eye space, shared by idle and the first step.
-const walkHeight={boy:.64,girl:.65,glasses:.66,ponytail:.61,teacher:1.075};
+const walkHeight={boy:.691,girl:.702,glasses:.709,ponytail:.699,teacher:1.075};
 const idleMounts={
  boy:{
-  left:{position:[-0.31853, -0.90627, -0.02033],rotation:[0.68445, -0.02486, 0.0345, -0.72782]},
-  right:{position:[0.31938, -0.91017, -0.02162],rotation:[0.68444, 0.02486, -0.0345, -0.72782]},
+  left:{position:[-0.28353, -0.85527, -0.02033],rotation:[0.68445, -0.02486, 0.0345, -0.72782]},
+  right:{position:[0.28438, -0.85917, -0.02162],rotation:[0.68444, 0.02486, -0.0345, -0.72782]},
  },
  girl:{
-  left:{position:[-0.29549, -0.91001, -0.02894],rotation:[0.68464, -0.0187, 0.02795, -0.7281]},
-  right:{position:[0.29659, -0.91546, -0.03074],rotation:[0.68464, 0.0187, -0.02795, -0.7281]},
+  left:{position:[-0.28149, -0.85801, -0.02894],rotation:[0.68464, -0.0187, 0.02795, -0.7281]},
+  right:{position:[0.28259, -0.86346, -0.03074],rotation:[0.68464, 0.0187, -0.02795, -0.7281]},
  },
  glasses:{
-  left:{position:[-0.32666, -0.90234, -0.03126],rotation:[0.68377, -0.03923, 0.04978, -0.72694]},
-  right:{position:[0.32641, -0.90141, -0.03094],rotation:[0.68377, 0.03923, -0.04978, -0.72694]},
+  left:{position:[-0.28082, -0.85387, -0.03126],rotation:[0.68377, -0.03923, 0.04978, -0.72694]},
+  right:{position:[0.28061, -0.85293, -0.03094],rotation:[0.68377, 0.03923, -0.04978, -0.72694]},
  },
  ponytail:{
-  left:{position:[-0.28025, -0.95349, -0.02085],rotation:[0.68405, -0.0341, 0.04433, -0.72729]},
-  right:{position:[0.28139, -0.95807, -0.02238],rotation:[0.68405, 0.0341, -0.04432, -0.72729]},
+  left:{position:[-0.26925, -0.86449, -0.02085],rotation:[0.68405, -0.0341, 0.04433, -0.72729]},
+  right:{position:[0.27038, -0.86907, -0.02238],rotation:[0.68405, 0.0341, -0.04432, -0.72729]},
  },
  teacher:{
   left:{position:[-0.23086, -1.19282, -0.0633],rotation:[0.47258, 0.05908, -0.02799, -0.87886]},

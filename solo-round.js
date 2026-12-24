@@ -1,10 +1,15 @@
-import {ClassroomRound} from './classroom-rules.js?v=campus-299&rev=299';
-import {TeacherRound} from './teacher-rules.js?v=campus-299&rev=299';
-import {playableCampusMap} from './campus-destinations.js?v=campus-299&rev=299';
-import {updateLayoutDoors,campusFloor} from './classroom-layout.js?v=campus-299&rev=299';
-import {transferLiftPose,createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-299&rev=299';
+import {ClassroomRound} from './classroom-rules.js?v=campus-300&rev=300';
+import {TeacherRound} from './teacher-rules.js?v=campus-300&rev=300';
+import {playableCampusMap} from './campus-destinations.js?v=campus-300&rev=300';
+import {updateLayoutDoors,campusFloor} from './classroom-layout.js?v=campus-300&rev=300';
+import {transferLiftPose,createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-300&rev=300';
 const elevatorRound=Base=>class extends Base{
- reset(seed){this.elevator=createElevator();super.reset(seed);this._soloStudents();this.teacher.variant='male';return this.snapshot();}
+ reset(seed){
+  const appearance=this.teacher?.appearance;
+  this.elevator=createElevator();super.reset(seed);this._soloStudents();
+  this.teacher.variant='male';this.teacher.appearance=appearance==='doubao'?'doubao':'male';
+  return this.snapshot();
+ }
  _soloStudents(){
   // A solo pupil is the sole mischievous participant. Other pupils remain
   // ordinary decoys; the teacher practice mode still needs AI opponents.
@@ -43,7 +48,7 @@ const elevatorRound=Base=>class extends Base{
    updateLayoutDoors(this.layout,{elevatorClosed:liftLeafClosed(this.elevator)});
   if(map){
    const trip=this.elevator,p=this.player,pose=transferLiftPose({x:p.x,z:p.z,yaw:p.yaw,pitch:p.pitch,character:p.character,variant:p.variant},this.map,map),seed=this.seed;
-   const teacherVariant=this.teacher.variant;this.map=map;super.reset(seed);this.teacher.variant=teacherVariant;this._soloStudents();super.start({gathering:true});Object.assign(this.player,pose);this.elevator=trip;
+   const {variant,appearance}=this.teacher;this.map=map;super.reset(seed);Object.assign(this.teacher,{variant,appearance});this._soloStudents();super.start({gathering:true});Object.assign(this.player,pose);this.elevator=trip;
    if(this.player.id===-1)Object.assign(this.teacher,{x:pose.x,z:pose.z,yaw:pose.yaw});
    updateLayoutDoors(this.layout,{elevatorClosed:false});this._events.push({type:'elevator-arrived',map});
   }
@@ -54,14 +59,16 @@ export const SoloStudentRound=elevatorRound(ClassroomRound);
 export const SoloTeacherRound=elevatorRound(TeacherRound);
 export function createSoloRound(options={}){
  const Round=options.role==='teacher'?SoloTeacherRound:SoloStudentRound;
- return new Round(playableCampusMap(options.map)?options:{...options,map:'classroom'});
+ const round=new Round(playableCampusMap(options.map)?options:{...options,map:'classroom'});
+ if(options.teacherAppearance==='doubao')round.teacher.appearance='doubao';
+ return round;
 }
 
 // Rebuild only the local actor role while retaining this lobby's world and trip.
 export function switchSoloRole(round,role){
  if(!['student','teacher'].includes(role)||round.network||round.status!=='playing'||round.stage!=='gathering'||round.elevator?.phase==='travel')return null;
  if(round.snapshot().role===role)return round;
- const next=createSoloRound({role,seed:round.seed,map:round.map,duration:round._defaultDuration,target:round.target,chalkStamina:round.chalkStamina,tuning:round.customTuning});
+ const next=createSoloRound({role,teacherAppearance:round.teacher.appearance,seed:round.seed,map:round.map,duration:round._defaultDuration,target:round.target,chalkStamina:round.chalkStamina,tuning:round.customTuning});
  next.start({gathering:true});
  const p=round.player;Object.assign(next.player,{x:p.x,z:p.z,yaw:p.yaw,pitch:p.pitch,character:p.character,variant:p.variant});
  if(role==='teacher')Object.assign(next.teacher,{x:p.x,z:p.z,yaw:p.yaw});
