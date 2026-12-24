@@ -117,7 +117,7 @@ export async function loadStudentAssets({corridorEntry=false}={}){
  const handLoader=new GLTFLoader(handManager);
  async function load(file){
   const source=file.startsWith('teacher-hand-')?handLoader:loader;
-  const version=file===STUDENT_ASSETS.glasses.file?'mesh-301':'mesh-64';
+  const version=file===STUDENT_ASSETS.glasses.file?'mesh-302':'mesh-64';
   const model=await source.loadAsync(new URL(`./assets/models/${file}.glb?v=${version}`,import.meta.url).href);
   requireModelBudget(model,file);return model;
  }

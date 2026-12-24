@@ -111,6 +111,8 @@ function checkGlasses(root){
  assert.equal(lenses.material.opacity,1);
  assert.equal(lenses.material.depthWrite,true);
  assert.equal(lenses.castShadow,false);
+ // Both sides of each lens follow the 16-segment rim in the selected model.
+ assert.equal(lenses.geometry.index.count / 3,2 * 2 * 16,'16 triangles per lens face');
  const {vertexShader,fragmentShader}=T.ShaderLib[lenses.material.isMeshLambertMaterial?'lambert':'basic'];
  const pane={uniforms:{},vertexShader,fragmentShader};
  lenses.material.onBeforeCompile(pane);
