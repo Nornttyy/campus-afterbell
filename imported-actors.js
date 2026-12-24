@@ -1,6 +1,6 @@
 import {chalkStroke} from './teacher-hand-pose278.js?v=campus-281&rev=281';
 import {createDeskSkinSupport} from './desk-rest189.js?v=campus-281&rev=281';
-import {prepareCast300} from './cast300.js?v=campus-300&rev=304';
+import {prepareCast300} from './cast300.js?v=campus-300&rev=305';
 import {TEACHER_PROPORTIONS} from './teacher-proportions73.js?v=campus-83';
 import {createFacialEffects} from './facial-effects64.js?v=campus-300&rev=300';
 import {requireModelBudget} from './model-budget64.js';
@@ -15,7 +15,7 @@ import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.j
 import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-300&rev=300';
 
 export async function loadTeacherModel(){
-  const url=new URL('./assets/models/teacher-male300.glb',import.meta.url);
+  const url=new URL('./assets/models/teacher-male300.glb?v=mesh-305',import.meta.url);
   const source=await new GLTFLoader().loadAsync(url.href);
   requireModelBudget(source,'teacher-male300');
   const create=()=>createRiggedTeacher({...source,scene:cloneSkin(source.scene)});
