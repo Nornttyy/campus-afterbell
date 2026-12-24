@@ -49,7 +49,7 @@ import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
 import {createFirstPersonView,sampleFirstPersonMotion,firstPersonEyeHeight} from './first-person-view.js?v=campus-313&rev=313';
 import {instanceRigidProps} from './rigid-instances.js?v=campus-83';
 import {prefersMobileRendering,initialQuality,renderPixelRatio,createRenderBudget} from './render-budget67.js?v=campus-83&rev=158';
-import {createItemEffects50} from './item-effects50.js?v=campus-274&rev=274';
+import {createItemEffects50} from './item-effects50.js?v=campus-274&rev=314';
 import {createBubbleEffects} from './bubble-effects.js?v=campus-111';
 import {CAMPUS_ARTWORK_SOURCES,loadCampusArtwork,prepareEntryArtwork} from './campus-artwork.js?v=campus-249&rev=249';
 import {buildReferenceCampus} from './reference-campus.js?v=campus-313&rev=313';
