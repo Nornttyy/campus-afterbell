@@ -159,7 +159,11 @@ export function createCapturePose(group,bones){
         }
         if(carried||bound){
           const kick=Math.max(0,Math.sin(phase+sign*1.57));
-          limb(group,bones[side+'UpLeg'],bones[side+'Leg'],bones[side+'Foot'],V(sign*(bound?.16:.19),.12+kick*(carried?.18:.009),kick*(carried?.19:.012)),V(sign*.2,.4,.55),weight);
+          // While suspended, draw each heel back under the raised knee.
+          const ankle=carried&&group.userData.cast300
+            ?V(sign*(.145+.025*kick),.176+kick*.176,-.084+kick*.132)
+            :V(sign*(bound?.16:.19),.12+kick*(carried?.18:.009),kick*(carried?.19:.012));
+          limb(group,bones[side+'UpLeg'],bones[side+'Leg'],bones[side+'Foot'],ankle,V(sign*.2,.4,.55),weight);
         }
         if(stunned)limb(group,bones[side+'UpLeg'],bones[side+'Leg'],bones[side+'Foot'],V(sign*.22,.19,.55),V(sign*.30,.42,.40),weight);
         else if(recover&&baseFeet[side])limb(group,bones[side+'UpLeg'],bones[side+'Leg'],bones[side+'Foot'],baseFeet[side],V(sign*.18,.36,.45),weight);

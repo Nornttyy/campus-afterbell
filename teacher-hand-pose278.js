@@ -40,6 +40,9 @@ export function faceBoard(root,plane,yaw){
  root.position.z=plane.z-facing*BOARD_REACH;
 }
 const BOARD_REACH=.623;
+// Same mount in the throwing grip and the writing grip. The cylinder's
+// exposed end runs along +Y before it is seated between the fingers.
+export const CHALK_AXIS=Object.freeze(new Vector3(-.72,.69,0).normalize());
 // [seconds, lateral travel, height change, distance off the board] in metres.
 // Short horizontal and vertical strokes, lift to move across, then a diagonal.
 const strokes=[
@@ -66,12 +69,26 @@ export function chalkStroke(time,plane,rootY){
  const across=new Vector3().crossVectors(along,dorsal);
  const frame=new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(across,along,dorsal));
  frame.premultiply(new Quaternion().setFromAxisAngle(new Vector3(0,1,0),turn));
+ // +Z faces the slate. Turn the whole grip, leaving the pinch intact.
+ // The contact solver positions the wrist from this final orientation.
+ const direction=new Vector3(.62+x*.48,.17+y*.65+.055*lift,1).normalize();
+ const grip=CHALK_AXIS.clone().applyQuaternion(frame);
+ frame.premultiply(new Quaternion().setFromUnitVectors(grip,direction));
+ frame.premultiply(new Quaternion().setFromAxisAngle(direction,-1.705));
  return {tip,frame};
 }
 
 // Keep the authored first-person grip, including its prop offsets. Project
 // the real tip along the eye ray onto the independent hand render pass.
 export function alignChalkInView(palm,prop,worldChalk,camera){
+ // The hand pass has its own model axes and an authored prop mount.
+ // Match the visible shaft first, then put the tip on the same camera ray.
+ const shaft=mesh=>new Vector3().setFromMatrixColumn(mesh.matrixWorld,1).normalize();
+ prop.updateWorldMatrix(true,false);
+ worldChalk.updateWorldMatrix(true,false);
+ const rotation=new Quaternion().setFromUnitVectors(shaft(prop),shaft(worldChalk));
+ const parent=palm.parent.getWorldQuaternion(new Quaternion());
+ palm.quaternion.premultiply(parent.clone().invert().multiply(rotation).multiply(parent));
  const eye=camera.getWorldPosition(new Vector3());
  const ray=worldChalk.localToWorld(new Vector3(0,.055,0)).sub(eye);
  ray.clampLength(0,.66).add(eye);
@@ -115,20 +132,25 @@ export function stageCarry(view,pass){
 // Only the negative-Y cut ends of the two teacher hand meshes are cuff.
 // Keep the vertex positions and weights of the entire palm and fingers.
 // Swap both the rim and the cap together; the ordinary idle/walk mesh stays intact.
-export function createCarryCuff(hand){
+export function createCarryCuff(hand,writing=false){
  let enabled=false;
  const parts=[];
  function set(active){
   if(active===enabled)return;
   if(active&&!parts.length)hand.traverse(mesh=>{
    if(!mesh.isSkinnedMesh)return;
-   const original=mesh.geometry,short=original.clone(),p=short.attributes.position;
-   for(let i=0;i<p.count;i++)if(p.getY(i)<0)p.setY(i,p.getY(i)*.26);
-   short.computeBoundingBox();short.computeBoundingSphere();
-   parts.push({mesh,original,short});
+   const original=mesh.geometry,posed=original.clone(),p=posed.attributes.position;
+   // In the writing pose the stock cut sits inside the frame. Continue
+   // only the bare forearm behind the wrist, keeping the end cap intact.
+   for(let i=0;i<p.count;i++){
+    const y=p.getY(i);
+    if(y<0)p.setY(i,writing?y-.245*MathUtils.smoothstep(-y,.045,.10):y*.26);
+   }
+   posed.computeBoundingBox();posed.computeBoundingSphere();
+   parts.push({mesh,original,posed});
   });
-  for(const {mesh,original,short} of parts)mesh.geometry=active?short:original;
+  for(const {mesh,original,posed} of parts)mesh.geometry=active?posed:original;
   enabled=active;
  }
- return {set,dispose(){set(false);for(const {short} of parts)short.dispose();parts.length=0;}};
+ return {set,dispose(){set(false);for(const {posed} of parts)posed.dispose();parts.length=0;}};
 }
