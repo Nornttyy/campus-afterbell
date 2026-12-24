@@ -7,7 +7,7 @@ import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus
 import {readControls,actionForCode,keyLabel} from './control-settings64.js?v=campus-249&rev=249';
 import {createReferenceHUD} from './reference-hud54.js?v=campus-300&rev=300';
 import {interactionIntent} from './interaction-intent54.js?v=campus-300&rev=300';
-import {createSessionUI} from './session-ui.js?v=campus-300&rev=304';
+import {createSessionUI} from './session-ui.js?v=campus-300&rev=308';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createVisionEffects} from './vision-effects.js?v=campus-111&rev=215';
@@ -188,10 +188,10 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     }).finally(()=>{if(queuedBell===pending)queuedBell=null;});
     return true;
   }
-  const session=sessionFactory({root:ui,commands:{roomSocial:(...args)=>round.roomSocial?.(...args),bedPosture:()=>{const p=round.snapshot().player;if(!p.onBed)return false;if(canInput())round.setBedLying(!p.lying);return true;},computerStick,skill:()=>{if(canInput())round.teacherSkill?.();},silent:()=>audio.muted===true,bell:startClassWhenReady,mic:toggleMic,configure:settings=>round.configureRound?.(settings),preference:chooseRole,previews:appearance=>scene.getRolePreviews?.(appearance),suspend:()=>{release();stopMovement();round.pause(true);},resumeLook:()=>{round.pause(false);render(round.snapshot());lock();},unlock,stopComputer:()=>round.stopComputer?.(),app:name=>round.computerApp?.(name),direction:dir=>round.computerSelect?.(dir),look:(dx,dy)=>look(dx,dy),jump:jumpOrStand,interact:()=>take(),return:()=>putBack(),returnEnd:()=>{},interactEnd:endInteraction,hold:value=>hold('touch',value),cancelUse:cancelTouchUse,cancel:()=>release()}});
-  function chooseRole(role,appearance=round.teacher?.appearance){
+  const session=sessionFactory({root:ui,commands:{roomSocial:(...args)=>round.roomSocial?.(...args),bedPosture:()=>{const p=round.snapshot().player;if(!p.onBed)return false;if(canInput())round.setBedLying(!p.lying);return true;},computerStick,skill:()=>{if(canInput())round.teacherSkill?.();},silent:()=>audio.muted===true,bell:startClassWhenReady,mic:toggleMic,configure:settings=>round.configureRound?.(settings),unlock,stopComputer:()=>round.stopComputer?.(),app:name=>round.computerApp?.(name),direction:dir=>round.computerSelect?.(dir),look:(dx,dy)=>look(dx,dy),jump:jumpOrStand,interact:()=>take(),return:()=>putBack(),returnEnd:()=>{},interactEnd:endInteraction,hold:value=>hold('touch',value),cancelUse:cancelTouchUse,cancel:()=>release()}});
+  function chooseRole(role){
     if(role!=='student'&&role!=='teacher')return false;
-    const teacherAppearance=resolveTeacherAppearance(appearance);
+    const teacherAppearance='male';
     if(round.network)return round.setPreference?.(role,undefined,'male',teacherAppearance);
     const next=switchSoloRole(round,role);if(!next)return false;
     next.teacher.appearance=teacherAppearance;
@@ -282,7 +282,8 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     if(s.exam?.using&&(s.exam.copyTarget!=null?(target?.kind!=='exam-copy'||target.id!==s.exam.copyTarget):s.exam.mode==='paper'&&target?.kind!=='exam-question'))round.setExamUse?.(null);
     if(s.fixtureUse&&(s.fixtureUse.id==='radio'?target?.kind!=='radio':s.fixtureUse.id.startsWith('sweep-')?target?.kind!=='ground-item'||'sweep-'+target.id!==s.fixtureUse.id:!['vending','clean-bin'].includes(target?.kind)||target.id!==s.fixtureUse.id))round.setFixtureUse?.(null);
     ui.dataset.examReading=String(s.exam?.mode==='card');ui.dataset.drawerOpen=String(drawer.open);ui.dataset.selectedSlot=String(drawer.selectedSlot);ui.dataset.carrying=String(carrying);
-    const openIntent=interactionIntent(s,target,'E'),closeIntent=interactionIntent(s,target,'Q');session.setActionLabels?.(openIntent,closeIntent);
+    const lockerLabel=target?.kind==='locker'?(target.role==='teacher'?'变身男老师':target.role==='student'?'变身学生':''):'';
+    const openIntent=lockerLabel?{label:lockerLabel}:interactionIntent(s,target,'E'),closeIntent=interactionIntent(s,target,'Q');session.setActionLabels?.(openIntent,closeIntent);
     let actionText='';
     if(target?.kind==='computer'){
       if(!p.computerActive)actionText=session.touch?'交互 · 使用电脑':'E 使用电脑';
@@ -291,7 +292,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     else if(target?.kind==='bell')actionText=queuedBell?.round===round?'正在准备教室…':'E 开始上课';
     else if(target?.kind==='lift')actionText=s.elevator?.used?'本局电梯已使用':target.current?'当前楼层':s.elevator&&s.elevator.inside<s.elevator.total?`等待同学 ${s.elevator.inside}/${s.elevator.total}`:round.network&&round.room.selfId!==round.room.hostId?'等待房主选楼层':`E 前往 ${floorLabel(target.floor)} 层${target.map==='bus'?' · 秋游大巴':target.map==='cafeteria'?' · 自助食堂':target.map==='exam'?' · 考场':target.map==='cleanup'?' · 大扫除':target.map==='pool'?' · 泳池':''}`;
     else if(target?.kind==='radio'&&!openIntent)actionText=s.radio?'播音中':'';
-    else if(target?.kind==='locker')actionText='E 更衣柜';
+    else if(lockerLabel)actionText=session.touch?lockerLabel:keyLabel(controls.keys.interact)+' '+lockerLabel;
     else if(s.surveillance?.viewing!=null)actionText='Q 关闭监控';
     else if(target?.kind==='surveillance'&&!openIntent){const info=s.surveillance;actionText=info?.nextPercent!=null?'捣蛋进度达到 '+info.nextPercent+'% 可启用':'本局陷阱次数已用完';}
     else if(p.captivity==='stunned'||p.stunLeft>0)actionText='';
@@ -471,7 +472,10 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
       processEvents();render(round.snapshot());return result;
     }
     if(target?.kind==='lift'){if(s.elevator?.disabled!==false||s.stage!=='gathering'||target.current)return;round.travelFloor?.(target.map);processEvents();render(round.snapshot());return;}
-    if(target?.kind==='locker'){if(s.stage==='gathering')session.openLocker();return;}
+    if(target?.kind==='locker'){
+      if(s.stage!=='gathering'||s.status!=='playing'||s.elevator?.phase==='travel'||s.player.seated)return false;
+      return chooseRole(target.role);
+    }
     return applyIntent('E',s,target??null);
   }
   function putBack(){

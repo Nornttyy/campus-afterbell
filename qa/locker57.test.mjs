@@ -56,14 +56,22 @@ function uiFixture({network=false,guest=false}={}){
  }
  const pause=new Element();pause.id='pause-dialog';pause.showModal();const document={activeElement:null,createElement:()=>new Element(),querySelector:s=>nodes.get(s)||null},root=new Element();
  for(const[name,value]of Object.entries({document,matchMedia:()=>({matches:false}),navigator:{maxTouchPoints:0}})){saved.set(name,Object.getOwnPropertyDescriptor(globalThis,name));Object.defineProperty(globalThis,name,{value,writable:true,configurable:true});}
- const room=network?new CampusRoom({code:'570003',seed:73}):null,host=room?.join({}),peer=room?.join({}),member=guest?peer:host;let round=room?{room:room.publicRoom(member)}:solo(),resumed=0,suspended=0;
- const ui=createSessionUI({root,commands:{unlock(){},suspend(){suspended++;round.pause?.(true);},resumeLook(){resumed++;round.pause?.(false);},previews:appearance=>({student:'data:student',teacher:appearance==='doubao'?'data:doubao':'data:teacher'}),preference:(role,teacherAppearance)=>{if(room){room.command(member,'setPreference',[{rolePreference:role,teacherAppearance}]);return true;}const next=switchSoloRole(round,role);if(!next)return false;next.teacher.appearance=teacherAppearance;round=next;return true;},configure:settings=>room?room.configureRound(member,settings):round.configureRound(settings)}});
+ const room=network?new CampusRoom({code:'570003',seed:73}):null,host=room?.join({}),peer=room?.join({}),member=guest?peer:host;const round=room?{room:room.publicRoom(member)}:solo();let resumed=0;
+ const ui=createSessionUI({root,commands:{unlock(){},resumeLook(){resumed++;round.pause?.(false);},configure:settings=>room?room.configureRound(member,settings):round.configureRound(settings)}});
  const update=()=>{if(room)round.room=room.publicRoom(member);ui.update(room?room.snapshot(member):round.snapshot(),round);};update();
- return{ui,pause,nodes,room,host,member,update,get round(){return round;},get resumed(){return resumed;},get suspended(){return suspended;},click(id){nodes.get(id).dispatchEvent(new Event('click'));},type(id,value){nodes.get(id).value=String(value);nodes.get(id).dispatchEvent(new Event('input'));nodes.get(id).dispatchEvent(new Event('change'));},close(){ui.dispose();for(const[name,d]of saved)if(d)Object.defineProperty(globalThis,name,d);else delete globalThis[name];}};
+ return{ui,pause,nodes,room,host,member,update,round,get resumed(){return resumed;},click(id){nodes.get(id).dispatchEvent(new Event('click'));},type(id,value){nodes.get(id).value=String(value);nodes.get(id).dispatchEvent(new Event('input'));nodes.get(id).dispatchEvent(new Event('change'));},close(){ui.dispose();for(const[name,d]of saved)if(d)Object.defineProperty(globalThis,name,d);else delete globalThis[name];}};
 }
 
-test('real session locker click applies selected role once, closes and resumes view without a Done button',()=>{
- const f=uiFixture();try{assert.equal(f.nodes.has('#locker-close'),false);f.pause.close();assert.equal(f.ui.openLocker(),true);assert.equal(f.suspended,1);assert.equal(f.ui.modal,true);assert.equal(f.nodes.get('#locker-teacher-image').src,'data:teacher');f.click('#locker-teacher');assert.equal(f.round.snapshot().role,'teacher');assert.equal(f.ui.modal,false);assert.equal(f.resumed,1);assert.equal(f.round.paused,false);f.update();f.ui.openLocker();f.click('#locker-student');assert.equal(f.round.snapshot().role,'student');assert.equal(f.resumed,2);f.update();f.ui.openLocker();const q=new Event('keydown',{cancelable:true});Object.defineProperty(q,'code',{value:'KeyQ'});f.nodes.get('#locker-dialog').dispatchEvent(q);assert.equal(f.ui.modal,false);assert.equal(f.round.snapshot().role,'student');assert.equal(f.resumed,3);}finally{f.close();}
+test('neither local nor multiplayer lobby mounts the old selection dialog',()=>{
+ for(const network of [false,true]){
+  const f=uiFixture({network});
+  try{
+   f.pause.close();f.update();
+   assert.equal(f.nodes.has('#locker-dialog'),false);
+   assert.equal(f.ui.modal,false);
+   assert.equal(f.ui.openLocker,undefined);
+  }finally{f.close();}
+ }
 });
 
 test('pause menu settings entry is clickable, edits paused solo, and returns to pause until Continue',()=>{
@@ -78,31 +86,44 @@ test('locker icons reuse the shipped rigs at original metric sizes, with no worl
 });
 
 test('the original physical cabinet remains the world target; no teacher/student figures replace it',async()=>{
- const f=campusScene();try{const targets=f.campus.getTargets().lockers;assert.equal(targets.length,1);assert.equal(targets[0].object.name,'role-changing-locker');assert.equal(targets[0].object.visible,true);assert.ok(targets[0].object.children.length>10);let skins=0;targets[0].object.traverse(o=>{if(o.isSkinnedMesh)skins++;});assert.equal(skins,0);assert.equal(f.scene.getObjectByName('role-changing-figures'),undefined);
+ const f=campusScene();try{const targets=f.campus.getTargets().lockers;assert.equal(targets.length,1);assert.equal(targets[0].object.name,'role-changing-locker');assert.equal(targets[0].object.visible,true);assert.equal(targets[0].object.children.length,3);let skins=0;targets[0].object.traverse(o=>{if(o.isSkinnedMesh)skins++;});assert.equal(skins,0);assert.equal(f.scene.getObjectByName('role-changing-figures'),undefined);
  const source=await readFile(new URL('../dist/classroom.js',import.meta.url),'utf8');assert.doesNotMatch(source,/roleFigures|lockers\.splice|old\.object\.visible=false/);assert.match(source,/let rolePortraits=null;[\s\S]*function getRolePreviews\(\)/);
  }finally{f.dispose();}
 });
 
-test('centre crosshair hits each of the three locker doors and their role target',()=>{
- const f=campusScene();try{const locker=f.campus.getTargets().lockers[0].object;const direction=new T.Vector3(1,-Math.tan(.06),0).normalize();for(const z of[-.99,0,.99].map(offset=>ROLE_LOCKER.z+offset)){const ray=new T.Raycaster(new T.Vector3(ROLE_LOCKER.x-1.79,1.65,z),direction,0,2.5),hit=ray.intersectObject(locker,true)[0];assert.ok(hit,'centred crosshair must not pass through an empty door seam');assert.equal(locker.getObjectsByProperty('name','locker-door').length,3);assert.equal(hit.object.userData.campusTarget.type,'locker');const blocker=ray.intersectObject(f.scene,true).find(h=>!h.object.material.transparent);assert.equal(blocker.object,hit.object,'no invisible or through-wall target');}}
- finally{f.dispose();}
+test('the school locker and bus clone have independent roles across panels, badges and handles',()=>{
+ const f=campusScene();
+ try{
+  const locker=f.campus.getTargets().lockers[0].object;
+  for(const cabinet of [locker,locker.clone(true)]){
+   cabinet.updateWorldMatrix(true,true);
+   for(const [offset,role] of [[-.99,null],[0,'student'],[.99,'teacher']]){
+    for(const [y,dz] of [[.96,0],[1.09,-.27],[1.6,0],[.25,.1]]){
+     const from=new T.Vector3(ROLE_LOCKER.x-1.79,y,ROLE_LOCKER.z+offset+dz);
+     const ray=new T.Raycaster(from,new T.Vector3(1,0,0),0,2.5);
+     const hit=ray.intersectObject(cabinet,true)[0];assert.ok(hit);
+     assert.equal(hit.object.parent.userData.lockerRole,role);
+     assert.equal(hit.object.userData.campusTarget?.role??null,role);
+     if(cabinet===locker&&!hit.object.material.transparent){
+      const barrier=ray.intersectObject(f.scene,true).find(h=>!h.object.material.transparent);
+      assert.ok(barrier.object===hit.object,'no intervening solid wall');
+     }
+    }
+   }
+  }
+ }finally{f.dispose();}
 });
 
-test('locker offers just the two roles, and obsolete solo skins cannot survive switching or reset',()=>{
- const f=uiFixture();
- try{
-  f.round.teacher.appearance='doubao';f.update();f.pause.close();f.ui.openLocker();
-  assert.equal(f.ui.modal,true);assert.equal(f.nodes.get('#locker-teacher-image').src,'data:teacher');
-  assert.equal(f.nodes.has('#locker-doubao'),false);assert.equal(f.nodes.has('#locker-male'),false);
-  assert.doesNotMatch(f.nodes.get('#locker-note').textContent,/外观/);
-  f.click('#locker-teacher');assert.equal(f.round.snapshot().role,'teacher');
-  assert.equal(f.round.teacher.variant,'male');assert.equal(f.round.teacher.appearance,'male');
-  f.round.teacher.appearance='doubao';f.round.reset(42);assert.equal(f.round.teacher.appearance,'male');
-  for(const role of ['teacher','student']){
-   const r=createSoloRound({role,teacherAppearance:'doubao'});
-   assert.equal(r.teacher.variant,'male');assert.equal(r.teacher.appearance,'male');
-  }
- }finally{f.close();}
+test('obsolete solo skins cannot survive switching or reset',()=>{
+ const r=solo();r.teacher.appearance='doubao';
+ const teacher=switchSoloRole(r,'teacher');
+ assert.equal(teacher.snapshot().role,'teacher');
+ assert.equal(teacher.teacher.variant,'male');assert.equal(teacher.teacher.appearance,'male');
+ teacher.teacher.appearance='doubao';teacher.reset(42);assert.equal(teacher.teacher.appearance,'male');
+ for(const role of ['teacher','student']){
+  const s=createSoloRound({role,teacherAppearance:'doubao'});
+  assert.equal(s.teacher.variant,'male');assert.equal(s.teacher.appearance,'male');
+ }
 });
 
 test('room converts a retired skin on join before sharing the lobby',()=>{
@@ -114,8 +135,8 @@ test('room converts a retired skin on join before sharing the lobby',()=>{
 test('legacy lobby preferences resolve to the same active teacher before and after the bell',()=>{
  const f=uiFixture({network:true,guest:true});
  try{
-  f.pause.close();f.ui.openLocker();f.click('#locker-teacher');
   const {room,host,member}=f;
+  room.command(member,'setPreference',[{rolePreference:'teacher',teacherAppearance:'male'}]);
   assert.equal(room.snapshot(host).teacher.appearance,'male');
   assert.equal(room.snapshot(host).students.find(s=>s.id===member.studentId).previewTeacherAppearance,'male');
   room.command(member,'setPreference',[{character:'girl',teacherVariant:'doubao',teacherAppearance:'doubao'}]);

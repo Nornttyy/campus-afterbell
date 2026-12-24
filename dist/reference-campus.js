@@ -599,10 +599,15 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  const lockerShell=mat('#78899c',{metalness:.26,roughness:.56}),lockerFace=mat('#d5dce0',{metalness:.20,roughness:.59});
  const badgeGeometry=new T.PlaneGeometry(.37,.40);assets.add(badgeGeometry);
  for(const [i,z] of [-.99,0,.99].entries()){
-  B(lockerShell,[0,1.13,z],[.68,2.26,.82],locker);
-  rounded(lockerFace,[-.355,1.13,z],[.035,2.20,.76],.008,null,locker).name='locker-door';
-  for(const y of [.21,1.91])for(let n=0;n<(y<1?9:4);n++)B(seal,[-.375,y+n*.026,z],[.009,.011,.36],locker);
-  rounded(seal,[-.389,1.09,z-.27],[.032,.14,.03],.007,null,locker);
+  // Keep the retired teacher door in the scenery. Each active bay
+  // carries its own role, including on the bus station's cloned locker.
+  const role=[null,'student','teacher'][i],bay=new T.Group();
+  bay.name='role-locker-'+(role??'inactive');locker.add(bay);
+  bay.userData.lockerRole=role;
+  B(lockerShell,[0,1.13,z],[.68,2.26,.82],bay);
+  rounded(lockerFace,[-.355,1.13,z],[.035,2.20,.76],.008,null,bay).name='locker-door';
+  for(const y of [.21,1.91])for(let n=0;n<(y<1?9:4);n++)B(seal,[-.375,y+n*.026,z],[.009,.011,.36],bay);
+  rounded(seal,[-.389,1.09,z-.27],[.032,.14,.03],.007,null,bay);
   const badge=texture(128,144,c=>{
    c.fillStyle='#252927';
    function person(x,y,size,skirt){
@@ -613,10 +618,11 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    }
    if(i===1){person(37,70,.87,false);person(89,70,.87,true);}else person(64,68,i===0?.94:1.23,i===0);
   });
-  mesh(badgeGeometry,mat('#fff',{map:badge,transparent:true,depthWrite:false}),[-.379,.96,z],[1,1,1],[0,-Math.PI/2,0],locker);
-  B(edge,[-.375,1.61,z],[.011,.092,.36],locker);
+  mesh(badgeGeometry,mat('#fff',{map:badge,transparent:true,depthWrite:false}),[-.379,.96,z],[1,1,1],[0,-Math.PI/2,0],bay);
+  B(edge,[-.375,1.61,z],[.011,.092,.36],bay);
+  if(role)bay.traverse(o=>{if(o.isMesh)o.userData.campusTarget={type:'locker',id:role,role};});
  }
- markDynamic(locker);locker.traverse(o=>{if(o.isMesh)o.userData.campusTarget={type:'locker',id:'role'};});targets.lockers.push({id:'role',object:locker,point:new T.Vector3(ROLE_LOCKER.x-.44,1.2,ROLE_LOCKER.z)});
+ markDynamic(locker);targets.lockers.push({id:'role',object:locker,point:new T.Vector3(ROLE_LOCKER.x-.44,1.2,ROLE_LOCKER.z)});
  // The lift exposes the open floors. The server chooses the destination;
  // changing floors never randomly changes the building's room arrangement.
  const lift=new T.Group();lift.name='campus-lift';lift.position.z=liftOffset;ends.add(lift);

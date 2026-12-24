@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {createClassroomGame} from '../dist/classroom-game.js';
 import {ClassroomRound,CLASSROOM_ACTIONS} from '../dist/classroom-rules.js';
 import {TeacherRound} from '../dist/teacher-rules.js';
+import {createSoloRound} from '../dist/solo-round.js';
 import {CampusRoom} from '../server/room-simulation.js';
 import {DOORS,OFFICE_CHAIR,ROLE_LOCKER,updateLayoutDoors} from '../dist/classroom-layout.js';
 import {PLAYGROUND_LAYOUT} from '../dist/playground-layout70.js';
@@ -142,10 +143,49 @@ test('server door completion allows a second human to cross during the 2-second 
  updateLayoutDoors(room.sim.layout,{rearDoorClosed:true});Object.assign(a.context.player,{x:6.3,z:-8,yaw:Math.PI/2,seated:false});Object.assign(b.context.player,{x:7.3,z:-8,seated:false});assert.equal(room.command(a,'setDoorUse',[true,false]),true);for(let i=0;i<31;i++)room.tick(.1);assert.equal(room.sim.layout.rearDoorClosed,false);assert.equal(b.context.player.x,7.3);
 });
 
-test('formal E opens the locker selected by a centre ray at the real approach position',()=>{
- const f=fixture(),world=campusScene();try{f.round.stage='gathering';Object.assign(f.round.player,{x:ROLE_LOCKER.x-1.79,z:ROLE_LOCKER.z,seated:false,yaw:Math.PI/2,pitch:.06});
- const locker=world.campus.getTargets().lockers[0],ray=new T.Raycaster(new T.Vector3(ROLE_LOCKER.x-1.79,1.65,ROLE_LOCKER.z),new T.Vector3(1,-Math.tan(.06),0).normalize(),0,2.5),hit=ray.intersectObject(locker.object,true)[0];assert.ok(hit);f.target({kind:hit.object.userData.campusTarget.type,id:locker.id});f.key('KeyE');assert.equal(f.lockerOpens,1);f.round.stage='class';f.key('KeyE');assert.equal(f.lockerOpens,1,'role changes remain pre-class only');
+test('aiming at the physical role badges changes in place with E or touch, without a dialog',()=>{
+ const f=fixture(),world=campusScene();
+ try{
+  const round=createSoloRound({role:'student',seed:73});
+  round.start({gathering:true});f.game.setRound(round);
+  const p=round.player;
+  Object.assign(p,{x:ROLE_LOCKER.x-1.79,z:ROLE_LOCKER.z,seated:false,yaw:Math.PI/2,pitch:.06,character:'girl',variant:'girl'});
+  const locker=world.campus.getTargets().lockers[0].object;
+  function aim(z){
+   const ray=new T.Raycaster(new T.Vector3(p.x,1.65,p.z),new T.Vector3(1.41,-.32,z).normalize(),0,2.5);
+   const hit=ray.intersectObject(locker,true)[0],tag=hit.object.userData.campusTarget;
+   f.target(tag?{kind:tag.type,id:tag.id,role:tag.role}:null);
+   f.advance(.1);
+  }
+  aim(.99);assert.equal(f.element('#touch-e').label,'变身男老师');f.key('KeyE');
+  assert.equal(f.rendered.role,'teacher');assert.equal(f.rendered.teacher.appearance,'male');
+  assert.equal(f.rendered.paused,false);assert.ok(Math.hypot(f.rendered.player.x-p.x,f.rendered.player.z-p.z)<1e-6);
+  aim(0);assert.equal(f.element('#touch-e').label,'变身学生');f.commands.interact();
+  assert.equal(f.rendered.role,'student');assert.equal(f.rendered.player.character,'girl');
+  assert.equal(f.rendered.paused,false);assert.equal(f.lockerOpens,0);
+  assert.equal(document.pointerLockElement,f.element('#classroom'));
  }finally{world.dispose();f.close();}
+});
+
+test('locker sends only the chosen role to the room and rejects invalid or late interactions',()=>{
+ const f=fixture(),room=new CampusRoom({code:'580308',seed:73}),host=room.join({}),player=room.join({character:'ponytail'});
+ try{
+  const calls=[];
+  f.round.stage='gathering';f.round.player.seated=false;
+  f.round.network=true;
+  f.round.setPreference=(rolePreference,character,teacherVariant,teacherAppearance)=>{
+   calls.push(rolePreference);
+   room.command(player,'setPreference',[{rolePreference,character,teacherVariant,teacherAppearance}]);
+  };
+  const preview=()=>room.snapshot(host).students.find(s=>s.id===player.studentId);
+  f.target({kind:'locker',role:'teacher'});f.key('KeyE');
+  assert.equal(preview().previewRole,'teacher');assert.equal(preview().previewTeacherAppearance,'male');
+  f.target({kind:'locker',role:'student'});f.commands.interact();
+  assert.equal(preview().previewRole,'student');assert.equal(player.character,'ponytail');
+  f.target({kind:'locker',role:'role'});f.key('KeyE');
+  f.target({kind:'locker',role:'teacher'});f.round.stage='class';f.key('KeyE');
+  assert.deepEqual(calls,['teacher','student']);assert.equal(f.lockerOpens,0);
+ }finally{f.round.network=false;f.close();}
 });
 
 

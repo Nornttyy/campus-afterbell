@@ -37,12 +37,12 @@ test('pause, blur and hidden page clear touch input; late releases cannot restar
  }}finally{f.close();}
 });
 test('opening a modal clears moving fingers; unexpected lost capture ends the active action once',()=>{
- const f=fixture();try{f.send('#touch-stick','pointerdown',1);f.el('#touch-crawl').dispatchEvent(new Event('click'));assert.equal(f.ui.openLocker(),true);assert.deepEqual(f.ui.axes(),{side:0,forward:0,crawl:false});f.send('#touch-use','pointerdown',3);f.send('#touch-use','lostpointercapture',3);f.send('#touch-use','pointerup',3);assert.equal(f.events.filter(x=>x[0]==='cancel').length,1);}finally{f.close();}
+ const f=fixture();try{f.send('#touch-stick','pointerdown',1);f.el('#touch-crawl').dispatchEvent(new Event('click'));assert.equal(f.ui.openSettings(),true);assert.deepEqual(f.ui.axes(),{side:0,forward:0,crawl:false});f.send('#touch-use','pointerdown',3);f.send('#touch-use','lostpointercapture',3);f.send('#touch-use','pointerup',3);assert.equal(f.events.filter(x=>x[0]==='cancel').length,1);}finally{f.close();}
 });
 
 test('solo preparation does not duplicate its HUD phase label, while room lobby retains its host controls',()=>{
  const solo=fixture();try{assert.equal(solo.el('#session-lobby').hidden,true);assert.equal(solo.el('#session-status').textContent,'');}finally{solo.close();}
- const online=fixture({room:{code:'640001',members:[{},{}],hostId:'a',selfId:'a'}});try{assert.equal(online.el('#session-lobby').hidden,false);assert.equal(online.el('#session-status').textContent,'在更衣柜选择身份');assert.equal(online.el('#session-bell').hidden,false);assert.equal(online.el('#session-bell').disabled,false);online.update({stage:'seating'});assert.equal(online.el('#session-lobby').hidden,true);}finally{online.close();}
+ const online=fixture({room:{code:'640001',members:[{},{}],hostId:'a',selfId:'a'}});try{assert.equal(online.el('#session-lobby').hidden,false);assert.equal(online.el('#session-status').textContent,'对准更衣柜互动切换身份');assert.equal(online.el('#session-bell').hidden,false);assert.equal(online.el('#session-bell').disabled,false);online.update({stage:'seating'});assert.equal(online.el('#session-lobby').hidden,true);}finally{online.close();}
 });
 
 test('switching control mode live releases every held touch and respects the paused overlay',()=>{
