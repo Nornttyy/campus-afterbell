@@ -111,23 +111,36 @@ function checkGlasses(root){
  assert.equal(lenses.material.opacity,1);
  assert.equal(lenses.material.depthWrite,true);
  assert.equal(lenses.castShadow,false);
+ const {vertexShader,fragmentShader}=T.ShaderLib[lenses.material.isMeshLambertMaterial?'lambert':'basic'];
+ const pane={uniforms:{},vertexShader,fragmentShader};
+ lenses.material.onBeforeCompile(pane);
+ assert.match(pane.vertexShader,/paneUV\s*=\s*uv/);
+ assert.match(pane.fragmentShader,/#ifdef CAMPUS_DAY_LIGHT[^#]*paneLight[^#]*#endif/,'reflections only in daylight');
  // The lenses share vertex buffers with the face. Inspect only the vertices
  // referenced by each separate draw call, on each side of the face.
  for(const side of [-1,1]){
   const white=new T.Box3(),black=new T.Box3(),glass=new T.Box3(),p=new T.Vector3(),rgb=new T.Vector3();
+  const paneBounds=new T.Box2(),coord=new T.Vector2();
   for(const mesh of [body,lenses]){
    const {position,color,uv,skinIndex}=mesh.geometry.attributes;
    for(const i of vertices(mesh)){
     p.fromBufferAttribute(position,i);
     if(side*p.x<=0||mesh===body&&uv.getY(i)<.5)continue;
     assert.match(mesh.skeleton.bones[skinIndex.getX(i)].name,/Head$/);
-    if(mesh===lenses){glass.expandByPoint(p);continue;}
     rgb.fromBufferAttribute(color,i);
+    if(mesh===lenses){
+     glass.expandByPoint(p);
+     paneBounds.expandByPoint(coord.fromBufferAttribute(uv,i));
+     assert.ok(Math.min(rgb.x,rgb.y,rgb.z)>.60,'neutral base for indoor lenses');
+     continue;
+    }
     if(Math.min(rgb.x,rgb.y,rgb.z)>.65)white.expandByPoint(p);
     if(Math.max(rgb.x,rgb.y,rgb.z)<.05)black.expandByPoint(p);
    }
   }
   assert.ok(!white.isEmpty()&&!black.isEmpty()&&!glass.isEmpty());
+  paneBounds.getSize(coord);
+  assert.ok(coord.x>.95&&coord.y>.95,'each lens needs its own reflection coordinates');
   const size=white.getSize(p);
   assert.ok(size.x>.02&&size.x<.10&&size.y>.02&&size.z>.01,'small convex white eye');
   assert.ok(black.getSize(rgb).x>0&&rgb.x<size.x*.6,'small black pupil');

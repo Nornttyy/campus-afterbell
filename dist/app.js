@@ -245,7 +245,7 @@ function ensureWorld(){
   worldPromise=(async()=>{
     let prepared=null;
     try{
-      const [module,controller]=await Promise.all([import('./classroom.js?v=campus-300&rev=300'),import('./classroom-game.js?v=campus-300&rev=300')]);
+      const [module,controller]=await Promise.all([import('./classroom.js?v=campus-300&rev=301'),import('./classroom-game.js?v=campus-300&rev=300')]);
       if(disposed)return null;
       loadStep(38,'正在加载场景与同学');prepared=await module.createClassroom($('#classroom'),{active:false,snapEntry:true,onProgress:(fraction,label)=>loadStep(38+Math.round(55*fraction),label)});
       if(disposed){prepared.dispose();return null;}
