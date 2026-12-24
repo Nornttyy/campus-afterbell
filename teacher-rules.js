@@ -1,13 +1,13 @@
-import {chalkStaminaCost,canThrowWithStamina} from './round-settings55.js?v=campus-271&rev=271';
-import {deploySurveillance,viewSurveillance,closeSurveillance} from './surveillance54.js?v=campus-300&rev=300';
-import {ClassroomRound,chalkHit} from './classroom-rules.js?v=campus-300&rev=300';
+import {chalkStaminaCost,canThrowWithStamina} from './round-settings55.js?v=campus-271&rev=309';
+import {deploySurveillance,viewSurveillance,closeSurveillance} from './surveillance54.js?v=campus-309&rev=309';
+import {ClassroomRound,chalkHit} from './classroom-rules.js?v=campus-309&rev=309';
 import {teacherViewHeight} from './camera-height58.js?v=campus-83';
-import {DETENTION,teacherSpawnFor,TEACHER_SPAWN,BOARD,mapKind,OFFICE_CHAIR,clearWallSegment,actorFloorHeight} from './classroom-layout.js?v=campus-300&rev=300';
+import {DETENTION,teacherSpawnFor,TEACHER_SPAWN,BOARD,mapKind,OFFICE_CHAIR,clearWallSegment,actorFloorHeight} from './classroom-layout.js?v=campus-309&rev=309';
 // Shared with the AI teacher: a visible projectile must hit before it can stun.
-export {chalkHit,segmentBox} from './classroom-rules.js?v=campus-300&rev=300';
+export {chalkHit,segmentBox} from './classroom-rules.js?v=campus-309&rev=309';
 import {PLAYGROUND_BOARD} from './playground-layout70.js?v=campus-299&rev=299';
 import {BOARD_SECONDS} from './board-lesson93.js?v=campus-93&rev=196';
-import {castTeacherAttack} from './teacher-attacks129.js?v=campus-300&rev=300';
+import {castTeacherAttack} from './teacher-attacks129.js?v=campus-309&rev=309';
 export class TeacherRound extends ClassroomRound{
   reset(seed){
     super.reset(seed);
@@ -32,6 +32,7 @@ export class TeacherRound extends ClassroomRound{
     if(this.player.id!==-1)return s; // Base reset calls snapshot before teacher initialization.
     s.teacher.seated=s.player.seated;s.teacher.seatYaw=s.player.seatYaw;
     s.role='teacher';const aim=this.aimedStudent();s.teacherAim=aim?{id:aim.id,grabReady:!this.player.seated&&!this._writing&&this.teacher.carriedId==null&&!this._restrained(this.player)&&Math.hypot(aim.x-this.player.x,aim.z-this.player.z)<1.55&&aim.captivity==='stunned'}:null;s.bindPost=this.bindTarget()?.id??null;s.chalks=this.chalks.map(c=>({...c}));s.throwAge=this._sessionElapsed-this._lastThrow;
+    if(this._workshop&&!this.player.seated&&!this._writing&&this.teacher.carriedId==null&&!this._restrained(this.player)&&this._workshop.cloneInReach(this.player))s.teacherAim={id:-2,grabReady:true};
     s.wrongGrabs=this.wrongGrabs;s.writeBoardAvailable=this.canWriteBoard();s.releaseStudent=this.releaseTarget()?.id??null;
     s.students=s.students.map(p=>({...p,chalked:this.elapsed<(this.students[p.id]._chalkUntil||0)}));
     return s;
@@ -51,10 +52,11 @@ export class TeacherRound extends ClassroomRound{
     return castTeacherAttack(this,this.player,this.teacher.variant==='doubao'?'vertical':'eraser');
   }
   throwChalk(){
+    if(this._workshop&&this._restrained())return false;
     if(this.teacher.variant==='doubao')return castTeacherAttack(this,this.player,'horizontal');
     if(this._sessionElapsed<this.attackLockedUntil)return false;
     if(this.paused||this.status==='ready'||this._sessionElapsed+1e-9<this._nextThrow)return false;
-    if(!canThrowWithStamina(this)){if(!this._restrained(this.player))this._events.push({type:'stamina-low'});return false;}
+    if(!canThrowWithStamina(this)){if(this._workshop)return this._workshop.fail(this.player,'咒力不足');if(!this._restrained(this.player))this._events.push({type:'stamina-low'});return false;}
     if(this._writing)this.setWriting(false);
     const p=this.player,cp=Math.cos(p.pitch),d={x:Math.sin(p.yaw)*cp,y:-Math.sin(p.pitch),z:Math.cos(p.yaw)*cp};
     this.chalks.push({id:this._chalkId++,throwerId:p.id,x:p.x,y:actorFloorHeight(p,this.map)+teacherViewHeight(p),z:p.z,vx:d.x*28.8,vy:d.y*28.8,vz:d.z*28.8,age:0});
@@ -88,6 +90,7 @@ export class TeacherRound extends ClassroomRound{
   }
   grabStudent(expectedId){
     if(!this._classInputAllowed()||this.player.seated||this._restrained(this.player)||this._writing||this.teacher.carriedId!==null)return false;
+    if(this._workshop?.grabClone(this.player))return true;
     const s=this.aimedStudent(1.55);
     if(!s||s.captivity!=='stunned'||expectedId!==undefined&&s.id!==expectedId||
        Math.hypot(s.x-this.player.x,s.z-this.player.z)>=1.55)return false;
@@ -141,7 +144,7 @@ export class TeacherRound extends ClassroomRound{
     // Resting is free. Walking fatigue is charged from actual displacement
     // once in the shared step, including network-controlled teachers.
     if(this._writing&&this._writeTime+1e-7>=BOARD_SECONDS)this.setWriting(false);
-    if(this._writing){const spent=Math.min(dt,BOARD_SECONDS-this._writeTime);this._writeTime+=spent;t.stamina=Math.min(100,t.stamina+spent*this.tuning.writingRegen);}
+    if(this._writing){const spent=Math.min(dt,BOARD_SECONDS-this._writeTime);this._writeTime+=spent;if(!this._workshop)t.stamina=Math.min(100,t.stamina+spent*this.tuning.writingRegen);}
     Object.assign(t,{...(this.map==='bus'?{busDeck:p.busDeck||0}:{}),x:p.x,z:p.z,yaw:p.yaw,pitch:p.pitch,sprinting:Boolean(p.sprinting),phase:this._writing?'board':'watching',intent:this._writing?'write':'player',warning:false,looking:!this._writing,castProgress:0,writing:this._writing,writeProgress:this._writing?Math.min(1,this._writeTime/BOARD_SECONDS):0});
   }
 }

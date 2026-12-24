@@ -1,3 +1,5 @@
+import {isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
+import {createEnergyOrb,presentEnergyOrb} from './workshop-orbs309.js?v=campus-309&rev=309';
 import {servingBase} from './serving-pose206.js?v=campus-206&rev=206';
 import {createGripLayer,createPropGripLayer,gripKey} from './item-grips.js?v=campus-117&rev=206';
 import {writingPageY} from './study-book58.js?v=campus-281&rev=281';
@@ -14,7 +16,7 @@ import * as THREE from './vendor/three.module.js';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
 import {clonePropAsset,propContact} from './prop-assets.js?v=campus-83';
 import {createFirstPersonHandMotion,sampleFoodGesture,fitFirstPersonSurface,firstPersonBookContacts} from './first-person-hand-motion.js?v=campus-281&rev=281';
-import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-300&rev=306';
+import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-309&rev=309';
 export {loadPropAssets} from './prop-assets.js?v=campus-83';
 
 // Independent gameplay actors. Teacher coordinates: ground y=0, front +Z.
@@ -510,6 +512,7 @@ const deskItemFactories=Object.freeze({
  gum:gumProp,lunch:lunchProp,pen:penProp
 });
 export function createDeskItem(action){
+  if(isEnergy(action))return requireModelBudget(createEnergyOrb(action),'道具 咒力');
   if(action==='drink')return requireModelBudget(colaCan(),'道具 可口可乐');
   if(!Object.hasOwn(deskItemFactories,action))throw new RangeError(`Unknown desk item: ${action}`);
   const factory=deskItemFactories[action];
@@ -1112,17 +1115,29 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
     else if(bookBlend>0&&!answerCard)for(const side of ['left','right'])applyItemGrip('book',side);
 
   }
-  let displayingWaste=false;
+  let displayingWaste=false,displayingEnergy=null;
   function update(time,state){
     studentView?.reset();
     displayingWaste=state?.action==='foodWaste'&&state.carrying;
+    if(displayingEnergy)props[displayingEnergy].visible=false;
+    displayingEnergy=state?.carrying&&isEnergy(state.action)?state.action:null;
+    if(displayingEnergy){
+      // Share the existing closed palm. Only the held model contracts.
+      updatePose(time,{...state,action:'drink'});
+      if(!props[displayingEnergy]){
+        props[displayingEnergy]=createDeskItem(displayingEnergy);
+        group.add(props[displayingEnergy]);
+      }
+      presentEnergyOrb(props[displayingEnergy],props.drink,time,state.progress);
+      return;
+    }
     if(!displayingWaste){updatePose(time,state);return;}
     const source=wastePoseKind(state.mealDish);
     updatePose(time,{...state,action:source,holding:false,eating:false});
     setWasteModel(props.foodWaste,state.mealDish);
     showWasteInGrip(props.foodWaste,props[source]);
   }
-  update(0);return{group,update,applyItemGrip,getProp:kind=>props[kind],getItemState:()=>({active:displayingWaste?'foodWaste':active,visible:props[displayingWaste?'foodWaste':active].visible,extension}),getExtension:()=>extension,getHand:side=>arms[side==='left'?0:1].hand,getFocus(){return focus;},getDebug(){
+  update(0);return{group,update,applyItemGrip,getProp:kind=>props[kind],getItemState:()=>({active:displayingEnergy||(displayingWaste?'foodWaste':active),visible:props[displayingEnergy||(displayingWaste?'foodWaste':active)].visible,extension}),getExtension:()=>extension,getHand:side=>arms[side==='left'?0:1].hand,getFocus(){return focus;},getDebug(){
     const camera=group.userData.viewCamera||(group.parent?.isCamera?group.parent:null),prop=props[active];
     const position=prop.getWorldPosition(v(0,0,0));if(camera)position.project(camera);
     return{palmsOnly:!arms[0].hand.group.userData.shortForearm,idleHandsVisible:extension<.001,focus:Number(focus.toFixed(3)),extension:Number(extension.toFixed(3)),active,visible:prop.visible,propNDC:position.toArray().map(n=>Number(n.toFixed(3))),groupPitch:Number(group.rotation.x.toFixed(3)),foodPhase:Number(foodPhase.toFixed(3)),foodAmount:Number(foodAmount.toFixed(3)),penWriteBlend,penAge,bookBlend,drawerBlend,authoredAnimation:Boolean(group.userData.authoredAnimation),articulation:articulation.map(rig=>rig.diagnostics())};

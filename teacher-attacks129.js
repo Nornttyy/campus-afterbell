@@ -1,5 +1,5 @@
 import {teacherViewHeight} from './camera-height58.js?v=campus-83';
-import {actorFloorHeight,actorBodyVolume,clearWallSegment} from './classroom-layout.js?v=campus-300&rev=300';
+import {actorFloorHeight,actorBodyVolume,clearWallSegment} from './classroom-layout.js?v=campus-309&rev=309';
 export const attacks=Object.freeze({
   horizontal:{cooldown:2.2,duration:2.2,windup:.78,fade:.75,speed:7,range:2.6,width:1.05,height:.55},
   vertical:{cooldown:20,duration:2.3,windup:.77,fade:.85,speed:8,range:6.2,width:1.18,height:1.35},
@@ -11,7 +11,11 @@ export function castTeacherAttack(round,source,kind,aim=null){
   if(round.paused||round.status!=='playing'||source.captivity==='stunned')return false;
   const primary=kind==='horizontal';
   if(now+1e-8<(primary?round._nextThrow:round.skillReadyAt)||now+1e-8<(round.attackLockedUntil||0))return false;
-  const eraser=kind==='eraser';
+  const eraser=kind==='eraser',energyThrow=eraser&&round.workshop==='curse'&&round.stage==='class';
+  if(energyThrow){
+    if(round.teacher.stamina<10)return round._workshop.fail(source,'咒力不足');
+    round.teacher.stamina-=10;
+  }
   if(round._writing)round.setWriting(false);
   const y=actorFloorHeight(source,round.map)+(eraser?teacherViewHeight(source):1.08);
   const yaw=eraser&&aim?Math.atan2(aim.x-source.x,aim.z-source.z):source.yaw||0;
@@ -22,8 +26,8 @@ export function castTeacherAttack(round,source,kind,aim=null){
     travelled:0,hitIds:[],throwerId:source.id,originX:source.x,originZ:source.z,busDeck:source.busDeck||0});
   round.teacher.attackKind=kind;round.teacher.attackAt=now;
   if(eraser)round._events.push({type:'chalk-throw',projectile:'eraser',x:source.x,z:source.z});
-  round.attackLockedUntil=now+spec.duration;
-  if(primary)round._nextThrow=now+spec.cooldown;else round.skillReadyAt=now+spec.cooldown;
+  round.attackLockedUntil=energyThrow?now:now+spec.duration;
+  if(primary)round._nextThrow=now+spec.cooldown;else round.skillReadyAt=energyThrow?now:now+spec.cooldown;
   return true;
 }
 
@@ -71,6 +75,7 @@ export function eraserImpact(round,c,hit){
  for(const s of round.students){
   if(s.visible===false||(s.captivity!=='bound'&&(s.caught||s.captivity!=='free'))||s.id===c.throwerId)continue;
   if(round.map==='bus'&&(s.busDeck||0)!==c.busDeck)continue;
+  if(s._shield)continue;
   if(hit.kind==='student'&&s.id===hit.id){round._stun(s);continue;}
   const box=actorBodyVolume(s,round.map);
   const gap=(v,min,max)=>Math.max(min-v,0,v-max);

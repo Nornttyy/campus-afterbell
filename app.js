@@ -3,6 +3,7 @@ import {RULE_FIELDS,validTuning,tuningForm,readTuning} from './round-tuning93.js
 import {setupControlSettings} from './control-settings64.js?v=campus-249&rev=249';
 import {prefersMobileRendering,initialQuality} from './render-budget67.js?v=campus-83&rev=158';
 import {playCampusFoley,warmCampusFoley,syncEatingFoley,finishEatingFoley} from './foley-audio54.js?v=campus-271&rev=271';
+import {setupWorkshop} from './workshop-menu309.js?v=campus-309&rev=309';
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const KEY = 'campus-afterbell-settings-v1';
@@ -64,14 +65,28 @@ function applySettings(){
   $$('[data-quality]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.quality===settings.quality)));
   document.body.classList.toggle('reduce-motion',!settings.motion);scene?.setQuality(settings.quality);scene?.setMotion(settings.motion);syncSound();
 }
-function randomStudent(){const names=Object.keys(characterNames);return names[Math.floor(Math.random()*names.length)];}
+settings.workshop=saved.workshop==='curse'?'curse':'';
+settings.workshopStudent=Object.hasOwn(characterNames,saved.workshopStudent)?saved.workshopStudent:'';
+function syncWorkshop(){
+  $('#workshop-badge').hidden=!settings.workshop;
+  $('#open-workshop').setAttribute('aria-label',settings.workshop?'创意工坊，已启用咒力课堂':'创意工坊');
+}
+syncWorkshop();
+function randomStudent(){
+  if(settings.workshop&&settings.workshopStudent)return settings.workshopStudent;
+  const names=Object.keys(characterNames);return names[Math.floor(Math.random()*names.length)];}
 const controlSettings=setupControlSettings();
 function openSheet(id,button){
   if(game?.active)return;for(const open of $$('dialog[open]'))open.close();openingButton=button;const dialog=$(id);
   dialog.showModal();
 }
 for(const [button,id] of [['#start-menu','#play-entry-dialog'],['#open-settings','#settings-dialog'],['#open-credits','#credits-dialog']])$(button).addEventListener('click',()=>openSheet(id,$(button)));
-for(const dialog of $$('#settings-dialog, #room-dialog, #play-entry-dialog, #credits-dialog')){
+let workshopMenu;
+$('#open-workshop').addEventListener('click',()=>{
+  workshopMenu??=setupWorkshop($('#workshop-dialog'),settings,characterNames,()=>{syncWorkshop();persist();});
+  openSheet('#workshop-dialog',$('#open-workshop'));
+});
+for(const dialog of $$('#settings-dialog, #room-dialog, #play-entry-dialog, #credits-dialog, #workshop-dialog')){
   dialog.querySelectorAll('.close').forEach(button=>button.addEventListener('click',()=>dialog.close()));
   dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});
   dialog.addEventListener('close',()=>{if(!game?.active&&!$('dialog[open]'))openingButton?.focus({preventScroll:true});});
@@ -106,7 +121,7 @@ function prepareEntry(mode){
   if(disposed||game?.active)return;
   cancelRoomConnection();entryMode=mode;entryRequest++;
   setEntryPage('room');roomEntryKind='create';$('#room-code').value='';
-  syncRoundOptions();syncRoomCreation();$('#room-character').textContent='入场随机';
+  syncRoundOptions();syncRoomCreation();$('#room-character').textContent=characterNames[settings.workshop&&settings.workshopStudent]||'入场随机';
   $('.room-connect').hidden=mode==='solo';$('#room-title').textContent=mode==='solo'?'单人游戏':'多人教室';
   $('#room-error').hidden=true;$('#room-solo').hidden=mode==='solo';syncServerNotice();
   $('#room-enter').textContent=sceneReady?(mode==='solo'?'进入教室':'创建 / 加入房间'):'准备中…';
@@ -125,7 +140,7 @@ async function startSolo(){
   await ensureWorld();
   if(disposed||request!==entryRequest||entryMode!=='solo'||!$('#room-dialog').open||!sceneReady||!game)return;
   game.setRound(null);$('#room-dialog').close();$('#classroom').hidden=false;
-  entryCharacter=randomStudent();scene.setMap(roundOptions.map);scene.setCharacter(entryCharacter);scene.setActive(true);game.start({...roundOptions,character:entryCharacter,solo:true});
+  entryCharacter=randomStudent();scene.setMap(roundOptions.map);scene.setCharacter(entryCharacter);scene.setActive(true);game.start({...roundOptions,character:entryCharacter,solo:true,...(settings.workshop?{workshop:settings.workshop}:{})});
 }
 $('#exit-menu').addEventListener('click',()=>location.assign('./exit.html'));
 $('#enter-classroom').addEventListener('click',startGame);
@@ -157,6 +172,8 @@ $('#room-dialog').addEventListener('close',()=>{
 });
 function syncRoomCreation(){
   const joining=entryMode==='online'&&roomEntryKind==='join';
+  $('#room-title').textContent=(entryMode==='solo'?'单人游戏':'多人教室')+(settings.workshop&&!joining?' · 咒力课堂':'');
+  $('.chalk-setting').hidden=!!settings.workshop&&!joining;
   const isRules=$('#room-dialog').dataset.page==='rules';
   $('#room-settings').hidden=entryMode!=='online'||joining||!isRules;
   $('.room-connect').hidden=entryMode!=='online'||isRules;
@@ -201,8 +218,8 @@ $('#room-enter').addEventListener('click',async()=>{
     const prepared=ensureWorld();
     prepared.then(world=>{if(!world)connection.abort();});
     entryCharacter=randomStudent();
-    const {connectPeerRoom:connectCampusRoom}=await import('./peer-room79.js?v=campus-300&rev=304');
-    const online=await connectCampusRoom({code,name:$('#room-name').value.trim()||'同学',character:entryCharacter,rolePreference:roundOptions.role,map:roundOptions.map,maxPlayers:roundOptions.maxPlayers,settings:{title:$('#create-room-title').value.trim()||($('#room-name').value.trim()||'同学')+'的房间',bellAccess:$('#create-bell-access').value,visibility:$('#create-visibility').value,duration:roundOptions.duration,target:roundOptions.target,chalkStamina:roundOptions.chalkStamina,tuning:roundOptions.tuning},signal:connection.signal,onRetry:()=>{if(roomConnecting===connection)button.textContent='正在重连…';},onError:e=>toast(typeof e==='string'?e:e.message)});
+    const {connectPeerRoom:connectCampusRoom}=await import('./peer-room79.js?v=campus-309&rev=309');
+    const online=await connectCampusRoom({code,name:$('#room-name').value.trim()||'同学',character:entryCharacter,rolePreference:roundOptions.role,map:roundOptions.map,maxPlayers:roundOptions.maxPlayers,settings:{...(!joining&&settings.workshop?{workshop:settings.workshop}:{}),title:$('#create-room-title').value.trim()||($('#room-name').value.trim()||'同学')+'的房间',bellAccess:$('#create-bell-access').value,visibility:$('#create-visibility').value,duration:roundOptions.duration,target:roundOptions.target,chalkStamina:roundOptions.chalkStamina,tuning:roundOptions.tuning},signal:connection.signal,onRetry:()=>{if(roomConnecting===connection)button.textContent='正在重连…';},onError:e=>toast(typeof e==='string'?e:e.message)});
     let released=false;
     const release=()=>{if(!released){released=true;online.leave();}};
     if(connection.signal.aborted){release();return;}
@@ -245,7 +262,7 @@ function ensureWorld(){
   worldPromise=(async()=>{
     let prepared=null;
     try{
-      const [module,controller]=await Promise.all([import('./classroom.js?v=campus-300&rev=308'),import('./classroom-game.js?v=campus-300&rev=308')]);
+      const [module,controller]=await Promise.all([import('./classroom.js?v=campus-309&rev=309'),import('./classroom-game.js?v=campus-309&rev=309')]);
       if(disposed)return null;
       loadStep(38,'正在加载场景与同学');prepared=await module.createClassroom($('#classroom'),{active:false,snapEntry:true,onProgress:(fraction,label)=>loadStep(38+Math.round(55*fraction),label)});
       if(disposed){prepared.dispose();return null;}

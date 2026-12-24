@@ -3,6 +3,7 @@ export function validCommand(command){
  if(!object(command)||typeof command.name!=='string'||!command.name.length||command.name.length>64)return false;
  const args=command.args??[];
  if(!Array.isArray(args)||args.length>3||command.args===null||command.inputSeq!==undefined&&(!Number.isSafeInteger(command.inputSeq)||command.inputSeq<0))return false;
+ if(command.name==='castWorkshop')return args.length===1&&Number.isInteger(args[0])&&args[0]>=0&&args[0]<4;
  if(['setMovement','setLook'].includes(command.name)&&!(args.length===2&&args.every(n=>typeof n==='number'&&Number.isFinite(n))))return false;
  if(['setPreference','configureRound'].includes(command.name)&&!(args.length===1&&object(args[0])))return false;
  if(command.name==='startBell'&&(args.length>1||args.length===1&&!object(args[0])))return false;

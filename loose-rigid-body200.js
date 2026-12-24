@@ -1,6 +1,7 @@
+import {isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
 import {World, SAPBroadphase, Body, Vec3, Box, Sphere, Cylinder, Quaternion, Plane} from './vendor/cannon-es-0.20.0.min.js';
-import {projectileVolumes} from './smoke-physics.js?v=campus-300&rev=300';
-import {mapBounds, mapKind, PODIUM, CLASS_TURN, turnedClass, floorTiles} from './classroom-layout.js?v=campus-300&rev=300';
+import {projectileVolumes} from './smoke-physics.js?v=campus-309&rev=309';
+import {mapBounds, mapKind, PODIUM, CLASS_TURN, turnedClass, floorTiles} from './classroom-layout.js?v=campus-309&rev=309';
 import {BUS,busPropDeck} from './bus-layout86.js?v=campus-299&rev=299';
 import {BASIN} from './pool-layout.js?v=campus-117&rev=180';
 
@@ -71,7 +72,7 @@ function syncMap(state,volumes){
 }
 function attachShape(body,item,w,h,d){
  const kind=item.action==='foodWaste'&&item.dish==='drink'?'drink':item.action;
- if(kind==='hotpotBite'&&item.dish==='meatball'){body.addShape(new Sphere(Math.min(w,h,d)/2));return;}
+ if(isEnergy(kind)||kind==='hotpotBite'&&item.dish==='meatball'){body.addShape(new Sphere(Math.min(w,h,d)/2));return;}
  if(['drink','smoke','flash','pen'].includes(kind)){
   body.addShape(new Cylinder(Math.min(w,h)/2,Math.min(w,h)/2,d,16),undefined,sideways);return;
  }
@@ -126,4 +127,13 @@ export function distanceToItem(eye,item,dimensions){
  const q=item.rotation?new Quaternion(...item.rotation):new Quaternion().setFromEuler(0,item.yaw||0,0);
  q.conjugate().vmult(point,point);point.y-=h/2000-anchorHeight;
  return Math.hypot(Math.max(0,Math.abs(point.x)-w/2000),Math.max(0,Math.abs(point.y)-h/2000),Math.max(0,Math.abs(point.z)-d/2000));
+}
+
+// A workshop force must reach the live rigid body, including settled items.
+export function driveLoose(round,item,x,y,z){
+ if(item.action==='plunger'||item.litterSite)return;
+ const body=worlds.get(round.groundItems)?.items.get(item);
+ if(body&&!body.mass)return;
+ Object.assign(item,{vx:x,vy:y,vz:z,settled:false});
+ if(body){body.wakeUp();body.velocity.set(x,y,z);}
 }
