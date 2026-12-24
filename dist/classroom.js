@@ -1,4 +1,5 @@
-import {setWorkshopUniform} from './workshop-uniform309.js?v=campus-309&rev=309';
+import {setWorkshopHead} from './workshop-head310.js?v=campus-310&rev=310';
+import {setWorkshopUniform} from './workshop-uniform309.js?v=campus-309&rev=310';
 import {createPatrolFX} from './workshop-patrol309.js?v=campus-309&rev=309';
 import {createWorkshopFX} from './workshop-fx309.js?v=campus-309&rev=309';
 import {isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
@@ -14,7 +15,7 @@ import {createPropGripLayer} from './item-grips.js?v=campus-117&rev=206';
 import {teacherGripProps,seatChalkInHand} from './grip-tools.js?v=campus-117&rev=200';
 import {VisibleGroup} from './visible-group158.js?v=campus-117&rev=158';
 import {createPointerView} from './pointer-view130.js?v=campus-309&rev=309';
-import {mountDoubao,teacherProjectiles} from './teacher-effects129.js?v=campus-309&rev=309';
+import {mountDoubao,teacherProjectiles} from './teacher-effects129.js?v=campus-309&rev=310';
 import {createPlayerNames} from './player-names119.js?v=campus-117&rev=196';
 import {createSurfaceContacts} from './surface-contact281.js?v=campus-294&rev=294';
 import {createDeskHandShadows,createPageContact} from './desk-hand-shadows108.js?v=campus-285&rev=285';
@@ -62,10 +63,10 @@ import {createMapActivityView} from './map-activity-view77.js?v=campus-309&rev=3
 import {dormBodyOffset,DORM_REST_VIEW} from './dorm-layout70.js?v=campus-299&rev=299';
 import {createSchoolMaterialFinish} from './school-material-finish77.js?v=campus-93&rev=212';
 import {createDeskHands,createDeskItem,FOOD_ITEM_KINDS,DESK_ITEM_KINDS,THROWABLE_ITEM_KINDS} from './game-actors.js?v=campus-309&rev=309';
-import {loadStudentAssets} from './student-assets.js?v=campus-309&rev=309';
+import {loadStudentAssets} from './student-assets.js?v=campus-309&rev=310';
 import {CLASSROOM_PROP_SOURCES,restDeskItem} from './prop-assets.js?v=campus-83';
 import {createDrawerPickTarget,pickDrawerItem} from './drawer-picking.js?v=campus-83';
-import {loadDeskModel,loadTeacherModel} from './imported-actors.js?v=campus-309&rev=309';
+import {loadDeskModel,loadTeacherModel} from './imported-actors.js?v=campus-309&rev=310';
 import {CLASSROOM,SEATS,MAX_CAMPUS_SEATS,PLAYER_SEAT,FRIEND_SEATS,COVERED_SEATS,STUDENT_ENTRY,BOARD,DETENTION,detentionForMap,floorHeight,actorFloorHeight,LIFT,START_BELL_POSITION,OFFICE_CHAIR,OFFICE_DESK,updateSpecialFurnitureCollisions,createLayoutContext,updateLayoutDoors,mapKind,walkRoute,blocked} from './classroom-layout.js?v=campus-309&rev=309';
 export const STUDENT_VARIANTS=Object.freeze(['boy','girl','glasses','ponytail']);
 
@@ -466,6 +467,7 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
       actor.group.visible=false;actor.group.traverse(o=>{if(o.isMesh){if(o.isSkinnedMesh)o.castShadow=true;o.receiveShadow=!o.userData.characterSurface;}});record.group.add(actor.group);record.actors.set(key,actor);}
     const night=Boolean(gameplay)&&isNightFloor(),daylight=Boolean(gameplay)&&!night,lighting=night?'night':daylight?'window':'base';
     setWorkshopUniform(actor,Boolean(gameplay?.workshop));
+    setWorkshopHead(actor,Boolean(gameplay?.workshop));
     if(actor.characterLighting!==lighting){
       setCharacterNight(actor.group,night,daylight);
       if(daylight)campus.fluorescents.bind(actor.group);

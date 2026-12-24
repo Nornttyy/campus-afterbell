@@ -65,6 +65,10 @@ html body #workshop-dialog .workshop-roles [aria-pressed=true]{color:var(--viole
  border:2px solid white;box-shadow:0 1px 2px #23223540;border-radius:50%
 }
 .workshop-roles span svg{stroke:#ffc284;width:70%;height:70%}
+.workshop-roles [data-kit=boy] img{background:linear-gradient(150deg,#fff1c7,#ef9071)}
+.workshop-roles [data-kit=glasses] img{background:linear-gradient(150deg,#aaa1fe,#434580)}
+.workshop-roles [data-kit=girl] img{background:linear-gradient(150deg,#fff5d6,#f0b964)}
+.workshop-roles [data-kit=ponytail] img{background:linear-gradient(150deg,#dff9ff,#72b4cb)}
 #workshop-kit{flex:1;display:grid;grid-template-rows:auto repeat(4,1fr);align-items:center}
 html body #workshop-kit h3{
  display:flex;align-items:center;gap:.35em;font-size:clamp(18px,2.8vmin,24px);
@@ -112,7 +116,7 @@ html body #workshop-dialog .workshop-scope{
  .workshop-art{position:absolute;left:3%;width:27%;top:50%;transform:translateY(-50%)}
  html body #workshop-dialog .workshop-cover h3{transform:none;font-size:21px;text-align:left;margin-bottom:4px}
  html body #workshop-dialog .workshop-cover p{font-size:13px;line-height:1.35}
- .workshop-roles{gap:3px}
+ .workshop-roles{gap:3px;grid-template-columns:1.1fr 1fr 1.32fr 1fr 1fr}
  .workshop-row{padding:6px 0;gap:7px;grid-template-columns:25px 1fr 40px}
  #workshop-kit .workshop-row kbd{height:25px;font-size:15px}
  #workshop-kit .workshop-row strong{font-size:15px}
@@ -135,6 +139,7 @@ html body #workshop-dialog .workshop-scope{
  html body #workshop-dialog .workshop-cover p{font-size:13px;line-height:1.28}
  #workshop-dialog .workshop-art{position:static;transform:none;width:auto}
  .workshop-art svg{max-height:84px}
+ .workshop-roles{grid-template-columns:1.1fr 1fr 1.32fr 1fr 1fr}
  #workshop-dialog .workshop-roles button{padding:3px 1px;display:flex;justify-content:center;font-size:13px}
  .workshop-roles img,.workshop-roles span{width:24px}
  #workshop-kit h3{font-size:16px;margin:6px 0}
@@ -240,12 +245,15 @@ html body #play-ui #workshop-hud .wk-skills b{font-size:14px;color:var(--wk-spar
  #play-ui[data-input-mode=mobile] #workshop-hud{width:min(300px,86vw);bottom:calc(10px + env(safe-area-inset-bottom))}
 }
 @media(max-height:545px) and (max-width:700px) and (orientation:landscape){
- #workshop-dialog .workshop-roles button{font-size:12px}
- .workshop-roles img,.workshop-roles span{display:none}
+ #workshop-dialog .workshop-roles button{font-size:12px;gap:1px}
+ .workshop-roles img,.workshop-roles span{width:20px}
  #workshop-dialog .workshop-cover .workshop-art svg{max-height:54px}
  #workshop-dialog .workshop-cover{gap:3px;padding-block:7px}
  html body #workshop-dialog .workshop-cover h3{text-align:center;font-size:21px}
  html body #workshop-dialog .workshop-cover p{font-size:12px}
+}
+@media(max-width:565px) and (orientation:landscape){
+ .workshop-roles img,.workshop-roles span{display:none}
 }
 @media(max-width:690px) and (orientation:portrait){
  #play-ui[data-input-mode=mobile]:has(#workshop-hud:not([hidden])) #session-ui :is(.touch-actions,#touch-stick){margin-bottom:91px}

@@ -1,3 +1,4 @@
+import {studentPortrait} from './workshop-menu309.js?v=campus-309&rev=310';
 import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-309&rev=309';
 import {useVerb} from './round-guide287.js?v=campus-309&rev=309';
 import {computerControls} from './computer-rules55.js?v=campus-287&rev=287';
@@ -47,15 +48,15 @@ export function createSessionUI({root,commands}){
    message:'M4 3h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H9l-6 4v-4H2V5a2 2 0 0 1 2-2Zm2.2 6.2a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8Zm5.7 0a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8Zm5.7 0a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8Z',
    remove:'M15 2h5a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h-5v-3h4V5h-4ZM9 5l8 7-8 7v-4.8H2V9.8h7Z'
   };
-  function paintRoster(room,player){
-   const members=room?.members||[{id:'solo',name:player?.name||'我',connected:true}];
-   const key=JSON.stringify([room?.hostId,members.map(m=>[m.id,m.name,m.connected,m.character,m.friendSent,m.friendReceived]),room?.notes?.at(-1)?.seq,room?.selfId]);
+  function paintRoster(room,player,workshop){
+   const members=room?.members||[{id:'solo',name:player?.name||'我',connected:true,character:workshop?.kit}];
+   const key=JSON.stringify([!!workshop,room?.hostId,members.map(m=>[m.id,m.name,m.connected,m.character,m.rolePreference,m.role,m.friendSent,m.friendReceived]),room?.notes?.at(-1)?.seq,room?.selfId]);
    if(key===rosterKey)return;rosterKey=key;
    const list=$('#session-roster');list.textContent='';
    for(const m of members){
     const row=document.createElement('li'),avatar=document.createElement('img'),name=document.createElement('span');
-    const portrait=['boy','girl','ponytail','glasses'].includes(m.character)?m.character:'boy';
-    avatar.className='book-avatar';avatar.alt='';avatar.src=new URL('./assets/portraits/'+portrait+'.webp',import.meta.url).href;
+    const student=m.character!=='teacher'&&m.role!=='teacher'&&m.rolePreference!=='teacher';
+    avatar.className='book-avatar';avatar.alt='';avatar.src=new URL(studentPortrait(m.character,workshop&&student),import.meta.url).href;
     name.textContent=m.name+(m.id===(room?.hostId||'solo')?'（房主）':'')+(m.connected===false?'（离线）':'');
     row.append(avatar);row.append(name);list.append(row);
     if(!room)continue;
@@ -166,7 +167,7 @@ export function createSessionUI({root,commands}){
   $('.room-badge').hidden=!r;
   $('#session-code').textContent=r?'房间 '+r.code:'';
   $('#session-count').textContent=r?(status||online+' / '+(r.maxPlayers||8)):'';
-  $('#session-mic').textContent=microphoneError?'麦克风不可用':round.voice?.enabled?'麦克风开':'麦克风关';$('#session-mic').setAttribute('aria-label',round.voice?.enabled?'关闭麦克风':'打开麦克风');const lobby=s.stage==='gathering';$('#session-lobby').hidden=!lobby||!r;$('#session-status').textContent=lobby&&r?(status||(online<2?'等待同学加入':'对准更衣柜互动切换身份')):'';const settings=r?.settings||s.settings||{duration:600,target:120},editable=lobby&&s.status==='playing'&&s.elevator?.phase!=='travel'&&(!r||r.hostId===r.selfId);settingsAllowed=lobby&&s.status==='playing'&&s.elevator?.phase!=='travel';currentRoom=r;bellAllowed=editable||Boolean(s.startBellAvailable);settingsButton.hidden=!settingsAllowed;paintRoster(r,s.player);
+  $('#session-mic').textContent=microphoneError?'麦克风不可用':round.voice?.enabled?'麦克风开':'麦克风关';$('#session-mic').setAttribute('aria-label',round.voice?.enabled?'关闭麦克风':'打开麦克风');const lobby=s.stage==='gathering';$('#session-lobby').hidden=!lobby||!r;$('#session-status').textContent=lobby&&r?(status||(online<2?'等待同学加入':'对准更衣柜互动切换身份')):'';const settings=r?.settings||s.settings||{duration:600,target:120},editable=lobby&&s.status==='playing'&&s.elevator?.phase!=='travel'&&(!r||r.hostId===r.selfId);settingsAllowed=lobby&&s.status==='playing'&&s.elevator?.phase!=='travel';currentRoom=r;bellAllowed=editable||Boolean(s.startBellAvailable);settingsButton.hidden=!settingsAllowed;paintRoster(r,s.player,s.workshop);
     for(const id of ['#session-room-title','#session-bell-access','#session-visibility','#session-capacity'])$(id).disabled=!editable;
     $('#visibility-label').hidden=!r;$('#book-capacity').textContent=settingsDraft.get('#session-capacity')||String(r?.maxPlayers||8);if(!settingsAllowed&&$('#session-settings').open)$('#session-settings').close();if(settingsOwner!==round||!editable||settingsStage!=='gathering'&&lobby)settingsDraft.clear();settingsOwner=round;settingsStage=s.stage;settingsEditable=editable;roomCapacity=r?.maxPlayers??null;hasTuning=Boolean(settings.tuning);
     $('#session-capacity-label').hidden=roomCapacity===null;$('#session-capacity').min=String(Math.max(2,r?.members?.length||2));

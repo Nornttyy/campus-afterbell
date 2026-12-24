@@ -3,7 +3,7 @@ import {RULE_FIELDS,validTuning,tuningForm,readTuning} from './round-tuning93.js
 import {setupControlSettings} from './control-settings64.js?v=campus-249&rev=249';
 import {prefersMobileRendering,initialQuality} from './render-budget67.js?v=campus-83&rev=158';
 import {playCampusFoley,warmCampusFoley,syncEatingFoley,finishEatingFoley} from './foley-audio54.js?v=campus-271&rev=271';
-import {setupWorkshop} from './workshop-menu309.js?v=campus-309&rev=309';
+import {setupWorkshop} from './workshop-menu309.js?v=campus-309&rev=310';
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const KEY = 'campus-afterbell-settings-v1';
@@ -121,7 +121,7 @@ function prepareEntry(mode){
   if(disposed||game?.active)return;
   cancelRoomConnection();entryMode=mode;entryRequest++;
   setEntryPage('room');roomEntryKind='create';$('#room-code').value='';
-  syncRoundOptions();syncRoomCreation();$('#room-character').textContent=characterNames[settings.workshop&&settings.workshopStudent]||'入场随机';
+  syncRoundOptions();syncRoomCreation();$('#room-character').textContent=(settings.workshop&&settings.workshopStudent&&$('#workshop-student option[value="'+settings.workshopStudent+'"]')?.textContent)||'入场随机';
   $('.room-connect').hidden=mode==='solo';$('#room-title').textContent=mode==='solo'?'单人游戏':'多人教室';
   $('#room-error').hidden=true;$('#room-solo').hidden=mode==='solo';syncServerNotice();
   $('#room-enter').textContent=sceneReady?(mode==='solo'?'进入教室':'创建 / 加入房间'):'准备中…';
@@ -262,7 +262,7 @@ function ensureWorld(){
   worldPromise=(async()=>{
     let prepared=null;
     try{
-      const [module,controller]=await Promise.all([import('./classroom.js?v=campus-309&rev=309'),import('./classroom-game.js?v=campus-309&rev=309')]);
+      const [module,controller]=await Promise.all([import('./classroom.js?v=campus-309&rev=310'),import('./classroom-game.js?v=campus-309&rev=310')]);
       if(disposed)return null;
       loadStep(38,'正在加载场景与同学');prepared=await module.createClassroom($('#classroom'),{active:false,snapEntry:true,onProgress:(fraction,label)=>loadStep(38+Math.round(55*fraction),label)});
       if(disposed){prepared.dispose();return null;}

@@ -77,6 +77,12 @@ function sigil(id,i){
   return '<svg class="wk-sigil" aria-hidden="true" viewBox="0 0 32 32"><path d="'+sigils[id][i]+'"/></svg>';
 }
 
+// The guide, room notebook and result sheet must all use the same skin.
+export function studentPortrait(id,workshop){
+  const role=['boy','girl','glasses','ponytail'].includes(id)?id:'boy';
+  return './assets/portraits/'+(workshop?'workshop-'+role+'310':role)+'.webp';
+}
+
 export function setupWorkshop(dialog,settings,names,save){
   const $=selector=>dialog.querySelector(selector);
   const toggle=$('#workshop-toggle'),student=$('#workshop-student'),preview=$('#workshop-kit');
@@ -87,15 +93,17 @@ export function setupWorkshop(dialog,settings,names,save){
   function show(id){
     const kit=KITS[id];
     for(const b of roles.children)b.setAttribute('aria-pressed',String(b.dataset.kit===id));
-    preview.innerHTML='<h3>'+icon(id)+kit.title+'<small>招式参考 · '+kit.reference+'</small></h3>'+kit.skills.map((skill,i)=>
+    const title=id==='teacher'?kit.title:kit.reference;
+    const detail=id==='teacher'?'招式参考 · '+kit.reference:kit.title;
+    preview.innerHTML='<h3>'+icon(id)+title+'<small>'+detail+'</small></h3>'+kit.skills.map((skill,i)=>
       '<div class="workshop-row"><kbd>'+keys[i]+'</kbd>'+sigil(id,i)+'<div><b>'+skill.name+'</b><p>'+skill.description+'</p></div><strong>'+skill.cost+'</strong></div>'
     ).join('');
   }
   for(const id of ['boy','glasses','girl','ponytail','teacher']){
     const button=document.createElement('button');
     button.type='button';button.dataset.kit=id;
-    const image=id==='teacher'?'<span>'+icon('teacher')+'</span>':'<img width="44" height="44" alt="" src="./assets/portraits/'+id+'.webp">';
-    button.innerHTML=image+(names[id]||'男老师');
+    const image=id==='teacher'?'<span>'+icon('teacher')+'</span>':'<img width="52" height="52" alt="" src="'+studentPortrait(id,true)+'">';
+    button.innerHTML=image+(id==='teacher'?(names[id]||'男老师'):KITS[id].reference);
     button.addEventListener('click',()=>show(id));
     roles.append(button);
   }
