@@ -100,16 +100,21 @@ export function alignChalkInView(palm,prop,worldChalk,camera){
 // In the teacher's hand pass, leave enough room to see the student's face
 // and the gripping thumb together. Use body yaw so looking up/down still
 // pans past the pair. The world pose remains available to every other view.
-export function frameCarry(pupil,hand,anchor,camera,yaw){
+export function frameCarry(pupil,hand,anchor,camera,yaw,ordinary=false){
  const c=Math.cos(yaw),s=Math.sin(yaw);
- const side=.059*Math.min(1,camera.aspect/1.25);
- const offset=new Vector3(side*c+.575*s,.205,.575*c-side*s);
+ // In the standard teacher view the carried student hangs left of the
+ // aim ray. Move only the hand-pass copy, never the world or hit capsule.
+ const side=(ordinary?.171:.059)*Math.min(1,camera.aspect/1.25);
+ const forward=ordinary?.80:.575;
+ const offset=new Vector3(side*c+forward*s,ordinary?.178:.205,forward*c-side*s);
  const point=collarPoint(pupil.actor.bones.Neck,pupil.group.rotation.y).add(offset);
  const eye=camera.getWorldPosition(new Vector3());
- const contact=point.sub(eye).clampLength(0,.865).add(eye);
+ if(ordinary)point.y+=.074;
+ const contact=point.sub(eye).clampLength(0,ordinary?.924:.865).add(eye);
  // Turn the thumb in over the seam. This roll is in body space, independent
  // of the player's look pitch and of the imported mesh's local axes.
- const roll=new Quaternion().setFromAxisAngle(new Vector3(s,0,c),.67);
+ const roll=new Quaternion().setFromAxisAngle(new Vector3(s,0,c),ordinary?.10:.67);
+ if(ordinary)roll.premultiply(new Quaternion().setFromAxisAngle(new Vector3(0,1,0),-.29));
  const parent=hand.parent.getWorldQuaternion(new Quaternion());
  hand.quaternion.premultiply(parent.clone().invert().multiply(roll).multiply(parent));
  const pad=new Vector3(0,.117,-.063).applyQuaternion(anchor.getWorldQuaternion(new Quaternion())).applyQuaternion(roll);

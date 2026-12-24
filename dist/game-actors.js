@@ -16,7 +16,7 @@ import * as THREE from './vendor/three.module.js';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
 import {clonePropAsset,propContact} from './prop-assets.js?v=campus-83';
 import {createFirstPersonHandMotion,sampleFoodGesture,fitFirstPersonSurface,firstPersonBookContacts} from './first-person-hand-motion.js?v=campus-281&rev=281';
-import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-312&rev=312';
+import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-313&rev=313';
 export {loadPropAssets} from './prop-assets.js?v=campus-83';
 
 // Independent gameplay actors. Teacher coordinates: ground y=0, front +Z.
@@ -1005,7 +1005,11 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
       }
     }
     const handle=drawerContact?.handle;
-    if(handle&&seated&&!caught&&!computer&&!bookBlend&&!carrying&&handle.slide>0&&handle.slide<1){
+    // A raised book can coexist with the drawer. Leave the right hand
+    // on its page and allow the free left hand to pull the handle.
+    const oneHandedBook=studentView?.ordinary&&bookBlend>0&&seated&&deskSurface&&!coachSeat&&
+      !answerCard&&!typing&&!crouched&&handle?.slide>0;
+    if(handle&&seated&&!caught&&!computer&&(!bookBlend||oneHandedBook)&&!carrying&&handle.slide>0&&handle.slide<1){
       // The local student grips on the first frame of a pull. A partial
       // blend here would leave the wrist halfway through the desktop.
       const hold=studentView?1:ease(handle.slide,0,.19)*(1-ease(handle.slide,.81,1));
@@ -1100,19 +1104,23 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
       hand.position.copy(lastThrowGrip.position).lerp(target,t).addScaledVector(v(.055,.08,-.145),stroke).applyMatrix4(group.matrix.clone().invert());
       hand.quaternion.copy(group.quaternion).invert().multiply(lastThrowGrip.rotation.clone().slerp(rotation,t)).multiply(packetAngle.setFromAxisAngle(v(1,0,0),-.64*stroke));
     }else lastThrowGrip=null;
-    if(studentView&&!caught&&!computer&&!typing&&!answerCard&&!bookBlend&&!releasing&&!crouched){
+    if(studentView&&!caught&&!computer&&!typing&&!answerCard&&(!bookBlend||oneHandedBook)&&!releasing&&!crouched){
       const held=engaged&&props[active].visible;
       const using=eating||(active==='phone'&&holding);
       if((seated&&drawerContact&&deskSurface&&!coachSeat)||(!seated&&held&&using)){
         studentView.apply({group,arms,prop:held?props[active]:null,kind:held?active:null,
-          drawer:seated&&(!held||active!=='pen')?drawerContact:null,eyeHeight,seated,using,progress:p});
+          drawer:seated&&(!held||active!=='pen')?drawerContact:null,eyeHeight,seated,using,progress:p,
+          oneHandedBook,pickupAge:time-pickedUpAt});
       }
     }
     if(studentView&&writing&&!examPen&&arms[1].hand.group.userData.ponytailGrip){
       studentView.fitWritingHand(arms[1].hand.group,props.pen);
     }
     if(engaged&&props[active].visible)applyItemGrip(gripKey(active,mealDish),active==='pen'?'right':'left',props[active]);
-    else if(bookBlend>0&&!answerCard)for(const side of ['left','right'])applyItemGrip('book',side);
+    else if(bookBlend>0&&!answerCard){
+      if(!studentView?.left)applyItemGrip('book','left');
+      applyItemGrip('book','right');
+    }
 
   }
   let displayingWaste=false,displayingEnergy=null;
