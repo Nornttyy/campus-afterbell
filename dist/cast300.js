@@ -107,11 +107,11 @@ function schoolGlasses(source){
 // the shared geometry, never by matching the lit colour of a pixel.
 const complexions={
  //             face [start,end), fringe, eye centre & radii, daylight response, palm tint
- boy:     {face:[26,928], brow:908, eye:[64,805,45,44], tone:[.986,.943,.914], palm:[1,.99,1.01]},
+ boy:     {face:[25,927], brow:908, eye:[64,805,45,44], tone:[.986,.943,.914], palm:[1,.99,1.01]},
  glasses: {face:[24,974], brow:869, eye:[66,805,55,54], tone:[.871,.854,.862], palm:[.99,1.01,1.04]},
  girl:    {face:[25,926], brow:879, eye:[62,804,45,45], tone:[1.023,1.061,1.018], palm:[1.035,1.10,.98]},
  ponytail:{face:[25,929], brow:880, eye:[63,807,44,44], tone:[.938,.875,.819], palm:[1.018,.977,.855]},
- male:    {face:[1786,2682], arms:[46,592], elbows:[4775,4819], brow:936, eye:[46,862,30,32], tone:[1.01,1.074,1.08]}
+ male:    {face:[1773,2669], arms:[44,590], elbows:[4752,4796], brow:936, eye:[46,862,30,32], tone:[1.01,1.074,1.08]}
 };
 
 function bindComplexion(geometry,profile){
@@ -217,7 +217,15 @@ function castPalms(source,profile){
 // Share axial rotation along the arm. Rotating a parent about the line
 // to its child, then undoing the same turn on that child, preserves both
 // the joint centres and the entire hand frame (including held props).
-export function createArmRoll(model,bones){
+export function createCastDeformation(model,bones,variant){
+ // Cuff gathers are local to the twist helper, away from the palm. Each
+ // pair specifies cloth contraction and axial retreat in forearm lengths.
+ // Only part of each sleeve vertex follows this helper (at most 48%).
+ const cuffFit={
+  girl:{drink:[.42,0],burger:[.28,0]},
+  glasses:{drink:[.51,0],burger:[.92,-.07]},
+  ponytail:{drink:[.86,.12],burger:[.4,0]}
+ }[variant];
  const rig=model.getObjectByProperty('isSkinnedMesh',true).skeleton;
  const bind=bone=>{
   const world=rig.boneInverses[rig.bones.indexOf(bone)].clone().invert();
@@ -240,9 +248,39 @@ export function createArmRoll(model,bones){
    }
   };
  }
+ // Keep the knee ring halfway between the thigh and shin, around the
+ // shin pivot. The helper is a sibling of the foot and cannot move it.
+ const knees=[];
+ for(const side of ['Left','Right']){
+  const support=bones[side+'KneeSupport'];
+  if(!support)continue;
+  const leg=support.parent;
+  const rest=bind(leg.parent).invert().multiply(bind(leg));
+  knees.push({support,leg,rest});
+ }
  const arms=['Left','Right'].map(side=>{
   const arm=bones[side+'Arm'],fore=bones[side+'ForeArm'],hand=bones[side+'Hand'];
   const wrist=joint(hand),elbow=joint(fore);
+  const helper=bones[side+'ForeArmTwist'];
+  // A separate skin branch leaves the hand frame unchanged.
+  // Read final wrist roll relative to the inverse bind pose. The teacher's
+  // elbow-to-wrist vector is oblique in forearm space, so use the true axis.
+  const origin=helper?.position.clone();
+  function driveSleeve(item){
+   if(!helper)return;
+   const angle=wrist.twist()*helper.userData.twistRatio;
+   helper.quaternion.setFromAxisAngle(foreAxis,angle);
+   const fit=side==='Left'&&cuffFit?.[item];
+   if(fit){
+    const [gather,retreat]=fit;
+    helper.scale.setScalar(1-gather);
+    helper.position.copy(origin).lerp(hand.position,gather).addScaledVector(hand.position,-retreat);
+   }else{
+    helper.position.copy(origin);
+    helper.scale.setScalar(1);
+   }
+   helper.updateWorldMatrix(true,false);
+  }
   const a=new Quaternion(),b=new Quaternion(),c=new Quaternion();
   const foreAxis=hand.position.clone().normalize(),palmAxis=bones[side+'HandMiddle1'].position.clone().normalize();
   const along=new Vector3(),lastHand=new Quaternion();
@@ -252,7 +290,9 @@ export function createArmRoll(model,bones){
    return Math.abs(arc)<=limit?target:previous+Math.sign(arc)*limit;
   }
   return {
+   driveSleeve,
    restore(){
+    if(helper){helper.quaternion.identity();helper.scale.setScalar(1);helper.position.copy(origin);}
     if(!applied)return;
     arm.quaternion.copy(a);fore.quaternion.copy(b);hand.quaternion.copy(c);
     applied=false;
@@ -300,10 +340,23 @@ export function createArmRoll(model,bones){
   };
  });
  return {
-  restore(){for(const arm of arms)arm.restore();},
-  apply(reset,dt,restrained=false,lockLeft=false){
-   arms[0].apply(reset,dt,restrained,lockLeft);
+  restore(){
+   for(const arm of arms)arm.restore();
+   for(const knee of knees)knee.support.quaternion.identity();
+  },
+  syncGripTwist(){arms[0].driveSleeve();},
+  apply(reset,dt,restrained=false,fittedItem=null){
+   arms[0].apply(reset,dt,restrained,Boolean(fittedItem));
    arms[1].apply(reset,dt,restrained,false);
+   for(const arm of arms)arm.driveSleeve(fittedItem);
+   for(const {support,leg,rest} of knees){
+    q.copy(leg.quaternion).invert().multiply(rest).normalize();
+    // At deep flexion the fitted trouser fold needs to rotate
+    // closer to the thigh. Ease in over 120–136 degrees of bend.
+    const flex=variant==='ponytail'?1-MathUtils.smoothstep(Math.abs(q.w),Math.cos(68*Math.PI/180),.5):0;
+    support.quaternion.identity().slerp(q,.5+.27*flex);
+    support.updateWorldMatrix(true,false);
+   }
   }
  };
 }

@@ -6,12 +6,14 @@ import {loadPropAssets,CLASSROOM_PROP_SOURCES} from '../dist/prop-assets.js?v=ca
 import {THIRD_PALM_PROFILES} from '../dist/third-palm-profiles55.js?v=campus-83';
 import {loadGeometry} from './gltf-geometry.mjs';
 import {propSurface} from './whole-palm-geometry54.mjs';
-const parts=['Palm','Thumb','Index','Middle','Pinky'],names={drink:'red-drink-can',banana:'curved-banana',burger:'layered-burger'};
+const parts=['Palm','Thumb','Index','Middle','Pinky','Sleeve'],names={drink:'red-drink-can',banana:'curved-banana',burger:'layered-burger'};
 await loadPropAssets(CLASSROOM_PROP_SOURCES,{loader:{loadAsync:url=>loadGeometry(new URL(url).pathname.split('/').pop())}});
 function skinGroups(actor){
  const groups=Object.fromEntries(parts.map(p=>[p,[]])),meshes=[];
  actor.group.traverse(mesh=>{if(!mesh.isSkinnedMesh)return;meshes.push(mesh);const ix=mesh.geometry.attributes.skinIndex,wt=mesh.geometry.attributes.skinWeight;
-  for(let i=0;i<ix.count;i++){let index=-1,weight=-1;for(let k=0;k<4;k++)if(wt.getComponent(i,k)>weight){weight=wt.getComponent(i,k);index=ix.getComponent(i,k);}const name=mesh.skeleton.bones[index].name.replace(/^mixamorig[:_]?/,'');const part=name==='LeftHand'||name.startsWith('LeftHandRing')?'Palm':parts.slice(1).find(p=>name.startsWith('LeftHand'+p));if(part)groups[part].push({mesh,i,pad:name.endsWith('3')});}
+  for(let i=0;i<ix.count;i++){let index=-1,weight=-1;for(let k=0;k<4;k++)if(wt.getComponent(i,k)>weight){weight=wt.getComponent(i,k);index=ix.getComponent(i,k);}const name=mesh.skeleton.bones[index].name.replace(/^mixamorig[:_]?/,'');
+   // Test the sleeve and the wrist seam as well as fingertips and palm.
+   const part=/^LeftForeArm(?:Twist)?$/.test(name)?'Sleeve':name==='LeftHand'||name.startsWith('LeftHandRing')?'Palm':parts.slice(1).find(p=>name.startsWith('LeftHand'+p));if(part)groups[part].push({mesh,i,pad:name.endsWith('3')});}
  });return{groups,meshes};
 }
 for(const variant of ['boy','girl','glasses','ponytail'])for(const kind of Object.keys(names))test(`${variant} ${kind}: runtime wraps all four fingers without deep hand-skin penetration`,async()=>{
@@ -26,7 +28,7 @@ for(const variant of ['boy','girl','glasses','ponytail'])for(const kind of Objec
      // Tiny 1–2 mm soft contact is acceptable; do not overtwist the fingers to
      // win a submillimetre surface metric while stretching the palm webbing.
      assert.ok(penetration<=.002001,`${variant}/${kind} ${pose.name} ${part} penetration ${(penetration*1000).toFixed(3)}mm at ${time.toFixed(2)}s`);
-     if(part!=='Palm')assert.ok(padGap<=.004,`${variant}/${kind} ${pose.name} ${part} pad gap ${(padGap*1000).toFixed(3)}mm at ${time.toFixed(2)}s`);
+     if(part!=='Palm'&&part!=='Sleeve')assert.ok(padGap<=.004,`${variant}/${kind} ${pose.name} ${part} pad gap ${(padGap*1000).toFixed(3)}mm at ${time.toFixed(2)}s`);
     }
    }
   }}finally{actor.dispose();}

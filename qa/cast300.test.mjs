@@ -439,3 +439,60 @@ test('all four students keep the walk within the idle arm span and release both 
   }finally{actor.dispose();}
  }
 });
+
+for(const variant of ['male','boy','glasses','girl','ponytail'])test(variant+': weighted corrective bones follow the final pose without moving hands or feet',async t=>{
+ const teacher=variant==='male';
+ t.mock.method(GLTFLoader.prototype,'loadAsync',loadGLB);
+ const actor=teacher?await loadTeacherModel():createRiggedStudent(
+  await loadGLB(new URL('../dist/assets/models/'+STUDENT_ASSETS[variant].file+'.glb',import.meta.url)),
+  {variant,seated:false,seed:0});
+ try{
+  const body=skins(actor.group).find(m=>m.userData.cast300===variant);
+  const rig=body.skeleton,{skinWeight,skinIndex}=body.geometry.attributes;
+  const weighted=new Set();
+  for(const i of vertices(body)){
+   for(let j=0;j<4;j++)if(skinWeight.getComponent(i,j)>.01)weighted.add(rig.bones[skinIndex.getComponent(i,j)]);
+  }
+  const bind=bone=>new T.Quaternion().setFromRotationMatrix(new T.Matrix4().extractRotation(
+   rig.boneInverses[rig.bones.indexOf(bone)].clone().invert()));
+  const checks=['Left','Right'].map(side=>{
+   const b=actor.bones,fore=b[side+'ForeArm'],hand=b[side+'Hand'],twist=b[side+'ForeArmTwist'];
+   const shin=b[side+'Leg'],foot=b[side+'Foot'],knee=b[side+'KneeSupport'];
+   assert.ok(hand.parent===fore&&foot.parent===shin);
+   assert.ok(twist?.parent===fore&&weighted.has(twist));
+   assert.ok(twist.position.distanceTo(hand.position.clone().multiplyScalar(.48))<1e-5);
+   if(!teacher)assert.ok(knee?.parent===shin&&weighted.has(knee)&&knee.position.length()<1e-6);
+   const wristInverse=bind(hand).invert().multiply(bind(fore));
+   const rest=bind(shin.parent).invert().multiply(bind(shin));
+   const axis=hand.position.clone().normalize();
+   return ()=>{
+    const q=hand.quaternion.clone().multiply(wristInverse);
+    const roll=2*Math.atan2(Math.sign(q.w)*axis.dot(new T.Vector3(q.x,q.y,q.z)),Math.abs(q.w));
+    assert.ok(twist.quaternion.angleTo(new T.Quaternion().setFromAxisAngle(axis,.68*roll))<1e-4);
+    if(!teacher){
+     const delta=shin.quaternion.clone().invert().multiply(rest).normalize();
+     const flex=variant==='ponytail'?1-T.MathUtils.smoothstep(Math.abs(delta.w),Math.cos(68*Math.PI/180),.5):0;
+     const expected=new T.Quaternion().slerp(delta,.5+.27*flex);
+     assert.ok(knee.quaternion.angleTo(expected)<1e-4);
+    }
+    return Math.abs(roll);
+   };
+  });
+  let maxRoll=0;
+  for(let i=0;i<(teacher?90:120);i++){
+   const walking=i<30,writing=i>=60&&i<90;
+   const motion={speed:walking?1.8:0,seated:!walking,onBed:i>=90,phase:writing?'board':'watching',
+    board:{bottom:1,top:3,z:.623,left:-3,right:3},restDesk:{top:.875,wristZ:.406,spread:.26975},
+    penWriting:writing,heldAction:writing?'pen':null};
+   if(!teacher){
+    actor.setMotion(motion);
+    actor.setMood(writing?'writing':'resting');
+   }
+   actor.update(i/60,motion);
+   if(teacher&&i>=30&&!writing)actor.gripNeck(new T.Vector3(.18,1.45,.46),true);
+   for(const check of checks)maxRoll=Math.max(maxRoll,check());
+   if(i%30===29)validatePose(actor.group);
+  }
+  assert.ok(maxRoll>.1,'test must include a turning wrist');
+ }finally{actor.dispose();}
+});

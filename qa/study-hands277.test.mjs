@@ -36,7 +36,7 @@ for(const [variant,{file}] of Object.entries(STUDENT_ASSETS))test(variant+' seat
  t.after(()=>{actor.dispose();hands.dispose?.();});
  const alignment=createSeatedHandAlignment(hands),book=new Group(),desk=deskRestSurface('classroom');
  const keys={top:.894,reach:.562};
- const sleeve=skin(actor.group,/^(Left|Right)ForeArm$/);
+ const sleeve=skin(actor.group,/^(Left|Right)ForeArm(?:Twist)?$/);
  const fingers=Object.fromEntries(sides.map(s=>[s,skin(hands.getHand(s.toLowerCase()).group,/Hand/)]));
  const pen=actor.group.getObjectByName('school-writing-pen'),view=hands.getProp('pen');
  actor.group.position.set(-1.2,.46,2.4);actor.group.rotation.y=Math.PI/2;actor.group.updateMatrixWorld(true);
