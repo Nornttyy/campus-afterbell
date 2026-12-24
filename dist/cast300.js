@@ -1,5 +1,6 @@
+import {bindWorkshopUniform} from './workshop-uniform309.js?v=campus-309&rev=309';
 import {BufferAttribute,Color,MathUtils,Matrix4,Quaternion,Vector2,Vector3} from './vendor/three.module.js';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-300&rev=300';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-309&rev=309';
 
 // Coordinates on the original head, in Blender's modelling units. The pupil
 // is inset behind the convex surface. Projecting from there gives the same
@@ -387,6 +388,7 @@ export function prepareCast300(model){
   head={bone:mesh.skeleton.bones[joint],inverse:mesh.skeleton.boneInverses[joint]};
   // An actor owns its status uniforms but reuses geometry and the compiled program.
   const source=mesh.material,material=mesh.material=source.clone();
+  const wardrobe=bindWorkshopUniform(mesh,role);
   owned.push(material);
   material.defaultAttributeValues={campusOcclusion:[0]};
   material.userData.sceneDaylight=true;
@@ -433,8 +435,10 @@ export function prepareCast300(model){
     }
     ${eye?`
     if(pattern300.w>0.)diffuseColor.rgb=uniform300(pattern300);`:''}
+    // workshop-fabric-slot
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.002,.002,.003),max(0.,faceMask300.x)*castInk);`);
    if(profile)complexionShader(shader,role,profile);
+   wardrobe(shader);
   };
  });
  if(hands&&complexions[variant]?.palm)hands.material=castPalms(hands.material,complexions[variant]);

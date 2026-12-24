@@ -16,7 +16,7 @@ export function musicPace(actor,base,radio){
 }
 export function groundMoveSpeed(actor,map,radio){
  const base=actor.crouched?CRAWL_TUNING.speed:normalWalkSpeed(actor,map);
- return musicPace(actor,base,radio);
+ return musicPace(actor,base,radio)*(actor._energySpeed||1);
 }
 // Keep the approved, unhurried source gait while movement uses role-specific
 // game speeds. A higher world speed must not turn the arms into a rapid cycle.

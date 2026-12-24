@@ -1,4 +1,4 @@
-import {cleaningBins} from './cleanup215.js?v=campus-300&rev=300';
+import {cleaningBins} from './cleanup215.js?v=campus-309&rev=309';
 import {POOL_HALL,POOL_SEATS,POOL_BOARD,POOL_POSTS,POOL_WALLS,POOL_FIXTURES,poolFloor} from './pool-layout.js?v=campus-117&rev=180';
 import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,moveOnBus} from './bus-layout86.js?v=campus-299&rev=299';
 import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-296&rev=296';
@@ -790,11 +790,19 @@ function crawlContext(layout){
  }
  return result;
 }
+// Only a workshop boost launched from the ground grants desktop clearance.
+// Use the same footprint as walking so descending near a desk cannot trap feet.
+const clearsDesktop=p=>p._vault&&p.jumpHeight>=.875-1e-8;
+export function vaultSupport(p,context,radius=.18){
+ if(!clearsDesktop(p)||!context.desks.length)return 0;
+ const over=d=>p.x>d.minX-radius+1e-9&&p.x<d.maxX+radius-1e-9&&p.z>d.minZ-radius+1e-9&&p.z<d.maxZ+radius-1e-9;
+ return context.desks.some(over)||context.dynamicSolids?.some(over) ? .875 : 0;
+}
 export function moveInRoom(pos,dx,dz,radius=.18,context=defaultLayout){
   // Swept substeps prevent crossing a thin desk when a frame arrives late.
   context??=defaultLayout;
   if(context.map==='bus')return moveOnBus(pos,dx,dz,radius,context);
-  if(pos.crouched&&pos.id!==-1)context=crawlContext(context);
+  if((pos.crouched&&pos.id!==-1)||(clearsDesktop(pos)&&context.desks.length))context=crawlContext(context);
   const steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dz))/.08));
   let x=pos.x,z=pos.z;
   for(let i=0;i<steps;i++){if(dx&&movementStepClear(x,z,x+dx/steps,z,radius,context))x+=dx/steps;if(dz&&movementStepClear(x,z,x,z+dz/steps,radius,context))z+=dz/steps;}

@@ -1,9 +1,9 @@
-import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-300&rev=304';
-import {ClassroomRound} from './classroom-rules.js?v=campus-300&rev=300';
-import {TeacherRound} from './teacher-rules.js?v=campus-300&rev=300';
-import {playableCampusMap} from './campus-destinations.js?v=campus-300&rev=300';
-import {updateLayoutDoors,campusFloor} from './classroom-layout.js?v=campus-300&rev=300';
-import {transferLiftPose,createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-300&rev=300';
+import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-309&rev=309';
+import {ClassroomRound} from './classroom-rules.js?v=campus-309&rev=309';
+import {TeacherRound} from './teacher-rules.js?v=campus-309&rev=309';
+import {playableCampusMap} from './campus-destinations.js?v=campus-309&rev=309';
+import {updateLayoutDoors,campusFloor} from './classroom-layout.js?v=campus-309&rev=309';
+import {transferLiftPose,createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-309&rev=309';
 const elevatorRound=Base=>class extends Base{
  reset(seed){
   const appearance=this.teacher?.appearance;
@@ -69,7 +69,7 @@ export function createSoloRound(options={}){
 export function switchSoloRole(round,role){
  if(!['student','teacher'].includes(role)||round.network||round.status!=='playing'||round.stage!=='gathering'||round.elevator?.phase==='travel')return null;
  if(round.snapshot().role===role)return round;
- const next=createSoloRound({role,teacherAppearance:round.teacher.appearance,seed:round.seed,map:round.map,duration:round._defaultDuration,target:round.target,chalkStamina:round.chalkStamina,tuning:round.customTuning});
+ const next=createSoloRound({role,workshop:round.workshop,teacherAppearance:round.teacher.appearance,seed:round.seed,map:round.map,duration:round._defaultDuration,target:round.target,chalkStamina:round.chalkStamina,tuning:round.customTuning});
  next.start({gathering:true});
  const p=round.player;Object.assign(next.player,{x:p.x,z:p.z,yaw:p.yaw,pitch:p.pitch,character:p.character,variant:p.variant});
  if(role==='teacher')Object.assign(next.teacher,{x:p.x,z:p.z,yaw:p.yaw});

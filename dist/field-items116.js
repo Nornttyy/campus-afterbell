@@ -1,6 +1,7 @@
-import {simulateLooseItems,distanceToItem} from './loose-rigid-body200.js?v=campus-300&rev=300';
-import {createSmokeProjectile} from './smoke-physics.js?v=campus-300&rev=300';
-import {actorEyePosition} from './classroom-layout.js?v=campus-300&rev=300';
+import {drawEnergy} from './workshop-items309.js?v=campus-309&rev=309';
+import {simulateLooseItems,distanceToItem} from './loose-rigid-body200.js?v=campus-309&rev=309';
+import {createSmokeProjectile} from './smoke-physics.js?v=campus-309&rev=309';
+import {actorEyePosition} from './classroom-layout.js?v=campus-309&rev=309';
 import {PLAYGROUND_LAYOUT,vendingPoint} from './playground-layout70.js?v=campus-299&rev=299';
 
 const foods=['snack','drink','burger','noodles','chips','gum'];
@@ -20,6 +21,7 @@ export function nextSnack(round){
 import {GROUND_ITEM_SCALE} from './ground-item-size191.js?v=campus-274&rev=274';
 export {GROUND_ITEM_SCALE};
 const footprints={
+ energySmall:[114,114,114],energyMedium:[114,114,114],energyLarge:[114,114,114],
  snack:[119,25,209],chips:[126,72,174],noodles:[124,41,169],drink:[88,88,132],
  burger:[155,141,155],banana:[130,55,121],garlic:[61,60,68],gum:[130,17,55],
  lunch:[220,54,160],hotpotPlate:[220,92,142],hotpotBite:[53,48,105],foodWaste:[128,30,145],
@@ -48,7 +50,7 @@ for(const shape of new Set([...Object.values(footprints),...Object.values(wasteF
 }
 function extent(item){return item.action==='foodWaste'?(wasteFootprints[item.dish]||wasteFootprints.chips):(dishFootprints[item.action+'-'+item.dish]||footprints[item.action]||footprints.snack);}
 export function canPick(round,p,point){
- if(!point||round.status!=='playing'||round.paused||p.id<0||p._drawnSlot!=null||round._restrained(p)||p.mapActivity)return false;
+ if(p._shadow||!point||round.status!=='playing'||round.paused||p.id<0||p._drawnSlot!=null||round._restrained(p)||p.mapActivity)return false;
  return withinPickupReach(p,round.map,point)&&round._clearWallSegment(p,point);
 }
 export function withinPickupReach(p,map,point){
@@ -106,7 +108,7 @@ export function putPlungerBack(round,p=round.player){
  return true;
 }
 export function dropLoose(round){
- const p=round.player,slot=p._slots[p._drawnSlot];if(!slot?.action||round._restrained(p)||!round._inputAllowed())return false;
+ const p=round.player,slot=p._slots[p._drawnSlot];if(p._shadow||!slot?.action||round._restrained(p)||!round._inputAllowed())return false;
  if(slot.action==='plunger'&&putPlungerBack(round,p))return true;
  const body=spawnLoose(round,p,slot.action,slot.dish);
  if(slot.action==='pen'){
@@ -120,6 +122,7 @@ export function dropLoose(round){
 }
 export function advanceLoose(round,dt){
  if(round.map==='playground')for(const [i,slot] of round.coolerSlots.entries())if(!slot.action&&round._sessionElapsed>=slot.readyAt){
+  if(round.workshop==='curse'&&i%3===2){slot.action=drawEnergy(round);continue;}
   const base=i-i%3,occupied=round.coolerSlots.slice(base,base+3).map(s=>s.action),result=nextSnack(round);
   const choices=foods.filter(k=>!occupied.includes(k));
   slot.action=occupied.includes(result)?choices[Math.floor(round._random()*choices.length)]:result;
