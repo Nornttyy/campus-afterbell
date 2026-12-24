@@ -1,21 +1,21 @@
-import {chalkStroke} from './teacher-hand-pose278.js?v=campus-281&rev=281';
+import {CHALK_AXIS,chalkStroke} from './teacher-hand-pose278.js?v=campus-281&rev=306';
 import {createDeskSkinSupport} from './desk-rest189.js?v=campus-281&rev=281';
-import {prepareCast300} from './cast300.js?v=campus-300&rev=305';
+import {createArmRoll,prepareCast300} from './cast300.js?v=campus-300&rev=306';
 import {TEACHER_PROPORTIONS} from './teacher-proportions73.js?v=campus-83';
 import {createFacialEffects} from './facial-effects64.js?v=campus-300&rev=300';
 import {requireModelBudget} from './model-budget64.js';
-import {createCapturePose} from './capture-poses.js?v=campus-83';
+import {createCapturePose} from './capture-poses.js?v=campus-83&rev=306';
 import * as THREE from './vendor/three.module.js';
 import {normalWalkCycleRate,NORMAL_WALK_SPEEDS,TEACHER_RUN_SPEED} from './movement55.js?v=campus-299&rev=299';
 import {cloneCharacter as cloneSkin} from './clone-character57.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-270&rev=270';
-import {createCrawlPose} from './crawl-pose.js?v=campus-300&rev=300';
+import {createCrawlPose} from './crawl-pose.js?v=campus-300&rev=306';
 import {useCharacterBaseColor} from './character-materials.js?v=campus-300&rev=300';
-import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-300&rev=300';
-import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-300&rev=300';
+import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-300&rev=306';
+import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-300&rev=306';
 
 export async function loadTeacherModel(){
-  const url=new URL('./assets/models/teacher-male300.glb?v=mesh-305',import.meta.url);
+  const url=new URL('./assets/models/teacher-male300.glb?v=mesh-306',import.meta.url);
   const source=await new GLTFLoader().loadAsync(url.href);
   requireModelBudget(source,'teacher-male300');
   const create=()=>createRiggedTeacher({...source,scene:cloneSkin(source.scene)});
@@ -81,7 +81,7 @@ export function createRiggedTeacher(gltf){
   // Match the first-person chalk shaft in anatomical coordinates. The
   // exposed end is +Y in cylinder space, independent of the wrist rotation.
   chalk.position.set(-.102,.173,-.108);
-  chalk.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(-.72,.69,0).normalize());
+  chalk.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),CHALK_AXIS);
   chalk.name='teacher-writing-chalk';anchors.right.add(chalk);
   const localTip=new THREE.Vector3(0,.055,0).applyQuaternion(chalk.quaternion).add(chalk.position);
   let castingChalk=true;
@@ -91,6 +91,8 @@ export function createRiggedTeacher(gltf){
   let lastTime=null,gesture={card:false,cast:0},lookValue=0,lookPitchValue=0,neckContact=null,walkRate=1,lastDt=0,neckRequestedAt=-Infinity,seatWeight=0,seatHipSaved=null;
   const crawlPose=createCrawlPose(group,bones),capturePose=createCapturePose(group,bones),handMotion=createStudentHandMotion(group,bones,{authoredNeutral:metric}),gripRig=createFingerRig(group,bones,'Left'),poseSaved=new Map();
   const neckPose=new Map(),groundPose=new Map();
+  let previousAction=null;
+  const armRoll=cast?createArmRoll(model,bones):null;
   const walkingArms=metric?createWalkingArmPose(group,bones):null;
   function saveBone(bone){if(!poseSaved.has(bone))poseSaved.set(bone,bone.quaternion.clone());}
   function aimBone(bone,child,target,save=saveBone){
@@ -149,9 +151,31 @@ export function createRiggedTeacher(gltf){
     joint.quaternion.premultiply(parent.clone().invert().multiply(rotation).multiply(parent));
     joint.updateWorldMatrix(false,true);
   }
-  function writeOnBoard(time,plane){
+  // The throw clip's wrist was authored on the old skeleton. Use the
+  // current rig's neutral wrist and hinge through the release instead of
+  // reproducing the source's reversed hand axis.
+  const elbowRest=bones.RightForeArm.quaternion.clone();
+  const wristRest=bones.RightHand.quaternion.clone();
+  const wristAxis=bones.RightHand.position.clone().normalize();
+  const knuckles=cast?bones.RightHandIndex1.position.clone().sub(bones.RightHandPinky1.position).normalize():null;
+  function throwArm(progress){
+    const elbow=bones.RightForeArm,wrist=bones.RightHand;
+    saveBone(elbow);saveBone(wrist);
+    const base=wristAxis.clone().applyQuaternion(elbowRest);
+    const bent=wristAxis.clone().applyQuaternion(elbow.quaternion);
+    const bend=base.angleTo(bent);
+    if(bend>1.82){
+      const reduce=new THREE.Quaternion().setFromUnitVectors(bent,base);
+      elbow.quaternion.premultiply(reduce.slerp(new THREE.Quaternion(),1.82/bend));
+    }
+    const wind=THREE.MathUtils.smoothstep(progress,0,.26);
+    const release=THREE.MathUtils.smoothstep(progress,.35,.68);
+    const relax=THREE.MathUtils.smoothstep(progress,.68,1);
+    const flex=(.22*wind-.52*release)*(1-relax);
+    wrist.quaternion.copy(wristRest).multiply(new THREE.Quaternion().setFromAxisAngle(knuckles,flex));
+  }
+  function writeOnBoard({tip,frame}){
     const wrist=bones.RightHand;
-    const {tip,frame}=chalkStroke(time,plane,group.getWorldPosition(new THREE.Vector3()).y);
     const target=group.localToWorld(tip.sub(localTip.clone().applyQuaternion(frame)));
     const desired=group.getWorldQuaternion(new THREE.Quaternion()).multiply(frame);
     const source=anchors.right.getWorldQuaternion(new THREE.Quaternion());
@@ -225,7 +249,11 @@ export function createRiggedTeacher(gltf){
     }
     const character=group.getWorldQuaternion(new THREE.Quaternion()),along=(collar?new THREE.Vector3(0,.77,.638):new THREE.Vector3(0,.28,.96)).normalize().applyQuaternion(character);
     const origin=arm.getWorldPosition(new THREE.Vector3()),middle=elbow.getWorldPosition(new THREE.Vector3()),end=wrist.getWorldPosition(new THREE.Vector3()),goal=contact.clone().addScaledVector(along,-.075);
-    if(collar)goal.copy(contact).sub(new THREE.Vector3(0,.067,.170).applyQuaternion(character));
+    if(collar){
+      // Offset to the actual middle fingertip on the current teacher mesh.
+      const pad=cast?new THREE.Vector3(0,.038,.161):new THREE.Vector3(0,.067,.170);
+      goal.copy(contact).sub(pad.applyQuaternion(character));
+    }
     const upper=origin.distanceTo(middle),lower=middle.distanceTo(end),direction=goal.clone().sub(origin),distance=THREE.MathUtils.clamp(direction.length(),.025,upper+lower-.008);direction.normalize();
     const pole=new THREE.Vector3(1,-.65,0).applyQuaternion(character);pole.addScaledVector(direction,-pole.dot(direction)).normalize();
     const reach=(upper*upper+distance*distance-lower*lower)/(2*distance),bend=Math.sqrt(Math.max(0,upper*upper-reach*reach));
@@ -303,21 +331,31 @@ export function createRiggedTeacher(gltf){
     }
     const run=metric&&sprinting&&moving?THREE.MathUtils.smoothstep(speed,NORMAL_WALK_SPEEDS.teacher,TEACHER_RUN_SPEED):0;
     const requestedRate=Number.isFinite(speed)?metric?normalWalkCycleRate('teacher',speed,nominalWalkSpeed):THREE.MathUtils.clamp(Math.max(0,speed)/nominalWalkSpeed,.1,3.8):.55+moving*.45;
-    walkRate=moving?requestedRate*(1+.42*run):0;
+    const stride=cast&&Number.isFinite(speed)?THREE.MathUtils.smoothstep(speed,nominalWalkSpeed,NORMAL_WALK_SPEEDS.teacher):0;
+    walkRate=moving?requestedRate*(1+.42*run)*(1+.28*stride):0;
     actions.Walk.setEffectiveTimeScale(backwards?-walkRate:walkRate);
     actions.Throw.paused=true;actions.Throw.time=THREE.MathUtils.clamp(gesture.cast,0,1)*actions.Throw.getClip().duration;
+    armRoll?.restore();
     for(const [bone,q]of groundPose)bone.quaternion.copy(q);groundPose.clear();
     capturePose.restore();crawlPose.restore();
     if(seatHipSaved){bones.Hips.position.copy(seatHipSaved);seatHipSaved=null;}
     walkingArms?.restore();
     for(const [bone,rotation]of poseSaved)bone.quaternion.copy(rotation);poseSaved.clear();handMotion.restore();mixer.update(dt);
     handMotion.apply({time,dt,reset,seated:write>.35,mood:write>.35?'writing':'resting',moving,carrying:false});settleNeckPose(time,dt);
-    walkingArms?.apply({jumpHeight,run,occupiedSide:neckContact?'Left':null,weight:weights.Walk||0,seated,crawling,restraint:phase==='stunned'?'stunned':'free',teacher:true,walkTime:actions.Walk.time,cycleDuration:actions.Walk.getClip().duration});
+    walkingArms?.apply({jumpHeight,run,stride,occupiedSide:neckContact?'Left':null,weight:weights.Walk||0,seated,crawling,restraint:phase==='stunned'?'stunned':'free',teacher:true,walkTime:actions.Walk.time,cycleDuration:actions.Walk.getClip().duration});
     sitOnOfficeChair(seated&&phase!=='stunned',dt,reset,restDesk);
     // Look offset is applied after sampling, never accumulated into the bind pose.
-    const yawTarget=Number.isFinite(lookYaw)?lookYaw:THREE.MathUtils.clamp(look,-.5,.5);
-    const alpha=reset?1:1-Math.exp(-dt*12);
-    lookValue+=Math.atan2(Math.sin(yawTarget-lookValue),Math.cos(yawTarget-lookValue))*alpha;lookPitchValue=THREE.MathUtils.lerp(lookPitchValue,Number(lookPitch)||0,alpha);
+    const stroke=weights.Write>.35?chalkStroke(time,board,group.getWorldPosition(new THREE.Vector3()).y):null;
+    let yawTarget=Number.isFinite(lookYaw)?lookYaw:THREE.MathUtils.clamp(look,-.5,.5);
+    let pitchTarget=Number(lookPitch)||0;
+    if(cast&&stroke){
+      // Follow the line of writing, with only a fraction of the wrist's motion.
+      yawTarget+=THREE.MathUtils.clamp(.44*Math.atan2(stroke.tip.x,stroke.tip.z),-.22,.05);
+      pitchTarget+=THREE.MathUtils.clamp((1.848-stroke.tip.y)*.52,-.08,.18);
+    }
+    // The body already turns towards the aim in the scene controller.
+    const alpha=reset||cast?1:1-Math.exp(-dt*12);
+    lookValue+=Math.atan2(Math.sin(yawTarget-lookValue),Math.cos(yawTarget-lookValue))*alpha;lookPitchValue=THREE.MathUtils.lerp(lookPitchValue,pitchTarget,alpha);
     const characterRotation=group.getWorldQuaternion(new THREE.Quaternion()),headParent=bones.Head.parent.getWorldQuaternion(new THREE.Quaternion());
     lookRotation.setFromEuler(new THREE.Euler(lookPitchValue,lookValue,0,'YXZ')).premultiply(characterRotation).multiply(characterRotation.clone().invert());
     saveBone(bones.Head);bones.Head.quaternion.premultiply(headParent.clone().invert().multiply(lookRotation).multiply(headParent));
@@ -334,8 +372,12 @@ export function createRiggedTeacher(gltf){
     const winding=gesture.cast>0&&gesture.cast<.68&&castingChalk;
     chalk.visible=phase!=='stunned'&&!gesture.card&&(winding||gesture.cast===0&&write>0&&weights.Write>.35);
     if(chalk.visible)for(const [bone,rotation] of chalkDigits){saveBone(bone);bone.quaternion.copy(rotation);}
+    if(cast&&weights.Throw>0)throwArm(gesture.cast);
     syncAnchors();
-    if(chalk.visible&&!winding)writeOnBoard(time,board);
+    if(chalk.visible&&!winding&&stroke)writeOnBoard(stroke);
+    const action=weights.Throw?'throw':write?'board':'rest';
+    armRoll?.apply(reset||previousAction!==action,dt);
+    previousAction=action;
   }
   update(0,{phase:'watching'});
   return{group,bones,chalk,update,alignAppearance,deskRestHeight:()=>activeDesk?group.getWorldPosition(position).y+activeDesk.top:null,getHand:side=>anchors[side],castChalk:(progress,withChalk=true)=>{castingChalk=withChalk;gesture.cast=THREE.MathUtils.clamp(Number(progress)||0,0,1);},gripNeck,setGesture:value=>{gesture={card:false,cast:0,...value};},

@@ -1,4 +1,4 @@
-import {BufferAttribute,Color,MathUtils,Matrix4,Vector2,Vector3} from './vendor/three.module.js';
+import {BufferAttribute,Color,MathUtils,Matrix4,Quaternion,Vector2,Vector3} from './vendor/three.module.js';
 import {useCharacterBaseColor} from './character-materials.js?v=campus-300&rev=300';
 
 // Coordinates on the original head, in Blender's modelling units. The pupil
@@ -111,7 +111,7 @@ const complexions={
  glasses: {face:[24,974], brow:869, eye:[66,805,55,54], tone:[.871,.854,.862], palm:[.99,1.01,1.04]},
  girl:    {face:[25,926], brow:879, eye:[62,804,45,45], tone:[1.023,1.061,1.018], palm:[1.035,1.10,.98]},
  ponytail:{face:[25,929], brow:880, eye:[63,807,44,44], tone:[.938,.875,.819], palm:[1.018,.977,.855]},
- male:    {face:[1786,2682], arms:[46,592], brow:936, eye:[46,862,30,32], tone:[1.01,1.074,1.08]}
+ male:    {face:[1786,2682], arms:[46,592], elbows:[4775,4819], brow:936, eye:[46,862,30,32], tone:[1.01,1.074,1.08]}
 };
 
 function bindComplexion(geometry,profile){
@@ -119,6 +119,7 @@ function bindComplexion(geometry,profile){
  const mask=new Uint8Array(geometry.attributes.position.count);
  mask.fill(1,...profile.face);
  if(profile.arms)mask.fill(1,...profile.arms);
+ if(profile.elbows)mask.fill(1,...profile.elbows);
  geometry.setAttribute('castSkin',new BufferAttribute(mask,1));
 }
 
@@ -213,6 +214,101 @@ function castPalms(source,profile){
  return material;
 }
 
+// Share axial rotation along the arm. Rotating a parent about the line
+// to its child, then undoing the same turn on that child, preserves both
+// the joint centres and the entire hand frame (including held props).
+export function createArmRoll(model,bones){
+ const rig=model.getObjectByProperty('isSkinnedMesh',true).skeleton;
+ const bind=bone=>{
+  const world=rig.boneInverses[rig.bones.indexOf(bone)].clone().invert();
+  return new Quaternion().setFromRotationMatrix(new Matrix4().extractRotation(world));
+ };
+ const q=new Quaternion(),turn=new Quaternion();
+ function joint(bone){
+  const axis=bone.position.clone().normalize(),parent=bone.parent;
+  const inverse=bind(bone).invert().multiply(bind(parent));
+  return {
+   twist(){
+    q.copy(bone.quaternion).multiply(inverse);
+    const dot=axis.x*q.x+axis.y*q.y+axis.z*q.z;
+    return 2*Math.atan2(q.w<0?-dot:dot,Math.abs(q.w));
+   },
+   pass(angle){
+    turn.setFromAxisAngle(axis,angle);
+    parent.quaternion.multiply(turn);
+    bone.quaternion.premultiply(turn.invert());
+   }
+  };
+ }
+ const arms=['Left','Right'].map(side=>{
+  const arm=bones[side+'Arm'],fore=bones[side+'ForeArm'],hand=bones[side+'Hand'];
+  const wrist=joint(hand),elbow=joint(fore);
+  const a=new Quaternion(),b=new Quaternion(),c=new Quaternion();
+  const foreAxis=hand.position.clone().normalize(),palmAxis=bones[side+'HandMiddle1'].position.clone().normalize();
+  const along=new Vector3(),lastHand=new Quaternion();
+  let applied=false,last=0,upperRoll=0,lowerRoll=0,following=false;
+  function follow(previous,target,limit){
+   const delta=target-previous,arc=Math.atan2(Math.sin(delta),Math.cos(delta));
+   return Math.abs(arc)<=limit?target:previous+Math.sign(arc)*limit;
+  }
+  return {
+   restore(){
+    if(!applied)return;
+    arm.quaternion.copy(a);fore.quaternion.copy(b);hand.quaternion.copy(c);
+    applied=false;
+   },
+   apply(reset,dt,restrained,lock){
+    if(lock){following=false;last=upperRoll=lowerRoll=0;return;}
+    a.copy(arm.quaternion);b.copy(fore.quaternion);c.copy(hand.quaternion);
+    if(restrained){
+     // During capture the post target can move behind the elbow before
+     // the palm turns. Limit flexion in forearm space, independent of yaw.
+     if(following&&!reset)hand.quaternion.copy(lastHand.rotateTowards(hand.quaternion,dt*10));
+     along.copy(palmAxis).applyQuaternion(hand.quaternion);
+     const bend=along.angleTo(foreAxis);
+     if(bend>.86){
+      turn.setFromUnitVectors(along,foreAxis);
+      hand.quaternion.premultiply(q.identity().slerp(turn,1-.86/bend));
+     }
+     // A free palm can turn with a struggle, but it cannot keep turning
+     // through the back of the forearm. Constrain the input to the roll
+     // split, so a half-turn cannot be hidden by opposite joint twists.
+     const pronation=wrist.twist();
+     if(Math.abs(pronation)>1.42){
+      turn.setFromAxisAngle(foreAxis,MathUtils.clamp(pronation,-1.42,1.42)-pronation);
+      hand.quaternion.premultiply(turn);
+     }
+     lastHand.copy(hand.quaternion);
+    }
+    following=restrained;
+    const w=wrist.twist(),e=elbow.twist();
+    const weight=MathUtils.smoothstep(Math.max(Math.abs(w),Math.abs(e)),.52,1.15);
+    let total=Math.atan2(Math.sin(e+w),Math.cos(e+w));
+    if(!reset&&Math.abs(total-last)>Math.PI&&Math.abs(total)>2.45)total-=Math.sign(total)*Math.PI*2;
+    last=weight?total:0;
+    // The two compensating rotations have distinct wrap points. Follow
+    // each on its shortest arc, including when a correction fades to zero.
+    const limit=reset?Infinity:13*dt;
+    lowerRoll=follow(lowerRoll,(w-.41*total)*weight,limit);
+    upperRoll=follow(upperRoll,.41*total*weight,limit);
+    if(!restrained&&!lowerRoll&&!upperRoll)return;
+    wrist.pass(lowerRoll);
+    elbow.pass(upperRoll);
+    arm.updateWorldMatrix(true,true);
+    applied=true;
+   }
+  };
+ });
+ return {
+  restore(){for(const arm of arms)arm.restore();},
+  apply(reset,dt,restrained=false,lockLeft=false){
+   arms[0].apply(reset,dt,restrained,lockLeft);
+   arms[1].apply(reset,dt,restrained,false);
+  }
+ };
+}
+
+
 export function prepareCast300(model){
  useCharacterBaseColor(model);
  let head,castUnit,variant;
@@ -241,7 +337,7 @@ export function prepareCast300(model){
   owned.push(material);
   material.defaultAttributeValues={campusOcclusion:[0]};
   material.userData.sceneDaylight=true;
-  material.customProgramCacheKey=()=>source.customProgramCacheKey()+'-cast305-'+role;
+  material.customProgramCacheKey=()=>source.customProgramCacheKey()+'-cast306-'+role;
   material.onBeforeCompile=(shader,renderer)=>{
    source.onBeforeCompile(shader,renderer);
    shader.uniforms.castLids=lids;shader.uniforms.castInk=ink;
@@ -263,18 +359,10 @@ export function prepareCast300(model){
       pupilRay300=(axes*delta).xy;
       eyelidY300=delta.y;
      }`:role==='male'?`
-     eyelidY300=position.y/castUnit-861.5;
-     if(uv.y>.5){
-      mat3 axes=mat3(modelViewMatrix*bindMatrixInverse*boneMatX*bindMatrix);
-      vec2 side=vec2(axes[2].z,-axes[0].z);
-      side/=max(.001,length(side));
-      // Taper the visible oval to the front edge as the head turns
-      // away. Otherwise the pupil wraps round the back while writing.
-      float front=smoothstep(-.25,.64,side.x);
-      side.x=max(.03,side.x);
-      vec2 localEye=position.xz/castUnit-vec2(46.5*sign(position.x),mix(105.,89.5,front));
-      pupilRay300=vec2(dot(side,localEye)*mix(1.60,1.,front),eyelidY300);
-     }`:'eyelidY300=position.y/castUnit-837.;'}`);
+     // Project the dark cap in the head's bind space. A sidelong view
+     // sees the actual curve of the eye, even in a second player's camera.
+     eyelidY300=position.y/castUnit-861.;
+     pupilRay300=vec2(abs(position.x/castUnit)-44.3,eyelidY300);`:'eyelidY300=position.y/castUnit-837.;'}`);
    shader.fragmentShader=vary+(eye?garmentShader(role):'')+'uniform float castLids,castInk;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
     if(faceMask300.y>.5){
      ${eye?`
@@ -283,8 +371,8 @@ export function prepareCast300(model){
      float pupil=1.-smoothstep(${eye[2].toFixed(4)}-aa,${eye[2].toFixed(4)}+aa,d);
      diffuseColor.rgb=mix(vec3(.93,.889,.875),vec3(.005,.003,.004),pupil);`:role==='male'?`
      // One rounded outline in head space across both the pupil and white.
-     vec2 q=abs(pupilRay300)/vec2(13.35,26.35);
-     float d=sqrt(.52*dot(q,q)+.48*length(q*q));
+     vec2 q=abs(pupilRay300)/vec2(13.8,28.45);
+     float d=sqrt(.39*dot(q,q)+.61*length(q*q));
      float aa=clamp(.55*fwidth(d),.01,.38);
      diffuseColor.rgb=mix(vec3(.936,.899,.876),vec3(.003,.001,.003),1.-smoothstep(1.-aa,1.+aa,d));`:''}
      float crease=1.-smoothstep(1.,3.,abs(eyelidY300));

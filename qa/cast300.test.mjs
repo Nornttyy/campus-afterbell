@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import * as T from '../dist/vendor/three.module.js';
 import {GLTFLoader} from '../dist/vendor/addons/loaders/GLTFLoader.js';
 import {STUDENT_ASSETS,createRiggedStudent} from '../dist/student-assets.js';
+import {chalkStroke,alignChalkInView} from '../dist/teacher-hand-pose278.js';
 import {loadTeacherModel} from '../dist/imported-actors.js';
 import {mountDoubao} from '../dist/teacher-effects129.js';
 import {setCharacterNight} from '../dist/character-materials.js';
@@ -330,4 +331,111 @@ test('four students share a hand silhouette range and keep their palm size acros
  }
  assert.ok(Math.max(...widths)-Math.min(...widths)<.007,'inconsistent hand widths');
  assert.ok(Math.max(...lengths)-Math.min(...lengths)<.009,'inconsistent hand lengths');
+});
+
+// Measure roll around the actual forearm relative to each skeleton's bind pose.
+function armMeter(actor,side,joint='Hand'){
+ const rig=skins(actor.group)[0].skeleton;
+ const bind=bone=>new T.Quaternion().setFromRotationMatrix(new T.Matrix4().extractRotation(
+    rig.boneInverses[rig.bones.indexOf(bone)].clone().invert()));
+ const wrist=actor.bones[side+joint],axis=wrist.position.clone().normalize();
+ const inverse=bind(wrist).invert().multiply(bind(wrist.parent));
+ return ()=>{
+  const q=wrist.quaternion.clone().multiply(inverse);
+  const roll=2*Math.atan2(Math.abs(axis.dot(new T.Vector3(q.x,q.y,q.z))),Math.abs(q.w));
+  const bend=axis.angleTo(axis.clone().applyQuaternion(q));
+  return {roll,bend};
+ };
+}
+
+test('active teacher: chalk points into the slate in both passes and wrist stays aligned through release',async t=>{
+ t.mock.method(GLTFLoader.prototype,'loadAsync',loadGLB);
+ const actor=await loadTeacherModel();
+ const meter=armMeter(actor,'Right');
+ const view=new T.PerspectiveCamera(55,1.7,.01,40),parent=new T.Group(),palm=new T.Group(),prop=new T.Group();
+ parent.add(palm);palm.add(prop);prop.scale.set(.007,.073,.007);prop.rotation.z=.8;
+ prop.position.set(-.032,.093,.075);parent.rotation.y=.34;
+ const dir=o=>new T.Vector3().setFromMatrixColumn(o.matrixWorld,1).normalize();
+ const board={bottom:1,top:3,z:.623,left:-3,right:3};
+ view.position.set(0,2.23,-.65);view.rotation.set(-.19,Math.PI,0,'YXZ');view.updateMatrixWorld();
+ try{
+  const shader=faceUniforms(actor.group.children[0],'male',false);
+  assert.match(shader.vertexShader,/pupilRay300=vec2\(abs\(position\.x/);
+  for(let i=0;i<96;i++){
+   actor.update(i/60,{speed:0,phase:'board',board});
+   const tip=actor.chalk.localToWorld(new T.Vector3(0,.055,0));
+   const axis=dir(actor.chalk);
+   assert.ok(axis.z>.79&&Math.abs(axis.y)<.28,'chalk must lean into the slate');
+   assert.ok(tip.distanceTo(chalkStroke(i/60,board,0).tip)<.001);
+   palm.quaternion.copy(actor.getHand('right').getWorldQuaternion(new T.Quaternion()));
+   alignChalkInView(palm,prop,actor.chalk,view);
+   assert.ok(dir(prop).dot(axis)>.99999,'viewmodel shaft diverged from the teacher');
+   const {roll,bend}=meter();
+   assert.ok(roll<1.32&&bend<1.16,'board wrist over-rotated');
+  }
+  for(let i=1;i<=60;i++){
+   actor.castChalk(i/60);
+   actor.update(2+i/60,{speed:0,phase:'watching'});
+   assert.ok(meter().bend<.5,'release folded the throwing wrist');
+  }
+ }finally{actor.dispose();}
+});
+
+test('all four students keep the walk within the idle arm span and release both wrists on sitting down',async()=>{
+ for(const [variant,{file}] of Object.entries(STUDENT_ASSETS)){
+  const source=await loadGLB(new URL('../dist/assets/models/'+file+'.glb',import.meta.url));
+  const actor=createRiggedStudent(source,{variant,seated:false,seed:0});
+  try{
+   const measure=['Left','Right'].map(side=>armMeter(actor,side));
+   const x=side=>actor.bones[side+'Hand'].getWorldPosition(new T.Vector3()).x;
+   actor.setMood('resting');actor.setMotion({seated:false,speed:0});actor.update(0);
+   const idle={Left:x('Left'),Right:x('Right')};
+   actor.setMotion({speed:1.8});
+   for(let i=1;i<=68;i++){
+    actor.update(i/60);
+    for(const side of Object.keys(idle))assert.ok(Math.abs(x(side)-idle[side])<.028,variant+' arm spread');
+   }
+   actor.setMotion({speed:0,restraint:'carried'});
+   for(let i=69;i<=100;i++)actor.update(i/60);
+   const restDesk={top:.875,wristZ:.406,spread:.26975};
+   for(const writing of [false,true]){
+    actor.setMood(writing?'writing':'listening');
+    actor.setMotion({seated:true,restraint:'free',restDesk,penWriting:writing,heldAction:writing?'pen':null});
+    for(let i=0;i<61;i++){
+     actor.update((101+(writing?61:0)+i)/60);
+     assert.equal(actor.diagnostics().capture.weight,0);
+     for(const arm of measure){
+      const {roll,bend}=arm();
+      assert.ok(roll<.85&&bend<1.17,variant+' wrist '+[roll,bend]);
+     }
+    }
+   }
+   // Track all three joints. A stable hand tip alone can hide a full
+   // twist of the forearm skin during continuous capture and release.
+   const arms=['Left','Right'].map(side=>{
+    const at=part=>actor.bones[side+part].getWorldPosition(new T.Vector3());
+    const chain=['Arm','ForeArm','Hand'].map(part=>actor.bones[side+part]);
+    const rotations=()=>chain.map(b=>b.getWorldQuaternion(new T.Quaternion()));
+    const forearmRoll=armMeter(actor,side,'ForeArm'),wristRoll=armMeter(actor,side);
+    let previous;
+    return first=>{
+     assert.ok(forearmRoll().roll<1.05&&wristRoll().roll<1.2,variant+' '+side+' axial twist');
+     const current=rotations();
+     if(!first)current.forEach((q,j)=>assert.ok(q.angleTo(previous[j])<.62,variant+' '+chain[j].name+' flipped'));
+     previous=current;
+     const palm=at('HandMiddle1').sub(at('Hand'));
+     assert.ok(palm.angleTo(at('Hand').sub(at('ForeArm')))<1.05,variant+' '+side+' folded wrist');
+    };
+   });
+   actor.setMood('resting');
+   let time=4;
+   for(const restraint of ['carried','bound','free']){
+    actor.setMotion({restraint,seated:false,penWriting:false,speed:0});
+    for(let frame=0;frame<130;frame++){
+     actor.update(time+=1/60);
+     for(const check of arms)check(frame===0&&restraint==='carried');
+    }
+   }
+  }finally{actor.dispose();}
+ }
 });

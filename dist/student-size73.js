@@ -2,7 +2,7 @@ import {createDeskSkinSupport} from './desk-rest189.js?v=campus-281&rev=281';
 import * as T from './vendor/three.module.js';
 import {TEXTBOOK,writingPageY} from './study-book58.js?v=campus-281&rev=281';
 import {STUDENT_PROPORTIONS} from './student-proportions73.js?v=campus-83';
-import {STANDING_SLEEVE_ANGLE} from './walking-arm-pose.js?v=campus-300&rev=300';
+import {STANDING_SLEEVE_ANGLE} from './walking-arm-pose.js?v=campus-300&rev=306';
 const V=()=>new T.Vector3(),Q=()=>new T.Quaternion();
 // Retarget the accepted pose to a shorter body. Keep the furniture and held
 // objects in physical units, and preserve the calibrated arm and palm/finger size.
@@ -49,7 +49,8 @@ export function createStudentSize(group,model,bones,variant){
  });
  const armOffsets=armRoots.map(()=>V());let shouldersShifted=false;
  const spread=V(),shoulderWorld=V(),basis=Q(),outAxis=V(),armParent=Q(),outTurn=Q();
- const sleeveClearance=cast ? {boy:.15,girl:.116,glasses:.139,ponytail:.197}[variant] : STANDING_SLEEVE_ANGLE[variant]??0;
+ const sleeveClearance=cast ? {boy:0.161,girl:0.13,glasses:0.173,ponytail:0.215}[variant] : STANDING_SLEEVE_ANGLE[variant]??0;
+ const palmReturn=cast?{boy:0.03,girl:0.04,glasses:0.065,ponytail:0.068}[variant]:0;
  function save(b){if(!saved.has(b))saved.set(b,b.quaternion.clone());}
  function aim(a,b,target){const from=b.getWorldPosition(V()).sub(a.getWorldPosition(V())).normalize(),to=target.clone().sub(a.getWorldPosition(V())).normalize(),parent=a.parent.getWorldQuaternion(Q()),turn=Q().setFromUnitVectors(from,to);save(a);a.quaternion.premultiply(parent.clone().invert().multiply(turn).multiply(parent));a.updateWorldMatrix(false,true);}
  function limb(a,b,end,target,rotation,palmAlong=null,deskPole=null,poleWeight=0){
@@ -76,15 +77,18 @@ export function createStudentSize(group,model,bones,variant){
  }
  return {
   restore(){for(const [b,q] of saved)b.quaternion.copy(q);saved.clear();bones.Spine.position.copy(spinePosition);model.scale.copy(sourceScale);model.position.copy(sourcePosition);armRoots.forEach((b,i)=>{b.scale.copy(armScales[i]);if(shouldersShifted)mounts[i].position.copy(armOffsets[i]);});shouldersShifted=false;},
-  apply({restDesk=null,freeHandDesk=null,cutStudy=false,seated,crawling,restraint,dt,reset,tableSupport=true,pairedHands=false,deskArms=false,schoolChair=false,emptyLeft=0,emptyRight=0,studyPose,writingTip,lookYaw=0}){
-   seatedBlend=reset?(seated?1:0):T.MathUtils.damp(seatedBlend,seated?1:0,10,dt);
+  apply({restDesk=null,freeHandDesk=null,cutStudy=false,seated,crawling,restraint,dt,reset,tableSupport=true,pairedHands=false,deskArms=false,schoolChair=false,emptyLeft=0,emptyRight=0,walking=false,studyPose,writingTip,lookYaw=0}){
+   // The seated clip changes immediately. Switch pelvis, shoulder mounts
+   // and desk supports on the same frame as the new book or pen target.
+   const seatCut=reset||(cast&&cutStudy);
+   seatedBlend=seatCut?(seated?1:0):T.MathUtils.damp(seatedBlend,seated?1:0,10,dt);
    for(const mesh of jacketMeshes)mesh.morphTargetInfluences[mesh.morphTargetDictionary.SeatedJacket]=seatedBlend;
    group.updateMatrixWorld(true);
    const resting=restDesk&&seated&&!crawling&&restraint==='free';
    const atChair=seated&&schoolChair&&!crawling&&restraint==='free';
-   pairedBlend=reset?Number(pairedHands):T.MathUtils.damp(pairedBlend,Number(pairedHands),10,dt);
+   pairedBlend=seatCut?Number(pairedHands):T.MathUtils.damp(pairedBlend,Number(pairedHands),10,dt);
    const lean=atChair?(studyPose==='writing'?seatFit.writeLean:studyPose==='reading'?seatFit.readLean:studyPose==='pen'?.65:0):0;
-   chairBlend=reset?Number(atChair):T.MathUtils.damp(chairBlend,Number(atChair),12,dt);
+   chairBlend=seatCut?Number(atChair):T.MathUtils.damp(chairBlend,Number(atChair),12,dt);
    writingLean=reset||cutStudy?lean:T.MathUtils.damp(writingLean,lean,7,dt);
    const onPage=Number(atChair&&studyPose==='writing'&&Boolean(writingTip));
    // A phone or twirling pen is still moving when the Write clip takes
@@ -110,17 +114,29 @@ export function createStudentSize(group,model,bones,variant){
     for(const [i,arm] of armRoots.entries()){
      const mount=mounts[i];armOffsets[i].copy(mount.position);
      const sign=i===0?1:-1;
-     spread.set(sign*(cast?shoulderFit[0]:.059),cast?shoulderFit[1]:-.043,0).multiplyScalar(1-seatedBlend).applyQuaternion(basis);
+     const relaxed=i===0?emptyLeft:emptyRight;
+     // Match the low cuff of the wider walking jacket without moving grips.
+     const lift=hasGlasses&&walking ? .022 : 0;
+     const back=cast&&(hasGlasses||variant==='ponytail') ? -.017*relaxed : 0;
+     spread.set(sign*(cast?shoulderFit[0]:.059),cast?shoulderFit[1]+lift:-.043,back)
+      .multiplyScalar(1-seatedBlend).applyQuaternion(basis);
      mount.getWorldPosition(shoulderWorld).add(spread);
      mount.position.copy(mount.parent.worldToLocal(shoulderWorld));
      mount.updateWorldMatrix(false,false);
-     const relaxed=i===0?emptyLeft:emptyRight;
      if(relaxed>.0001){
       save(arm);
       arm.parent.getWorldQuaternion(armParent);
       outTurn.setFromAxisAngle(outAxis,sign*sleeveClearance*relaxed*(1-seatedBlend));
       outTurn.multiply(armParent).premultiply(armParent.invert());
       arm.quaternion.premultiply(outTurn);
+      // Keep the sleeve outside the jacket but let the fingers hang by the thigh.
+      if(palmReturn){
+       const wrist=i===0?bones.LeftHand:bones.RightHand;
+       save(wrist);
+       wrist.parent.getWorldQuaternion(armParent);
+       outTurn.setFromAxisAngle(outAxis,-sign*palmReturn*relaxed*(1-seatedBlend));
+       wrist.quaternion.premultiply(outTurn.multiply(armParent).premultiply(armParent.invert()));
+      }
      }
      arm.updateWorldMatrix(false,true);
     }
