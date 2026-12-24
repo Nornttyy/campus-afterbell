@@ -52,6 +52,36 @@ function validatePose(root){
  }
 }
 
+
+// Check the material islands against the actual exports. A mesh rebuild
+// which moves an island must not silently put a cheek shadow on the uniform.
+function checkComplexion(root,role,shader){
+ const body=skins(root).find(m=>m.userData.cast300===role);
+ const {castSkin,position,uv,color,_garment}=body.geometry.attributes;
+ if(role==='doubao'){assert.equal(castSkin,undefined);return;}
+ assert.equal(castSkin.count,position.count);
+ let marked=0;
+ for(let i=0;i<position.count;i++){
+  const r=color.getX(i),g=color.getY(i),b=color.getZ(i);
+  const z=position.getZ(i)/shader.uniforms.castUnit.value;
+  // Independent check based on the original vertex pigments and face tags.
+  const skin=role==='male'?r>.39&&g-b>.11&&r-g>.116:
+    uv.getX(i)>.5&&uv.getY(i)<.5&&r-g>.18&&(z<94||r>.415);
+  assert.equal(castSkin.getX(i),Number(skin),role+' material at '+i);
+  if(!skin)continue;
+  marked++;
+  assert.ok(uv.getY(i)<.5&&!_garment?.getW(i));
+ }
+ assert.ok(marked>850);
+ assert.match(shader.vertexShader,/position\/castUnit,castSkin/);
+ assert.match(shader.fragmentShader,/skinPoint\.w/);
+ const hands=root.getObjectByName('Hands');
+ if(hands){
+  assert.ok(hands.material.customProgramCacheKey().includes('cast-palms304'));
+  assert.ok(hands.material.color.g>0&&hands.material.color.b>0);
+ }
+}
+
 // Feed the material the engine's shader chunks. The uniforms exposed here
 // must still drive the shader after changing floors.
 function faceUniforms(root,role,night){
@@ -164,6 +194,7 @@ for(const variant of ['boy','girl','glasses','ponytail'])test(variant+' cast: un
   assert.ok(day.vertexShader.split('castGaze').length>=3);
   if(variant==='glasses')checkGlasses(root);
   const body=skins(root).find(m=>m.userData.cast300===variant);
+  checkComplexion(root,variant,day);
   checkGarment(body,day);
   const jacket=body.morphTargetDictionary?.SeatedJacket;
   const delta=body.geometry.morphAttributes.position?.[jacket];
@@ -205,6 +236,7 @@ test('both teacher GLBs keep weighted palms, posed vertices and individual face 
     assert.ok(root.visible);
    }
    const day=faceUniforms(root,appearance,false);
+   checkComplexion(root,appearance,day);
    pose('watching');validatePose(root);
    pose('board');validatePose(root);
    const night=faceUniforms(root,appearance,true);

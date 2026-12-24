@@ -1,3 +1,4 @@
+import {resolveTeacherAppearance,activeTeacherSnapshot} from './teacher-roster304.js?v=campus-300&rev=304';
 import {COMPUTER_GAMES,computerControls} from './computer-rules55.js?v=campus-287&rev=287';
 import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-300&rev=300';
 import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-299&rev=299';
@@ -6,12 +7,12 @@ import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus
 import {readControls,actionForCode,keyLabel} from './control-settings64.js?v=campus-249&rev=249';
 import {createReferenceHUD} from './reference-hud54.js?v=campus-300&rev=300';
 import {interactionIntent} from './interaction-intent54.js?v=campus-300&rev=300';
-import {createSessionUI} from './session-ui.js?v=campus-300&rev=300';
+import {createSessionUI} from './session-ui.js?v=campus-300&rev=304';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createVisionEffects} from './vision-effects.js?v=campus-111&rev=215';
 
-import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-300&rev=300';
+import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-300&rev=304';
 import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
 import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-300&rev=300';
 // Input/UI only. Perception, movement and team results live in rules.
@@ -190,7 +191,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
   const session=sessionFactory({root:ui,commands:{roomSocial:(...args)=>round.roomSocial?.(...args),bedPosture:()=>{const p=round.snapshot().player;if(!p.onBed)return false;if(canInput())round.setBedLying(!p.lying);return true;},computerStick,skill:()=>{if(canInput())round.teacherSkill?.();},silent:()=>audio.muted===true,bell:startClassWhenReady,mic:toggleMic,configure:settings=>round.configureRound?.(settings),preference:chooseRole,previews:appearance=>scene.getRolePreviews?.(appearance),suspend:()=>{release();stopMovement();round.pause(true);},resumeLook:()=>{round.pause(false);render(round.snapshot());lock();},unlock,stopComputer:()=>round.stopComputer?.(),app:name=>round.computerApp?.(name),direction:dir=>round.computerSelect?.(dir),look:(dx,dy)=>look(dx,dy),jump:jumpOrStand,interact:()=>take(),return:()=>putBack(),returnEnd:()=>{},interactEnd:endInteraction,hold:value=>hold('touch',value),cancelUse:cancelTouchUse,cancel:()=>release()}});
   function chooseRole(role,appearance=round.teacher?.appearance){
     if(role!=='student'&&role!=='teacher')return false;
-    const teacherAppearance=appearance==='doubao'?'doubao':'male';
+    const teacherAppearance=resolveTeacherAppearance(appearance);
     if(round.network)return round.setPreference?.(role,undefined,'male',teacherAppearance);
     const next=switchSoloRole(round,role);if(!next)return false;
     next.teacher.appearance=teacherAppearance;
@@ -257,6 +258,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
   }
   function playFootsteps(s){const gain=teacherFootsteps.sample(s);if(gain>.002)audio.effect?.('step',gain);}
   function render(s){
+    s=activeTeacherSnapshot(s);
     scene.setGameplay(s);
     lastHover=canvas.dataset.interaction;
     playChairSound(s.player.seated);
@@ -360,7 +362,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     }
   }
   function start(nextOptions){
-    if(nextOptions?.role)options={teacherAppearance:nextOptions.teacherAppearance,role:nextOptions.role==='teacher'?'teacher':'student',map:playableCampusMap(nextOptions.map)??'classroom',duration:nextOptions.duration||600,target:nextOptions.target||120,chalkStamina:nextOptions.chalkStamina===true,tuning:nextOptions.tuning,character:nextOptions.character||options.character};
+    if(nextOptions?.role)options={teacherAppearance:resolveTeacherAppearance(nextOptions.teacherAppearance),role:nextOptions.role==='teacher'?'teacher':'student',map:playableCampusMap(nextOptions.map)??'classroom',duration:nextOptions.duration||600,target:nextOptions.target||120,chalkStamina:nextOptions.chalkStamina===true,tuning:nextOptions.tuning,character:nextOptions.character||options.character};
     else if(active)options={...options,...round.snapshot().settings};
     // The first solo lobby is random. Continue the round sequence for
     // restarts; multiplayer and elevators keep the host's existing seed.

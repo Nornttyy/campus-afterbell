@@ -88,35 +88,42 @@ test('centre crosshair hits each of the three locker doors and their role target
  finally{f.dispose();}
 });
 
-test('solo locker changes the AI teacher, keeps appearance across roles and resets, and preserves combat rules',()=>{
+test('locker offers just the two roles, and obsolete solo skins cannot survive switching or reset',()=>{
  const f=uiFixture();
  try{
-  f.pause.close();f.ui.openLocker();f.click('#locker-doubao');
-  assert.equal(f.ui.modal,true);assert.equal(f.nodes.get('#locker-teacher-image').src,'data:doubao');
-  f.click('#locker-student');assert.equal(f.round.snapshot().role,'student');
-  assert.equal(f.round.snapshot().teacher.appearance,'doubao');
-  f.update();f.ui.openLocker();assert.equal(f.nodes.get('#locker-doubao').attrs['aria-pressed'],'true');
+  f.round.teacher.appearance='doubao';f.update();f.pause.close();f.ui.openLocker();
+  assert.equal(f.ui.modal,true);assert.equal(f.nodes.get('#locker-teacher-image').src,'data:teacher');
+  assert.equal(f.nodes.has('#locker-doubao'),false);assert.equal(f.nodes.has('#locker-male'),false);
+  assert.doesNotMatch(f.nodes.get('#locker-note').textContent,/外观/);
   f.click('#locker-teacher');assert.equal(f.round.snapshot().role,'teacher');
-  assert.equal(f.round.teacher.variant,'male');assert.equal(f.round.teacher.appearance,'doubao');
-  f.round.reset(42);assert.equal(f.round.teacher.appearance,'doubao');
-  f.round.start({gathering:true});f.update();f.ui.openLocker();f.click('#locker-male');f.click('#locker-teacher');
-  assert.equal(f.round.teacher.appearance,'male');
+  assert.equal(f.round.teacher.variant,'male');assert.equal(f.round.teacher.appearance,'male');
+  f.round.teacher.appearance='doubao';f.round.reset(42);assert.equal(f.round.teacher.appearance,'male');
+  for(const role of ['teacher','student']){
+   const r=createSoloRound({role,teacherAppearance:'doubao'});
+   assert.equal(r.teacher.variant,'male');assert.equal(r.teacher.appearance,'male');
+  }
  }finally{f.close();}
 });
 
-test('room sends each lobby skin, then the selected teacher appearance to every player',()=>{
+test('room converts a retired skin on join before sharing the lobby',()=>{
+ const room=new CampusRoom({code:'570004',seed:75});
+ const member=room.join({rolePreference:'teacher',teacherAppearance:'doubao'});
+ assert.equal(member.teacherAppearance,'male');assert.equal(room.snapshot(member).teacher.appearance,'male');
+});
+
+test('legacy lobby preferences resolve to the same active teacher before and after the bell',()=>{
  const f=uiFixture({network:true,guest:true});
  try{
-  f.pause.close();f.ui.openLocker();f.click('#locker-doubao');f.click('#locker-teacher');
+  f.pause.close();f.ui.openLocker();f.click('#locker-teacher');
   const {room,host,member}=f;
   assert.equal(room.snapshot(host).teacher.appearance,'male');
-  assert.equal(room.snapshot(host).students.find(s=>s.id===member.studentId).previewTeacherAppearance,'doubao');
-  room.command(member,'setPreference',[{character:'girl',teacherVariant:'doubao'}]);
-  assert.equal(room.snapshot(member).teacher.appearance,'doubao');
+  assert.equal(room.snapshot(host).students.find(s=>s.id===member.studentId).previewTeacherAppearance,'male');
+  room.command(member,'setPreference',[{character:'girl',teacherVariant:'doubao',teacherAppearance:'doubao'}]);
+  assert.equal(room.snapshot(member).teacher.appearance,'male');
   room.begin(host);
   assert.equal(room.teacherMember,member);
   for(const m of [member,host]){
-   const {teacher}=room.snapshot(m);assert.equal(teacher.appearance,'doubao');assert.equal(teacher.variant,'male');
+   const {teacher}=room.snapshot(m);assert.equal(teacher.appearance,'male');assert.equal(teacher.variant,'male');
   }
   assert.throws(()=>room.command(member,'setPreference',[{teacherAppearance:'male'}]),/开始后/);
  }finally{f.close();}
@@ -147,4 +154,31 @@ test('new homeroom skin loads once on demand, follows walk and preserves board a
   }
  }
  skin({teacher:{appearance:'male'}});assert.equal(male.visible,true);assert.equal(body.visible,false);actor.dispose();
+});
+
+test('a pre-update host cannot re-enable a disabled preview or change a shared snapshot',async()=>{
+ const {activeTeacherSnapshot}=await import('../dist/teacher-roster304.js');
+ const previous=Object.freeze({teacher:Object.freeze({variant:'doubao',appearance:'doubao',carriedId:2})});
+ const active=activeTeacherSnapshot(previous);
+ assert.deepEqual(active.teacher,{variant:'male',appearance:'male',carriedId:2});
+ assert.equal(activeTeacherSnapshot(active),active);
+ assert.equal(activeTeacherSnapshot(null),null);
+});
+
+test('random role assignment ignores disabled skins from older members',()=>{
+ for(const seed of [3,19,42,80]){
+  const room=new CampusRoom({code:'570005',seed});
+  const members=[room.join({}),room.join({})];
+  for(const member of members){
+   member.teacherAppearance='doubao';
+   member.teacherVariant='doubao';
+  }
+  room.begin(members[0]);
+  assert.equal(members.filter(m=>m.role==='teacher').length,1);
+  for(const member of members){
+   const {teacher}=room.snapshot(member);
+   assert.equal(teacher.appearance,'male');
+   assert.equal(teacher.variant,'male');
+  }
+ }
 });

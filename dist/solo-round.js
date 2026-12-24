@@ -1,3 +1,4 @@
+import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-300&rev=304';
 import {ClassroomRound} from './classroom-rules.js?v=campus-300&rev=300';
 import {TeacherRound} from './teacher-rules.js?v=campus-300&rev=300';
 import {playableCampusMap} from './campus-destinations.js?v=campus-300&rev=300';
@@ -7,7 +8,7 @@ const elevatorRound=Base=>class extends Base{
  reset(seed){
   const appearance=this.teacher?.appearance;
   this.elevator=createElevator();super.reset(seed);this._soloStudents();
-  this.teacher.variant='male';this.teacher.appearance=appearance==='doubao'?'doubao':'male';
+  this.teacher.variant='male';this.teacher.appearance=resolveTeacherAppearance(appearance);
   return this.snapshot();
  }
  _soloStudents(){
@@ -48,7 +49,7 @@ const elevatorRound=Base=>class extends Base{
    updateLayoutDoors(this.layout,{elevatorClosed:liftLeafClosed(this.elevator)});
   if(map){
    const trip=this.elevator,p=this.player,pose=transferLiftPose({x:p.x,z:p.z,yaw:p.yaw,pitch:p.pitch,character:p.character,variant:p.variant},this.map,map),seed=this.seed;
-   const {variant,appearance}=this.teacher;this.map=map;super.reset(seed);Object.assign(this.teacher,{variant,appearance});this._soloStudents();super.start({gathering:true});Object.assign(this.player,pose);this.elevator=trip;
+   const appearance=resolveTeacherAppearance(this.teacher.appearance);this.map=map;super.reset(seed);Object.assign(this.teacher,{variant:'male',appearance});this._soloStudents();super.start({gathering:true});Object.assign(this.player,pose);this.elevator=trip;
    if(this.player.id===-1)Object.assign(this.teacher,{x:pose.x,z:pose.z,yaw:pose.yaw});
    updateLayoutDoors(this.layout,{elevatorClosed:false});this._events.push({type:'elevator-arrived',map});
   }
@@ -60,7 +61,7 @@ export const SoloTeacherRound=elevatorRound(TeacherRound);
 export function createSoloRound(options={}){
  const Round=options.role==='teacher'?SoloTeacherRound:SoloStudentRound;
  const round=new Round(playableCampusMap(options.map)?options:{...options,map:'classroom'});
- if(options.teacherAppearance==='doubao')round.teacher.appearance='doubao';
+ round.teacher.appearance=resolveTeacherAppearance(options.teacherAppearance);
  return round;
 }
 

@@ -112,7 +112,7 @@ test('two HTTP clients share the published playground availability and its vendi
  }finally{await guest?.leave();await host?.leave();await runtime.close();}
 });
 
-test('two network clients switch teacher appearance in the lobby and keep one matching teacher after the bell',async()=>{
+test('two network clients switching roles agree on the active teacher despite legacy preferences',async()=>{
  const {connectCampusRoom}=await import('../dist/network-client.js');
  const runtime=createCampusServer(),errors=[];
  await new Promise(resolve=>runtime.server.listen(0,'127.0.0.1',resolve));
@@ -127,15 +127,15 @@ test('two network clients switch teacher appearance in the lobby and keep one ma
   b=await connectCampusRoom({endpoint,code:a.room.code,name:'乙',onError});
   await wait(()=>a.snapshot().connection==='connected'&&b.snapshot().connection==='connected');
   const preview=()=>a.snapshot().students.find(s=>s.id===b.snapshot().player.id);
-  for(const appearance of ['doubao','male','doubao']){
-   b.setPreference('teacher',undefined,'male',appearance);
-   await wait(()=>preview()?.previewRole==='teacher'&&preview()?.previewTeacherAppearance===appearance&&b.snapshot().teacher.appearance===appearance);
+  for(const role of ['teacher','student','teacher']){
+   b.setPreference(role,undefined,'male','doubao');
+   await wait(()=>preview()?.previewRole===role&&preview()?.previewTeacherAppearance==='male'&&b.snapshot().teacher.appearance==='male');
   }
   a.startBell();
   await wait(()=>a.snapshot().stage==='seating'&&b.snapshot().stage==='seating');
   assert.equal(a.snapshot().role,'student');assert.equal(b.snapshot().role,'teacher');
   for(const client of [a,b]){
-   const {teacher}=client.snapshot();assert.equal(teacher.appearance,'doubao');assert.equal(teacher.variant,'male');
+   const {teacher}=client.snapshot();assert.equal(teacher.appearance,'male');assert.equal(teacher.variant,'male');
   }
   assert.deepEqual(errors,[]);
  }finally{await a?.leave();await b?.leave();await runtime.close();}

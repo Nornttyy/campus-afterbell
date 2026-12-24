@@ -1,3 +1,4 @@
+import {TEACHER_APPEARANCES,resolveTeacherAppearance,activeTeacherSnapshot} from './teacher-roster304.js?v=campus-300&rev=304';
 import {CARRY_LIFT,placeCarriedStudent,collarPoint,createBoardTracker,faceBoard,alignChalkInView,frameCarry,stageCarry,createCarryCuff} from './teacher-hand-pose278.js?v=campus-281&rev=281';
 import {BUS,busSight} from './bus-layout86.js?v=campus-299&rev=299';
 import {GROUND_ITEM_SCALE} from './ground-item-size191.js?v=campus-274&rev=274';
@@ -9,7 +10,7 @@ import {createPropGripLayer} from './item-grips.js?v=campus-117&rev=206';
 import {teacherGripProps,seatChalkInHand} from './grip-tools.js?v=campus-117&rev=200';
 import {VisibleGroup} from './visible-group158.js?v=campus-117&rev=158';
 import {createPointerView} from './pointer-view130.js?v=campus-300&rev=300';
-import {mountDoubao,teacherProjectiles} from './teacher-effects129.js?v=campus-300&rev=301';
+import {mountDoubao,teacherProjectiles} from './teacher-effects129.js?v=campus-300&rev=304';
 import {createPlayerNames} from './player-names119.js?v=campus-117&rev=196';
 import {createSurfaceContacts} from './surface-contact281.js?v=campus-294&rev=294';
 import {createDeskHandShadows,createPageContact} from './desk-hand-shadows108.js?v=campus-285&rev=285';
@@ -57,10 +58,10 @@ import {createMapActivityView} from './map-activity-view77.js?v=campus-300&rev=3
 import {dormBodyOffset,DORM_REST_VIEW} from './dorm-layout70.js?v=campus-299&rev=299';
 import {createSchoolMaterialFinish} from './school-material-finish77.js?v=campus-93&rev=212';
 import {createDeskHands,createDeskItem,FOOD_ITEM_KINDS,DESK_ITEM_KINDS,THROWABLE_ITEM_KINDS} from './game-actors.js?v=campus-300&rev=300';
-import {loadStudentAssets} from './student-assets.js?v=campus-300&rev=303';
+import {loadStudentAssets} from './student-assets.js?v=campus-300&rev=304';
 import {CLASSROOM_PROP_SOURCES,restDeskItem} from './prop-assets.js?v=campus-83';
 import {createDrawerPickTarget,pickDrawerItem} from './drawer-picking.js?v=campus-83';
-import {loadDeskModel,loadTeacherModel} from './imported-actors.js?v=campus-300&rev=301';
+import {loadDeskModel,loadTeacherModel} from './imported-actors.js?v=campus-300&rev=304';
 import {CLASSROOM,SEATS,MAX_CAMPUS_SEATS,PLAYER_SEAT,FRIEND_SEATS,COVERED_SEATS,STUDENT_ENTRY,BOARD,DETENTION,detentionForMap,floorHeight,actorFloorHeight,LIFT,START_BELL_POSITION,OFFICE_CHAIR,OFFICE_DESK,updateSpecialFurnitureCollisions,createLayoutContext,updateLayoutDoors,mapKind,walkRoute,blocked} from './classroom-layout.js?v=campus-300&rev=300';
 export const STUDENT_VARIANTS=Object.freeze(['boy','girl','glasses','ponytail']);
 
@@ -202,7 +203,7 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
   let classAssetsReady=!corridorEntry;
   function prepareClassAssets(state=gameplay){
     const actor=prepareTeacher().then(()=>{
-      if(alive&&state?.teacher?.appearance==='doubao')return updateDoubao.prepare().catch(error=>console.warn('豆包老师预加载失败',error));
+      if(alive&&updateDoubao&&state?.teacher?.appearance==='doubao')return updateDoubao.prepare().catch(error=>console.warn('豆包老师预加载失败',error));
     });
     return Promise.all([actor,importedStudents.prepareAll(),assetLoader.loader.finishInventory()]).then(()=>{classAssetsReady=true;});
   }
@@ -555,7 +556,9 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
   }
   function installTeacher(actor){
     teacher=rememberActor(actor);teacherRoot.add(teacher.group);
-    teacher.getHand('right').add(teacherHand);updateDoubao=attachTeacherAppearance(teacher.group,teacher.alignAppearance);
+    teacher.getHand('right').add(teacherHand);
+    teacher.group.userData.teacherAppearance='male';
+    if(TEACHER_APPEARANCES.includes('doubao'))updateDoubao=attachTeacherAppearance(teacher.group,teacher.alignAppearance);
     canvas.dataset.teacherAsset=teacher.group.userData.asset||'teacher-v2';
   }
   function prepareTeacher(){
@@ -807,7 +810,7 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
     const carried=t.carriedId!==null&&t.carriedId!==undefined?pupilRecords[t.carriedId]:null,neck=carried?.actor?.bones?.Neck;
     if(neck&&t.phase!=='stunned')teacher.gripNeck?.(collarPoint(neck,carried.group.rotation.y),true);
     // Retarget only after the hand has found this frame's collar.
-    updateDoubao(state,dt);
+    updateDoubao?.(state,dt);
     if(canvas.dataset.teacherAppearance!==teacher.group.userData.teacherAppearance){
       canvas.dataset.teacherAppearance=teacher.group.userData.teacherAppearance;
       canvas.dataset.teacherAsset=canvas.dataset.teacherAppearance==='doubao'?'teacher-homeroom300':teacher.group.userData.asset;
@@ -884,6 +887,7 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
   function heroMood(){return mode==='chase'?'hero':mode==='search'?'thinking':'snack';}
   function restorePupils(){for(const record of pupilRecords){record.group.position.set(record.seat.x,0,record.seat.z);record.group.rotation.y=record.seat.yaw||0;record.group.visible=true;record.caught=false;record.lastUpdate=-Infinity;const prop=friendProps.get(record.seat.id);if(prop)prop.group.visible=false;}}
   function setGameplay(state){
+    state=activeTeacherSnapshot(state);
     if(!state){
       if(!gameplay)return;gameplay=null;teachingEnd.visible=false;teacherRoot.visible=false;hands.group.visible=false;flash.visible=false;flashMat.opacity=0;feedbackTime=0;teacherWorldSample=null;teacherWorldSpeed=0;drawerItems.visible=false;raisedSlot=null;drawerFocus=0;drawerItemSignature='';
       setFloorLighting(false);staminaVision.reset();chalkPowder.clear();surveillanceView.update(null);updateSmoke(null);bubbleEffects.update(null);itemEffects50.update(null);updateTeacherTools(null,0);clearTeacherFeedback();
@@ -934,7 +938,12 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
     for(const [id,book] of deskBooks){const a=state?(bookAmounts.get(id)??(coveredSeats.has(id)?1:0)):(coveredSeats.has(id)?1:0);book.visible=pupilRecords[id]?.layoutActive!==false&&(mapVariant!=='bus'||currentSeats[id]?.surface==='bus-table')&&!['computer','toilet','dorm','playground','pool','exam','cleanup'].includes(mapKind(mapVariant));book.rotation.x=bookAngle(a);book.position.y=(book.userData.floorY??0)+bookSpineHeight(book.rotation.x);book.userData.raised=a>.5;setDeskBookReach(book,book.userData.raised);}
     const candidates=[];let detentionIndex=0;
     for(const record of pupilRecords){
-      const id=record.seat.id,snapshot=snapshots.get(id),caught=Boolean(snapshot?.caught);record.caught=caught;record.previewRole=state?.stage==='gathering'&&snapshot?.previewRole==='teacher'&&(snapshot.previewTeacherAppearance==='doubao'||snapshot.previewTeacherVariant==='doubao')?'doubao':state?.stage==='gathering'?snapshot?.previewRole:null;
+      const id=record.seat.id,snapshot=snapshots.get(id),caught=Boolean(snapshot?.caught);record.caught=caught;
+      const preview=state?.stage==='gathering'?snapshot?.previewRole:null;
+      if(preview==='teacher'||preview==='doubao'){
+        const skin=resolveTeacherAppearance(snapshot.previewTeacherAppearance??snapshot.previewTeacherVariant??preview);
+        record.previewRole=skin==='doubao'?'doubao':'teacher';
+      }else record.previewRole=preview;
       const appearance=snapshot?.character||(state&&snapshot&&!snapshot.isPlayer?STUDENT_VARIANTS[id%STUDENT_VARIANTS.length]:null);
       if(STUDENT_VARIANTS.includes(appearance)&&record.variant!==appearance){record.variant=appearance;record.glasses=record.variant==='glasses';record.lastUpdate=-Infinity;record.lastMood='';}
       record.worldMotion=sampleActorMotion(record.worldMotion,snapshot,animationTime,Boolean(state&&!state.paused));
@@ -1473,7 +1482,7 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
   onReady?.();
   return {
     setGameplay,setMap,setSeats,setActive,primeEntryGraphics,prepareEntry,prepareClassAssets,get classAssetsReady(){return classAssetsReady;},
-    getRolePreviews:appearance=>appearance==='doubao'?getDoubaoPreviews():getRolePreviews(),
+    getRolePreviews:appearance=>resolveTeacherAppearance(appearance)==='doubao'?getDoubaoPreviews():getRolePreviews(),
     getDrawerLook(state){
       const player=state.player;
       if(!player.officeChair&&(player.onBed||['toilet','dorm','bus','pool','playground'].includes(mapKind(state.map))))return null;
