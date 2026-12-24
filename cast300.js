@@ -1,4 +1,4 @@
-import {MathUtils,Matrix4,Vector2,Vector3} from './vendor/three.module.js';
+import {BufferAttribute,Color,MathUtils,Matrix4,Vector2,Vector3} from './vendor/three.module.js';
 import {useCharacterBaseColor} from './character-materials.js?v=campus-300&rev=300';
 
 // Coordinates on the original head, in Blender's modelling units. The pupil
@@ -102,9 +102,97 @@ function schoolGlasses(source){
  return pane;
 }
 
+// Material islands exported from the Blender meshes. The shell, teeth, eyes,
+// lips and hair share a draw with the skin. Mark only skin vertices once on
+// the shared geometry, never by matching the lit colour of a pixel.
+const complexions={
+ //             face [start,end), fringe, eye centre & radii,  palm tint in linear RGB
+ boy:     {face:[26,928], brow:908, eye:[64,805,45,44], palm:[1,.99,1.01]},
+ glasses: {face:[24,974], brow:869, eye:[66,805,55,54], palm:[.99,1.01,1.04]},
+ girl:    {face:[25,926], brow:879, eye:[62,804,45,45], palm:[1.035,1.10,.98]},
+ ponytail:{face:[25,929], brow:880, eye:[63,807,44,44], palm:[1.018,.977,.855]},
+ male:    {face:[1786,2682], arms:[46,592], brow:936, eye:[46,865,29,31]}
+};
+
+function bindComplexion(geometry,profile){
+ if(geometry.hasAttribute('castSkin'))return;
+ const mask=new Uint8Array(geometry.attributes.position.count);
+ mask.fill(1,...profile.face);
+ if(profile.arms)mask.fill(1,...profile.arms);
+ geometry.setAttribute('castSkin',new BufferAttribute(mask,1));
+}
+
+// Use the map's shaded result, including real occlusion and the blackout.
+// No emission, camera-facing highlights or second directional sun.
+const softSkin=`
+ #ifdef CAMPUS_DAY_LIGHT
+  vec3 skinN=normalize(classroomNormalV);
+  float skinUp=dot(skinN,viewMatrix[1].xyz);
+  float sunSide=dot(skinN,mat3(viewMatrix)*campusActorSunDir);
+  float warmSide=1.-smoothstep(-.46,.66,sunSide+.18*skinUp);
+  vec3 skyBounce=diffuseColor.rgb*skyLight;
+  vec3 sunBounce=diffuseColor.rgb*daySunTint*(1.-skyShare)*sunVisibility;
+  // A broad, warm transition at the boundary of light and shade.
+  outgoingLight+=warmSide*(skyBounce*vec3(.125,.042,.024)+
+   sunBounce*vec3(.16,.072,.038)*(1.-min(1.,abs(sunSide))));
+  outgoingLight*=mix(vec3(1.025,1.018,1.004),vec3(.945,.84,.813),smoothstep(.04,.98,-skinUp));
+ #endif
+`;
+function complexionShader(shader,role,profile){
+ const adult=role==='male',bangs=role==='girl'||role==='ponytail';
+ const [x,y,w,h]=profile.eye;
+ const varying='varying vec4 skinPoint;\n';
+ shader.vertexShader=varying+'attribute float castSkin;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+  '#include <begin_vertex>\n skinPoint=vec4(position/castUnit,castSkin);');
+ shader.fragmentShader=varying+shader.fragmentShader.replace('#include <opaque_fragment>',`
+  if(skinPoint.w>.5){
+   ${softSkin}
+   // Local coordinates follow the head, even as it turns or nods. The
+   // temples and ears lose light where the hair actually overlaps them.
+   vec3 p=vec3(abs(skinPoint.x),skinPoint.yz);
+   if(p.y>${adult?'680.':'590.'}){
+    float front=smoothstep(${adult?'25.,66.':'48.,110.'},p.z);
+    float fringe=smoothstep(${profile.brow-(adult?20:37)}.,${profile.brow+4}.,p.y)*front;
+    float temple=smoothstep(${adult?'54.,83.':bangs?'83.,118.':'98.,136.'},p.x)*
+     smoothstep(${adult?'850.,913.':bangs?'686.,751.':'775.,851.'},p.y);
+    float ear=(1.-smoothstep(${adult?'4.,16.,abs(p.x-84.)':'7.,29.,abs(p.x-137.)'}))*
+     (1.-front)*smoothstep(${adult?'772.,817.':'716.,764.'},p.y);
+    vec2 delta=(p.xy-vec2(${x}.,${y}.))/vec2(${w}.,${h}.);
+    float socket=(1.-smoothstep(.88,1.33,length(delta)))*front;
+    float shade=max(max(fringe,.75*temple),.62*ear);
+    vec2 cheek=(delta-vec2(.19,-1.43))*vec2(.73,1.05);
+    float blush=front*(1.-smoothstep(.06,1.,dot(cheek,cheek)));
+    float jaw=(1.-smoothstep(${adult?'706.,761.':'642.,707.'},p.y))*front;
+    vec3 pigments=vec3(1.)-shade*vec3(.295,.415,.445);
+    pigments*=1.-socket*vec3(.13,.19,.204);
+    pigments*=1.-jaw*vec3(.083,.156,.162);
+    pigments*=1.+blush*vec3(.041,-.044,-.031);
+    outgoingLight*=mix(vec3(1.),pigments,1.-castInk);
+   }
+  }
+  #include <opaque_fragment>`);
+}
+const palmMaterials=new WeakMap();
+function castPalms(source,profile){
+ let material=palmMaterials.get(source);
+ if(material)return material;
+ material=source.clone();
+ material.defaultAttributeValues=source.defaultAttributeValues;
+ material.userData.sceneDaylight=true;
+ material.color.multiply(new Color(...profile.palm));
+ material.customProgramCacheKey=()=>source.customProgramCacheKey()+'-cast-palms304';
+ material.onBeforeCompile=(shader,renderer)=>{
+  source.onBeforeCompile(shader,renderer);
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',softSkin+'\n#include <opaque_fragment>');
+ };
+ palmMaterials.set(source,material);
+ return material;
+}
+
 export function prepareCast300(model){
  useCharacterBaseColor(model);
  let head,castUnit,variant;
+ const hands=model.getObjectByName('Hands');
  const eyeOrigin=new Vector3();
  const gaze={value:new Vector2()},direction=new Vector3(),headSpace=new Matrix4();
  const lids={value:0},ink={value:0},owned=[];
@@ -114,11 +202,13 @@ export function prepareCast300(model){
    if(mesh.name==='Lenses'){
     mesh.material=schoolGlasses(mesh.material);
     mesh.castShadow=false;
-   }else mesh.material.userData.sceneDaylight=true;
+   }else if(mesh!==hands)mesh.material.userData.sceneDaylight=true;
    return;
   }
   const role=mesh.userData.cast300,eye=eyes[role],glasses=role==='glasses';
   variant=role;
+  const profile=complexions[role];
+  if(profile)bindComplexion(mesh.geometry,profile);
   castUnit=mesh.userData.unitScale*(eye ? .00145 : role==='male' ? .00182 : .0018);
   const joint=mesh.skeleton.bones.findIndex(b=>b.name.endsWith('Head'));
   head={bone:mesh.skeleton.bones[joint],inverse:mesh.skeleton.boneInverses[joint]};
@@ -127,7 +217,7 @@ export function prepareCast300(model){
   owned.push(material);
   material.defaultAttributeValues={campusOcclusion:[0]};
   material.userData.sceneDaylight=true;
-  material.customProgramCacheKey=()=>source.customProgramCacheKey()+'-cast300-'+role;
+  material.customProgramCacheKey=()=>source.customProgramCacheKey()+'-cast304-'+role;
   material.onBeforeCompile=(shader,renderer)=>{
    source.onBeforeCompile(shader,renderer);
    shader.uniforms.castLids=lids;shader.uniforms.castInk=ink;
@@ -162,8 +252,10 @@ export function prepareCast300(model){
     ${eye?`
     if(pattern300.w>0.)diffuseColor.rgb=uniform300(pattern300);`:''}
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.002,.002,.003),max(0.,faceMask300.x)*castInk);`);
+   if(profile)complexionShader(shader,role,profile);
   };
  });
+ if(hands&&complexions[variant]?.palm)hands.material=castPalms(hands.material,complexions[variant]);
  return {
   eyes:{
    setGaze(yaw,pitch,target){

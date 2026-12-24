@@ -1,6 +1,6 @@
 import {chalkStroke} from './teacher-hand-pose278.js?v=campus-281&rev=281';
 import {createDeskSkinSupport} from './desk-rest189.js?v=campus-281&rev=281';
-import {prepareCast300} from './cast300.js?v=campus-300&rev=301';
+import {prepareCast300} from './cast300.js?v=campus-300&rev=304';
 import {TEACHER_PROPORTIONS} from './teacher-proportions73.js?v=campus-83';
 import {createFacialEffects} from './facial-effects64.js?v=campus-300&rev=300';
 import {requireModelBudget} from './model-budget64.js';
