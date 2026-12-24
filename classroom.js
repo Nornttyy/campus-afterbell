@@ -49,7 +49,7 @@ import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
 import {createFirstPersonView,sampleFirstPersonMotion,firstPersonEyeHeight} from './first-person-view.js?v=campus-313&rev=313';
 import {instanceRigidProps} from './rigid-instances.js?v=campus-83';
 import {prefersMobileRendering,initialQuality,renderPixelRatio,createRenderBudget} from './render-budget67.js?v=campus-83&rev=158';
-import {createItemEffects50} from './item-effects50.js?v=campus-274&rev=314';
+import {createItemEffects50} from './item-effects50.js?v=campus-274&rev=315';
 import {createBubbleEffects} from './bubble-effects.js?v=campus-111';
 import {CAMPUS_ARTWORK_SOURCES,loadCampusArtwork,prepareEntryArtwork} from './campus-artwork.js?v=campus-249&rev=249';
 import {buildReferenceCampus} from './reference-campus.js?v=campus-313&rev=313';
@@ -66,7 +66,7 @@ import {createMapActivityView} from './map-activity-view77.js?v=campus-313&rev=3
 import {dormBodyOffset,DORM_REST_VIEW} from './dorm-layout70.js?v=campus-299&rev=299';
 import {createSchoolMaterialFinish} from './school-material-finish77.js?v=campus-93&rev=212';
 import {createDeskHands,createDeskItem,FOOD_ITEM_KINDS,DESK_ITEM_KINDS,THROWABLE_ITEM_KINDS} from './game-actors.js?v=campus-313&rev=313';
-import {loadStudentAssets} from './student-assets.js?v=campus-313&rev=313';
+import {loadStudentAssets} from './student-assets.js?v=campus-313&rev=315';
 import {CLASSROOM_PROP_SOURCES,restDeskItem} from './prop-assets.js?v=campus-83';
 import {createDrawerPickTarget,pickDrawerItem} from './drawer-picking.js?v=campus-83';
 import {loadDeskModel,loadTeacherModel} from './imported-actors.js?v=campus-313&rev=313';
@@ -606,13 +606,13 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
     const normal=await getRolePreviews();
     return alive&&normal?rolePortraits.doubao(renderer):null;
   }
-  const itemEffects50=createItemEffects50(scene,{camera,floorAt:effectFloor,getActor:id=>id===-1?teacher:pupilRecords[id]?.actor});
   const studentView=createStudentViewPose();
   const hands=createDeskHands({createHand:importedStudents?.createHand,studentView});hands.group.visible=false;scene.add(camera);
   // The teacher uses its own original skin, forearms and skeleton.
   const teacherHands=createDeskHands({createHand:importedStudents?.createTeacherHand});teacherHands.group.visible=false;
   const studentSeatHands=createSeatedHandAlignment(hands),teacherSeatHands=createSeatedHandAlignment(teacherHands);
   const firstPersonView=createFirstPersonView(renderer,camera,[hands.group,teacherHands.group]);
+  const itemEffects50=createItemEffects50(scene,{camera,viewAnchor:firstPersonView.anchor,floorAt:effectFloor,getActor:id=>id===-1?teacher:pupilRecords[id]?.actor});
   const sceneGrip=createPropGripLayer();let gripBook=null;
   const mapActivityView=createMapActivityView(scene);
   const schoolFinish=createSchoolMaterialFinish(renderer,[...variants.specialRoots,variants.group],campus.lift);
@@ -1422,7 +1422,7 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
       startBellCap.position.x=gameplay.stage==='seating'?6.075:6.10;
       updateDrawerItems(gameplay,handState);updateTeacher(gameplay,activeDt);
       if(teacher&&teacherRoot.visible&&gameplay.teacher?.seated)seatedMusic.apply(teacher,broadcastScale(broadcastBeat(gameplay)));
-      markStage('teacherDrawers');updatePupils(gameplay,gameplay.actorsFrozenAt??gameTime,gameplay.stage==='dismissal'?0:activeDt);markStage('pupils');itemEffects50.update(gameplay);
+      markStage('teacherDrawers');updatePupils(gameplay,gameplay.actorsFrozenAt??gameTime,gameplay.stage==='dismissal'?0:activeDt);markStage('pupils');
       if(gameplay.workshop&&!workshopFX)workshopFX=createWorkshopFX(THREE,scene,{floorAt:effectFloor});
       if(gameplay.workshop&&!patrolFX)patrolFX=createPatrolFX(THREE,scene,camera);
       patrolFX?.update(gameplay.stage==='class'?gameplay:null);
@@ -1463,6 +1463,9 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
         rest:!asTeacher&&!item.visible&&!studyBook&&!player.drawerOpen&&!player.officeChair&&!player.mapActivity
       });
     }
+    // Sitting can move both the hand and its food just for this draw.
+    // Sample that final pose before the alignment is restored.
+    if(gameplay)itemEffects50.update(gameplay,!asTeacher&&hands.group.visible&&player?.eating?hands.getProp(gameplay.selected):null);
     const contactPads=updatePageContact(seatedHandsInWorld&&!asTeacher&&player?.seated&&!player.drawerOpen&&!player.officeChair&&!gripBook&&
       !isNightFloor()&&deskBooks.get(player.seatId)?.visible?studentSeatHands:null);
     handShadows.end(contactPads);
