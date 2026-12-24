@@ -78,12 +78,15 @@ function sigil(id,i){
 }
 
 // The guide, room notebook and result sheet must all use the same skin.
+export function teacherPortrait(workshop){
+  return workshop?'./assets/portraits/workshop-teacher312.webp':'./assets/portraits/teacher.webp';
+}
 export function studentPortrait(id,workshop){
   const role=['boy','girl','glasses','ponytail'].includes(id)?id:'boy';
   return './assets/portraits/'+(workshop?'workshop-'+role+'310':role)+'.webp';
 }
 
-export function setupWorkshop(dialog,settings,names,save){
+export function setupWorkshop(dialog,settings,save){
   const $=selector=>dialog.querySelector(selector);
   const toggle=$('#workshop-toggle'),student=$('#workshop-student'),preview=$('#workshop-kit');
   const roles=$('.workshop-roles');
@@ -93,8 +96,8 @@ export function setupWorkshop(dialog,settings,names,save){
   function show(id){
     const kit=KITS[id];
     for(const b of roles.children)b.setAttribute('aria-pressed',String(b.dataset.kit===id));
-    const title=id==='teacher'?kit.title:kit.reference;
-    const detail=id==='teacher'?'招式参考 · '+kit.reference:kit.title;
+    const title=kit.reference;
+    const detail=id==='teacher'?'四臂老师':kit.title;
     preview.innerHTML='<h3>'+icon(id)+title+'<small>'+detail+'</small></h3>'+kit.skills.map((skill,i)=>
       '<div class="workshop-row"><kbd>'+keys[i]+'</kbd>'+sigil(id,i)+'<div><b>'+skill.name+'</b><p>'+skill.description+'</p></div><strong>'+skill.cost+'</strong></div>'
     ).join('');
@@ -102,8 +105,9 @@ export function setupWorkshop(dialog,settings,names,save){
   for(const id of ['boy','glasses','girl','ponytail','teacher']){
     const button=document.createElement('button');
     button.type='button';button.dataset.kit=id;
-    const image=id==='teacher'?'<span>'+icon('teacher')+'</span>':'<img width="52" height="52" alt="" src="'+studentPortrait(id,true)+'">';
-    button.innerHTML=image+(id==='teacher'?(names[id]||'男老师'):KITS[id].reference);
+    const src=id==='teacher'?teacherPortrait(true):studentPortrait(id,true);
+    const image='<img width="52" height="52" alt="" src="'+src+'">';
+    button.innerHTML=image+KITS[id].reference;
     button.addEventListener('click',()=>show(id));
     roles.append(button);
   }

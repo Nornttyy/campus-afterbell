@@ -1,6 +1,6 @@
-import {studentPortrait} from './workshop-menu309.js?v=campus-309&rev=310';
+import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=312';
 import {computerControls} from './computer-rules55.js?v=campus-287&rev=287';
-import {attacks} from './teacher-attacks129.js?v=campus-309&rev=309';
+import {attacks} from './teacher-attacks129.js?v=campus-312&rev=312';
 import {readControls,keyLabel} from './control-settings64.js?v=campus-249&rev=249';
 // Presentation consumes authoritative scores; names and points are never
 // invented from an animation or inferred from the number of eaten objects.
@@ -8,7 +8,7 @@ export function hud54Model(s){
  const rows=(s.leaderboard||[]).filter(p=>Number.isFinite(p.points)&&p.points>=0).map(p=>({id:p.id,name:String(p.name||'同学'),points:p.points,caught:!!p.caught,isSelf:!!p.isSelf})).sort((a,b)=>b.points-a.points||a.id-b.id);
  return {rows,score:s.score,target:s.target,caught:s.caughtCount,total:s.teamSize,winner:s.status==='won'?'学生':'老师',reason:s.status==='won'?'捣蛋度已满':s.resultReason==='timeout'?'下课时间到':s.resultReason==='teacher-left'?'老师已离开':'所有学生已抓捕',teacherName:s.teacher?.name||'老师'};
 }
-import {heldUseLabel} from './round-guide287.js?v=campus-309&rev=309';
+import {heldUseLabel} from './round-guide287.js?v=campus-312&rev=312';
 export {heldUseLabel};
 export function createReferenceHUD({document:doc=globalThis.document,root,bindings=readControls,touchMode=()=>false}){
  if(!doc?.createElement||!root?.append)return {update(){},finish(){},dispose(){}};
@@ -31,7 +31,7 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
  speedBadge.append(make('b',null,'音乐加速'));
  $('#round-target').parentNode.append(gains);root.append(inspiration);
  let lastRank='',lastHeld='',lastPrompt=null,lastGuide=null,previousScore=null,previousRound=null,lastHints='';
- const row=(p,i,teacher=false)=>{const n=make('div',teacher?'rank-row teacher-result':'rank-row');n.dataset.self=String(p.isSelf);n.append(Object.assign(make('img','rank-avatar'),{src:teacher?'./assets/portraits/teacher.webp':studentPortrait(p.variant,p.workshop),alt:''}),make('span','rank-name',teacher&&p.name==='老师'?'老师':p.name+'（'+(teacher?'老师':'学生')+'）'),make('strong','rank-points',teacher?'抓捕：'+p.points:'+'+Math.floor(p.points+1e-8)));return n;};
+ const row=(p,i,teacher=false)=>{const n=make('div',teacher?'rank-row teacher-result':'rank-row');n.dataset.self=String(p.isSelf);n.append(Object.assign(make('img','rank-avatar'),{src:teacher?teacherPortrait(p.workshop):studentPortrait(p.variant,p.workshop),alt:''}),make('span','rank-name',teacher&&p.name==='老师'?'老师':p.name+'（'+(teacher?'老师':'学生')+'）'),make('strong','rank-points',teacher?'抓捕：'+p.points:'+'+Math.floor(p.points+1e-8)));return n;};
  function keyLine(key,label){const prefs=bindings();key=touchMode()?({'E':'交互','Q':'返回','鼠标':'使用'}[key]||key):key==='E'?keyLabel(prefs.keys.interact):key==='Q'?keyLabel(prefs.keys.return):key==='鼠标'?keyLabel(prefs.keys.use):key;const line=make('span','input-line');const cap=make('kbd');if(key==='鼠标左键'||key==='鼠标右键'){cap.className='mouse-key';cap.dataset.button=key==='鼠标左键'?'left':'right';cap.setAttribute('aria-label',key);cap.title=key;}else cap.textContent=key;line.append(cap,make('span',null,label));return line;}
  return{
   update(s,actionText){
@@ -123,7 +123,7 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
    logo.src=new URL('./assets/'+team+'-victory205.webp',import.meta.url).href;
    title.replaceChildren(logo);
    $('#result-score').textContent=Math.floor(m.score+1e-8)+' / '+m.target;$('#result-goal').textContent='捣蛋度';caught.textContent=m.caught+' / '+m.total;$('#result-detail').textContent=m.reason;
-   table.replaceChildren(row({name:m.teacherName,points:m.caught},0,true),...m.rows.map((p,i)=>{const skin=s.students?.find(a=>a.id===p.id)?.character;return row({...p,workshop:s.workshop,variant:['boy','girl','glasses','ponytail'].includes(skin)?skin:['boy','girl','glasses','ponytail'][p.id%4]||'boy'},i);}));
+   table.replaceChildren(row({name:m.teacherName,points:m.caught,workshop:s.workshop},0,true),...m.rows.map((p,i)=>{const skin=s.students?.find(a=>a.id===p.id)?.character;return row({...p,workshop:s.workshop,variant:['boy','girl','glasses','ponytail'].includes(skin)?skin:['boy','girl','glasses','ponytail'][p.id%4]||'boy'},i);}));
   },
   dispose(){ranking.remove();held.remove();gains.remove();inspiration.remove();settings.remove();}
  };
