@@ -73,12 +73,38 @@ function checkComplexion(root,role,shader){
   assert.ok(uv.getY(i)<.5&&!_garment?.getW(i));
  }
  assert.ok(marked>850);
+ assert.ok(shader.uniforms.castSkinTone.value.isColor);
+ assert.match(shader.fragmentShader,/#ifdef CAMPUS_DAY_LIGHT[^#]*castSkinTone[^#]*#endif/);
+ assert.match(shader.fragmentShader,/#ifdef CAMPUS_DAY_LIGHT[^#]*eyeLight[^#]*castLids[^#]*castInk[^#]*#endif/);
+ if(role==='male'){
+  // The face and white use different attributes along the entire rim.
+  // Verify both copies stay together after the rest surface is reshaped.
+  const point=i=>[position.getX(i),position.getY(i),position.getZ(i)].join(',');
+  const rim=new Map();
+  for(let i=0;i<position.count;i++)if(castSkin.getX(i))rim.set(point(i),i);
+  const sides=[0,0];
+  for(let i=0;i<position.count;i++){
+   if(uv.getY(i)<.5)continue;
+   const j=rim.get(point(i));
+   if(j===undefined)continue;
+   for(const attr of [body.geometry.attributes.skinIndex,body.geometry.attributes.skinWeight]){
+    for(let k=0;k<4;k++)assert.equal(attr.getComponent(i,k),attr.getComponent(j,k),'socket skinning seam');
+   }
+   sides[Number(position.getX(i)>0)]++;
+  }
+  assert.equal(sides[0]+sides[1],366,'no open edges between white and face');
+  assert.ok(sides.every(n=>n>160));
+ }
  assert.match(shader.vertexShader,/position\/castUnit,castSkin/);
  assert.match(shader.fragmentShader,/skinPoint\.w/);
  const hands=root.getObjectByName('Hands');
  if(hands){
   assert.ok(hands.material.customProgramCacheKey().includes('cast-palms304'));
   assert.ok(hands.material.color.g>0&&hands.material.color.b>0);
+  const palm={...T.ShaderLib.lambert,uniforms:{}};
+  hands.material.onBeforeCompile(palm);
+  assert.ok(palm.uniforms.castSkinTone.value.equals(shader.uniforms.castSkinTone.value));
+  assert.match(palm.fragmentShader,/#ifdef CAMPUS_DAY_LIGHT[^#]*castSkinTone[^#]*#endif/);
  }
 }
 
