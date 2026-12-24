@@ -1,8 +1,8 @@
-import {studentPortrait} from './workshop-menu309.js?v=campus-309&rev=310';
-import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-309&rev=309';
-import {useVerb} from './round-guide287.js?v=campus-309&rev=309';
+import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=312';
+import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-312&rev=312';
+import {useVerb} from './round-guide287.js?v=campus-312&rev=312';
 import {computerControls} from './computer-rules55.js?v=campus-287&rev=287';
-import {createRadioUI} from './radio-player93.js?v=campus-309&rev=309';
+import {createRadioUI} from './radio-player93.js?v=campus-312&rev=312';
 import {RULE_FIELDS,tuningForm,readTuning} from './round-tuning93.js?v=campus-271&rev=271';
 import {readControls,applyTouchStyle,actionForCode,usesTouchControls} from './control-settings64.js?v=campus-249&rev=249';
 // Browser input and presentation only; score, inventory and Snake live on the server.
@@ -56,7 +56,7 @@ export function createSessionUI({root,commands}){
    for(const m of members){
     const row=document.createElement('li'),avatar=document.createElement('img'),name=document.createElement('span');
     const student=m.character!=='teacher'&&m.role!=='teacher'&&m.rolePreference!=='teacher';
-    avatar.className='book-avatar';avatar.alt='';avatar.src=new URL(studentPortrait(m.character,workshop&&student),import.meta.url).href;
+    avatar.className='book-avatar';avatar.alt='';avatar.src=new URL(workshop&&!student?teacherPortrait(true):studentPortrait(m.character,workshop),import.meta.url).href;
     name.textContent=m.name+(m.id===(room?.hostId||'solo')?'（房主）':'')+(m.connected===false?'（离线）':'');
     row.append(avatar);row.append(name);list.append(row);
     if(!room)continue;

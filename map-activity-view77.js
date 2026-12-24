@@ -1,10 +1,10 @@
 import * as T from './vendor/three.module.js';
 import {PLAYGROUND_LAYOUT} from './playground-layout70.js?v=campus-299&rev=299';
 import {TOILET_STALLS} from './toilet-layout70.js?v=campus-299&rev=299';
-import {toiletBowl} from './map-activities77.js?v=campus-309&rev=309';
-import {broomPalm,shaftContact,activityHandTargets,plungerPose,plungerOrigin} from './map-activity-pose77.js?v=campus-309&rev=309';
-import {handFrame} from './hand-motion.js?v=campus-309&rev=309';
-import {createDeskItem,setWasteModel} from './game-actors.js?v=campus-309&rev=309';
+import {toiletBowl} from './map-activities77.js?v=campus-312&rev=312';
+import {broomPalm,shaftContact,activityHandTargets,plungerPose,plungerOrigin} from './map-activity-pose77.js?v=campus-312&rev=312';
+import {handFrame} from './hand-motion.js?v=campus-312&rev=312';
+import {createDeskItem,setWasteModel} from './game-actors.js?v=campus-312&rev=312';
 import {BUS_RESTROOM} from './bus-layout86.js?v=campus-299&rev=299';
 import {POOL_SEATS} from './pool-layout.js?v=campus-117&rev=180';
 import {setDish} from './hotpot-food94.js?v=campus-94&rev=206';

@@ -1,9 +1,9 @@
 // Optional classroom rules. Only the simulation (solo or room host) resolves
 // aim, movement, costs and contacts. Clients send a skill index, never a hit.
 import {KITS} from './workshop-kits309.js?v=campus-309&rev=309';
-import {actorFloorHeight,clearWallSegment,moveInRoom} from './classroom-layout.js?v=campus-309&rev=309';
-import {dropLoose} from './field-items116.js?v=campus-309&rev=309';
-import {driveLoose} from './loose-rigid-body200.js?v=campus-309&rev=309';
+import {actorFloorHeight,clearWallSegment,moveInRoom} from './classroom-layout.js?v=campus-312&rev=312';
+import {dropLoose} from './field-items116.js?v=campus-312&rev=312';
+import {driveLoose} from './loose-rigid-body200.js?v=campus-312&rev=312';
 
 const dist=(a,b)=>Math.hypot(b.x-a.x,b.z-a.z);
 const forward=a=>({x:Math.sin(a.yaw||0),z:Math.cos(a.yaw||0)});
@@ -146,6 +146,8 @@ export class WorkshopRound {
     if(name==='boy')this.strike(p,index);
     if(name==='girl')this.traps(p,index);
     if(name==='ponytail')this.summon(p,index);
+    // Emit once after validation, independent of hits and delayed pulses.
+    if(index===3)r._events.push({type:'workshop-ultimate',kit:name,at:this.time,recipientId:p.id});
     return true;
   }
   patrol(p,index){
