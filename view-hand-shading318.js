@@ -61,6 +61,7 @@ export function useViewHandShadows(mesh,teacher){
  };
  // Keep uniforms local to each posed hand, even if a second rig was cloned.
  const source=mesh.material,material=source.clone();
+ material.userData.sceneDaylight=true;
  material.defaultAttributeValues=source.defaultAttributeValues;
  material.customProgramCacheKey=()=>source.customProgramCacheKey()+'-hand318-'+teacher;
  material.onBeforeCompile=function(shader,renderer){
@@ -89,9 +90,14 @@ export function useViewHandShadows(mesh,teacher){
     // Retain a little local pigment, not a fixed shadow on every edge.
     #ifndef CAMPUS_NIGHT
      diffuseColor.rgb=mix(${teacher?'vec3(.958,.773,.421)':'vec3(.858,.477,.37)'},diffuseColor.rgb,.51);
+     // The original palette already included a daylight lift. Leave room
+     // for real sun and overhead lamps without clipping the knuckles.
+     #ifdef CAMPUS_SCENE_DAYLIGHT
+      diffuseColor.rgb*=${teacher?'.66':'.75'};
+     #endif
     #endif
-   `)
-   .replace('#include <opaque_fragment>',`
+    // Apply local contact to the skin before the light passes so that
+    // tube fill and window bounce respect the same gaps as direct sun.
     vec3 nHand=normalize(viewSkinNormal);
     float shade=0.;
     for(int k=0;k<4;k++){
@@ -104,16 +110,11 @@ export function useViewHandShadows(mesh,teacher){
     float fold=smoothstep(.008,${teacher?'.36':'.74'},shade);
     vec3 contact=mix(vec3(1.),${teacher?'vec3(.51,.34,.22)':'vec3(.197,.088,.072)'},fold*receive);
     #ifdef CAMPUS_NIGHT
-     outgoingLight*=mix(vec3(1.),contact,.36);
+     diffuseColor.rgb*=mix(vec3(1.),contact,.36);
     #else
-     vec3 skinN=normalize(classroomNormalV);
-     float up=dot(skinN,viewMatrix[1].xyz);
-     float lit=smoothstep(-.55,.89,.36*dot(skinN,mat3(viewMatrix)*daylightDirection)+.84*up);
-     vec3 wrap=mix(${teacher?'vec3(.937,.924,.911)':'vec3(.84,.79,.78)'},vec3(1.018,1.014,1.01),lit);
-     vec3 heel=vec3(1.)-handRegion.y*vec3(.044,.096,.102)*(1.18-.44*lit);
-     outgoingLight*=contact*wrap*heel;
+     vec3 heel=vec3(1.)-handRegion.y*vec3(.044,.096,.102);
+     diffuseColor.rgb*=contact*heel;
     #endif
-    #include <opaque_fragment>
    `);
  };
  mesh.material=material;
