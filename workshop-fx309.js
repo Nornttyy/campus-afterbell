@@ -2,7 +2,7 @@
 // late joiners see the same phase. A full freeze has no visual effect.
 const TAU=Math.PI*2;
 const {sin,cos,min,max}=Math;
-const kinds=new Set(['haste','throw','shield','pull','push','fusion','rush','punch','smash','hound','flock','tether','shadows','clone','nail','burst','echo','mark','locate']);
+const kinds=new Set(['haste','throw','shield','pull','push','fusion','rush','punch','smash','hound','flock','wheel','shadows','clone','nail','burst','echo','mark','locate']);
 
 export function createWorkshopFX(T,scene,{floorAt=()=>0}={}){
  const root=new T.Group(),pool=new Map(),shapes=new Map(),resources=new Set();
@@ -126,7 +126,8 @@ export function createWorkshopFX(T,scene,{floorAt=()=>0}={}){
   orbit:[0x250452,0x8c15fa,0xff91ff],flint:[0x370622,0xf13359,0xffc945],
   song:[0x720035,0xfb0760,0xffb6ea],jet:[0x051632,0x048ca8,0x79ffeb],
   storm:[0x100520,0xd91435,0xff8165],shadow:[0x030a27,0x214bb4,0x75ebff],
-  jade:[0x042836,0x00a485,0x8cffbe],pearl:[0x813864,0xff9fb4,0xfffad9]
+  brass:[0x100d23,0xffb124,0xffea91],eclipse:[0x080617,0x41285b,0xffdf82],
+  pearl:[0x813864,0xff9fb4,0xfffad9]
  };
  const noiseGLSL=`
   float hash(vec2 p){
@@ -571,25 +572,68 @@ export function createWorkshopFX(T,scene,{floorAt=()=>0}={}){
    wave(t,p,fade*.86,f,max(.08,radius));
   };
  }
+ // A single shared mesh for the hub, spokes and tips. The wheel faces the
+ // caster while charging, then tips onto the marked floor at impact.
+ function wheelModel(part){
+  const rim=shape('wheel-rim',()=>new T.TorusGeometry(.75,.055,8,64));
+  part(rim,0xffb43d,0,0,0,1,1,1);
+  part(ring(),0xffec9b,0,0,0,.85,.85,.85);
+  part(rim,0xffcf49,0,0,0,.31,.31,.68);
+  part(rod(),0x251734,0,0,0,.193,.074,.193,Math.PI/2);
+  part(diamond(),0xffdf77,0,0,0,.132,.132,.145);
+  for(let i=0;i<8;i++){
+   const a=i*TAU/8,x=-sin(a),y=cos(a);
+   part(rod(),0xfba83d,.5*x,.5*y,0,.035,.59,.035,0,0,a);
+   part(diamond(),0xffed9b,.55*x,.55*y,0,.069,.176,.062,0,0,a);
+   part(diamond(),0xffbe29,.842*x,.842*y,0,.092,.176,.098,0,0,a);
+   part(bead(),0xfff8d9,.757*x,.757*y,0,.081,.081,.113);
+  }
+ }
+ function wheel(node){
+  const mat=basic(0xffffff);
+  mat.vertexColors=true;
+  const disc=mesh(node,model('wheel',wheelModel),mat);
+  disc.rotation.order='YXZ';disc.renderOrder=2;
+  const shadow=rune(node,'eclipse',2),wave=rune(node,'brass',1);
+  const corona=glow(node,'brass',3),shards=sparks(node,'brass',48);
+  const arcs=stream(node,'brass',1,16);
+  return (e,t,p,r,f,fade)=>{
+   // Derive every phase from the authoritative age, even on a late packet.
+   const windup=e.windup||1,u=min(1,t/windup);
+   const slam=max(0,(u-.73)/.27)**2;
+   const after=max(0,(t-windup)/(e.duration-windup));
+   const pulse=1-(1-after)**3;
+   const size=.68*min(1,u*6),lift=(1-slam)*(2.1+.12*sin(u*TAU));
+   const power=fade*(1-after);
+   disc.position.y=f+.094+lift;
+   disc.rotation.set(-Math.PI*.5*slam,e.yaw||0,TAU*(u*.61+u*u));
+   disc.scale.setScalar(size*(1+pulse));mat.opacity=power;
+   shadow(t,p,fade*.91,f,r*min(1,.13+u*4));
+   corona(t,p,power,0,disc.position.y,0,size*(.59+2.8*slam));
+   wave(t,p,after>0?fade:0,f+.012,r*pulse);
+   arcs(t,p,after>0?power:0,f+.12,r*pulse);
+   shards(t,after,after>0?fade:0,f+.27,r,.82);
+  };
+ }
  function tracer(node,kind){
-  const colors=({rush:'storm',smash:'storm',push:'nova',fusion:'orbit',throw:'jet',tether:'jade'})[kind];
-  const fusion=kind==='fusion',rescue=kind==='tether',smash=kind==='smash';
-  const aura=glow(node,colors,fusion?2:rescue?3:1);
+  const colors=({rush:'storm',smash:'storm',push:'nova',fusion:'orbit',throw:'jet'})[kind];
+  const fusion=kind==='fusion',smash=kind==='smash';
+  const aura=glow(node,colors,fusion?2:1);
   const plasma=fusion?stream(node,'orbit',0,14):null;
-  const trail=instances(node,diamond(),rescue?1:4);
+  const trail=instances(node,diamond(),4);
   const hitNode=new T.Group();node.add(hitNode);
   const shock=kind==='push'||smash?impact(hitNode,kind):null;
   const axis=new T.Group();node.add(axis);axis.add(trail);
-  const strands=stream(axis,colors,2,rescue?5:10);
+  const strands=stream(axis,colors,2,10);
   return (e,t,p,r,f,fade)=>{
    const x=e.x,z=e.z,y=e.y??f+.85;
    const dx=(e.tx??x)-x,dy=(e.ty??y)-y,dz=(e.tz??z)-z;
    const length=Math.hypot(dx,dy,dz);
    axis.position.y=y;
    axis.quaternion.setFromUnitVectors(up,length>.001?dir.set(dx,dy,dz).normalize():up);
-   const progress=fusion?max(0,(p-.54)/.46):rescue||kind==='throw'?1:min(1,p*3.8);
-   const energy=progress*length,beamWidth=fusion ? .4:rescue ? .067:.21;
-   const width=fusion?1.2+.37*sin(Math.PI*p):rescue ? .23:kind==='throw' ? .38:.89;
+   const progress=fusion?max(0,(p-.54)/.46):kind==='throw'?1:min(1,p*3.8);
+   const energy=progress*length,beamWidth=fusion ? .4:.21;
+   const width=fusion?1.2+.37*sin(Math.PI*p):kind==='throw' ? .38:.89;
    strands(t,p,fade*.91,0,beamWidth,energy);
    if(plasma)plasma(t,p,fade,y,width*1.53);
    aura(t,p,fade,dx*progress,y+dy*progress,dz*progress,width);
@@ -615,6 +659,7 @@ export function createWorkshopFX(T,scene,{floorAt=()=>0}={}){
    case 'shield':draw=bubble(node);break;
    case 'hound':case 'clone':draw=creature(node,kind);break;
    case 'flock':draw=flock(node);break;
+   case 'wheel':draw=wheel(node);break;
    case 'nail':case 'locate':case 'mark':draw=marker(node,kind);break;
    case 'haste':case 'shadows':draw=field(node,kind==='shadows');break;
    case 'pull':draw=attractor(node);break;

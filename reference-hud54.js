@@ -1,4 +1,4 @@
-import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=312';
+import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=320';
 import {computerControls} from './computer-rules55.js?v=campus-287&rev=287';
 import {attacks} from './teacher-attacks129.js?v=campus-313&rev=313';
 import {readControls,keyLabel} from './control-settings64.js?v=campus-249&rev=249';

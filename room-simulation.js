@@ -1,4 +1,4 @@
-import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-313&rev=313';
+import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-313&rev=320';
 import {cleanupKey} from './cleanup215.js?v=campus-313&rev=313';
 import {nextStudentAppearance} from './class-dismissal92.js?v=campus-102';
 import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=185';
@@ -10,8 +10,8 @@ import {DEFAULT_ROUND_SETTINGS,validRoundSettings} from './round-settings55.js?v
 import {movementScale,groundMoveSpeed} from './movement55.js?v=campus-299&rev=309';
 const randomToken=()=>Array.from(globalThis.crypto.getRandomValues(new Uint8Array(24)),n=>n.toString(16).padStart(2,'0')).join('');
 const newMemberId=()=>globalThis.crypto.randomUUID?.()??randomToken();
-import {ClassroomRound,CLASSROOM_ACTIONS,AI_WALK_SPEEDS} from './classroom-rules.js?v=campus-313&rev=313';
-import {TeacherRound} from './teacher-rules.js?v=campus-313&rev=313';
+import {ClassroomRound,CLASSROOM_ACTIONS,AI_WALK_SPEEDS} from './classroom-rules.js?v=campus-313&rev=320';
+import {TeacherRound} from './teacher-rules.js?v=campus-313&rev=320';
 import * as Layout from './classroom-layout.js?v=campus-313&rev=313';
 import {playableCampusMap} from './campus-destinations.js?v=campus-313&rev=313';
 import {transferLiftPose,createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-313&rev=313';
@@ -125,7 +125,27 @@ export class CampusRoom{
   actor._slots=Array.from({length:this.sim._deskItemCount()},(_,id)=>this.sim._deskSlot(id));actor._selectedSlot=0;actor.action=actor._slots[0]?.action||'snack';
  }
  findToken(token){return [...this.members.values()].find(m=>m.token===token)||null;}
- preference(member,{rolePreference,character,teacherAppearance}={}){if(this.sim.stage!=='gathering'||this.sim.status!=='playing'||this.elevator.phase==='travel')throw new RoomError(409,'开始后不能换身份');member.teacherVariant='male';if(teacherAppearance!==undefined)member.teacherAppearance=resolveTeacherAppearance(teacherAppearance);if(rolePreference!==undefined)member.rolePreference=rolePreference==='teacher'?'teacher':'student';if(variants.has(character)){member.character=character;member.context.player.character=character;member.context.player.variant=character;}this.sequence++;}
+ preference(member,choice){
+  if(!choice||typeof choice!=='object'||Array.isArray(choice))throw new RoomError(400,'无效角色设置');
+  const {rolePreference,character,teacherAppearance}=choice;
+  const gathering=this.sim.stage==='gathering',workshop=this.sim.workshop==='curse';
+  // A teacher volunteer may have been assigned student at the bell. Keep
+  // the student kit selectable through seating, never the assigned role.
+  const seatingPick=workshop&&this.sim.stage==='seating'&&member.role==='student'&&
+   variants.has(character)&&Object.keys(choice).every(key=>key==='character'||choice[key]===undefined);
+  if((!gathering&&!seatingPick)||this.sim.status!=='playing'||this.elevator.phase==='travel')throw new RoomError(409,'开始后不能换身份');
+  if(workshop&&character!==undefined&&!variants.has(character))throw new RoomError(400,'无效学生角色');
+  if(gathering){
+   member.teacherVariant='male';
+   if(teacherAppearance!==undefined)member.teacherAppearance=resolveTeacherAppearance(teacherAppearance);
+   if(rolePreference!==undefined)member.rolePreference=rolePreference==='teacher'?'teacher':'student';
+  }
+  if(variants.has(character)){
+   member.character=character;
+   Object.assign(member.context.player,{character,variant:character});
+  }
+  this.sequence++;
+ }
  begin(member,settings){
   if(this.elevator.phase==='travel')throw new RoomError(409,'请等电梯到达');
   if(member.id!==this.hostId&&this.settings.bellAccess!=='all')throw new RoomError(403,'上课铃由房主控制');
@@ -249,7 +269,10 @@ export class CampusRoom{
    member.doorUse=true;member.doorId=id;member.doorTarget=desired;return true;
   }
   if(command==='travelFloor')return this.travelFloor(member,args[0]);
-  if(command==='setPreference'){this.preference(member,args[0]);return true;}
+  if(command==='setPreference'){
+   if(!Array.isArray(args)||args.length!==1)throw new RoomError(400,'无效角色设置');
+   this.preference(member,args[0]);return true;
+  }
   const allowed=member.role==='teacher'?teacherCommands:studentCommands;if(!allowed.has(command))throw new RoomError(400,'不支持的操作');
   if(!Array.isArray(args)||args.length>3)throw new RoomError(400,'操作参数错误');
   if(command==='changeRadio'&&(!member.connected||args.length!==1))return false;

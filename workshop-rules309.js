@@ -1,6 +1,6 @@
 // Optional classroom rules. Only the simulation (solo or room host) resolves
 // aim, movement, costs and contacts. Clients send a skill index, never a hit.
-import {KITS} from './workshop-kits309.js?v=campus-309&rev=309';
+import {KITS} from './workshop-kits309.js?v=campus-309&rev=320';
 import {actorFloorHeight,clearWallSegment,moveInRoom} from './classroom-layout.js?v=campus-313&rev=313';
 import {dropLoose} from './field-items116.js?v=campus-313&rev=313';
 import {driveLoose} from './loose-rigid-body200.js?v=campus-313&rev=313';
@@ -137,7 +137,6 @@ export class WorkshopRound {
     if(name==='boy'&&index===2&&(!p._slots[p._drawnSlot]?.action||p.action==='plunger'))return this.fail(p,'需要可投掷的物品');
     if(name==='girl'&&index===1&&!this.active('nail',id).length)return this.fail(p,'先放置咒钉');
     if(name==='girl'&&index===2&&!p._marks)return this.fail(p,'靠近落地的粉笔或板擦印记');
-    if(name==='ponytail'&&index===2&&!this.rescue(p))return this.fail(p,'瞄准可拉回的同学或物品');
     if(id===-1){r.setWriting?.(false);t.stamina=Math.max(0,t.stamina-cost);}
     else p._energy=Math.max(0,p._energy-cost);
     p._noteUntil=0;
@@ -273,31 +272,24 @@ export class WorkshopRound {
       pulse(0);
     }
   }
-  rescue(p){
-    const r=this.r,t=this.teacher,held=r.students[t.carriedId];
-    const peers=r.students.filter(s=>s!==p&&!s.seated&&!s.caught&&s.visible!==false&&r._team.has(s.id));
-    const ally=held&&this.target(p,12,.75,[t])?held:this.target(p,12,.65,peers);
-    const item=!ally&&this.target(p,12,.52,[...r.groundItems.values()].filter(b=>b.action!=='plunger'&&!b.litterSite));
-    if(!ally&&!item)return false;
-    const target=ally||item,a=this.point(p,.85),b=ally?this.point(ally,.9):item;
-    this.effect('tether',a,.42,.22,b);
-    if(ally){
-      if(ally===held)r._release(ally,p);
-      this.move(ally,delta(ally,p),Math.max(0,dist(ally,p)-.6));
-    }else{
-      const dest=offset(p,delta(p,item),.52);
-      this.remove(this.active('reel').find(e=>e.itemId===item.id));
-      const reel=this.effect('reel',dest,.55);reel.itemId=item.id;
-    }
-    return true;
-  }
   summon(p,index){
     const pos=this.point(p);
     if(!index){
       this.remove(this.active('hound',p.id)[0]);
       this.effect('hound',pos,15,.6,undefined,p.id);
     }else if(index===1)this.effect('flock',pos,7,4,undefined,p.id);
-    else if(index===3){
+    else if(index===2){
+      // Lock the ground point at cast time. The teacher has the full
+      // wind-up to leave the circle or get behind a wall.
+      const aim=this.aim(p,10,near(p,this.teacher,10)?[this.teacher]:[]);
+      const center=this.point(aim),windup=1;
+      const wheel=this.effect('wheel',center,windup+.55,3.5,undefined,p.id);
+      wheel.yaw=(p.yaw||0)+Math.PI;
+      wheel.windup=windup;
+      this.later(windup,()=>{
+        if(near(center,this.teacher,wheel.r)&&this.clear(center,this.teacher))this.stunTeacher(3);
+      });
+    }else if(index===3){
       for(const k of ['shadows','clone'])for(const e of this.active(k,p.id))this.remove(e);
       this.effect('shadows',pos,15,12,undefined,p.id);
       for(let i=0;i<3;i++){
@@ -328,10 +320,6 @@ export class WorkshopRound {
         if(a){a._marks=(a._marks||0)+1;this.remove(e);}
       }
       if(e.kind==='nail'&&e.attached)Object.assign(e,this.point(t,1));
-      if(e.kind==='reel'){
-        const b=r.groundItems.get(e.itemId);
-        if(b){const left=Math.max(dt,e.left+dt);driveLoose(r,b,(e.x-b.x)/left,Math.max(0,2.3-5*(e.duration-e.left)),(e.z-b.z)/left);}
-      }
       if(e.kind==='hound'&&!e.pounced){
         const dir=delta(e,t);
         e.yaw=Math.atan2(dir.x,dir.z);
@@ -417,7 +405,7 @@ export class WorkshopRound {
     const isTeacher=p.id===-1;
     const cue=(kind,a,height,n,r=.25)=>fx.push({id:-n,kind,...this.point(a,height),duration:1,left:.6,r});
     for(const e of this.effects){
-      if(e.left<=0||e.kind==='reel')continue;
+      if(e.left<=0)continue;
       if(e.kind==='nail'&&e.owner!==p.id)continue;
       if(e.kind==='hound'&&!isTeacher)cue('locate',t,2.56,900+e.id);
       fx.push({...e});
