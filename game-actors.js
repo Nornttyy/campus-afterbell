@@ -5,7 +5,7 @@ import {createGripLayer,createPropGripLayer,gripKey} from './item-grips.js?v=cam
 import {writingPageY} from './study-book58.js?v=campus-281&rev=281';
 import {printedPacket,reverseHeldPanels} from './snack-pack111.js?v=campus-113&rev=171';
 import {labelColaCan} from './cola-label.js?v=campus-117&rev=178';
-import {openFoodShell} from './food-waste.js?v=campus-117&rev=176';
+import {openFoodShell} from './food-waste.js?v=campus-117&rev=316';
 import {hotpotFood,setHeldDish} from './hotpot-food94.js?v=campus-94&rev=206';
 import {requireModelBudget} from './model-budget64.js';
 import {isHandAnimationPose} from './hand-animation-data59.js?v=campus-111';

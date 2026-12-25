@@ -1,9 +1,11 @@
 import {Euler,MathUtils,Quaternion,Vector3} from './vendor/three.module.js';
+import {createMealView} from './meal-view316.js?v=campus-316&rev=316';
 import {isSnack,snackLift} from './snack-motion196.js?v=campus-300&rev=300';
 
 // Centres and angles in the student's body frame (metres below/in front
 // of the eyes). Looking away from the drawer must leave the hands there.
 // Each item's axes refer to the existing grip mount, before personal edits.
+const openFoods=new Set(['chips','snack','noodles','banana']);
 const poses={
  drink:   [-.081,-.435,-.090, -.53, .97, .22],
  chips:   [-.123,-.548,-.120,-1.12, .40, .22],
@@ -20,8 +22,18 @@ const writingGrip=new Quaternion().setFromEuler(new Euler(.845,.374,.269));
 const writingOffset=new Vector3(.0217,-.0176,.0083);
 
 export function createStudentViewPose(){
- const target=new Vector3(),turn=new Quaternion(),inverse=new Quaternion(),socket=new Quaternion(),angles=new Euler();
+ const target=new Vector3(),socketPoint=new Vector3(),turn=new Quaternion(),inverse=new Quaternion(),socket=new Quaternion(),angles=new Euler();
+ const meal=createMealView();
+ let seatedBefore=false,arrivedAt=-Infinity;
  return {
+  seatOpen:0,
+  clearSeat(){seatedBefore=false;arrivedAt=-Infinity;this.seatOpen=0;},
+  updateSeat(time,seated,eligible){
+   if(!this.ordinary||!seated||!eligible||time<arrivedAt)arrivedAt=-Infinity;
+   else if(!seatedBefore)arrivedAt=time;
+   seatedBefore=seated;
+   this.seatOpen=1-MathUtils.smoothstep(time-arrivedAt,.12,.29);
+  },
   left:false,right:false,ordinary:true,
   // The continuous wrist mesh has a different thumb/index span from the
   // older detached hand. Seat it lower on the barrel in pen-local space.
@@ -33,7 +45,7 @@ export function createStudentViewPose(){
     .add(target.copy(writingOffset).applyQuaternion(pen.quaternion));
    palm.quaternion.premultiply(turn);
   },
-  reset(){this.left=this.right=false;},
+  reset(){meal.reset();this.left=this.right=false;},
   apply({group,arms,prop,kind,drawer,eyeHeight,seated,using,progress,oneHandedBook=false,pickupAge=Infinity}){
    const pose=poses[kind];
    const slide=drawer?.handle?.slide??drawer?.amount??0;
@@ -47,10 +59,19 @@ export function createStudentViewPose(){
     if(this.ordinary&&kind==='drink'){
      // Lift from the left of the tray, show the lid, tip the whole grip
      // once and return it. Never pulse a drink like solid food.
-     const lift=seated?1-MathUtils.smoothstep(pickupAge,0,.22):0;
+     const lift=seated?1-MathUtils.smoothstep(pickupAge,0,.24):0;
      const sip=using?MathUtils.smoothstep(progress,0,.16)*(1-MathUtils.smoothstep(progress,.86,1)):0;
-     target.set(x-.145*lift+.012*sip,y,z+.048*lift-.014*sip);
-     angles.set(.19-.69*sip-.11*lift,ry-.18*lift,rz-.17+.14*sip-.61*lift,'ZXY');
+     target.set(-.063-.125*lift+.012*sip,-.314,-.049-.042*lift+.026*sip);
+     angles.set(.19-.69*sip-.11*lift,ry-.18*lift,-.035+.28*sip-.56*lift,'ZXY');
+    }else if(this.ordinary&&openFoods.has(kind)){
+     if(using)meal.show(prop,kind);
+     // Pivot the whole item towards the mouth. Keep the five small
+     // movements in phase with eating, without re-posing the fingers.
+     const raise=using?MathUtils.smoothstep(progress,0,.095)*(1-MathUtils.smoothstep(progress,.92,1)):0;
+     const fruit=kind==='banana';
+     target.set(x+raise*(fruit?.075:.116),-.377+stroke,z+.092*raise-.43*stroke);
+     angles.set(MathUtils.lerp(rx,fruit?-.88:-1.02,raise)-1.3*stroke,
+       MathUtils.lerp(ry,fruit?-.35:-.17,raise),MathUtils.lerp(rz,fruit?.085:-.27,raise),'ZXY');
     }else if(!this.ordinary&&kind==='burger'&&using){
      target.set(-.034,-.370+stroke,-.037-.52*stroke);
      angles.set(-.92-1.3*stroke,1.45,-.31,'ZXY');
@@ -59,6 +80,13 @@ export function createStudentViewPose(){
      // the burger. Keep the five bobs tied to the simulation progress.
      target.set(x,y+stroke,z-.55*stroke);
      angles.set(rx-1.3*stroke,ry,rz,'ZXY');
+    }
+    if(this.ordinary&&drawer?.pickup&&pickupAge<.18&&(kind==='drink'||openFoods.has(kind))){
+     const pickup=drawer.pickup,t=1-MathUtils.smoothstep(pickupAge,0,.18);
+     target.lerp(socketPoint.set(pickup.x,pickup.y-eyeHeight,pickup.z),t);
+     angles.x=MathUtils.lerp(angles.x,-1.47,t);
+     angles.y*=1-t;
+     angles.z*=1-t;
     }
     target.sub(group.position).applyQuaternion(inverse);
     turn.setFromEuler(angles).premultiply(inverse);
@@ -91,7 +119,7 @@ export function createStudentViewPose(){
     hand.aimThumb?.(target.set(-side*.105,.052,.014),.61*release);
     const lateral=drawer.examCards?width*.5-.046:
       this.ordinary&&i===0?Math.min(.327,width*.37):Math.min(.267,width*.32);
-    target.set(centerX+side*lateral,lip-eyeHeight+(i ? .051 : -.011),Math.max(-.235,centerZ+depth*(i ? .25 : .425)));
+    target.set(centerX+side*lateral,lip-eyeHeight+(i ? .051 : -.011),Math.max(-.235,centerZ+depth*(i ? (this.ordinary&&!drawer.examCards?.343:.25) : .425)));
     target.sub(group.position).applyQuaternion(inverse);
     turn.setFromEuler(angles.set(i ? -1.55 : -1.43,side*.09,side*.20,'ZXY')).premultiply(inverse);
     hand.group.position.lerp(target,release);
