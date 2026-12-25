@@ -1,4 +1,4 @@
-import {CHALK_AXIS,chalkStroke} from './teacher-hand-pose278.js?v=campus-281&rev=316';
+import {CHALK_AXIS,chalkStroke} from './teacher-hand-pose278.js?v=campus-281&rev=317';
 import {createDeskSkinSupport} from './desk-rest189.js?v=campus-281&rev=281';
 import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-313&rev=313';
 import {TEACHER_PROPORTIONS} from './teacher-proportions73.js?v=campus-83';

@@ -1,4 +1,4 @@
-import {CARRY_LIFT} from './teacher-hand-pose278.js?v=campus-281&rev=316';
+import {CARRY_LIFT} from './teacher-hand-pose278.js?v=campus-281&rev=317';
 import {teacherViewHeight,STUDENT_VIEW_HEIGHT} from './camera-height58.js?v=campus-83';
 import {TEACHER_RUN_SPEED} from './movement55.js?v=campus-299&rev=309';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';

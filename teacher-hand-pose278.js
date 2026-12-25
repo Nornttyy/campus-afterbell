@@ -170,6 +170,8 @@ export function stageCarry(view,pass){
 // Keep the vertex positions and weights of the entire palm and fingers.
 // Swap both the rim and the cap together; the ordinary idle/walk mesh stays intact.
 export function createCarryCuff(hand,writing=false){
+ // The new hand ends at its own short wrist, even during carry.
+ if(hand.userData?.viewHand)return {set(){},dispose(){}};
  let enabled=false;
  const parts=[];
  function set(active){

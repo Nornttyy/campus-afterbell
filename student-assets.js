@@ -122,13 +122,9 @@ function cloneSkin(source){
 // the bind pose so the valleys remain joined to the hair through animation.
 export async function loadStudentAssets({corridorEntry=false}={}){
  const loader=new GLTFLoader(),sources={},pending=new Map();
- const handManager=new T.LoadingManager().setURLModifier(url=>url.endsWith('/shared-91f9bbacccfcbac153d1.jpg')?
-   new URL('./assets/materials/teacher-hands259.webp',import.meta.url).href:url);
- const handLoader=new GLTFLoader(handManager);
  async function load(file){
-  const source=file.startsWith('teacher-hand-')?handLoader:loader;
-  const version=file.endsWith('300')?'mesh-307':'mesh-64';
-  const model=await source.loadAsync(new URL(`./assets/models/${file}.glb?v=${version}`,import.meta.url).href);
+  const version=file.endsWith('-317')?'mesh-317':file.endsWith('300')?'mesh-307':'mesh-64';
+  const model=await loader.loadAsync(new URL(`./assets/models/${file}.glb?v=${version}`,import.meta.url).href);
   requireModelBudget(model,file);return model;
  }
  function prepare(variant){
@@ -143,11 +139,11 @@ export async function loadStudentAssets({corridorEntry=false}={}){
  }
  const variants=Object.keys(STUDENT_ASSETS);
  const [hands]=await Promise.all([
-  Promise.all(['ponytail-hand-left-v2','ponytail-hand-right-v2','teacher-hand-left-v1','teacher-hand-right-v1'].map(load)),
+  Promise.all(['student-hand-left-317','student-hand-right-317','teacher-hand-left-317','teacher-hand-right-317'].map(load)),
   Promise.all((corridorEntry?[]:variants).map(prepare))
  ]);
  return {prepare,has:variant=>Boolean(sources[variant]),prepareAll:()=>Promise.all(variants.map(prepare)),
- createStudent:(options={})=>{const variant=normalizeStudentVariant(options.variant,options),source=sources[variant];return createRiggedStudent({scene:cloneSkin(source.scene),animations:source.animations},{...options,variant,metric:true,motionProfile:source.parser.json.asset.extras.characters40,asset:STUDENT_ASSETS[variant].file});},createHand:(side,scale)=>createRiggedPalm(hands[side<0?0:1],side,scale),createTeacherHand:(side,scale)=>{const hand=createRiggedPalm(hands[side<0?2:3],side,scale,'teacher');hand.group.userData.characterRole='teacher';hand.group.userData.asset=side<0?'teacher-hand-left-v1':'teacher-hand-right-v1';return hand;}};
+ createStudent:(options={})=>{const variant=normalizeStudentVariant(options.variant,options),source=sources[variant];return createRiggedStudent({scene:cloneSkin(source.scene),animations:source.animations},{...options,variant,metric:true,motionProfile:source.parser.json.asset.extras.characters40,asset:STUDENT_ASSETS[variant].file});},createHand:(side,scale)=>createRiggedPalm(hands[side<0?0:1],side,scale),createTeacherHand:(side,scale)=>{const hand=createRiggedPalm(hands[side<0?2:3],side,scale,'teacher');hand.group.userData.characterRole='teacher';return hand;}};
 }
 export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,variant='boy',glasses=false,metric=gltf.parser?.json?.asset?.extras?.characters40?.normalized===true,motionProfile=gltf.parser?.json?.asset?.extras?.characters40||{},asset=null,referenceShape=true,barrette=null}={}){
  variant=normalizeStudentVariant(variant,{glasses});glasses=variant==='glasses';
@@ -527,16 +523,19 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
 }
 export function createRiggedPalm(gltf,side,scale=1,role='student'){
  const group=new T.Group();group.name=side<0?'left-desk-hand':'right-desk-hand';group.userData.asset='tripo-palm-only';group.userData.fingersPerHand=4;
- group.userData.shortForearm=Boolean(gltf.parser?.json?.asset?.extras?.characters40?.shortForearm);
+ const profile=gltf.parser?.json?.asset?.extras?.characters40;
+ group.userData.shortForearm=Boolean(profile?.shortForearm);
  if(group.userData.shortForearm)group.userData.asset='tripo-hand-short-forearm';
- group.userData.firstPersonScale=gltf.parser?.json?.asset?.extras?.characters40?.parts?.includes('palm')?.60:1;
- group.userData.ponytailGrip=role==='student'&&!!gltf.parser?.json?.asset?.extras?.characters40?.continuousWrist;
+ group.userData.viewHand=profile?.viewHand;
+ if(profile?.viewHand)group.userData.asset=gltf.parser.json.meshes[0].name;
+ group.userData.firstPersonScale=profile?.parts?.includes('palm')?.60:1;
+ group.userData.ponytailGrip=role==='student'&&!!profile?.continuousWrist;
  const model=cloneSkin(gltf.scene);group.add(model);group.scale.setScalar(scale);
  const bones={};let mesh;
  model.traverse(o=>{if(o.isBone)bones[o.name.replace(/^mixamorig[:_]?/,'')]=o;if(o.isMesh){if(!mesh||o.geometry.attributes.position.count>mesh.geometry.attributes.position.count)mesh=o;o.castShadow=false;o.frustumCulled=false;}});
  for(const bone of Object.values(bones))bone.quaternion.normalize();
- if(role==='student'&&!gltf.parser?.json?.asset?.extras?.characters40?.continuousWrist)model.traverse(o=>{if(o.isMesh)useStudentHandSkin(o,side);});
- if(role==='teacher')model.traverse(o=>{if(o.isSkinnedMesh)useTeacherWristSkin(o);});
+ if(role==='student'&&!profile?.continuousWrist)model.traverse(o=>{if(o.isMesh)useStudentHandSkin(o,side);});
+ if(role==='teacher'&&!group.userData.viewHand)model.traverse(o=>{if(o.isSkinnedMesh)useTeacherWristSkin(o);});
  useCharacterBaseColor(model);
  // The hand pass uses basic materials, the seated and outdoor passes
  // use the lit variant. Carry the same palm-specific falloff across both.

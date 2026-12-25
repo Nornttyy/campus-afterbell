@@ -81,6 +81,10 @@ function sample(grip,age,erasing){
  target.set((2*x-1)*aspect*vertical*depth,(1-2*y)*vertical*depth,-depth);
  const lift=smoothstep(t,.052,.173);
  angles.set(-.59+.48*lift-.13*drop,.22-.48*flick,.77+.33*lift+.57*flick+.11*drop,'ZXY');
+ // Once free of the prop, show the three fingers, with the thumb
+ // folding behind them. Do not turn the held eraser or change the arc.
+ const follow=wrist.userData.viewHand===317?open:0;
+ angles.z+=.39*follow;
  turn.setFromEuler(angles);
  offset.set(-.01,.098,-.015).multiply(wrist.scale).applyQuaternion(turn);
  target.sub(offset);
@@ -92,7 +96,7 @@ function sample(grip,age,erasing){
  }
  wrist.position.lerp(target,weight);
  wrist.quaternion.slerp(turn,weight);
- fingers(grip,(erasing?.75:.80)*(1-open)+.055*open,.79-.70*open,open,weight);
+ fingers(grip,(erasing?.75:.80)*(1-open)+.055*open,.79-.70*open+.44*follow,open,weight);
 }
 
 export function applyTeacherThrow(state,grip){
