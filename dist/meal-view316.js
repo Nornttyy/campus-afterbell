@@ -1,0 +1,106 @@
+import * as T from './vendor/three.module.js';
+import {openFoodShell} from './food-waste.js?v=campus-117&rev=316';
+
+// Build the food inside the actual grip mount. All measurements here are
+// local to the bag, before the wrist roll and the player's saved edits.
+function contents(kind,rim){
+ const positions=[],colors=[],indices=[];
+ function piece(shape,tint,x,y,z,rx=0,ry=0,rz=0){
+  shape.rotateX(rx).rotateY(ry).rotateZ(rz).translate(x,y,z);
+  const first=positions.length/3,p=shape.attributes.position,color=new T.Color(tint);
+  for(let i=0;i<p.count;i++){
+   positions.push(p.getX(i),p.getY(i),p.getZ(i));
+   const spice=kind==='snack'||kind==='chips';
+   const grain=spice?.77+.23*Math.sin(i*117.7+p.getY(i)*800):1;
+   const light=grain*(.56+.44*T.MathUtils.smoothstep(p.getY(i),rim-.015,rim+.014));
+   colors.push(color.r*light,color.g*light,color.b*light);
+  }
+  for(const i of shape.index.array)indices.push(i+first);
+  shape.dispose();
+ }
+ if(kind==='chips'){
+  // Bend the two lips of each crisp in opposite directions.
+  const crisps=[[-.029,-.007,.007,-.28],[-.001,-.010,.013,.18],[.028,-.006,.005,.37],
+    [-.018,.005,.001,.29],[.016,.006,.006,-.26],[.000,.015,-.005,.07]];
+  for(const [i,[x,z,h,turn]] of crisps.entries()){
+   const shape=new T.SphereGeometry(1,16,10),p=shape.attributes.position;
+   for(let j=0;j<p.count;j++){
+    const a=p.getX(j),b=p.getY(j);
+    p.setXYZ(j,.018*a,.021*b,.002*p.getZ(j)+.004*(a*a-b*b));
+   }
+   piece(shape,[0xd8800b,0xffb621,0xff940c][i%3],x,rim+h,z,turn,.16*i-.4,turn);
+  }
+ }else if(kind==='snack'){
+  for(let i=0;i<10;i++){
+   const h=.040+.004*Math.sin(i*4)+.006*Math.cos(i*1.38);
+   const stick=new T.CylinderGeometry(.0058,.0062,h,16,12),p=stick.attributes.position;
+   for(let j=0;j<13*17;j++){
+    const r=(j%17)%2===0?.77:1;
+    p.setXYZ(j,r*p.getX(j),p.getY(j),r*p.getZ(j));
+   }
+   piece(stick,i%3===1?0xba3810:0xe7570d,(i-4.5)*.0127,rim+h*.5-.012,.007,.06,0,(5-i)*.019);
+  }
+ }else if(kind==='noodles'){
+  for(let i=0;i<6;i++){
+   const points=[];
+   for(let j=0;j<=42;j++)points.push(new T.Vector3(.0021*(j-21),.003*Math.sin(j*1.42+i),0));
+   piece(new T.TubeGeometry(new T.CatmullRomCurve3(points),64,.0026,5),i%2?0xf5bc55:0xf4a138,
+     0,rim+.004*(i%3),i<3?-.005:.006);
+  }
+ }else{
+  // The peel meets the original curved fruit where it emerges from the fist.
+  const profile=[[.022,-.012],[.023,.012],[.021,.042],[.018,.064],[.014,.078],[.008,.085],[0,.088]];
+  const fruit=new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),24);
+  const p=fruit.attributes.position;
+  for(let i=0;i<p.count;i++)p.setX(i,p.getX(i)-.025*(p.getY(i)/.088)**2);
+  piece(fruit,0xfff2cb,.017,rim,0);
+  for(let i=0;i<3;i++){
+   const curl=new T.CatmullRomCurve3([new T.Vector3(.016,-.008,0),new T.Vector3(.029,.011,0),
+    new T.Vector3(.041,.007,0),new T.Vector3(.053,-.018,0),new T.Vector3(.059,-.042,0)]);
+   const strip=new T.TubeGeometry(curl,16,.0035,8).scale(1,1,4);
+   piece(strip,0xffcf3d,.017,rim,0,0,2.094*i+.32);
+  }
+ }
+ const geometry=new T.BufferGeometry();
+ geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+ geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ geometry.setIndex(indices);geometry.computeVertexNormals();geometry.computeBoundingBox();
+ const mesh=new T.Mesh(geometry,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));
+ mesh.name='exposed-'+kind;
+ return mesh;
+}
+
+function openMeal(prop,kind){
+ const source=new T.Group(),closed=prop.children.filter(c=>c.visible);
+ for(const part of closed)source.add(part.clone());
+ const open=openFoodShell(source,kind);
+ const rim=new T.Box3().setFromObject(open,true).max.y;
+ const food=contents(kind,rim);
+ open.name='opened-'+kind;
+ open.add(food);prop.add(open);
+ const outlet=food.geometry.boundingBox.getCenter(new T.Vector3());
+ outlet.y=food.geometry.boundingBox.max.y;
+ if(kind==='banana')outlet.set(-.008,rim+.088,0);
+ return {open,closed,prop,outlet};
+}
+
+export function createMealView(){
+ const prepared=new WeakMap();
+ let active=null;
+ return {
+  show(prop,kind){
+   if(!prepared.has(prop))prepared.set(prop,openMeal(prop,kind));
+   active=prepared.get(prop);
+   for(const part of active.closed)part.visible=false;
+   active.open.visible=true;
+   prop.userData.biteOrigin=active.outlet;
+  },
+  reset(){
+   if(!active)return;
+   active.open.visible=false;
+   for(const part of active.closed)part.visible=true;
+   delete active.prop.userData.biteOrigin;
+   active=null;
+  }
+ };
+}

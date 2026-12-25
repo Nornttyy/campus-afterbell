@@ -84,6 +84,36 @@ function barrelGap(rig,hand,pen){
  return gaps;
 }
 
+test('sitting at a desk plants open hands, then closes both without sliding the wrists or leaking into workshop mode',async t=>{
+ const actor=createRiggedStudent(await fittedStudent(STUDENT_ASSETS.boy.file,'boy'),{variant:'boy',seated:true,metric:true});
+ const view=createStudentViewPose(),hands=createDeskHands({studentView:view,
+  createHand:(s,k)=>createRiggedPalm(assets[s<0?0:1],s,k)});
+ t.after(()=>{actor.dispose();hands.dispose?.();});
+ const anchor=new Group(),alignment=createSeatedHandAlignment(hands);
+ anchor.add(hands.group);anchor.position.y=1.43;anchor.rotation.y=Math.PI;
+ actor.setMood('listening');
+ actor.setMotion({seated:true,restDesk:deskRestSurface('classroom')});
+ actor.update(0);actor.group.updateMatrixWorld(true);
+ hands.update(0,{seated:true,carrying:false,freeLook:true});anchor.updateMatrixWorld(true);
+ const pads=[V(),V(),V(),V()];
+ function sample(open,ordinary=true){
+  view.seatOpen=open;view.ordinary=ordinary;
+  assert.ok(alignment.apply(actor,null,'left',{view,rest:true}));
+  anchor.updateMatrixWorld(true);
+  assert.ok(alignment.samplePads(pads));
+  const result=[0,2].map(i=>({reach:pads[i].distanceTo(pads[i+1]),wrist:pads[i+1].clone().setY(0)}));
+  alignment.restore();anchor.updateMatrixWorld(true);
+  return result;
+ }
+ const start=sample(1),middle=sample(.5),end=sample(0);
+ for(const i of [0,1]){
+  assert.ok(start[i].reach>middle[i].reach&&middle[i].reach>end[i].reach);
+  assert.ok(start[i].reach-end[i].reach>.025);
+  assert.ok(start[i].wrist.distanceTo(end[i].wrist)<.001);
+ }
+ assert.deepEqual(sample(1,false),sample(0,false));
+});
+
 for(const [variant,{file}] of Object.entries(STUDENT_ASSETS))test(variant+' supports the page while spinning, writing and catching again on a turned desk',async t=>{
  const actor=createRiggedStudent(await fittedStudent(file,variant),{variant,seated:true,metric:true});
  const view=createStudentViewPose(),hands=createDeskHands({studentView:view,
@@ -94,6 +124,8 @@ for(const [variant,{file}] of Object.entries(STUDENT_ASSETS))test(variant+' supp
  actor.group.updateMatrixWorld(true);
  anchor.add(hands.group);anchor.position.copy(actor.group.position);anchor.position.y+=1.43;
  anchor.rotation.y=actor.group.rotation.y+Math.PI;
+ const camera=new PerspectiveCamera(56,16/9,.01,10);
+ camera.rotation.x=-.62;anchor.add(camera);
  sheet.rotation.set(Math.PI/2,actor.group.rotation.y,0,'YXZ');
  sheet.position.set(0,bookSpineHeight(Math.PI/2),TEXTBOOK.flatSeatDistance).applyMatrix4(actor.group.matrixWorld);
  sheet.updateMatrixWorld(true);
@@ -131,6 +163,9 @@ for(const [variant,{file}] of Object.entries(STUDENT_ASSETS))test(variant+' supp
    const nib=o=>o.localToWorld(V(0,SCHOOL_PEN.tipY,0));
    assert.ok(nib(prop).distanceTo(nib(pen))<.001);
    assert.ok(Math.max(gap.Thumb,gap.Index)<.0025,'lost pinch '+n);
+   const shaft=prop.getWorldPosition(V()).project(camera).sub(nib(prop).project(camera));
+   const degrees=Math.atan2(shaft.y,shaft.x*camera.aspect)*180/Math.PI;
+   assert.ok(degrees>29&&degrees<36,'pen projected at '+degrees+' degrees');
   }else{
    const direction=V(0,1,0).transformDirection(prop.matrixWorld);
    assert.ok(direction.dot(V(0,1,0).transformDirection(pen.matrixWorld))>.99999);

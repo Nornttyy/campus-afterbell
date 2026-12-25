@@ -1,4 +1,4 @@
-import {createSnackCrumbs} from './snack-crumbs314.js?v=campus-314&rev=315';
+import {createSnackCrumbs} from './snack-crumbs314.js?v=campus-314&rev=316';
 import {GROUND_ITEM_SCALE} from './ground-item-size191.js?v=campus-274&rev=274';
 import * as T from './vendor/three.module.js';
 

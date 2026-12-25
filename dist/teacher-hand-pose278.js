@@ -80,18 +80,39 @@ export function chalkStroke(time,plane,rootY){
 
 // Keep the authored first-person grip, including its prop offsets. Project
 // the real tip along the eye ray onto the independent hand render pass.
-export function alignChalkInView(palm,prop,worldChalk,camera){
+export function alignChalkInView(palm,prop,worldChalk,camera,board=null,progress=0){
  // The hand pass has its own model axes and an authored prop mount.
  // Match the visible shaft first, then put the tip on the same camera ray.
  const shaft=mesh=>new Vector3().setFromMatrixColumn(mesh.matrixWorld,1).normalize();
  prop.updateWorldMatrix(true,false);
  worldChalk.updateWorldMatrix(true,false);
- const rotation=new Quaternion().setFromUnitVectors(shaft(prop),shaft(worldChalk));
+ const direction=shaft(worldChalk);
+ if(board){
+  // Roll the entire pinch out of the line of sight. The fingers
+  // otherwise hide the exposed end when viewed from below.
+  direction.x*=1.75;
+  direction.y+=.48;
+  direction.z*=.47;
+  direction.normalize();
+ }
+ const rotation=new Quaternion().setFromUnitVectors(shaft(prop),direction);
  const parent=palm.parent.getWorldQuaternion(new Quaternion());
  palm.quaternion.premultiply(parent.clone().invert().multiply(rotation).multiply(parent));
  const eye=camera.getWorldPosition(new Vector3());
  const ray=worldChalk.localToWorld(new Vector3(0,.055,0)).sub(eye);
- ray.clampLength(0,.66).add(eye);
+ // In the first-person pass carry the short strokes along the upper
+ // writing band. Use board coordinates, so the player can still look
+ // away. The real board and the spectator skeleton never move with the HUD.
+ if(board){
+  const line=progress*4,phase=line%1;
+  const across=MathUtils.smoothstep(phase,0,.82)-MathUtils.smoothstep(phase,.82,1);
+  const facing=Math.sign(ray.z)||1;
+  const x=eye.x+ray.x-facing*(.014+.67*across);
+  ray.x=MathUtils.clamp(x,board.left+.03,board.right-.03)-eye.x;
+  const y=board.top-.38-.117*(1-Math.cos(line*Math.PI*2))+.045*Math.sin(line*12*Math.PI);
+  ray.y=MathUtils.clamp(y,board.bottom+.08,board.top-.04)-eye.y;
+ }
+ ray.clampLength(0,board?.78:.66).add(eye);
  const delta=ray.sub(prop.localToWorld(new Vector3(0,.5,0)));
  palm.position.copy(palm.parent.worldToLocal(palm.getWorldPosition(new Vector3()).add(delta)));
  palm.updateWorldMatrix(false,true);
@@ -109,15 +130,26 @@ export function frameCarry(pupil,hand,anchor,camera,yaw,ordinary=false){
  const offset=new Vector3(side*c+forward*s,ordinary?.178:.205,forward*c-side*s);
  const point=collarPoint(pupil.actor.bones.Neck,pupil.group.rotation.y).add(offset);
  const eye=camera.getWorldPosition(new Vector3());
- if(ordinary)point.y+=.074;
- const contact=point.sub(eye).clampLength(0,ordinary?.924:.865).add(eye);
+ if(ordinary){
+  // Keep the collar and the hand on one ray when taking a pupil from
+  // a low seat. Only the carry pass follows the steep part of the pitch.
+  const before=point.clone();
+  point.applyMatrix4(camera.matrixWorldInverse);
+  // Do not let a sharp downward look pull the pupil onto the near plane.
+  point.z=Math.min(-1.44,point.z);
+  const halfHeight=-point.z/camera.projectionMatrix.elements[5];
+  point.y=MathUtils.clamp(point.y,-.225*halfHeight,-.04*halfHeight);
+  point.applyMatrix4(camera.matrixWorld);
+  offset.add(point.clone().sub(before));
+ }
+ const contact=point.sub(eye).clampLength(0,ordinary?.804:.865).add(eye);
  // Turn the thumb in over the seam. This roll is in body space, independent
  // of the player's look pitch and of the imported mesh's local axes.
  const roll=new Quaternion().setFromAxisAngle(new Vector3(s,0,c),ordinary?.10:.67);
  if(ordinary)roll.premultiply(new Quaternion().setFromAxisAngle(new Vector3(0,1,0),-.29));
  const parent=hand.parent.getWorldQuaternion(new Quaternion());
  hand.quaternion.premultiply(parent.clone().invert().multiply(roll).multiply(parent));
- const pad=new Vector3(0,.117,-.063).applyQuaternion(anchor.getWorldQuaternion(new Quaternion())).applyQuaternion(roll);
+ const pad=new Vector3(ordinary?.014:0,ordinary?.1:.117,-.063).applyQuaternion(anchor.getWorldQuaternion(new Quaternion())).applyQuaternion(roll);
  hand.position.copy(hand.parent.worldToLocal(contact.sub(pad)));
  hand.updateWorldMatrix(false,true);
  return {group:pupil.group,offset};

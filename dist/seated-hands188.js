@@ -200,11 +200,15 @@ export function createSeatedHandAlignment(hands){
  }
  // The spectator pen drives the nib path. Pivot the whole fitted grip
  // at that point, exposing the barrel above the thumb in first person.
- function writeFromSeat(palm,prop,pen){
+ function writeFromSeat(palm,prop,pen,ordinary){
   prop.updateWorldMatrix(true,false);
   sourceAxis.set(0,1,0).transformDirection(prop.matrixWorld);
   hands.group.parent.getWorldQuaternion(rotation);
-  targetAxis.set(.48,.87,.015).applyQuaternion(rotation).lerp(sourceAxis,.085).normalize();
+  // Lean the cap out to the right, toward the writer, in seat space.
+  // The grip and the barrel rotate together at the nib, even on a turn.
+  if(ordinary)targetAxis.set(.652,.739,.171);
+  else targetAxis.set(.48,.87,.015);
+  targetAxis.applyQuaternion(rotation).lerp(sourceAxis,.085).normalize();
   turn.setFromUnitVectors(sourceAxis,targetAxis).premultiply(digitRotation.setFromAxisAngle(targetAxis,-.36));
   wrist.set(0,SCHOOL_PEN.tipY,0).applyMatrix4(prop.matrixWorld);
   pen.localToWorld(target.set(0,SCHOOL_PEN.tipY,0));
@@ -295,7 +299,7 @@ export function createSeatedHandAlignment(hands){
      continue;
     }
     if(studyProp&&!study.twirling&&study.view&&hands.group.parent){
-     writeFromSeat(palm,prop,study.pen);
+     writeFromSeat(palm,prop,study.pen,study.view.ordinary);
      continue;
     }
     if(studyProp){
@@ -310,9 +314,13 @@ export function createSeatedHandAlignment(hands){
      }
     }
     if(seatView&&study.rest&&Number.isFinite(desktop)&&!study.pen&&!study.book){
-     // Ease the four knuckles and let the thumb show, without moving the
-     // body rig's wrist or touching a user's standing/walking clips.
-     studyCurl(record,.47,.16);
+     // Touch down with open fingers, then close to the empty desk pose.
+     // Refit the skin to the desk below, keeping the actor's wrist anchor.
+     if(study.view.ordinary){
+      const open=study.view.seatOpen||0;
+      studyCurl(record,.96-.88*open,.57-.5*open);
+      if(open)record.hand.layFlat?.(open);
+     }else studyCurl(record,.47,.16);
     }
     const frame=handFrame(bones,side);if(!frame)continue;
     joint.getWorldPosition(wrist);mount.getWorldPosition(target);

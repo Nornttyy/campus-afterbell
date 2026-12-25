@@ -2,8 +2,8 @@ import * as T from './vendor/three.module.js';
 
 // Preserve the original UVs below the cut. The inward-facing sides of this
 // shell carry the lining color, so the original printed label stays outside.
-const cuts={snack:.78,chips:.79,noodles:.79,drink:.87,burger:.14,lunch:.35};
-const lining={snack:0xbca77f,chips:0xafb4b1,noodles:0xc0aa86,drink:0xb9bfbe,lunch:0xadb7b5,burger:0xe1b577};
+const cuts={banana:.57,snack:.78,chips:.79,noodles:.79,drink:.87,burger:.14,lunch:.35};
+const lining={banana:0xffefb0,snack:0xbca77f,chips:0xafb4b1,noodles:0xc0aa86,drink:0xb9bfbe,lunch:0xadb7b5,burger:0xe1b577};
 function shellMaterial(original,kind,rim,height){
  const material=original.clone(),color=new T.Color(lining[kind]);
  material.side=T.DoubleSide;

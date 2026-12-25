@@ -18,6 +18,7 @@ const capacity=320,period=.062,lifetime=.30;
 // mounted model, in its own space, never from a world-aligned box.
 const outlets=new WeakMap();
 function outlet(prop,kind){
+ if(prop.userData.biteOrigin)return prop.userData.biteOrigin;
  const part=prop.children[0]||prop;
  const previous=outlets.get(prop);
  if(previous?.part===part&&previous.kind===kind)return previous.position;

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Group,PerspectiveCamera,Vector3} from '../dist/vendor/three.module.js';
+import {frameCarry,stageCarry,collarPoint} from '../dist/teacher-hand-pose278.js';
 import {TeacherRound} from '../dist/teacher-rules.js';
 import {applyTeacherThrow} from '../dist/teacher-throw313.js';
 import {createRiggedPalm} from '../dist/student-assets.js';
@@ -32,7 +33,8 @@ const frame=(throwAge,attackAge=null)=>({player:{},teacher:{attackKind:'eraser',
 test('right palm rises clear of the reticle, sweeps in and exits downwards as the teacher aims',()=>{
  for(const [pitch,aspect] of [[0,1.6],[1.26,2],[-.8,.92]]){
   const {grip,rest,project}=rig(pitch,aspect);
-  for(const [age,x,y] of [[.08,.78,.36],[.17,.66,.26],[.25,.61,.39],[.33,.57,.84]]){
+  // A short lift, one high turning point, then a continuous open-hand descent.
+  for(const [age,x,y] of [[.067,.89,.66],[.10,.85,.395],[.17,.75,.12],[.25,.63,.28],[.33,.55,.51],[.37,.54,.73],[.42,.55,1.22]]){
    rest();
    const cast=applyTeacherThrow(frame(age),grip);
    assert.equal(cast.held,false);
@@ -80,5 +82,41 @@ test('writing, carrying, stun, workshop and inactive snapshots leave both pose a
     {...frame(.12),player:{stunLeft:.1}},{...frame(.12),player:{captivity:'stunned'}}]){
   assert.equal(applyTeacherThrow(state,grip),null);
   assert.ok(position.equals(wrist.position)&&rotation.equals(wrist.quaternion));
+ }
+});
+
+test('the release fans the real fingertips, does not cumulatively twist the knuckles, and leaves bone lengths alone',()=>{
+ const {grip,wrist,rest}=rig(),p=new Vector3(),q=new Vector3();
+ const tip=f=>wrist.getObjectByName('mixamorigRightHand'+f+'3');
+ const width=()=>tip('Index').getWorldPosition(p).distanceTo(tip('Pinky').getWorldPosition(q));
+ const initial=width(),lengths=[];
+ wrist.traverse(b=>{if(b.isBone)lengths.push([b,b.position.clone()])});
+ rest();applyTeacherThrow(frame(.275),grip);
+ const spread=width();
+ assert.ok(spread>initial*1.22);
+ for(let i=0;i<12;i++){
+  rest();applyTeacherThrow(frame(.275),grip);
+  assert.ok(Math.abs(width()-spread)<1e-6);
+ }
+ for(const [bone,pos] of lengths)assert.ok(pos.equals(bone.position));
+});
+
+test('a steep pickup frames the collar beside the reticle without moving the pupil in the world',()=>{
+ const parent=new Group(),pass=new Group(),group=new Group(),neck=new Group(),hand=new Group();
+ parent.add(group);group.add(neck);pass.add(hand);
+ group.position.set(-.235,.79,-.71);neck.position.y=1.12;
+ const camera=new PerspectiveCamera(50,1.6,.02,80);camera.position.y=2.23;
+ const before=group.position.clone();
+ for(const pitch of [0,.31,.54,.69,1.4,-.7]){
+  camera.rotation.x=-pitch;camera.updateMatrixWorld();
+  hand.quaternion.identity();
+  const view=frameCarry({group,actor:{bones:{Neck:neck}}},hand,new Group(),camera,Math.PI,true);
+  const restore=stageCarry(view,pass);
+  try{
+   const anchor=collarPoint(neck,0).project(camera);
+   assert.ok(anchor.x<-.15&&anchor.x>-.58&&Math.abs(anchor.y)<.24);
+   assert.ok(anchor.z<1&&anchor.z>0);
+  }finally{restore()}
+  assert.ok(group.position.equals(before)&&group.parent===parent);
  }
 });
