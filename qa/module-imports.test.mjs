@@ -41,7 +41,7 @@ test('production menu and classroom share one URL per physical module',async()=>
 test('multiplayer worker and authoritative rules use the current release cache key',async()=>{
   const {graph,revision}=await productionGraph();
   const client=await readFile(new URL('../dist/peer-room79.js',import.meta.url),'utf8');
-  // The room host and the active roster can ship as a patch independent
+  // The room host, workshop rules and roster can ship as a patch independent
   // of the floor rules. Pin the worker to the client's actual import URL.
   const urlFor=name=>new URL([...graph.get(new URL('../dist/'+name,import.meta.url).pathname)][0]);
   const patch=urlFor('peer-room79.js').searchParams.get('rev');
@@ -54,15 +54,19 @@ test('multiplayer worker and authoritative rules use the current release cache k
     'peer-room-worker79.js':['peer-room-host79.js'],
     'peer-room-host79.js':['room-simulation.js'],
     'room-simulation.js':['teacher-roster304.js','classroom-rules.js','teacher-rules.js'],
-    'classroom-rules.js':['campus-radio93.js','field-items116.js','cleanup215.js'],
+    'teacher-rules.js':['classroom-rules.js'],
+    'classroom-rules.js':['workshop-rules309.js','campus-radio93.js','field-items116.js','cleanup215.js'],
   };
   for(const [file,dependencies]of Object.entries(chain)){
     const source=await readFile(new URL('../dist/'+file,import.meta.url),'utf8');
     for(const name of dependencies){
-      const hostModule=['peer-room-host79.js','room-simulation.js','teacher-roster304.js'].includes(name);
+      const hostModule=['peer-room-host79.js','room-simulation.js','teacher-roster304.js','teacher-rules.js','classroom-rules.js','workshop-rules309.js'].includes(name);
       const version=hostModule?roomRevision:rulesRevision;
       assert.ok(source.includes(`'./${name}?v=${version}'`),`${file} can load stale ${name}`);
     }
+  }
+  for(const name of ['workshop-kits309.js','workshop-pick320.js','workshop-menu309.js','workshop-fx309.js']){
+    assert.equal(urlFor(name).searchParams.get('rev'),patch,'stale workshop module '+name);
   }
   const hostSource=await readFile(new URL('../dist/room-simulation.js',import.meta.url),'utf8');
   for(const name of ['teacher-roster304.js','item-rules50.js','classroom-rules.js','teacher-rules.js','elevator-session.js','campus-destinations.js','classroom-layout.js']){

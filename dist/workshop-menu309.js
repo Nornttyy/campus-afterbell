@@ -1,4 +1,4 @@
-import {KITS} from './workshop-kits309.js?v=campus-309&rev=309';
+import {KITS} from './workshop-kits309.js?v=campus-309&rev=320';
 
 const keys=['1','2','3','G'];
 const cover=`<svg viewBox="0 0 276 184">
@@ -63,7 +63,7 @@ const sigils={
   ponytail:[
     'M3 4l10 5h6l10-5-3 16-10 9L6 20ZM9 14l3 2m11-2-3 2m-7 4h6l-3 3Z',
     'M11 14Q4 3 10 2q4-1 6 11 4-13 8-10 4 2-3 12 9 9-1 13H10Q0 24 11 14ZM11 20v1m9-1v1m-6 3h3M3 10h2M2 15h2',
-    'M15 22A10 10 0 1 1 26 12q0 10-10 10-8-1-8-9t8-8q7 0 7 7t-7 7q-5 0-5-5t5-5q4 0 4 4t-4 4M15 22Q4 23 3 29m15-7q7 0 11 7',
+    'M16 5a11 11 0 1 0 0 22 11 11 0 1 0 0-22ZM16 12l4 4-4 4-4-4ZM16 2v10m0 8v10M2 16h10m8 0h10M6 6l8 8m4 4 8 8M26 6l-8 8m-4 4-8 8',
     'M16 3 8 16l8 13 8-13ZM6 8l-4 8 5 9m19-17 4 8-5 9M16 10l-3 6 3 6 3-6Z'
   ],
   teacher:[

@@ -1,5 +1,5 @@
-import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=312';
-import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-313&rev=313';
+import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=320';
+import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-313&rev=320';
 import {useVerb} from './round-guide287.js?v=campus-313&rev=313';
 import {computerControls} from './computer-rules55.js?v=campus-287&rev=287';
 import {createRadioUI} from './radio-player93.js?v=campus-313&rev=313';

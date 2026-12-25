@@ -1,4 +1,4 @@
-import {WorkshopRound} from './workshop-rules309.js?v=campus-313&rev=313';
+import {WorkshopRound} from './workshop-rules309.js?v=campus-313&rev=320';
 import {ENERGY_ITEMS,ENERGY_LABELS,drawEnergy,energyStock,absorbEnergy,isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
 import {createSurveillance,surveillanceSnapshot,advanceSurveillance,visitCameraControl} from './surveillance54.js?v=campus-313&rev=313';
 import {createCleanup,cleanupSnapshot,cleanDuration,cleanupKey,cleanupTarget,setCleanupTool,finishCleaning,restockLitter,removeLitter,advanceJanitor,cleaningHands} from './cleanup215.js?v=campus-313&rev=313';

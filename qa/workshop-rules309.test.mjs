@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {ClassroomRound} from '../dist/classroom-rules.js';
 import {TeacherRound} from '../dist/teacher-rules.js';
 import {equipLoose,spawnLoose} from '../dist/field-items116.js';
+import * as T from '../dist/vendor/three.module.js';
+import {createWorkshopFX} from '../dist/workshop-fx309.js';
 
 // Use the open aisle of a real classroom. Hold unrelated AI decisions still
 // while the ordinary fixed-step simulation advances casts, items and timers.
@@ -171,18 +173,75 @@ test('echo sequence has five pulses, stops on stun and cannot leak across reset'
     }
   }
 });
-test('summons can coexist and rescue pulls a held ally but cannot free a bound ally',()=>{
+test('the wheel coexists with other summons, stunning the teacher and releasing a captive only on impact',()=>{
   const {r,t,peer,cast,view}=lesson('ponytail');
   cast(0,20);cast(1,25);
   for(const kind of ['hound','flock','locate'])assert.ok(view().fx.some(e=>e.kind===kind));
   peer.z=t.z;
   assert.ok(r._stun(peer,1));assert.ok(r._grab(peer));
-  cast(2,20);
+  cast(2,40);
+  const wheel=view().fx.find(e=>e.kind==='wheel');
+  assert.equal(wheel.r,3.5);assert.equal(wheel.z,t.z);
+  assert.deepEqual(r._workshop.snapshot(t).fx.find(e=>e.kind==='wheel'),wheel);
+  r.step(.95);
+  assert.equal(t.carriedId,peer.id);assert.equal(t.captivity,'free');
+  r.step(.1);
   assert.equal(t.carriedId,null);assert.equal(peer.captivity,'free');
-  close(peer.z,-3.4);
-  peer.caught=true;peer.captivity='bound';
+  assert.equal(t.captivity,'stunned');close(t._chalkUntil,4);
+  r.step(.55);assert.ok(!view().fx.some(e=>e.kind==='wheel'));
+  r.step(5.5);assert.ok(!view().fx.some(e=>e.kind==='flock'));
+});
+test('the wheel stays on its aimed point, rejects cross-deck hits and respects the classroom wall',()=>{
+  for(const evasion of ['walk','deck','wall']){
+    const {r,t,p,cast,view}=lesson('ponytail');
+    if(evasion==='wall'){
+      p.x=6;p.yaw=Math.PI/2;
+      t.x=8;t.z=p.z;
+    }
+    cast(2,40);
+    const wheel=view().fx.find(e=>e.kind==='wheel');
+    if(evasion==='wall')assert.ok(wheel.x<7.2&&wheel.x>7);
+    if(evasion==='walk')t.x+=3.51;
+    if(evasion==='deck')t.busDeck=1;
+    r.step(1.1);
+    assert.equal(t.captivity,'free',evasion);
+    assert.equal(view().fx.find(e=>e.kind==='wheel').x,wheel.x);
+  }
+});
+test('successive wheels spend energy independently, leave loose items alone and reset cleanly',()=>{
+  const {r,p,t,cast,view}=lesson('ponytail');
+  t.x=-1;
+  const item=spawnLoose(r,{...p,z:-2},'chips'),dropZ=item.z;
+  cast(2,40);
+  p.pitch=Math.atan(1.45/3);
+  cast(2,40);
   assert.equal(r.castWorkshop(2),false);
-  r.step(7.1);assert.ok(!view().fx.some(e=>e.kind==='flock'));
+  const wheels=view().fx.filter(e=>e.kind==='wheel');
+  assert.equal(wheels.length,2);
+  close(wheels[0].z,p.z+10);close(wheels[1].z,p.z+3);
+  assert.equal(r.groundItems.get(item.id).z,dropZ);
+  assert.equal(r._workshop.tasks.length,2);
+  r._finish('lost','timeout');
+  assert.equal(r._workshop.tasks.length,0);assert.deepEqual(view().fx,[]);
+});
+test('late viewers can render a wheel at any phase and hide it after impact',()=>{
+  const {cast,view}=lesson('ponytail');
+  cast(2,40);
+  const fx=view(),wheel=fx.fx.find(e=>e.kind==='wheel');
+  const scene=new T.Scene(),render=createWorkshopFX(T,scene,{floorAt:()=>3.28});
+  for(const age of [.4,1.1,.9]){
+    wheel.left=wheel.duration-age;
+    render.update({workshop:fx});
+    const node=scene.getObjectByName('workshop-wheel');
+    assert.ok(node.visible);
+    const disc=node.children[0];
+    assert.ok(age<1?disc.position.y>4:disc.position.y<3.5);
+    scene.updateMatrixWorld();
+    node.traverse(o=>assert.ok(o.matrixWorld.elements.every(Number.isFinite)));
+  }
+  render.update(null);
+  assert.equal(scene.getObjectByName('workshop-wheel').visible,false);
+  render.dispose();assert.equal(scene.children.length,0);
 });
 test('shadow entry and exit allow movement, block interactions and respect zone expiry',()=>{
   const {r,p,cast,view}=lesson('ponytail');
