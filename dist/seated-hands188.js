@@ -209,7 +209,10 @@ export function createSeatedHandAlignment(hands){
   if(ordinary)targetAxis.set(.652,.739,.171);
   else targetAxis.set(.48,.87,.015);
   targetAxis.applyQuaternion(rotation).lerp(sourceAxis,.085).normalize();
-  turn.setFromUnitVectors(sourceAxis,targetAxis).premultiply(digitRotation.setFromAxisAngle(targetAxis,-.36));
+  // Roll around the barrel so the integrated wrist clears the book
+  // without changing the nib, the saved grip or finger contacts.
+  const roll=palm.userData.viewHand===317?-.72:-.36;
+  turn.setFromUnitVectors(sourceAxis,targetAxis).premultiply(digitRotation.setFromAxisAngle(targetAxis,roll));
   wrist.set(0,SCHOOL_PEN.tipY,0).applyMatrix4(prop.matrixWorld);
   pen.localToWorld(target.set(0,SCHOOL_PEN.tipY,0));
   move(palm);move(prop);

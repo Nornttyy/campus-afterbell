@@ -115,13 +115,18 @@ export function createStudentViewPose(){
      hand.setFingerCurl?.('Middle',MathUtils.lerp(.70,.22,release));
      hand.setFingerCurl?.('Pinky',MathUtils.lerp(.76,.22,release));
     }
-    hand.relaxUpright?.(.84*release);
+    const shortWrist=hand.group.userData?.viewHand===317;
+    hand.relaxUpright?.((shortWrist ? .68 : .84)*release);
     hand.aimThumb?.(target.set(-side*.105,.052,.014),.61*release);
     const lateral=drawer.examCards?width*.5-.046:
       this.ordinary&&i===0?Math.min(.327,width*.37):Math.min(.267,width*.32);
-    target.set(centerX+side*lateral,lip-eyeHeight+(i ? .051 : -.011),Math.max(-.235,centerZ+depth*(i ? (this.ordinary&&!drawer.examCards?.343:.25) : .425)));
+    // After unhooking, leave the short wrist just inside the drawer.
+    // The moving handle and all held-item sockets stay in their own frame.
+    const reach=i ? (this.ordinary&&!drawer.examCards ? .343 : .25) : (shortWrist ? .270 : .425);
+    target.set(centerX+side*lateral,lip-eyeHeight+(i ? .051 : -.011),Math.max(-.235,centerZ+depth*reach));
     target.sub(group.position).applyQuaternion(inverse);
-    turn.setFromEuler(angles.set(i ? -1.55 : -1.43,side*.09,side*.20,'ZXY')).premultiply(inverse);
+    const pitch=shortWrist?(i?-1.68:-1.54):(i?-1.55:-1.43);
+    turn.setFromEuler(angles.set(pitch,side*.09,side*.20,'ZXY')).premultiply(inverse);
     hand.group.position.lerp(target,release);
     hand.group.quaternion.slerp(turn,release);
     arms[i].group.visible=true;
