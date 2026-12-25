@@ -36,11 +36,55 @@ export function firstPersonEyeHeight(player,role='student'){
  const height=role==='teacher'?teacherViewHeight(player):player?.seated!==false?1.43:player.crouched?CRAWL_TUNING.eyeHeight:STUDENT_VIEW_HEIGHT;
  return height+(player?.captivity==='carried'?CARRY_LIFT:player?.captivity==='bound'?.20:0);
 }
-export function createFirstPersonView(renderer,camera,groups){
+// The foreground draw has its own depth buffer, but its coordinates are
+// already in world space. Mirror the campus lights without reparenting them.
+// All fixtures, including the initially hidden night lights, exist at setup.
+function shareLights(world,scene){
+ const fixtures=[];
+ world.traverse(source=>{
+  if(!source.isLight)return;
+  const view=source.clone(false);
+  view.matrixAutoUpdate=view.matrixWorldAutoUpdate=false;
+  if(source.target)view.target=source.target;
+  if(source.shadow)view.shadow=source.shadow;
+  scene.add(view);
+  fixtures.push({source,view});
+ });
+ return excluded=>{
+  for(const {source,view} of fixtures){
+   // Respect whole fixtures being hidden, e.g. the blackout window group.
+   let node=source;
+   while(node&&node!==world&&node.visible)node=node.parent;
+   view.visible=node===world&&source!==excluded&&source.intensity>0;
+   if(!view.visible)continue;
+   view.matrixWorld.copy(source.matrixWorld);
+   view.intensity=source.intensity;
+   view.color.copy(source.color);
+   if(source.groundColor)view.groundColor.copy(source.groundColor);
+   if(source.isSpotLight||source.isPointLight){
+    view.distance=source.distance;view.decay=source.decay;
+    if(source.isSpotLight){view.angle=source.angle;view.penumbra=source.penumbra;}
+   }
+   view.castShadow=source.castShadow;
+  }
+ };
+}
+
+export function createFirstPersonView(renderer,camera,groups,world=null){
  const scene=new T.Scene(),anchor=new T.Group();scene.add(anchor);for(const group of groups){anchor.add(group);group.userData.viewCamera=camera;}
- const ambient=new T.HemisphereLight('#edf5ff','#dce3e3',2.5);scene.add(ambient);
- const light=new T.DirectionalLight('#fff8ed',4);light.position.set(-10,6,6);scene.add(light);
- const fill=new T.DirectionalLight('#e5eef4',.85);fill.position.set(5,4,6);scene.add(fill);
+ const syncLights=world?shareLights(world,scene):null;
+ // Standalone pose previews have no campus scene.
+ let previewNight;
+ if(!world){
+  const ambient=new T.HemisphereLight('#edf5ff','#dce3e3',2.5);
+  const light=new T.DirectionalLight('#fff8ed',4);light.position.set(-10,6,6);
+  const fill=new T.DirectionalLight('#e5eef4',.85);fill.position.set(5,4,6);
+  scene.add(ambient,light,fill);
+  previewNight=night=>{
+   ambient.intensity=night?.30:2.5;ambient.color.set(night?'#7890c5':'#edf5ff');ambient.groundColor.set(night?'#9ca5b5':'#dce3e3');
+   light.intensity=night?.035:4;light.color.set(night?'#7084ac':'#fff8ed');fill.intensity=night?.055:.85;
+  };
+ }
  // Only the student's own book contributes world depth in the hand pass.
  // Reuse the paper mesh, including the classroom's batched two-leaf version.
  const bookDepth=new T.MeshBasicMaterial({colorWrite:false}),leaves=[];
@@ -64,10 +108,9 @@ export function createFirstPersonView(renderer,camera,groups){
     source.updateWorldMatrix(true,false);mask.matrix.copy(source.matrixWorld);mask.matrixWorldNeedsUpdate=true;
    }
   },
-  setNight(night){
-   ambient.intensity=night?.30:2.5;ambient.color.set(night?'#7890c5':'#edf5ff');ambient.groundColor.set(night?'#9ca5b5':'#dce3e3');
-   light.intensity=night?.035:4;light.color.set(night?'#7084ac':'#fff8ed');fill.intensity=night?.055:.85;
-   for(const group of groups)setCharacterNight(group,night);
+  setNight(night,daylight=Boolean(world)&&!night){
+   previewNight?.(night);
+   for(const group of groups)setCharacterNight(group,night,daylight);
   },
   align(player,motion,position,bodyRoll=0){
    anchor.position.copy(position);
@@ -77,13 +120,26 @@ export function createFirstPersonView(renderer,camera,groups){
    anchor.rotation.set(0,motion.bodyYaw+Math.PI,bodyRoll,'YXZ');
    anchor.updateMatrixWorld(true);
   },
-  render(){
+  render(excludedLight=null){
    if(!groups.some(group=>group.visible))return;
    // Own depth buffer: walls/desks cannot hide the viewmodel; fingers and
    // held objects still occlude one another correctly within this last pass.
-   const clear=renderer.autoClear,shadows=renderer.shadowMap.enabled;
-   renderer.autoClear=false;renderer.shadowMap.enabled=false;renderer.clearDepth();
-   try{renderer.render(scene,camera);}finally{renderer.autoClear=clear;renderer.shadowMap.enabled=shadows;}
+   syncLights?.(excludedLight);
+   const clear=renderer.autoClear,map=renderer.shadowMap;
+   const {enabled,autoUpdate,needsUpdate}=map;
+   try{
+    renderer.autoClear=false;
+    // Sample the map the world just rendered. Never overwrite it with
+    // a second shadow pass containing only hands and carried objects.
+    if(syncLights)map.autoUpdate=map.needsUpdate=false;
+    else map.enabled=false;
+    renderer.clearDepth();
+    renderer.render(scene,camera);
+   }finally{
+    renderer.autoClear=clear;
+    map.enabled=enabled;
+    if(syncLights){map.autoUpdate=autoUpdate;map.needsUpdate=needsUpdate;}
+   }
   }
  };
 }

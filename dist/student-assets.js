@@ -2,7 +2,7 @@ import {isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
 import {presentEnergyOrb} from './workshop-orbs309.js?v=campus-309&rev=309';
 import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-300&rev=300';
 import {fitRestingHands} from './student-rest-hands184.js?v=campus-313&rev=313';
-import {useViewHandShadows} from './view-hand-shading318.js?v=campus-318&rev=318';
+import {useViewHandShadows} from './view-hand-shading318.js?v=campus-318&rev=319';
 import {useStudentHandSkin,useTeacherWristSkin} from './first-person-skin112.js?v=campus-281&rev=281';
 import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-313&rev=313';
 import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
@@ -539,8 +539,7 @@ export function createRiggedPalm(gltf,side,scale=1,role='student'){
  if(role==='teacher'&&!group.userData.viewHand)model.traverse(o=>{if(o.isSkinnedMesh)useTeacherWristSkin(o);});
  useCharacterBaseColor(model);
  if(profile?.viewHand===317)useViewHandShadows(mesh,role==='teacher');
- // The hand pass uses basic materials, the seated and outdoor passes
- // use the lit variant. Carry the same palm-specific falloff across both.
+ // Preserve the palm-specific falloff in stand-alone previews as well.
  model.traverse(o=>{if(o.isMesh)for(const material of [o.material].flat()){
   material.defines={...material.defines,CAMPUS_PALM:1};
  }});

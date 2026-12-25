@@ -46,7 +46,7 @@ import {createStaminaVision} from './stamina-vision55.js?v=campus-281&rev=281';
 import {createChalkPowder} from './chalk-powder55.js?v=campus-83&rev=166';
 import {createSurveillanceView} from './surveillance-view54.js?v=campus-313&rev=313';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
-import {createFirstPersonView,sampleFirstPersonMotion,firstPersonEyeHeight} from './first-person-view.js?v=campus-313&rev=317';
+import {createFirstPersonView,sampleFirstPersonMotion,firstPersonEyeHeight} from './first-person-view.js?v=campus-313&rev=319';
 import {instanceRigidProps} from './rigid-instances.js?v=campus-83';
 import {prefersMobileRendering,initialQuality,renderPixelRatio,createRenderBudget} from './render-budget67.js?v=campus-83&rev=158';
 import {createItemEffects50} from './item-effects50.js?v=campus-274&rev=316';
@@ -66,7 +66,7 @@ import {createMapActivityView} from './map-activity-view77.js?v=campus-313&rev=3
 import {dormBodyOffset,DORM_REST_VIEW} from './dorm-layout70.js?v=campus-299&rev=299';
 import {createSchoolMaterialFinish} from './school-material-finish77.js?v=campus-93&rev=212';
 import {createDeskHands,createDeskItem,FOOD_ITEM_KINDS,DESK_ITEM_KINDS,THROWABLE_ITEM_KINDS} from './game-actors.js?v=campus-313&rev=316';
-import {loadStudentAssets} from './student-assets.js?v=campus-313&rev=318';
+import {loadStudentAssets} from './student-assets.js?v=campus-313&rev=319';
 import {CLASSROOM_PROP_SOURCES,restDeskItem} from './prop-assets.js?v=campus-83';
 import {createDrawerPickTarget,pickDrawerItem} from './drawer-picking.js?v=campus-83';
 import {loadDeskModel,loadTeacherModel} from './imported-actors.js?v=campus-313&rev=317';
@@ -611,7 +611,7 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
   // The teacher uses its own original skin, forearms and skeleton.
   const teacherHands=createDeskHands({createHand:importedStudents?.createTeacherHand});teacherHands.group.visible=false;
   const studentSeatHands=createSeatedHandAlignment(hands),teacherSeatHands=createSeatedHandAlignment(teacherHands);
-  const firstPersonView=createFirstPersonView(renderer,camera,[hands.group,teacherHands.group]);
+  const firstPersonView=createFirstPersonView(renderer,camera,[hands.group,teacherHands.group],scene);
   const itemEffects50=createItemEffects50(scene,{camera,viewAnchor:firstPersonView.anchor,floorAt:effectFloor,getActor:id=>id===-1?teacher:pupilRecords[id]?.actor});
   const sceneGrip=createPropGripLayer();let gripBook=null;
   const mapActivityView=createMapActivityView(scene);
@@ -750,7 +750,7 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
     renderer.shadowMap.enabled=!night||quality!=='low';
     scene.background=baseBackground;
     applyRoomLighting(night,{ambient,sun,fill,teachingFill,lampMat,ceilingMaterial,scene});
-    setCampusNight(night);firstPersonView.setNight(night);
+    setCampusNight(night);firstPersonView.setNight(night,active);
     campus.daylight.setOrdinary(active&&['classroom','computer','tiered','cleanup'].includes(mapVariant),active&&['classroom','cleanup'].includes(mapKind(mapVariant)),active&&['exam','cafeteria','hotpot'].includes(mapVariant));
     campus.setDaylight(active);
     if(active)scene.background=mapVariant==='cleanup'?campus.daylight.afternoonSky:mapVariant==='playground'?campus.daylight.fieldSky:mapVariant==='bus'?campus.daylight.coachSky:['computer','toilet'].includes(mapVariant)?campus.daylight.coolSky:campus.daylight.sky;
@@ -1495,7 +1495,9 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
       smokeEffects.render(scene,camera,quality,surveillanceView.beams);
       sceneDrawCalls=renderer.info.render.calls;sceneTriangles=renderer.info.render.triangles;
       itemOutline.render(camera,seatedHandsInWorld?viewHands.group:null);
-      if(gameplay&&!seatedHandsInWorld)firstPersonView.render();
+      // The teacher's beam originates at eye height for aiming. Their own
+      // hands are behind the torch lens, while students can enter its beam.
+      if(gameplay&&!seatedHandsInWorld)firstPersonView.render(asTeacher?variants.light:null);
     }finally{
       restoreCarry?.();
       if(seatedHandsInWorld)firstPersonView.scene.add(firstPersonView.anchor);
