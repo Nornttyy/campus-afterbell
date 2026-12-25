@@ -13,12 +13,23 @@ export function paintCityBays(c,w,h){
   };
   const rect=(x,y,dx,dy,color)=>{c.fillStyle=color;c.fillRect(x,y,dx,dy);};
   if(type===0){
-   rect(0,0,160,192,'#69818b');glass(4,4,152,132,'#85a9b8','#7c9bab');glass(4,142,152,44,'#809eab','#7794a1');
-   rect(75,5,3,126,'#67828e');rect(78,5,2,126,'#a4b9bb');
-   rect(0,132,160,8,'#90a9af');rect(0,138,160,4,'#4b697a');rect(0,0,4,192,'#b7c7c7');rect(156,0,4,192,'#577481');
+   // Green ribbon windows recessed between cream floor plates. The darkest
+   // strip is immediately under the projecting slab, not at mid-window.
+   rect(0,0,160,192,'#b9b9af');
+   glass(4,12,152,133,'#527b78','#81ac98');
+   rect(4,12,152,10,'#486963');rect(4,22,152,13,'#64928a');
+   for(const x of [39,78,117]){
+    rect(x,12,3,133,'#475f62');rect(x+2,12,2,133,'#b0c5b5');
+   }
+   rect(4,48,152,4,'#afc8b9');rect(4,52,152,2,'#4f7771');
+   rect(0,143,160,6,'#6d8076');rect(0,149,160,6,'#e0ddca');
+   rect(0,155,160,31,'#bfbdaf');rect(0,186,160,6,'#858579');
   }else if(type===1){
-   rect(0,0,160,192,'#a5b3b8');glass(14,5,65,161,'#a2c3d1','#5a788e');glass(82,5,65,161,'#95b9cd','#627f95');
-   rect(0,0,9,192,'#c4cbc8');rect(9,0,6,192,'#84969c');rect(0,164,160,25,'#a5b3ba');rect(0,167,160,3,'#ccd3d0');rect(0,188,160,4,'#6d818d');
+   // Deep blue panes read as tall strips between full-height projecting fins.
+   rect(0,0,160,192,'#394b69');glass(4,3,152,181,'#42638d','#506f94');
+   rect(78,4,3,182,'#2d4465');rect(81,4,2,182,'#728ea6');
+   rect(0,0,10,192,'#293d5d');rect(143,0,17,192,'#3a5477');
+   rect(0,184,160,8,'#324864');rect(0,1,160,2,'#8495ac');
   }else if(type===2){
    rect(0,0,160,192,'#c6bbaa');rect(10,17,139,127,'#957f71');glass(15,22,62,116,'#aebbc0','#647b81');glass(82,22,62,116,'#b3b9b6','#74858b');
    rect(17,24,22,99,'#d4cbb4');rect(128,24,15,97,'#cdc7b4');rect(0,146,160,18,'#867a70');rect(0,152,160,25,'#c6c4b8');rect(0,151,160,4,'#ebe8da');
@@ -39,7 +50,7 @@ export function cityGlazing(atlas,fallback){
  material.onBeforeCompile=shader=>{
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float elevation; varying vec3 vElevation; varying vec2 vFace93;').replace('#include <uv_vertex>',`#include <uv_vertex>
     vec2 metres = vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz));
-    vec2 bay = elevation < 1.5 ? vec2(1.85,2.42) : vec2(2.74,2.68);
+    vec2 bay = elevation < .5 ? vec2(4.5,2.72) : (elevation < 1.5 ? vec2(2.45,2.72) : vec2(2.74,2.68));
     vFace93=uv;vElevation = vec3(uv * max(vec2(1.),floor(metres/bay+.5)),elevation);`);
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vElevation; varying vec2 vFace93;').replace('#include <map_fragment>',`
     vec2 pattern=vElevation.xy;
@@ -49,22 +60,16 @@ export function cityGlazing(atlas,fallback){
     vec4 surface=textureGrad(map,sampleUV,dFdx(pattern)*rate,dFdy(pattern)*rate);
     float story=dot(floor(pattern),vec2(63.726,24.53));
     float room=fract(sin(story)*43758.54);
-    float glass=step(.11,tile.y)*step(.09,tile.x)*step(tile.x,.92)*step(tile.y,.86);
-    float skyline=.20+.27*fract(sin(floor(vFace93.x*7.+.1)*23.7+4.9)*372.2);
-    float shadow=1.-smoothstep(skyline-.006,skyline+.006,vFace93.y);
-    surface.rgb *= 1.+glass*((room-.5)*.16+.17*vFace93.y-.22*shadow*float(vElevation.z<1.5));
-    // Adjacent upper bays pick up cool sky together, while the lowest
-    // storeys reflect the depth of the street instead of a flat white tint.
+    float glazing=step(1.5,vElevation.z);
+    float pane=mix(1.-(1.-step(.25,tile.y))*float(vElevation.z<.5),
+      step(.24,tile.y)*step(.09,tile.x)*step(tile.x,.92)*step(tile.y,.86),glazing);
+    // Keep reflected blocks coherent over several panes. Different streets
+    // show a different silhouette, fixed to the face as the bus drives by.
+    float skyline=.16+.24*fract(sin(floor(vFace93.x*5.)*23.7+4.9+vElevation.z)*372.2);
+    float shadow=1.-smoothstep(skyline-.016,skyline+.016,vFace93.y);
     float height=smoothstep(.05,.95,vFace93.y);
-    // A 01:10.5 shows pale green horizontal glass. B 05:35 and 05:50
-    // have cooler vertical glazing and a darker band at street level.
-    vec3 daylight=mix(vec3(.68,.81,.84),vec3(.76,1.02,1.14),height);
-    if(vElevation.z<.5)daylight*=vec3(.81,1.04,.84);
-    else if(vElevation.z<1.5)daylight*=vec3(.49,.62,.89);
-    float pane=glass*mix(.52,.86,1.-step(1.5,vElevation.z));
-    surface.rgb*=mix(vec3(1.),daylight,pane);
-    surface.rgb+=pane*height*vec3(.008,.024,.032);
-    surface.rgb*=mix(.65,.94,smoothstep(.0,.19,vFace93.y));
+    surface.rgb*=1.+pane*((room-.5)*.12+.15*height-.26*shadow);
+    surface.rgb*=mix(.65,.93,smoothstep(.0,.19,vFace93.y));
     diffuseColor *= surface;`);
  };
  return material;

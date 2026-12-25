@@ -1,8 +1,8 @@
 import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=185';
-import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-313&rev=313';
-import {withinSeatReach,withinOfficeReach,OFFICE_CHAIRS,officeChairForDesk} from './classroom-layout.js?v=campus-313&rev=313';
-import {reachesSchoolDoor} from './door-interaction54.js?v=campus-313&rev=313';
-import {withinPickupReach,coolerPoint} from './field-items116.js?v=campus-313&rev=313';
+import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-322&rev=322';
+import {withinSeatReach,withinOfficeReach,OFFICE_CHAIRS,officeChairForDesk} from './classroom-layout.js?v=campus-322&rev=322';
+import {reachesSchoolDoor} from './door-interaction54.js?v=campus-322&rev=322';
+import {withinPickupReach,coolerPoint} from './field-items116.js?v=campus-322&rev=322';
 
 function canSit(s,id){
  const seat=s.seats?.[id],p=s.player;

@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
-import {createFingerRig,handFrame} from './hand-motion.js?v=campus-313&rev=313';
-import {COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=299';
+import {createFingerRig,handFrame} from './hand-motion.js?v=campus-322&rev=322';
+import {COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=322';
 
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const quat=()=>new T.Quaternion();
@@ -52,7 +52,7 @@ export function createCoachPassengerPose(group,bones,variant,seed,sourceClips){
   aim(b,end,root.addScaledVector(axis,distance));
   end.quaternion.copy(end.parent.getWorldQuaternion(quat()).invert().multiply(rotation));end.updateWorldMatrix(false,true);
  }
- function hipTarget(surface){return v(0,COACH_CUSHION[surface].top+measure.hip,surface==='bus-seat'?.034:.035);}
+ function hipTarget(surface){return v(0,COACH_CUSHION[surface].top+measure.hip,surface==='bus-seat'?.074:.035);}
  function bake(surface,key){
   const previous=new Map([...rest].map(([bone])=>[bone,bone.quaternion.clone()])),position=hip.position.clone(),frames=[];
   const orientation=group.getWorldQuaternion(quat()),handed=seed%2?1:-1;
@@ -67,7 +67,7 @@ export function createCoachPassengerPose(group,bones,variant,seed,sourceClips){
    spine.quaternion.premultiply(parent.clone().invert().multiply(orientation).multiply(turn).multiply(orientation.clone().invert()).multiply(parent));spine.updateWorldMatrix(false,true);
    for(const side of sides){
     const sign=side==='Left'?1:-1,thigh=bones[side+'UpLeg'],knee=bones[side+'Leg'],foot=bones[side+'Foot'];
-    const shift=sign*handed,ankle=v(sign*(Math.abs(local(thigh).x)+.025),measure.ankle,surface==='bus-seat'?.255+.012*shift:.26+.012*shift);
+    const shift=sign*handed,ankle=v(sign*(Math.abs(local(thigh).x)+.025),measure.ankle,surface==='bus-seat'?.365+.012*shift:.26+.012*shift);
     reach(thigh,knee,foot,ankle,v(sign*.18,0,1),foot.getWorldQuaternion(quat()));
     const arm=bones[side+'Arm'],elbow=bones[side+'ForeArm'],hand=bones[side+'Hand'],frame=handFrame(bones,side);
     const along=v(-sign*(.12+.10*bent),-.15-.06*shift,1),back=v(sign*.13,1,.28);

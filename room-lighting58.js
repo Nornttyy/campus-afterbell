@@ -25,7 +25,7 @@ const mapDay={
  hotpot:{ambient:3.84,sky:'#fff6ec',ground:'#d7c6b5',fill:.38,teaching:.42,sunColor:'#ffe8c7',ceiling:'#eee7db',direct:5.33,exposure:1.12},
  exam:{ambient:4.13,sky:'#f7f9fd',ground:'#e1dfdb',fill:.41,teaching:.51,sunColor:'#fff7ec',ceiling:'#f4f5f1',direct:4.85,exposure:1.15},
  cafeteria:{ambient:4.16,sky:'#f4f6f8',ground:'#e2d9c8',fill:.39,teaching:.44,sunColor:'#fff3d9',ceiling:'#f2f1e9',direct:5.31,exposure:1.17},
- bus:{ambient:3.00,fog:'#c6dded',sky:'#def1ff',ground:'#b9b3a8',fill:.31,teaching:.27,sunColor:'#fff0d8',ceiling:'#ece8dd',direct:7.14,exposure:1.12},
+ bus:{ambient:3.26,fog:'#a5d9e9',sky:'#e0f2ff',ground:'#cec4ae',fill:.36,teaching:.31,sunColor:'#fff4e2',ceiling:'#ece8dd',direct:7.52,exposure:1.12},
  playground:{ambient:2.70,sky:'#daebff',ground:'#a3a16c',fill:.28,teaching:.26,sunColor:'#fff0d8',ceiling:'#d8deda',direct:7.56,exposure:1.12}
 };
 export function applyDayMapLighting(map,{ambient,sun,fill,teachingFill,ceilingMaterial}){

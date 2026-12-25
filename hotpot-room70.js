@@ -1,8 +1,8 @@
-import {POT_MOUTH} from './hotpot-rules94.js?v=campus-313&rev=313';
+import {POT_MOUTH} from './hotpot-rules94.js?v=campus-322&rev=322';
 import {hotpotFood,setDish} from './hotpot-food94.js?v=campus-94&rev=206';
 import * as T from './vendor/three.module.js';
 
-import {CORRIDOR} from './classroom-layout.js?v=campus-313&rev=313';
+import {CORRIDOR} from './classroom-layout.js?v=campus-322&rev=322';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=298';
 export {HOTPOT_TABLE_SIZE,HOTPOT_TABLE_HEIGHT,HOTPOT_TABLES,HOTPOT_SEATS,HOTPOT_SCREENS,HOTPOT_SOLIDS} from './hotpot-layout70.js?v=campus-298&rev=298';
 // Trace each joinery section around the cut corners. The top's UVs are
