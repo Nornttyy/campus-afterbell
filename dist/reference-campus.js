@@ -12,7 +12,7 @@ import {createCampusWallProps} from './campus-wall-props54.js?v=campus-313&rev=3
 import {buildDesktop55} from './computer-hardware55.js?v=campus-313&rev=313';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-270&rev=270';
 import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-290&rev=290';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-313&rev=313';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-313&rev=321';
 import {CLASS_TURN,turnedClass,hasWideCourtyard,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-313&rev=313';
 import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-313&rev=313';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=189';
@@ -292,9 +292,22 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  B(wallGreen,[classMidX,.57,-9.983],[classWidth-.02,1.14,.025]);B(edge,[classMidX,1.145,-9.966],[classWidth-.02,.025,.030]);B(wallGreen,[classMidX,.57,8.785],[classWidth,1.14,.025],enclosure);B(edge,[classMidX,1.145,8.768],[classWidth,.025,.030],enclosure);
  strip(classMidX,-9.98,classWidth,.04,room,true,ceilingRig);strip(classMidX,8.78,classWidth,.04,enclosure,true,ceilingRig);
  const lesson=texture(1024,512,(c,w,h)=>drawBoardSurface(c,w,h,surfaces?.board));
- B(edge,[0,2.40,8.76],[7.50,2.18,.11],teachingFixtures).name='teaching-board-frame';
+ // The writing plane stays exactly where the aim and ink logic expect it.
+ // Seat the enamel behind the rounded aluminium rails and narrow rubber seal.
+ B(frameGroove,[0,2.40,8.75],[7.49,2.17,.10],teachingFixtures).name='teaching-board-frame';
  const boardEnamel=mat('#dcecf7',{map:lesson,roughness:.92});
- B(boardEnamel,[0,2.40,8.69],[7.36,2.05,.025],teachingFixtures);B(edge,[0,1.30,8.61],[7.55,.05,.20],teachingFixtures);
+ B(boardEnamel,[0,2.40,8.69],[7.36,2.05,.025],teachingFixtures);
+ for(const side of [-1,1]){
+  rounded(edge,[side*3.722,2.40,8.683],[.056,2.18,.062],.007,null,teachingFixtures).name='teaching-board-rail';
+  B(seal,[side*3.686,2.40,8.686],[.016,2.05,.038],teachingFixtures);
+  rounded(edge,[0,2.40+side*1.064,8.683],[7.388,.052,.062],.006,null,teachingFixtures).name='teaching-board-rail';
+  B(seal,[0,2.40+side*1.031,8.686],[7.388,.014,.038],teachingFixtures);
+ }
+ // Keep the floor of the trough flush with the felt pad and chalk. The
+ // ordinary room already supplies the raised front lip with its rulers.
+ B(edge,[0,1.296,8.610],[7.55,.038,.20],teachingFixtures);
+ B(frameGroove,[0,1.320,8.605],[7.512,.010,.162],teachingFixtures);
+ for(const side of [-1,1])rounded(edge,[side*3.768,1.320,8.604],[.016,.056,.194],.003,null,teachingFixtures);
  const boardInk=createBoardInk({mat,texture}),chalkPlane=new T.PlaneGeometry(7.33,2.035);assets.add(chalkPlane);
  const frontInk=mesh(chalkPlane,boardInk.material,[0,2.40,8.675],[1,1,1],[0,Math.PI,0],teachingFixtures);frontInk.name='teaching-board-writing';frontInk.castShadow=false;
  const motto=texture(1536,164,(c,w,h)=>{
@@ -789,7 +802,27 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  B(ceilingMaterial,[corridorMidX+.05,4.59,corridorMidZ+.01],[corridorWidth+.30,.16,corridorLength+.42],enclosure).name='campus-ceiling-corridor';B(officeCeiling,[officeMidX,OFFICE.height+.08,(9.02+officeEnd)/2],[officeWidth+.4,.16,officeEnd-9.02],office).name='campus-ceiling-office';
  const tubeHeight=4.142;
  const lamp=mat('#f3f1db',{emissive:'#fff6d6',emissiveIntensity:.48,roughness:.3});
- function fluorescent(x,z,parent){for(const xx of [x-.45,x+.45])B(edge,[xx,4.35,z],[.012,.30,.012],parent);rounded(edge,[x,4.19,z],[1.36,.055,.27],.008,null,parent);B(seal,[x,4.158,z],[1.22,.012,.20],parent);for(const zz of [z-.065,z+.065])cylinder(lamp,[x,tubeHeight,zz],[.018,1.17,.018],[0,0,Math.PI/2],parent);}
+ // A shared folded reflector section for the corridor, office and bus stop.
+ // The sockets hold the tubes at the same height as the lighting samples.
+ const reflector=new T.Shape();
+ reflector.moveTo(-.135,-.041);
+ for(const [w,h] of [[-.135,-.022],[-.111,.026],[.111,.026],[.135,-.022],[.135,-.041],
+  [.118,-.041],[.104,-.005],[-.104,-.005],[-.118,-.041]])reflector.lineTo(w,h);
+ reflector.closePath();
+ const reflectorGeo=new T.ExtrudeGeometry(reflector,{depth:1.32,bevelEnabled:false});
+ reflectorGeo.translate(0,0,-.66);reflectorGeo.rotateY(Math.PI/2);assets.add(reflectorGeo);
+ function fluorescent(x,z,parent){
+  mesh(reflectorGeo,edge,[x,4.19,z],[1,1,1],null,parent).name='school-lamp-reflector';
+  B(seal,[x,4.18,z],[1.32,.012,.208],parent);
+  for(const side of [-1,1]){
+   const xx=x+side*.45;
+   B(edge,[xx,CEILING_HEIGHT-.01,z],[.085,.02,.082],parent);
+   B(blue,[xx,4.353,z],[.012,.274,.012],parent);
+   B(edge,[x+side*.67,4.18,z],[.020,.073,.27],parent);
+   B(edge,[x+side*.61,4.154,z],[.05,.048,.207],parent);
+   cylinder(lamp,[x,tubeHeight,z+side*.065],[.018,1.17,.018],[0,0,Math.PI/2],parent);
+  }
+ }
  // The observed classroom has a plain plaster ceiling. The old dense tile
  // grid added visual noise and was not supported by the reference.
  const sharedHallLamp=new T.Group();sharedHallLamp.name='school-fluorescent';sharedHallLamp.userData.tubeHeight=tubeHeight;fluorescent(0,0,sharedHallLamp);

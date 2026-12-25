@@ -352,6 +352,12 @@ const finishes={
    #ifdef USE_MAP
     vec2 grainUv=vec2(vMapUv.x,vMapUv.y*2.);
     vec3 fibres=texture2D(map,grainUv).rgb;
+    // Close up the long fibres break up the lacquer without drawing
+    // noise across the room. Repeat the same veneer at a finer scale.
+    vec3 pores=texture2D(map,vMapUv*vec2(1.35,5.3)).rgb;
+    float localGrain=clamp(pores.g-.405,-.14,.14);
+    float grainFalloff=1.-smoothstep(.85,3.9,length(vViewPosition));
+    grain*=1.+vec3(.87,1.17,1.35)*localGrain*grainFalloff;
     float tone=clamp(fibres.g-.395,-.115,.115);
     grain*=1.+vec3(.87,1.32,1.52)*tone;
    #endif
@@ -378,7 +384,7 @@ const finishes={
      diffuseColor.rgb*=mix(vec3(1.),vec3(.82,.63,.46),writing*lip);
      diffuseColor.rgb*=mix(vec3(.82,.74,.66),vec3(1.10,1.09,1.04),day88);
      diffuseColor.rgb*=1.+vec3(.82,1.23,1.51)*tone;
-     roughnessFactor=clamp(roughnessFactor+.19*lip-.60*tone,.31,.73);
+     roughnessFactor=clamp(roughnessFactor+.19*lip-.60*tone-.54*localGrain*grainFalloff,.275,.73);
     }
    #endif
    if(flatSchoolDesks){
@@ -545,18 +551,29 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[])
   };
   const finishSpec=finish==='furniture'?({'School-tubular-steel':.34,'School-drawer-enamel':.13,'School-maple':.075}[material.name]||0):0;
   if(finishSpec>0){
-   const drawer=material.name==='School-drawer-enamel';
+   const drawer=material.name==='School-drawer-enamel',tube=material.name==='School-tubular-steel';
    const base=material.onBeforeCompile;
    material.onBeforeCompile=function(shader,renderer){
     base.call(this,shader,renderer);
     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`if(campusDay88&&inside88&&!hall88){
       vec3 ray=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
       float strip=smoothstep(.36,.74,abs(ray.x))*(1.0-smoothstep(.18,.65,abs(ray.y-.18)));
-      float glancing=pow(1.0-max(0.0,dot(normal,normalize(vViewPosition))),3.0);
+      float glancing=pow(1.0-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.0);
+      ${tube?`
+       // A narrow window return on the upper half of a cylindrical tube,
+       // a darker horizon and a warmer floor return below it.
+       float reflection=smoothstep(.04,.28,ray.y)*(1.-smoothstep(.44,.84,ray.y));
+       float low=1.-smoothstep(-.55,-.025,ray.y);
+       float skyWeight=.32+.68*day88;
+       outgoingLight*=1.-.24*(1.-reflection)-.13*low;
+       outgoingLight+=vec3(.29,.32,.33)*skyWeight*reflection*(.35+.65*abs(ray.x));
+       outgoingLight+=vec3(.061,.046,.027)*low*skyWeight;
+      `:''}
       ${drawer?`if(classroomDay){
        float gapsUnderTop=1.0-smoothstep(.0,.16,abs(p88.y-.835));
        float downFacing=max(0.0,-dot(normal,viewMatrix[1].xyz));
-       outgoingLight*=1.0-.33*gapsUnderTop-.33*downFacing;
+       outgoingLight*=1.0-.40*gapsUnderTop-.33*downFacing;
+       outgoingLight+=vec3(.061,.068,.073)*strip*(.35+.65*day88);
       }`:''}
       if(schoolMaple&&(ordinaryClass103||flatSchoolDesks)){
        // Reflect the high panes in the clear coat. The virtual light source
@@ -574,7 +591,7 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[])
        float insidePane=vanish.x*vanish.y;
        float pane=textureLod(campusWindow94,glassUv,clamp(1.45+reach*.26,1.5,4.5)).r*insidePane;
        float along=abs(ray.x)*.46+.54;
-       float coat=west*pane*(.19+.38*glancing);
+       float coat=west*pane*(.23+.45*glancing);
        // Round the thin pressed lip with a glancing highlight just before
        // it turns down into the darker amber edge.
        float rim=smoothstep(.14,.62,topFace)*(1.-smoothstep(.64,1.,topFace));
@@ -585,7 +602,7 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[])
      #include <opaque_fragment>`);
    };
   }
-  material.customProgramCacheKey=()=>key+'-window-light285-'+finish+'-'+finishSpec;material.needsUpdate=true;
+  material.customProgramCacheKey=()=>key+'-window-light321-'+finish+'-'+finishSpec;material.needsUpdate=true;
  }
  return{get map(){return bounce.value;},get windowMask(){return transmission.value;},
   worldToUV:new T.Vector4(1/(right-left),1/(front-back),-left/(right-left),-back/(front-back)),

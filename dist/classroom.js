@@ -22,7 +22,7 @@ import {mountDoubao,teacherProjectiles} from './teacher-effects129.js?v=campus-3
 import {createPlayerNames} from './player-names119.js?v=campus-117&rev=196';
 import {createSurfaceContacts} from './surface-contact281.js?v=campus-294&rev=294';
 import {createDeskHandShadows,createPageContact} from './desk-hand-shadows108.js?v=campus-285&rev=285';
-import {makeSchoolChair} from './school-furniture91.js?v=campus-283&rev=283';
+import {makeSchoolChair} from './school-furniture91.js?v=campus-283&rev=321';
 import {TEXTBOOK,bookAngle,bookSpineHeight,setDeskBookReach,placeDeskPen,BOOK_PAPER_FACE,BOOK_COVER_FACE} from './study-book58.js?v=campus-281&rev=281';
 import {pointingAtPot,POT_MOUTH} from './hotpot-rules94.js?v=campus-313&rev=313';
 import {setDish} from './hotpot-food94.js?v=campus-94&rev=206';
@@ -52,9 +52,9 @@ import {prefersMobileRendering,initialQuality,renderPixelRatio,createRenderBudge
 import {createItemEffects50} from './item-effects50.js?v=campus-274&rev=316';
 import {createBubbleEffects} from './bubble-effects.js?v=campus-111';
 import {CAMPUS_ARTWORK_SOURCES,loadCampusArtwork,prepareEntryArtwork} from './campus-artwork.js?v=campus-249&rev=249';
-import {buildReferenceCampus} from './reference-campus.js?v=campus-313&rev=313';
+import {buildReferenceCampus} from './reference-campus.js?v=campus-313&rev=321';
 import {TEACHER_EYE_HEIGHT} from './classroom-layout.js?v=campus-313&rev=313';
-import {createRoomVariants} from './room-variants.js?v=campus-313&rev=316';
+import {createRoomVariants} from './room-variants.js?v=campus-313&rev=321';
 import {COMPUTER_GAMES,withinComputerReach} from './computer-rules55.js?v=campus-287&rev=287';
 import {createComputerScreenContent,desktopAppAtUV} from './computer-screen55.js?v=campus-287&rev=287';
 import * as THREE from './vendor/three.module.js';
@@ -69,7 +69,7 @@ import {createDeskHands,createDeskItem,FOOD_ITEM_KINDS,DESK_ITEM_KINDS,THROWABLE
 import {loadStudentAssets} from './student-assets.js?v=campus-313&rev=319';
 import {CLASSROOM_PROP_SOURCES,restDeskItem} from './prop-assets.js?v=campus-83';
 import {createDrawerPickTarget,pickDrawerItem} from './drawer-picking.js?v=campus-83';
-import {loadDeskModel,loadTeacherModel} from './imported-actors.js?v=campus-313&rev=317';
+import {loadDeskModel,loadTeacherModel} from './imported-actors.js?v=campus-313&rev=321';
 import {CLASSROOM,SEATS,MAX_CAMPUS_SEATS,PLAYER_SEAT,FRIEND_SEATS,COVERED_SEATS,STUDENT_ENTRY,BOARD,DETENTION,detentionForMap,floorHeight,actorFloorHeight,LIFT,START_BELL_POSITION,OFFICE_CHAIR,OFFICE_DESK,updateSpecialFurnitureCollisions,createLayoutContext,updateLayoutDoors,mapKind,walkRoute,blocked} from './classroom-layout.js?v=campus-313&rev=313';
 export const STUDENT_VARIANTS=Object.freeze(['boy','girl','glasses','ponytail']);
 
@@ -413,6 +413,10 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
   }
   const schoolChair=importedDesk?.chair??makeSchoolChair(M.wood,M.steel,M.dark);
   if(!importedDesk?.chair)schoolChair.traverse(o=>{if(o.isMesh){assets.add(o.geometry);o.castShadow=o.receiveShadow=true;}});
+  // The lacquered dining chairs share the stationary school chair batches.
+  // Start from the maple finish on every floor change to prevent tint drift.
+  const maple=schoolChair.getObjectByName('school-plywood-seat')?.material;
+  const mapleTone=maple?.color.clone(),diningLacquer=new THREE.Color('#f49567');
   const chairTemplate=schoolChair.clone(true);
   contact(0,0,.80,.9,chairTemplate);bakeStatic(chairTemplate);
   function chair(x,z,rot=0,parent=room){
@@ -777,6 +781,10 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
   function setMap(value){
     mapVariant=playableCampusMap(value)??'classroom';variants.setMap(mapVariant);campus.setMap(mapVariant,mapVariant==='bus'?variants.bus.liftDock:undefined);teachingEnd.visible=mapVariant!=='bus'&&(Boolean(gameplay)||canvas.dataset.gameplay==='true');setSeats(currentSeats,true);stakes.visible=mapKind(mapVariant)!=='playground';const activePosts=detentionForMap(mapVariant);
     postModels.forEach((model,id)=>{const p=activePosts[id];model.visible=Boolean(p);if(p){for(const part of model.timber)part.material=mapVariant==='bus'?coachPostWood:postWood;model.position.set(p.x,floorHeight(p.x,p.z,mapVariant,p.busDeck,renderLayout),p.z);model.rotation.y=p.yaw??0;}});
+    if(maple){
+      maple.color.copy(mapleTone);
+      if(mapVariant==='hotpot')maple.color.multiply(diningLacquer);
+    }
     const outdoor=['playground','bus'].includes(mapVariant);
     if(mapVariant==='playground'){
       const {cx,cz}=variants.playground.layout.track;

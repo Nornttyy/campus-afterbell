@@ -70,10 +70,105 @@ export function coachPad(rings,{openEnds=false,tones=null,seat=false}={}){
  return g;
 }
 
+// A single bent bucket section runs from the front lip up to the shoulders,
+// round the rear shell and under the seat. The welts occupy strips of the
+// section itself, so the trim cannot clip the foam or flicker at a distance.
+function passengerPads({width,depth,top,centerZ}){
+ const tip=centerZ+depth*.5;
+ const cloth=[],welt=[];
+ function wrap(section,w,head=false){
+  // Each section station is [fore/aft, height above sitting plane,
+  // diffuse intensity, warm seat tint, trim on the next span].
+  const contour=section.map(([z,y])=>new T.Vector2(z,y));
+  const n=contour.length,half=w*.5,points=[],uv=[],color=[],tri=[],bands=[];
+  const at=i=>contour[(i+n)%n];
+  const normal=i=>{
+   const d=at(i+1).clone().sub(at(i)).normalize();
+   return new T.Vector2(d.y,-d.x);
+  };
+  const edge=head?.028:.024;
+  const lanes=[half,half-.005,half-.014,half-edge,half-edge-.019,half-.103];
+  const columns=lanes.map(x=>-x).concat(0,lanes.slice().reverse());
+  const stride=columns.length;
+  let length=0;
+  for(let i=0;i<=n;i++){
+   const k=i%n,p=at(i),a=normal(i-1),b=normal(i);
+   const miter=a.clone().add(b).divideScalar(1+a.dot(b));
+   if(i)length+=p.distanceTo(at(i-1));
+   const [,,tone,warm=0,binding=false]=section[k];
+   const tapered=head?0:T.MathUtils.smoothstep(p.y,.16,.645)*.014;
+   for(let j=0;j<stride;j++){
+    const x=columns[j],edgeIndex=Math.min(j,stride-1-j);
+    // The crown is on the back cushion only. The sitting surface stays
+    // level under the player's hips and at the original anchor height.
+    const crown=head?.005:T.MathUtils.smoothstep(p.y,.012,.16)*.009;
+    const inset=([.017,.006,.001,0][edgeIndex]??-crown*(1-(x/half)**2));
+    const v=p.clone().addScaledVector(miter,-inset);
+    const exposure=([.51,.66,.87,.99,1][edgeIndex]??1.04)*tone;
+    points.push(x*(1-tapered/half),top+v.y,v.x);
+    uv.push(x/.34,length/.34);
+    color.push(exposure,exposure*(1+warm*.96),exposure*(1+warm*.35));
+    if(i===n||j===stride-1)continue;
+    const index=i*stride+j;
+    const trim=(head?(j===3||j===stride-5):((j===2||j===3||j===stride-4||j===stride-5)&&i>=1&&i<=12)) ||
+               (binding&&j>=3&&j<stride-4);
+    (trim?bands:tri).push(index,index+1,index+stride,index+stride,index+1,index+stride+1);
+   }
+  }
+  // Triangulate the concave cheeks separately for planar UVs and a
+  // crisp fold around the outside of the chamfer.
+  for(const side of [0,stride-1]){
+   const start=points.length/3,face=[];
+   for(let i=0;i<n;i++){
+    const k=3*(i*stride+side),x=points[k],y=points[k+1],z=points[k+2];
+    const t=head?.61:.44+.12*T.MathUtils.smoothstep(y-top,-.16,.55);
+    points.push(x,y,z);uv.push(z/.34,y/.34);color.push(t,t*.79,t*.72);
+    face.push(new T.Vector2(z,y));
+   }
+   for(const [i,j,k] of T.ShapeUtils.triangulateShape(face,[])){
+    if(side===0)tri.push(start+i,start+j,start+k);
+    else tri.push(start+i,start+k,start+j);
+   }
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(points,3));
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  geo.setAttribute('color',new T.Float32BufferAttribute(color,3));
+  geo.setIndex([...tri,...bands]);geo.computeVertexNormals();
+  const normals=geo.attributes.normal;
+  for(let j=0;j<stride;j++){
+   const last=n*stride+j;
+   const v=new T.Vector3().fromBufferAttribute(normals,j).add(new T.Vector3().fromBufferAttribute(normals,last)).normalize();
+   normals.setXYZ(j,v.x,v.y,v.z);normals.setXYZ(last,v.x,v.y,v.z);
+  }
+  // The two parts share boundary normals. Only their materials differ.
+  const binding=geo.clone();binding.setIndex(bands);geo.setIndex(tri);
+  cloth.push(geo);welt.push(binding);
+ }
+ wrap([
+  [tip,-.033,.95,1],[tip-.003,-.014,1,1,true],[tip-.019,-.003,1.05,1],
+  [tip-.04,0,1.27,1.30],[.052,0,1.23,1.28],[-.052,0,.86,1.14],[-.093,.003,.32,.4],
+  [-.099,.018,.26],[-.078,.106,.65],[-.084,.155,.82],[-.156,.347,1.06],
+  [-.197,.572,1.15],[-.206,.636,1.08,0,true],[-.218,.659,.89],
+  [-.339,.66,.84],[-.373,.643,.76],[-.386,.591,.71],[-.343,.186,.63],
+  [-.313,.021,.50],[-.282,-.056,.44],[-.231,-.129,.39],[-.152,-.165,.38],
+  [tip-.043,-.165,.39],[tip-.009,-.142,.5],[tip,-.112,.63]
+ ],width);
+ wrap([
+  [-.217,.657,.40],[-.193,.691,.82],[-.186,.737,.97],
+  [-.19,.802,1.08],[-.214,.854,1.26,.34],[-.237,.868,1.34,.57],
+  [-.346,.868,1.28,.55],[-.382,.833,1.03],[-.389,.722,.82],
+  [-.364,.674,.65],[-.341,.657,.4]
+ ],width-.173,true);
+ return {back:cloth[0],head:cloth[1],piping:welt[0],lip:welt[1]};
+}
+
 // Narrow bevels preserve the straight cushion edges in the aisle view.
 // The side profile changes direction at the lumbar break. The front welt
 // follows these same rings instead of passing through the centre of the pad.
 export function seatPads(cushion){
+ const passenger=COACH_CUSHION['bus-seat'];
+ if(cushion.width===passenger.width&&cushion.depth===passenger.depth)return passengerPads(cushion);
  const {width:w,top:y,depth:d,centerZ:z}=cushion,high=y+.68;
  const base=[
   [y-.154,w-.055,d-.074,z,.038],[y-.118,w-.012,d-.012,z,.031],
@@ -85,18 +180,7 @@ export function seatPads(cushion){
   [high-.066,w-.074,.174,-.287,.038],[high-.015,w-.087,.162,-.292,.035],
   [high,w-.109,.143,-.294,.028]
  ];
- // The passenger head pad has flat sides with a narrow band at
- // each end (01:00.5 and 01:08.5). Keep the driver's rolled head pad.
- const passenger=cushion===COACH_CUSHION['bus-seat'];
- const head=passenger?[
-  [high-.005,w-.17,.14,-.293,.018],
-  [high+.008,w-.158,.161,-.294,.019],
-  [high+.033,w-.149,.182,-.294,.020],
-  [high+.141,w-.149,.182,-.294,.020],
-  [high+.168,w-.152,.167,-.294,.020],
-  [high+.191,w-.162,.137,-.294,.019],
-  [high+.200,w-.181,.105,-.294,.016]
- ]:[
+ const head=[
   [high-.005,w-.166,.136,-.295,.028],
   [high+.014,w-.130,.165,-.292,.033],
   [high+.048,w-.111,.193,-.289,.043],
@@ -113,7 +197,7 @@ export function seatPads(cushion){
   const start=xyz.length/3;
   for(const [i,[h,width,depth,offset,r]] of rings.entries()){
    for(const outer of [false,true]){
-    const x=width/2-r+(outer?r*.48:passenger&&rings===head?-.011:-.007);
+    const x=width/2-r+(outer?r*.48:-.007);
     xyz.push(side*x,h,offset+face*(depth/2+.003-(outer?r*.129:0)));
     uv.push(+outer,i);
    }

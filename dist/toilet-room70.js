@@ -116,9 +116,44 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
  const posterMap=typeof document==='undefined'||typeof Image==='undefined'?new T.Texture():new T.TextureLoader().load(new URL('./assets/toilet-notice185.webp',import.meta.url).href);
  posterMap.colorSpace=T.SRGBColorSpace;textures.add(posterMap);
  const posterMat=material('#fff',{map:posterMap,roughness:.92}),posterGeo=own(new T.PlaneGeometry(.85,.85*560/437));
+ // Centre the full-size sign in the unobstructed part of the inside face.
+ // The hinge-local X axis already follows either door handedness.
+ const noticeX=(TOILET_DOOR.handleX-knobGeo.parameters.radius)/2;
  const seats=new Map(),cabinets=new Map(),doors=new Map();
  const seatPick=own(new T.BoxGeometry(.56,.375,.69)),tankPick=own(new T.BoxGeometry(.54,.75,.41));
  const bowlMouth=own(new T.CylinderGeometry(.245,.215,.09,16)),interactionMaterial=new T.MeshBasicMaterial({visible:false});materials.add(interactionMaterial);
+ // All cubicles use the same pair of recessed guides and folded black pull.
+ // Construct each section in the XZ plane and run it vertically. The back
+ // of the pull is open so only its two returns touch the sliding leaf.
+ function cabinetSection(points,height){
+  const path=new T.Shape(points.map(([x,z])=>new T.Vector2(x,-z)));
+  path.closePath();
+  const geo=own(new T.ExtrudeGeometry(path,{depth:height,bevelEnabled:false}));
+  geo.rotateX(-Math.PI/2);
+  return geo;
+ }
+ const c=TOILET_CABINET,track=TOILET_TRACK,edgeX=c.width/2-c.shelfThickness;
+ const slot=c.doorThickness/2+.001;
+ const guides=[-1,1].map(side=>cabinetSection([
+  [.012,-.017],[0,-.017],[0,.021],[.007,.021],[.012,.016],
+  [.012,slot],[.001,slot],[.001,-slot],[.012,-slot]
+ ].map(([inset,z])=>[side*(edgeX-inset),track.z+z]),c.height-c.shelfThickness));
+ const pull=cabinetSection([
+  [-.072,.006],[-.072,.015],[-.064,.021],[.064,.021],[.072,.015],[.072,.006],
+  [.059,.006],[.059,.013],[-.059,.013],[-.059,.006]
+ ],.025);
+ // Dark recess behind each shelf. This is cavity shading, so it stays on
+ // the inside wall and does not move along with the sliding door.
+ const cubbyMap=texture(128,64,(ctx,w,h)=>{
+  const fill=ctx.createLinearGradient(0,0,0,h);
+  fill.addColorStop(0,'#483321');fill.addColorStop(.6,'#826443');fill.addColorStop(1,'#59402b');
+  ctx.fillStyle=fill;ctx.fillRect(0,0,w,h);
+  const edge=ctx.createLinearGradient(0,0,w,0);
+  edge.addColorStop(0,'#29190888');edge.addColorStop(.14,'#29190800');
+  edge.addColorStop(.86,'#29190800');edge.addColorStop(1,'#29190888');
+  ctx.fillStyle=edge;ctx.fillRect(0,0,w,h);
+ });textures.add(cubbyMap);
+ const cubbyBack=material('#fff',{map:cubbyMap,roughness:.81});
  for(const [index,s] of plan.stalls.entries()){
   const seat=plan.seats[index],point=(x,y,z)=>{const p=stallPoint(s,x,z);return [p.x,y,p.z];};
   const stall=new T.Group();stall.name='toilet-stall-'+s.id;stall.position.set(s.x,0,s.z);stall.rotation.y=s.yaw;fixed.add(stall);
@@ -160,13 +195,13 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
   for(const side of[-1,1])render(knobGeo,edge,[TOILET_DOOR.handleX,.91,side*.048],hinge);
   const plaque=render(signGeo,signMaps[0],[TOILET_DOOR.width*.56,doorHeight-.06,.027*outside],hinge,[0,s.hingeAtEnd?Math.PI:0,0]);
   plaque.name='toilet-occupancy-'+s.id;
-  const notice=render(posterGeo,posterMat,[TOILET_DOOR.width/2,TOILET_DOOR.bottom+doorHeight*.5+.005,-.027*outside],hinge,[0,s.hingeAtEnd?0:Math.PI,0]);
+  const notice=render(posterGeo,posterMat,[noticeX,TOILET_DOOR.bottom+doorHeight*.5+.005,-.027*outside],hinge,[0,s.hingeAtEnd?0:Math.PI,0]);
   notice.name='toilet-notice-'+s.id;
   hinge.traverse(o=>{o.userData.animated=true;});
   Object.assign(hinge.userData,{doorId:s.id,interaction:'cubicle-door'});
   doors.set(s.id,{group:hinge,hinge,panel:door,target:hinge,open:0,openness:0,occupied:false,solids:()=>toiletDoorSolids(s,doors.get(s.id).open)});
   }
-  const c=TOILET_CABINET,cabinet=new T.Group();cabinet.name='toilet-cabinet-'+s.id;cabinet.position.set(seat.cabinetX,c.bottom,seat.cabinetZ);cabinet.rotation.y=seat.cabinetYaw;fixed.add(cabinet);
+  const cabinet=new T.Group();cabinet.name='toilet-cabinet-'+s.id;cabinet.position.set(seat.cabinetX,c.bottom,seat.cabinetZ);cabinet.rotation.y=seat.cabinetYaw;fixed.add(cabinet);
   box(wood,[0,c.height/2,-.16],[c.width,c.height,.028],null,cabinet);
   for(const x of[-.202,.202])box(wood,[x,c.height/2,0],[.026,c.height,c.depth],null,cabinet);
   for(const [index,y] of TOILET_SHELVES.entries()){
@@ -175,14 +210,17 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
   }
   const backingHeight=c.height-c.shelfThickness-c.doorHeight;
   box(wood,[0,c.doorHeight+backingHeight/2,TOILET_TRACK.shelfFront-.007],[.378,backingHeight,.014],null,cabinet);
-  const cubbyHeight=TOILET_SHELVES[1]-c.shelfThickness;
-  box(shelf,[0,c.shelfThickness+cubbyHeight/2,-.138],[.38,cubbyHeight,.012],null,cabinet);
+  for(const guide of guides)render(guide,shelf,[0,0,0],cabinet).name='toilet-cabinet-guide';
+  for(const [bottom,top] of [[c.shelfThickness,TOILET_SHELVES[1]],[TOILET_SHELVES[1]+c.shelfThickness,c.doorHeight]]){
+   box(cubbyBack,[0,(bottom+top)/2,-.138],[.378,top-bottom,.012],null,cabinet);
+  }
   const slider=new T.Group();slider.name='toilet-cabinet-slider-'+s.id;
   const hingePose=toiletCabinetDoorPose(s);slider.position.set(hingePose.x,hingePose.y,hingePose.z);
   slider.rotation.set(0,hingePose.yaw,0,'YXZ');group.add(slider);
   const cabinetDoor=box(wood,[0,-c.doorHeight/2,0],[TOILET_TRACK.width,c.doorHeight,c.doorThickness],null,slider);
   cabinetDoor.userData={seatId:s.id,interaction:'cabinet',animated:true};cabinetDoor.name='toilet-cabinet-door-'+s.id;
-  rounded(edge,[0,-c.doorHeight*.58,.016],[.19,.031,.018],.006,null,slider);slider.traverse(o=>o.userData.animated=true);
+  render(pull,edge,[-.064,-c.doorHeight*.37,0],slider).name='toilet-cabinet-pull';
+  slider.traverse(o=>o.userData.animated=true);
   const foodAnchor=new T.Group();foodAnchor.name='toilet-food-anchor-'+s.id;foodAnchor.position.set(seat.cabinetX,c.bottom+.04,seat.cabinetZ);foodAnchor.rotation.y=seat.cabinetYaw;group.add(foodAnchor);
   const foodAnchors=TOILET_SHELVES.slice(0,-1).map((y,i)=>{const anchor=new T.Object3D();anchor.name='toilet-food-shelf-'+s.id+'-'+i;anchor.position.set(0,y,0);foodAnchor.add(anchor);return anchor;});
   cabinets.set(s.id,{group:cabinet,door:slider,panel:cabinetDoor,target:cabinetDoor,foodAnchor,foodAnchors,open:0,openness:0,solids:()=>toiletCabinetDoorSolids(s,cabinets.get(s.id).open)});
