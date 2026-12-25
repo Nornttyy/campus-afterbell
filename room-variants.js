@@ -1,24 +1,24 @@
 import {createCleanupView} from './cleanup-view215.js?v=campus-313&rev=316';
-import {createBusRoom} from './bus-room86.js?v=campus-299&rev=299';
-import {createPoolRoom} from './pool-room.js?v=campus-299&rev=299';
+import {createBusRoom} from './bus-room86.js?v=campus-299&rev=321';
+import {createPoolRoom} from './pool-room.js?v=campus-299&rev=321';
 import {VisibleGroup} from './visible-group158.js?v=campus-117&rev=158';
 import {mountCooler} from './field-fixtures116.js?v=campus-313&rev=316';
 import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-313&rev=313';
 import {createUpperFloorView} from './upper-floor-view85.js?v=campus-313&rev=316';
-import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=299';
-import {createDormRoom} from './dorm-room70.js?v=campus-299&rev=299';
+import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=321';
+import {createDormRoom} from './dorm-room70.js?v=campus-299&rev=321';
 import {createPlaygroundRoom} from './playground-room70.js?v=campus-313&rev=316';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=298';
-import {createHotpotRoom} from './hotpot-room70.js?v=campus-313&rev=313';
+import {createHotpotRoom} from './hotpot-room70.js?v=campus-313&rev=321';
 import {placeFurniture67,hasComputer67,MONITOR67} from './furniture-assets67.js?v=campus-99';
 import * as T from './vendor/three.module.js';
 import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-313&rev=313';
 import {buildLaptop55,buildComputerDrawer55} from './computer-hardware55.js?v=campus-313&rev=313';
-import {createComputerChair} from './computer-chair273.js?v=campus-273&rev=273';
+import {createComputerChair} from './computer-chair273.js?v=campus-273&rev=321';
 import {CLASSROOM,SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,BOARD,LAB_LAPTOP,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-313&rev=313';
 // Static baking puts the divider strips and writing surface in workstation
 // coordinates. Reuse those coordinates across all instances and seat layouts.
-function labBounce(material,desk){
+function labBounce(material,desk,imported=false){
  const prepare=material.onBeforeCompile,cacheKey=material.customProgramCacheKey();
  const divider=LAB_DIVIDER;
  material.onBeforeCompile=function(shader,renderer){
@@ -32,10 +32,13 @@ function labBounce(material,desk){
    float backRoom=max(0.,labExtents.y-stationPoint.z);
    float screenDistance=abs(stationPoint.z-labScreenZ);
    ${desk?`// The stand interrupts the diffuse return from the upper partitions.
-    vec2 d=max(vec2(0.),vec2(abs(stationPoint.x),screenDistance)-vec2(.154,.077));
-    float baseContact=1.-smoothstep(.0,.104,length(d));
+    vec2 d=max(vec2(0.),vec2(abs(stationPoint.x),screenDistance)-vec2(.145,.109));
+    float baseContact=1.-smoothstep(.0,.084,length(d));
+    vec2 keyEdge=max(vec2(0.),abs(stationPoint.xz-vec2(-.08,-.19))-vec2(.284,${imported?'.094':'.074'}));
+    float keyContact=1.-smoothstep(.0,.035,length(keyEdge));
+    float mouseContact=1.-smoothstep(.70,1.55,length((stationPoint.xz-vec2(${imported?'-.46':'.39'},-.18))/vec2(.034,.071)));
     float surround=smoothstep(.0,.155,min(sideRoom,backRoom));
-    diffuseColor.rgb*=mix(.44,1.02,surround)*(1.-.56*baseContact);`:`
+    diffuseColor.rgb*=mix(.44,1.02,surround)*(1.-.56*baseContact)*(1.-.48*max(keyContact,mouseContact));`:`
     float height=smoothstep(labExtents.z,labExtents.w,stationPoint.y);
     float corner=1.-smoothstep(.005,.283,max(sideRoom,backRoom));
     float behind=1.-smoothstep(.0,.34,backRoom);
@@ -43,7 +46,9 @@ function labBounce(material,desk){
     float openFace=smoothstep(labScreenZ-.32,labScreenZ+.16,stationPoint.z);
     float occlusion=(.43*corner+.18*behind+.22*openFace)*(1.-.46*height);
     diffuseColor.rgb*=mix(.74,1.14,height)*(1.-occlusion);
-    diffuseColor.rgb+=vec3(.035,.045,.057)*nearScreen;`}
+    float edge=max(sideRoom,backRoom);
+    diffuseColor.rgb+=vec3(.026,.026,.024)*nearScreen;
+    diffuseColor.rgb*=.82+.18*smoothstep(.0,.047,min(labExtents.y+stationPoint.z,edge));`}
   `);
   if(!desk){
    // Each strip is still a closed box for picking. Ignore its horizontal
@@ -52,10 +57,10 @@ function labBounce(material,desk){
    shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
     if(abs(dot(normal,viewMatrix[1].xyz))>.98)discard;
     float labGlance=1.-clamp(abs(dot(normal,normalize(vViewPosition))),.0,1.);
-    diffuseColor.a+=.15*(1.-diffuseColor.a)*labGlance*labGlance;`);
+    diffuseColor.a+=.39*(1.-diffuseColor.a)*labGlance*labGlance;`);
   }
  };
- material.customProgramCacheKey=()=>cacheKey+(desk?'-lab-top':'-lab-etched');
+ material.customProgramCacheKey=()=>cacheKey+(desk?'-lab-top-'+imported:'-lab-etched');
 }
 export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeStatic,batchHardware,boardInk,finishes={},menus=null,drawerRecords=null,screenContent=null,officeScreens=new Map(),coachFixtures}){
  const upper=createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,drawerRecords,finishes});
@@ -118,19 +123,20 @@ export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeS
   });
   const wire=mat('#343c39',{roughness:.82});
   cableGeometry=new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(.13,.866,.19),new T.Vector3(.23,.87,.22),new T.Vector3(.256,.869,.277),new T.Vector3(.303,.869,.328),new T.Vector3(.314,.868,.346)]),10,.004,5,false);
-  const shell=mat('#424b59',{roughness:.48}),keys=mat('#d5d9df',{roughness:.72}),base=mat('#909ba9',{metalness:.35,roughness:.48}),top=mat('#fff',{map:labTop,roughness:.77}),trim=mat('#607d7b',{roughness:.62}),shadow=mat('#27353d',{roughness:.85});
+  const shell=mat('#29292c',{roughness:.48}),keys=mat('#49494a',{roughness:.57}),base=mat('#909ba9',{metalness:.35,roughness:.48}),top=mat('#fff',{map:labTop,roughness:.60}),trim=mat('#425366',{roughness:.62}),shadow=mat('#27353d',{roughness:.85});
+  let keyFinish;
   const endPanel=mat('#3382ad',{roughness:.63});
-  const rail=mat('#317693',{roughness:.54}),frame=mat('#353433',{metalness:.25,roughness:.55});
+  const rail=mat('#2c6190',{roughness:.54}),frame=mat('#4a4139',{metalness:.32,roughness:.36});
   // BV1LsWj6eEEU 22:20–22:40. The neighbouring monitor and occupants
   // remain visible between the milky bands, including across paired desks.
   // Keep depth testing against the solid desk, frame and monitor. Writing
   // depth here would hide further strips submitted in the same instance batch.
-  const frost=mat('#e3ded4',{transparent:true,opacity:.54,roughness:.68,depthWrite:false});
-  const stripe=mat('#cccac4',{transparent:true,opacity:.115,roughness:.34,depthWrite:false});
+  const frost=mat('#d8d1c7',{transparent:true,opacity:.76,roughness:.79,depthWrite:false});
+  const stripe=mat('#a19890',{transparent:true,opacity:.34,roughness:.39,depthWrite:false});
   for(const m of [top,trim,base,frost,stripe,endPanel])daylight?.bind(m,'fixture');
   frost.userData.campusReflection=.22;stripe.userData.campusReflection=.35;
-  labBounce(top,true);labBounce(frost,false);labBounce(stripe,false);
   const imported=hasComputer67();
+  labBounce(top,true,imported);labBounce(frost,false);labBounce(stripe,false);
   // Top of the home row in seat space. The supplied keyboard has lower
   // keycaps and a wider front rim than the fallback keyboard.
   keyRow=Object.freeze(imported?{top:.894,reach:.562}:{top:.901,reach:.535});
@@ -151,13 +157,30 @@ export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeS
     box(endPanel,[x,.425,0],[d.thickness,.78,d.depth],null,hardware);
     for(let i=0;i<bands;i++)box(i%2?frost:stripe,[x,d.bottom+(i+.5)*band,0],[d.thickness,band,d.depth],null,hardware);
     box(rail,[x,.844,0],[.04,.054,d.depth+.013],null,hardware);
-    for(const z of [-d.depth/2,d.depth/2])box(frame,[x,(d.bottom+d.top)/2,z],[d.thickness,d.top-d.bottom,.014],null,hardware);
+    // The channel wraps the glass edges. A flush front face used to
+    // flicker against the ends of the transparent strips when walking by.
+    for(const z of [-d.depth/2,d.depth/2])box(frame,[x,(d.bottom+d.top)/2,z],[d.thickness+.005,d.top-d.bottom+.002,.019],null,hardware);
    }
    const backZ=(d.depth-d.thickness)/2,backWidth=2*d.side-d.thickness;
    for(let i=0;i<bands;i++)box(i%2?frost:stripe,[0,d.bottom+(i+.5)*band,backZ],[backWidth,band,d.thickness],null,hardware);
    box(rail,[0,.844,backZ],[backWidth,.054,.04],null,hardware);
    const m=LAB_MONITOR,display=new T.Group();display.position.set(0,m.deskTop,m.forward);display.scale.setScalar(m.scale);hardware.add(display);
-   if(imported){placeFurniture67(hardware,'computer-tower',.35,.002,0);placeLabMonitor(display);placeFurniture67(hardware,'keyboard',-.08,.8625,-.19);placeFurniture67(hardware,'mouse',-.46,.8625,-.18);}else{
+   if(imported){
+    placeFurniture67(hardware,'computer-tower',.35,.002,0);placeLabMonitor(display);
+    // The narrow satin lip ends just behind the active screen. Keep the
+    // existing case, UVs and display plane intact, including mouse picking.
+    const {width,height,z}=MONITOR67,lip=.015;
+    for(const side of [-1,1]){
+     box(frame,[side*(width+lip)*.5,m.screenY,z+.004],[lip,height,.006],null,display);
+     box(frame,[0,m.screenY+side*(height+lip)*.5,z+.004],[width+2*lip,lip,.006],null,display);
+    }
+    const keyboard=placeFurniture67(hardware,'keyboard',-.08,.8625,-.19)?.getObjectByName('keyboard-surface');
+    if(keyboard?.isMesh){
+     keyFinish??=mat('#525054',{map:keyboard.material.map??null,roughness:.54,side:keyboard.material.side});
+     keyboard.material=keyFinish;
+    }
+    placeFurniture67(hardware,'mouse',-.46,.8625,-.18);
+   }else{
    rounded(shell,[.40,.43,.15],[.22,.50,.43],.013,null,hardware);box(shadow,[.40,.43,-.071],[.17,.43,.009],null,hardware);for(let k=0;k<5;k++)box(base,[.40,.32+k*.035,-.077],[.13,.009,.006],null,hardware);box(keys,[.40,.59,-.078],[.025,.025,.008],null,hardware);
    rounded(shell,[0,m.screenY,0],[.66,.40,.092],.018,null,display);box(base,[0,.095,0],[.075,.19,.075],null,display);rounded(base,[0,.011,0],[.32,.022,.20],.008,null,display);
    rounded(shell,[-.08,.88,-.19],[.58,.028,.16],.008,null,hardware);for(let r=0;r<3;r++)for(let k=0;k<11;k++)box(keys,[-.32+k*.046,.897,-.245+r*.045],[.035,.008,.029],null,hardware);rounded(shell,[.39,.886,-.18],[.08,.035,.12],.016,null,hardware);

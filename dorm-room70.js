@@ -15,7 +15,25 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
  const woodMap=texture(256,512,(c,w,h)=>{c.fillStyle='#d8cbb7';c.fillRect(0,0,w,h);for(let i=0;i<96;i++){const x=(i*37.71)%w;c.strokeStyle=i%4?'rgba(74,44,21,.10)':'rgba(246,211,150,.15)';c.lineWidth=.7+(i%3)*.4;c.beginPath();c.moveTo(x,0);c.bezierCurveTo(x+Math.sin(i)*4,h*.3,x+Math.cos(i)*5,h*.7,x,h);c.stroke();}});textures.add(woodMap);
  const plaidMap=finishes.cloth||texture(512,512,(c,w,h)=>{c.fillStyle='#839699';c.fillRect(0,0,w,h);for(let i=0;i<4;i++){const n=i*128;c.fillStyle='rgba(204,204,180,.42)';c.fillRect(n+8,0,49,h);c.fillRect(0,n+8,w,49);c.fillStyle='rgba(25,46,53,.68)';c.fillRect(n+72,0,24,h);c.fillRect(0,n+72,w,24);c.fillStyle='rgba(9,27,36,.80)';c.fillRect(n+101,0,5,h);c.fillRect(0,n+101,w,5);c.fillStyle='rgba(220,221,198,.72)';c.fillRect(n+111,0,3,h);c.fillRect(0,n+111,w,3);}for(let y=0;y<h;y+=4){c.fillStyle=y%8?'rgba(230,230,213,.045)':'rgba(15,34,38,.055)';c.fillRect(0,y,w,1);}});if(!finishes.cloth)textures.add(plaidMap);
  const tableWood=material('#ba987c',{map:finishes.veneer||woodMap,roughness:.48});
- const wood=material('#fff',{map:woodMap,roughness:.62}),endWood=material('#b9ab97',{roughness:.71}),bracket=material('#55594f',{metalness:.38,roughness:.55}),mattressMat=material('#d7e6ff',{map:plaidMap,roughness:.94}),pillowMat=material('#dbdad0',{roughness:.98}),pipingMat=material('#516268',{roughness:.91});
+ const wood=material('#fff',{map:woodMap,roughness:.62}),endWood=material('#b9ab97',{roughness:.71}),bracket=material('#55594f',{metalness:.38,roughness:.55});
+ // One shared, mipmapped weave. The broader yarn bands remain legible on
+ // the unlit side of the pillow when the fine cross threads fade at range.
+ const pillowFabric=texture(256,256,(c,w,h)=>{
+  c.fillStyle='#d9dcdf';c.fillRect(0,0,w,h);
+  for(let i=0;i<w;i+=2){
+   c.fillStyle=i%4?'rgba(36,46,61,.11)':'rgba(255,255,255,.21)';
+   c.fillRect(i,0,1,h);c.fillRect(0,i,w,1);
+   c.fillStyle=i%6?'rgba(255,255,255,.18)':'rgba(45,53,68,.14)';
+   c.fillRect(i,(i*47)%h,1,8+i%23);c.fillRect((i*23)%w,i,11+i%17,1);
+  }
+  for(let i=-h;i<w;i+=16){
+   c.strokeStyle='rgba(51,67,81,.055)';c.lineWidth=4;
+   c.beginPath();c.moveTo(i,0);c.lineTo(i+h,h);c.stroke();
+  }
+ });
+ textures.add(pillowFabric);pillowFabric.wrapS=pillowFabric.wrapT=T.RepeatWrapping;pillowFabric.repeat.set(3,3);
+ const mattressMat=material('#d7e6ff',{map:plaidMap,roughness:.94,vertexColors:true}),pillowMat=material('#b3babf',{map:pillowFabric,roughness:.98,vertexColors:true}),lampMat=material('#dbdad0',{roughness:.98});
+ if(!finishes.cloth)plaidMap.wrapS=plaidMap.wrapT=T.RepeatWrapping;
  // A separate enclosed dormitory, not the classroom shell with beds pasted in.
  const floorMap=texture(512,512,(c,w,h)=>{c.fillStyle='#929d9e';c.fillRect(0,0,w,h);let seed=801;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);for(let i=0;i<2400;i++){const x=rand()*w,y=rand()*h,size=1+rand()*3;c.fillStyle=['#b7bdb8','#748282','#c4c6bc','#818d8b'][i%4];c.beginPath();c.moveTo(x,y);c.lineTo(x+size,y+.4);c.lineTo(x+size*.4,y+size);c.closePath();c.fill();}c.strokeStyle='#7e8988';c.lineWidth=1;c.strokeRect(.5,.5,w-1,h-1);});textures.add(floorMap);floorMap.wrapS=floorMap.wrapT=T.RepeatWrapping;floorMap.repeat.set(4,9);
  const plasterMap=texture(256,256,(c,w,h)=>{c.fillStyle='#dfdaca';c.fillRect(0,0,w,h);for(let i=0;i<1800;i++){c.fillStyle=i%2?'rgba(95,95,81,.035)':'rgba(255,255,245,.05)';c.fillRect((i*83.7)%w,(i*37.41)%h,1+i%3,1);}});textures.add(plasterMap);
@@ -59,7 +77,7 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
   };
   surface.customProgramCacheKey=()=>table?'dorm-table-bounce':'dorm-window-bounce';
  }
- for(const surface of [wood,endWood,mattressMat,pillowMat,plaster,paint,curtainMat])roomBounce(surface);
+ for(const surface of [wood,endWood,mattressMat,pillowMat,lampMat,plaster,paint,curtainMat])roomBounce(surface);
  roomBounce(tableWood,true);
  const glassMap=texture(64,128,(c,w,h)=>{
   const sky=c.createLinearGradient(0,0,0,h);
@@ -161,7 +179,7 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
   for(const [i,x] of [.12,.30].entries()){render(cupGeo,cups[i],[x,.817,-.17],table);render(cupBaseGeo,cups[i],[x,.784,-.17],table);}
   rounded(paint,[-2.96,3.26,DORM_BUNK_ROWS[0]],[.25,.32,1.16],.03,null,interior).name='dorm-air-conditioner-'+room.id;
   for(let k=0;k<5;k++)box(trim,[-2.827,3.16+k*.019,DORM_BUNK_ROWS[0]],[.012,.009,.94],null,interior);
-  for(const x of[-1.03,1.03]){box(paint,[x,3.405,d/2],[.23,.07,1.29],null,interior);box(pillowMat,[x,3.362,d/2],[.115,.016,1.12],null,interior);}
+  for(const x of[-1.03,1.03]){box(paint,[x,3.405,d/2],[.23,.07,1.29],null,interior);box(lampMat,[x,3.362,d/2],[.115,.016,1.12],null,interior);}
   // Number plaque stays on the wall when the door swings, as in the reference.
   const numberMap=texture(256,256,(c,w,h)=>{c.clearRect(0,0,w,h);c.fillStyle='#edf0e2';c.beginPath();c.arc(w/2,h/2,116,0,Math.PI*2);c.fill();c.strokeStyle='#788d8c';c.lineWidth=8;c.stroke();c.fillStyle='#49636a';c.font='bold 166px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(String(room.id),w/2,h/2+5);});textures.add(numberMap);
   render(numberGeo,material('#fff',{map:numberMap,transparent:true,roughness:.84,depthWrite:false}),[1.22,2.33,-.214],interior,[0,Math.PI,0]).name='dorm-number-'+room.id;
@@ -177,6 +195,57 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
  }
  const screwGeo=own(new T.CylinderGeometry(.018,.018,.008,8)),pickGeo=own(new T.BoxGeometry(2.27,.10,1.18)),pickMaterial=new T.MeshBasicMaterial({visible:false});materials.add(pickMaterial);
  const beds=new Map(),cabinets=new Map();
+ // Each ring describes height, inset from the side and the cloth's tonal
+ // variation. The seam is part of the fabric, including around each corner.
+ function bedding(width,depth,radius,profile){
+  const pos=[],uv=[],colors=[],indices=[];
+  const top=profile[profile.length-1][0],count=16;
+  for(const [row,[y,inset,tone]] of profile.entries()){
+   for(let i=0;i<count;i++){
+    const angle=(Math.floor(i/4)+i%4/3)*Math.PI/2,nx=Math.cos(angle),nz=Math.sin(angle);
+    const r=Math.max(.014,radius-inset*.4);
+    const x=(i<4||i>=12?1:-1)*(width/2-inset-r)+nx*r;
+    const z=(i<8?1:-1)*(depth/2-inset-r)+nz*r;
+    pos.push(x,y,z);
+    // Continue the plaid down the vertical faces in metres, so the same
+    // check keeps its size across the top, the rolled rim and the side.
+    uv.push(x+nx*(top-y),z+nz*(top-y));
+    colors.push(tone,tone,tone);
+    if(row){
+     const a=(row-1)*count+i,b=(row-1)*count+(i+1)%count;
+     indices.push(a,a+count,b,b,a+count,b+count);
+    }
+   }
+  }
+  const last=(profile.length-1)*count;
+  for(let i=1;i<count-1;i++)indices.push(0,i,i+1,last,last+i+1,last+i);
+  const geo=own(new T.BufferGeometry());
+  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  geo.setIndex(indices);geo.computeVertexNormals();
+  return geo;
+ }
+ const mattressGeo=bedding(2.34,1.23,.062,[
+  [-.09,.028,.54],[-.066,.007,.64],[.016,0,.97],[.051,.006,.95],
+  [.059,.009,.65],[.065,.002,1.34],[.077,.009,1.16],[.09,.039,1]
+ ]);
+ const pillowGeo=bedding(DORM_PILLOW.width,DORM_PILLOW.depth,.095,[
+  [-DORM_PILLOW.height/2,.106,.46],[-.016,.018,.60],[-.002,0,1.42],
+  [.005,.011,.68],[.036,.035,.98],[.057,.08,1.08],[DORM_PILLOW.height/2,.146,1]
+ ]);
+ // Ease the timber edges and run the grain along each member. Both cross
+ // sections and lengths stay within the ladder's existing collision boxes.
+ function ladderTimber(width,depth,length,horizontal){
+  const x=width/2,y=depth/2,r=.006;
+  const shape=new T.Shape([[-x+r,-y],[x-r,-y],[x,-y+r],[x,y-r],[x-r,y],[-x+r,y],[-x,y-r],[-x,-y+r]].map(([a,b])=>new T.Vector2(a,b)));
+  const geo=own(new T.ExtrudeGeometry(shape,{depth:length,bevelEnabled:false}));
+  const {position,uv}=geo.attributes;
+  for(let i=0;i<position.count;i++)uv.setXY(i,.5+3*(position.getX(i)+position.getY(i)),position.getZ(i)/length);
+  geo.translate(0,0,-length/2);
+  return horizontal?geo.rotateY(Math.PI/2):geo.rotateX(-Math.PI/2);
+ }
+ const upright=ladderTimber(.07,.09,2.86,false),tread=ladderTimber(.12,.07,.50,true);
  for(const b of DORM_BUNKS){
   const frame=new T.Group();frame.name='dorm-bunk-'+b.id;frame.position.set(b.x,0,b.z);frame.rotation.y=b.yaw;fixed.add(frame);
   // Open long sides and one crossbar at each end of the bunks, visible
@@ -184,14 +253,13 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
   for(const x of[-1.22,1.22])for(const z of[-.65,.65]){box(wood,[x,1.5175,z],[.12,2.985,.10],null,frame);box(endWood,[x,.05,z],[.125,.10,.105],null,frame);}
   for(const level of[0,1]){
    const bed=DORM_BEDS[b.id*2+level],base=bed.supportHeight-.64;
-   for(const z of[-.65,.65])box(wood,[0,.445+base,z],[2.46,.15,.075],null,frame);
-   for(const x of[-1.22,1.22]){box(wood,[x,.445+base,0],[.10,.15,1.30],null,frame);box(wood,[x,.955+base,0],[.10,.11,1.30],null,frame);}
+   // Keep the long axis of the timber texture parallel to each rail.
+   for(const z of[-.65,.65])box(wood,[0,.445+base,z],[.15,2.46,.075],[0,0,Math.PI/2],frame);
+   for(const x of[-1.22,1.22]){box(wood,[x,.445+base,0],[.10,1.30,.15],[Math.PI/2,0,0],frame);box(wood,[x,.955+base,0],[.10,1.30,.11],[Math.PI/2,0,0],frame);}
    box(endWood,[0,.402+base,0],[2.34,.04,1.23],null,frame);
-   rounded(mattressMat,[0,.55+base,0],[2.34,.18,1.23],.025,null,frame).name='dorm-mattress-'+bed.id;
+   render(mattressGeo,mattressMat,[0,.55+base,0],frame).name='dorm-mattress-'+bed.id;
    const p=DORM_PILLOW,cy=bed.supportHeight+p.aboveMattress;
-   rounded(pillowMat,[p.x,cy,p.z],[p.width,p.height,p.depth],.06,null,frame).name='dorm-pillow-'+bed.id;
-   for(const end of [-1,1])rounded(pipingMat,[p.x,cy-.002,p.z+end*.455],[.419,.011,.012],.004,null,frame);
-   rounded(pipingMat,[p.x,cy-.047,p.z],[.50,.022,.945],.01,null,frame);
+   render(pillowGeo,pillowMat,[p.x,cy,p.z],frame).name='dorm-pillow-'+bed.id;
    const target=new T.Group();target.name='dorm-bed-target-'+bed.id;target.userData={animated:true,bedId:bed.id,seatId:bed.id,interaction:'bed',kind:'dorm'};group.add(target);
    const mattressTarget=render(pickGeo,pickMaterial,[b.x,bed.supportHeight-.05,b.z],target);mattressTarget.rotation.y=b.yaw;
    // The visible ladder provides aisle access to the upper bunk; the solid
@@ -202,8 +270,8 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
    const exitTarget=new T.Object3D();exitTarget.position.set(bed.exitX,0,bed.exitZ);group.add(exitTarget);
    beds.set(bed.id,{...bed,group:frame,target,bed:target,seatTarget,lieTarget,exitTarget});
   }
-  for(const x of[.63,1.14])box(wood,[x,1.43,.745],[.07,2.86,.09],null,frame);
-  for(const y of DORM_RUNGS)box(endWood,[.885,y,.745],[.50,.07,.12],null,frame);
+  for(const x of[.63,1.14])render(upright,wood,[x,1.43,.745],frame);
+  for(const y of DORM_RUNGS)render(tread,wood,[.885,y,.745],frame);
   if(b.row!==1){const towelGeo=own(new T.PlaneGeometry(.35,.53,8,10)),p=towelGeo.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,.014*Math.cos(p.getX(i)*38)+.01*Math.sin(p.getY(i)*10));towelGeo.computeVertexNormals();render(towelGeo,curtainMat,[-.74,2.13,.70],frame);}
   for(const z of[-.705,.705])for(const x of[-1.22,1.22])for(const y of[1.015,2.265,2.785])render(screwGeo,bracket,[x,y,z],frame,[Math.PI/2,0,0]);
  }
