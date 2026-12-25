@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {BUS,BUS_SEATS,BUS_POSTS,BUS_RESTROOM,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=299';
+import {BUS,BUS_SEATS,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,COACH_STORAGE,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=322';
 import {sectionRandom} from './excursion-journey91.js?v=campus-93';
 
 // Upholstered pieces taper and lean independently of the passenger's level
@@ -73,13 +73,19 @@ export function coachPad(rings,{openEnds=false,tones=null,seat=false}={}){
 // A single bent bucket section runs from the front lip up to the shoulders,
 // round the rear shell and under the seat. The welts occupy strips of the
 // section itself, so the trim cannot clip the foam or flicker at a distance.
-function passengerPads({width,depth,top,centerZ}){
+function passengerPads({width,depth,top,centerZ,headTop}){
  const tip=centerZ+depth*.5;
  const cloth=[],welt=[];
  function wrap(section,w,head=false){
   // Each section station is [fore/aft, height above sitting plane,
   // diffuse intensity, warm seat tint, trim on the next span].
-  const contour=section.map(([z,y])=>new T.Vector2(z,y));
+  // Keep the headrest at the cabin shoulder line while fitting the
+  // sitting plane to the shorter lower legs. The rolled front edge
+  // clears the knee without tilting the flat support under the hips.
+  const contour=section.map(([z,y])=>{
+   const lift=(headTop-top-.868)*T.MathUtils.smoothstep(y,.04,.64);
+   return new T.Vector2(z,y+lift);
+  });
   const n=contour.length,half=w*.5,points=[],uv=[],color=[],tri=[],bands=[];
   const at=i=>contour[(i+n)%n];
   const normal=i=>{
@@ -96,18 +102,23 @@ function passengerPads({width,depth,top,centerZ}){
    const miter=a.clone().add(b).divideScalar(1+a.dot(b));
    if(i)length+=p.distanceTo(at(i-1));
    const [,,tone,warm=0,binding=false]=section[k];
-   const tapered=head?0:T.MathUtils.smoothstep(p.y,.16,.645)*.014;
+   // Wide at the lap, tapering to a narrower shoulder. The back
+   // and cushion share the same section, including the lumbar seam.
+   const tapered=head?0:T.MathUtils.smoothstep(p.y,.09,.657)*.038;
    for(let j=0;j<stride;j++){
     const x=columns[j],edgeIndex=Math.min(j,stride-1-j);
     // The crown is on the back cushion only. The sitting surface stays
     // level under the player's hips and at the original anchor height.
-    const crown=head?.005:T.MathUtils.smoothstep(p.y,.012,.16)*.009;
+    const crown=head?.008:T.MathUtils.smoothstep(p.y,.012,.16)*.014;
     const inset=([.017,.006,.001,0][edgeIndex]??-crown*(1-(x/half)**2));
     const v=p.clone().addScaledVector(miter,-inset);
-    const exposure=([.51,.66,.87,.99,1][edgeIndex]??1.04)*tone;
+    const exposure=([.58,.77,.97,1.06,1.02][edgeIndex]??1.04)*tone;
     points.push(x*(1-tapered/half),top+v.y,v.x);
     uv.push(x/.34,length/.34);
-    color.push(exposure,exposure*(1+warm*.96),exposure*(1+warm*.35));
+    // The front fold takes a dark red bounce from the cushion;
+    // leave the welt cream even at the base of the lumbar roll.
+    const tint=edgeIndex>=2&&edgeIndex<=4?Math.max(.0,warm*.12):warm;
+    color.push(exposure,exposure*(1+tint*.96),exposure*(1+tint*.35));
     if(i===n||j===stride-1)continue;
     const index=i*stride+j;
     const trim=(head?(j===3||j===stride-5):((j===2||j===3||j===stride-4||j===stride-5)&&i>=1&&i<=12)) ||
@@ -121,8 +132,8 @@ function passengerPads({width,depth,top,centerZ}){
    const start=points.length/3,face=[];
    for(let i=0;i<n;i++){
     const k=3*(i*stride+side),x=points[k],y=points[k+1],z=points[k+2];
-    const t=head?.61:.44+.12*T.MathUtils.smoothstep(y-top,-.16,.55);
-    points.push(x,y,z);uv.push(z/.34,y/.34);color.push(t,t*.79,t*.72);
+    const t=head?.62:.41+.15*T.MathUtils.smoothstep(y-top,-.16,.55);
+    points.push(x,y,z);uv.push(z/.34,y/.34);color.push(t,t*.73,t*.88);
     face.push(new T.Vector2(z,y));
    }
    for(const [i,j,k] of T.ShapeUtils.triangulateShape(face,[])){
@@ -146,20 +157,20 @@ function passengerPads({width,depth,top,centerZ}){
   cloth.push(geo);welt.push(binding);
  }
  wrap([
-  [tip,-.033,.95,1],[tip-.003,-.014,1,1,true],[tip-.019,-.003,1.05,1],
-  [tip-.04,0,1.27,1.30],[.052,0,1.23,1.28],[-.052,0,.86,1.14],[-.093,.003,.32,.4],
-  [-.099,.018,.26],[-.078,.106,.65],[-.084,.155,.82],[-.156,.347,1.06],
-  [-.197,.572,1.15],[-.206,.636,1.08,0,true],[-.218,.659,.89],
-  [-.339,.66,.84],[-.373,.643,.76],[-.386,.591,.71],[-.343,.186,.63],
-  [-.313,.021,.50],[-.282,-.056,.44],[-.231,-.129,.39],[-.152,-.165,.38],
-  [tip-.043,-.165,.39],[tip-.009,-.142,.5],[tip,-.112,.63]
+  [tip,-.062,1.08,.70],[tip-.005,-.04,1.04,.39,true],[tip-.021,-.023,1.18,1.24],
+  [tip-.067,-.006,1.46,1.47],[.052,0,1.37,1.39],[-.052,0,1.14,1.18],[-.117,.001,.58,.31],
+  [-.143,.015,.30,-.63],[-.102,.096,.53,-.72],[-.103,.181,.88,-.25],[-.173,.363,1.18,.02],
+  [-.218,.568,1.31,.12],[-.226,.626,1.21,.13,true],[-.241,.647,1.06],
+  [-.348,.647,.93],[-.375,.625,.79],[-.389,.573,.76],[-.353,.219,.71],
+  [-.316,.031,.62],[-.279,-.057,.57],[-.223,-.102,.5],[-.147,-.13,.44],
+  [tip-.043,-.13,.44],[tip-.009,-.117,.63],[tip,-.095,.83]
  ],width);
  wrap([
-  [-.217,.657,.40],[-.193,.691,.82],[-.186,.737,.97],
-  [-.19,.802,1.08],[-.214,.854,1.26,.34],[-.237,.868,1.34,.57],
-  [-.346,.868,1.28,.55],[-.382,.833,1.03],[-.389,.722,.82],
-  [-.364,.674,.65],[-.341,.657,.4]
- ],width-.173,true);
+  [-.236,.643,.28,-.65],[-.204,.678,.54,-.57],[-.193,.728,.97,-.29],
+  [-.206,.81,1.28,.22],[-.229,.852,1.36,.56],[-.25,.868,1.44,.83],
+  [-.342,.868,1.38,.64],[-.382,.832,1.12],[-.389,.718,.74],
+  [-.36,.66,.55],[-.337,.643,.38]
+ ],width*.615,true);
  return {back:cloth[0],head:cloth[1],piping:welt[0],lip:welt[1]};
 }
 
@@ -254,63 +265,76 @@ export function stationFrost(c,w,h){
 // One static contact map per deck, drawn in the same XZ frame as the
 // furniture. Transmitted sunlight comes from the actual window openings.
 export function coachFloorOcclusion(c,w,h,deck){
- const {body,table}=BUS,spanX=body.maxX-body.minX,spanZ=body.maxZ-body.minZ;
- c.fillStyle='#fff';c.fillRect(0,0,w,h);
- c.save();
- c.scale(w/spanX,h/spanZ);
- c.translate(-body.minX,-body.minZ);
- function shade(x,z,rx,rz,amount){
-  c.save();c.translate(x,z);c.scale(rx,rz);
-  const g=c.createRadialGradient(0,0,0,0,0,1);
-  g.addColorStop(0,'rgba(0,0,0,'+amount+')');g.addColorStop(.52,'rgba(0,0,0,'+amount*.52+')');g.addColorStop(1,'transparent');
-  c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
- }
- // Stock shade in the wall returns and along the seat banks is baked
- // once in deck coordinates, independent of sun position and route speed.
- for(const z of [body.minZ,body.maxZ]){
-  const edge=(z===body.minZ?1:-1)*(deck?.31:.52);
-  const g=c.createLinearGradient(0,z,0,z+edge);
-  g.addColorStop(0,'rgba(0,0,0,.74)');g.addColorStop(.45,'rgba(0,0,0,.23)');g.addColorStop(1,'transparent');
-  c.fillStyle=g;c.fillRect(body.minX,z,spanX,edge);
- }
- if(!deck){
-  const midZ=(body.minZ+body.maxZ)*.5;
-  for(const side of [-1,1])shade(1.92,midZ+side*1.61,4.01,1.39,.37);
-  for(const s of BUS_RESTROOM.solids)if(/^toilet-(left|right|rear|pier)-/.test(s.id)){
-   shade((s.minX+s.maxX)/2,(s.minZ+s.maxZ)/2,(s.maxX-s.minX)*.66+.23,(s.maxZ-s.minZ)*.66+.23,.64);
+ const {body,table}=BUS,level=deck?BUS.high:BUS.low;
+ const px=w/(body.maxX-body.minX),pz=h/(body.maxZ-body.minZ);
+ const image=c.createImageData(w,h),pixels=image.data;
+ pixels.fill(255);
+ // Integrate soft rectangular footprints in metres. A narrow contact lobe
+ // belongs to parts touching the rubber; a suspended pan casts broad shade.
+ // Only visit each footprint's bounding pixels, once when the coach loads.
+ function shade(x,z,width,depth,falloff,strength){
+  const cx=(x-body.minX)*px-.5,cz=(z-body.minZ)*pz-.5;
+  const rx=width*.5,rz=depth*.5;
+  const left=Math.max(0,Math.ceil(cx-(rx+falloff)*px)),right=Math.min(w-1,cx+(rx+falloff)*px);
+  const top=Math.max(0,Math.ceil(cz-(rz+falloff)*pz)),bottom=Math.min(h-1,cz+(rz+falloff)*pz);
+  for(let j=top;j<=bottom;j++){
+   const dz=Math.max(0,Math.abs(j-cz)/pz-rz);
+   for(let i=left;i<=right;i++){
+    const dx=Math.max(0,Math.abs(i-cx)/px-rx);
+    const d=(dx*dx+dz*dz)/(falloff*falloff);
+    if(d<1)pixels[4*(j*w+i)]*=1-strength*(1-d)*(1-d)/(1+4*d);
+   }
   }
+ }
+ function footprint(b,falloff,strength){
+  shade((b.minX+b.maxX)/2,(b.minZ+b.maxZ)/2,b.maxX-b.minX,b.maxZ-b.minZ,falloff,strength);
+ }
+ // Follow the actual wall breaks, leaving daylight at the passenger door
+ // and an unbroken path through the open driver's gate.
+ for(const wall of BUS_WALLS){
+  if(wall.minY!==level||wall.id.startsWith('stair-rail-'))continue;
+  footprint(wall,deck?.42:.68,.65);
+ }
+ for(const b of BUS_FURNITURE){
+  if(b.minY===level&&b.id.startsWith('coach-bulkhead-'))footprint(b,.29,.76);
  }
  for(const s of BUS_SEATS)if(s.busDeck===deck){
-  shade(s.x,s.z,.55,.52,s.surface==='bus-table'?.26:.59);
+  const pad=COACH_CUSHION[s.surface];
   if(s.surface==='bus-seat'){
-   shade(s.x-.04,s.z,.24,.24,.67);
-   shade(s.deskX,s.z,.40,.48,.32);
+   const x=s.x+pad.centerZ;
+   shade(x,s.z,pad.depth*.66,pad.width*.72,.72,deck?.54:.61);
+   shade(x,s.z,.242,.298,.17,.84);
+   shade(s.deskX,s.deskZ,COACH_STORAGE.depth*.7,COACH_STORAGE.width*.75,.57,.40);
   }else{
    const dx=Math.round(Math.sin(s.yaw)),dz=Math.round(Math.cos(s.yaw));
-   for(const u of [-.225,.225])for(const v of [-.277,.224])shade(s.x+u*dz+v*dx,s.z-u*dx+v*dz,.085,.085,.63);
+   shade(s.x,s.z,.31,.31,.55,.36);
+   for(const u of [-.225,.225])for(const v of [-.277,.224])
+    shade(s.x+u*dz+v*dx,s.z-u*dx+v*dz,.034,.034,.145,.89);
   }
  }
- // Recessed joints where the stair cheeks and the dividers meet the deck.
  for(const f of BUS.flights){
-  const centre=(f.minX+f.maxX)*.5;
-  for(const z of [f.minZ,f.maxZ])shade(centre,z,(f.maxX-f.minX)*.7,.26,deck?.30:.64);
+  // Only the first three treads have a plinth. The upper stringer floats
+  // above the lower floor and ends at the lip of the deck opening.
+  const run=f.maxX-f.minX,x=(f.minX+f.maxX)/2,z=(f.minZ+f.maxZ)/2;
+  if(deck){
+   for(const edge of [f.minZ,f.maxZ])shade(x,edge,run,.044,.19,.34);
+  }else{
+   const base=3*run/f.treads,foot=x-f.rise*(run-base)*.5;
+   shade(x,z,run-.16,f.maxZ-f.minZ,.64,.33);
+   shade(foot,z,base,f.maxZ-f.minZ+.077,.26,.79);
+  }
  }
- if(!deck){
-  const cab=BUS.cab;
-  shade((cab.minX+cab.maxX)/2,cab.z,(cab.maxX-cab.minX)*.72,.39,.65);
- }
- if(deck===1){
-  shade(table.x,table.z,1.5,1.5,.54);
+ if(deck){
   const leg=table.size/2-.09;
-  for(const x of [-leg,leg])for(const z of [-leg,leg])shade(table.x+x,table.z+z,.11,.11,.65);
+  shade(table.x,table.z,table.size*.64,table.size*.64,.94,.47);
+  for(const x of [-leg,leg])for(const z of [-leg,leg])
+   shade(table.x+x,table.z+z,.043,.043,.21,.92);
+ }else{
+  shade(12.26,-14.69,.43,.46,.45,.78);
  }
- for(const p of BUS_POSTS)if(p.busDeck===deck)shade(p.x,p.z,.34,.34,.61);
- for(const z of [body.minZ,body.maxZ]){
-  const g=c.createLinearGradient(0,z,0,z+(z===body.minZ?.53:-.53));
-  g.addColorStop(0,'rgba(0,0,0,.68)');g.addColorStop(1,'transparent');
-  c.fillStyle=g;c.fillRect(body.minX,body.minZ,spanX,spanZ);
- }
- c.restore();
+ for(const p of BUS_POSTS)if(p.busDeck===deck)shade(p.x,p.z,.16,.16,.31,.78);
+ for(let i=0;i<pixels.length;i+=4)pixels[i+1]=pixels[i+2]=pixels[i];
+ c.putImageData(image,0,0);
 }
 
 export function stationBay(i){

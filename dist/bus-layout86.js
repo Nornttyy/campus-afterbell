@@ -42,7 +42,7 @@ export function coachWindowBays(boardingSide){
 }
 // Heights are above each deck. The lip ends behind the passenger's shins.
 export const COACH_CUSHION=Object.freeze({
- 'bus-seat':Object.freeze({top:.410,width:.693,depth:.558,centerZ:-.037}),
+ 'bus-seat':Object.freeze({top:.329,width:.693,depth:.529,centerZ:-.0515,headTop:1.278}),
  'bus-table':Object.freeze({top:.421,width:.548,depth:.481,centerZ:.024})
 });
 const within=(r,x,z,p=0)=>x>=r.minX+p&&x<=r.maxX-p&&z>=r.minZ+p&&z<=r.maxZ-p;
@@ -159,7 +159,7 @@ export function busFootprint(x,z,r=0,deck=0){
   (z>BUS.stationDoor.minZ+r&&z<BUS.stationDoor.maxZ-r&&Math.abs(x-BUS.stationDoor.x)<r+.10)||
   (x>=BUS.lift.minX+r&&x<=BUS.lift.maxX-r&&z>stationEndZ-.2-r&&z<BUS.lift.minZ+r+.01);
 }
-export const COACH_STORAGE=Object.freeze({width:.542,depth:.327,bottom:.213,shelf:.425,top:.898,inset:0,
+export const COACH_STORAGE=Object.freeze({width:.542,depth:.327,bottom:.307,shelf:.425,top:.898,inset:0,
  endWidth:outer-inner,endDepth:.048,faceDepth:.012,faceInset:.002});
 const tableTray=Object.freeze({width:.59,depth:.34,bottom:.588,shelf:.588,top:.783,inset:.218});
 // Choose by furniture type: the upper deck has both kinds of storage.
@@ -177,8 +177,8 @@ export function hasCoachBulkhead(s){
  return s.surface==='bus-seat'&&!coachSeatAhead(s);
 }
 const fixedFurniture=BUS_SEATS.map(s=>{
- const half=COACH_CUSHION[s.surface].width/2,table=s.surface==='bus-table';
- const a=table?.35:.39,b=table?.265:.245;
+ const cushion=COACH_CUSHION[s.surface],half=cushion.width/2,table=s.surface==='bus-table';
+ const a=table?.35:.39,b=table?.265:cushion.centerZ+cushion.depth/2;
  const id=(s.busDeck?'upper-chair-':'coach-chair-')+s.id;
  // Physical chair bounds are used for item contacts and rays. Chairs stay
  // passable for pedestrians, including at the two stair landings.

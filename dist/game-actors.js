@@ -16,7 +16,7 @@ import * as THREE from './vendor/three.module.js';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
 import {clonePropAsset,propContact} from './prop-assets.js?v=campus-83';
 import {createFirstPersonHandMotion,sampleFoodGesture,fitFirstPersonSurface,firstPersonBookContacts} from './first-person-hand-motion.js?v=campus-281&rev=281';
-import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-313&rev=313';
+import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-322&rev=322';
 export {loadPropAssets} from './prop-assets.js?v=campus-83';
 
 // Independent gameplay actors. Teacher coordinates: ground y=0, front +Z.
@@ -931,7 +931,8 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
         const weight=lapBlend*free*(1-drawerBlend)*(1-bookBlend);
         if(weight<.001)continue;
         const sign=i?1:-1,hand=arms[i].hand;
-        const lapHeight=coachSeat==='bus-table'?.52:.585;
+        // Passenger wrists settle at .52–.54 m above the rubber deck.
+        const lapHeight=coachSeat==='bus-table'?.52:.534;
         const target=v(sign*.174,lapHeight-eyeHeight,-.24-sign*.018).applyMatrix4(inverse);
         const palm=rotation.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.30,-sign*.13,sign*.09)));
         hand.group.position.lerp(target,weight);hand.group.quaternion.slerp(palm,weight);

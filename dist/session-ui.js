@@ -1,8 +1,8 @@
-import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=320';
-import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-313&rev=320';
-import {useVerb} from './round-guide287.js?v=campus-313&rev=313';
+import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=322';
+import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-322&rev=322';
+import {useVerb} from './round-guide287.js?v=campus-322&rev=322';
 import {computerControls} from './computer-rules55.js?v=campus-287&rev=287';
-import {createRadioUI} from './radio-player93.js?v=campus-313&rev=313';
+import {createRadioUI} from './radio-player93.js?v=campus-322&rev=322';
 import {RULE_FIELDS,tuningForm,readTuning} from './round-tuning93.js?v=campus-271&rev=271';
 import {readControls,applyTouchStyle,actionForCode,usesTouchControls} from './control-settings64.js?v=campus-249&rev=249';
 // Browser input and presentation only; score, inventory and Snake live on the server.

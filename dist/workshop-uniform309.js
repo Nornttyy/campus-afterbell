@@ -1,4 +1,4 @@
-import {setWorkshopClothes} from './workshop-clothes310.js?v=campus-310&rev=313';
+import {setWorkshopClothes} from './workshop-clothes310.js?v=campus-310&rev=322';
 
 // Keep all colour boundaries in the original authored garment coordinates.
 // These follow the skinned sleeves and legs, including the rolled cuffs.

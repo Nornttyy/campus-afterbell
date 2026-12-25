@@ -2,10 +2,10 @@
 // section that has left the camera's range is redressed for the road ahead.
 import * as T from './vendor/three.module.js';
 import {ROAD_SECTION_LENGTH as LENGTH,ROAD_RADIUS,roadSectionAt,sectionRandom} from './excursion-journey91.js?v=campus-93';
-import {cityGlazing,leafCards,streetCrown} from './excursion-city93.js?v=campus-296&rev=296';
+import {cityGlazing,leafCards,streetCrown} from './excursion-city93.js?v=campus-296&rev=322';
 
 const PLASTER=['#d9c6a7','#b5c8c7','#c7b0a0','#c0b5a4'];
-const TREE=['#627f42','#88974b','#687e4d','#7c9345','#4f744d','#799447'];
+const TREE=['#556d48','#80905d','#5d7751','#677e4a','#426656','#748852'];
 const position=new T.Vector3(),scale=new T.Vector3(),angle=new T.Euler(),orientation=new T.Quaternion(),matrix=new T.Matrix4(),tint=new T.Color();
 
 export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={}){
@@ -71,7 +71,7 @@ export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={})
   const random=sectionRandom(seed,key);
   // Each side has a character for several adjacent sections, with lots and
   // setbacks determined by the full section index rather than a short cycle.
-  const district=sectionRandom(seed^0x78c430,Math.floor(key/3)),parks=[district()<.32,district()<.38];
+  const district=sectionRandom(seed^0x78c430,Math.floor(key/3)),parks=[district()<.29,district()<.31];
   const counts={ground:0,asphalt:0,shell:0,lamps:0,windows:0,foliage:0};
   function put(kind,color,x,y,z,w,h,d,yaw=0,style=0){
    // Reserve the station at its real arrival position too. Checking each
@@ -90,18 +90,41 @@ export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={})
   }
   const ground=(color,x,y,z,w,h,d)=>put('ground',color,x,y,z,w,h,d);
   const structure=(color,x,y,z,w,h,d)=>put('shell',color,x,y,z,w,h,d);
-  function tree(x,z,size){
+  function tree(x,z,size,rng=random){
    structure('#68513d',x,1.33*size,z,.25*size,2.66*size,.24*size);
    structure('#74604b',x-.22*size,2.07*size,z,.54*size,.18*size,.17*size);
-   const leaf=TREE[Math.floor(random()*TREE.length)],t=size*(1.02+random()*.32);
-   for(const [dx,dy,dz,rx,ry,rz] of [[-.86,3.06,-.18,1.50,.98,1.24],[.71,3.21,.34,1.48,1.23,1.52],[-.25,4.02,-.29,1.39,1.12,1.29],[.26,3.76,.86,1.16,.97,1.04],[-.39,3.41,-.94,1.37,.93,1.07]])put('foliage',leaf,x+dx*t,dy*size,z+dz*t,rx*t,ry*t,rz*t,random()*3);
+   const leaf=TREE[Math.floor(rng()*TREE.length)],t=size*(1.02+rng()*.32);
+   for(const [dx,dy,dz,rx,ry,rz] of [[-.86,3.06,-.18,1.50,.98,1.24],[.71,3.21,.34,1.48,1.23,1.52],[-.25,4.02,-.29,1.39,1.12,1.29],[.26,3.76,.86,1.16,.97,1.04],[-.39,3.41,-.94,1.37,.93,1.07]])put('foliage',leaf,x+dx*t,dy*size,z+dz*t,rx*t,ry*t,rz*t,rng()*3);
   }
-  function tower(x,z,w,h,depth,side,style,wall,base=0){
+  function tower(x,z,w,h,depth,side,style,wall,base=0,near=false){
    structure(wall,x,base+h*.5,z,w,h,depth);
-   structure(style<2?'#9bafba':'#b0aba0',x,base+h+.09,z,w+.21,.18,depth+.21);
-   const front=z-side*(depth*.5+.028);
-   put('windows','#ffffff',x,base+h*.502,front,w-.18,h-.34,1,side>0?Math.PI:0,style);
-   for(const edge of [-1,1])put('windows',edge>0?'#e3ebf1':'#f3f5ef',x+edge*(w*.5+.028),base+h*.502,z,depth-.18,h-.34,1,edge*Math.PI*.5,style);
+   const trim=style===0?'#d3cfc0':style===1?'#d9d5c8':'#b0aba0';
+   const eave=near?.47:.14;
+   structure(trim,x,base+h+.09,z,w+eave,.18,depth+eave);
+   const front=z-side*(depth*.5+.028),width=w-.18,height=h-.34,y=base+h*.5;
+   put('windows','#ffffff',x,y,front,width,height,1,side>0?Math.PI:0,style);
+   for(const edge of [-1,1])put('windows',edge>0?'#dce2eb':'#f5f4ec',x+edge*(w*.5+.028),y,z,depth-.18,height,1,edge*Math.PI*.5,style);
+   // Only the close blocks need physical reveals. Keep piers / ledges in
+   // phase with the atlas on the *side* walls too, visible down the aisle.
+   if(!near||style>1)return;
+   if(style===0){
+    const floors=Math.round(height/2.72);
+    for(let f=0;f<floors;f++){
+     const sill=base+.17+height*(f+.18)/floors;
+     structure(trim,x,sill,z,w+.39,.32,depth+.39);
+     structure('#85877e',x,sill-.21,z,w+.32,.105,depth+.32);
+    }
+    for(const edge of [-1,1])structure('#b4b3a8',x+edge*(w*.5-.12),y,front,.39,h,.42);
+   }else{
+    const columns=Math.round(width/2.45),returns=Math.round((depth-.18)/2.45);
+    for(let j=0;j<=columns;j++){
+     const corner=j===0||j===columns;
+     structure(trim,x+width*(j/columns-.5),y,front,corner?.46:.23,h,.44);
+    }
+    for(const edge of [-1,1])for(let j=1;j<=returns;j++)
+     structure(trim,x+edge*w*.5,y,z+side*(depth-.18)*(j/returns-.5),.44,h,j===returns?.46:.22);
+    structure('#dbd7c9',x,h*.19,z,w+.48,.42,depth+.48);
+   }
   }
   const middle=LENGTH/2;
   const axis=-13.3;
@@ -140,28 +163,56 @@ export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={})
   }
   for(const side of [-1,1]){
    const park=parks[side>0?1:0],nearZ=axis+side*14.1;
-   for(let i=0;i<4;i++){
-    const x=i*12+5+random()*2.2,worldX=key*LENGTH+x;
-    // Leave space for the real starting station and its entrance.
-    if(side>0&&worldX>-15&&worldX<19)continue;
-    const setback=9+random()*10,depth=6+3.5*random(),z=nearZ+side*(setback+depth*.5);
-    if(i%2===(side>0?0:1)&&(!park||random()>.63)){
-     const style=random()<.22?2+Math.floor(random()*2):Math.floor(random()*2);
-     const w=9.7+random()*5.6,h=6.5+Math.floor(random()*(park?3:5))*2.66,wall=PLASTER[Math.floor(random()*PLASTER.length)];
-     tower(x,z,w,h,depth,side,style,wall);
-     const front=z-side*depth*.5;
-     structure('#b8b6a9',x,.19,z,w+.16,.38,depth+.16);
+   // One strong elevation and an open view per side. From the saloon
+   // the blue fins pass on one bank while the opposite bank opens to sky.
+   // Break the alignment of the two banks without changing the road axis.
+   const bank=side>0?1:0,first=key===-1?bank:(key+bank)&1;
+   const primary=key===0||key===-1?bank:Math.floor(random()*2);
+   for(let i=0;i<2;i++){
+    const x=12+i*24+(random()-.5)*3;
+    const main=i===first;
+    const atPlatform=key===0||key===-1;
+    const occupied=main?(!park||key===0||(key===-1&&bank===1)):(!atPlatform&&!park&&random()<.27);
+    if(occupied){
+     const style=main?primary:2+Math.floor(random()*2);
+     const w=main?15+random()*4:10+random()*4,depth=8+random()*4;
+     // Keep the complete elevation behind the station at both stops.
+     // Otherwise clipping individual pieces can leave fins without a wall.
+     const setback=main?12.5+random()*4:17+random()*3;
+     const z=nearZ+side*(setback+depth*.5);
+     const floors=main?3+Math.floor(random()*3):3+Math.floor(random()*2);
+     const h=floors*(main?2.72:2.68)+.34;
+     const wall=main?(style?'#9cabb4':'#bdbbad'):PLASTER[Math.floor(random()*PLASTER.length)];
+     tower(x,z,w,h,depth,side,style,wall,0,true);
+     structure('#78796f',x,.14,z,w+.56,.28,depth+.56);
      if(style>=2){
-      structure(['#6c8d88','#ac7660','#b29d69'][i%3],x,2.45,front-side*.26,w*.82,.25,.75);
+      const front=z-side*depth*.5;
+      structure('#6c8d88',x,2.45,front-side*.26,w*.82,.25,.75);
       structure('#587075',x,.99,front-side*.043,w*.71,1.59,.058);
       for(const dx of [-1,0,1])structure('#c1bcb0',x+dx*w*.23,1.04,front-side*.084,.08,1.69,.062);
      }
-     if(random()>.30)structure('#b2b7ad',x+.81,h+.44,z,1.65,.80,1.39);
-    }else{
-     tree(x+1.2,nearZ+side*(4+random()*5),1.03+random()*.33);
-     if(random()>.4){structure('#987953',x,.52,nearZ,.49,.13,1.8);structure('#686e66',x-.10,.26,nearZ-.56,.11,.49,.12);structure('#686e66',x-.10,.26,nearZ+.56,.11,.49,.12);}
+     if(random()>.30)structure('#a6aca8',x+.81,h+.44,z,w*.54,.80,depth*.55);
     }
-    if(i%2===0||park||i===1)tree(x-2.1,nearZ+side*(1.25+random()*1.95),.94+random()*.4);
+    // Cluster trees in the gaps instead of a moving fence of equal crowns.
+    // Keep the entrance clear without cutting off just part of a tree.
+    const grove=occupied?0:1+Math.floor(random()*(park?4:2));
+    for(let j=0;j<grove;j++){
+     const tx=x+(j-(grove-1)/2)*4.2+random()*1.6;
+     const tz=nearZ+side*(5.6+random()*8);
+     const wx=key*LENGTH+tx;
+     if(side>0&&wx>stationX-14&&wx<stationX+21)continue;
+     tree(tx,tz,.72+random()*.59);
+    }
+   }
+   // A second, nearer line of crowns crosses the glass faster than
+   // the facades. Keep gaps for the lamps and the whole station footprint.
+   // Use its own stream to avoid reshuffling the districts or buildings.
+   const verge=sectionRandom(seed^(side<0?0x796b:0x635d),key);
+   for(const lot of [10,26,42]){
+    const tx=lot+verge()*3,wx=key*LENGTH+tx;
+    if(side>0&&wx>stationX-13&&wx<stationX+20)continue;
+    if(lot===26&&verge()<.36)continue;
+    tree(tx,axis+side*(13.72+verge()*1.17),.72+verge()*.45,verge);
    }
    for(const x of [4,20,36]){
     if(side>0&&x>left-.4&&x<right+.4)continue;
@@ -173,14 +224,17 @@ export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={})
    }
    // Towers occupy two deeper streets. Step-backs vary independently of the
    // near buildings so neither window sees the same repeated block receding.
-   for(let i=0;i<3;i++){
-    const x=4+i*15+random()*6,z=nearZ+side*(36+i%2*13+random()*9),w=8+random()*8,d=7+random()*6;
-    const h=(park?10:13)+random()*15+(i===2?4:0),style=random()<.59?0:1;
-    tower(x,z,w,h,d,side,style,style?'#b2c1c6':'#849eac');
-    if(i!==1){const bh=2.6+random()*4;tower(x+.37,z,w*.69,bh,d*.66,side,style,'#a7b7bf',h+.17);}
+   const count=park?1:2;
+   for(let i=0;i<count;i++){
+    const x=(i+.5)*LENGTH/count+(random()-.5)*6;
+    const w=11+random()*5,d=9+random()*6;
+    const z=nearZ+side*(34+d*.5+random()*6);
+    const h=11+random()*17,style=Math.floor(random()*4);
+    tower(x,z,w,h,d,side,style,PLASTER[style]);
+    if(random()<.32)tower(x+.37,z,w*.69,2.6+random()*4,d*.66,side,style,'#a7b7bf',h+.17);
    }
-   const distantX=8+random()*30,distantZ=nearZ+side*(67+random()*10),height=21+random()*23;
-   tower(distantX,distantZ,13,height,11,side,1,'#aebfca');
+   const distantX=12+random()*24,distantZ=nearZ+side*(62+random()*10);
+   tower(distantX,distantZ,11+random()*8,18+random()*22,11,side,1,'#aebfca');
   }
   for(const [kind,batch] of Object.entries(slot.batches)){
    batch.count=counts[kind];batch.instanceMatrix.needsUpdate=true;if(batch.instanceColor)batch.instanceColor.needsUpdate=true;if(kind==='windows')batch.geometry.getAttribute('elevation').needsUpdate=true;batch.computeBoundingSphere();

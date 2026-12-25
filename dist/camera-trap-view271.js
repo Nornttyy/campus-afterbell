@@ -1,8 +1,8 @@
 import * as T from './vendor/three.module.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
-import {cameraOptics,mountFloor,restAngles,surveillanceMounts} from './surveillance54.js?v=campus-313&rev=313';
-import {projectileVolumes} from './smoke-physics.js?v=campus-313&rev=313';
-import {createCameraBeamPass} from './camera-light-volume272.js?v=campus-313&rev=313';
+import {cameraOptics,mountFloor,restAngles,surveillanceMounts} from './surveillance54.js?v=campus-322&rev=322';
+import {projectileVolumes} from './smoke-physics.js?v=campus-322&rev=322';
+import {createCameraBeamPass} from './camera-light-volume272.js?v=campus-322&rev=322';
 
 export function createCameraFixtures(scene,layout){
  const root=new T.Group(),beams=createCameraBeamPass();root.name='classroom-surveillance';scene.add(root);
