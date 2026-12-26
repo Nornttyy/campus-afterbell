@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {BUS,BUS_SEATS,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,COACH_STORAGE,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=322';
+import {BUS,BUS_SEATS,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,COACH_STORAGE,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=334';
 import {sectionRandom} from './excursion-journey91.js?v=campus-93';
 
 // Upholstered pieces taper and lean independently of the passenger's level

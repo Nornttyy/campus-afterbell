@@ -1,10 +1,10 @@
 import * as T from './vendor/three.module.js';
-import {attacks} from './teacher-attacks129.js?v=campus-322&rev=322';
+import {attacks} from './teacher-attacks129.js?v=campus-334&rev=334';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {TEACHER_PROPORTIONS} from './teacher-proportions73.js?v=campus-83';
 
 import {cloneCharacter} from './clone-character57.js?v=campus-83';
-import {prepareCast300} from './cast300.js?v=campus-322&rev=327';
+import {prepareCast300} from './cast300.js?v=campus-334&rev=334';
 let template;
 
 // Both exports use the same bone axes. Keep each one's rest lengths and copy

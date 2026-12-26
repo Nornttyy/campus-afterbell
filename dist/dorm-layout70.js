@@ -1,4 +1,4 @@
-import {HALL} from './campus-ends.js?v=campus-101&rev=189';
+import {HALL} from './campus-ends.js?v=campus-101&rev=334';
 // Eight beds per room. Keep established seat IDs stable when adding the fourth room.
 export const DORM_ROOM_BOUNDS=Object.freeze({minX:-3.1,maxX:3.1,minZ:0,maxZ:9.62,height:3.45});
 export const DORM_ROOMS=Object.freeze([
@@ -29,7 +29,10 @@ export const DORM_POSTS=Object.freeze([
  ...hallPosts.map(([x,z],id)=>Object.freeze({id,x,z,yaw:x<10?Math.PI/2:-Math.PI/2})),
  ...DORM_ROOMS.map((r,i)=>Object.freeze({id:hallPosts.length+i,...dormPoint(r,0,DORM_ROOM_BOUNDS.maxZ-.58),yaw:r.yaw+Math.PI}))
 ]);
-export const DORM_BUNK_ROWS=Object.freeze([2.86,6.42]);
+// 30:30 — the two end frames form a narrow break, not a second aisle.
+// Keep their common midpoint and derive all access, light and AI anchors
+// from the same row centres in each mirrored room.
+export const DORM_BUNK_ROWS=Object.freeze([3.20,6.08]);
 export const DORM_BUNKS=Object.freeze(DORM_ROOMS.flatMap((room,ri)=>DORM_BUNK_ROWS.flatMap((z,row)=>[-2.19,2.19].map((x,col)=>Object.freeze({id:ri*4+row*2+col,roomId:room.id,row,col,...dormPoint(room,x,z),yaw:room.yaw+(col?-Math.PI/2:Math.PI/2)})))));
 export const DORM_BEDS=Object.freeze(DORM_BUNKS.flatMap(b=>[0,1].map(level=>{
  const id=b.id*2+level,supportHeight=level?DORM_BED_SIZE.upper:DORM_BED_SIZE.lower;

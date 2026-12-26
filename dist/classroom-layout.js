@@ -1,19 +1,19 @@
-import {cleaningBins} from './cleanup215.js?v=campus-322&rev=322';
+import {cleaningBins} from './cleanup215.js?v=campus-334&rev=334';
 import {POOL_HALL,POOL_SEATS,POOL_BOARD,POOL_POSTS,POOL_WALLS,POOL_FIXTURES,poolFloor} from './pool-layout.js?v=campus-117&rev=180';
-import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,moveOnBus} from './bus-layout86.js?v=campus-299&rev=322';
+import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,moveOnBus} from './bus-layout86.js?v=campus-299&rev=334';
 import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-296&rev=296';
 import {STUDENT_PROPORTIONS} from './student-proportions73.js?v=campus-83';
 import {hotpotLayout,diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=298';
-import {toiletPlan,toiletPlanForSeats,toiletDynamicSolids,stallPoint} from './toilet-layout70.js?v=campus-299&rev=299';
-import {DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_BOUNDS,DORM_ROOMS,DORM_ROOM_RECTS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,dormDoorSolids,DORM_WATCH,DORM_POSTS,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-299&rev=299';
+import {toiletPlan,toiletPlanForSeats,toiletDynamicSolids,stallPoint} from './toilet-layout70.js?v=campus-299&rev=334';
+import {DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_BOUNDS,DORM_ROOMS,DORM_ROOM_RECTS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,dormDoorSolids,DORM_WATCH,DORM_POSTS,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-299&rev=334';
 import {hurdleSolids,playgroundForPlayers,PLAYGROUND_SEATS,PLAYGROUND_LAYOUT,PLAYGROUND_SOLIDS,PLAYGROUND_BOARD,PLAYGROUND_POSTS,playgroundFloorHeight,playgroundWalkable} from './playground-layout70.js?v=campus-299&rev=299';
-import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSegments,schoolDoorSnapshot,SCHOOL_DOOR_IDS} from './school-door-motion65.js?v=campus-92&rev=185';
+import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSegments,schoolDoorSnapshot,SCHOOL_DOOR_IDS} from './school-door-motion65.js?v=campus-92&rev=334';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
 // Elevator operation is enabled; boarding and per-round limits are authoritative.
 export const ELEVATOR_ENABLED=true;
 import {TEACHER_PROPORTIONS} from './teacher-proportions73.js?v=campus-83';
 export const TEACHER_EYE_HEIGHT=TEACHER_PROPORTIONS.eyeHeight;
-import {HALL,END_ORIGIN,endPoint,endBounds,officePlan,liftPlan,officeDeskPlans,officeChairPlans,officeBoardPlan,officeBinPlan,officeShelfCenters,officeOffset} from './campus-ends.js?v=campus-101&rev=189';
+import {HALL,END_ORIGIN,endPoint,endBounds,officePlan,liftPlan,officeDeskPlans,officeChairPlans,officeBoardPlan,officeBinPlan,officeShelfCenters,officeOffset} from './campus-ends.js?v=campus-101&rev=334';
  // In the walkthrough a player leaving the lift for the office has the classroom on the left.
 export const CLASSROOM=Object.freeze({minX:-6.65,maxX:7.20,minZ:-10.00,maxZ:8.80});
 export const CORRIDOR=HALL;
@@ -294,6 +294,7 @@ export function createSeatLayout(seed=73,arrangement=null,map='classroom'){
  // A paired desktop is 1.20m across. Centre pairs as a unit so a lateral
  // correction to an outer bank cannot pull adjoining edges apart.
  const halfPair=.625,midX=CLASS_TURN.x/2;
+ const standard=kind==='classroom'||kind==='night';
  const pair=(x,z,yaw=0)=>{
   for(const side of [-1,1])raw.push({deskX:x+side*halfPair,deskZ:z,yaw});
  };
@@ -346,20 +347,40 @@ export function createSeatLayout(seed=73,arrangement=null,map='classroom'){
   }
  }else if(pattern==='single'||pattern==='pairs'){
   const xs=pattern==='single'?[-5.90,-3.55,-1.20,1.20,3.55,5.90]:[-5.80,-4.52,-.64,.64,4.07,5.35];
-  const rowDepths=kind==='computer'?[-7.44,-4.49,-1.54,1.41,4.36]:[-7.10,-4.42,-1.74,.94,3.62];
+  const rowDepths=kind==='computer'?[-7.44,-4.49,-1.54,1.41,4.36]:standard?[-7.10,-4.22,-1.34,1.54,4.42]:[-7.10,-4.42,-1.74,.94,3.62];
   for(const z of rowDepths){
-   if((kind==='classroom'||kind==='night'||kind==='computer')&&pattern==='pairs')for(const x of [-4.71,0,4.71])pair(x,z);
+   if(standard&&pattern==='pairs')for(const dx of [-4.45,0,4.45])pair(midX+dx,z);
+   else if(kind==='computer'&&pattern==='pairs')for(const x of [-4.71,0,4.71])pair(x,z);
    else for(const x of xs)add(x,z);
   }
  }else{
-  const blockRows=kind==='computer'?[-6.50,-1.65,3.20]:[-6.22,-1.65,2.92];
-  const blocks=blockRows.flatMap(z=>[-4.75,0,4.75].map(x=>({x,z})));
+  // In the standard room leave a cross aisle at the stage and an
+  // approach to the rear display. Place islands by centre, like pairs.
+  const blockRows=kind==='computer'?[-6.50,-1.65,3.20]:standard?[-6.22,-1.10,4.02]:[-6.22,-1.65,2.92];
+  const banks=standard?[midX-4.45,midX,midX+4.45]:[-4.75,0,4.75];
+  const blocks=blockRows.flatMap(z=>banks.map(x=>({x,z})));
   // 7 four-seat islands + one pair, or 6 islands + three pairs = 30 places.
-  const counts=pattern==='quads'?[4,4,4,4,4,4,4,2,0]:[4,2,4,2,4,4,4,2,4];
+  const counts=pattern==='quads'?(standard?[4,0,4,4,4,4,4,4,2]:[4,4,4,4,4,4,4,2,0]):[4,2,4,2,4,4,4,2,4];
   if(pattern==='mixed')for(let i=counts.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[counts[i],counts[j]]=[counts[j],counts[i]];}
   // The imported top is .8486m deep; .83m centre spacing interpenetrated it.
   // Give facing desks a real seam without resizing their authored geometry.
-  blocks.forEach(({x,z},i)=>{const n=counts[i];if(n===4){for(const dz of [-.44,.44])for(const dx of [-.625,.625])add(x+dx,z+dz,dz>0?Math.PI:0);}else if(n===2){const loose=pattern==='mixed'&&random()>.5;for(const dx of loose?[-1.05,1.05]:[-.64,.64])add(x+dx,z,0);}});
+  blocks.forEach(({x,z},i)=>{
+   const n=counts[i];
+   if(n===4){
+    for(const dz of [-.44,.44]){
+     const yaw=dz>0?Math.PI:0;
+     if(standard)pair(x,z+dz,yaw);
+     else for(const dx of [-halfPair,halfPair])add(x+dx,z+dz,yaw);
+    }
+   }else if(n===2){
+    const loose=pattern==='mixed'&&random()>.5;
+    if(standard&&!loose)pair(x,z);
+    else for(const dx of loose?[-1.05,1.05]:[-.64,.64]){
+     if(standard)raw.push({deskX:x+dx,deskZ:z,yaw:0});
+     else add(x+dx,z,0);
+    }
+   }
+  });
  }
  if(turnedClass(map))for(const desk of raw){desk.deskX=CLASS_TURN.x-desk.deskX;desk.deskZ=CLASS_TURN.z-desk.deskZ;desk.yaw=(desk.yaw+Math.PI)%(Math.PI*2);}
  // Keep the desk pattern intact. Only shift an overhanging bank enough
@@ -549,7 +570,8 @@ export const OFFICE_SOLIDS=Object.freeze([
   ...officeDeskPlans.map(d=>({...orientedVolume(d.x,d.z,d.yaw,d.width,d.depth,0,.985),crawlUnder:true})),
   ...officeDeskPlans.map(d=>{const p=officeOffset(d,-.42,.19);return {...orientedVolume(p.x,p.z,d.yaw,.66,.08,1.105,1.482),crawlUnder:true};}),
   V(officePlan.maxX-.68,officePlan.maxX-.02,11.075,14.925,0,1.291),
-  V(officeBinPlan.x-.165,officeBinPlan.x+.165,officeBinPlan.z-.165,officeBinPlan.z+.165,0,.51),
+  V(officePlan.maxX-officePlan.corner,officePlan.maxX,officePlan.minZ,officePlan.minZ+officePlan.corner,0,officePlan.height),
+  V(officeBinPlan.x-officeBinPlan.width/2,officeBinPlan.x+officeBinPlan.width/2,officeBinPlan.z-officeBinPlan.depth/2,officeBinPlan.z+officeBinPlan.depth/2,0,officeBinPlan.height),
   V(officeBoardPlan.x-1.35,officeBoardPlan.x+1.35,officeBoardPlan.z-.37,officeBoardPlan.z+.37,0,2.48)
  ].map(endBounds),
  V(ROLE_LOCKER.x-.37,ROLE_LOCKER.x+.35,ROLE_LOCKER.z-1.40,ROLE_LOCKER.z+1.40,0,2.28)

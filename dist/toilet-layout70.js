@@ -1,5 +1,7 @@
 export const TOILET_BOUNDS=Object.freeze({minX:-6.65,maxX:7.2,minZ:-10,maxZ:8.8});
-export const TOILET_STALL_SIZE=Object.freeze({width:1.68,depth:2.38,height:1.83,bottom:.18});
+// The jamb rises above the door. Keep the leaf tall enough to occlude
+// seated pupils from the teacher's eye line; coach panels have their own height.
+export const TOILET_STALL_SIZE=Object.freeze({width:1.68,depth:2.38,height:1.96,bottom:.18});
 export const TOILET_DOOR=Object.freeze({width:1.04,depth:.045,height:1.65,bottom:.24,hingeX:-.25,hingeZ:1.19,handleX:.91,angle:-Math.PI*.475});
 export const TOILET_CABINET=Object.freeze({x:-.55,z:.9925,width:.43,depth:.35,height:.94,bottom:.46,yaw:Math.PI,doorHeight:.45,doorThickness:.014,shelfThickness:.026});
 const cabinet=TOILET_CABINET;
