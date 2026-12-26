@@ -594,7 +594,14 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[])
       field88=texture2D(campusBounce88,uv88);
       day88=mix(field88.r,field88.g,smoothstep(.4,2.25,p88.y));
       ${finishes[finish]}
-      ${doorPane?'diffuseColor.a=max(diffuseColor.a,.71+.09*viewAngle);':''}
+      ${doorPane?`
+       // Strong diffusion in the small door light. A pale border catches
+       // the surrounding enamel, while the centre retains its cool tint.
+       vec2 frost=smoothstep(vec2(0.),vec2(.27,.26),border88);
+       vec3 tint=mix(vec3(.65,.77,.70),vec3(.44,.655,.666),frost.x*frost.y);
+       diffuseColor.rgb=mix(tint,diffuseColor.rgb,.12);
+       diffuseColor.a=.989+.01*viewAngle;
+      `:''}
      }
      ${nightFinishes[finish]?`if(nightClass&&!campusDay88&&inside88&&!hall88){
       ${nightFinishes[finish]}

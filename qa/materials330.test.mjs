@@ -75,20 +75,35 @@ test('desk drawers, chairs and lab hardware keep the colour map and instance-bas
  Object.values(lab).forEach(m=>m.dispose());grain.dispose();
 });
 
-test('classroom doors use the same enamel texture below and beside the clear pane in daylight',()=>{
+test('school doors keep a continuous flat print on both faces around the frosted pane',()=>{
  const {campus,dispose}=campusScene();
  try{
   const cloth=campus.curtains[0].material;
   assert.ok(cloth.map);assert.equal(tile(cloth).name,'campus-detail-fabric');
+  const paint=new Set();
   for(const door of campus.doors.values()){
    const pane=door.getObjectByName('classroom-door-glass');
    assert.equal(tile(pane.material),undefined);
+   assert.ok(pane.material.opacity>.9);
+   assert.match(compile(pane.material).fragmentShader,/vec2 frost=/);
    const lower=door.getObjectByName('classroom-door-lower-panel');
    assert.equal(tile(lower.material).name,'campus-detail-enamel');
    assert.ok(compile(lower.material).uniforms.directionToSun);
    const panels=pane.parent.children.filter(c=>c.material===lower.material);
    assert.equal(panels.length,4); // lower and upper panels, two stiles
    assert.equal(lower.material.map.name,'classroom-door-paint');
+   paint.add(lower.material.map);
+   // The surrounds are ink on the door. A ray aimed at either rim
+   // must hit the same plane as the unprinted white part of the leaf.
+   for(const side of [-1,1]){
+    const dir=new T.Vector3(-side,0,0).transformDirection(pane.parent.matrixWorld);
+    for(const [y,z] of [[.45,.28],[.78,.8],[1.1,.8],[1.77,.8],[2.1,.38]]){
+     const origin=pane.parent.localToWorld(new T.Vector3(side*.4,y,z));
+     const hit=new T.Raycaster(origin,dir,0,.5).intersectObject(pane.parent,true)[0];
+     assert.equal(hit?.object.material,lower.material);
+     assert.ok(Math.abs(hit.distance-.37)<1e-5);
+    }
+   }
    // Both painted faces sample the same whole-door projection, even
    // when the hinge rotates. The narrow edges never sample the stripe.
    for(const part of panels){
@@ -104,5 +119,6 @@ test('classroom doors use the same enamel texture below and beside the clear pan
     }
    }
   }
+  assert.equal(paint.size,1);
  }finally{dispose();}
 });
