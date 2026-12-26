@@ -12,7 +12,7 @@ import {createCampusWallProps} from './campus-wall-props54.js?v=campus-322&rev=3
 import {buildDesktop55} from './computer-hardware55.js?v=campus-322&rev=322';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-270&rev=270';
 import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-290&rev=326';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-322&rev=326';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-322&rev=327';
 import {CLASS_TURN,turnedClass,hasWideCourtyard,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-322&rev=322';
 import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-322&rev=322';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=189';
@@ -26,13 +26,13 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  const plaster=surfaces?.wall||texture(512,512,(c,w,h)=>{c.fillStyle='#e9e7dc';c.fillRect(0,0,w,h);let seed=71;for(let i=0;i<9000;i++){seed=(seed*16807)%2147483647;const x=seed%w;seed=(seed*16807)%2147483647;const y=seed%h;c.fillStyle=i%3?'rgba(119,119,100,.025)':'rgba(255,255,245,.13)';c.fillRect(x,y,1+i%2,1);}});
  const blue=mat('#748e8f',{metalness:.12,roughness:.48}),edge=mat('#aabdbb',{metalness:.18,roughness:.49}),cream=mat(surfaces?'#f2eee2':'#f6eddb',{map:plaster,bumpMap:surfaces?surfaceHeight(plaster,assets):null,bumpScale:.0007,roughness:.86}),glass=mat('#a9d9ea',{transparent:true,opacity:.065,depthWrite:false,roughness:.10});
  const sashPaint=mat('#748e8f',{metalness:.12,roughness:.48});
- const officeDay={value:true};
+ const officeDay={value:true},classPane={get value(){return daylight.isClassroom;}};
  // Courtyard panes stay transparent. Keep a moving reflection on the
  // glass at glancing angles without including them in the frosted door pass.
  glass.name='courtyard-clear-pane';
  glass.onBeforeCompile=shader=>{
-  shader.uniforms.dayPane284=officeDay;
-  shader.fragmentShader='uniform bool dayPane284;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+  shader.uniforms.dayPane284=officeDay;shader.uniforms.classPane=classPane;
+  shader.fragmentShader='uniform bool dayPane284,classPane;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
    if(dayPane284){
     vec3 eye=normalize(vViewPosition);
     float grazing=1.-abs(dot(eye,normal));
@@ -40,10 +40,17 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
     vec3 sheen=mix(vec3(.26,.39,.405),vec3(.63,.74,.78),smoothstep(-.2,.45,up));
     outgoingLight=mix(outgoingLight,sheen,.75);
     diffuseColor.a=.105+.24*grazing*grazing;
+    if(classPane&&(cameraPosition-vViewPosition*mat3(viewMatrix)).x<0.){
+     // The upper panes reflect the ceiling, the lower panes pick up the
+     // soft green of the opposite wall. Keep the courtyard visible.
+     float transom=smoothstep(-.04,.36,up);
+     outgoingLight=mix(vec3(.34,.427,.393),vec3(.63,.746,.732),transom);
+     diffuseColor.a=.275+.15*transom+.21*grazing*grazing;
+    }
    }
    #include <opaque_fragment>`);
  };
- glass.customProgramCacheKey=()=> 'courtyard-window284';
+ glass.customProgramCacheKey=()=> 'courtyard-window327';
  const officePaint=staffroomFinish(mat('#d7cfb6',{map:plaster,roughness:.91}),'wall',officeDay);
  const frostedGlass=mat('#a4d9eb',{transparent:true,opacity:.48,depthWrite:false,roughness:.55,metalness:0}),upperGlass=mat('#b2dce6',{transparent:true,opacity:.38,depthWrite:false,roughness:.38});
  const frameGroove=mat('#637a7b',{metalness:.10,roughness:.55}),frameLip=mat('#a6bfc4',{metalness:.18,roughness:.43}),windowCloth=mat('#467872',{side:T.DoubleSide,roughness:.95,vertexColors:true});

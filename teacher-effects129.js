@@ -4,7 +4,7 @@ import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {TEACHER_PROPORTIONS} from './teacher-proportions73.js?v=campus-83';
 
 import {cloneCharacter} from './clone-character57.js?v=campus-83';
-import {prepareCast300} from './cast300.js?v=campus-322&rev=326';
+import {prepareCast300} from './cast300.js?v=campus-322&rev=327';
 let template;
 
 // Both exports use the same bone axes. Keep each one's rest lengths and copy
