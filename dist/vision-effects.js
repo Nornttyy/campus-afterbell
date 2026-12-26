@@ -80,7 +80,7 @@ export function createVisionEffects(host){
   canvas.className='vision-effects';canvas.setAttribute('aria-hidden','true');canvas.tabIndex=-1;canvas.hidden=true;
   Object.assign(canvas.style,{position:'absolute',inset:'0',width:'100%',height:'100%',pointerEvents:'none',userSelect:'none',zIndex:'7'});
   host.appendChild(canvas);
-  let alive=true,width=0,height=0,ratio=1,lastKey='',lastGumKind='',state=visionEffectState(null);
+  let alive=true,width=0,height=0,lastDensity=0,ratio=1,lastKey='',lastGumKind='',state=visionEffectState(null);
   const impacts=new Map();
   if(win?.Image)for(const [kind,file] of [['ink','ink'],['orange','gum'],['pink','pink']]){
     const sprite=new win.Image();
@@ -96,7 +96,8 @@ export function createVisionEffects(host){
   function resize(){
     if(!alive||!c||!inkContext)return false;
     const rect=host.getBoundingClientRect(),w=Math.max(1,Math.round(rect.width)),h=Math.max(1,Math.round(rect.height));
-    const r=Math.min(1.5,positive(win?.devicePixelRatio,1),1600/Math.max(w,h));
+    lastDensity=positive(win?.devicePixelRatio,1);
+    const r=Math.min(1.5,lastDensity,1600/Math.max(w,h));
     if(w===width&&h===height&&r===ratio)return false;
     width=w;height=h;ratio=r;canvas.width=ink.width=gum.width=Math.max(1,Math.round(w*r));canvas.height=ink.height=gum.height=Math.max(1,Math.round(h*r));
     c.setTransform(r,0,0,r,0,0);inkContext.setTransform(r,0,0,r,0,0);paintInk(inkContext,w,h);gumContext.setTransform(r,0,0,r,0,0);lastGumKind='';lastKey='';return true;
@@ -124,7 +125,16 @@ export function createVisionEffects(host){
   if(observer)observer.observe(host);else win?.addEventListener('resize',onResize);
   resize();
   return{
-    update(snapshot){if(!alive)return;state=visionEffectState(snapshot);resize();draw();},
+    update(snapshot){
+      if(!alive)return;
+      const player=snapshot?.player;
+      // An invisible overlay must not force layout after a HUD mutation.
+      // The last visible frame still runs through draw() to clear the hit.
+      if(canvas.hidden&&!(player?.flashLeft>0||player?.inkLeft>0||player?.bubbleLeft>0))return;
+      state=visionEffectState(snapshot);
+      if(canvas.hidden||!observer||positive(win?.devicePixelRatio,1)!==lastDensity)resize();
+      draw();
+    },
     dispose(){if(!alive)return;alive=false;observer?.disconnect();if(!observer)win?.removeEventListener('resize',onResize);canvas.remove();canvas.width=canvas.height=ink.width=ink.height=gum.width=gum.height=1;},
   };
 }

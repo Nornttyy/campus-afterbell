@@ -1,32 +1,32 @@
 import {isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
 import {presentEnergyOrb} from './workshop-orbs309.js?v=campus-309&rev=309';
 import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-300&rev=300';
-import {fitRestingHands} from './student-rest-hands184.js?v=campus-334&rev=334';
+import {fitRestingHands} from './student-rest-hands184.js?v=campus-334&rev=337';
 import {useViewHandShadows} from './view-hand-shading318.js?v=campus-318&rev=319';
 import {useStudentHandSkin,useTeacherWristSkin} from './first-person-skin112.js?v=campus-281&rev=281';
-import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=334';
+import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=337';
 import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
 import {servingFrames} from './serving-pose206.js?v=campus-206&rev=206';
 import {setHeldDish} from './hotpot-food94.js?v=campus-94&rev=206';
-import {createStudentSize} from './student-size73.js?v=campus-300&rev=329';
+import {createStudentSize} from './student-size73.js?v=campus-300&rev=337';
 import {createFacialEffects} from './facial-effects64.js?v=campus-300&rev=328';
 import {requireModelBudget} from './model-budget64.js';
 import {WRITING_PROPS} from './writing-props58.js?v=campus-83';
 import {WRITING_GRIPS,PAGE_GRIPS} from './writing-grips58.js?v=campus-83&rev=200';
 import {THIRD_PALM_PROFILES} from './third-palm-profiles55.js?v=campus-83';
-import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-334&rev=334';
+import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-337&rev=337';
 import {createCapturePose} from './capture-poses.js?v=campus-83&rev=306';
-import {createToiletSeatPose} from './toilet-seat78.js?v=campus-334&rev=334';
-import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-334&rev=334';
-import {createBedPose} from './bed-pose78.js?v=campus-334&rev=334';
-import {createMapActivityPose} from './map-activity-pose77.js?v=campus-334&rev=334';
+import {createToiletSeatPose} from './toilet-seat78.js?v=campus-334&rev=337';
+import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-334&rev=337';
+import {createBedPose} from './bed-pose78.js?v=campus-334&rev=337';
+import {createMapActivityPose} from './map-activity-pose77.js?v=campus-334&rev=337';
 import * as T from './vendor/three.module.js';
-import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-334&rev=334';
+import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-334&rev=337';
 import {propContact} from './prop-assets.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-270&rev=270';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=334';
-import {createCrawlPose} from './crawl-pose.js?v=campus-334&rev=334';
-import {createStudentGestures} from './student-gestures.js?v=campus-334&rev=334';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=337';
+import {createCrawlPose} from './crawl-pose.js?v=campus-334&rev=337';
+import {createStudentGestures} from './student-gestures.js?v=campus-334&rev=337';
 import {createSeatedHandClearance} from './seated-hand-clearance.js?v=campus-249&rev=249';
 import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-300&rev=306';
 import {createSchoolPen,SCHOOL_PEN,createPenFingerContact,penTwirlQuaternion} from './pen-motion.js?v=campus-117&rev=191';
@@ -262,11 +262,19 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
  }
  const penHandSamples=[];model.traverse(mesh=>{if(!mesh.isSkinnedMesh)return;const {skinIndex,skinWeight}=mesh.geometry.attributes;for(let i=0;i<skinIndex.count;i++){let best=0,joint=0;for(let k=0;k<4;k++)if(skinWeight.getComponent(i,k)>best){best=skinWeight.getComponent(i,k);joint=skinIndex.getComponent(i,k);}if(mesh.skeleton.bones[joint].name.includes('RightHand'))penHandSamples.push({mesh,index:i});}});
  const pos=V(),q=new T.Quaternion(),inv=new T.Quaternion();
+ const sockets=Object.entries(grips).map(([side,anchor])=>{
+  const key=side==='left'?'LeftHand':'RightHand';
+  return {anchor,sign:side==='left'?1:-1,wrist:bones[key],middle:bones[key+'Middle1'],
+   index:bones[key+'Index1'],pinky:bones[key+'Pinky1'],thumb:bones[key+'Thumb1']};
+ });
+ const gripBasis=new T.Matrix4(),gripX=V(),gripY=V(),gripZ=V(),radial=V(),centre=V();
  function saveThrowBone(bone){if(!throwSaved.has(bone))throwSaved.set(bone,bone.quaternion.clone());}
  function aimBone(bone,child,target){
   const origin=bone.getWorldPosition(V()),from=child.getWorldPosition(V()).sub(origin).normalize(),to=target.clone().sub(origin).normalize();
   const delta=new T.Quaternion().setFromUnitVectors(from,to),parent=bone.parent.getWorldQuaternion(new T.Quaternion());saveThrowBone(bone);
-  bone.quaternion.copy(parent.clone().invert().multiply(delta).multiply(bone.getWorldQuaternion(new T.Quaternion())));group.updateMatrixWorld(true);
+  // The next IK step reads the child through getWorldPosition, which
+  // synchronizes this chain. No need to rebuild all props between links.
+  bone.quaternion.copy(parent.clone().invert().multiply(delta).multiply(bone.getWorldQuaternion(new T.Quaternion())));
  }
  function clearWritingTransition(){
   // Turning a flat hand into the pencil grip sweeps curved fingers through
@@ -280,7 +288,6 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
  }
  function liftWritingHand(lift,offset=null){
   if(lift<.00001&&!offset)return;
-  group.updateMatrixWorld(true);
   const arm=bones.RightArm,fore=bones.RightForeArm,wrist=bones.RightHand;
   const root=arm.getWorldPosition(V()),middle=fore.getWorldPosition(V()),end=wrist.getWorldPosition(V()),wristRotation=wrist.getWorldQuaternion(new T.Quaternion());
   const upper=root.distanceTo(middle),lower=middle.distanceTo(end),target=end.clone().add((offset||V(0,lift,0)).applyQuaternion(group.getWorldQuaternion(new T.Quaternion())));
@@ -290,7 +297,7 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
   pole.normalize();
   const along=(upper*upper+distance*distance-lower*lower)/(2*distance),height=Math.sqrt(Math.max(0,upper*upper-along*along));
   saveThrowBone(wrist);aimBone(arm,fore,root.clone().addScaledVector(direction,along).addScaledVector(pole,height));aimBone(fore,wrist,target);
-  wrist.quaternion.copy(wrist.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(wristRotation));group.updateMatrixWorld(true);
+  wrist.quaternion.copy(wrist.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(wristRotation));arm.updateWorldMatrix(true,true);
  }
  const currentPenOffset=V(),eyeTarget=V(),gripTurn=new T.Quaternion();
  let pageGripWeight=0;
@@ -298,7 +305,6 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
   if(!motionProfile.writeContact42||pageGripWeight<.0001)return;
   const traceWeight=enabled?T.MathUtils.smoothstep(weights.Write||0,.93,.997):0;
   const tracing=traceWeight>0;
-  group.updateMatrixWorld(true);
   const {x:dx,z:dz}=writingStroke(time);
   const hand=bones.RightHand,parent=hand.parent.getWorldQuaternion(new T.Quaternion());
   const yaw=tracing?4.2*dx+2.1*dz:0;
@@ -356,7 +362,7 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
    const writing=study==='writing',parent=bone.parent.getWorldQuaternion(new T.Quaternion());
    const turn=new T.Quaternion().setFromEuler(new T.Euler(headLook.pitch*weight,(headLook.yaw-(writing?.16:0))*weight,(writing?.10:0)*weight,'YXZ'));
    turn.premultiply(character).multiply(character.clone().invert());
-   bone.quaternion.premultiply(parent.clone().invert().multiply(turn).multiply(parent));group.updateMatrixWorld(true);
+   bone.quaternion.premultiply(parent.clone().invert().multiply(turn).multiply(parent));
   }
   if(activeDesk||study){
    // The Sit and Write clips already bow the head. Set the final sight line
@@ -372,7 +378,6 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
   const enabled=captivity==='free'&&(selected&&held||releasing);
   throwBlend=reset?(enabled?1:0):T.MathUtils.damp(throwBlend,enabled?1:0,14,dt);
   if(throwBlend<.001||captivity!=='free')return;
-  group.updateMatrixWorld(true);
   const arm=bones.LeftArm,forearm=bones.LeftForeArm,wrist=bones.LeftHand,root=arm.getWorldPosition(V()),elbow=forearm.getWorldPosition(V()),hand=wrist.getWorldPosition(V());
   const charge=T.MathUtils.smoothstep(throwProgress,0,1)*(releasing?1-T.MathUtils.smoothstep(throwAge,0,.16):1);
   const stroke=releasing?Math.sin(Math.PI*T.MathUtils.smoothstep(throwAge,0,.34)):0;
@@ -394,7 +399,7 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
    const delay=bone.name.includes('Thumb')?0:bone.name.includes('Index')?.009:bone.name.includes('Middle')?.016:.024;
    saveThrowBone(bone);bone.quaternion.slerp(rest,.94*T.MathUtils.smoothstep(throwAge,.035+delay,.12+delay));
   }
-  group.updateMatrixWorld(true);
+  arm.updateWorldMatrix(true,true);
  }
  function update(t){
   const reset=last===null||t<last,dt=reset?0:Math.min(.25,t-last);last=t;
@@ -476,9 +481,22 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
   // Fitted food props already include the left forearm in their contact fit.
   deformation?.apply(reset||cut||resumed,dt,capturePose.state().weight>.001,foods[itemKind]?.userData.propAsset&&held?itemKind:null);
   snackPose.apply(observerHolding?itemKind+(isSeated?'-sit':'-stand'):null,!isWaste&&using,foodProgress);
-  for(const [side,a]of Object.entries(grips)){
-   const b=bones[side==='left'?'LeftHand':'RightHand'];b.getWorldPosition(pos);a.position.copy(group.worldToLocal(pos));const prefix=side==='left'?'Left':'Right',center=bones[prefix+'HandMiddle1'].getWorldPosition(V()),index=bones[prefix+'HandIndex1'].getWorldPosition(V()),pinky=bones[prefix+'HandPinky1'].getWorldPosition(V());
-   const y=center.sub(b.getWorldPosition(V())).normalize(),x=index.sub(pinky),thumb=bones[prefix+'HandThumb1'].getWorldPosition(V()).sub(bones[prefix+'HandMiddle1'].getWorldPosition(V()));thumb.addScaledVector(y,-thumb.dot(y));if(x.dot(thumb)<0)x.negate();x.multiplyScalar(side==='left'?1:-1).addScaledVector(y,-x.dot(y)).normalize();const z=V().crossVectors(x,y).normalize();q.setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z));a.quaternion.copy(inv).multiply(q);a.userData.gripWeight=(weights.Phone||0)+(weights.Carry||0)+(weights.WalkCarry||0);
+  // The pose and snack layers have already synchronized both hands.
+  // Sample the same wrist frame once for all five contact points.
+  for(const {anchor,sign,wrist,middle,index,pinky,thumb} of sockets){
+   pos.setFromMatrixPosition(wrist.matrixWorld);
+   anchor.position.copy(pos);group.worldToLocal(anchor.position);
+   centre.setFromMatrixPosition(middle.matrixWorld);
+   gripY.copy(centre).sub(pos).normalize();
+   gripX.setFromMatrixPosition(index.matrixWorld).sub(pos.setFromMatrixPosition(pinky.matrixWorld));
+   radial.setFromMatrixPosition(thumb.matrixWorld).sub(centre);
+   radial.addScaledVector(gripY,-radial.dot(gripY));
+   if(gripX.dot(radial)<0)gripX.negate();
+   gripX.multiplyScalar(sign).addScaledVector(gripY,-gripX.dot(gripY)).normalize();
+   gripZ.crossVectors(gripX,gripY).normalize();
+   q.setFromRotationMatrix(gripBasis.makeBasis(gripX,gripY,gripZ));
+   anchor.quaternion.copy(inv).multiply(q);
+   anchor.userData.gripWeight=(weights.Phone||0)+(weights.Carry||0)+(weights.WalkCarry||0);
   }
   if(itemKind==='phone'&&captivity==='free')gestureMotion?.restThumbOnPhone(grips.left);
   for(const [kind,prop]of Object.entries(foods))prop.visible=captivity==='free'&&itemKind===kind&&((weights.Snack||0)>.6||held);

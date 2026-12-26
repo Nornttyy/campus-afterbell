@@ -240,12 +240,51 @@ export function busBlocked(x,z,r=.18,deck=0,ctx={},crawling=false){
  if(!deck&&(ctx.furnitureDynamicSolids??closedRestroom).some(s=>touches(s,x,z,r)))return true;
  return decks[deck===1?1:0].some(s=>!(crawling&&s.id.startsWith('upper-table-'))&&touches(s,x,z,r));
 }
+// Restrict the original sight samples to the section of the segment inside
+// each wall's bounds. Keep the exact i / n lattice: narrow gaps and door
+// edges must give the same answers for players, NPCs and network hosts.
+const sightWalls=[BUS_WALLS.filter(s=>s.minY<high),BUS_WALLS.filter(s=>s.minY>=high)];
+function blocksSight(s,x,z,dx,dz,n){
+ let first=1,last=n-1;
+ if(dx===0){if(x<=s.minX||x>=s.maxX)return false;}
+ else{
+  first=Math.max(first,Math.floor(((dx>0?s.minX:s.maxX)-x)/dx*n));
+  last=Math.min(last,Math.ceil(((dx>0?s.maxX:s.minX)-x)/dx*n));
+  if(first>last)return false;
+ }
+ if(dz===0){if(z<=s.minZ||z>=s.maxZ)return false;}
+ else{
+  first=Math.max(first,Math.floor(((dz>0?s.minZ:s.maxZ)-z)/dz*n));
+  last=Math.min(last,Math.ceil(((dz>0?s.maxZ:s.minZ)-z)/dz*n));
+ }
+ // Both ends are deliberately rounded outwards. Re-test actual samples
+ // with strict bounds so touching a wall face does not block the ray.
+ for(let i=first;i<=last;i++){
+  const t=i/n;
+  if(touches(s,x+dx*t,z+dz*t,0))return true;
+ }
+ return false;
+}
 export function busSight(a,b,ctx={}){
  const da=a.busDeck??0,db=b.busDeck??0;
  if(da!==db&&(!flightAt(a.x,a.z)||flightAt(a.x,a.z)!==flightAt(b.x,b.z)))return false;
  if(!da&&passengerDoorBlocks(ctx)&&onBus(a.x,a.z)!==onBus(b.x,b.z))return false;
- const length=Math.hypot(a.x-b.x,a.z-b.z),n=Math.max(1,Math.ceil(length/.11));
- for(let i=1;i<n;i++){const t=i/n,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;if(!da&&(atShutStationDoor(x,z,0,ctx)||(cabClosed(ctx)&&touches(cabGate,x,z,0))||(ctx.furnitureDynamicSolids??closedRestroom).some(s=>s.id.startsWith('toilet-door-')&&touches(s,x,z,0)))||BUS_WALLS.some(s=>((s.minY>=high)===Boolean(da))&&touches(s,x,z,0)))return false;}return true;
+ const {x,z}=a,dx=b.x-x,dz=b.z-z,n=Math.ceil(Math.hypot(dx,dz)/.11);
+ if(n<=1)return true;
+ if(!da){
+  if(stationDoorClosed(ctx)&&Math.min(x,b.x)<=BUS.stationDoor.x+.06&&Math.max(x,b.x)>=BUS.stationDoor.x-.06){
+   for(let i=1;i<n;i++){
+    const t=i/n;
+    if(atShutStationDoor(x+dx*t,z+dz*t,0,ctx))return false;
+   }
+  }
+  if(cabClosed(ctx)&&blocksSight(cabGate,x,z,dx,dz,n))return false;
+  for(const s of ctx.furnitureDynamicSolids??closedRestroom){
+   if(s.id.startsWith('toilet-door-')&&blocksSight(s,x,z,dx,dz,n))return false;
+  }
+ }
+ for(const s of sightWalls[da?1:0])if(blocksSight(s,x,z,dx,dz,n))return false;
+ return true;
 }
 function transition(x,z,nx,nz,deck){
  const was=flightAt(x,z),next=flightAt(nx,nz);

@@ -1,22 +1,22 @@
-import {createCleanupView} from './cleanup-view215.js?v=campus-334&rev=334';
-import {createBusRoom} from './bus-room86.js?v=campus-299&rev=336';
+import {createCleanupView} from './cleanup-view215.js?v=campus-334&rev=337';
+import {createBusRoom} from './bus-room86.js?v=campus-299&rev=337';
 import {createPoolRoom} from './pool-room.js?v=campus-299&rev=334';
 import {VisibleGroup} from './visible-group158.js?v=campus-117&rev=158';
-import {mountCooler} from './field-fixtures116.js?v=campus-334&rev=334';
-import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-334&rev=334';
-import {createUpperFloorView} from './upper-floor-view85.js?v=campus-334&rev=334';
+import {mountCooler} from './field-fixtures116.js?v=campus-334&rev=337';
+import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-334&rev=337';
+import {createUpperFloorView} from './upper-floor-view85.js?v=campus-334&rev=337';
 import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=334';
 import {createDormRoom} from './dorm-room70.js?v=campus-299&rev=334';
-import {createPlaygroundRoom} from './playground-room70.js?v=campus-334&rev=336';
+import {createPlaygroundRoom} from './playground-room70.js?v=campus-334&rev=337';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=298';
-import {createHotpotRoom} from './hotpot-room70.js?v=campus-334&rev=334';
+import {createHotpotRoom} from './hotpot-room70.js?v=campus-334&rev=337';
 import {placeFurniture67,hasComputer67,MONITOR67} from './furniture-assets67.js?v=campus-99';
 import * as T from './vendor/three.module.js';
-import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-334&rev=334';
-import {buildLaptop55,buildComputerDrawer55,computerDrawerMaterials} from './computer-hardware55.js?v=campus-334&rev=334';
+import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-334&rev=337';
+import {buildLaptop55,buildComputerDrawer55,computerDrawerMaterials} from './computer-hardware55.js?v=campus-334&rev=337';
 import {createComputerChair} from './computer-chair273.js?v=campus-273&rev=330';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
-import {CLASSROOM,SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,BOARD,LAB_LAPTOP,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-334&rev=334';
+import {CLASSROOM,SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,BOARD,LAB_LAPTOP,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-334&rev=337';
 // Static baking puts the divider strips and writing surface in workstation
 // coordinates. Reuse those coordinates across all instances and seat layouts.
 function labBounce(material,desk,imported=false){
@@ -221,7 +221,14 @@ export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeS
    if(o.userData.rigidInstanceSource&&o.material===frost)o.material=frame;
   });
  }
- let currentMap='classroom',seats=SEATS;
+ // The lab hardware is rigid. Its transforms only change with the seating
+ // plan, floor visibility and actual drawer travel. Monitor pixels stay live.
+ const activeScreens=new Map(),emptyScreens=new Map();
+ let currentMap='classroom',seats=SEATS,hardwareDirty=false;
+ function syncLab(){
+  if(!hardwareDirty)return;
+  hardwareBatch?.sync();hardwareDirty=false;
+ }
  function setSeats(next){if(!Array.isArray(next)||!next.length||next.length>MAX_CAMPUS_SEATS)return;seats=next;
   if(next[0].map==='toilet'&&rooms.toilet.view&&rooms.toilet.view.pattern!==next[0].pattern){rooms.toilet.view.dispose();rooms.toilet.view=null;if(currentMap==='toilet')prepareFloor('toilet');}
   // Both directions share a pattern name. The elevator may have preloaded
@@ -230,7 +237,12 @@ export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeS
    rooms.hotpot.view.dispose();rooms.hotpot.view=null;
    if(currentMap==='hotpot')prepareFloor('hotpot');
   }
-  upper.setSeats(next);const active=new Set(next.map(s=>s.id));for(const[id,station]of stations)station.visible=active.has(id);for(const[id,chair]of chairs)chair.visible=active.has(id);for(const s of seats){const station=stations.get(s.id);if(!station)continue;const yaw=s.yaw||0,height=floorHeight(s.deskX,s.deskZ,currentMap);station.position.set(s.deskX,height,s.deskZ);station.rotation.y=yaw;const chair=chairs.get(s.id);chair.position.set(s.deskX-Math.sin(yaw)*.78,height,s.deskZ-Math.cos(yaw)*.78);chair.rotation.y=yaw;chair.updateMatrix();}}
+  hardwareDirty=true;activeScreens.clear();
+  upper.setSeats(next);const active=new Set(next.map(s=>s.id));for(const[id,station]of stations){
+   station.visible=active.has(id);
+   if(station.visible&&screens.has(id))activeScreens.set(id,screens.get(id));
+  }
+  for(const[id,chair]of chairs)chair.visible=active.has(id);for(const s of seats){const station=stations.get(s.id);if(!station)continue;const yaw=s.yaw||0,height=floorHeight(s.deskX,s.deskZ,currentMap);station.position.set(s.deskX,height,s.deskZ);station.rotation.y=yaw;const chair=chairs.get(s.id);chair.position.set(s.deskX-Math.sin(yaw)*.78,height,s.deskZ-Math.cos(yaw)*.78);chair.rotation.y=yaw;chair.updateMatrix();}}
  setSeats(seats);
  const light=new T.SpotLight('#fff4d5',75,17,.43,.65,1.4);light.castShadow=true;light.shadow.mapSize.set(512,512);light.shadow.bias=-.001;scene.add(light,light.target);light.visible=false;
  // Faint spill from the high windows in the outage room (BV1LsWj6eEEU
@@ -253,7 +265,8 @@ export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeS
   for(const[id,drawer]of drawers){
    const target=group.visible&&stations.get(id)?.visible&&openSeats.has(id)?1:0;
    advanceDeskDrawer(drawer,target,Math.max(0,dt));
-   drawer.group.position.z=-drawer.travel*drawer.open;
+   const z=-drawer.travel*drawer.open;
+   if(drawer.group.position.z!==z){hardwareDirty=true;drawer.group.position.z=z;}
   }
  }
  return{group,upper,get keyRow(){return keyRow;},cleanTargets:s=>rooms.cleanup.view?.targets(s)||[],get bus(){return prepareFloor('bus');},get hotpot(){return prepareFloor('hotpot');},get toilet(){return currentMap==='bus'?rooms.bus.view.restroom:prepareFloor('toilet');},get dorm(){return prepareFloor('dorm');},get playground(){return prepareFloor('playground');},
@@ -272,12 +285,12 @@ export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeS
    if(kind==='playground'&&!fieldRadio)fieldRadio=mountFieldRadio(active.group,radioTools);
    if(kind==='playground'&&!coolers.length)coolers=active.layout.coolers.map((cart,id)=>mountCooler(active.group,radioTools,cart,id,active.cartPrint));
    windowSpill.visible=kind==='night';
-   upper.setMap(map);group.visible=kind==='computer';light.visible=kind==='night'||kind==='dorm';setSeats(seats);hardwareBatch?.sync();
+   upper.setMap(map);group.visible=kind==='computer';light.visible=kind==='night'||kind==='dorm';setSeats(seats);syncLab();
   },
   update(state,dt=0){
    radio.update(state,currentMap);
    if(state?.elevator?.phase==='travel'){if(state.elevator.targetMap==='computer')buildLab();else prepareFloor(state.elevator.targetMap);}
-   if(group.visible)hardwareBatch?.sync();
+   if(group.visible)syncLab();
    if(upper.root.visible)upper.update(state,dt);
    const active=rooms[currentMap]?.view;
    if(active){
@@ -285,7 +298,7 @@ export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeS
     else if(currentMap==='hotpot')active.update(state?.elapsed||0,state?.hotpots||[]);
     else active.update(state||{},dt);
    }
-   screenContent?.update(state,group.visible?new Map([...screens].filter(([id])=>stations.get(id)?.visible)):new Map(),group.visible?teacherScreen:null,officeScreens);
+   screenContent?.update(state,group.visible?activeScreens:emptyScreens,group.visible?teacherScreen:null,officeScreens);
    if(light.visible){const t=state?.teacher||{x:BOARD.x,z:BOARD.z,yaw:Math.PI},pitch=state?.role==='teacher'?state.player.pitch:(t.pitch??.08),height=TEACHER_EYE_HEIGHT+floorHeight(t.x,t.z,state?.map);light.position.set(t.x,height,t.z);light.target.position.set(t.x+Math.sin(t.yaw)*6,height-Math.tan(pitch)*6,t.z+Math.cos(t.yaw)*6);}
   },dispose(){windowSpill.removeFromParent();radio.dispose();upper.dispose();for(const slot of Object.values(rooms)){slot.view?.dispose();slot.root.removeFromParent();}screenContent?.dispose();hardwareBatch?.dispose();chairModel?.dispose();labMonitorGeometry?.dispose();screenGeo?.dispose();cableGeometry?.dispose();laptop?.screen.geometry.dispose();light.shadow.map?.dispose();}
  };

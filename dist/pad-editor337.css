@@ -1,0 +1,153 @@
+/* Only opted-in layouts override the grid. Positions are measured in the
+   viewport of the game, even while the settings sheet has been scrolled. */
+#play-ui,#pad-editor .pad-field{
+ --cast-height:clamp(50px,calc(9.75vw - 4.5px),65px);
+ --play-left:env(safe-area-inset-left,0px);--play-right:env(safe-area-inset-right,0px);
+ --play-top:env(safe-area-inset-top,0px);--play-bottom:env(safe-area-inset-bottom,0px)
+}
+#play-ui[data-input-mode=mobile] #touch-controls .touch-actions:has([data-custom-pad]){
+ inset:0!important;display:block!important;margin:0!important;pointer-events:none
+}
+#play-ui[data-input-mode=mobile] [data-custom-pad],#pad-editor .pad-field button{
+ position:absolute!important;inset:var(--key-y) auto auto var(--key-x)!important;
+ width:var(--key-size)!important;height:var(--key-size)!important;box-sizing:border-box;
+ min-width:0!important;min-height:0!important;margin:0!important;translate:none!important;
+ font-size:clamp(10px,calc(var(--key-size) * .205),18px)!important;pointer-events:auto
+}
+#play-ui[data-input-mode=mobile] #pause-game[data-custom-pad]{padding:calc(var(--key-size) * .21)}
+#play-ui[data-input-mode=mobile] #workshop-hud:has([data-custom-pad]){
+ transform:none;left:0;right:0;margin-inline:auto
+}
+#play-ui[data-input-mode=mobile] .wk-skills:has([data-custom-pad]){height:var(--cast-height)}
+#play-ui[data-input-mode=mobile] .wk-skills button[data-custom-pad]{
+ position:fixed!important;overflow:hidden;padding:2px;font-size:clamp(10px,calc(var(--key-size) * .19),15px)!important
+}
+#play-ui[data-input-mode=mobile] .wk-skills button[data-custom-pad] span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#control-settings #edit-touch{
+ display:flex;gap:9px;align-items:center;justify-content:center;width:100%;border-radius:13px;
+ padding:13px 8px;border:1px solid #92bfa9;background:#d6f2e4;
+ box-shadow:0 3px 0 #8eb6a0;margin:4px 0 16px;cursor:pointer;font-size:17px
+}
+#control-settings #edit-touch span{font-size:13px;opacity:.8}
+#edit-touch svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round}
+#layout-summary{margin:8px 0;font-size:14px;line-height:1.55}
+#pad-editor{
+ border:0;margin:0;padding:0;box-sizing:border-box;position:fixed;inset:0;
+ max-width:none;max-height:none;width:100%;height:100%;overflow:hidden;
+ background:#153c42;color:#f7f9e7;font:600 14px/1 system-ui,"PingFang SC",sans-serif;
+ touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+ -webkit-tap-highlight-color:transparent;overscroll-behavior:contain
+}
+#pad-editor::backdrop{background:#153c42}
+#pad-editor .pad-field{
+ position:absolute;inset:0;touch-action:none;
+ background:radial-gradient(circle at center,#defcea32 1px,transparent 1.3px) center/22px 22px,
+ radial-gradient(ellipse at 50% 30%,#346462,#143840 85%)
+}
+#pad-editor .pad-field:before,#pad-editor .pad-field:after{
+ content:'';position:absolute;inset:50% 0 auto;height:1px;background:#d2eadb20
+}
+#pad-editor .pad-field:after{inset:0 auto 0 50%;height:auto;width:1px}
+#pad-editor .pad-aim{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+ width:11px;height:11px;border-radius:50%;border:2px solid #ffffffaa;box-shadow:0 0 0 5px #b1e3d818}
+#pad-editor .pad-tip{position:absolute;width:100%;top:calc(50% + 26px);text-align:center;font-size:13px;letter-spacing:.06em;color:#dbf9e8bc}
+#pad-editor .pad-energy{
+ position:absolute;left:50%;bottom:calc(max(2.8%,var(--play-bottom)) + var(--cast-height) + 5px);translate:-50% 0;
+ width:min(330px,39vw);text-align:center;line-height:24px;font-size:12px;color:#ded4f9;
+ background:repeating-linear-gradient(110deg,#454361 0 14px,#3d3e57 14px 17px);border-radius:7px
+}
+#pad-editor button{font:inherit;color:inherit;display:flex;align-items:center;justify-content:center;
+ cursor:pointer;border:none;background:none;padding:0;touch-action:none;flex-shrink:0}
+#pad-editor [hidden]{display:none!important}
+#pad-editor button:focus-visible{outline:3px solid white;outline-offset:2px}
+#pad-editor svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2.2;pointer-events:none}
+#pad-editor .pad-field button{
+ z-index:1;cursor:grab;line-height:1.07;flex-direction:column;gap:1px;
+ box-shadow:0 3px 1px #071d259c,inset 0 -3px #00334614;
+ color:#183d45;border:2px solid #fffdf4;border-radius:50%;background:#fffce9
+}
+#pad-editor .pad-field button:active{cursor:grabbing}
+#pad-editor .pad-field [data-pad] svg{width:46%;height:46%;stroke-width:2.7}
+#pad-editor .pad-field [data-pad=e]{background:#ffda83;border-color:#fff4cb}
+#pad-editor .pad-field [data-pad=use]{background:#8ae8cd;border-color:#e2fff6}
+#pad-editor .pad-field [data-pad=skill]{background:#e3d8ff;border-color:#f7f3ff}
+#pad-editor [data-pad=skill] span{font-size:.83em}
+#pad-editor .pad-field [data-pad=stick]{
+ background:radial-gradient(circle,#fff9e1 32%,#98e1da33 33% 65%,#ffffff48 66% 67%,#67caad29 68%);
+ border-color:#fffce9e0;box-shadow:inset 0 0 0 5px #184f4f28
+}
+#pad-editor .pad-field [data-pad=stick] svg{width:31%;height:31%;opacity:.75;stroke-width:2}
+#pad-editor .pad-field [data-pad=pause]{border-radius:30%;background:#153941bf;color:white;border-color:#accfcb99}
+#pad-editor .pad-field [data-pad^=cast]{border-radius:27% 13%;background:#26233f;border-color:#afa9e2;color:#f9f0ff}
+#pad-editor .pad-field [data-pad=cast4]{border-color:#ffc776;color:#ffd78e}
+#pad-editor .pad-field [data-pad^=cast] b{font-size:1.5em}
+#pad-editor .pad-field button[aria-pressed=true]{z-index:2;outline:2px solid #8df9d4;outline-offset:4px}
+#pad-editor .pad-field .pad-grip{z-index:3;cursor:nwse-resize;background:#1a5559;color:#c9ffec;border-color:#89efd6;box-shadow:0 2px 3px #001e26ad}
+#pad-editor .pad-grip svg{width:18px;height:18px}
+#pad-editor .pad-dock{
+ position:absolute;z-index:4;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);
+ display:flex;flex-direction:column;gap:6px;align-items:center;width:min(424px,calc(100% - 12px));pointer-events:none
+}
+#pad-editor .pad-dock.at-bottom{top:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px));flex-direction:column-reverse}
+#pad-editor[data-dragging] .pad-dock{opacity:.24}
+#pad-editor .pad-dock>div{
+ pointer-events:auto;display:flex;align-items:center;justify-content:space-between;border:1px solid #c0e6d7;
+ width:100%;border-radius:16px;background:#fffbe9;color:#274845;box-shadow:0 3px 0 #0c3338aa,0 6px 16px #001a1b26;
+ padding:4px;box-sizing:border-box
+}
+#pad-editor .pad-dock button{width:clamp(36px,10vw,43px);min-height:38px;border-radius:11px}
+#pad-editor .pad-dock button:disabled{opacity:.34;cursor:default}
+#pad-editor .pad-dock button:active{background:#275d5230}
+#pad-editor .pad-tabs{display:flex;background:#e5eadc;border-radius:11px;gap:2px;padding:2px}
+#pad-editor .pad-tabs button{width:clamp(44px,12vw,58px);min-height:34px;font-size:14px}
+#pad-editor .pad-tabs button[aria-pressed=true]{color:#fffbe9;background:#245b5a;box-shadow:0 1px 3px #05201832}
+#pad-editor .pad-dock [data-tool=save]{width:clamp(60px,16vw,78px);background:#a5ebca;border:1px solid #7bd7ae;gap:2px}
+#pad-editor .pad-dock [data-tool=save] svg{width:16px}
+#pad-editor .pad-dock .pad-size{
+ gap:12px;width:min(328px,100%);padding:2px 3px 2px 14px;border:1px solid #c6fff540;
+ background:#112e34ed;border-radius:13px;color:#f7fff5
+}
+#pad-editor .pad-size strong{font-weight:600;white-space:nowrap}
+#pad-editor .pad-size output{font:600 13px system-ui,sans-serif;min-width:44px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;color:#9df4d7}
+#pad-editor .pad-size input{flex:1;min-width:54px;width:auto;margin:0;height:38px;accent-color:#86e8c8;touch-action:none;cursor:ew-resize}
+#pad-editor .pad-size input::-webkit-slider-thumb{transform:scale(1.32)}
+#pad-editor .pad-size [data-tool=single] svg{width:17px;height:17px}
+@media(orientation:landscape) and (max-width:690px){
+ #pad-editor .pad-energy{width:max(212px,36vw)}
+ #play-ui,#pad-editor .pad-field{--cast-height:clamp(50px,calc(9vw - 4.5px),65px)}
+}
+@media(orientation:portrait) and (max-width:690px){
+ #play-ui,#pad-editor .pad-field{--cast-height:clamp(50px,calc(21.5vw - 4.5px),65px)}
+ #pad-editor .pad-energy{width:min(300px,86vw);bottom:calc(15px + var(--cast-height) + var(--play-bottom))}
+}
+@media(orientation:landscape) and (max-width:690px), (max-height:375px){
+ #pad-editor .pad-tip{display:none}
+}
+@media(max-width:365px){
+ #pad-editor .pad-dock button{width:33px}
+ #pad-editor .pad-tabs button{width:41px}
+ #pad-editor .pad-dock [data-tool=save] svg{display:none}
+ #pad-editor .pad-dock [data-tool=save]{width:49px}
+ #control-settings #edit-touch{gap:6px;font-size:15px}
+ #control-settings #edit-touch span{font-size:11px}
+}
+
+/* Keep the editor legible even with the white, outlined in-game HUD font. */
+html body #pad-editor,html body #pad-editor *{
+ font-family:system-ui,"PingFang SC",sans-serif!important;text-shadow:none!important;
+ -webkit-text-fill-color:currentColor!important;-webkit-text-stroke:0!important
+}
+#pad-editor svg,#pad-editor svg path,#pad-editor button span,#pad-editor button b,
+#pad-editor .pad-tabs,#pad-editor .pad-dock button{color:inherit!important}
+#pad-editor .pad-field button,#pad-editor .pad-dock .pad-tools{color:#183d45!important}
+#pad-editor .pad-field [data-pad=pause],#pad-editor .pad-dock .pad-tabs [aria-pressed=true]{color:#fffbe9!important}
+#pad-editor .pad-field [data-pad^=cast]{color:#f9f0ff!important}
+#pad-editor .pad-field [data-pad=cast4]{color:#ffd78e!important}
+#pad-editor .pad-field .pad-grip,#pad-editor .pad-dock output{color:#a0f9da!important}
+#pad-editor .pad-tip{color:#d5f9ebc7!important}
+@media(orientation:portrait) and (max-width:555px){
+ #pad-editor .pad-dock:not(.at-bottom){top:calc(66px + env(safe-area-inset-top,0px))}
+}
+@media(orientation:landscape) and (max-width:555px){
+ #pad-editor .pad-dock:not(.at-bottom){left:6px;transform:none;width:min(410px,calc(100% - 72px))}
+}
