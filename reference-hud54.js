@@ -2,7 +2,7 @@ import {field,text as setText} from './hud-write337.js?v=campus-337&rev=337';
 import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=337';
 import {computerControls} from './computer-rules55.js?v=campus-287&rev=287';
 import {attacks} from './teacher-attacks129.js?v=campus-334&rev=337';
-import {readControls,keyLabel} from './control-settings64.js?v=campus-249&rev=337';
+import {readControls,keyLabel} from './control-settings64.js?v=campus-249&rev=338';
 // Presentation consumes authoritative scores; names and points are never
 // invented from an animation or inferred from the number of eaten objects.
 export function hud54Model(s){

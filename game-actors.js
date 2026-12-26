@@ -1,4 +1,5 @@
 import {isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
+import {heldSize} from './held-size338.js?v=campus-338&rev=338';
 import {createEnergyOrb,presentEnergyOrb} from './workshop-orbs309.js?v=campus-309&rev=309';
 import {servingBase} from './serving-pose206.js?v=campus-206&rev=206';
 import {createGripLayer,createPropGripLayer,gripKey} from './item-grips.js?v=campus-117&rev=206';
@@ -16,7 +17,7 @@ import * as THREE from './vendor/three.module.js';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
 import {clonePropAsset,propContact} from './prop-assets.js?v=campus-83';
 import {createFirstPersonHandMotion,sampleFoodGesture,fitFirstPersonSurface,firstPersonBookContacts} from './first-person-hand-motion.js?v=campus-281&rev=281';
-import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-334&rev=337';
+import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-334&rev=338';
 export {loadPropAssets} from './prop-assets.js?v=campus-83';
 
 // Independent gameplay actors. Teacher coordinates: ground y=0, front +Z.
@@ -556,7 +557,7 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
   }
   const articulation=arms.map((arm,i)=>createFirstPersonHandMotion(arm.hand,i?1:-1));
   const supports=arms.map(arm=>createHandSupport(arm.hand));
-  const wholeGrips=arms.map((arm,i)=>createWholePalmGrip(arm.hand,i?1:-1));
+  const wholeGrips=arms.map((arm,i)=>createWholePalmGrip(arm.hand,i?1:-1,Boolean(studentView)));
   const props=Object.fromEntries(HAND_ITEM_KINDS.map(kind=>[kind,createDeskItem(kind)]));Object.values(props).forEach(p=>group.add(p));
   // The printed fronts of the new wrappers use local -Z. Present the same
   // side of the grip as the Tripo spicy bag, whose printed front uses +Z.
@@ -591,7 +592,12 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
   const gripBack={plunger:v(0,.02,.016),chips:v(-.035,-.015,-.017),noodles:v(-.035,-.015,-.017),foodWaste:v(-.043,.004,-.008),hotpotPlate:v(-.097,.007,-.015),hotpotBite:v(-.022,.005,.006),banana:v(-.013,-.030,-.022),bananaPeel:v(-.012,.016,-.012),gum:v(-.030,0,-.010),lunch:v(-.085,-.016,-.045),pen:v(-.003,.018,-.004),flash:v(-.029,-.018,-.026),ink:v(-.032,-.020,-.028),smoke:v(-.028,-.018,-.025),snack:v(-.028,-.018,-.025),drink:v(-.028,-.025,-.032),burger:v(-.096,-.032,-.035),phone:v(-.018,-.015,-.014)};
   for(const action of HAND_ITEM_KINDS){const hand=arms[0].hand;hand.setCurl([...FOOD_ITEM_KINDS,'pen',...THROWABLE_ITEM_KINDS].includes(action)?.80:action==='phone'?.78:.72);let contact=propContact(props[action],gripBack[action]);if(action==='banana'&&props[action].userData.propAsset)contact=fitFirstPersonSurface(props[action],contact);grips[action].position.copy(hand.indexTip()).sub(contact.multiplyScalar(1/hand.group.scale.x).applyQuaternion(grips[action].rotation));}
   function attachToGrip(prop,hand,anchor){hand.updateMatrix();prop.position.copy(anchor.position).applyMatrix4(hand.matrix);prop.quaternion.copy(hand.quaternion).multiply(anchor.rotation);}
-  for(const kind of HAND_ITEM_KINDS){const fit=wholeGrips[0].fit(kind);if(fit){grips[kind].position.fromArray(fit.position);grips[kind].rotation.setFromEuler(new THREE.Euler(...fit.rotation));}}
+  for(const kind of HAND_ITEM_KINDS){
+    const fit=wholeGrips[0].fit(kind);
+    if(!fit)continue;
+    grips[kind].position.fromArray(fit.position);
+    grips[kind].rotation.setFromEuler(new THREE.Euler(...fit.rotation));
+  }
   // Use the printed face of the gum packet with the existing corner grip.
   if(!arms[0].hand.group.userData.ponytailGrip)grips.gum.rotation.copy(grips.chips.rotation);
   const packetPalm=wholeGrips[0].palmUp||carryView(-2.25,.10,-.72);
@@ -602,6 +608,8 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
   grips.phone.rotation.multiply(new THREE.Quaternion().setFromAxisAngle(v(0,0,1),Math.PI-.60));
   grips.phone.position.add(v(-.002,.005,0).applyQuaternion(grips.phone.rotation).divideScalar(arms[0].hand.group.scale.x));
   }
+  studentView?.fitCarry(grips);
+  const carryRotation=new THREE.Quaternion(),carryDelta=new THREE.Quaternion();
   const fingerAxis=v(0,1,0);
   for(const kind of Object.keys(eatingMount)){
     const fit=wholeGrips[0].fit(kind);
@@ -633,6 +641,7 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
     for(const layer of propLayers)layer.restore();
     for(const layer of gripLayers)layer.restore();
     for(const [bone,original] of savedServingBones)bone.quaternion.copy(original);savedServingBones.clear();
+    if(carrying&&studentView)wholeGrips[0].fitSize?.(action,displayingEnergy?'normal':heldSize(action),grips[action],props[action]);
     // User-authored item clips use the preview camera as their coordinate frame.
     // The fitted finger and prop anchors are the same as in ordinary gameplay.
     if(animationPose&&animationPose.source!=='runtime'&&(animationPose?.clipId==='student-carry-food'||animationPose?.clipId==='student-eat-food')&&isHandAnimationPose(animationPose)&&FOOD_ITEM_KINDS.includes(action)&&!caught){
@@ -1105,7 +1114,7 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
       hand.position.copy(lastThrowGrip.position).lerp(target,t).addScaledVector(v(.055,.08,-.145),stroke).applyMatrix4(group.matrix.clone().invert());
       hand.quaternion.copy(group.quaternion).invert().multiply(lastThrowGrip.rotation.clone().slerp(rotation,t)).multiply(packetAngle.setFromAxisAngle(v(1,0,0),-.64*stroke));
     }else lastThrowGrip=null;
-    if(studentView&&!caught&&!computer&&!typing&&!answerCard&&(!bookBlend||oneHandedBook)&&!releasing&&!crouched){
+    if(studentView&&!caught&&!computer&&!typing&&!answerCard&&(!bookBlend||oneHandedBook)&&!releasing&&!crouched&&!pouring){
       const held=engaged&&props[active].visible;
       const using=eating||(active==='phone'&&holding);
       if((seated&&drawerContact&&deskSurface&&!coachSeat)||(!seated&&held&&using)){
@@ -1117,7 +1126,20 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
     if(studentView&&writing&&!examPen&&arms[1].hand.group.userData.ponytailGrip){
       studentView.fitWritingHand(arms[1].hand.group,props.pen);
     }
-    if(engaged&&props[active].visible)applyItemGrip(gripKey(active,mealDish),active==='pen'?'right':'left',props[active]);
+    if(engaged&&props[active].visible){
+      const prop=props[active],palm=arms[0].hand.group;
+      const serving=studentView&&prop.userData.foodStyle&&!pouring;
+      if(serving)carryRotation.copy(palm.quaternion);
+      applyItemGrip(gripKey(active,mealDish),active==='pen'?'right':'left',prop);
+      if(serving){
+        // Dish presets include a wrist roll. Rebase the whole fitted grip so
+        // the thumb stays on the rim without rolling the player's wrist.
+        carryDelta.copy(palm.quaternion).invert().premultiply(carryRotation);
+        prop.position.sub(palm.position).applyQuaternion(carryDelta).add(palm.position);
+        prop.quaternion.premultiply(carryDelta);
+        palm.quaternion.copy(carryRotation);
+      }
+    }
     else if(bookBlend>0&&!answerCard){
       if(!studentView?.left)applyItemGrip('book','left');
       applyItemGrip('book','right');

@@ -7,13 +7,13 @@ import {isSnack,snackLift} from './snack-motion196.js?v=campus-300&rev=300';
 // Each item's axes refer to the existing grip mount, before personal edits.
 const openFoods=new Set(['chips','snack','noodles','banana']);
 const poses={
- drink:   [-.081,-.435,-.090, -.53, .97, .22],
+ drink:   [-.081,-.435,-.090, -.58, .97,-.035],
  chips:   [-.123,-.548,-.120,-1.12, .40, .22],
  snack:   [-.121,-.549,-.119,-1.08, .24, .13],
  noodles: [-.122,-.545,-.116,-1.10, .27, .16],
  gum:     [-.118,-.533,-.098,-1.16, .21, .33],
  burger:  [-.142,-.586,-.111, -.49,1.76, .29],
- banana:  [-.125,-.558,-.119,  .97,-1.28, .36],
+ banana:  [-.125,-.558,-.119, -.66,-1.28, .18],
  lunch:   [-.130,-.622,-.124,  .34, .95, .20],
  phone:   [-.087,-.515,-.122,-1.08, .11, .08]
 };
@@ -23,9 +23,22 @@ const writingOffset=new Vector3(.0217,-.0176,.0083);
 
 export function createStudentViewPose(){
  const target=new Vector3(),socketPoint=new Vector3(),turn=new Quaternion(),inverse=new Quaternion(),socket=new Quaternion(),angles=new Euler();
+ const carryPalm=new Quaternion();
  const meal=createMealView();
  let seatedBefore=false,arrivedAt=-Infinity;
  return {
+  // Derive the resting wrist from the actual spicy packet mount once per rig.
+  // Keep the can upright and the screen facing the player by turning the
+  // item inside that palm frame, never by choosing a new wrist per item.
+  fitCarry(grips){
+   const facing=pose=>turn.setFromEuler(angles.set(pose[3],pose[4],pose[5],'ZXY'));
+   carryPalm.copy(facing(poses.snack)).multiply(inverse.copy(grips.snack.rotation).invert());
+   inverse.copy(carryPalm).invert();
+   for(const [kind,pose] of Object.entries(poses)){
+    if(kind!=='snack')grips[kind].rotation.copy(inverse).multiply(facing(pose));
+   }
+   for(const kind of ['ink','smoke','flash'])grips[kind].rotation.setFromEuler(angles.set(0,0,-Math.PI/2));
+  },
   seatOpen:0,
   clearSeat(){seatedBefore=false;arrivedAt=-Infinity;this.seatOpen=0;},
   updateSeat(time,seated,eligible){
@@ -49,7 +62,21 @@ export function createStudentViewPose(){
   apply({group,arms,prop,kind,drawer,eyeHeight,seated,using,progress,oneHandedBook=false,pickupAge=Infinity}){
    const pose=poses[kind];
    const slide=drawer?.handle?.slide??drawer?.amount??0;
-   if(!pose&&(kind||!slide))return;
+   if(!pose&&kind){
+    // The avatar's throwing/serving mount must not take over the drawer wrist.
+    if(seated&&prop&&kind!=='pen'&&!using){
+     const hand=arms[0].hand.group;
+     inverse.copy(group.quaternion).invert();
+     turn.copy(inverse).multiply(carryPalm).multiply(socket.copy(hand.quaternion).invert());
+     target.set(-.12,-.45,-.125).sub(group.position).applyQuaternion(inverse);
+     hand.position.sub(prop.position).applyQuaternion(turn).add(target);
+     hand.quaternion.premultiply(turn);
+     prop.position.copy(target);prop.quaternion.premultiply(turn);
+     this.left=true;
+    }
+    return;
+   }
+   if(!pose&&!slide)return;
    inverse.copy(group.quaternion).invert();
    // The two hand parents are identity groups under the prop parent.
    if(pose){
@@ -62,7 +89,7 @@ export function createStudentViewPose(){
      const lift=seated?1-MathUtils.smoothstep(pickupAge,0,.24):0;
      const sip=using?MathUtils.smoothstep(progress,0,.16)*(1-MathUtils.smoothstep(progress,.86,1)):0;
      target.set(-.063-.125*lift+.012*sip,-.314,-.049-.042*lift+.026*sip);
-     angles.set(.19-.69*sip-.11*lift,ry-.18*lift,-.035+.28*sip-.56*lift,'ZXY');
+     angles.set(rx+.69*sip,ry,rz+.28*sip,'ZXY');
     }else if(this.ordinary&&openFoods.has(kind)){
      if(using)meal.show(prop,kind);
      // Pivot the whole item towards the mouth. Keep the five small
@@ -84,9 +111,6 @@ export function createStudentViewPose(){
     if(this.ordinary&&drawer?.pickup&&pickupAge<.18&&(kind==='drink'||openFoods.has(kind))){
      const pickup=drawer.pickup,t=1-MathUtils.smoothstep(pickupAge,0,.18);
      target.lerp(socketPoint.set(pickup.x,pickup.y-eyeHeight,pickup.z),t);
-     angles.x=MathUtils.lerp(angles.x,-1.47,t);
-     angles.y*=1-t;
-     angles.z*=1-t;
     }
     target.sub(group.position).applyQuaternion(inverse);
     turn.setFromEuler(angles).premultiply(inverse);

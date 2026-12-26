@@ -329,6 +329,9 @@ export function createSeatedHandAlignment(hands){
     joint.getWorldPosition(wrist);mount.getWorldPosition(target);
     sourceQ.setFromRotationMatrix(basis.makeBasis(frame.across,frame.along,frame.normal));
     turn.copy(mount.getWorldQuaternion(rotation)).normalize().multiply(sourceQ.invert());
+    // Lap seats have no drawer pose. Follow the seated wrist's location
+    // without inheriting the observer model's item-specific palm rotation.
+    if(study?.view&&physicalSide==='left'&&propSide==='left'&&prop?.visible&&prop.parent===hands.group)turn.identity();
     // A separate view-model prop must travel through the same rigid transform
     // as its gripping hand. Props parented to the palm already follow it.
     if(!studyProp&&prop?.visible&&propSide===side.toLowerCase()&&prop.parent===hands.group)move(prop);

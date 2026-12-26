@@ -21,7 +21,7 @@ import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-334&rev=
 import {createBedPose} from './bed-pose78.js?v=campus-334&rev=337';
 import {createMapActivityPose} from './map-activity-pose77.js?v=campus-334&rev=337';
 import * as T from './vendor/three.module.js';
-import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-334&rev=337';
+import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-334&rev=338';
 import {propContact} from './prop-assets.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-270&rev=270';
 import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=337';
