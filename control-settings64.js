@@ -1,3 +1,5 @@
+import {normalizeLayouts} from './pad-layout337.js?v=campus-337&rev=337';
+import {editPad} from './pad-editor337.js?v=campus-337&rev=337';
 import {touchIcon} from './touch-pad336.js?v=campus-336&rev=336';
 export const CONTROL_KEY='campus-controls-v1';
 const QA_CONTROL_KEY='campus-controls-qa-v1';
@@ -20,6 +22,8 @@ export function normalizeControls(raw={}){
   const old=keys[action],other=Object.keys(keys).find(k=>k!==action&&keys[k]===code);if(other&&['Mouse0','Mouse2','Escape'].includes(old))continue;keys[action]=code;if(other)keys[other]=old;
  }
  for(const[name,[min,max]]of Object.entries(limits)){const n=Number(raw?.touch?.[name]);if(Number.isFinite(n))touch[name]=Math.min(max,Math.max(min,n));}
+ const layouts=normalizeLayouts(raw?.touch?.layouts);
+ if(Object.keys(layouts).length)touch.layouts=layouts;
  touch.leftHanded=raw?.touch?.leftHanded===true;
  const inputMode=['desktop','mobile'].includes(raw?.inputMode)?raw.inputMode:'auto';
  return{version:2,keys,touch,inputMode};
@@ -68,8 +72,9 @@ export function applyTouchStyle(element,settings){
 export function setupControlSettings({document=globalThis.document,window=globalThis.window}={}){
  const host=document.querySelector('#control-settings');if(!host)return null;
  let settings=readControls(),pending=null;
- host.innerHTML=`<details class="control-section"><summary>电脑按键</summary><div class="binding-grid">${Object.entries(ACTION_LABELS).map(([id,label])=>`<label>${label}<button type="button" data-bind="${id}" aria-label="修改${label}按键"></button></label>`).join('')}</div><p id="bind-status" role="status"></p></details><details class="control-section"><summary>触屏布局</summary><div class="touch-preview" aria-label="触屏按键布局预览"><div class="preview-stick" aria-label="移动"></div><div class="preview-actions"><i class="preview-q" aria-label="返回">${touchIcon('back')}</i><i class="preview-e" aria-label="交互">${touchIcon('hand')}</i><i class="preview-crawl" aria-label="爬行">${touchIcon('crawl')}</i><i class="preview-use" aria-label="使用">${touchIcon('use')}</i><i class="preview-jump" aria-label="跳跃">${touchIcon('jump')}</i></div></div><div class="touch-adjust">${[['size','按键大小',56,96,1],['spacing','按键间距',8,28,1],['edge','距屏幕边缘',8,80,1],['bottom','距屏幕底部',12,100,1],['sensitivity','转向灵敏度',.5,2,.1]].map(([id,label,min,max,step])=>`<label>${label}<output data-output="${id}"></output><input data-touch="${id}" type="range" min="${min}" max="${max}" step="${step}" aria-label="${label}"></label>`).join('')}<label class="left-handed">左手使用<input data-touch="leftHanded" type="checkbox"></label></div></details><button type="button" id="controls-reset" class="paper-button">恢复默认操作</button>`;
+ host.innerHTML=`<details class="control-section"><summary>电脑按键</summary><div class="binding-grid">${Object.entries(ACTION_LABELS).map(([id,label])=>`<label>${label}<button type="button" data-bind="${id}" aria-label="修改${label}按键"></button></label>`).join('')}</div><p id="bind-status" role="status"></p></details><details class="control-section"><summary>触屏布局</summary><button type="button" id="edit-touch" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg>自定义按键<span>拖动位置 · 单独调大小</span></button><p id="layout-summary" hidden></p><div class="touch-preview" aria-label="触屏按键布局预览"><div class="preview-stick" aria-label="移动"></div><div class="preview-actions"><i class="preview-q" aria-label="返回">${touchIcon('back')}</i><i class="preview-e" aria-label="交互">${touchIcon('hand')}</i><i class="preview-crawl" aria-label="爬行">${touchIcon('crawl')}</i><i class="preview-use" aria-label="使用">${touchIcon('use')}</i><i class="preview-jump" aria-label="跳跃">${touchIcon('jump')}</i></div></div><div class="touch-adjust">${[['size','按键大小',56,96,1],['spacing','按键间距',8,28,1],['edge','距屏幕边缘',8,80,1],['bottom','距屏幕底部',12,100,1],['sensitivity','转向灵敏度',.5,2,.1]].map(([id,label,min,max,step])=>`<label>${label}<output data-output="${id}"></output><input data-touch="${id}" type="range" min="${min}" max="${max}" step="${step}" aria-label="${label}"></label>`).join('')}<label class="left-handed">左手使用<input data-touch="leftHanded" type="checkbox"></label></div></details><button type="button" id="controls-reset" class="paper-button">恢复默认操作</button>`;
  const buttons=[...host.querySelectorAll('[data-bind]')],inputs=[...host.querySelectorAll('[data-touch]')],status=host.querySelector('#bind-status');
+ const editorButton=host.querySelector('#edit-touch'),summary=host.querySelector('#layout-summary');
  const modes=[...(document.querySelectorAll?.('button[data-input-mode]')||[])];
  const dialog=document.querySelector('#settings-dialog'),section=host.querySelector('.control-section'),cleanups=[];
  const listen=(target,type,handler,options)=>{target?.addEventListener(type,handler,options);cleanups.push(()=>target?.removeEventListener(type,handler,options));};
@@ -78,9 +83,25 @@ export function setupControlSettings({document=globalThis.document,window=global
   try{profileStorage(key).setItem(key,JSON.stringify(profile));unsavedProfiles.delete(key);}catch{unsavedProfiles.set(key,profile);}
   window.dispatchEvent(new CustomEvent('campus-controls-change',{detail:profile}));render();
  }
- function render(){for(const button of modes)button.setAttribute('aria-pressed',String(button.dataset.inputMode===settings.inputMode));for(const b of buttons){b.textContent=pending===b.dataset.bind?'请按键…':keyLabel(settings.keys[b.dataset.bind]);b.setAttribute('aria-pressed',String(pending===b.dataset.bind));b.setAttribute('aria-label',`修改${ACTION_LABELS[b.dataset.bind]}按键，当前${keyLabel(settings.keys[b.dataset.bind])}`);}for(const input of inputs){const id=input.dataset.touch;if(id==='leftHanded')input.checked=settings.touch[id];else{input.value=settings.touch[id];host.querySelector(`[data-output="${id}"]`).textContent=id==='sensitivity'?settings.touch[id].toFixed(1)+'×':Math.round(settings.touch[id])+' px';}}applyTouchStyle(host.querySelector('.touch-preview'),settings);}
+ function render(){for(const button of modes)button.setAttribute('aria-pressed',String(button.dataset.inputMode===settings.inputMode));for(const b of buttons){b.textContent=pending===b.dataset.bind?'请按键…':keyLabel(settings.keys[b.dataset.bind]);b.setAttribute('aria-pressed',String(pending===b.dataset.bind));b.setAttribute('aria-label',`修改${ACTION_LABELS[b.dataset.bind]}按键，当前${keyLabel(settings.keys[b.dataset.bind])}`);}for(const input of inputs){const id=input.dataset.touch;if(id==='leftHanded')input.checked=settings.touch[id];else{input.value=settings.touch[id];host.querySelector(`[data-output="${id}"]`).textContent=id==='sensitivity'?settings.touch[id].toFixed(1)+'×':Math.round(settings.touch[id])+' px';}}const preview=host.querySelector('.touch-preview');applyTouchStyle(preview,settings);
+  if(summary){
+   const labels={landscape:'普通横屏',portrait:'普通竖屏',landscapeWorkshop:'工坊横屏',portraitWorkshop:'工坊竖屏'};
+   const edited=Object.keys(settings.touch.layouts||{});
+   preview.hidden=!!edited.length;summary.hidden=!edited.length;
+   summary.textContent=edited.length?'已自定义 '+edited.map(id=>labels[id]).join('、')+'。下方尺寸和间距仅调整未单独修改的按键。':'';
+  }
+ }
  function cancelPending(){if(!pending)return;pending=null;status.textContent='';render();}
  function canBind(){return dialog?.open&&section?.open&&!document.hidden&&!host.hidden&&host.isConnected!==false;}
+ let closeEditor;
+ listen(editorButton,'click',()=>{
+  cancelPending();
+  closeEditor=editPad(document,settings.touch,layouts=>{
+   if(Object.keys(layouts).length)settings.touch.layouts=layouts;
+   else delete settings.touch.layouts;
+   save();
+  });
+ });
  for(const button of modes)listen(button,'click',()=>{
   cancelPending();settings.inputMode=button.dataset.inputMode;save();
  });
@@ -109,5 +130,5 @@ export function setupControlSettings({document=globalThis.document,window=global
  const skillMouse=document.createElement('button');skillMouse.type='button';skillMouse.textContent='老师技能：鼠标右键';listen(skillMouse,'click',()=>{rebindControl(settings,'skill','Mouse2');pending=null;save();});host.querySelector('.binding-grid').append(skillMouse);
  for(const input of inputs)listen(input,'input',()=>{cancelPending();settings.touch[input.dataset.touch]=input.type==='checkbox'?input.checked:Number(input.value);save();});
  listen(host.querySelector('#controls-reset'),'click',()=>{settings=normalizeControls();pending=null;status.textContent='已恢复默认';save();});
- listen(dialog,'close',()=>{pending=null;status.textContent='';render();});render();return{dispose(){cancelPending();cleanups.forEach(fn=>fn());}};
+ listen(dialog,'close',()=>{closeEditor?.();closeEditor=null;pending=null;status.textContent='';render();});render();return{dispose(){closeEditor?.();cancelPending();cleanups.forEach(fn=>fn());}};
 }

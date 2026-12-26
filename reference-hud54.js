@@ -1,14 +1,15 @@
-import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=334';
+import {field,text as setText} from './hud-write337.js?v=campus-337&rev=337';
+import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=337';
 import {computerControls} from './computer-rules55.js?v=campus-287&rev=287';
-import {attacks} from './teacher-attacks129.js?v=campus-334&rev=334';
-import {readControls,keyLabel} from './control-settings64.js?v=campus-249&rev=336';
+import {attacks} from './teacher-attacks129.js?v=campus-334&rev=337';
+import {readControls,keyLabel} from './control-settings64.js?v=campus-249&rev=337';
 // Presentation consumes authoritative scores; names and points are never
 // invented from an animation or inferred from the number of eaten objects.
 export function hud54Model(s){
  const rows=(s.leaderboard||[]).filter(p=>Number.isFinite(p.points)&&p.points>=0).map(p=>({id:p.id,name:String(p.name||'同学'),points:p.points,caught:!!p.caught,isSelf:!!p.isSelf})).sort((a,b)=>b.points-a.points||a.id-b.id);
  return {rows,score:s.score,target:s.target,caught:s.caughtCount,total:s.teamSize,winner:s.status==='won'?'学生':'老师',reason:s.status==='won'?'捣蛋度已满':s.resultReason==='timeout'?'下课时间到':s.resultReason==='teacher-left'?'老师已离开':'所有学生已抓捕',teacherName:s.teacher?.name||'老师'};
 }
-import {heldUseLabel} from './round-guide287.js?v=campus-334&rev=334';
+import {heldUseLabel} from './round-guide287.js?v=campus-334&rev=337';
 export {heldUseLabel};
 export function createReferenceHUD({document:doc=globalThis.document,root,bindings=readControls,touchMode=()=>false}){
  if(!doc?.createElement||!root?.append)return {update(){},finish(){},dispose(){}};
@@ -30,7 +31,8 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
  const speedBadge=make('div','music-speed-status');
  speedBadge.append(make('b',null,'音乐加速'));
  $('#round-target').parentNode.append(gains);root.append(inspiration);
- let lastRank='',lastHeld='',lastPrompt=null,lastGuide=null,previousScore=null,previousRound=null,lastHints='';
+ const ranks=[];
+ let lastHeld='',lastPrompt=null,lastGuide=null,previousScore=null,previousRound=null,lastHints='';
  const row=(p,i,teacher=false)=>{const n=make('div',teacher?'rank-row teacher-result':'rank-row');n.dataset.self=String(p.isSelf);n.append(Object.assign(make('img','rank-avatar'),{src:teacher?teacherPortrait(p.workshop):studentPortrait(p.variant,p.workshop),alt:''}),make('span','rank-name',teacher&&p.name==='老师'?'老师':p.name+'（'+(teacher?'老师':'学生')+'）'),make('strong','rank-points',teacher?'抓捕：'+p.points:'+'+Math.floor(p.points+1e-8)));return n;};
  function keyLine(key,label){const prefs=bindings();key=touchMode()?({'E':'交互','Q':'返回','鼠标':'使用'}[key]||key):key==='E'?keyLabel(prefs.keys.interact):key==='Q'?keyLabel(prefs.keys.return):key==='鼠标'?keyLabel(prefs.keys.use):key;const line=make('span','input-line');const cap=make('kbd');if(key==='鼠标左键'||key==='鼠标右键'){cap.className='mouse-key';cap.dataset.button=key==='鼠标左键'?'left':'right';cap.setAttribute('aria-label',key);cap.title=key;}else cap.textContent=key;line.append(cap,make('span',null,label));return line;}
  return{
@@ -57,11 +59,26 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
    }));
     if(speedActive)inspiration.append(speedBadge);
    }
-   const model=hud54Model(s),signature=JSON.stringify(model.rows);ranking.hidden=s.stage!=='class';
-   if(signature!==lastRank){lastRank=signature;rankList.replaceChildren(...model.rows.map((p,i)=>{const li=make('li');li.dataset.self=String(p.isSelf);li.append(make('span','rank-place',(i+1)+'.'),make('span','rank-name',p.name),make('strong','rank-points',Math.floor(p.points+1e-8)));return li;}));}
+   // Points can accrue fractionally at every tick. Keep each visible
+   // rank's nodes stable and only change the name or displayed number.
+   const {rows}=hud54Model(s);
+   field(ranking,'hidden',s.stage!=='class');
+   while(ranks.length>rows.length)ranks.pop().li.remove();
+   for(let i=0;i<rows.length;i++){
+    const p=rows[i];
+    if(!ranks[i]){
+     const li=make('li'),name=make('span','rank-name'),points=make('strong','rank-points');
+     li.append(make('span','rank-place',(i+1)+'.'),name,points);
+     rankList.append(li);ranks.push({li,name,points});
+    }
+    const slot=ranks[i];
+    field(slot.li.dataset,'self',String(p.isSelf));
+    setText(slot.name,p.name);
+    setText(slot.points,Math.floor(p.points+1e-8));
+   }
    const p=s.player,carrying=s.drawer.drawnSlot!=null,pen=carrying&&s.selected==='pen',reading=p.seated&&p.bookRaised&&!carrying;
    const pc=p.computerActive?p.computer:null,pcKeys=pc?computerControls(pc):null;
-   const heldKey=JSON.stringify([pc?.app,pcKeys?.primary,s.drawer.canReturn,carrying,reading,s.selected,p.penWriting,p.caught,p.seated,s.paused,s.stage,s.teacher?.variant,s.role,s.map,p.crouched,p.onBed,p.lying,p.broomHook,s.exam?.mode,s.teacher?.carriedId,mobile,bindings().keys]);
+   const heldKey=JSON.stringify([pc?.app,pcKeys?.primary,s.drawer.canReturn,carrying,reading,s.selected,p.penWriting,p.caught,p.seated,s.paused,s.stage,s.teacher?.variant,s.role,s.map,p.crouched,p.onBed,p.lying,p.broomHook,s.exam?.mode,s.teacher?.carriedId,mobile,key]);
    if(heldKey!==lastHeld){lastHeld=heldKey;held.replaceChildren();held.hidden=p.caught||s.paused;if(!held.hidden){
     if(pc){
      if(!mobile){
@@ -92,12 +109,12 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
     }
     }
    }}
-   skill.hidden=s.role!=='teacher'||s.stage!=='class'||s.status!=='playing';
+   field(skill,'hidden',s.role!=='teacher'||s.stage!=='class'||s.status!=='playing');
    if(!skill.hidden){
     const duration=attacks[s.teacher.variant==='doubao'?'vertical':'eraser'].cooldown;
     const remaining=Math.max(0,Math.min(duration,s.teacher.skillCooldown||0));
-    bar.max=duration;bar.value=duration-remaining;
-    skillText.textContent=remaining?Math.ceil(remaining)+'秒':'就绪';
+    field(bar,'max',duration);field(bar,'value',duration-remaining);
+    setText(skillText,remaining?Math.ceil(remaining)+'秒':'就绪');
     const button=$('#touch-skill');
     if(button){button.style.setProperty('--skill-ready',100*bar.value/duration+'%');}
    }

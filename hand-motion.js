@@ -43,13 +43,15 @@ const deskFlex={
  ponytail:[[.14,.18,.48,.27],[.08,.10,.48,.11]]
 };
 export function createStudentHandMotion(group,bones,{seed=0,authoredNeutral=false,authoredTableContact=false,variant}={}){
- group.updateMatrixWorld(true);const hands=[],saved=new Map();let restraintBlend=0;
+ group.updateMatrixWorld(true);const hands=[];let restraintBlend=0,applied=false;
+ const grip=Q(),digitTurn=Q(),wristRotation=Q(),tmp=V(),size=V();
  for(const [side,sign]of [['Left',1],['Right',-1]]){
   const wrist=bones[side+'Hand'];if(!wrist)continue;
   const rig=createFingerRig(group,bones,side);if(!rig.frame)continue;
   const {along,across,normal}=rig.frame,inv=wrist.getWorldQuaternion(Q()).invert();
-  const h={wrist,sign,side,across:across.clone().applyQuaternion(inv),along:along.clone().applyQuaternion(inv),normal:normal.clone().applyQuaternion(inv),digits:rig.digits,previous:null,idleWeight:0,contactWeight:0,gripWeight:authoredNeutral?0:1,values:{curl:authoredNeutral?.08:.15,rx:0,ry:0,rz:0,thumb:0}};
+  const h={saved:Q(),wrist,sign,side,across:across.clone().applyQuaternion(inv),along:along.clone().applyQuaternion(inv),normal:normal.clone().applyQuaternion(inv),digits:rig.digits,previous:null,idleWeight:0,contactWeight:0,gripWeight:authoredNeutral?0:1,values:{curl:authoredNeutral?.08:.15,rx:0,ry:0,rz:0,thumb:0}};
   for(const d of h.digits){
+   d.saved=Q();
    const digit=['Index','Middle','Ring','Pinky'].indexOf(d.finger);
    d.deskCurl=(deskFlex[variant]?.[side==='Left'?0:1]?.[digit]||0)*[.88,.38,.16][d.n-1];
   }
@@ -58,7 +60,14 @@ export function createStudentHandMotion(group,bones,{seed=0,authoredNeutral=fals
   hands.push(h);
  }
  return{
-  restore(){for(const[b,q]of saved)b.quaternion.copy(q);saved.clear();},
+  restore(){
+   if(!applied)return;
+   for(const h of hands){
+    h.wrist.quaternion.copy(h.saved);
+    for(const d of h.digits)d.bone.quaternion.copy(d.saved);
+   }
+   applied=false;
+  },
   apply({time=0,dt=0,reset=false,seated=true,mood='resting',restraint='free',moving=0,carrying=false,capture=null,deskFist=false,sitWeight=1,writeWeight=0}={}){
    const a=reset?1:1-Math.exp(-13*dt),phase=time+seed*.73;
    const freeMood=!seated&&!carrying&&['writing','computer','phone','snack','thinking','chat','hero'].includes(mood)?'resting':mood;
@@ -88,7 +97,7 @@ export function createStudentHandMotion(group,bones,{seed=0,authoredNeutral=fals
     h.supportBlend=reset?Number(restingPad):T.MathUtils.damp(h.supportBlend,Number(restingPad),12,dt);
     for(const[k,v]of Object.entries({curl,rx,ry,rz,thumb}))values[k]=T.MathUtils.lerp(values[k],v,a);
     h.gripWeight=authoredNeutral?(reset?(activeGrip?1:0):T.MathUtils.damp(h.gripWeight,activeGrip?1:0,13,dt)):1;
-    saved.set(h.wrist,h.wrist.quaternion.clone());
+    h.saved.copy(h.wrist.quaternion);
     if(posed||restraintBlend>.001){
      let along,dorsal;
      if(kind==='carried'){
@@ -129,26 +138,32 @@ export function createStudentHandMotion(group,bones,{seed=0,authoredNeutral=fals
     }
     h.wrist.quaternion.multiply(Q().setFromAxisAngle(h.across,values.rx));
     for(const d of h.digits){
-     saved.set(d.bone,d.bone.quaternion.clone());
+     d.saved.copy(d.bone.quaternion);
      const stagger=posed&&kind!=='bound'&&d.finger!=='Thumb'?.035*Math.sin(effort-(d.finger==='Index'?0:d.finger==='Middle'?.30:.58)):0;
      const amount=d.finger==='Thumb'?values.thumb*.32:values.curl*(d.finger==='Pinky'?1.08:d.finger==='Index'?.9:1)+stagger;
      // The new exported Idle/Walk clips already contain a relaxed hand. A
      // blanket bind-pose curl here erased those keys and made every idle hand
      // hook inward. Only blend toward an explicit grip while it is requested.
-     const grip=d.rest.clone().multiply(Q().setFromAxisAngle(d.axis,amount*[.62,.87,.62][d.n-1]));
+     grip.copy(d.rest).multiply(digitTurn.setFromAxisAngle(d.axis,amount*(d.n===2?.87:.62)));
      d.bone.quaternion.slerp(grip,h.gripWeight);
-     if(!deskFist&&h.supportBlend>.001&&d.deskCurl)d.bone.quaternion.multiply(Q().setFromAxisAngle(d.axis,h.supportBlend*d.deskCurl*.90*T.MathUtils.smoothstep(!right&&kind==='writing'?writeWeight:sitWeight,.86,.997)));
+     if(!deskFist&&h.supportBlend>.001&&d.deskCurl)d.bone.quaternion.multiply(digitTurn.setFromAxisAngle(d.axis,h.supportBlend*d.deskCurl*.90*T.MathUtils.smoothstep(!right&&kind==='writing'?writeWeight:sitWeight,.86,.997)));
     }
     // Rotate the thumb toward the index/middle grip, in the imported joint basis.
-    group.updateMatrixWorld(true);
-    const root=bones[side+'HandThumb1'],end=bones[side+'HandThumb3'],goal=bones[side+'HandIndex2'].getWorldPosition(V());
-    const origin=root.getWorldPosition(V()),from=end.getWorldPosition(V()).sub(origin).normalize(),to=goal.sub(origin).normalize();
-    const delta=Q().setFromUnitVectors(from,to),parent=root.parent.getWorldQuaternion(Q());
+    // Thumb placement only samples this hand. The final sync below
+    // still updates both arms and any attachments once per pose.
+    h.wrist.updateWorldMatrix(true,true);
+    const root=bones[side+'HandThumb1'],end=bones[side+'HandThumb3'];
+    const origin=V().setFromMatrixPosition(root.matrixWorld);
+    const from=V().setFromMatrixPosition(end.matrixWorld).sub(origin).normalize();
+    const to=V().setFromMatrixPosition(bones[side+'HandIndex2'].matrixWorld).sub(origin).normalize();
+    root.parent.matrixWorld.decompose(tmp,wristRotation,size);
+    const delta=Q().setFromUnitVectors(from,to),parent=wristRotation;
     // Source A-pose thumbs splay straight forward. A small adduction softens
     // the empty hand without replacing the authored long-finger keys.
     const neutralThumb=authoredNeutral?Math.min(.1,.14/Math.max(.001,Q().angleTo(delta)))*(1-h.gripWeight)*(1-h.contactWeight):0;
     root.quaternion.premultiply(parent.clone().invert().multiply(Q().slerp(delta,neutralThumb+values.thumb*.7*h.gripWeight)).multiply(parent));
-   }group.updateMatrixWorld(true);
+   }
+   applied=true;group.updateMatrixWorld(true);
   },
   diagnostics:()=>{group.updateMatrixWorld(true);const inverse=group.getWorldQuaternion(Q()).invert();return hands.map(h=>({side:h.side,...h.values,idleWeight:h.idleWeight,gripWeight:h.gripWeight,contactWeight:h.contactWeight,dorsal:h.normal.clone().applyQuaternion(h.wrist.getWorldQuaternion(Q())).applyQuaternion(inverse).toArray(),along:h.along.clone().applyQuaternion(h.wrist.getWorldQuaternion(Q())).applyQuaternion(inverse).toArray(),fingerChains:[...new Set(h.digits.map(d=>d.finger))]}));}
  };

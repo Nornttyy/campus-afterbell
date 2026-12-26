@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {handFrame} from './hand-motion.js?v=campus-334&rev=334';
+import {handFrame} from './hand-motion.js?v=campus-337&rev=337';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Q=()=>new T.Quaternion();
 const clamp=T.MathUtils.clamp;
 function frame(along,normal){const y=along.clone().normalize(),z=normal.clone().addScaledVector(y,-normal.dot(y)).normalize(),x=V().crossVectors(y,z).normalize();return Q().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z));}
@@ -35,7 +35,21 @@ export function createCrawlPose(group,bones){
    for(let i=0;i<si.count;i++){let w=0;for(let k=0;k<4;k++){const n=mesh.skeleton.bones[si.getComponent(i,k)]?.name.replace(/^mixamorig[:_]?/,'');if(part==='Foot'?(n===key||n?.startsWith(side+'Toe')):n?.startsWith(key))w+=sw.getComponent(i,k);}if(w>(part==='Foot'?.5:.8))list.push({mesh,index:i});}
   }samples[key]=list;
  }
- function minimumY(list){group.updateMatrixWorld(true);for(const mesh of meshes)mesh.skeleton.update();let y=Infinity;for(const s of list)y=Math.min(y,group.worldToLocal(s.mesh.getVertexPosition(s.index,V()).applyMatrix4(s.mesh.matrixWorld)).y);return y;}
+ // All sole and palm samples use one unchanged pose. Do not walk the
+ // actor's parent chain and invert its matrix for every vertex.
+ const toActor=new T.Matrix4(),sample=V();
+ function minimumY(list){
+  group.updateMatrixWorld(true);
+  toActor.copy(group.matrixWorld).invert();
+  let y=Infinity;
+  for(const {mesh,index} of list){
+   // Three's getVertexPosition uses the live bone.matrixWorld and
+   // inverse bind matrices. Skeleton.update only fills the GPU palette.
+   mesh.getVertexPosition(index,sample).applyMatrix4(mesh.matrixWorld).applyMatrix4(toActor);
+   y=Math.min(y,sample.y);
+  }
+  return y;
+ }
  for(const side of ['Left','Right'])feet[side].height=Math.max(.015,at(side+'Foot').y-minimumY(samples[side+'Foot']))+.005;
  function worldRotation(bone,rotation){bone.quaternion.copy(bone.parent.getWorldQuaternion(Q()).invert().multiply(group.getWorldQuaternion(Q())).multiply(rotation));bone.updateWorldMatrix(true,true);}
  for(const side of ['Left','Right']){
@@ -46,11 +60,11 @@ export function createCrawlPose(group,bones){
  const supportSamples=Object.values(samples).flat();
  let blend=0,phase=0,lastTime=null,travel=0,gaitWeight=0,transitionFrom=0,transitionTo=0,transitionAge=0;
  function aim(bone,child,target){
-  group.updateMatrixWorld(true);const root=bone.getWorldPosition(V()),from=child.getWorldPosition(V()).sub(root).normalize(),to=target.clone().sub(root).normalize(),parent=bone.parent.getWorldQuaternion(Q());
+  const root=bone.getWorldPosition(V()),from=child.getWorldPosition(V()).sub(root).normalize(),to=target.clone().sub(root).normalize(),parent=bone.parent.getWorldQuaternion(Q());
   bone.quaternion.premultiply(parent.clone().invert().multiply(Q().setFromUnitVectors(from,to)).multiply(parent));bone.updateWorldMatrix(true,true);
  }
  function solve(a,b,c,target,pole){
-  group.updateMatrixWorld(true);const origin=a.getWorldPosition(V()),middle=b.getWorldPosition(V()),end=c.getWorldPosition(V()),l1=origin.distanceTo(middle),l2=middle.distanceTo(end),goal=group.localToWorld(target.clone()),direction=goal.clone().sub(origin),d=clamp(direction.length(),Math.abs(l1-l2)+.001,l1+l2-.001);direction.normalize();
+  const origin=a.getWorldPosition(V()),middle=b.getWorldPosition(V()),end=c.getWorldPosition(V()),l1=origin.distanceTo(middle),l2=middle.distanceTo(end),goal=group.localToWorld(target.clone()),direction=goal.clone().sub(origin),d=clamp(direction.length(),Math.abs(l1-l2)+.001,l1+l2-.001);direction.normalize();
   const bend=group.localToWorld(pole.clone()).sub(origin);bend.addScaledVector(direction,-bend.dot(direction)).normalize();const along=(l1*l1-l2*l2+d*d)/(2*d),joint=origin.clone().addScaledVector(direction,along).addScaledVector(bend,Math.sqrt(Math.max(0,l1*l1-along*along)));
   aim(a,b,joint);aim(b,c,origin.addScaledVector(direction,d));
  }

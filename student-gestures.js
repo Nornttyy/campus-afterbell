@@ -1,6 +1,6 @@
 import {createSkinContact} from './skin-contact68.js';
 import * as T from './vendor/three.module.js';
-import {handFrame,createFingerRig} from './hand-motion.js?v=campus-334&rev=334';
+import {handFrame,createFingerRig} from './hand-motion.js?v=campus-337&rev=337';
 import {TEXTBOOK,studyBookPose} from './study-book58.js?v=campus-281&rev=281';
 import {createPenFingerContact} from './pen-motion.js?v=campus-117&rev=191';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Q=()=>new T.Quaternion();
@@ -53,9 +53,24 @@ export function createStudentGestures(group,bones,clips,attachments){
    typingTips[side].push(...candidates.filter(p=>p.d>furthest-.018));
   }
  });
- function aim(bone,child,target){const origin=bone.getWorldPosition(V()),from=child.getWorldPosition(V()).sub(origin).normalize(),to=target.clone().sub(origin).normalize(),parent=bone.parent.getWorldQuaternion(Q()),delta=Q().setFromUnitVectors(from,to);bone.quaternion.premultiply(parent.clone().invert().multiply(delta).multiply(parent));bone.updateWorldMatrix(false,true);}
+ const tmpPosition=V(),tmpScale=V();
+ function rotationOf(bone){
+  const rotation=Q();
+  bone.matrixWorld.decompose(tmpPosition,rotation,tmpScale);
+  return rotation;
+ }
+ function aim(bone,child,target){
+  const origin=V().setFromMatrixPosition(bone.matrixWorld);
+  const from=V().setFromMatrixPosition(child.matrixWorld).sub(origin).normalize();
+  const to=target.clone().sub(origin).normalize(),parent=rotationOf(bone.parent);
+  const delta=Q().setFromUnitVectors(from,to);
+  bone.quaternion.premultiply(parent.clone().invert().multiply(delta).multiply(parent));
+  bone.updateWorldMatrix(false,true);
+ }
  function arm(side,target,poleHint=null){
-  const shoulder=bones[side+'Arm'],elbow=bones[side+'ForeArm'],wrist=bones[side+'Hand'],root=shoulder.getWorldPosition(V()),middle=elbow.getWorldPosition(V()),end=wrist.getWorldPosition(V());
+  const shoulder=bones[side+'Arm'],elbow=bones[side+'ForeArm'],wrist=bones[side+'Hand'];
+  // One wrist read updates the shoulder and elbow as well.
+  const end=wrist.getWorldPosition(V()),root=V().setFromMatrixPosition(shoulder.matrixWorld),middle=V().setFromMatrixPosition(elbow.matrixWorld);
   const upper=root.distanceTo(middle),lower=middle.distanceTo(end),direction=target.clone().sub(root),d=T.MathUtils.clamp(direction.length(),Math.abs(upper-lower)+.005,upper+lower-.005);direction.normalize();target=root.clone().addScaledVector(direction,d);
   // Elbows hang beneath the shoulders; the former outward pole made wrists
   // fold ninety degrees while both arms looked like they were holding a tray.
@@ -100,10 +115,12 @@ export function createStudentGestures(group,bones,clips,attachments){
    fit.position=contact.sub(key.clone().applyQuaternion(rotation)).toArray();phoneFitted=true;
   }
   const target=anchor.localToWorld(key.applyQuaternion(rotation).add(V().fromArray(fit.position)));
+  // Only the three thumb joints move in this contact solve.
+  bones.LeftHandThumb1.updateWorldMatrix(true,true);
   for(let pass=0;pass<8;pass++)for(const n of [3,2,1]){
-   const joint=bones['LeftHandThumb'+n],base=joint.getWorldPosition(V()),pad=thumbTip(),from=pad.sub(base),to=target.clone().sub(base);
+   const joint=bones['LeftHandThumb'+n],base=V().setFromMatrixPosition(joint.matrixWorld),pad=thumbTip(),from=pad.sub(base),to=target.clone().sub(base);
    if(from.lengthSq()<1e-8||to.lengthSq()<1e-8)continue;
-   const turn=Q().setFromUnitVectors(from.normalize(),to.normalize()),parent=joint.parent.getWorldQuaternion(Q());
+   const turn=Q().setFromUnitVectors(from.normalize(),to.normalize()),parent=rotationOf(joint.parent);
    joint.quaternion.premultiply(parent.clone().invert().multiply(Q().slerp(turn,.8)).multiply(parent));joint.updateWorldMatrix(false,true);
   }
  }
@@ -144,6 +161,16 @@ export function createStudentGestures(group,bones,clips,attachments){
   }
   upper.updateWorldMatrix(false,true);
  }
+ function settleOnKey(side,contact){
+  const wrist=bones[side+'Hand'];
+  for(let pass=0;pass<3;pass++){
+   const tip=typingPoint(side,true),rotation=rotationOf(wrist);
+   const target=V().setFromMatrixPosition(wrist.matrixWorld).add(contact.clone().sub(tip));
+   arm(side,target);
+   wrist.quaternion.copy(rotationOf(wrist.parent).invert().multiply(rotation));
+   wrist.updateWorldMatrix(false,true);
+  }
+ }
  function keyboard(time,keyRow){
   const character=group.getWorldQuaternion(Q());
   for(const side of ['Left','Right']){
@@ -165,7 +192,7 @@ export function createStudentGestures(group,bones,clips,attachments){
     const goal=hand.getWorldPosition(V()).add(contact.clone().sub(typingPoint(side,true)));
     extendTo(side,goal,.002);
    }
-   for(let k=0;k<3;k++){const tip=typingPoint(side,true),wrist=bones[side+'Hand'],rotation=wrist.getWorldQuaternion(Q()),target=wrist.getWorldPosition(V()).add(contact.clone().sub(tip));arm(side,target);wrist.quaternion.copy(wrist.parent.getWorldQuaternion(Q()).invert().multiply(rotation));group.updateMatrixWorld(true);}
+   settleOnKey(side,contact);
   }
  }
  function computerRest(){
@@ -177,7 +204,7 @@ export function createStudentGestures(group,bones,clips,attachments){
    orient(side,V(0,-.04,1).normalize().applyQuaternion(character),V(0,1,.04).normalize().applyQuaternion(character));
    const thumb=bones[side+'HandThumb1'],parent=thumb.parent.getWorldQuaternion(Q()),turn=Q().setFromAxisAngle(V(0,0,1).applyQuaternion(character),side==='Left'?-.38:.38);thumb.quaternion.premultiply(parent.clone().invert().multiply(turn).multiply(parent));group.updateMatrixWorld(true);
    const contact=group.localToWorld(V(side==='Left'?.23:-.23,.864,.425));
-   for(let k=0;k<3;k++){const tip=typingPoint(side,true),wrist=bones[side+'Hand'],rotation=wrist.getWorldQuaternion(Q()),target=wrist.getWorldPosition(V()).add(contact.clone().sub(tip));arm(side,target);wrist.quaternion.copy(wrist.parent.getWorldQuaternion(Q()).invert().multiply(rotation));group.updateMatrixWorld(true);}
+   settleOnKey(side,contact);
   }
  }
  function readBook(time,bookPose=null){

@@ -1,8 +1,8 @@
 import {isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
-import {World, SAPBroadphase, Body, Vec3, Box, Sphere, Cylinder, Quaternion, Plane} from './vendor/cannon-es-0.20.0.min.js';
-import {projectileVolumes} from './smoke-physics.js?v=campus-334&rev=334';
-import {mapBounds, mapKind, PODIUM, CLASS_TURN, turnedClass, floorTiles} from './classroom-layout.js?v=campus-334&rev=334';
-import {BUS,busPropDeck} from './bus-layout86.js?v=campus-299&rev=334';
+import {World, SAPBroadphase, ObjectCollisionMatrix, Body, Vec3, Box, Sphere, Cylinder, Quaternion, Plane} from './vendor/cannon-es-0.20.0.min.js';
+import {projectileVolumes} from './smoke-physics.js?v=campus-334&rev=337';
+import {mapBounds, mapKind, PODIUM, CLASS_TURN, turnedClass, floorTiles} from './classroom-layout.js?v=campus-334&rev=337';
+import {BUS,busPropDeck} from './bus-layout86.js?v=campus-299&rev=337';
 import {BASIN} from './pool-layout.js?v=campus-117&rev=180';
 
 import {GROUND_ITEM_ANCHOR as anchorHeight} from './ground-item-size191.js?v=campus-274&rev=274';
@@ -41,9 +41,36 @@ function terrain(world,map,layout=null){
   }
  }else if(kind==='playground')for(const tile of floorTiles(map,layout))if(tile.height>0)block(world,tile,0,tile.height);
 }
+// On the coach there are hundreds of fixed surfaces but usually only
+// one moving drop. Skip static/static pairs before running Cannon's
+// sweep. Keep the axis order, bounds checks and contact ordering intact.
+class LooseBroadphase extends SAPBroadphase {
+ collisionPairs(world,first,second){
+  const list=this.axisList,n=list.length;
+  if(this.dirty){this.sortList();this.dirty=false;}
+  const moving=this.moving??=[];
+  moving.length=0;
+  for(let i=0;i<n;i++)if(list[i].type!==Body.STATIC)moving.push(i);
+  let cursor=0;
+  for(let i=0;i<n;i++){
+   const a=list[i],fixed=a.type===Body.STATIC;
+   if(!fixed)cursor++;
+   const end=fixed?moving.length:n;
+   for(let j=fixed?cursor:i+1;j<end;j++){
+    const b=list[fixed?moving[j]:j];
+    if(!this.needBroadphaseCollision(a,b))continue;
+    if(!SAPBroadphase.checkBounds(a,b,this.axisIndex))break;
+    this.intersectionTest(a,b,first,second);
+   }
+  }
+ }
+}
 function createWorld(round){
  const world=new World({gravity:new Vec3(0,-9.81,0),allowSleep:true});
- world.broadphase=new SAPBroadphase(world);
+ world.broadphase=new LooseBroadphase(world);
+ // Sparse contacts avoid clearing a triangle of N² entries at 120 Hz.
+ world.collisionMatrix=new ObjectCollisionMatrix();
+ world.collisionMatrixPrevious=new ObjectCollisionMatrix();
  world.solver.iterations=18;world.solver.tolerance=1e-6;
  Object.assign(world.defaultContactMaterial,{friction:.52,restitution:.10,contactEquationStiffness:2e7});
  terrain(world,round.map,round.layout);

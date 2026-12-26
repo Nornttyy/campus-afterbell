@@ -1,9 +1,9 @@
 import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
 import {RULE_FIELDS,validTuning,tuningForm,readTuning} from './round-tuning93.js?v=campus-271&rev=271';
-import {setupControlSettings} from './control-settings64.js?v=campus-249&rev=336';
+import {setupControlSettings} from './control-settings64.js?v=campus-249&rev=337';
 import {prefersMobileRendering,initialQuality} from './render-budget67.js?v=campus-83&rev=336';
 import {playCampusFoley,warmCampusFoley,syncEatingFoley,finishEatingFoley} from './foley-audio54.js?v=campus-271&rev=271';
-import {setupWorkshop} from './workshop-menu309.js?v=campus-312&rev=334';
+import {setupWorkshop} from './workshop-menu309.js?v=campus-312&rev=337';
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const KEY = 'campus-afterbell-settings-v1';
@@ -219,7 +219,7 @@ $('#room-enter').addEventListener('click',async()=>{
     const prepared=ensureWorld();
     prepared.then(world=>{if(!world)connection.abort();});
     entryCharacter=randomStudent();
-    const {connectPeerRoom:connectCampusRoom}=await import('./peer-room79.js?v=campus-334&rev=334');
+    const {connectPeerRoom:connectCampusRoom}=await import('./peer-room79.js?v=campus-337&rev=337');
     const online=await connectCampusRoom({code,name:$('#room-name').value.trim()||'同学',character:entryCharacter,rolePreference:roundOptions.role,map:roundOptions.map,maxPlayers:roundOptions.maxPlayers,settings:{...(!joining&&settings.workshop?{workshop:settings.workshop}:{}),title:$('#create-room-title').value.trim()||($('#room-name').value.trim()||'同学')+'的房间',bellAccess:$('#create-bell-access').value,visibility:$('#create-visibility').value,duration:roundOptions.duration,target:roundOptions.target,chalkStamina:roundOptions.chalkStamina,tuning:roundOptions.tuning},signal:connection.signal,onRetry:()=>{if(roomConnecting===connection)button.textContent='正在重连…';},onError:e=>toast(typeof e==='string'?e:e.message)});
     let released=false;
     const release=()=>{if(!released){released=true;online.leave();}};
@@ -263,7 +263,7 @@ function ensureWorld(){
   worldPromise=(async()=>{
     let prepared=null;
     try{
-      const [module,controller]=await Promise.all([import('./classroom.js?v=campus-334&rev=336'),import('./classroom-game.js?v=campus-334&rev=336')]);
+      const [module,controller]=await Promise.all([import('./classroom.js?v=campus-337&rev=337'),import('./classroom-game.js?v=campus-334&rev=337')]);
       if(disposed)return null;
       loadStep(38,'正在加载场景与同学');prepared=await module.createClassroom($('#classroom'),{active:false,snapEntry:true,onProgress:(fraction,label)=>loadStep(38+Math.round(55*fraction),label)});
       if(disposed){prepared.dispose();return null;}

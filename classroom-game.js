@@ -1,23 +1,24 @@
-import {createWorkshopPicker} from './workshop-pick320.js?v=campus-320&rev=334';
-import {createWorkshopHUD} from './workshop-menu309.js?v=campus-312&rev=334';
+import {field,text,attribute} from './hud-write337.js?v=campus-337&rev=337';
+import {createWorkshopPicker} from './workshop-pick320.js?v=campus-320&rev=337';
+import {createWorkshopHUD} from './workshop-menu309.js?v=campus-312&rev=337';
 import {isEnergy,ENERGY_VALUES,ENERGY_LABELS} from './workshop-items309.js?v=campus-309&rev=309';
-import {resolveTeacherAppearance,activeTeacherSnapshot} from './teacher-roster304.js?v=campus-334&rev=334';
+import {resolveTeacherAppearance,activeTeacherSnapshot} from './teacher-roster304.js?v=campus-337&rev=337';
 import {COMPUTER_GAMES,computerControls} from './computer-rules55.js?v=campus-287&rev=287';
-import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-334&rev=334';
+import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-334&rev=337';
 import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-299&rev=334';
 import {dishLabels} from './hotpot-food94.js?v=campus-94&rev=206';
 import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus-271&rev=271';
-import {readControls,actionForCode,keyLabel} from './control-settings64.js?v=campus-249&rev=336';
-import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=336';
-import {interactionIntent} from './interaction-intent54.js?v=campus-334&rev=334';
-import {createSessionUI} from './session-ui.js?v=campus-334&rev=336';
+import {readControls,actionForCode,keyLabel} from './control-settings64.js?v=campus-249&rev=337';
+import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=337';
+import {interactionIntent} from './interaction-intent54.js?v=campus-334&rev=337';
+import {createSessionUI} from './session-ui.js?v=campus-334&rev=337';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
-import {createVisionEffects} from './vision-effects.js?v=campus-111&rev=215';
+import {createVisionEffects} from './vision-effects.js?v=campus-111&rev=337';
 
-import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-334&rev=334';
+import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-334&rev=337';
 import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
-import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-334&rev=334';
+import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-334&rev=337';
 // Input/UI only. Perception, movement and team results live in rules.
 export function createClassroomGame({scene,audio,onExit,round:providedRound=null,sessionFactory=createSessionUI}){
   let round=providedRound||createSoloRound(),externalRound=providedRound,options={role:'student',map:'classroom'};
@@ -286,26 +287,53 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     scene.setGameplay(s);
     lastHover=canvas.dataset.interaction;
     playChairSound(s.player.seated);
-    const p=s.player,teacher=s.role==='teacher',alive=s.teamSize-s.caughtCount;
-    $('#student-controls').hidden=teacher;$('#teacher-controls').hidden=!teacher;
-    const beforeClass=s.stage&&s.stage!=='class',formatTime=n=>`${Math.floor(Math.ceil(n)/60).toString().padStart(2,'0')}:${(Math.ceil(n)%60).toString().padStart(2,'0')}`;
-    ui.dataset.stage=s.stage||'class';
-    ui.dataset.elevatorPhase=s.elevator?.phase||'idle';ui.dataset.elevatorUsed=String(!!s.elevator?.used);ui.dataset.elevatorRemaining=String(s.elevator?.remaining||0);
-    ui.dataset.status=s.status;ui.dataset.phase=s.teacher.phase;ui.dataset.holding=String(s.holding);ui.dataset.score=String(s.score);
-    ui.dataset.seated=String(p.seated);ui.dataset.crawling=String(Boolean(p.crouched&&!p.seated));ui.dataset.caught=String(p.caught);ui.dataset.position=`${p.x.toFixed(2)},${p.z.toFixed(2)}`;
-    $('#round-clock').textContent=beforeClass?(s.stage==='seating'?'入座 '+formatTime(s.stageTimeLeft):s.stage==='dismissal'?'课间休息':'课前集合'):'已抓捕 '+s.caughtCount+' / '+s.teamSize;
-    if(s.elevator?.phase==='travel')$('#round-clock').textContent='';
-    const lessonTime=$('#lesson-time');if(lessonTime){lessonTime.hidden=beforeClass;lessonTime.textContent='距离下课 '+formatTime(s.timeLeft||0);}
+    const p=s.player,teacher=s.role==='teacher';
+    field($('#student-controls'),'hidden',teacher);
+    field($('#teacher-controls'),'hidden',!teacher);
+    const beforeClass=Boolean(s.stage&&s.stage!=='class'),formatTime=n=>`${Math.floor(Math.ceil(n)/60).toString().padStart(2,'0')}:${(Math.ceil(n)%60).toString().padStart(2,'0')}`;
+    const data=ui.dataset;
+    field(data,'stage',s.stage||'class');
+    field(data,'elevatorPhase',s.elevator?.phase||'idle');
+    field(data,'elevatorUsed',String(!!s.elevator?.used));
+    field(data,'elevatorRemaining',String(s.elevator?.remaining||0));
+    field(data,'status',s.status);
+    field(data,'phase',s.teacher.phase);
+    field(data,'score',String(s.score));
+    field(data,'seated',String(p.seated));
+    field(data,'crawling',String(Boolean(p.crouched&&!p.seated)));
+    field(data,'caught',String(p.caught));
+    field(data,'position',`${p.x.toFixed(2)},${p.z.toFixed(2)}`);
+    const clock=beforeClass?(s.stage==='seating'?'入座 '+formatTime(s.stageTimeLeft):s.stage==='dismissal'?'课间休息':'课前集合'):'已抓捕 '+s.caughtCount+' / '+s.teamSize;
+    text($('#round-clock'),s.elevator?.phase==='travel'?'':clock);
+    const lessonTime=$('#lesson-time');
+    if(lessonTime){
+      field(lessonTime,'hidden',beforeClass);
+      text(lessonTime,'距离下课 '+formatTime(s.timeLeft||0));
+    }
     const staminaTeacher=(s.stage==='gathering'?(s.lobbyRole||s.role):s.role)==='teacher';
-    const stamina=$('#teacher-stamina');if(stamina){stamina.hidden=!staminaTeacher||workshopActive;stamina.dataset.low=String(s.teacher.stamina<25);$('#stamina-number').textContent=Math.ceil(s.teacher.stamina??100)+'%';$('#stamina-fill').style.height=(s.teacher.stamina??100)+'%';stamina.dataset.writing=String(Boolean(s.teacher.writing));}
-    ui.dataset.stamina=String(s.teacher.stamina??'');ui.dataset.writing=String(Boolean(s.teacher.writing));$('#round-score').textContent=Math.floor(s.score+1e-8);$('#round-target').textContent='/ '+s.target;
-    $('#score-fill').style.width=clamp(s.score/s.target*100,0,100)+'%';
-    ui.dataset.role=s.role;ui.dataset.map=s.map;
+    const stamina=$('#teacher-stamina'),writing=String(Boolean(s.teacher.writing));
+    if(stamina){
+      field(stamina,'hidden',!staminaTeacher||workshopActive);
+      field(stamina.dataset,'low',String(s.teacher.stamina<25));
+      text($('#stamina-number'),Math.ceil(s.teacher.stamina??100)+'%');
+      field($('#stamina-fill').style,'height',(s.teacher.stamina??100)+'%');
+      field(stamina.dataset,'writing',writing);
+    }
+    field(data,'stamina',String(s.teacher.stamina??''));
+    field(data,'writing',writing);
+    text($('#round-score'),Math.floor(s.score+1e-8));
+    text($('#round-target'),'/ '+s.target);
+    field($('#score-fill').style,'width',clamp(s.score/s.target*100,0,100)+'%');
+    field(data,'role',s.role);
+    field(data,'map',s.map);
     const drawer=s.drawer,carrying=drawer.drawnSlot!==null,target=scene.getInteraction?.(),hover=target?.kind==='item'?target.slot:null;
     if(s.rescue?.id!=null&&(target?.kind!=='rescue'||target.id!==s.rescue.id))round.setRescue(null);
     if(s.exam?.using&&(s.exam.copyTarget!=null?(target?.kind!=='exam-copy'||target.id!==s.exam.copyTarget):s.exam.mode==='paper'&&target?.kind!=='exam-question'))round.setExamUse?.(null);
     if(s.fixtureUse&&(s.fixtureUse.id==='radio'?target?.kind!=='radio':s.fixtureUse.id.startsWith('sweep-')?target?.kind!=='ground-item'||'sweep-'+target.id!==s.fixtureUse.id:!['vending','clean-bin'].includes(target?.kind)||target.id!==s.fixtureUse.id))round.setFixtureUse?.(null);
-    ui.dataset.examReading=String(s.exam?.mode==='card');ui.dataset.drawerOpen=String(drawer.open);ui.dataset.selectedSlot=String(drawer.selectedSlot);ui.dataset.carrying=String(carrying);
+    field(data,'examReading',String(s.exam?.mode==='card'));
+    field(data,'drawerOpen',String(drawer.open));
+    field(data,'selectedSlot',String(drawer.selectedSlot));
+    field(data,'carrying',String(carrying));
     const lockerLabel=target?.kind==='locker'?(target.role==='teacher'?(s.workshop?'变身两面宿傩':'变身男老师'):target.role==='student'?'变身学生':''):'';
     const openIntent=lockerLabel?{label:lockerLabel}:interactionIntent(s,target,'E'),closeIntent=interactionIntent(s,target,'Q');session.setActionLabels?.(openIntent,closeIntent);
     let actionText='';
@@ -346,20 +374,33 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     // The pads already show the action. Keep the full verb and hold cue at the reticle.
     if(session.touch)actionText=actionText.replace(/按住 [EQ] /g,'按住').replace(/\b[EQ] /g,'').replace(/按住左键 */g,'按住').replace(/左键 */g,'');
     if(!session.touch)actionText=actionText.replace(/左键/g,keyLabel(controls.keys.use));
-    $('#drawer-hint').textContent='';
+    text($('#drawer-hint'),'');
     renderUseProgress(s);
-    canvas.dataset.carriedItem=carrying?drawer.slots[drawer.drawnSlot]?.action||'':'';
-    $('#crosshair').hidden=p.caught||s.paused;session.update(s,round);referenceHUD.update(s,actionText);
+    field(canvas.dataset,'carriedItem',carrying?drawer.slots[drawer.drawnSlot]?.action||'':'');
+    field($('#crosshair'),'hidden',Boolean(p.caught||s.paused));session.update(s,round);referenceHUD.update(s,actionText);
   }
   function renderUseProgress(s){
     const ring=$('#use-progress'),rescuing=s.rescue?.id!=null,bubble=s.player.bubble,blowing=Boolean(bubble?.blowing),plunging=s.player.mapActivity?.kind==='plunge',door=s.interaction?.kind==='rear-door',cycles=Number(bubble?.cycles)||0;
     const writing=s.role==='teacher'&&s.teacher.writing;
     const progress=s.fixtureUse?s.fixtureUse.progress:writing?s.teacher.writeProgress:s.exam?.using?s.exam.progress:plunging?s.player.mapActivity.progress:blowing?(bubble.kind==='orange'&&cycles>=4?1:cycles-Math.floor(cycles)):door?s.interaction.progress:rescuing?s.rescue.progress:s.actionProgress;
     const visible=!s.paused&&(s.fixtureUse||writing||s.exam?.using||plunging||blowing||door||rescuing||s.selected!=='pen'&&s.drawer.drawnSlot!==null&&!s.player.caught&&(s.holding||s.actionProgress>0));
-    ring.hidden=!visible;ring.dataset.active=String(Boolean(s.fixtureUse)||writing||s.holding);ring.dataset.cycles=String(Math.floor(cycles));ring.setAttribute('aria-valuenow',String(Math.round(clamp(progress,0,1)*100)));
-    ring.setAttribute('aria-label',writing?'写板书进度':plunging?'疏通进度':blowing?'吹泡泡':door?'开关门':rescuing?'解救进度':s.fixtureUse?.id.startsWith('sweep-')?'清扫进度':s.fixtureUse?'按住按钮':'物品使用进度');ring.dataset.charged='false';
-    const size=blowing?54+Math.min(bubble?.kind==='orange'?4:5,Math.floor(cycles))*13:54;ring.style.width=size+'px';ring.style.height=size+'px';$('#use-progress-fill').style.strokeDashoffset=String(100-clamp(progress,0,1)*100);
-    ui.dataset.useProgress=String(progress);ui.dataset.holding=String(s.holding);ui.dataset.bubbleProgress=String(bubble?.progress||0);ui.dataset.bubbleCooldown=String(bubble?.cooldown||0);
+    // The ring is sampled on every frame, including when there is no
+    // interaction. Do not invalidate selectors or recreate accessibility
+    // attributes unless the corresponding visible state actually changed.
+    field(ring,'hidden',!visible);
+    field(ring.dataset,'active',String(Boolean(s.fixtureUse)||writing||s.holding));
+    field(ring.dataset,'cycles',String(Math.floor(cycles)));
+    attribute(ring,'aria-valuenow',Math.round(clamp(progress,0,1)*100));
+    attribute(ring,'aria-label',writing?'写板书进度':plunging?'疏通进度':blowing?'吹泡泡':door?'开关门':rescuing?'解救进度':s.fixtureUse?.id.startsWith('sweep-')?'清扫进度':s.fixtureUse?'按住按钮':'物品使用进度');
+    field(ring.dataset,'charged','false');
+    const size=(blowing?54+Math.min(bubble?.kind==='orange'?4:5,Math.floor(cycles))*13:54)+'px';
+    field(ring.style,'width',size);
+    field(ring.style,'height',size);
+    field($('#use-progress-fill').style,'strokeDashoffset',String(100-clamp(progress,0,1)*100));
+    field(ui.dataset,'useProgress',String(progress));
+    field(ui.dataset,'holding',String(s.holding));
+    field(ui.dataset,'bubbleProgress',String(bubble?.progress||0));
+    field(ui.dataset,'bubbleCooldown',String(bubble?.cooldown||0));
   }
 
   function movement(){
@@ -380,14 +421,14 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
       audio.eating?.(null);
     }
     if(s.player.still!==still&&s.workshop)render(s);
-    if(!still)updateDrawerLook(s,dt);updateComputerFocus(s,now);reportVideoWatching(s,now);processEvents();renderUseProgress(s);vision?.update(s);
+    if(!still)updateDrawerLook(s,dt);updateComputerFocus(s,now);reportVideoWatching(s,now);processEvents();vision?.update(s);
 
     const using=inputs.size>0&&s.holding&&!s.paused&&s.status==='playing'&&!isEnergy(s.selected);
     const eatingSeconds=using&&s.player.eating?Math.min(s.actionProgress*INTERACTION_SECONDS,Math.max(0,now-usePressedAt)/1000):null;
     audio.eating?.(eatingSeconds,using);
     const hallMessage=hallNotice(s);if(hallMessage)feedback(hallMessage,'info');
     playFootsteps(s);
-    if(now-lastHud>80||canvas.dataset.interaction!==lastHover){lastHud=now;render(s);}else scene.setGameplay(s);
+    if(now-lastHud>80||canvas.dataset.interaction!==lastHover){lastHud=now;render(s);}else{renderUseProgress(s);scene.setGameplay(s);}
     if(s.stage==='gathering'&&s.status==='playing'&&finished){
       if(!round.network&&s.role==='teacher')chooseRole('student');
       keys.clear();inputs.clear();finished=false;continued=false;if(resultDialog.open)resultDialog.close();session.reset();teacherFootsteps.reset();render(round.snapshot());canvas.focus({preventScroll:true});lock();
