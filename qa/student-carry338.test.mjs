@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Quaternion,Euler,Group,Mesh} from '../dist/vendor/three.module.js';
+import {Quaternion,Euler,Group,Mesh,Vector3} from '../dist/vendor/three.module.js';
 import {createDeskHands,createDeskItem,loadPropAssets} from '../dist/game-actors.js';
 import {CLASSROOM_PROP_SOURCES} from '../dist/prop-assets.js?v=campus-83';
 import {createStudentViewPose} from '../dist/student-view279.js';
@@ -42,12 +42,14 @@ test('the actual snack wrist is preserved on pickup, item switches, and seated a
  const {frame,view}=fixture();
  const snack=frame('snack');
  const original=new Quaternion().setFromEuler(new Euler(-1.08,.24,.13,'ZXY'))
+  .multiply(new Quaternion().setFromEuler(new Euler(0,.72,.19,'ZYX')))
   .multiply(new Quaternion().setFromEuler(new Euler(3.055985,.026803,-2.044266)).invert());
  assert.ok(snack.wrist.angleTo(original)<1e-6);
  for(const ordinary of [true,false]){
   view.ordinary=ordinary;
   for(const state of [{drawer:{...drawer,pickup:{x:-.22,y:.716,z:-.21}}},{seated:false,drawer:null},{seated:true,drawer:null}]){
    const target=frame('snack',state);
+   sameWrist(snack,target,'seated and standing grip must match');
    for(const kind of [...kinds,'foodWaste','hotpotPlate','hotpotBite','energySmall','energyLarge']){
     const s={...state,mealDish:kind==='foodWaste'?'drink':'beef'};
     for(let i=0;i<7;i++)sameWrist(target,frame(kind,s),kind);
@@ -102,5 +104,43 @@ test('all 39 fitted sizes keep four fingertip pads against the visible prop with
   setHeldSize(kind,'small');
   assert.ok(frame(kind).prop.scale.distanceTo(first)<1e-6,kind+' repeated scale drift');
   setHeldSize(kind,'normal');
+ }
+});
+
+test('actual wrist and finger bases stay at the same depth across all carried objects and sizes',t=>{
+ t.after(resetHeldSizes);
+ const {left,hands,frame}=fixture();
+ const right=hands.getHand('right').group;
+ const anchors=[left.group];
+ left.group.traverse(b=>{
+  if(b.isBone&&/LeftHand((Thumb|Index|Middle|Pinky)1)?$/.test(b.name))anchors.push(b);
+ });
+ assert.equal(anchors.length,6);
+ const read=()=>anchors.map(b=>b.getWorldPosition(new Vector3()));
+ const equal=(a,b,what)=>a.forEach((p,i)=>assert.ok(p.distanceTo(b[i])<1e-6,what+' '+anchors[i].name));
+ for(const state of [{seated:true,drawer},{seated:false,drawer:null}]){
+  frame('snack',state);
+  const fixed=read();
+  for(const kind of kinds)for(const size of ['normal','small','large']){
+   setHeldSize(kind,size);
+   for(let n=0;n<6;n++)frame(kind,state);
+   const label=kind+' '+size;
+   equal(fixed,read(),label);
+   if(state.seated){
+    const other=right.getWorldPosition(new Vector3());
+    assert.ok(Math.abs(fixed[0].z-other.z)<1e-6&&Math.abs(fixed[0].y-other.y)<1e-6,label+' unequal rest depths');
+   }
+  }
+ }
+ for(const kind of ['snack','drink','banana','burger']){
+  for(const progress of [.05,.34,.57,.93]){
+   let first;
+   for(const size of ['small','normal','large']){
+    setHeldSize(kind,size);
+    for(let i=0;i<6;i++)frame(kind,{holding:true,eating:true,progress});
+    first??=read();
+    equal(first,read(),kind+' using at '+progress);
+   }
+  }
  }
 });
