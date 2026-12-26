@@ -106,17 +106,95 @@ function createWireFence(){
 }
 function rectangleUV(geometry,width,height,scale){const uv=geometry.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*width/scale,uv.getY(i)*height/scale);return geometry;}
 
+// Sweep a single tread profile up each of the four flights. The corner
+// mitres meet at the landing. There is no raised edging laid over the steps.
+function fieldPlatform(steps){
+ const deck=steps.at(-1),w=deck.width/2,d=deck.depth/2,r=.014;
+ const pos=[],colour=[],indices=[];
+ function quad(a,b,c,e,shade=1,endShade=shade){
+  const i=pos.length/3;
+  pos.push(...a,...b,...c,...e);
+  indices.push(i,i+1,i+2,i,i+2,i+3);
+  for(const tone of [shade,shade,endShade,endShade])colour.push(tone,tone,tone);
+ }
+ const top=(x,z)=>[x*(w-r),deck.top,z*(d-r)];
+ quad(top(-1,-1),top(-1,1),top(1,1),top(1,-1));
+ for(const [nx,nz] of [[0,1],[1,0],[0,-1],[-1,0]]){
+  const half=nx?d:w,edge=nx?w:d;
+  const point=(u,y,t)=>[nz*u+nx*t,y,nz*t-nx*u];
+  let previous=null;
+  function row(t,y,shade){
+   const radius=half+Math.min(0,t-edge);
+   const left=point(-radius,y,t),right=point(radius,y,t);
+   if(previous){
+    const a=previous;
+    quad(a.right,a.left,left,right,a.shade,shade);
+    if(t>a.t&&a.t>=edge){
+     quad(left,a.left,point(-half,0,a.t),point(-half,0,t),.92,.67);
+     quad(a.right,right,point(half,0,t),point(half,0,a.t),.92,.67);
+    }
+   }
+   previous={left,right,t,shade};
+  }
+  for(let i=steps.length-1;i>=0;i--){
+   const s=steps[i],t=(nx?s.width:s.depth)/2;
+   row(t-r,s.top,1);
+   row(t-r*.29,s.top-r*.29,1.03);
+   row(t,s.top-r,1);
+   row(t,s.bottom+.054,.96);
+   row(t,s.bottom,i?.78:.55);
+   if(i)row(t+.067,s.bottom,1);
+  }
+ }
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+ g.setAttribute('color',new T.Float32BufferAttribute(colour,3));
+ g.setAttribute('uv',new T.BufferAttribute(new Float32Array(pos.length/3*2),2));
+ g.setIndex(indices);g.computeVertexNormals();
+ return g;
+}
+
+// Sweep an octagonal section through the moulded feet, tube and saddle,
+// or along the vending cabinets with a shallower corner cut.
+function mouldedProfile(rows,corner=.24){
+ const pos=[],uv=[],colours=[],indices=[];
+ for(const [i,[y,w,d,shade]] of rows.entries()){
+  const a=w/2,b=d/2,c=Math.min(a,b)*corner;
+  const ring=[[-a+c,b],[a-c,b],[a,b-c],[a,-b+c],[a-c,-b],[-a+c,-b],[-a,-b+c],[-a,b-c]];
+  for(const [j,[x,z]] of ring.entries()){
+   pos.push(x,y,z);uv.push(j/8,y);
+   colours.push(shade,shade,shade);
+   if(i>0){
+    const u=(i-1)*8+j,v=(i-1)*8+(j+1)%8;
+    indices.push(u,v,u+8,v,v+8,u+8);
+   }
+  }
+ }
+ const top=(rows.length-1)*8;
+ for(let i=1;i<7;i++)indices.push(0,i+1,i,top,top+i,top+i+1);
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+ g.setAttribute('color',new T.Float32BufferAttribute(colours,3));
+ g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+ g.setIndex(indices);g.computeVertexNormals();
+ return g;
+}
+
 // Project onto the actual wall bounds. The low wall blocks more of the
 // sky at its foot and in returns. Keep the entrance open to sky.
 function fieldPerimeter(material,layout){
  const {minX,maxX,minZ,maxZ}=layout.bounds;
  const gate=layout.entrance;
+ const bases=layout.colliders
+  .filter(c=>c.kind==='vending'||/^station-cart-|^ice-cream-cart$/.test(c.id))
+  .map(c=>new T.Vector4((c.minX+c.maxX)*.5,(c.minZ+c.maxZ)*.5,(c.maxX-c.minX)*.5,(c.maxZ-c.minZ)*.5));
  const prepare=material.onBeforeCompile,cacheKey=material.customProgramCacheKey();
  material.onBeforeCompile=function(shader,renderer){
   prepare.call(this,shader,renderer);
   shader.uniforms.courtBounds={value:new T.Vector4(minX,minZ,maxX,maxZ)};
   shader.uniforms.courtDoor={value:new T.Vector2(gate.z,gate.width*.5)};
-  shader.fragmentShader='uniform vec4 courtBounds;uniform vec2 courtDoor;\n'+shader.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
+  shader.uniforms.machineBases={value:bases};
+  shader.fragmentShader=`uniform vec4 courtBounds;uniform vec2 courtDoor;uniform vec4 machineBases[${bases.length}];\n`+shader.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
    vec3 court=cameraPosition-vViewPosition*mat3(viewMatrix);
    vec2 distanceToEast=courtBounds.zw-court.xz;
    distanceToEast.x=max(distanceToEast.x,courtDoor.y-abs(court.z-courtDoor.x));
@@ -126,15 +204,25 @@ function fieldPerimeter(material,layout){
    float atCorner=1.-smoothstep(.04,2.20,max(gap.x,gap.y));
    float coping=smoothstep(1.80,2.06,court.y);
    float blocked=atEdge*(.28+.34*foot+.18*coping)+.24*atCorner;
-   reflectedLight.indirectDiffuse*=1.-blocked;
+   // The pavement receives cool light from the open sky even in the
+   // shadow of the long western wall. Only the seam is in contact.
+   float pavement=step(.9,dot(geometryNormal,viewMatrix[1].xyz));
+   blocked=mix(blocked,.36*(1.-smoothstep(.0,.22,min(gap.x,gap.y))),pavement);
+   if(pavement>.5&&gap.x<2.){
+    for(int i=0;i<${bases.length};i++){
+     vec2 baseGap=max(abs(court.xz-machineBases[i].xy)-machineBases[i].zw*.90,vec2(0.));
+     blocked+=.65*(1.-smoothstep(.0,.21,length(baseGap)));
+    }
+   }
+   reflectedLight.indirectDiffuse*=1.-min(.96,blocked);
    reflectedLight.directDiffuse*=1.-atEdge*(.22*foot+.43*coping);
   `);
  };
- material.customProgramCacheKey=()=>cacheKey+'-field-edge';
+ material.customProgramCacheKey=()=>cacheKey+'-field-edge-'+bases.length;
 }
 // Keep the visible profile of the caster in the fill-lit turf and track. Reuse
 // Three's filtered directional shadow sample; the mobile path adds no texture reads.
-function receiveFieldSun(material){
+function receiveFieldSun(material,paving=false){
  const prepare=material.onBeforeCompile,cacheKey=material.customProgramCacheKey();
  const sunPass=T.ShaderChunk.lights_fragment_begin.replace(
   /(directLight\.color \*= )([^;]*getShadow\( directionalShadowMap\[ i \][^;]*);/,
@@ -145,10 +233,10 @@ function receiveFieldSun(material){
   shader.fragmentShader=shader.fragmentShader
    .replace('#include <lights_fragment_begin>','float fieldSunVisibility=1.0;\n'+sunPass)
    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
-    reflectedLight.indirectDiffuse *= mix(.185,1.0,fieldSunVisibility);
+    reflectedLight.indirectDiffuse *= mix(${paving?'vec3(.75,.80,.97)':'vec3(.185)'},vec3(1.),fieldSunVisibility);
     reflectedLight.directDiffuse *= mix(.78,1.0,fieldSunVisibility);`);
  };
- material.customProgramCacheKey=()=>cacheKey+'-field-sun198';
+ material.customProgramCacheKey=()=>cacheKey+'-field-sun198'+(paving?'-walk':'');
 }
 
 export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width,length,includeBackground=true,includeSky=true,finishes={},boardInk=null}={}){
@@ -163,9 +251,11 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  const stage=layout.steps[0],boardFoot=layout.board;
  grass.onBeforeCompile=shader=>{
   shader.uniforms.fieldStage={value:new T.Vector4(stage.x,stage.z,stage.width*.5,stage.depth*.5)};
+  shader.uniforms.fieldRun={value:stage.run};
   shader.uniforms.fieldBoard={value:new T.Vector3(boardFoot.x,boardFoot.z,boardFoot.width*.5-.28)};
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
   uniform vec4 fieldStage;
+  uniform float fieldRun;
   uniform vec3 fieldBoard;
   float turfHash(vec2 p){
    vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
@@ -185,11 +275,12 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
    diffuseColor.rgb=clippedGrass*mix(vec3(.445,.505,.13),vec3(.733,.757,.212),patchMix);
    // Contact falls off from the actual step and the two support shoes.
    // No projected building masks or additional shadow casters.
-   vec2 edgeGap=max(abs(metres-fieldStage.xy)-fieldStage.zw,vec2(0.));
+   vec2 gap=abs(metres-fieldStage.xy)-fieldStage.zw;
+   float stepGap=min(length(max(gap+vec2(fieldRun,0.),vec2(0.))),length(max(gap+vec2(0.,fieldRun),vec2(0.))));
    vec2 shoe=abs(metres-fieldBoard.xy);
    shoe.x=abs(shoe.x-fieldBoard.z);
    vec2 footGap=max(shoe-vec2(.08,.27),vec2(0.));
-   float contact=max(1.-smoothstep(.0,.42,length(edgeGap)),1.-smoothstep(.0,.18,length(footGap)));
+   float contact=max(1.-smoothstep(.0,.17,stepGap),1.-smoothstep(.0,.18,length(footGap)));
    diffuseColor.rgb*=1.-.46*contact;`)
    .replace('#include <aomap_fragment>',`#include <aomap_fragment>
     // At 05:50 and 07:50 the yellow-green sheen moves across the blades
@@ -221,10 +312,11 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
    diffuseColor.rgb=mix(grain,diffuseColor.rgb,coverage);`);
  };
  lanePaint.customProgramCacheKey=()=> 'worn-track-markings101';
- for(const surface of [grass,track,lanePaint,concrete])receiveFieldSun(surface);
+ for(const surface of [grass,track,lanePaint,concrete])receiveFieldSun(surface,surface===concrete);
  for(const surface of [concrete,wall])fieldPerimeter(surface,layout);
  const fence=createWireFence();materials.add(fence);
- const machineColors=[mat('#265b81',{roughness:.4}),mat('#e0ddd0',{roughness:.4}),mat('#c44631',{roughness:.4})],dark=mat('#263d46'),glass=mat('#7bb8be',{roughness:.25}),lightGlass=mat('#d3e5d6',{roughness:.28}),amber=mat('#e8b649'),blue=mat('#2799b7'),red=mat('#d84532'),yellow=mat('#d9bd3b');
+ const machineColors=['#265b81','#e0ddd0','#c44631'].map(color=>mat(color,{roughness:.4,vertexColors:true}));
+ const dark=mat('#263d46'),amber=mat('#e8b649'),blue=mat('#2799b7'),red=mat('#d84532'),yellow=mat('#d9bd3b');
  // Bake the colours of the plain satin surfaces into the static batch.
  // They share a finish. Painted metal, glass and printed sheets retain theirs.
  const felt=mat('#3c3026'),satin=mat('#ffffff',{vertexColors:true});
@@ -232,7 +324,27 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  const satinColours=new Set([cap,coping,boardTrim,fieldPaint,white,dark,amber,blue,red,yellow,felt]);
  // The platform at 06:30 is pale, speckled concrete. Reuse the existing
  // aggregate and project it at the same size on treads and risers.
- const platformWhite=mat('#f5eee2',{map:concrete.map,roughness:.92}),stepEdge=mat('#949180',{roughness:.84});
+ const deck=layout.steps.at(-1),postFeet=Array.from({length:8},()=>new T.Vector2());
+ const platformWhite=mat('#f5eee2',{map:finishes.floor||concrete.map,roughness:.92,vertexColors:true});
+ platformWhite.onBeforeCompile=shader=>{
+  shader.uniforms.deckBounds={value:new T.Vector4(deck.x,deck.z,deck.width*.5,deck.depth*.5)};
+  shader.uniforms.postFeet={value:postFeet};
+  shader.fragmentShader='uniform vec4 deckBounds;uniform vec2 postFeet[8];\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+   vec3 chips=texture2D(map,vMapUv).rgb;
+   vec3 p=cameraPosition-vViewPosition*mat3(viewMatrix);
+   vec2 outside=deckBounds.zw-abs(p.xz-deckBounds.xy);
+   float setback=min(outside.x,outside.y);
+   float inset=smoothstep(.155,.166,setback);
+   diffuseColor.rgb*=mix(vec3(.44,.43,.41)+chips*.12,chips*vec3(1.01,1.04,1.13),inset);
+   if(setback>.1){
+    float joint=1.-smoothstep(.0,.006,abs(setback-.16));
+    float nearest=1.;
+    for(int i=0;i<8;i++){
+     vec2 delta=p.xz-postFeet[i];nearest=min(nearest,dot(delta,delta));
+    }
+    diffuseColor.rgb*=1.-.23*joint-.48*(1.-smoothstep(.09,.162,sqrt(nearest)));
+   }`);
+ };
  const unitBox=new T.BoxGeometry(1,1,1); // Geometry transforms are baked, never stretch a downloaded prop.
  const v=new T.Vector3(),q=new T.Quaternion(),s=new T.Vector3(),matrix=new T.Matrix4();
  function add(geometry,material,position=[0,0,0],rotation=[0,0,0],scale=[1,1,1],bucket='static'){
@@ -260,13 +372,24 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  function uprightBoard({x,z,yaw,width,height,centerY,postHeight},material){
   const root=new T.Group();root.position.set(x,0,z);root.rotation.y=yaw;root.updateMatrixWorld(true);
   const pt=(a,b,c)=>new T.Vector3(a,b,c).applyMatrix4(root.matrixWorld).toArray();
-  for(const xx of[-width/2+.08,width/2-.08])box(steel,pt(xx,postHeight/2,0),[.07,postHeight,.07]);
-  box(frame,pt(0,centerY,0),[width+.12,height+.12,.12],[0,yaw,0]);
-  box(cap,pt(0,centerY+height/2+.095,.01),[width+.40,.08,.64],[0,yaw,0]);
-  panel(material,pt(0,centerY,-.067),width,height,yaw+Math.PI);
-  for(const sx of [-1,1])for(const sy of [-1,1]){
-   box(steel,pt(sx*(width/2-.05),centerY+sy*(height/2-.05),.07),[.032,.032,.016],[0,yaw,0]);
+  const trim=(m,x,y,z,w,h,d)=>box(m,pt(x,y,z),[w,h,d],[0,yaw,0]);
+  const base=centerY-height/2-.06;
+  for(const xx of[-width/2+.08,width/2-.08]){
+   trim(cap,xx,base/2,0,.07,base,.07);
+   trim(steel,xx,base-.024,0,.078,.048,.078);
+   trim(frame,xx,.05,0,.078,.10,.078);
   }
+  // Inset paper between a pair of extruded channels. A continuous
+  // folded return at each edge catches sky light under the canopy.
+  trim(steel,0,centerY,0,width,height,.12);
+  for(const side of [-1,1]){
+   trim(frame,(width/2+.03)*side,centerY,0,.06,height,.15);
+   trim(frame,0,centerY+side*(height/2+.03),0,width+.12,.06,.15);
+   trim(steel,0,postHeight+.023,.296*side,width+.40,.046,.048);
+  }
+  trim(cap,0,postHeight+.021,0,width+.40,.042,.544);
+  trim(frame,0,postHeight+.054,0,width+.40,.016,.64);
+  panel(material,pt(0,centerY,-.067),width,height,yaw+Math.PI);
   return panel(material,pt(0,centerY,.067),width,height,yaw);
  }
  const b=layout.bounds,t=layout.track;
@@ -350,16 +473,8 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   pane(frame,.043,(bottom+lightBar)/2,.033,lightBar-bottom-.052,.061);
   pane(frame,.074,bottom-.019,paneWidth+.086,.038,.145);
  }
- // Each staircase ends at the edge of the deck. Use the same
- // corner cutouts as the floor surface and projectile collision.
- for(const part of layout.stageParts){
-  box(platformWhite,[part.x,(part.top+part.bottom)/2,part.z],[part.width,part.top-part.bottom,part.depth]);
- }
- const deck=layout.steps[2];
- for(const step of layout.steps)for(const side of [-1,1]){
-  box(stepEdge,[step.x,step.top-.018,step.z+side*(step.depth/2+.006)],[deck.width,.036,.026]);
-  box(stepEdge,[step.x+side*(step.width/2+.006),step.top-.018,step.z],[.026,.036,deck.depth]);
- }
+ const platform=fieldPlatform(layout.steps);
+ add(platform,platformWhite,[deck.x,0,deck.z]);platform.dispose();
  const poles=new T.InstancedMesh(ownGeo(postGeometry()),wood,8);
  poles.name='playground-capture-posts';poles.castShadow=poles.receiveShadow=true;group.add(poles);
  const postScale=new T.Vector3();
@@ -370,7 +485,9 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
    return a.id===p.id&&a.x===p.x&&a.y===p.y&&a.z===p.z&&a.height===p.height;
   }))return;
   displayedPosts=posts;poles.count=posts.length;
+  for(const foot of postFeet)foot.set(1e3,1e3);
   for(const [index,p] of posts.entries()){
+   postFeet[index].set(p.x,p.z);
    matrix.makeRotationY(p.id*2.39996).scale(postScale.set(POST_RADIUS,p.height,POST_RADIUS)).setPosition(p.x,p.y+p.height/2,p.z);
    poles.setMatrixAt(index,matrix);
   }
@@ -428,14 +545,21 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  const colors=[print('campus'),print('sun'),print('exercise'),print('sports')],rules=print('rules');
  const stationPrint=print('station');
  const originalPrints=colors.map(m=>m.map);
- const postPaint=mat('#475da5'),railPaint=mat('#edc647');
+ const postPaint=mat('#475da5',{vertexColors:true}),railPaint=mat('#edc647',{vertexColors:true});
  for(const m of [...machineColors,boardTrim,postPaint,railPaint,tray])surfaceDetail(m,'enamel');
  for(const m of [steel,frame])surfaceDetail(m,'steel');
- surfaceDetail(stepEdge,'stone');surfaceDetail(cap,'stone',.76);
+ surfaceDetail(cap,'stone',.76);
  surfaceDetail(felt,'fabric');
- const hurdleGeometry=ownGeo(new T.BoxGeometry());
- const rails=new T.InstancedMesh(hurdleGeometry,railPaint,3);
- const supports=new T.InstancedMesh(hurdleGeometry,postPaint,6);
+ const upright=ownGeo(mouldedProfile([
+  [0,1,1,.42],[.044,1,1,.75],[.068,.92,.91,.86],[.090,.80,.39,.87],
+  [.115,.71,.31,.85],[.84,.71,.31,1],[.85,.80,.35,.60],[.86,.88,.38,.93],
+  [.985,.88,.38,1],[1,.77,.34,.84]
+ ]));
+ const rail=ownGeo(mouldedProfile([
+  [0,.83,.83,.9],[.005,1,1,1],[.995,1,1,1],[1,.83,.83,.9]
+ ]).translate(0,-.5,0).rotateZ(-Math.PI/2));
+ const rails=new T.InstancedMesh(rail,railPaint,3);
+ const supports=new T.InstancedMesh(upright,postPaint,6);
  for(const mesh of [rails,supports]){mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);}
  function positionPart(mesh,i,x,y,z,w,h,d){
   matrix.makeScale(w,h,d).setPosition(x,y,z);mesh.setMatrixAt(i,matrix);
@@ -449,7 +573,7 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
    positionPart(rails,i,h.x,h.height-.035,h.z,h.width,.07,.07);
    for(let j=0;j<2;j++){
     const x=h.x+(j*2-1)*(h.width/2-.07);
-    positionPart(supports,2*i+j,x,h.height/2,h.z,.14,h.height,.32);
+    positionPart(supports,2*i+j,x,.003,h.z,.14,h.height-.073,.32);
    }
   }
   for(const mesh of [rails,supports]){mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();}
@@ -488,20 +612,42 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   wallPoster(side>0?colors[1]:colors[0],[t.cx+side*b.width*.25,1.26,b.maxZ-.015],5.4,1.5,Math.PI);
  }
  const vendingTargets=new Map();
- const buttonGeometry=ownGeo(new T.CylinderGeometry(.080,.084,.037,12).rotateX(Math.PI/2));
- const buttonRed=mat('#d51918',{roughness:.46}),controlBlue=mat('#096ba5',{roughness:.52});
+ const buttonGeometry=ownGeo(new T.LatheGeometry([
+  [0,-.021],[.082,-.021],[.082,.003],[.079,.012],[.071,.018],[.052,.020],[0,.020]
+ ].map(([x,y])=>new T.Vector2(x,y)),24).rotateX(Math.PI/2));
+ const bezel=new T.RingGeometry(.080,.093,24);
+ const buttonRed=mat('#d51918',{roughness:.31}),controlBlue=mat('#096ba5',{roughness:.52});
  const label=mat('#ffffff',{map:ownTexture(paintedTexture('unlock'))}),shelf=mat('#ffffff',{map:ownTexture(paintedTexture('vending-shelf')),roughness:.58});
+ // The glass, edge occlusion and contents share one opaque draw. The
+ // reflection follows the viewer instead of a painted bar over the stock.
+ shelf.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+   #ifdef USE_MAP
+    vec2 jamb=min(vMapUv,1.-vMapUv)*vec2(.61,1.);
+    float clearPane=smoothstep(.0,.036,min(jamb.x,jamb.y));
+    vec3 ray=reflect(-geometryViewDir,normal)*mat3(viewMatrix);
+    float grazing=pow(1.-clamp(dot(normal,geometryViewDir),0.,1.),3.);
+    float horizon=smoothstep(-.17,.05,ray.y);
+    outgoingLight*=mix(.58,1.,clearPane);
+    outgoingLight+=vec3(.61,.81,1.)*(.012+.045*horizon+.085*grazing);
+   #endif
+   #include <opaque_fragment>`);
+ };
  for(const [i,machine]of layout.vending.entries()){
   const {x,z,yaw,width:w,height:h,depth:d}=machine,root=new T.Group();root.position.set(x,0,z);root.rotation.y=yaw;root.updateMatrixWorld(true);
   const pt=(a,b,c)=>new T.Vector3(a,b,c).applyMatrix4(root.matrixWorld).toArray(),mb=(m,p,dim)=>box(m,pt(...p),dim,[0,yaw,0]);
-  mb(machineColors[i],[0,h/2,0],[w,h,d]);mb(frame,[0,.10,0],[w+.035,.14,d+.025]);mb(frame,[0,h-.025,.01],[w+.035,.06,d+.025]);
-  mb(dark,[-.105,1.18,d/2+.012],[.69,1.08,.025]);mb(glass,[-.105,1.18,d/2+.030],[.62,1.01,.012]);
-  mb(white,[0,h-.14,d/2+.025],[w-.12,.12,.028]);
-  mb(frame,[-w/2+.025,h/2,d/2+.018],[.025,h-.10,.025]);mb(frame,[w/2-.025,h/2,d/2+.018],[.025,h-.10,.025]);
-  // Four front glass edges and a diagonal soft reflection, without opaque flat glass.
-  for(const sx of[-.435,.225])mb(frame,[sx,1.18,d/2+.047],[.018,1.07,.018]);
-  mb(lightGlass,[-.33,1.20,d/2+.047],[.035,.86,.008]);
-  panel(shelf,pt(-.105,1.18,d/2+.057),.61,1.0,yaw);
+  const casing=mouldedProfile([
+   [.035,w-.03,d-.03,.5],[.054,w,d,.69],[.18,w,d,1],
+   [h-.04,w,d,1],[h-.013,w-.018,d-.018,1],[h,w-.068,d-.068,1]
+  ],.086);
+  add(casing,machineColors[i],[x,0,z],[0,yaw,0]);casing.dispose();
+  mb(dark,[0,.035,0],[w-.103,.082,d-.090]);
+  mb(dark,[-.105,1.18,d/2+.030],[.66,1.05,.036]);
+  for(const n of [-1,1]){
+   mb(frame,[-.105+n*.323,1.18,d/2+.052],[.014,1.05,.036]);
+   mb(frame,[-.105,1.18+n*.518,d/2+.052],[.632,.014,.036]);
+  }
+  panel(shelf,pt(-.105,1.18,d/2+.050),.61,1.0,yaw);
   const side=w/2-.155;
   mb(white,[-.135,h/2,d/2+.010],[w-.30,h-.12,.014]);
   mb(controlBlue,[side,h/2,d/2+.031],[.286,h-.09,.045]);
@@ -509,17 +655,21 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
    mb(white,[side+sx*.093,1.19+sy*.110,d/2+.058],[.043,.008,.009]);
    mb(white,[side+sx*.111,1.19+sy*.089,d/2+.058],[.008,.049,.009]);
   }
-  mb(white,[side,1.19,d/2+.057],[.195,.194,.034]);
+  mb(white,[side,1.19,d/2+.057],[.195,.194,.016]);
+  add(bezel,dark,pt(side,1.19,d/2+.067),[0,yaw,0]);
   panel(label,pt(side,1.345,d/2+.059),.262,.118,yaw);
   const front=vendingPoint(machine,'button'),ground=vendingPoint(machine,'pickup');
   const button=new T.Mesh(buttonGeometry,buttonRed);button.name=machine.id+'-button';button.position.set(front.x,front.y,front.z);button.rotation.y=yaw;group.add(button);
   const pickup=new T.Group();pickup.name=machine.id+'-pickup';pickup.visible=false;pickup.rotation.y=yaw;group.add(pickup);
   vendingTargets.set(machine.id,{machine,button,pickup,front,ground,yaw,models:new Map(),action:null,baseY:0});
-  mb(dark,[-.12,.39,d/2+.03],[.63,.19,.025]);mb(frame,[-.12,.29,d/2+.08],[.68,.06,.16]);
-  for(const sx of [-1,1])for(const sz of [-1,1])mb(dark,[sx*(w/2-.09),.04,sz*(d/2-.07)],[.115,.08,.095]);
-  for(const sy of [.23,h-.23])mb(frame,[-w/2-.008,sy,.0],[.016,.065,d*.78]);
+  mb(dark,[-.12,.39,d/2+.021],[.63,.19,.014]);
+  for(const sign of [-1,1])mb(frame,[-.12+sign*.322,.39,d/2+.043],[.014,.19,.060]);
+  mb(frame,[-.12,.485,d/2+.043],[.658,.02,.060]);
+  mb(frame,[-.12,.29,d/2+.08],[.68,.042,.16]);
+  mb(steel,[-.12,.319,d/2+.151],[.68,.016,.018]);
   for(let slat=0;slat<6;slat++)mb(dark,[-.34+slat*.13,.17,d/2+.032],[.075,.02,.012]);
  }
+ bezel.dispose();
  if(includeBackground){
   // Continuous exterior ground prevents the arena looking like a floating box.
   box(concrete,[t.cx,-.14,t.cz],[115,.12,115]);

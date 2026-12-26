@@ -1,0 +1,138 @@
+/* Scope the thumb controls to the play layer. The same icon set appears
+   at half scale in settings. Keep the centre clear for the reticle. */
+#play-ui #touch-controls,.touch-preview{
+ --pad-ink:#183d45;--pad-paper:rgba(255,253,235,.89);
+ --pad-shadow:0 2px 0 #29404770,0 3px 9px #0b19202c;
+ --pad-mint:#8ae8cd;--pad-gold:#ffda83;
+ --pad:clamp(50px,min(var(--touch-size),16.6dvh,10.2vw),96px);
+ --gap:min(var(--touch-gap),2.3dvh,2vw);
+ --gutter:min(var(--touch-edge),5vw);
+ --base:min(var(--touch-bottom),13dvh);
+ --stick:clamp(100px,min(calc(1.78 * var(--touch-size)),33dvh,25vw),172px)
+}
+#play-ui #touch-controls{touch-action:none;-webkit-tap-highlight-color:transparent}
+#play-ui #session-ui #touch-look{inset:0}
+#play-ui #session-ui :is(.room-badge,#session-lobby){z-index:1}
+#play-ui[data-input-mode=mobile] #pause-game{
+ right:calc(10px + env(safe-area-inset-right,0px));background:#173d49ac;
+ border-radius:14px;box-shadow:0 2px 4px #1a304636
+}
+#play-ui[data-input-mode=mobile] #pause-game svg{color:#fffdf0!important}
+#play-ui[data-input-mode=mobile] .lesson-time{right:calc(64px + env(safe-area-inset-right,0px))}
+#play-ui #session-ui #touch-stick,.touch-preview .preview-stick{
+ width:var(--stick);height:var(--stick);box-sizing:border-box;
+ border:2px solid #fffdeecf;border-radius:50%;background:radial-gradient(circle,#17394154 42%,#17394180);
+ box-shadow:inset 0 0 0 4px #ffffff12,inset 0 0 0 5px #fff5,0 2px 5px #18293929;
+ display:grid;place-items:center;color:#fff
+}
+#play-ui #session-ui #touch-stick{
+ bottom:calc(var(--base) + env(safe-area-inset-bottom,0px));
+ left:calc(var(--gutter) + env(safe-area-inset-left,0px));right:auto
+}
+#play-ui #session-ui [data-left-handed=true] #touch-stick{
+ left:auto;right:calc(var(--gutter) + env(safe-area-inset-right,0px))
+}
+#touch-stick svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke:#fffbe7;stroke-width:3.1;stroke-linecap:round;stroke-linejoin:round}
+#play-ui #session-ui #touch-stick i,.touch-preview .preview-stick::after{
+ content:'';display:block;pointer-events:none;z-index:1;width:47%;height:47%;border-radius:50%;box-sizing:border-box;
+ background:radial-gradient(circle at 40% 30%,#fffef3,#fff8dfea 68%,#d4cbb3ed);
+ border:2px solid #fffefa;box-shadow:0 3px 0 #273d4359,inset 0 -3px 0 #2f414515
+}
+#play-ui #touch-stick[data-held]{border-color:#97ffdf}
+#play-ui #session-ui #touch-stick[data-held] i{background:var(--pad-mint)}
+#play-ui #session-ui #touch-controls .touch-actions,.touch-preview .preview-actions{
+ --gap:min(var(--touch-gap),2.3dvh,2vw);
+ --pad:inherit;
+ display:grid;grid-template-columns:repeat(3,var(--pad));grid-template-rows:repeat(2,var(--pad));
+ place-items:center;gap:var(--gap);pointer-events:none;direction:ltr
+}
+#play-ui #session-ui #touch-controls .touch-actions{
+ bottom:calc(var(--base) + env(safe-area-inset-bottom,0px));
+ right:calc(var(--gutter) + env(safe-area-inset-right,0px));left:auto
+}
+#play-ui #session-ui #touch-controls[data-left-handed=true] .touch-actions{
+ direction:rtl;right:auto;left:calc(var(--gutter) + env(safe-area-inset-left,0px))
+}
+#play-ui #session-ui #touch-controls .touch-actions button,.touch-preview .preview-actions i{
+ --face:var(--pad-paper);--rim:#fffced;--size:max(46px,calc(.89 * var(--pad)));
+ --offset:0px;position:relative;inset:auto;justify-self:center;align-self:center;
+ width:var(--size);height:var(--size);min-width:0;min-height:0;padding:0;box-sizing:border-box;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+ line-height:1.05;direction:ltr;letter-spacing:0;white-space:nowrap;
+ border:2px solid var(--rim);outline:none;background:var(--face)!important;
+ box-shadow:inset 0 -3px 0 #303b461a,var(--pad-shadow);
+ translate:0 var(--offset);transform:none;
+ color:var(--pad-ink)!important;touch-action:none;
+ font:650 clamp(11px,calc(.204 * var(--pad)),16px)/1.05 system-ui,'PingFang SC',sans-serif
+}
+#play-ui #session-ui #touch-controls .touch-actions button[hidden]{display:none}
+#play-ui #touch-controls button :is(svg,span){pointer-events:none;display:block;flex-shrink:0}
+#play-ui #session-ui #touch-controls button span{
+ color:inherit!important;-webkit-text-fill-color:currentColor!important;-webkit-text-stroke:0!important;
+ text-shadow:none!important;font:inherit;letter-spacing:0;max-width:none
+}
+#play-ui #session-ui #touch-controls button[data-long] span{font-size:.85em}
+#play-ui #session-ui #touch-controls .pad-glyph,
+#play-ui #session-ui #touch-controls .pad-glyph path,
+.touch-preview .preview-actions i .pad-glyph,
+.touch-preview .preview-actions i .pad-glyph path{color:inherit!important}
+.touch-preview .preview-actions i{color:var(--pad-ink)!important}
+#play-ui #touch-controls .pad-glyph,.touch-preview .pad-glyph{
+ display:block;width:47%;height:47%;color:inherit;fill:none;stroke:currentColor;stroke-width:2.7;
+}
+#play-ui #session-ui #touch-controls #touch-e,.touch-preview .preview-actions .preview-e{
+ grid-area:1/3;--size:var(--pad);--face:var(--pad-gold);--rim:#fff4cb
+}
+#play-ui #session-ui #touch-controls #touch-use,.touch-preview .preview-actions .preview-use{
+ grid-area:2/3;--size:calc(var(--pad) * 1.08);--face:var(--pad-mint);--rim:#e2fff6
+}
+#play-ui #session-ui #touch-controls #touch-jump,.touch-preview .preview-jump{grid-area:1/2;--offset:calc(-.21 * var(--pad))}
+#play-ui #session-ui #touch-controls #touch-q,.touch-preview .preview-q{grid-area:2/2;--offset:calc(-.12 * var(--pad))}
+#play-ui #session-ui #touch-controls #touch-crawl,.touch-preview .preview-crawl{grid-area:2/1}
+#play-ui #session-ui #touch-controls #touch-skill{grid-area:1/1;--face:#e3d8ff;--rim:#f7f3ff}
+#play-ui #session-ui #touch-controls #touch-skill::after{left:25%;right:25%;bottom:5%;height:3px;background:linear-gradient(to right,#7659ca var(--skill-ready,100%),#443f5d45 0)}
+#play-ui #session-ui #touch-controls [disabled]{opacity:.78}
+#play-ui #session-ui #touch-controls .touch-actions button:is(:active,[data-held],[aria-pressed=true]){
+ background:#174953!important;color:#fffdf0!important;box-shadow:inset 0 2px 0 #0726305e,0 0 0 3px #95f7d870;
+ transform:translateY(1px)
+}
+#play-ui #session-ui #touch-controls .touch-actions button:focus-visible{outline:3px solid white;outline-offset:3px}
+#play-ui #session-ui #touch-controls .touch-actions button:is([data-held],:active) .pad-glyph{color:#a3ffdc!important}
+.touch-preview{--stick:calc(var(--touch-size)*.78);--pad:calc(var(--touch-size)*.47);container-type:inline-size}
+.touch-preview .preview-actions{--pad:min(14cqw,calc(var(--touch-size)*.47));gap:min(4cqw,calc(var(--touch-gap)*.45));direction:ltr}
+.touch-preview .preview-stick{--stick:min(26cqw,calc(var(--touch-size)*.78))}
+.touch-preview .preview-stick,.touch-preview .preview-actions{bottom:min(30px,calc(var(--touch-bottom)*.45));--inset:min(8cqw,calc(var(--touch-edge)*.45 + 6px))}
+.touch-preview[data-left-handed=false] .preview-stick,.touch-preview[data-left-handed=true] .preview-actions{left:var(--inset);right:auto}
+.touch-preview[data-left-handed=true] .preview-stick,.touch-preview[data-left-handed=false] .preview-actions{right:var(--inset);left:auto}
+.touch-preview[data-left-handed] .preview-actions .preview-jump{inset:auto}
+.touch-preview .preview-actions i{--size:calc(var(--pad) * .89);border-width:1px;box-shadow:0 1px 0 #17394055}
+.touch-preview .preview-actions i .pad-glyph{width:60%;height:60%}
+.touch-preview[data-left-handed=true] .preview-actions{direction:rtl}
+@media (orientation:portrait){
+ #play-ui #touch-controls{
+  --pad:clamp(49px,min(var(--touch-size),17.2vw,12dvh),96px);
+  --stick:clamp(90px,min(calc(1.8 * var(--touch-size)),33vw,26dvh),170px);
+  --gutter:min(var(--touch-edge),6vw)
+ }
+ #play-ui #session-ui #touch-controls .touch-actions{
+  grid-template-columns:repeat(2,var(--pad));grid-template-rows:repeat(3,var(--pad));gap:min(2.4vw,var(--touch-gap))
+ }
+ #play-ui #session-ui #touch-controls #touch-e{grid-area:2/2}
+ #play-ui #session-ui #touch-controls #touch-use{grid-area:3/2}
+ #play-ui #session-ui #touch-controls #touch-jump{grid-area:1/2;--offset:0px}
+ #play-ui #session-ui #touch-controls #touch-q{grid-area:2/1;--offset:calc(.12 * var(--pad))}
+ #play-ui #session-ui #touch-controls #touch-crawl{grid-area:3/1}
+ #play-ui #session-ui #touch-controls #touch-skill{grid-area:1/1}
+}
+@media (orientation:landscape){
+ #play-ui[data-input-mode=mobile] #session-ui #touch-controls .touch-actions #touch-jump{grid-area:1/2;position:relative}
+ #play-ui[data-input-mode=mobile]:has(#workshop-hud:not([hidden])) #touch-controls{
+  --pad:clamp(46px,min(var(--touch-size),8.3vw,16dvh),80px);--gutter:min(var(--touch-edge),2.7vw)
+ }
+}
+@media (max-height:380px){
+ body.playing #game{min-height:0}
+}
+@media (orientation:landscape) and (max-width:560px){
+ #play-ui[data-input-mode=mobile]:has(#workshop-hud:not([hidden])) #touch-controls{--base:92px}
+}

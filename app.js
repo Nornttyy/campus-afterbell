@@ -1,7 +1,7 @@
 import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
 import {RULE_FIELDS,validTuning,tuningForm,readTuning} from './round-tuning93.js?v=campus-271&rev=271';
-import {setupControlSettings} from './control-settings64.js?v=campus-249&rev=249';
-import {prefersMobileRendering,initialQuality} from './render-budget67.js?v=campus-83&rev=158';
+import {setupControlSettings} from './control-settings64.js?v=campus-249&rev=336';
+import {prefersMobileRendering,initialQuality} from './render-budget67.js?v=campus-83&rev=336';
 import {playCampusFoley,warmCampusFoley,syncEatingFoley,finishEatingFoley} from './foley-audio54.js?v=campus-271&rev=271';
 import {setupWorkshop} from './workshop-menu309.js?v=campus-312&rev=334';
 const $ = (selector) => document.querySelector(selector);
@@ -9,6 +9,7 @@ const $$ = (selector) => [...document.querySelectorAll(selector)];
 const KEY = 'campus-afterbell-settings-v1';
 const characterNames={boy:'男同学',girl:'女同学',glasses:'眼镜同学',ponytail:'马尾同学'};
 const mobileRendering=prefersMobileRendering({coarse:matchMedia('(pointer: coarse)').matches,hover:matchMedia('(hover: hover)').matches,touchPoints:navigator.maxTouchPoints});
+if(mobileRendering)$('[data-quality="ultra"]').hidden=false;
 const defaults = { sfx:55, muted:false, quality:initialQuality(null,mobileRendering), motion:!matchMedia('(prefers-reduced-motion: reduce)').matches };
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch {}
@@ -262,7 +263,7 @@ function ensureWorld(){
   worldPromise=(async()=>{
     let prepared=null;
     try{
-      const [module,controller]=await Promise.all([import('./classroom.js?v=campus-334&rev=335'),import('./classroom-game.js?v=campus-334&rev=334')]);
+      const [module,controller]=await Promise.all([import('./classroom.js?v=campus-334&rev=336'),import('./classroom-game.js?v=campus-334&rev=336')]);
       if(disposed)return null;
       loadStep(38,'正在加载场景与同学');prepared=await module.createClassroom($('#classroom'),{active:false,snapEntry:true,onProgress:(fraction,label)=>loadStep(38+Math.round(55*fraction),label)});
       if(disposed){prepared.dispose();return null;}

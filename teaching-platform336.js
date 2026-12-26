@@ -1,0 +1,135 @@
+import * as T from './vendor/three.module.js';
+
+// Relative linear RGB for the different maple boards under the same light.
+const stock=[
+ [.92,1.01,.83],[.98,1.18,1.14],[1.01,1.30,1.35],[1.05,1.44,1.67],
+ [.83,.86,.62],[.98,1.15,1.02],[1.01,1.24,1.26],[.94,1.05,.88]
+];
+const trim=.038;
+
+// One continuous stepped shell. Rings run around the two sides and the
+// student-facing edge. Corner mitres share points instead of crossing boxes.
+export function platformGeometry({halfWidth,front,back,tread,height}){
+ const positions=[],uv=[],tones=[],indices=[];
+ function corner(x,y,z,u,v,shade){
+  positions.push(x,y,z);uv.push(u/1.36,v/.68);tones.push(shade,shade,shade);
+ }
+ function face(){
+  const a=positions.length/3;
+  indices.push(a,a+1,a+2,a,a+2,a+3);
+ }
+ // A 3 mm roundover, lip, shadow line and set-back riser on both steps.
+ function edge(offset,base){
+  const profile=[[.012,0,.54],[.012,.006,.81],[.012,height/2-.023,.82],
+   [.012,height/2-.019,.59],[.003,height/2-.019,.67],[0,height/2-.016,.93],
+   [0,height/2-.004,.98],[.001,height/2-.001,1.03],[.004,height/2,1]];
+  const ring=([inset,y,shade])=>{
+   const w=halfWidth+offset-inset,near=front-offset+inset;
+   return [[-w,back],[-w,near],[w,near],[w,back]].map(([x,z])=>[x,base+y,z,shade]);
+  };
+  for(let i=1;i<profile.length;i++){
+   const a=ring(profile[i-1]),b=ring(profile[i]);
+   for(let j=0;j<3;j++){
+    face();
+    for(const [x,y,z,shade] of [a[j],b[j],b[j+1],a[j+1]])
+     corner(x,y,z,j===1?x:z,y+.31*j,shade);
+   }
+  }
+ }
+ edge(tread,0);edge(0,height/2);
+ // Board UVs stay in metres, including the narrow returns of the first step.
+ function flat(l,r,a,b,y,side,shift,tone){
+  face();
+  for(const [x,z] of [[l,a],[l,b],[r,b],[r,a]])
+   corner(x,y,z,(side?z:x)+shift,(side?x:z)+.37*shift,tone);
+ }
+ const outer=halfWidth+tread-.004,inner=halfWidth-.012;
+ flat(-outer,outer,front-tread+.004,front+.012,height/2,false,0,.96);
+ for(const sign of [-1,1]){
+  const x=sign<0?-outer:inner;
+  flat(x,x+outer-inner,front+.012,back,height/2,true,.48,.97);
+ }
+ // Lay the boards parallel to the chalkboard. Each cut has its own
+ // vertices so the colour never interpolates into the adjacent board.
+ const w=halfWidth-.004,z0=front+.004;
+ const rows=Math.round((back-z0-2*trim)/.17),pitch=(back-z0-2*trim)/rows;
+ flat(-w,w,z0,z0+trim,height,false,0,.94);
+ flat(-w,w,back-trim,back,height,false,0,.83);
+ let seed=336;
+ const sample=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ for(let row=0;row<rows;row++){
+  const a=z0+trim+row*pitch,b=a+pitch;
+  const start=(row%2?.76:.29)+.12*sample();
+  let l=-w,last=-1;
+  for(let n=0;l<w;n++){
+   // Vary cut lengths around a half-lap, keeping short offcuts off the ends.
+   let r=-w+start+n*1.02+.16*(sample()-.5);
+   if(r>w-.26)r=w;
+   let tone=Math.floor(sample()*stock.length);
+   if(tone===last)tone=(tone+3)%stock.length;
+   last=tone;
+   face();
+   const flip=sample()<.5;
+   for(const [u,v] of [[0,0],[0,1],[1,1],[1,0]]){
+    positions.push(u?r:l,height,v?b:a);
+    uv.push(flip?1-u:u,v);
+    tones.push(...stock[tone]);
+   }
+   l=r;
+  }
+ }
+ const geometry=new T.BufferGeometry();
+ geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+ geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+ geometry.setAttribute('color',new T.Float32BufferAttribute(tones,3));
+ geometry.setIndex(indices);geometry.computeVertexNormals();
+ return geometry;
+}
+
+// The lectern and landing are baked together, before the room is turned.
+// Work in that common space so the contact stays under the feet on each map.
+export function platformFinish(material,stage,desk,cabinet=false){
+ const center=new T.Vector2((desk.minX+desk.maxX)/2,(desk.minZ+desk.maxZ)/2);
+ const halfSize=new T.Vector2((desk.maxX-desk.minX)/2-.045,(desk.maxZ-desk.minZ)/2-.04);
+ const prior=material.onBeforeCompile,key=material.customProgramCacheKey();
+ material.onBeforeCompile=function(shader,renderer){
+  prior.call(this,shader,renderer);
+  shader.uniforms.lecternBox={value:new T.Vector4(center.x,center.y,halfSize.x,halfSize.y)};
+  shader.uniforms.landing={value:new T.Vector4(stage.front,stage.back,stage.halfWidth,stage.height)};
+  const vary='varying vec3 deckPoint;\n'+(cabinet?'':'varying vec2 boardUv;\n');
+  shader.vertexShader=vary+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n deckPoint=position;'+(cabinet?'':' boardUv=uv;'));
+  shader.fragmentShader=vary+'uniform vec4 lecternBox,landing;\n'+shader.fragmentShader
+   .replace('#include <map_fragment>',`#include <map_fragment>
+    vec2 foot=abs(deckPoint.xz-lecternBox.xy)-lecternBox.zw;
+    ${cabinet?`
+     // Retain the authored cap. The cream laminate underneath has much
+     // finer grain than the varnished maple on top.
+     float body=1.-smoothstep(1.077,1.092,deckPoint.y);
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.669,.623,.520),.96*body);
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.778,.478,.192),.60*(1.-body));
+     float skirt=1.-smoothstep(.0,.15,deckPoint.y-landing.w);
+     float apron=smoothstep(.92,1.085,deckPoint.y)*body;
+     diffuseColor.rgb*=1.-.32*skirt-.37*apron;
+    `:`
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.638,.398,.244),.57);
+     // Filter only the four edges of the actual cut. A second repeating
+     // seam pattern would cross the colour boundaries at the short ends.
+     vec2 span=vec2(1.02,.17);
+     vec2 dist=min(boardUv,1.-boardUv)*span;
+     vec2 pixel=max(fwidth(boardUv)*span,vec2(.0001));
+     vec2 shade=(1.-smoothstep(vec2(0.),pixel+.0017,dist))*min(vec2(1.),.0042/pixel);
+     float inset=min(deckPoint.z-landing.x-.004,landing.y-deckPoint.z);
+     if(deckPoint.y>landing.w-.0002&&inset>${trim}){
+      diffuseColor.rgb*=1.-.44*max(shade.x,shade.y);
+     }
+     float footprint=length(max(foot,vec2(0.)));
+     float contact=.50*exp(-footprint*31.)+.24*exp(-footprint*5.);
+     float seam=max(abs(deckPoint.x)-landing.z,landing.x-deckPoint.z);
+     float stepShade=(1.-smoothstep(.0,.097,seam))*(1.-smoothstep(.5,.63,deckPoint.y/landing.w));
+     float wall=1.-smoothstep(.02,.35,landing.y-deckPoint.z);
+     diffuseColor.rgb*=(1.-contact)*(1.-.24*wall)*(1.-.27*stepShade);
+    `}`);
+ };
+ material.customProgramCacheKey=()=>key+(cabinet?'-lectern336':'-stage336');
+ return material;
+}

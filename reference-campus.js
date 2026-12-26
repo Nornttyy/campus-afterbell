@@ -1,3 +1,4 @@
+import {platformGeometry,platformFinish} from './teaching-platform336.js?v=campus-336&rev=336';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {courtyardBlocks,createCampusSkyline} from './campus-skyline284.js?v=campus-284&rev=284';
 import {createWallFinish} from './wall-finish190.js?v=campus-296&rev=296';
@@ -13,7 +14,7 @@ import {createCampusWallProps} from './campus-wall-props54.js?v=campus-334&rev=3
 import {buildDesktop55} from './computer-hardware55.js?v=campus-334&rev=334';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-270&rev=270';
 import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-290&rev=326';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=334';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=336';
 import {CLASS_TURN,turnedClass,hasWideCourtyard,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-334&rev=334';
 import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-334&rev=334';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=334';
@@ -120,6 +121,34 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  const seal=mat('#455c5a',{roughness:.8}),recess=mat('#879b95',{roughness:.82}),skirting=mat('#667d6c',{roughness:.72});
  const wallGreen=mat('#e3e2d3',{roughness:.78});addWallContact(cream);addWallContact(wallGreen);
  const finish=createWallFinish(assets,{minX:CLASSROOM.minX-.12,maxX:CORRIDOR.maxX+.02,minZ:CORRIDOR.minZ,maxZ:CORRIDOR.maxZ});finish.bind(cream);finish.bind(wallGreen);
+ // The apron and header meet the piers on the same plane, with the
+ // same plaster coordinates. Only the narrow reveal falls into shade.
+ const revealPaint=mat(cream.color,{map:cream.map??null,bumpMap:cream.bumpMap,bumpScale:cream.bumpScale,
+  roughness:cream.roughness,vertexColors:true});
+ addWallContact(revealPaint);finish.bind(revealPaint);
+ function windowWall(parent,x,z,width,y0,y1,inward,lower){
+  const h=y1-y0,geo=new T.BoxGeometry(.20,h,width,1,4,4);
+  const {position,normal,uv}=geo.attributes,tint=[];
+  const reach=Math.min(h,.43);
+  const levels=[0,.095*reach,.27*reach,.67*reach,h];
+  const shade=lower?[.60,.70,.87,.986,1]:[.74,.89,.98,1,1];
+  for(let i=0;i<position.count;i++){
+   const k=Math.round((.5+(lower?-1:1)*position.getY(i)/h)*4);
+   const dist=levels[k];
+   const y=lower?y1-dist:y0+dist;
+   const l=Math.round((position.getZ(i)/width+.5)*4);
+   // Round the ends outwards by a micron. A Float32 half-span may
+   // otherwise round inside the neighbouring pier on both sides.
+   const u=[-.000001,.083,width/2,width-.083,width+.000001][l];
+   position.setY(i,y-(y0+y1)/2);position.setZ(i,u-width/2);
+   uv.setXY(i,z+u-width/2,y);
+   const occlusion=l===0||l===4?0:1-shade[k];
+   const tone=1-occlusion*(inward*normal.getX(i)>.5?1:.41);
+   tint.push(tone,tone,tone);
+  }
+  geo.setAttribute('color',new T.Float32BufferAttribute(tint,3));assets.add(geo);
+  mesh(geo,revealPaint,[x,(y0+y1)/2,z],[1,1,1],null,parent).name=lower?'window-plaster-apron':'window-plaster-header';
+ }
  const ceilingMaterial=new T.MeshStandardMaterial({color:'#dfd2c7',roughness:.93});materials.add(ceilingMaterial);
  const curtains=[],openings=[],hallLampCenters=[],sky=new T.MeshBasicMaterial({color:'#c9e8f5'});materials.add(sky);
  const facades=[new T.Group(),new T.Group(),new T.Group(),new T.Group()];facades[0].name='high-classroom-windows';facades[1].name='tiered-low-classroom-windows';scene.add(...facades);facades[2].name='toilet-clerestory-windows';facades[3].name='hotpot-window-piers';for(const facade of facades.slice(1))facade.visible=false;
@@ -213,7 +242,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
     // between pairs rise unbroken to the ceiling and take the wall notices.
     const bayJoint=Math.round((at-CLASSROOM.minZ)/bayDepth);
     const jamb=regular?Math.min(width*.16,side===1?.33:bayJoint%2===0?.38:.085):Math.min(side===1?.21:.155,width*.075);
-    B(cream,[x,CEILING_HEIGHT/2,at-sign*jamb/2],[.165,CEILING_HEIGHT,jamb+.003],parent);
+    B(cream,[x,CEILING_HEIGHT/2,at-sign*jamb/2],[.20,CEILING_HEIGHT,jamb],parent);
     if(sign<0)start+=jamb;else end-=jamb;
    }
    z=(start+end)/2;width=end-start;
@@ -223,8 +252,8 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   const height=top-bottom,mid=(bottom+top)/2,inward=side===-1?1:-1,transom=clerestory?top-.26:top-(regular?.60:.50);
   const bay=parent===posterBay?'poster':parent===standardBay?'standard':null;
   openings.push({side,x,minZ:z-width/2,maxZ:z+width/2,bottom,top,transom,lights,facade:bay?0:facades.indexOf(parent),bay});
-  if(bottom>1.2){B(cream,[x,bottom/2,z],[.16,bottom,width],parent);}else B(wallGreen,[x,.54,z],[.16,1.08,width],parent);
-  B(cream,[x,(top+CEILING_HEIGHT)/2,z],[.16,CEILING_HEIGHT-top,width],parent);
+  windowWall(parent,x,z,width,0,bottom-.036,inward,true);
+  windowWall(parent,x,z,width,top+.036,CEILING_HEIGHT,inward,false);
   const pitch=width/lights;
   for(let i=0;i<=lights;i++)profile(x,mid,z-width/2+i*pitch,height+.08,true,inward,parent);
   for(const y of [bottom,transom,top])profile(x,y,z,width+.11,false,inward,parent);
@@ -243,15 +272,21 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    const pane=B(side===1?(isTop?upperGlass:frostedGlass):glass,[px-inward*.010,cy,zz],[.012,paneHeight-rail+.004,paneWidth-rail+.004],parent);pane.castShadow=false;pane.name=side===1?'pale-blue-interior-pane':'clear-exterior-pane';
    if(!isTop&&!clerestory){rounded(frameGroove,[px+inward*.052,cy-.07,zz+(bay===0?1:-1)*(paneWidth/2-.07)],[.030,.13,.022],.005,null,parent);for(const track of [-.025,.025])B(frameGroove,[x+inward*(.035+track),bottom+.034,zz],[.008,.008,paneWidth],parent);}
   }
-  B(sashPaint,[x+inward*.090,bottom-.070,z],[.30,.060,width+.16],parent);B(frameLip,[x+inward*.218,bottom-.055,z],[.035,.020,width+.16],parent);B(frameGroove,[x+inward*.095,bottom-.105,z],[.27,.012,width+.10],parent);
-  // Sill end caps and sash fasteners have actual thickness, visible at the
-  // player's low viewing angle. They never project beyond the current sill.
-  for(const zz of[z-width/2-.06,z+width/2+.06]){
-   rounded(edge,[x+inward*.09,bottom-.075,zz],[.28,.052,.025],.004,null,parent);
+  // Continuous folded sill with a rolled leading edge. Join each jamb to
+  // its narrow reveal instead of leaving the sliding track inside the wall.
+  const reach=width+.15;
+  const base=x+inward*.09;
+  B(sashPaint,[base,bottom-.066,z],[.30,.06,reach],parent).name='school-window-sill';
+  B(frameGroove,[x+inward*.149,bottom-.109,z],[.113,.026,reach-.048],parent);
+  B(frameLip,[x+inward*.235,bottom-.038,z],[.016,.012,reach-.014],parent);
+  B(sashPaint,[x+inward*.236,bottom-.077,z],[.015,.062,reach],parent);
+  for(const sign of [-1,1]){
+   const end=z+sign*(width/2+.022);
+   B(sashPaint,[x+inward*.084,mid,end],[.076,height+.072,.054],parent);
+   B(frameGroove,[x+inward*.124,mid,end-sign*.015],[.008,height+.072,.012],parent);
   }
-  for(const zz of[z-width/2+.025,z+width/2-.025])for(const y of[bottom+.12,top-.12]){
-   cylinder(edge,[x+inward*.081,y,zz],[.008,.005,.008],[0,0,Math.PI/2],parent);
-  }
+  B(sashPaint,[x+inward*.087,top+.027,z],[.070,.058,width+.098],parent);
+  B(frameGroove,[x+inward*.119,top+.006,z],[.013,.018,width+.029],parent);
   if(top<3.2){
    B(sashPaint,[x+inward*.020,top+.075,z],[.19,.115,width+.15],parent);
    B(frameGroove,[x+inward*.103,top+.070,z],[.012,.029,width+.12],parent);
@@ -259,30 +294,41 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    B(frameLip,[x+inward*.140,top+.191,z],[.018,.012,width+.19],parent);
    B(sashPaint,[x+inward*.020,top+.216,z],[.19,.035,width+.15],parent);
   }
-  if(side===-1&&bottom<1.5&&parent!==facades[1])for(const s of [-1,1]){
+  if(side!==-1||bottom>=1.5||parent===facades[1])return;
+  // The moving heading stays inside the fixed rail. Shoes at the ends
+  // and centre keep the track tied to the plaster above the window.
+  const railY=top+.095;
+  B(sashPaint,[x+.185,railY,z],[.102,.070,width+.17],parent).name='curtain-track';
+  B(frameGroove,[x+.184,railY-.037,z],[.054,.009,width+.13],parent);
+  B(frameLip,[x+.237,railY+.017,z],[.006,.009,width+.164],parent);
+  for(const end of [-1,0,1]){
+   B(sashPaint,[x+.121,railY,z+end*(width/2-.04)],[.065,.094,.052],parent);
+  }
+  for(const s of [-1,1]){
    // The header gathers the cloth. Folds soften and flare out above
    // the sill. Their small self-shadows travel with the existing sway.
-   const g=new T.PlaneGeometry(.37,height-.04,22,8);assets.add(g);
+   const length=railY-bottom-.035;
+   const g=new T.PlaneGeometry(.37,length,32,10);assets.add(g);
    const {position:a,uv}=g.attributes,tint=[];
    for(let i=0;i<a.count;i++){
     const u=uv.getX(i),v=uv.getY(i),drop=1-v;
     const phase=6.4*Math.PI*u+.28*Math.sin(drop*4.0+z)+.15*s;
     const fold=Math.cos(phase);
     const gather=.87+.24*drop*drop;
-    a.setXYZ(i,a.getX(i)*gather+s*(.032*drop*drop-.016),a.getY(i)+.008*fold*drop,
-     (.048-.010*drop)*fold+.021*drop*drop);
-    const light=(.86+.17*fold)*(.77+.23*Math.sin(Math.PI*(.12+.74*v)));
+    a.setXYZ(i,a.getX(i)*gather+s*(.032*drop*drop-.016),-length*drop+.008*fold*drop,
+     (.013+.032*Math.min(1,drop*5))*fold+.016*drop*drop);
+    const light=(.87+.21*fold)*(.78+.22*Math.sin(Math.PI*(.12+.74*v)))*(1-.27*Math.exp(-drop*17));
     tint.push(light*.89,light,light*.96);
    }
    g.setAttribute('color',new T.Float32BufferAttribute(tint,3));g.computeVertexNormals();
-   const cloth=new T.Mesh(g,windowCloth);cloth.rotation.y=Math.PI/2;cloth.position.set(x+.19,mid,z+s*(width/2-.21));cloth.userData.animated=true;parent.add(cloth);curtains.push(cloth);
+   const cloth=new T.Mesh(g,windowCloth);cloth.rotation.order='YXZ';cloth.rotation.y=Math.PI/2;cloth.position.set(x+.184,railY-.027,z+s*(width/2-.21));cloth.userData.animated=true;parent.add(cloth);curtains.push(cloth);
   }
  }
  function exteriorWindow(z,width){
   const side=-1;
   buildWindow(side,z,width,standardBay);
   const aperture=Math.min(1.42,width-.12),pier=(width-aperture)/2;
-  for(const sign of [-1,1])B(cream,[westWallX,CEILING_HEIGHT/2,z+sign*(aperture+pier)/2],[.16,CEILING_HEIGHT,pier],facades[2]);
+  for(const sign of [-1,1])B(cream,[westWallX,CEILING_HEIGHT/2,z+sign*(aperture+pier)/2],[.20,CEILING_HEIGHT,pier],facades[2]);
   buildWindow(side,z,aperture,facades[2],teachingRoomHeight('toilet')-.105,2.87);
  }
  // A shared physical floor is built at the larger dimensions. No existing prop
@@ -515,20 +561,18 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  woodGrain.wrapS=woodGrain.wrapT=T.RepeatWrapping;
  const officePlanks=texture(1024,1024,(c,w,h)=>{c.fillStyle='#c1a47c';c.fillRect(0,0,w,h);for(let row=0;row<8;row++){const y=row*128;c.fillStyle=['#c8ac84','#cbb18b','#bfa27c','#d0b58f'][row%4];c.fillRect(0,y,w,127);for(let line=0;line<27;line++){c.strokeStyle=line%3?'rgba(83,53,24,.045)':'rgba(255,240,198,.12)';c.lineWidth=1;c.beginPath();for(let x=0;x<=w;x+=16){const yy=y+3+line*4.55+Math.sin(x*.013+line+row)*1.4;x?c.lineTo(x,yy):c.moveTo(x,yy);}c.stroke();}c.fillStyle='rgba(65,48,28,.25)';c.fillRect(0,y,w,1.2);for(let cut=0;cut<2;cut++){const x=(row%2?256:0)+cut*512;c.fillRect(x,y,1.4,128);}}});officePlanks.wrapS=officePlanks.wrapT=T.RepeatWrapping;
  const officeWood=mat('#a56847',{map:woodGrain,roughness:.62}),darkWood=mat('#73503b',{map:woodGrain,roughness:.72}),cabinetPaint=mat('#b6cbc4',{roughness:.58}),cabinetBack=mat('#687b75',{roughness:.82}),boards=mat(surfaces?.veneer?'#eddbc5':'#d5a66a',{map:surfaces?.veneer||woodGrain,roughness:.53}),officeFloor=mat('#ead8bc',{map:surfaces?.officeOak||officePlanks,vertexColors:true,roughness:.68});
- const podiumDepth=PODIUM.back-PODIUM.front,podiumZ=(PODIUM.front+PODIUM.back)/2;
- B(boards,[0,PODIUM.height/2,podiumZ],[2*PODIUM.halfWidth,PODIUM.height,podiumDepth],teachingFixtures);
- B(boards,[0,PODIUM.height/4,PODIUM.front-PODIUM.tread/2],[2*(PODIUM.halfWidth+PODIUM.tread),PODIUM.height/2,PODIUM.tread],teachingFixtures);
- for(const side of [-1,1])B(boards,[side*(PODIUM.halfWidth+PODIUM.tread/2),PODIUM.height/4,podiumZ],[PODIUM.tread,PODIUM.height/2,podiumDepth],teachingFixtures);
- // Rounded stair lip and flush staggered boards share the physical platform.
- const stageGrain=mat('#dbc29d',{map:officePlanks,roughness:.55});
- const stageGeo=new T.PlaneGeometry(PODIUM.halfWidth*2-.025,podiumDepth-.018);
- const suv=stageGeo.attributes.uv;
- for(let i=0;i<suv.count;i++)suv.setXY(i,suv.getX(i)*2.55,suv.getY(i)*1.17);
- assets.add(stageGeo);mesh(stageGeo,stageGrain,[0,PODIUM.height+.0015,podiumZ],[1,1,1],[-Math.PI/2,0,0],teachingFixtures);
- rounded(boards,[0,PODIUM.height-.015,PODIUM.front+.008],[2*PODIUM.halfWidth,.036,.038],.006,null,teachingFixtures);
+ const stageGrain=platformFinish(mat('#efdbc5',{map:surfaces?.veneer||woodGrain,roughness:.65,vertexColors:true}),PODIUM,LECTERN);
+ const stageGeo=platformGeometry(PODIUM);
+ assets.add(stageGeo);
+ mesh(stageGeo,stageGrain,[0,0,0],[1,1,1],null,teachingFixtures).name='classroom-maple-landing';
  const lx=(LECTERN.minX+LECTERN.maxX)/2,lz=(LECTERN.minZ+LECTERN.maxZ)/2;
  const lectern=placeFurniture67(teachingFixtures,'cabinet',lx,0,lz);
- if(lectern)lectern.traverse(o=>{if(o.isMesh)surfaceDetail(o.material,'oak',.81);});
+ if(lectern)lectern.traverse(o=>{
+  if(!o.isMesh)return;
+  const finish=o.material.clone();materials.add(finish);
+  o.material=platformFinish(finish,PODIUM,LECTERN,true);
+  surfaceDetail(finish,'oak',.085,.30);
+ });
  else{
   const width=LECTERN.maxX-LECTERN.minX,depth=LECTERN.maxZ-LECTERN.minZ;
   rounded(M.wood,[lx,1.11,lz],[width,.075,depth],.022,null,teachingFixtures);
@@ -549,8 +593,11 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   B(wallGreen,[CORRIDOR.maxX-.014,.57,z],[.025,1.14,length],corridorLowerPanels);
   B(edge,[CORRIDOR.maxX-.032,1.145,z],[.030,.025,length],corridorLowerPanels);
  }
- for(const offset of [-1,1])buildWindow(2,outerWindowZ+offset*1.35,2.58,corridorSkin);
- for(const offset of [-2.67,0,2.67])B(cream,[corridorWallX,wallY,outerWindowZ+offset],[.20,wallHeight,.12],corridorSkin);
+ for(const offset of [-1,1]){
+  buildWindow(2,outerWindowZ+offset*1.35,2.58,corridorSkin);
+  B(cream,[corridorWallX,wallY,outerWindowZ+offset*2.68],[.20,wallHeight,.08],corridorSkin);
+ }
+ B(cream,[corridorWallX,wallY,outerWindowZ],[.20,wallHeight,.12],corridorSkin);
  // The posters follow the last exterior sash, before the elevator reveal.
  for(const [i,key] of ['antibully','thanks'].entries()){
   wallPrint('corridor-'+key,key,.60,.85,[CORRIDOR.maxX-.009,2.05,outerWindowZ+windowHalf+.50+i*.75],-Math.PI/2,corridorSkin);
@@ -1038,12 +1085,13 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  surfaceDetail(phoneGreen,'polymer');
  surfaceDetail(windowCloth,'fabric',1.03,1.25);
  surfaceDetail(upholstery,'fabric');
- for(const m of [officeWood,darkWood,boards,stageGrain])surfaceDetail(m,'oak',.72);
+ for(const m of [officeWood,darkWood,boards])surfaceDetail(m,'oak',.72);
+ surfaceDetail(stageGrain,'oak',.22,.32);
  for(const m of [...books,cardboard])surfaceDetail(m,'paper',1.18,1.45);
  surfaceDetail(riser,'stone',.91);
  const daylight=createClassroomDaylight(openings,hallLampCenters,assets,classroomLamps);
  assets.add(daylight.seatShade);assets.add(daylight.sky);assets.add(daylight.afternoonSky);assets.add(daylight.fieldSky);assets.add(daylight.coachSky);assets.add(daylight.coolSky);
- for(const m of [cream,wallGreen])daylight.bind(m,'wall');
+ for(const m of [cream,wallGreen,revealPaint])daylight.bind(m,'wall');
  daylight.bind(doorPane,'glass');
  daylight.bind(leafEnamel,'enamel');
  for(const m of [blue,frameLip,frameGroove,skirting,sashPaint])daylight.bind(m,'frame');

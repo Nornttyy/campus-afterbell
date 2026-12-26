@@ -23,7 +23,7 @@ export async function loadTeacherModel(){
 }
 
 import {schoolDrawerPack} from './inventory-packs160.js?v=campus-270&rev=270';
-import {finishSchoolFurniture} from './school-furniture91.js?v=campus-283&rev=330';
+import {finishSchoolFurniture} from './school-furniture91.js?v=campus-283&rev=336';
 
 export async function loadDeskModel(grain=null){
   const loader=new GLTFLoader(undefined,{gameMaterials:true});
