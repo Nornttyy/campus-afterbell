@@ -27,10 +27,13 @@ function make(view=createStudentViewPose(),personal=false){
  return {hands,anchor,view,align,update,left:hands.getHand('left').group,right:hands.getHand('right').group};
 }
 const relative=(a,b)=>a.matrixWorld.clone().invert().multiply(b.matrixWorld);
+// Compare against the same fitted sockets, before drawer or bite motion.
+// The offline preview rig without a view uses the legacy per-item rotations.
+const mountOnly=()=>({...createStudentViewPose(),apply(){}});
 function same(a,b,label){assert.ok(a.elements.every((x,i)=>Math.abs(x-b.elements[i])<1e-6),label);}
 
 test('seated drawer contacts survive alignment without rotating the can sideways or changing custom grips',()=>{
- const A=make(createStudentViewPose(),true),B=make(null,true);
+ const A=make(createStudentViewPose(),true),B=make(mountOnly(),true);
  const {hands,left,right,view,align}=A;
  A.update(0,null);
  const spare=right.matrixWorld.clone();
@@ -80,7 +83,11 @@ test('five small bites follow action progress, drinking stays held, releasing an
  update(11,'chips',true,.3,{seated:false,drawer:null});assert.ok(view.left&&!view.right);
  update(12,'chips',false,0,{seated:false,drawer:null});assert.ok(!view.left&&!view.right);
  update(13,null,false,0,{drawer:{...drawer,amount:0,handle:{slide:0}}});assert.ok(!view.left&&!view.right);
- for(const kind of ['ink','pen','hotpotBite']){update(14,kind);assert.ok(!view.left&&!view.right);}
+ for(const kind of ['ink','pen','hotpotBite']){
+  update(14,kind);
+  assert.equal(view.left,kind!=='pen',kind+' drawer wrist');
+  assert.ok(!view.right);
+ }
  update(15,null);assert.ok(view.left&&view.right);
  update(16,null,false,0,{caught:true});assert.ok(!view.left&&!view.right);
 });
@@ -132,7 +139,7 @@ test('on foot the authored walk is unchanged, only the left hand takes the bite'
  const {PUBLISHED_HAND_ANIMATIONS}=await import('../dist/published-hand-animations61.js');
  const runtime=createHandAnimationRuntime({fallbackDocument:PUBLISHED_HAND_ANIMATIONS,
    bodyRelativeStanding:true,storage:null,eventTarget:null});
- const A=make(),B=make(null);
+ const A=make(),B=make(mountOnly());
  try{
   for(let i=0;i<80;i++){
    const t=i/30,eating=i>=16&&i<64;

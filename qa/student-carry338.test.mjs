@@ -1,0 +1,106 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Quaternion,Euler,Group,Mesh} from '../dist/vendor/three.module.js';
+import {createDeskHands,createDeskItem,loadPropAssets} from '../dist/game-actors.js';
+import {CLASSROOM_PROP_SOURCES} from '../dist/prop-assets.js?v=campus-83';
+import {createStudentViewPose} from '../dist/student-view279.js';
+import {createRiggedPalm} from '../dist/student-assets.js';
+import {HELD_ITEMS,setHeldSize,resetHeldSizes} from '../dist/held-size338.js?v=campus-338&rev=338';
+import {createHandAnimationRuntime} from '../dist/hand-animation-runtime59.js';
+import {PUBLISHED_HAND_ANIMATIONS} from '../dist/published-hand-animations61.js';
+import {loadGeometry} from './gltf-geometry.mjs';
+import {handSamplingRig,propSurface} from './whole-palm-geometry54.mjs';
+
+const files={...CLASSROOM_PROP_SOURCES};
+delete files.garlic;
+const models=await loadPropAssets(files,{loader:{loadAsync:url=>loadGeometry(new URL(url).pathname.split('/').pop())}});
+assert.deepEqual(models.failed,[]);
+const skins=await Promise.all(['left','right'].map(side=>loadGeometry('student-hand-'+side+'-317.glb')));
+const drawer={amount:1,lip:.811,floor:.659,centerX:0,centerZ:-.30,handle:{slide:1}};
+const kinds=Object.keys(HELD_ITEMS);
+function fixture(){
+ const view=createStudentViewPose();
+ const hands=createDeskHands({studentView:view,createHand:(s,k)=>createRiggedPalm(skins[s<0?0:1],s,k)});
+ const left=hands.getHand('left'),palm=left.group;
+ let bone;
+ palm.traverse(p=>{if(p.isBone&&p.name.endsWith('LeftHand'))bone=p;});
+ const rotation=obj=>obj.getWorldQuaternion(new Quaternion()).normalize();
+ let t=0;
+ function frame(action,state={}){
+  hands.update(t+=.05,{action,carrying:true,freeLook:true,seated:true,drawer,...state});
+  hands.group.updateMatrixWorld(true);
+  assert.equal(hands.getItemState().visible,true,action);
+  return {prop:hands.getProp(action),wrist:rotation(palm),joint:rotation(bone)};
+ }
+ return {hands,view,left,frame};
+}
+function sameWrist(expected,actual,label){
+ for(const key of ['wrist','joint'])assert.ok(expected[key].angleTo(actual[key])<1e-6,label+' '+key);
+}
+
+test('the actual snack wrist is preserved on pickup, item switches, and seated and standing carries',()=>{
+ const {frame,view}=fixture();
+ const snack=frame('snack');
+ const original=new Quaternion().setFromEuler(new Euler(-1.08,.24,.13,'ZXY'))
+  .multiply(new Quaternion().setFromEuler(new Euler(3.055985,.026803,-2.044266)).invert());
+ assert.ok(snack.wrist.angleTo(original)<1e-6);
+ for(const ordinary of [true,false]){
+  view.ordinary=ordinary;
+  for(const state of [{drawer:{...drawer,pickup:{x:-.22,y:.716,z:-.21}}},{seated:false,drawer:null},{seated:true,drawer:null}]){
+   const target=frame('snack',state);
+   for(const kind of [...kinds,'foodWaste','hotpotPlate','hotpotBite','energySmall','energyLarge']){
+    const s={...state,mealDish:kind==='foodWaste'?'drink':'beef'};
+    for(let i=0;i<7;i++)sameWrist(target,frame(kind,s),kind);
+   }
+  }
+ }
+});
+
+test('changing the held object does not disturb the authored stride',t=>{
+ const motion=createHandAnimationRuntime({fallbackDocument:PUBLISHED_HAND_ANIMATIONS,bodyRelativeStanding:true,storage:null,eventTarget:null});
+ t.after(()=>motion.dispose());
+ const {frame}=fixture();
+ for(let i=0;i<32;i++){
+  const state={role:'student',character:'boy',seated:false,drawer:null,movement:1,walkPhase:i*.2,carrying:true,freeLook:true};
+  state.animationPose=motion.sample(state,i/30);
+  const expected=frame('snack',state);
+  for(const kind of kinds)sameWrist(expected,frame(kind,state),kind+' step '+i);
+ }
+});
+
+test('all 39 fitted sizes keep four fingertip pads against the visible prop without resizing the world or the hand',t=>{
+ t.after(resetHeldSizes);
+ const {left,frame}=fixture(),skin=handSamplingRig(left,{samples:Infinity});
+ const handScale=left.group.scale.clone(),ref=frame('snack');
+ for(const kind of kinds){
+  const outside=createDeskItem(kind),scale=outside.scale.clone();
+  let first,last=0;
+  for(const size of ['small','normal','large']){
+   setHeldSize(kind,size);
+   let result;
+   for(let i=0;i<5;i++)result=frame(kind);
+   const {prop}=result;
+   sameWrist(ref,result,kind+' '+size);
+   assert.ok(prop.scale.x>last,kind+' '+size);
+   first??=prop.scale.clone();
+   last=prop.scale.x;
+   // Ignore hidden submeshes. Sample in metres in the actual viewing frame.
+   const visible=new Group();
+   prop.traverseVisible(mesh=>{
+    if(!mesh.isMesh)return;
+    const part=new Mesh(mesh.geometry,mesh.material);
+    part.matrixAutoUpdate=false;part.matrix.copy(mesh.matrixWorld);visible.add(part);
+   });
+   const surface=propSurface(visible);
+   for(const digit of ['Index','Middle','Pinky','Thumb']){
+    let gap=Infinity;
+    for(const v of skin.points(digit))if(v.pad)gap=Math.min(gap,surface.query(v.applyMatrix4(left.group.matrixWorld)).distance);
+    assert.ok(gap<.002,kind+' '+size+' '+digit+' pad gap '+gap);
+   }
+   assert.ok(handScale.equals(left.group.scale)&&outside.scale.equals(scale));
+  }
+  setHeldSize(kind,'small');
+  assert.ok(frame(kind).prop.scale.distanceTo(first)<1e-6,kind+' repeated scale drift');
+  setHeldSize(kind,'normal');
+ }
+});
