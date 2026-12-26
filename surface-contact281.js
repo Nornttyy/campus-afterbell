@@ -9,8 +9,8 @@ export const SHADED_FACE_ALPHA=.96;
 // Short-range contact is missing where the whole floor is already in the
 // building's shadow. Use the same world-space footprint on both quality levels.
 // One batch for the whole room, with no extra depth texture or per-frame rays.
-export function createSurfaceContacts(seats){
- const capacity=4*seats+2;
+export function createSurfaceContacts(seats,posts=0){
+ const capacity=4*seats+2+posts;
  const geometry=new PlaneGeometry(2,2).rotateX(-Math.PI/2);
  const softness=new InstancedBufferAttribute(new Float32Array(capacity*2),2);
  geometry.setAttribute('falloff',softness.setUsage(DynamicDrawUsage));
@@ -84,7 +84,10 @@ export function createSurfaceContacts(seats){
    add(foot.x,top,foot.z,penYaw,.119,.024,.47,.28);
   }
  }
- return {mesh,actor,desk,begin(){mesh.count=0;},end(){
+ function post({x,y,z}){
+  add(x,y+.005,z,0,.19,.19,.42);
+ }
+ return {mesh,actor,desk,post,begin(){mesh.count=0;},end(){
   mesh.visible=mesh.count>0;
   if(mesh.visible){mesh.instanceMatrix.needsUpdate=true;softness.needsUpdate=true;}
  }};
