@@ -16,7 +16,9 @@ test('classroom vision lights leave a solid stile and a solid lower panel on bot
    const glass=door.getObjectByName('classroom-door-glass');
    assert.ok(glass?.material.transparent);
    const panel=glass.parent;
-   assert.equal(panel.getObjectsByProperty('name','classroom-door-kick-plate').length,2);
+   const lower=panel.getObjectByName('classroom-door-lower-panel');
+   assert.ok(lower?.isMesh);
+   assert.equal(panel.getObjectByName('classroom-door-kick-plate'),undefined);
    for(const side of [-1,1]){
     const dir=new T.Vector3(-side,0,0).transformDirection(panel.matrixWorld);
     const hit=(y,z)=>{
@@ -26,7 +28,10 @@ test('classroom vision lights leave a solid stile and a solid lower panel on bot
      return h.object;
     };
     assert.equal(hit(2.06,.80),glass);
-    assert.equal(hit(.44,.80).name,'classroom-door-kick-plate');
+    // The entire lower face hits the same leaf, including the former plate area.
+    for(const y of [.12,.44,.75,1.08])for(const z of [.16,.4,.8,1.2,1.38]){
+     assert.equal(hit(y,z),lower);
+    }
     for(const [y,z] of [[2.06,.24],[2.06,1.35],[1.48,.8],[2.68,.8]]){
      assert.equal(hit(y,z).material.transparent,false);
     }

@@ -75,25 +75,19 @@ test('desk drawers, chairs and lab hardware keep the colour map and instance-bas
  Object.values(lab).forEach(m=>m.dispose());grain.dispose();
 });
 
-test('the school door guard print follows each face, panes stay clear and daylight still runs on the leaf',()=>{
+test('classroom doors use the same enamel texture below and beside the clear pane in daylight',()=>{
  const {campus,dispose}=campusScene();
  try{
   const cloth=campus.curtains[0].material;
   assert.ok(cloth.map);assert.equal(tile(cloth).name,'campus-detail-fabric');
-  const prints=new Set();
   for(const door of campus.doors.values()){
    const pane=door.getObjectByName('classroom-door-glass');
    assert.equal(tile(pane.material),undefined);
-   const panel=pane.parent.children.find(c=>c.material&&tile(c.material)?.name==='campus-detail-enamel');
-   assert.ok(compile(panel.material).uniforms.directionToSun);
-   for(const plate of door.getObjectsByProperty('name','classroom-door-kick-plate')){
-    const uv=plate.geometry.attributes.uv;
-    const box=new T.Box2().setFromPoints(Array.from({length:uv.count},(_,i)=>new T.Vector2().fromBufferAttribute(uv,i)));
-    assert.ok(box.min.length()<.00001&&box.max.distanceTo(new T.Vector2(1,1))<.00001);
-    assert.equal(tile(plate.material).name,'campus-detail-steel');
-    prints.add(plate.material.map.uuid);
-   }
+   const lower=door.getObjectByName('classroom-door-lower-panel');
+   assert.equal(tile(lower.material).name,'campus-detail-enamel');
+   assert.ok(compile(lower.material).uniforms.directionToSun);
+   const panels=pane.parent.children.filter(c=>c.material===lower.material);
+   assert.equal(panels.length,4); // lower and upper panels, two stiles
   }
-  assert.equal(prints.size,1);
  }finally{dispose();}
 });
