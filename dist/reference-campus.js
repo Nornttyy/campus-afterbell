@@ -1,15 +1,16 @@
+import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {courtyardBlocks,createCampusSkyline} from './campus-skyline284.js?v=campus-284&rev=284';
 import {createWallFinish} from './wall-finish190.js?v=campus-296&rev=296';
 import {DORM_CORRIDOR_SOLIDS} from './dorm-layout70.js?v=campus-299&rev=299';
 import {createBoardInk} from './board-ink93.js?v=campus-93&rev=196';
-import {makeOfficeFloor,fitOfficeInterior,staffroomFinish} from './staff-office92.js?v=campus-289&rev=289';
+import {makeOfficeFloor,fitOfficeInterior,staffroomFinish} from './staff-office92.js?v=campus-289&rev=330';
 import {cloneFurniture67,placeFurniture67} from './furniture-assets67.js?v=campus-99';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSnapshot} from './school-door-motion65.js?v=campus-92&rev=185';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
 import {createCampusWallProps} from './campus-wall-props54.js?v=campus-322&rev=322';
-import {buildDesktop55} from './computer-hardware55.js?v=campus-322&rev=322';
+import {buildDesktop55} from './computer-hardware55.js?v=campus-322&rev=330';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-270&rev=270';
 import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-290&rev=326';
 import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-322&rev=329';
@@ -54,6 +55,20 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  const officePaint=staffroomFinish(mat('#d7cfb6',{map:plaster,roughness:.91}),'wall',officeDay);
  const frostedGlass=mat('#a4d9eb',{transparent:true,opacity:.48,depthWrite:false,roughness:.55,metalness:0}),upperGlass=mat('#b2dce6',{transparent:true,opacity:.38,depthWrite:false,roughness:.38});
  const frameGroove=mat('#637a7b',{metalness:.10,roughness:.55}),frameLip=mat('#a6bfc4',{metalness:.18,roughness:.43}),windowCloth=mat('#467872',{side:T.DoubleSide,roughness:.95,vertexColors:true});
+ // Hem lines belong to the cut of the fabric, so they use the original
+ // curtain UVs while the much smaller woven yarn follows metres.
+ windowCloth.map=texture(192,1344,(c,w,h)=>{
+  c.fillStyle='#fff';c.fillRect(0,0,w,h);
+  c.fillStyle='#dededc';
+  c.fillRect(0,0,w,23);c.fillRect(0,h-15,w,15);
+  for(const side of [0,w-8])c.fillRect(side,0,8,h);
+  c.fillStyle='#bababa';
+  for(const x of [8,w-9])c.fillRect(x,0,1,h);
+  for(const y of [23,h-16])c.fillRect(0,y,w,1);
+  c.fillStyle='#949995';
+  for(let i=1;i<w;i+=4)for(const y of [20,h-13])c.fillRect(i,y,2,1);
+  for(let i=1;i<h;i+=4)for(const x of [6,w-7])c.fillRect(x,i,1,2);
+ });
  const seal=mat('#455c5a',{roughness:.8}),recess=mat('#879b95',{roughness:.82}),doorPaint=mat('#c6d3d1',{roughness:.62}),skirting=mat('#667d6c',{roughness:.72});
  const wallGreen=mat('#e3e2d3',{roughness:.78});addWallContact(cream);addWallContact(wallGreen);
  const finish=createWallFinish(assets,{minX:CLASSROOM.minX-.12,maxX:CORRIDOR.maxX+.02,minZ:CORRIDOR.minZ,maxZ:CORRIDOR.maxZ});finish.bind(cream);finish.bind(wallGreen);
@@ -120,7 +135,26 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  // Approximate fractions of the leaf from research70/first-detail 02:20
  // and third-detail 00:24. The fixed transom is outside these measurements.
  const leafEnamel=mat('#e5e9e9',{roughness:.48,metalness:.025});
- const kickSteel=mat('#8fa9b3',{roughness:.41,metalness:.24});
+ // One plate print shared by all four faces. Keep marks away from the
+ // door paint, especially at the short beveled ends of the extrusion.
+ const guard=texture(512,304,(c,w,h)=>{
+  c.fillStyle='#fff';c.fillRect(0,0,w,h);
+  let state=403;
+  const rand=()=>((state=Math.imul(1664525,state)+1013904223>>>0)/4294967296);
+  for(let i=0;i<93;i++){
+   const x=w*(.10+rand()*.80),y=h*(.55+rand()*.4);
+   c.beginPath();c.moveTo(x,y);c.lineTo(x+rand()*36-18,y+rand()*8-4);
+   c.lineWidth=.4+rand()*1.4;c.strokeStyle='rgba(60,55,42,'+(.025+rand()*.11)+')';c.stroke();
+  }
+  c.strokeStyle='#b8b9b8';c.lineWidth=2;c.strokeRect(1,1,w-2,h-2);
+  for(const x of [15,w-15])for(const y of [15,h-15]){
+   c.fillStyle='#717575';c.beginPath();c.arc(x,y,4.3,0,Math.PI*2);c.fill();
+   c.fillStyle='#e2e5e4';c.beginPath();c.arc(x,y,3.2,0,Math.PI*2);c.fill();
+   c.fillStyle='#777';c.fillRect(x-2,y-.65,4,1.3);
+  }
+ });
+ const kickSteel=mat('#95afb9',{map:guard,roughness:.41,metalness:.24});
+ const guardShapes=new Map();
  const lightTrim=mat('#84989a',{roughness:.49,metalness:.13});
  const doorPane=mat('#bddeec',{transparent:true,opacity:.72,depthWrite:false,roughness:.55,metalness:0});
  doorPane.name='school-door-pane';
@@ -135,7 +169,14 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   for(const y of [sill+trim/2,head-trim/2])B(lightTrim,[0,y,centre],[.074,trim,windowW-2*trim],parent);
   B(doorPane,[0,cy,centre],[.010,windowH-2*trim,windowW-2*trim],parent).name='classroom-door-glass';
   for(const side of [-1,1]){
-   rounded(kickSteel,[side*.035,height*.146,centre],[.012,height*.215,width*.685],.004,null,parent).name='classroom-door-kick-plate';
+   const plate=rounded(kickSteel,[side*.035,height*.146,centre],[.012,height*.215,width*.685],.004,null,parent);
+   plate.name='classroom-door-kick-plate';
+   if(!guardShapes.has(plate.geometry)){
+    const g=plate.geometry.clone(),{position,uv}=g.attributes;
+    for(let i=0;i<position.count;i++)uv.setXY(i,.5+position.getZ(i)/(width*.685),.5+position.getY(i)/(height*.215));
+    guardShapes.set(plate.geometry,g);assets.add(g);
+   }
+   plate.geometry=guardShapes.get(plate.geometry);
    const y=height*.415,z=width*.91;
    rounded(seal,[side*.037,y,z],[.017,.245,.078],.006,null,parent);
    for(const h of [y-.074,y+.074])B(edge,[side*.061,h,z],[.043,.018,.024],parent);
@@ -468,7 +509,9 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  assets.add(stageGeo);mesh(stageGeo,stageGrain,[0,PODIUM.height+.0015,podiumZ],[1,1,1],[-Math.PI/2,0,0],teachingFixtures);
  rounded(boards,[0,PODIUM.height-.015,PODIUM.front+.008],[2*PODIUM.halfWidth,.036,.038],.006,null,teachingFixtures);
  const lx=(LECTERN.minX+LECTERN.maxX)/2,lz=(LECTERN.minZ+LECTERN.maxZ)/2;
- if(!placeFurniture67(teachingFixtures,'cabinet',lx,0,lz)){
+ const lectern=placeFurniture67(teachingFixtures,'cabinet',lx,0,lz);
+ if(lectern)lectern.traverse(o=>{if(o.isMesh)surfaceDetail(o.material,'oak',.81);});
+ else{
   const width=LECTERN.maxX-LECTERN.minX,depth=LECTERN.maxZ-LECTERN.minZ;
   rounded(M.wood,[lx,1.11,lz],[width,.075,depth],.022,null,teachingFixtures);
   rounded(cream,[lx,.65,lz+.035],[width-.075,.87,depth-.12],.016,null,teachingFixtures);
@@ -602,7 +645,9 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  const desk=new T.Group();desk.name='office-openable-lunch-desk';desk.position.set(OFFICE_DESK.x,0,OFFICE_DESK.z);desk.rotation.y=OFFICE_DESK.yaw;office.add(desk);
  function addOfficeBody(table){
   const imported=cloneFurniture67('office-desk');
-  if(imported){table.add(imported);const front=imported.getObjectByName('office-desk-drawer-front');front?.removeFromParent();return front;}
+  if(imported){
+   imported.traverse(o=>{if(o.isMesh)surfaceDetail(o.material,'oak',.64);});
+   table.add(imported);const front=imported.getObjectByName('office-desk-drawer-front');front?.removeFromParent();return front;}
   rounded(officeWood,[0,.94,0],[2.20,.09,1.02],.018,null,table);for(const x of[-.89,.89]){B(darkWood,[x,.46,.06],[.30,.86,.87],table);B(seal,[x,.04,.06],[.29,.08,.84],table);}B(darkWood,[0,.58,.44],[1.55,.60,.04],table);return null;
  }
  const importedFront=addOfficeBody(desk);
@@ -636,7 +681,9 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  function tube(points,radius,material,parent){const g=new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)),false,'centripetal'),points.length*5,radius,8,false);assets.add(g);return mesh(g,material,[0,0,0],[1,1,1],null,parent);}
  const upholstery=mat('#363e3e',{roughness:.87}),chairMetal=mat('#8d9898',{metalness:.65,roughness:.34});
  for(const c of OFFICE_CHAIRS){const chair=new T.Group();chair.name=c===OFFICE_CHAIR?'office-sittable-chair':c.id;chair.position.set(c.x,0,c.z);chair.rotation.y=c.yaw;office.add(chair);
- if(!placeFurniture67(chair,'office-chair')){
+ const swivelChair=placeFurniture67(chair,'office-chair');
+ if(swivelChair)swivelChair.traverse(o=>{if(o.isMesh)surfaceDetail(o.material,'fabric',.54);});
+ else{
  rounded(upholstery,[0,.485,0],[.70,.075,.55],.025,null,chair);rounded(upholstery,[0,.89,-.29],[.65,.45,.08],.022,[-.08,0,0],chair);
  for(const x of [-.29,.29]){tube([[x,.04,.34],[x,.04,-.30],[x,.10,-.34],[x,.48,-.28],[x,1.08,-.32]],.018,chairMetal,chair);tube([[x,.46,-.25],[x,.46,.24],[x,.39,.27],[x,.04,.34]],.018,chairMetal,chair);for(const z of [-.30,.34])rounded(seal,[x,.02,z],[.065,.04,.066],.010,null,chair);}
  }
@@ -908,6 +955,17 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   {...OFFICE_WORLD,maxZ:doorwayZ,lamps:officeLampCenters,power:13.2,desks:OFFICE_WORLD_DESKS},
   {...CLASSROOM,height:CEILING_HEIGHT,lamps:classroomLamps,power:6.9,housingSpill:.065,reflector:true,maxLift:TIERED_CEILING_HEIGHT-CEILING_HEIGHT}
  ],assets);
+ // The door moves independently of the fixed frame. Apply the finish to
+ // each original material before daylight and fluorescent light are bound.
+ for(const m of [blue,sashPaint,doorPaint,leafEnamel,skirting,lightTrim,baySkirt,cabinetEnamel,cabinetPaint,cabinetBack,lockerShell,lockerFace])surfaceDetail(m,'enamel');
+ for(const m of [kickSteel,edge,frameLip,frameGroove,chairMetal])surfaceDetail(m,'steel');
+ for(const m of [seal,receiver])surfaceDetail(m,'rubber',.8);
+ surfaceDetail(phoneGreen,'polymer');
+ surfaceDetail(windowCloth,'fabric',1.03,1.25);
+ surfaceDetail(upholstery,'fabric');
+ for(const m of [officeWood,darkWood,boards,stageGrain])surfaceDetail(m,'oak',.72);
+ for(const m of [...books,cardboard])surfaceDetail(m,'paper',1.18,1.45);
+ surfaceDetail(riser,'stone',.91);
  const daylight=createClassroomDaylight(openings,hallLampCenters,assets,classroomLamps);
  assets.add(daylight.seatShade);assets.add(daylight.sky);assets.add(daylight.afternoonSky);assets.add(daylight.fieldSky);assets.add(daylight.coachSky);assets.add(daylight.coolSky);
  for(const m of [cream,wallGreen,doorPaint])daylight.bind(m,'wall');

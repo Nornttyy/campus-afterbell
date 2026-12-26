@@ -1,3 +1,4 @@
+import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 // Ground-floor excursion stop. The driver's partition, stair opening and each
 // seat originate from the same measurements used by both room authorities.
 import * as T from './vendor/three.module.js';
@@ -5,11 +6,11 @@ import {instanceRigidProps} from './rigid-instances.js?v=campus-83';
 import {coachDistanceAt,COACH_BRAKE_SECONDS,ROAD_SECTION_LENGTH,sectionRandom} from './excursion-journey91.js?v=campus-93';
 import {createExcursionRoad} from './excursion-road91.js?v=campus-296&rev=322';
 import {END_ORIGIN} from './campus-ends.js?v=campus-101&rev=189';
-import {makeSchoolChair} from './school-furniture91.js?v=campus-283&rev=321';
+import {makeSchoolChair} from './school-furniture91.js?v=campus-283&rev=330';
 import {BUS,coachWindowBays,COACH_STORAGE,coachStorageFor,coachItemOffset,coachSeatAhead,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=322';
 import {seatPads,stationBay,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-299&rev=322';
 import {paintCityBays,paintFoliage} from './excursion-city93.js?v=campus-296&rev=322';
-import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=321';
+import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=330';
 
 export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationDoorModel,roleLocker,schoolBell,hallLamp,boardInk,stationFloor,fluorescents,finishes={}}){
  const group=new T.Group();group.name='excursion-ground-floor';scene.add(group);group.visible=false;
@@ -1026,6 +1027,15 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
     #include <opaque_fragment>`);
   };
   desktop.customProgramCacheKey=()=>'coach-laminate329';
+  // Preserve the paint, window transmission and laminate reflection hooks.
+  // The moving coach and its seat drawers keep local texture coordinates.
+  for(const m of [paint,edge,frame,red,stepWall,stepFoot,stepNose,enamel,navy,cabinetFace,cabinetFrame,cream,hatch])surfaceDetail(m,'enamel',.9);
+  for(const m of [iron,edgeLight,trim,trimPlate,coachHardware])surfaceDetail(m,'steel');
+  for(const m of [rubber,tire,stepRubber,sillRubber,seal,blackSeal,gasket])surfaceDetail(m,'rubber');
+  for(const m of [night,windowPost,postLining,dash,ivory,cab,backPlate])surfaceDetail(m,'polymer',1.1);
+  for(const m of [desktop,oak,doorLaminate])surfaceDetail(m,'oak',.59);
+  for(const m of [felt,cushionTop])surfaceDetail(m,'fabric',.57);
+
   const legInset=table.size/2-.09,legHeight=table.top-table.thickness;
   for(const dx of [-legInset,legInset])for(const dz of [-legInset,legInset])B(iron,table.x+dx,U+legHeight/2,table.z+dz,.043,legHeight,.043);
   fixed=stop;

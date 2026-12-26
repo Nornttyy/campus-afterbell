@@ -1,5 +1,6 @@
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
+import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 
 // Computer-room gameplay: BV1zoWj6rEf9, 16:02–16:33. Black seat/back pads,
 // an open gap beneath the back and a folding tubular frame. The seat contact
@@ -8,9 +9,9 @@ export function createComputerChair(){
  const group=new T.Group();group.name='computer-folding-chair';
  const parts={pad:[],steel:[],rubber:[]};
  const materials={
-  pad:new T.MeshStandardMaterial({color:'#242322',roughness:.48}),
-  steel:new T.MeshStandardMaterial({color:'#c7c3b6',metalness:.40,roughness:.31}),
-  rubber:new T.MeshStandardMaterial({color:'#20231f',roughness:.88})
+  pad:surfaceDetail(new T.MeshStandardMaterial({color:'#292827',roughness:.63}),'fabric',1.15),
+  steel:surfaceDetail(new T.MeshStandardMaterial({color:'#c7c3b6',metalness:.45,roughness:.31}),'steel',.85),
+  rubber:surfaceDetail(new T.MeshStandardMaterial({color:'#20231f',roughness:.88}),'rubber')
  };
  function panel(w,h,d,r){
   const shape=new T.Shape(),x=-w/2,y=-h/2;

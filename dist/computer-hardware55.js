@@ -1,13 +1,24 @@
 import {LAB_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-322&rev=322';
 import {placeFurniture67,hasComputer67,MONITOR67} from './furniture-assets67.js?v=campus-99';
 import * as T from './vendor/three.module.js';
+import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
+
+// Keep the finish set local to one lab. Matching material IDs let all moving
+// drawers use three instance batches while each keeps its own slide transform.
+export function computerDrawerMaterials(mat){
+ return {
+  tray:surfaceDetail(mat('#a8b6b3',{metalness:.19,roughness:.49}),'steel'),
+  front:surfaceDetail(mat('#d1d5cb',{roughness:.54}),'enamel',1.1),
+  handle:surfaceDetail(mat('#3e5055',{roughness:.55}),'polymer')
+ };
+}
 
 // A single compartment fits beside the existing tower without changing the
 // workstation footprint. Contents keep their original GLB size and transforms.
 export const COMPUTER_DRAWER55=Object.freeze({floor:.62,itemZ:-.25,travel:LAB_DRAWER_TRAVEL});
-export function buildComputerDrawer55({parent,box,rounded,mat,id='computer-drawer',bakeStatic=()=>{}}){
+export function buildComputerDrawer55({parent,box,rounded,mat,id='computer-drawer',bakeStatic=()=>{},materials=computerDrawerMaterials(mat)}){
  const group=new T.Group();group.name=id;parent.add(group);
- const tray=mat('#a8b6b3',{metalness:.12,roughness:.55}),front=mat('#d1d5cb',{roughness:.68}),handle=mat('#3e5055',{roughness:.55});
+ const {tray,front,handle}=materials;
  rounded(tray,[0,.614,-.08],[.54,.012,.65],.003,null,group);
  for(const side of[-1,1])box(tray,[side*.264,.695,-.08],[.012,.15,.65],null,group);
  box(tray,[0,.695,.239],[.54,.15,.012],null,group);
@@ -37,7 +48,10 @@ export function buildDesktop55({parent,box,rounded,mat,x=0,y=0,z=0,id='computer'
 
 export function buildLaptop55({parent,box,rounded,mat,x=0,y=0,z=0,bakeStatic=()=>{}}){
  const root=new T.Group();root.name='teacher-lecture-laptop';root.position.set(x,y,z);parent.add(root);
- const hardware=new T.Group();root.add(hardware);const casing=mat('#525e66',{metalness:.25,roughness:.53}),key=mat('#c7cecf',{roughness:.71}),black=mat('#17272f',{roughness:.8});
+ const hardware=new T.Group();root.add(hardware);
+ const casing=surfaceDetail(mat('#525e66',{metalness:.25,roughness:.48}),'steel',.75);
+ const key=surfaceDetail(mat('#c7cecf',{roughness:.71}),'polymer',.8);
+ const black=surfaceDetail(mat('#17272f',{roughness:.8}),'rubber',.8);
  rounded(casing,[0,.018,0],[.66,.036,.43],.012,null,hardware);rounded(black,[0,.039,.035],[.59,.011,.22],.004,null,hardware);
  for(let row=0;row<4;row++)for(let col=0;col<12;col++)box(key,[-.26+col*.047,.047,-.040+row*.046],[.035,.009,.030],null,hardware);
  rounded(black,[0,.040,-.142],[.20,.004,.075],.005,null,hardware);

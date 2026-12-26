@@ -1,3 +1,4 @@
+import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {POST_RADIUS,postGeometry,postTexture} from './post-timber328.js?v=campus-328&rev=328';
 import {fieldBlocks,createCampusSkyline} from './campus-skyline284.js?v=campus-284&rev=284';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
@@ -373,6 +374,10 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  const stationPrint=print('station');
  const originalPrints=colors.map(m=>m.map);
  const postPaint=mat('#475da5'),railPaint=mat('#edc647');
+ for(const m of [...machineColors,boardTrim,postPaint,railPaint,tray])surfaceDetail(m,'enamel');
+ for(const m of [steel,frame])surfaceDetail(m,'steel');
+ surfaceDetail(stepEdge,'stone');surfaceDetail(cap,'stone',.76);
+ surfaceDetail(felt,'fabric');
  const hurdleGeometry=ownGeo(new T.BoxGeometry());
  const rails=new T.InstancedMesh(hurdleGeometry,railPaint,3);
  const supports=new T.InstancedMesh(hurdleGeometry,postPaint,6);

@@ -1,6 +1,7 @@
 import {POT_MOUTH} from './hotpot-rules94.js?v=campus-322&rev=322';
 import {hotpotFood,setDish} from './hotpot-food94.js?v=campus-94&rev=206';
 import * as T from './vendor/three.module.js';
+import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 
 import {CORRIDOR} from './classroom-layout.js?v=campus-322&rev=322';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=298';
@@ -86,9 +87,14 @@ function bowlGeometry(){
  ];
  const geo=new T.LatheGeometry(profile.map(([x,y])=>new T.Vector2(x,y)),64);
  const points=geo.getAttribute('position'),colors=new T.BufferAttribute(new Float32Array(points.count*3),3);
+ // Feed the spinning marks by distance along the lathe profile. The rolled
+ // lip is a few millimetres wide, while the wall below it is several cm.
+ const arc=[0];
+ for(let i=1;i<profile.length;i++)arc.push(arc[i-1]+Math.hypot(profile[i][0]-profile[i-1][0],profile[i][1]-profile[i-1][1]));
  for(let i=0;i<points.count;i++){
   const row=i%profile.length,v=profile[row][2],warm=1-v;
   colors.setXYZ(i,v,v*(1-.26*warm),v*(1-.48*warm));
+  geo.attributes.uv.setY(i,arc[row]/.32);
  }
  geo.setAttribute('color',colors);return geo;
 }
@@ -122,11 +128,24 @@ export function createHotpotRoom({daylight,parent,box,mat,texture,bakeStatic,fin
  const ownedGeometries=new Set(),ownedMaterials=new Set(),ownedTextures=new Set();
  const ownGeometry=g=>(ownedGeometries.add(g),g),material=(color,extra={})=>{const m=mat(color,extra);ownedMaterials.add(m);return m;};
  const render=(geo,m,p,root=fixed,rotation=null)=>{const mesh=new T.Mesh(geo,m);mesh.position.set(...p);if(rotation)mesh.rotation.set(...rotation);mesh.castShadow=true;mesh.receiveShadow=true;root.add(mesh);return mesh;};
- const grain=texture(512,256,(c,w,h)=>{c.fillStyle='#fff9f3';c.fillRect(0,0,w,h);for(let i=0;i<112;i++){const y=(i*37.71)%h;c.strokeStyle=i%3?'rgba(126,64,19,.085)':'rgba(255,226,142,.16)';c.lineWidth=.5+(i%4)*.36;c.beginPath();c.moveTo(0,y);c.bezierCurveTo(w*.25,y+Math.sin(i)*4,w*.7,y+Math.cos(i)*5,w,y+Math.sin(i*.7)*3);c.stroke();}});ownedTextures.add(grain);grain.wrapS=grain.wrapT=T.RepeatWrapping;
- const wood=material(finishes.veneer?'#ffe4ab':'#dda63e',{map:finishes.veneer||grain,roughness:.42,vertexColors:true});
- const pedestal=material('#a74c2b',{map:grain,roughness:.55,vertexColors:true});
- const screenWood=material('#96482b',{map:grain,roughness:.51,vertexColors:true}),screenLight=material('#ae5939',{map:grain,roughness:.57,vertexColors:true});
- const potSteel=material('#aaa49d',{metalness:.75,roughness:.36,vertexColors:true}),silver=material('#d3cfc0',{metalness:.68,roughness:.29});
+ const veneer=finishes.veneer?.clone()||texture(512,256,(c,w,h)=>{c.fillStyle='#fff9f3';c.fillRect(0,0,w,h);for(let i=0;i<112;i++){const y=(i*37.71)%h;c.strokeStyle=i%3?'rgba(126,64,19,.085)':'rgba(255,226,142,.16)';c.lineWidth=.5+(i%4)*.36;c.beginPath();c.moveTo(0,y);c.bezierCurveTo(w*.25,y+Math.sin(i)*4,w*.7,y+Math.cos(i)*5,w,y+Math.sin(i*.7)*3);c.stroke();}});
+ // Both maple sheets are 2:1. The joinery is unwrapped in metres, including
+ // the uprights on each leaf. Leave the shared classroom veneer untouched.
+ ownedTextures.add(veneer);veneer.wrapS=veneer.wrapT=T.RepeatWrapping;
+ veneer.repeat.set(.5,1);veneer.anisotropy=4;
+ const wood=material(finishes.veneer?'#ffe4ab':'#dda63e',{map:veneer,roughness:.42,vertexColors:true});
+ const pedestal=material(finishes.veneer?'#b96972':'#a74c2b',{map:veneer,roughness:.55,vertexColors:true});
+ const screenWood=material(finishes.veneer?'#a66470':'#96482b',{map:veneer,roughness:.51,vertexColors:true}),screenLight=material(finishes.veneer?'#bf7b8c':'#ae5939',{map:veneer,roughness:.57,vertexColors:true});
+ // A single monochrome strip wraps the entire bowl. Lighter bands scatter
+ // the window reflection a little more than the polished grooves between.
+ const spun=texture(1,128,(ctx,w,h)=>{
+  for(let i=0;i<h;i++){
+   const tone=Math.round(227+10*Math.cos(2*Math.PI*i*5/h)+15*Math.sin(2*Math.PI*i*49/h));
+   ctx.fillStyle=`rgb(${tone},${tone},${tone})`;ctx.fillRect(0,i,w,1);
+  }
+ });
+ spun.colorSpace=T.NoColorSpace;spun.wrapT=T.RepeatWrapping;ownedTextures.add(spun);
+ const potSteel=material('#b3ada6',{map:spun,roughnessMap:spun,metalness:.75,roughness:.406,vertexColors:true}),silver=material('#d3cfc0',{metalness:.68,roughness:.29});
  const broth=material(finishes.broth?'#bc5875':'#860712',{map:finishes.broth||null,roughness:.36,metalness:0});
  // The slab's upper UVs are in metres around its own centre, before batching.
  // The bowl base has a .55 m radius. Soften its shadow out past the flared rim.
@@ -149,6 +168,8 @@ export function createHotpotRoom({daylight,parent,box,mat,texture,bakeStatic,fin
  if(finishes.broth){broth.bumpMap=finishes.broth;broth.bumpScale=.0014;}
  const soupTime={value:0};broth.onBeforeCompile=shader=>{shader.uniforms.hotpotTime=soupTime;shader.vertexShader='uniform float hotpotTime;\n'+shader.vertexShader;shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed.z += .0016 * sin(uv.x*19. + hotpotTime*1.5) * cos(uv.y*17. - hotpotTime);');};broth.customProgramCacheKey=()=> 'hotpot-broth70';
  for(const m of [wood,pedestal,screenWood,screenLight,potSteel,silver,broth])daylight?.bind(m,'fixture');
+ for(const m of [wood,pedestal,screenWood,screenLight])surfaceDetail(m,'polymer',.68);
+ surfaceDetail(silver,'steel',1.05,.67);
  const shadeMaterial=new T.MeshBasicMaterial({color:'#291f17',vertexColors:true,transparent:true,depthWrite:false});
  ownedMaterials.add(shadeMaterial);
  const tops=new Map(),shades=new Map();
@@ -187,7 +208,7 @@ export function createHotpotRoom({daylight,parent,box,mat,texture,bakeStatic,fin
   const plume=render(steamGeo,steamMaterial,[t.x,1.70,t.z],group);plume.name='hotpot-steam-'+t.id;plume.castShadow=false;plume.receiveShadow=false;plume.userData.animated=true;plume.renderOrder=2;steam.push(plume);
  }
  buildScreens(plan,fixed,render,ownGeometry,screenWood,screenLight,silver);
- const rebate=material('#683f2e',{roughness:.64});
+ const rebate=surfaceDetail(material('#683f2e',{roughness:.64}),'oak');
  const hall=new T.Group();hall.name='hotpot-corridor-wainscot';fixed.add(hall);
  if(menus){
 
@@ -196,7 +217,7 @@ export function createHotpotRoom({daylight,parent,box,mat,texture,bakeStatic,fin
    box(rebate,[0,0,0],[1.04,1.57,.046],null,frame);
    box(silver,[0,0,.025],[.979,1.51,.012],null,frame);
    const g=ownGeometry(new T.PlaneGeometry(.945,.945*1.5));
-   const print=material('#fff',{map:menus[i],roughness:.86});
+   const print=surfaceDetail(material('#fff',{map:menus[i],roughness:.86}),'paper',.65);
    render(g,print,[0,0,.034],frame);
   }
  }

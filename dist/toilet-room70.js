@@ -1,4 +1,5 @@
 import * as T from './vendor/three.module.js';
+import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {placeFurniture67} from './furniture-assets67.js?v=campus-99';
 import {stallPoint,stallFrontZ,stallHeight,stallDoorHeight,hasLeftPanel,hasRightPanel,STALL_PIERS,toiletPlanForSeats,toiletDoorPose,TOILET_STALL_SIZE,TOILET_DOOR,TOILET_CABINET,TOILET_SHELVES,TOILET_TRACK,toiletCabinetDoorPose,toiletDoorSolids,toiletCabinetDoorSolids} from './toilet-layout70.js?v=campus-299&rev=299';
 export * from './toilet-layout70.js?v=campus-299&rev=299';
@@ -47,7 +48,9 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
  const own=g=>(geometries.add(g),g),material=(c,o={})=>{const m=mat(c,o);materials.add(m);return m;};
  const render=(g,m,p,root=fixed,r=null)=>{const mesh=new T.Mesh(g,m);mesh.position.set(...p);if(r)mesh.rotation.set(...r);mesh.castShadow=mesh.receiveShadow=true;root.add(mesh);return mesh;};
  const coach=plan.pattern==='coach-washroom';
- const compactLaminate=texture(64,256,(c,w,h)=>{
+ // Only the height gradient uses panel UVs. The finish below is metered
+ // independently so the speckle stays round on the full-width back wall.
+ const compactLaminate=texture(1,256,(c,w,h)=>{
   // BV18CWa6iE7r 00:36 and 01:21. Daylight already shades the lower
   // panels so keep the laminate pale all the way down to its bottom edge.
   const g=c.createLinearGradient(0,0,0,h);
@@ -56,7 +59,6 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
   g.addColorStop(.77,coach?'#e2e5e6':'#e8ecf0');
   g.addColorStop(1,coach?'#c4cdda':'#d7dde4');
   c.fillStyle=g;c.fillRect(0,0,w,h);
-  let seed=314;for(let i=0;i<2200;i++){seed=Math.imul(seed,1664525)+1013904223>>>0;const x=seed%w,y=(seed>>>9)%h;c.fillStyle=i%2?'rgba(88,98,104,.045)':'rgba(253,254,250,.044)';c.fillRect(x,y,1,1);}
  });textures.add(compactLaminate);
  const panel=material('#fff',{map:compactLaminate,roughness:.73,metalness:0}),edge=material('#303a3a',{roughness:.58}),feet=material('#784d47',{roughness:.56}),porcelain=material('#e7e7db',{roughness:.24}),seatMat=material('#f4f2e5',{roughness:.31}),inside=material('#afb5a7',{roughness:.36}),water=material('#8fa79a',{roughness:.18,metalness:.06}),steel=material('#a3aaa5',{metalness:.56,roughness:.31});
  if(!coach){
@@ -66,6 +68,14 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
  }
  daylight?.bind(panel,standaloneFloor?'toiletPanel':'fixture');
  for(const m of [porcelain,seatMat,steel])daylight?.bind(m,'fixture');
+ surfaceDetail(panel,'enamel',1.24);
+ surfaceDetail(edge,'polymer');
+ surfaceDetail(feet,'rubber');
+ surfaceDetail(steel,'steel',1.12,.64);
+ // These are the local fallback materials. The supplied toilet meshes
+ // keep their own glaze, normals and roughness in both washrooms.
+ surfaceDetail(porcelain,'ceramic');
+ surfaceDetail(seatMat,'polymer',.55);
  const woodMap=texture(256,512,(c,w,h)=>{c.fillStyle='#c7bda8';c.fillRect(0,0,w,h);for(let i=0;i<85;i++){const x=(i*43.271)%w;c.strokeStyle=i%3?'rgba(101,77,45,.024)':'rgba(255,241,196,.13)';c.lineWidth=.5+(i%3)*.35;c.beginPath();c.moveTo(x,0);c.bezierCurveTo(x+Math.sin(i)*3,h*.3,x+Math.cos(i)*3,h*.7,x,h);c.stroke();}});textures.add(woodMap);const wood=material('#fff',{map:woodMap,bumpMap:woodMap,bumpScale:.0014,roughness:.60}),shelf=material('#786443',{roughness:.76});
  if(standaloneFloor){
  const floorMap=finishes.tile?.clone()||texture(512,512,(c,w,h)=>{c.fillStyle='#b3c1c3';c.fillRect(0,0,w,h);for(let y=0;y<h;y+=128)for(let x=0;x<w;x+=128){c.fillStyle=((x+y)/128)%2?'#adbdc1':'#b8c6c8';c.fillRect(x+1,y+1,126,126);c.strokeStyle='#9aaeb3';c.lineWidth=1.5;c.strokeRect(x+.5,y+.5,127,127);}});textures.add(floorMap);floorMap.wrapS=floorMap.wrapT=T.RepeatWrapping;// There are four tiles across either source image; keep each tile square.
@@ -154,6 +164,8 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
   ctx.fillStyle=edge;ctx.fillRect(0,0,w,h);
  });textures.add(cubbyMap);
  const cubbyBack=material('#fff',{map:cubbyMap,roughness:.81});
+ surfaceDetail(wood,'enamel',.8,.85);
+ for(const m of [shelf,cubbyBack])surfaceDetail(m,'oak',1.1,.68);
  for(const [index,s] of plan.stalls.entries()){
   const seat=plan.seats[index],point=(x,y,z)=>{const p=stallPoint(s,x,z);return [p.x,y,p.z];};
   const stall=new T.Group();stall.name='toilet-stall-'+s.id;stall.position.set(s.x,0,s.z);stall.rotation.y=s.yaw;fixed.add(stall);
