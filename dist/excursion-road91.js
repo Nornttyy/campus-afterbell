@@ -26,6 +26,20 @@ export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={})
    float foot=1.-smoothstep(.03,1.10,streetFace.x);
    diffuseColor.rgb*=1.-.36*foot*streetFace.y;`);
  };
+ // The foliage casts directional shadows only inside the light camera.
+ // Keep soft local contact on the grass as the coach crosses section seams.
+ const patch=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2);
+ const contact=new T.MeshBasicMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+ contact.onBeforeCompile=shader=>{
+  shader.vertexShader='varying vec3 planting;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+   planting=vec3(position.xz*2.,step(10.,instanceMatrix[0].x));`);
+  shader.fragmentShader='varying vec3 planting;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+   float d=length(planting.xy);
+   float footing=max(abs(planting.x),abs(planting.y));
+   diffuseColor.a=mix(.37*(1.-smoothstep(.08,1.,d))+.29*(1.-smoothstep(0.,.35,d)),
+    .52*(1.-smoothstep(.68,1.,footing)),planting.z);
+   #include <opaque_fragment>`);
+ };
  const fallbackRoad=asphalt?null:new T.MeshStandardMaterial({color:0x696157,roughness:.96});
  // B 06:05 shows a warm grey road with the white and yellow marks
  // distinct from it. The station uses its own dark paving.
@@ -54,7 +68,7 @@ export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={})
  }
  // Counts cover the densest street section. Lights, curbs and window rows
  // are instanced; building a new section never allocates geometry or textures.
- const specs={ground:[box,solid,108,false],asphalt:[box,asphalt||fallbackRoad,2,false],shell:[box,solid,256,false],lamps:[lamp,solid,6,false],windows:[face,glazing,72,false],foliage:[crown,greenery,112,true]};
+ const specs={ground:[box,solid,108,false],asphalt:[box,asphalt||fallbackRoad,2,false],shell:[box,solid,256,false],lamps:[lamp,solid,6,false],windows:[face,glazing,72,false],foliage:[crown,greenery,144,true],contact:[patch,contact,40,false]};
  const sections=Array.from({length:2*ROAD_RADIUS+1},()=>{
   const root=new T.Group();root.name='excursion-road-section';parent.add(root);
   const batches={};for(const [id,[geometry,material,max,shadow]] of Object.entries(specs)){
@@ -72,7 +86,7 @@ export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={})
   // Each side has a character for several adjacent sections, with lots and
   // setbacks determined by the full section index rather than a short cycle.
   const district=sectionRandom(seed^0x78c430,Math.floor(key/3)),parks=[district()<.29,district()<.31];
-  const counts={ground:0,asphalt:0,shell:0,lamps:0,windows:0,foliage:0};
+  const counts={ground:0,asphalt:0,shell:0,lamps:0,windows:0,foliage:0,contact:0};
   function put(kind,color,x,y,z,w,h,d,yaw=0,style=0){
    // Reserve the station at its real arrival position too. Checking each
    // primitive with its extent also catches foliage or rail ends from the next lot.
@@ -93,10 +107,12 @@ export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={})
   function tree(x,z,size,rng=random){
    structure('#68513d',x,1.33*size,z,.25*size,2.66*size,.24*size);
    structure('#74604b',x-.22*size,2.07*size,z,.54*size,.18*size,.17*size);
+   put('contact','#202b23',x,.002,z,6.4*size,1,4.7*size);
    const leaf=TREE[Math.floor(rng()*TREE.length)],t=size*(1.02+rng()*.32);
    for(const [dx,dy,dz,rx,ry,rz] of [[-.86,3.06,-.18,1.50,.98,1.24],[.71,3.21,.34,1.48,1.23,1.52],[-.25,4.02,-.29,1.39,1.12,1.29],[.26,3.76,.86,1.16,.97,1.04],[-.39,3.41,-.94,1.37,.93,1.07]])put('foliage',leaf,x+dx*t,dy*size,z+dz*t,rx*t,ry*t,rz*t,rng()*3);
   }
   function tower(x,z,w,h,depth,side,style,wall,base=0,near=false){
+   if(!base)put('contact','#26352d',x,.002,z,w+4,1,depth+3);
    structure(wall,x,base+h*.5,z,w,h,depth);
    const trim=style===0?'#d3cfc0':style===1?'#d9d5c8':'#b0aba0';
    const eave=near?.47:.14;
@@ -131,7 +147,7 @@ export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={})
   // A wide boulevard and a quiet verge separate the moving railings,
   // intermediate trees and distant blocks. Exclude the real station from
   // the curb, lane markings and street furniture at both ends of the trip.
-  ground('#777a61',middle,-.48,axis,LENGTH,.50,223);
+  ground('#738351',middle,-.48,axis,LENGTH,.50,223);
   put('asphalt','#ffffff',middle,-.129,axis,LENGTH,.17,23.6);
   const left=stationX-8.9-key*LENGTH,right=stationX+15.8-key*LENGTH;
   function strip(color,y,z,height,depth){
@@ -144,7 +160,7 @@ export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={})
   for(const side of [-1,1]){
    // A separate shoulder reaches the foot of the buildings and trees.
    // It stops at the station so it cannot bleed through the bay's paving.
-   strip('#777a61',-.117,axis+side*61.97,.23,99.2);
+   strip('#71824f',-.117,axis+side*61.97,.23,99.2);
    for(const d of [5.03,6.17,10.38])strip('#f3eeda',-.036,axis+side*d,.01,.103);
    strip('#a29a8e',-.058,axis+side*11.6,.184,1.85);
    strip('#b6b0a4',.078,axis+side*10.76,.17,.23);
@@ -212,7 +228,14 @@ export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={})
     const tx=lot+verge()*3,wx=key*LENGTH+tx;
     if(side>0&&wx>stationX-13&&wx<stationX+20)continue;
     if(lot===26&&verge()<.36)continue;
-    tree(tx,axis+side*(13.72+verge()*1.17),.72+verge()*.45,verge);
+    const tz=axis+side*(13.72+verge()*1.17);
+    tree(tx,tz,.72+verge()*.45,verge);
+    // A low mass of shaded leaves links the verge to the tree trunks.
+    // Reuse the foliage batch and keep the station and sidewalk clear.
+    for(const dx of [-1.9,-.34,1.2,2.76]){
+     const h=.76+.22*Math.cos(tx*dx);
+     put('foliage',dx>0?'#657c44':'#58743a',tx+dx,h*.52,tz+.85*side,1.56,h,1.08,.55*dx);
+    }
    }
    for(const x of [4,20,36]){
     if(side>0&&x>left-.4&&x<right+.4)continue;
@@ -252,7 +275,7 @@ export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={})
  }
  function dispose(){
   for(const {root,batches} of sections){batches.windows.geometry.dispose();for(const mesh of Object.values(batches))mesh.dispose();root.removeFromParent();}
-  box.dispose();lamp.dispose();face.dispose();crown.dispose();greenery.dispose();solid.dispose();glazing.dispose();fallbackRoad?.dispose();
+  patch.dispose();contact.dispose();box.dispose();lamp.dispose();face.dispose();crown.dispose();greenery.dispose();solid.dispose();glazing.dispose();fallbackRoad?.dispose();
  }
  return {update,dispose};
 }

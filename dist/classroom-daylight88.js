@@ -3,7 +3,7 @@ import * as T from './vendor/three.module.js';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=298';
 import {SERVING_SOLIDS} from './upper-floors85.js?v=campus-296&rev=296';
 import {toiletPlanForSeats,TOILET_STALL_SIZE,stallPoint} from './toilet-layout70.js?v=campus-299&rev=334';
-import {CLASSROOM,CORRIDOR,OFFICE,teachingRoomHeight,hasWideCourtyard,floorTiles} from './classroom-layout.js?v=campus-334&rev=334';
+import {CLASSROOM,CLASS_TURN,PODIUM,CORRIDOR,OFFICE,teachingRoomHeight,hasWideCourtyard,floorTiles} from './classroom-layout.js?v=campus-334&rev=334';
 // The three colour channels store window bounce near the floor, window bounce
 // at eye height, and light near the suspended tubes in each room. One bilinear
 // lookup covers the architecture on both desktop and touch devices.
@@ -295,6 +295,13 @@ const finishes={
     diffuseColor.rgb*=mix(vec3(.948,.904,.87),vec3(1.,1.,1.01),day88)*mix(.95,1.02,floorBounce);
    }
    diffuseColor.rgb*=vec3(1.02,.985,.965)*mix(.66,1.0,smoothstep(.0,.93,endWall))*(1.0-.32*cove);
+   if(p88.z<${f(CLASSROOM.minZ+.10)}){
+    // The projecting chalk tray screens a wider strip than the board rim.
+    vec2 delta=abs(p88.xy-vec2(${f(CLASS_TURN.x)},2.4))-vec2(3.75,1.09);
+    float rim=1.-smoothstep(.0,.104,length(max(delta,vec2(0.))));
+    float lip=(1.-smoothstep(.0,.235,abs(p88.y-1.278)))*(1.-smoothstep(.0,.16,delta.x));
+    diffuseColor.rgb*=1.-.20*rim-.24*lip;
+   }
   }
   if(hall88){
    float end88=smoothstep(0.0,4.0,${f(CORRIDOR.maxZ)}-p88.z);
@@ -366,6 +373,11 @@ const finishes={
      float towardsPane=smoothstep(.20,.85,day88)*exposed;
      diffuseColor.rgb*=mix(vec3(.95,.96,.99),vec3(1.10,1.105,1.09),towardsPane);
      if(!dayRoom)roughnessFactor=mix(roughnessFactor,.48,towardsPane);
+    }
+    if(ordinaryClass103&&p88.y<.02&&p88.z<${f(CLASS_TURN.z-PODIUM.front+PODIUM.tread+.22)}){
+     vec2 edge=vec2(abs(p88.x-${f(CLASS_TURN.x)})-${f(PODIUM.halfWidth+PODIUM.tread)},p88.z-${f(CLASS_TURN.z-PODIUM.front+PODIUM.tread)});
+     float gap=length(max(vec2(0.),edge));
+     diffuseColor.rgb*=.58+.27*smoothstep(.0,.044,gap)+.15*smoothstep(.01,.21,gap);
     }
    }else{
     diffuseColor.rgb*=mix(vec3(.88,.91,.96),vec3(1.07,1.045,1.01),pool);

@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="./hud-font242.css?v=264">
   <link rel="stylesheet" href="./notebook243.css?v=248">
   <link rel="stylesheet" href="./workshop309.css?v=campus-309&amp;rev=320">
-
+  <link rel="stylesheet" href="./touch-pad336.css?v=campus-336&amp;rev=336">
 </head>
 <body>
 <svg class="icon-defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -122,7 +122,7 @@
     <div class="settings-content"><div class="setting-row"><span id="input-mode-label">操作模式</span><div class="segmented" role="group" aria-labelledby="input-mode-label"><button type="button" data-input-mode="auto" aria-pressed="true">自动识别</button><button type="button" data-input-mode="desktop" aria-pressed="false">电脑端</button><button type="button" data-input-mode="mobile" aria-pressed="false">手机端</button></div></div>
     <label class="range-row" for="sfx-volume"><span>音效<output id="sfx-output">55%</output></span><input type="range" id="sfx-volume" min="0" max="100" value="55"></label>
     <label class="range-row" for="crosshair-size"><span>准星大小 <i id="crosshair-preview" aria-hidden="true"></i><output id="crosshair-output" for="crosshair-size">5 px</output></span><input type="range" id="crosshair-size" min="2" max="20" step="1" value="5"></label>
-    <div class="setting-row"><span>画面质量</span><div class="segmented" role="group" aria-label="画面质量"><button data-quality="high" aria-pressed="true">精致</button><button data-quality="low" aria-pressed="false">流畅</button></div></div>
+    <div class="setting-row"><span>画面质量</span><div class="segmented" role="group" aria-label="画面质量"><button data-quality="high" aria-pressed="true">精致</button><button data-quality="low" aria-pressed="false">流畅</button><button data-quality="ultra" aria-pressed="false" hidden title="高分屏更清晰，渲染负担更高">超清</button></div></div>
     <label class="setting-row" for="motion-toggle"><span>场景动态</span><input id="motion-toggle" type="checkbox" class="switch" checked></label>
     <div class="setting-row"><span>物品握姿</span><a class="paper-button" href="./grip-editor.html" target="_blank" rel="noopener">编辑握姿</a></div>
     <div id="control-settings"></div></div><button class="primary-button compact close" id="settings-done"><span>完成</span><svg><use href="#i-check"/></svg></button>
@@ -134,8 +134,8 @@
   <link rel="modulepreload" href='./peer-room79.js?v=campus-334&amp;rev=334'>
 </template>
 <template id="world-imports">
-  <link rel="modulepreload" href="./classroom.js?v=campus-334&amp;rev=335">
-  <link rel="modulepreload" href="./classroom-game.js?v=campus-334&amp;rev=334">
+  <link rel="modulepreload" href="./classroom.js?v=campus-334&amp;rev=336">
+  <link rel="modulepreload" href="./classroom-game.js?v=campus-334&amp;rev=336">
   <link rel="modulepreload" href="./vendor/three.core.js">
   <link rel="modulepreload" href="./vendor/three.module.js">
   <link rel="modulepreload" href="./vendor/addons/loaders/GLTFLoader.js">
@@ -145,5 +145,5 @@
   <link rel="preload" as="image" crossorigin="anonymous" fetchpriority="low" href="./assets/materials/classroom-board-print259.webp">
 </template>
 <script>if(location.hash==='#play')document.head.append(document.getElementById('world-imports').content);</script>
-<script type="module" src="./app.js?v=campus-334&amp;rev=335"></script>
+<script type="module" src="./app.js?v=campus-334&amp;rev=336"></script>
 </body></html>

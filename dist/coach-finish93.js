@@ -2,6 +2,42 @@ import * as T from './vendor/three.module.js';
 import {BUS,BUS_SEATS,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,COACH_STORAGE,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=334';
 import {sectionRandom} from './excursion-journey91.js?v=campus-93';
 
+// One continuous return around the locker mouth. The front lip, rounded
+// outer case and shaded interior follow the same opening and hinge plane.
+export function coachLockerShell({width,depth,bottom,top},recess){
+ const p=[],uv=[],colors=[],idx=[];
+ const front=-depth*.5,rear=depth*.5-recess;
+ const rows=[
+  [rear,.030,.30],[rear,.009,.38],[rear-.003,.003,.49],[rear-.01,0,.61],
+  [rear-.058,0,.96],[front+.03,0,1],[front+.009,0,1.025],
+  [front+.003,.002,1.13],[front,.009,1.035],[front,.025,.68],
+  [front+.005,.030,.44],[front+.045,.030,.59],[rear-.02,.030,.31]
+ ];
+ // Continuous UVs and a slightly larger roundover on the outside.
+ const n=4,count=4*n;
+ for(const [i,[z,inset,value]] of rows.entries()){
+  const r=.042-inset,hw=width*.5-.042,hh=(top-bottom)*.5+.0155-.042;
+  for(let j=0;j<count;j++){
+   const corner=Math.floor(j/n),a=(corner+(j%n)/(n-1))*Math.PI/2;
+   const x=(corner===0||corner===3?hw:-hw)+r*Math.cos(a);
+   const y=(bottom+top)*.5+(corner<2?hh:-hh)+r*Math.sin(a);
+   p.push(x,y,z);
+   const side=Math.abs(Math.cos(a));
+   uv.push(.5+(x+z*side)/.49,.5+(y-z*(1-side))/.55);
+   const tone=value*(.78+.22*T.MathUtils.smoothstep(y,bottom,top));
+   colors.push(tone,tone,tone);
+   const k=i*count+j,l=i*count+(j+1)%count;
+   const next=(i+1)%rows.length*count;
+   idx.push(k,next+j,l,l,next+j,next+(j+1)%count);
+  }
+ }
+ const g=new T.BufferGeometry();
+ for(const [name,data,size] of [['position',p,3],['uv',uv,2],['color',colors,3]])
+  g.setAttribute(name,new T.Float32BufferAttribute(data,size));
+ g.setIndex(idx);g.computeVertexNormals();
+ return g;
+}
+
 // Upholstered pieces taper and lean independently of the passenger's level
 // sitting surface. The ivory piping follows the same cross section as the pad.
 export function coachPad(rings,{openEnds=false,tones=null,seat=false}={}){
@@ -109,7 +145,7 @@ function passengerPads({width,depth,top,centerZ,headTop}){
     const x=columns[j],edgeIndex=Math.min(j,stride-1-j);
     // The crown is on the back cushion only. The sitting surface stays
     // level under the player's hips and at the original anchor height.
-    const crown=head?.008:T.MathUtils.smoothstep(p.y,.012,.16)*.014;
+    const crown=head?.007:T.MathUtils.smoothstep(p.y,.012,.16)*.014;
     const inset=([.017,.006,.001,0][edgeIndex]??-crown*(1-(x/half)**2));
     const v=p.clone().addScaledVector(miter,-inset);
     const exposure=([.58,.77,.97,1.06,1.02][edgeIndex]??1.04)*tone;
@@ -132,7 +168,7 @@ function passengerPads({width,depth,top,centerZ,headTop}){
    const start=points.length/3,face=[];
    for(let i=0;i<n;i++){
     const k=3*(i*stride+side),x=points[k],y=points[k+1],z=points[k+2];
-    const t=head?.62:.41+.15*T.MathUtils.smoothstep(y-top,-.16,.55);
+    const t=head?.46+.36*T.MathUtils.smoothstep(y-top,.715,.95):.41+.15*T.MathUtils.smoothstep(y-top,-.16,.55);
     points.push(x,y,z);uv.push(z/.34,y/.34);color.push(t,t*.73,t*.88);
     face.push(new T.Vector2(z,y));
    }
@@ -166,10 +202,12 @@ function passengerPads({width,depth,top,centerZ,headTop}){
   [tip-.043,-.13,.44],[tip-.009,-.117,.63],[tip,-.095,.83]
  ],width);
  wrap([
-  [-.236,.643,.28,-.65],[-.204,.678,.54,-.57],[-.193,.728,.97,-.29],
-  [-.206,.81,1.28,.22],[-.229,.852,1.36,.56],[-.25,.868,1.44,.83],
-  [-.342,.868,1.38,.64],[-.382,.832,1.12],[-.389,.718,.74],
-  [-.36,.66,.55],[-.337,.643,.38]
+  [-.246,.643,.26,-.65],[-.223,.657,.41,-.55],[-.204,.682,.6,-.47],
+  [-.194,.719,.86,-.29],[-.193,.764,1.18,-.07],[-.201,.803,1.28,.22],
+  [-.215,.837,1.36,.46],[-.235,.859,1.43,.72],[-.261,.868,1.44,.83],
+  [-.325,.868,1.38,.64],[-.349,.861,1.31,.47],[-.370,.841,1.12],
+  [-.384,.809,.94],[-.389,.763,.83],[-.386,.715,.74],[-.373,.678,.59],
+  [-.354,.654,.45],[-.335,.643,.33]
  ],width*.615,true);
  return {back:cloth[0],head:cloth[1],piping:welt[0],lip:welt[1]};
 }

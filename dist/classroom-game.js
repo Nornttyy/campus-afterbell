@@ -7,10 +7,10 @@ import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-33
 import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-299&rev=334';
 import {dishLabels} from './hotpot-food94.js?v=campus-94&rev=206';
 import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus-271&rev=271';
-import {readControls,actionForCode,keyLabel} from './control-settings64.js?v=campus-249&rev=249';
-import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=334';
+import {readControls,actionForCode,keyLabel} from './control-settings64.js?v=campus-249&rev=336';
+import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=336';
 import {interactionIntent} from './interaction-intent54.js?v=campus-334&rev=334';
-import {createSessionUI} from './session-ui.js?v=campus-334&rev=334';
+import {createSessionUI} from './session-ui.js?v=campus-334&rev=336';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createVisionEffects} from './vision-effects.js?v=campus-111&rev=215';
@@ -310,7 +310,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     const openIntent=lockerLabel?{label:lockerLabel}:interactionIntent(s,target,'E'),closeIntent=interactionIntent(s,target,'Q');session.setActionLabels?.(openIntent,closeIntent);
     let actionText='';
     if(target?.kind==='computer'){
-      if(!p.computerActive)actionText=session.touch?'交互 · 使用电脑':'E 使用电脑';
+      if(!p.computerActive)actionText=session.touch?'使用电脑':'E 使用电脑';
       else if(p.computer?.app==='desktop')actionText=session.touch?'打开应用':'E 打开应用';
     }
     else if(target?.kind==='bell')actionText=queuedBell?.round===round?'正在准备教室…':'E 开始上课';
@@ -343,7 +343,8 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     else if(p.burpReadyLeft>0)actionText='左键 打嗝 · '+Math.ceil(p.burpReadyLeft);
     lastPrompt=openIntent;
     if(hintUntil>performance.now())actionText=interactionHint;
-    if(session.touch)actionText=actionText.replace(/按住 E/g,'按住拿取').replace(/\bE /g,'拿取 · ').replace(/按住 Q/g,'按住返回').replace(/\bQ /g,'返回 · ').replace(/左键/g,'使用');
+    // The pads already show the action. Keep the full verb and hold cue at the reticle.
+    if(session.touch)actionText=actionText.replace(/按住 [EQ] /g,'按住').replace(/\b[EQ] /g,'').replace(/按住左键 */g,'按住').replace(/左键 */g,'');
     if(!session.touch)actionText=actionText.replace(/左键/g,keyLabel(controls.keys.use));
     $('#drawer-hint').textContent='';
     renderUseProgress(s);
