@@ -1,4 +1,4 @@
-import {createDeskSkinSupport} from './desk-rest189.js?v=campus-281&rev=281';
+import {createDeskSkinSupport,deskRestSurface} from './desk-rest189.js?v=campus-281&rev=281';
 import * as T from './vendor/three.module.js';
 import {TEXTBOOK,writingPageY} from './study-book58.js?v=campus-281&rev=281';
 import {STUDENT_PROPORTIONS} from './student-proportions73.js?v=campus-83';
@@ -19,6 +19,16 @@ const castChairFits={
  boy:{lift:.027,ankleLift:.130,paperLift:.022},girl:{lift:.020,ankleLift:.160,paperLift:.029,paperReach:.155},
  glasses:{lift:.035,ankleLift:.160,paperLift:.031},ponytail:{lift:.017,ankleLift:.150,paperLift:.035}
 };
+// Sitting at a standard desk: support the thigh behind the curved lip
+// of the seat. Let the shins hang down from there without stretching them.
+// Each target is measured in the avatar frame, relative to the floor.
+const seatedRestFit={
+ boy:     {lift:.005,forward:-.051,ankleY:.260,ankleZ:.370},
+ girl:    {lift:.016,forward:-.026,ankleY:.250,ankleZ:.355},
+ glasses: {lift:.015,forward:0,ankleY:.240,ankleZ:.370},
+ ponytail:{lift:.015,forward:-.026,ankleY:.250,ankleZ:.385}
+};
+const classroomDesk=deskRestSurface('classroom');
 export function createStudentSize(group,model,bones,variant){
  const factor=STUDENT_PROPORTIONS.height/STUDENT_PROPORTIONS.sourceHeight;
  const sourceScale=model.scale.clone(),sourcePosition=model.position.clone(),saved=new Map();let seatedBlend=0,chairBlend=0,writingLean=0,writingReach=0,pairedBlend=0;
@@ -102,8 +112,11 @@ export function createStudentSize(group,model,bones,variant){
    model.scale.copy(sourceScale).multiplyScalar(factor);model.position.copy(sourcePosition);model.position.y+=anchorY*(1-factor);
    // The original seated clips were fitted to a lower chair. Settle onto
    // this seat board, then solve the shoes and working hands independently.
-   model.position.y+=(.063+seatFit.lift)*chairBlend;
-   const seatForward=seatFit.forward*chairBlend;
+   const fit=cast&&atChair&&resting&&restDesk.top===classroomDesk.top&&restDesk.wristZ===classroomDesk.wristZ
+    ?seatedRestFit[variant]:null;
+   const hipLift=seatFit.lift+(fit?.lift??0);
+   const seatForward=(seatFit.forward+(fit?.forward??0))*chairBlend;
+   model.position.y+=(.063+hipLift)*chairBlend;
    model.position.z+=seatForward;
    armRoots.forEach((b,i)=>b.scale.copy(armScales[i]).multiplyScalar(1/factor));group.updateMatrixWorld(true);
    // A relaxed student's sleeves hang just outside the wide jacket, with
@@ -152,7 +165,7 @@ export function createStudentSize(group,model,bones,variant){
    // into the book. Keep the upper body's established desk reach in world space.
    if(chairBlend>.001){
     const spine=bones.Spine;
-    const back=V().set(0,-seatFit.lift*chairBlend,(.028-seatFit.forward)*chairBlend).applyQuaternion(group.getWorldQuaternion(Q()));
+    const back=V().set(0,-hipLift*chairBlend,.028*chairBlend-seatForward).applyQuaternion(group.getWorldQuaternion(Q()));
     spine.position.copy(spine.parent.worldToLocal(spine.getWorldPosition(V()).add(back)));
     spine.updateWorldMatrix(false,true);
    }
@@ -162,9 +175,10 @@ export function createStudentSize(group,model,bones,variant){
    const upperSupport=tableSupport?1:writingReach;
    if(upperSupport>.001&&seatedBlend>.001&&restraint==='free'){
     const spine=bones.Spine;
-    // Lift only the listening pose, preserving hand and foot anchors.
-    const sitUpright=atChair&&resting?.054:0;
-    const lift=new T.Vector3(0,(.05-.037*chairBlend)*seatedBlend*upperSupport+(resting?.025:0)+sitUpright,resting?restDesk.wristZ-.328:0).applyQuaternion(group.getWorldQuaternion(Q()));
+    // Avoid lifting the shoulders a second time when the palms meet the desk.
+    // The existing arm solver still anchors each palm independently.
+    const sitUpright=resting?(fit ? .019 : atChair ? .079 : .025):0;
+    const lift=new T.Vector3(0,(.05-.037*chairBlend)*seatedBlend*upperSupport+sitUpright,resting?restDesk.wristZ-.328:0).applyQuaternion(group.getWorldQuaternion(Q()));
     spine.position.copy(spine.parent.worldToLocal(spine.getWorldPosition(V()).add(lift)));spine.updateWorldMatrix(false,true);
     const headRotation=bones.Head.getWorldQuaternion(Q()),world=group.getWorldQuaternion(Q()),parent=spine.parent.getWorldQuaternion(Q()),turn=Q().setFromAxisAngle(new T.Vector3(1,0,0).applyQuaternion(world),(.11*seatedBlend-.073*chairBlend)*upperSupport+(resting?(atChair?.164:.24):0)+.115*writingLean+.027*writingReach);
     if(writingReach>.0001)turn.premultiply(Q().setFromAxisAngle(V().set(0,0,1).applyQuaternion(world),.055*writingReach));
@@ -182,11 +196,16 @@ export function createStudentSize(group,model,bones,variant){
      const foot=support[side+'Foot'],target=foot.position.clone();target.x*=factor;target.z*=factor;
      if(chairBlend>.001){
       const sideSign=side==='Left'?1:-1;
-      target.y+=seatFit.ankleLift*chairBlend;
-      target.z+=(sideSign*.009+seatFit.ankleForward)*chairBlend;
+      if(fit){
+       target.y=T.MathUtils.lerp(target.y,fit.ankleY,chairBlend);
+       target.z=T.MathUtils.lerp(target.z,fit.ankleZ,chairBlend);
+      }else{
+       target.y+=seatFit.ankleLift*chairBlend;
+       target.z+=(sideSign*.009+seatFit.ankleForward)*chairBlend;
+      }
       target.x+=sideSign*.009*chairBlend;
       const across=V().set(1,0,0).applyQuaternion(group.getWorldQuaternion(Q()));
-      foot.rotation.premultiply(Q().setFromAxisAngle(across,(.18+sideSign*.025)*chairBlend));
+      foot.rotation.premultiply(Q().setFromAxisAngle(across,(fit ? .215 : .18+sideSign*.025)*chairBlend));
      }
      limb(bones[side+'UpLeg'],bones[side+'Leg'],bones[side+'Foot'],group.localToWorld(target),foot.rotation);
     }
@@ -210,7 +229,9 @@ export function createStudentSize(group,model,bones,variant){
      hand.position.set((left?1:-1)*supportDesk.spread,supportDesk.top+.052,supportDesk.wristZ);
      // Let the heel of the palm bear weight along with the relaxed fingers.
      const across=V().set(1,0,0).applyQuaternion(group.getWorldQuaternion(Q()));
-     hand.rotation.premultiply(Q().setFromAxisAngle(across,-.085));
+     // The shorter forearms need a flatter wrist to keep the cuff off the wood.
+     const wristPitch=fit&&hasGlasses ? -.010 : -.085;
+     hand.rotation.premultiply(Q().setFromAxisAngle(across,wristPitch));
     }
     hand.position.y+=.063*chairBlend*pairedBlend;hand.position.z+=.028*chairBlend*pairedBlend;
     if(writingReach>.0001){

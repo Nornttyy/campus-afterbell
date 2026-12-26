@@ -53,9 +53,9 @@ import {prefersMobileRendering,initialQuality,renderPixelRatio,createRenderBudge
 import {createItemEffects50} from './item-effects50.js?v=campus-274&rev=316';
 import {createBubbleEffects} from './bubble-effects.js?v=campus-111';
 import {CAMPUS_ARTWORK_SOURCES,loadCampusArtwork,prepareEntryArtwork} from './campus-artwork.js?v=campus-249&rev=249';
-import {buildReferenceCampus} from './reference-campus.js?v=campus-322&rev=327';
+import {buildReferenceCampus} from './reference-campus.js?v=campus-322&rev=329';
 import {TEACHER_EYE_HEIGHT} from './classroom-layout.js?v=campus-322&rev=322';
-import {createRoomVariants} from './room-variants.js?v=campus-322&rev=328';
+import {createRoomVariants} from './room-variants.js?v=campus-322&rev=329';
 import {COMPUTER_GAMES,withinComputerReach} from './computer-rules55.js?v=campus-287&rev=287';
 import {createComputerScreenContent,desktopAppAtUV} from './computer-screen55.js?v=campus-287&rev=287';
 import * as THREE from './vendor/three.module.js';
@@ -67,7 +67,7 @@ import {createMapActivityView} from './map-activity-view77.js?v=campus-322&rev=3
 import {dormBodyOffset,DORM_REST_VIEW} from './dorm-layout70.js?v=campus-299&rev=299';
 import {createSchoolMaterialFinish} from './school-material-finish77.js?v=campus-93&rev=212';
 import {createDeskHands,createDeskItem,FOOD_ITEM_KINDS,DESK_ITEM_KINDS,THROWABLE_ITEM_KINDS} from './game-actors.js?v=campus-322&rev=322';
-import {loadStudentAssets} from './student-assets.js?v=campus-322&rev=328';
+import {loadStudentAssets} from './student-assets.js?v=campus-322&rev=329';
 import {CLASSROOM_PROP_SOURCES,restDeskItem} from './prop-assets.js?v=campus-83';
 import {createDrawerPickTarget,pickDrawerItem} from './drawer-picking.js?v=campus-83';
 import {loadDeskModel,loadTeacherModel} from './imported-actors.js?v=campus-322&rev=328';
@@ -762,7 +762,9 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
     campus.setDaylight(active);
     if(active)scene.background=mapVariant==='cleanup'?campus.daylight.afternoonSky:mapVariant==='playground'?campus.daylight.fieldSky:mapVariant==='bus'?campus.daylight.coachSky:['computer','toilet'].includes(mapVariant)?campus.daylight.coolSky:campus.daylight.sky;
     if(grout)grout.moonlight.value=night&&mapVariant==='night'?1:0;
-    contactMat.opacity=active?.80:.62;
+    // The ordinary room already has a per-foot sky mask. A second
+    // dark disk under every table otherwise hides its directional shadow.
+    contactMat.opacity=active ? (mapVariant==='classroom' ? .19 : .80) : .62;
     const dayProfile=active?applyDayMapLighting(mapKind(mapVariant),{ambient,sun,fill,teachingFill,ceilingMaterial}):null;
     if(active)campus.daylight.setSun(sun);
     setCharacterClassroomDay(active,sun,ambient,campus.ceilingRig.visible?campus.daylight:null,mapVariant==='bus'?BUS:null);setCharacterNight(scene,night,active);
