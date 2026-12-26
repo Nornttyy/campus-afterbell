@@ -6,7 +6,10 @@ export const END_ORIGIN=Object.freeze({x:HALL.minX+HALL.maxX,z:HALL.minZ+8.80});
 export function endPoint(x,z){return {x:END_ORIGIN.x-x,z:END_ORIGIN.z-z};}
 export function endBounds(b){return {...b,minX:END_ORIGIN.x-b.maxX,maxX:END_ORIGIN.x-b.minX,minZ:END_ORIGIN.z-b.maxZ,maxZ:END_ORIGIN.z-b.minZ};}
 const liftDoorZ=END_ORIGIN.z-HALL.maxZ;
-export const officePlan=Object.freeze({minX:3.05,maxX:HALL.maxX,minZ:9.02,maxZ:16.94,height:3.92,doorX:9.20,doorMinX:8.30,doorMaxX:10.10});
+// Both swinging leaves meet on the hallway axis. The rendered doors and
+// their swept volumes are derived from these same two jambs.
+const doorCenter=9.20,leafWidth=1.28;
+export const officePlan=Object.freeze({minX:3.05,maxX:HALL.maxX,minZ:9.02,maxZ:16.94,height:3.92,corner:.32,doorX:doorCenter,doorMinX:doorCenter-leafWidth,doorMaxX:doorCenter+leafWidth});
 export const liftPlan=Object.freeze({minX:8.10,maxX:10.60,minZ:liftDoorZ-3,maxZ:liftDoorZ-.20,x:9.35,z:liftDoorZ-1.70});
 
 // Desks, chairs, monitor collisions and drawer targets share the same local axes.
@@ -31,4 +34,4 @@ export const officeChairPlans=Object.freeze(officeDeskPlans.map((d,i)=>Object.fr
 export const officeBoardPlan=Object.freeze({x:8.92,z:16.24});
 
 export const officeShelfCenters=Object.freeze([10.52,12.86,15.20]);
-export const officeBinPlan=Object.freeze({x:officePlan.doorMinX-.60,z:officePlan.minZ+.39});
+export const officeBinPlan=Object.freeze({x:officePlan.maxX-.72,z:officePlan.minZ+.43,width:.36,depth:.52,height:.59});

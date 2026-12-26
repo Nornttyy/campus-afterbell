@@ -2,26 +2,48 @@ import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {POST_RADIUS,postGeometry,postTexture} from './post-timber328.js?v=campus-328&rev=328';
 import {fieldBlocks,createCampusSkyline} from './campus-skyline284.js?v=campus-284&rev=284';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
-import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-322&rev=322';
+import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-334&rev=334';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
-import {createDeskItem} from './game-actors.js?v=campus-322&rev=322';
+import {createDeskItem} from './game-actors.js?v=campus-334&rev=334';
 import {practiceHurdles,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-299&rev=299';
 export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-299&rev=299';
 
 // The reference has an OPEN sports ground, not desks standing on a green floor.
 // The track, platform and vending machines share their placement with the rules.
+const bendSegments=48;
 export function playgroundTrackRing(track,outerRadius,innerRadius){
  const positions=[],uv=[],index=[],samples=[];
- for(let half=0;half<2;half++)for(let i=0;i<=48;i++){const a=half*Math.PI+i/48*Math.PI;samples.push({a,z:half===0?track.straightHalf:-track.straightHalf});}
+ for(let half=0;half<2;half++)for(let i=0;i<=bendSegments;i++){const a=half*Math.PI+i/bendSegments*Math.PI;samples.push({a,z:half===0?track.straightHalf:-track.straightHalf});}
  for(const {a,z}of samples)for(const r of[outerRadius,innerRadius]){const x=track.cx+Math.cos(a)*r,zz=track.cz+z+Math.sin(a)*r;positions.push(x,0,zz);uv.push(x/.85,zz/.85);}
  for(let i=0;i<samples.length;i++){const a=i*2,b=((i+1)%samples.length)*2;index.push(a,a+1,b,b,a+1,b+1);}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(index);g.computeVertexNormals();return g;
 }
+// Only fill the gap outside the curve. Match each chord of the outer track
+// exactly, including the clipped final chord, and share its metre-based UVs.
+function sprintApron(t){
+ const left=t.cx-t.outerRadius,start=t.cz-t.straightHalf;
+ const position=[left,0,start],uv=[left/.85,start/.85],index=[];
+ let lastX=left,lastRun=0;
+ for(let i=1;i<=bendSegments/2;i++){
+  const a=i*Math.PI/bendSegments;
+  const x=t.cx-t.outerRadius*Math.cos(a),run=t.outerRadius*Math.sin(a);
+  const depth=Math.min(run,t.runout),z=start-depth;
+  const edge=lastX+(x-lastX)*(depth-lastRun)/(run-lastRun);
+  const n=position.length/3;
+  position.push(left,0,z,edge,0,z);
+  uv.push(left/.85,z/.85,edge/.85,z/.85);
+  if(n>1)index.push(n-2,n-1,n);
+  index.push(n-1,n+1,n);
+  if(run>=t.runout)break;
+  lastRun=run;lastX=x;
+ }
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(position,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(index);g.computeVertexNormals();return g;
+}
 function playgroundField(track,radius){
  const position=[track.cx,0,track.cz],uv=[track.cx/1.6,track.cz/1.6],index=[];
- for(let half=0;half<2;half++)for(let i=0;i<=48;i++){
-  const a=half*Math.PI+i/48*Math.PI,x=track.cx+Math.cos(a)*radius,z=track.cz+(half===0?track.straightHalf:-track.straightHalf)+Math.sin(a)*radius;
+ for(let half=0;half<2;half++)for(let i=0;i<=bendSegments;i++){
+  const a=half*Math.PI+i/bendSegments*Math.PI,x=track.cx+Math.cos(a)*radius,z=track.cz+(half===0?track.straightHalf:-track.straightHalf)+Math.sin(a)*radius;
   position.push(x,0,z);uv.push(x/1.6,z/1.6);
  }
  const count=position.length/3-1;for(let i=0;i<count;i++)index.push(0,1+(i+1)%count,1+i);
@@ -254,11 +276,15 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  const ring=playgroundTrackRing(t,t.outerRadius,t.innerRadius);add(ring,track,[0,.004,0]);ring.dispose();
  for(let lane=0;lane<=t.laneCount;lane++){const r=t.innerRadius+lane*t.laneWidth,g=playgroundTrackRing(t,r+t.lineWidth/2,r-t.lineWidth/2);add(g,lanePaint,[0,.008,0]);g.dispose();}
  // Extend the near straight beyond the tangent, as on the original sprint start.
- const straightWidth=t.laneWidth*t.laneCount,runZ=t.cz-t.straightHalf-t.runout/2;
- const apron=new T.PlaneGeometry(straightWidth,t.runout);rectangleUV(apron,straightWidth,t.runout,.85);
- add(apron,track,[t.cx-t.outerRadius+straightWidth/2,.005,runZ],[-Math.PI/2,0,0]);apron.dispose();
- for(let lane=0;lane<=t.laneCount;lane++)
-  box(lanePaint,[t.cx-t.outerRadius+lane*t.laneWidth,.0085,runZ],[t.lineWidth,.001,t.runout]);
+ const runZ=t.cz-t.straightHalf-t.runout/2;
+ const apron=sprintApron(t);add(apron,track,[0,.004,0]);apron.dispose();
+ const stripe=new T.PlaneGeometry(t.lineWidth,t.runout);
+ for(let lane=0;lane<=t.laneCount;lane++){
+  const g=add(stripe,lanePaint,[t.cx-t.outerRadius+lane*t.laneWidth,.008,runZ],[-Math.PI/2,0,0]);
+  const {position,uv}=g.attributes;
+  for(let i=0;i<uv.count;i++)uv.setXY(i,position.getX(i)/.85,position.getZ(i)/.85);
+ }
+ stripe.dispose();
  // Broad field markings visible in the reference. No invented sports goal.
  const fieldW=t.innerRadius*1.45,fieldL=t.straightHalf*2+t.innerRadius*1.05;
  for(const x of[-1,1])box(fieldPaint,[t.cx+x*fieldW/2,.007,t.cz],[.065,.004,fieldL]);
@@ -270,31 +296,60 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  for(const gate of [layout.entrance])box(concrete,[b.maxX+.10,-.06,gate.z],[.20,.12,gate.width]);
  const wallSections=layout.colliders.filter(c=>c.id.includes('-wall'));
  const visibleWalls=wallSections.map(w=>w.id.startsWith('playground-east')?{...w,minX:w.minX-.065}:w);
+ // The wire continues above the gate. Use the same world-space weave on
+ // both returns and the lintel, so no half-diamonds jump at their joints.
+ function wireRun(x,z,len,alongZ){
+  const g=panel(fence,[x,3.12,z],len,2,alongZ?Math.PI/2:0,null,'fence');
+  const {position,uv}=g.attributes;
+  for(let i=0;i<uv.count;i++){
+   const distance=alongZ?position.getZ(i)-b.minZ:position.getX(i)-b.minX;
+   uv.setXY(i,distance/.36,(position.getY(i)-2.12)/.36);
+  }
+  for(const y of [2.16,4.14])box(steel,[x,y,z],alongZ?[.04,.04,len]:[len,.04,.04]);
+ }
  for(const w of visibleWalls){
   box(wall,[(w.minX+w.maxX)/2,1.04,(w.minZ+w.maxZ)/2],[w.maxX-w.minX,2.08,w.maxZ-w.minZ]);
   box(coping,[(w.minX+w.maxX)/2,2.10,(w.minZ+w.maxZ)/2],[w.maxX-w.minX+.055,.10,w.maxZ-w.minZ+.055]);
   // Painted low plinth and recessed panel joints give the perimeter thickness.
-  const joint=dark;
-  const alongWallZ=w.maxZ-w.minZ>w.maxX-w.minX;
+  const alongZ=w.maxZ-w.minZ>w.maxX-w.minX;
   box(cap,[(w.minX+w.maxX)/2,.14,(w.minZ+w.maxZ)/2],[w.maxX-w.minX+.022,.28,w.maxZ-w.minZ+.022]);
-  const panelLength=alongWallZ?w.maxZ-w.minZ:w.maxX-w.minX;
-  for(let n=1;n<Math.ceil(panelLength/3.0);n++){
-   const d=-panelLength/2+n*panelLength/Math.ceil(panelLength/3.0);
-   box(cap,[(w.minX+w.maxX)/2+(alongWallZ?0:d),1.15,(w.minZ+w.maxZ)/2+(alongWallZ?d:0)],alongWallZ?[w.maxX-w.minX+.012,1.78,.018]:[.018,1.78,w.maxZ-w.minZ+.012]);
+  const len=alongZ?w.maxZ-w.minZ:w.maxX-w.minX,px=(w.minX+w.maxX)/2,pz=(w.minZ+w.maxZ)/2;
+  const panels=Math.ceil(len/3);
+  for(let n=1;n<panels;n++){
+   const d=(n/panels-.5)*len;
+   box(cap,[px+(alongZ?0:d),1.15,pz+(alongZ?d:0)],alongZ?[w.maxX-w.minX+.012,1.78,.018]:[.018,1.78,w.maxZ-w.minZ+.012]);
   }
-  const alongZ=w.maxZ-w.minZ>w.maxX-w.minX,len=alongZ?w.maxZ-w.minZ:w.maxX-w.minX,px=(w.minX+w.maxX)/2,pz=(w.minZ+w.maxZ)/2;
-  const yaw=alongZ?Math.PI/2:0;panel(fence,[px,3.12,pz],len,2.0,yaw,.51,'fence');
+  wireRun(px,pz,len,alongZ);
   const segments=Math.max(1,Math.ceil(len/1.80));
   for(let i=0;i<=segments;i++)box(steel,[px+(alongZ?0:(i/segments-.5)*len),3.13,pz+(alongZ?(i/segments-.5)*len:0)],[.052,2.14,.052]);
-  for(const y of[2.16,4.14])box(steel,[px,y,pz],alongZ?[.04,.04,len]:[len,.04,.04]);
  }
  const gate=layout.entrance;
- const paneWidth=1.72,paneZ=gate.maxZ+.19+paneWidth/2,paneX=gate.x-.085;
- box(white,[paneX,1.12,paneZ],[.065,1.70,paneWidth+.10]);
-
- box(coping,[gate.x,2.10,gate.z],[.21,.10,gate.width+.06]);
- panel(fence,[gate.x,3.12,gate.z],gate.width,2,Math.PI/2,.51,'fence');
- box(steel,[gate.x,4.14,gate.z],[.04,.04,gate.width+.04]);
+ const returnWall=visibleWalls.find(w=>w.id==='playground-east-wall-b');
+ const lintelX=(returnWall.minX+returnWall.maxX)/2;
+ box(coping,[lintelX,2.10,gate.z],[returnWall.maxX-returnWall.minX+.055,.10,gate.width-.055]);
+ wireRun(lintelX,gate.z,gate.width,true);
+ // 05:10, 08:10 and 09:30 show a single entrance with a divided fixed
+ // window to its right. The closed bay remains solid for sight and physics.
+ const paneWidth=Math.min(1.72,returnWall.maxZ-gate.maxZ-.24);
+ if(paneWidth>.4){
+  const z=gate.maxZ+.16+paneWidth/2,x=returnWall.minX;
+  const bottom=.59,top=1.94,lightBar=1.60;
+  const pane=(m,depth,y,w,h,d,offset=0)=>box(m,[x-depth,y,z+offset],[d,h,w]);
+  // The masonry behind the glass already blocks sunlight. Keep the
+  // shallow pane out of its shadow map to avoid stripes at low settings.
+  const glazing=panel(white,[x-.027,(top+bottom)/2,z],paneWidth-.06,top-bottom-.06,-Math.PI/2,null,'glazing');
+  const frost=new T.Color('#bccacb'),skyLight=new T.Color('#9dbec8');
+  const {position,color}=glazing.attributes;
+  for(let i=0;i<color.count;i++){
+   const tint=position.getY(i)>lightBar?skyLight:frost;
+   color.setXYZ(i,tint.r,tint.g,tint.b);
+  }
+  for(const side of [-1,1])pane(steel,.039,(top+bottom)/2,.052,top-bottom,.077,side*(paneWidth-.052)/2);
+  for(const y of [top-.026,lightBar,bottom+.026])pane(steel,.039,y,paneWidth-.104,.052,.077);
+  pane(frame,.043,(top+lightBar)/2,.033,top-lightBar-.052,.061);
+  pane(frame,.043,(bottom+lightBar)/2,.033,lightBar-bottom-.052,.061);
+  pane(frame,.074,bottom-.019,paneWidth+.086,.038,.145);
+ }
  // Each staircase ends at the edge of the deck. Use the same
  // corner cutouts as the floor surface and projectile collision.
  for(const part of layout.stageParts){
@@ -408,7 +463,6 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   p[1]=Math.max(bottom+h/2,Math.min(top-h/2,p[1]));
   return panel(material,p,w,h,yaw);
  }
- wallPoster(colors[3],[paneX-.037,1.14,paneZ],paneWidth,1.46,-Math.PI/2);
  const bannerZ=layout.vending[0].z-2.3,station=layout.supplySign;
  wallPoster(print('advance'),[b.minX+.023,1.30,bannerZ],4.55,1.35,Math.PI/2);
  wallPoster(stationPrint,[station.x,station.y,station.z],station.width,station.height,station.yaw);
@@ -428,6 +482,11 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  }
  // Keep the poster clear of the pole and its switch when read from the track.
  wallPoster(colors[3],[t.cx-3.45,1.30,b.minZ+.011],5.4,1.8,0);
+ // In the view over the stage (06:00), two blue banners flank the
+ // board on the far wall. The same prints are used beside the track.
+ for(const side of [-1,1]){
+  wallPoster(side>0?colors[1]:colors[0],[t.cx+side*b.width*.25,1.26,b.maxZ-.015],5.4,1.5,Math.PI);
+ }
  const vendingTargets=new Map();
  const buttonGeometry=ownGeo(new T.CylinderGeometry(.080,.084,.037,12).rotateX(Math.PI/2));
  const buttonRed=mat('#d51918',{roughness:.46}),controlBlue=mat('#096ba5',{roughness:.52});
@@ -465,18 +524,27 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   // Continuous exterior ground prevents the arena looking like a floating box.
   box(concrete,[t.cx,-.14,t.cz],[115,.12,115]);
 
-  const skyline=createCampusSkyline(fieldBlocks(layout));
-  // The exposed towers behind the fence in 07:00 and 07:50 have warmer
-  // concrete and lower contrast with distance. Leave their shadows off.
+  // Looking from the timber posts past the blackboard, the tall warm
+  // block is on the right, the shorter one just to its left (05:10, 06:00).
+  const blocks=fieldBlocks(layout);
+  for(const block of blocks){
+   if(block[1]<=b.maxZ)continue;
+   const tall=block[0]>t.cx;
+   block[0]=t.cx-b.width*(tall ? .38 : .20);
+   if(tall)block[5]=0;
+  }
+  const skyline=createCampusSkyline(blocks);
+  // In the long 05:10 sightline the inset windows remain distinct.
+  // Apply distance haze once, without the indoor fade over it.
   skyline.material.color.set('#efe8da');
   const shadeBays=skyline.material.onBeforeCompile;
   skyline.material.onBeforeCompile=function(shader,renderer){
    shadeBays.call(this,shader,renderer);
    shader.fragmentShader=shader.fragmentShader.replace('#include <fog_fragment>',`
     #ifdef USE_FOG
-     gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,.21*smoothstep(22.,74.,vFogDepth));
+     gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,.19*smoothstep(22.,100.,vFogDepth));
     #endif
-    #include <fog_fragment>`);
+    `);
   };
   skyline.material.customProgramCacheKey=()=> 'field-bays-haze';
   ownGeo(skyline.geometry);materials.add(skyline.material);group.add(skyline);
@@ -500,7 +568,7 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  unitBox.dispose();
  for(const {material,geometries:parts,bucket}of batches.values()){
   const geometry=ownGeo(mergeGeometries(parts,false));for(const p of parts)p.dispose();
-  const mesh=new T.Mesh(geometry,material);mesh.name='playground-batch-'+bucket+'-'+material.uuid.slice(0,6);mesh.castShadow=material!==fence;mesh.receiveShadow=mesh.castShadow;geometry.computeBoundingBox();geometry.computeBoundingSphere();group.add(mesh);
+  const mesh=new T.Mesh(geometry,material);mesh.name='playground-batch-'+bucket+'-'+material.uuid.slice(0,6);mesh.castShadow=material!==fence&&bucket!=='glazing';mesh.receiveShadow=mesh.castShadow;geometry.computeBoundingBox();geometry.computeBoundingSphere();group.add(mesh);
  }
  group.userData.layoutEvidence=layout.evidence;group.userData.independentOutdoor=true;
  function updateVending(time,stock){

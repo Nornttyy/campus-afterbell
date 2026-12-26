@@ -1,7 +1,7 @@
-import {buildPlan,toiletDynamicSolids,stallFrontZ,stallPoint} from './toilet-layout70.js?v=campus-299&rev=299';
+import {buildPlan,toiletDynamicSolids,stallFrontZ,stallPoint} from './toilet-layout70.js?v=campus-299&rev=334';
 // The station stays in lift coordinates. The two saloons occupy the same x/z
 // footprint, so a position on the coach includes its deck.
-import {HALL,endBounds,liftPlan} from './campus-ends.js?v=campus-101&rev=189';
+import {HALL,endBounds,liftPlan} from './campus-ends.js?v=campus-101&rev=334';
 const stationEndZ=8.8;
 export const BUS_LIFT_OFFSET=stationEndZ-(HALL.maxZ+.10);
 const schoolCabin=endBounds(liftPlan);

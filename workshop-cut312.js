@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
-import {setCharacterNight} from './character-materials.js?v=campus-322&rev=327';
-import {inks,makeCutArt} from './workshop-cut-art312.js?v=campus-312&rev=322';
+import {setCharacterNight} from './character-materials.js?v=campus-334&rev=334';
+import {inks,makeCutArt} from './workshop-cut-art312.js?v=campus-312&rev=334';
 
 // One offscreen bust and one compositing pass in the existing WebGL context.
 // Screen UVs use the lower-left origin, and stay clear of the centre reticle.

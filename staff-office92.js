@@ -1,6 +1,6 @@
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import * as T from './vendor/three.module.js';
-import {END_ORIGIN,officePlan as office,officeDeskPlans} from './campus-ends.js?v=campus-101&rev=189';
+import {END_ORIGIN,officePlan as office,officeDeskPlans,officeBinPlan as bin} from './campus-ends.js?v=campus-101&rev=334';
 
 // Window bounce is localized to the staffroom. The adjacent hallway shares
 // neither its ceiling finish nor its window, including on the touch renderer.
@@ -22,7 +22,7 @@ export function staffroomFinish(material,kind,day){
      reflectedLight.directDiffuse*=mix(vec3(.77,.81,.79),vec3(.94,.96,.94),cove);`
     :kind==='floor'?`
      // The oak floor carries a baked footprint for each desk in its vertex colours.
-     vec3 woodBounce=mix(vec3(.85,.90,.97),vec3(1.25,1.19,1.10),nearGlass);
+     vec3 woodBounce=mix(vec3(1.40,1.54,1.76),vec3(1.43,1.48,1.38),nearGlass);
      #ifdef USE_COLOR
       woodBounce*=mix(.71,1.0,smoothstep(.45,1.,vColor.r));
      #endif
@@ -53,6 +53,8 @@ export function makeOfficeFloor(material,assets,mesh,parent){
    shade-=.35*Math.exp(-dx*dx*4.5-dz*dz*8);
    shade-=.13*Math.exp(-lx*lx*5-(lz+.91)**2*5);
   }
+  const dx=Math.max(0,Math.abs(x-bin.x)-bin.width*.46),dz=Math.max(0,Math.abs(z-bin.z)-bin.depth*.46);
+  shade-=.31*Math.exp(-28*(dx*dx+dz*dz));
   colors.push(shade,shade,shade);
  }
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));assets.add(geo);
@@ -70,6 +72,7 @@ export function fitOfficeInterior({certificate=null,parent,B,rounded,mat,mesh,te
   put(skirting,x,.065,(minZ+maxZ)/2,.065,.13,maxZ-minZ);
   put(skirting,x,office.height-.145,(minZ+maxZ)/2,.13,.25,maxZ-minZ);
  }
+ put(skirting,middle,office.height-.145,minZ+.028,maxX-minX-.18,.25,.14);
  put(skirting,middle,.065,maxZ-.022,maxX-minX,.13,.064);
  put(skirting,middle,office.height-.145,maxZ-.028,maxX-minX,.25,.14);
  for(const [a,b] of [[minX,office.doorMinX],[office.doorMaxX,maxX]])put(skirting,(a+b)/2,.065,minZ+.02,b-a,.13,.07);
@@ -128,7 +131,7 @@ export function fitOfficeInterior({certificate=null,parent,B,rounded,mat,mesh,te
   const g=c.createLinearGradient(0,h,w,0);g.addColorStop(0,'#8ebbbc');g.addColorStop(.46,'#b5d5d6');g.addColorStop(1,'#d1e7e2');c.fillStyle=g;c.fillRect(0,0,w,h);
   let seed=345;for(let i=0;i<5300;i++){seed=seed*16807%2147483647;const x=seed%w;seed=seed*16807%2147483647;const y=seed%h;c.fillStyle=i%2?'rgba(65,104,106,.055)':'rgba(255,255,255,.10)';c.fillRect(x,y,1,1);}
  });
- const doorGlass=mat('#dfedeb',{map:frost,roughness:.65});
+ const doorGlass=mat('#ccdbde',{map:frost,roughness:.65});
  doorGlass.name='staffroom-opaque-door-glass';
  return doorGlass;
 }

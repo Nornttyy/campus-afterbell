@@ -1,8 +1,8 @@
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {placeFurniture67} from './furniture-assets67.js?v=campus-99';
-import {stallPoint,stallFrontZ,stallHeight,stallDoorHeight,hasLeftPanel,hasRightPanel,STALL_PIERS,toiletPlanForSeats,toiletDoorPose,TOILET_STALL_SIZE,TOILET_DOOR,TOILET_CABINET,TOILET_SHELVES,TOILET_TRACK,toiletCabinetDoorPose,toiletDoorSolids,toiletCabinetDoorSolids} from './toilet-layout70.js?v=campus-299&rev=299';
-export * from './toilet-layout70.js?v=campus-299&rev=299';
+import {stallPoint,stallFrontZ,stallHeight,stallDoorHeight,hasLeftPanel,hasRightPanel,STALL_PIERS,toiletPlanForSeats,toiletDoorPose,TOILET_STALL_SIZE,TOILET_DOOR,TOILET_CABINET,TOILET_SHELVES,TOILET_TRACK,toiletCabinetDoorPose,toiletDoorSolids,toiletCabinetDoorSolids} from './toilet-layout70.js?v=campus-299&rev=334';
+export * from './toilet-layout70.js?v=campus-299&rev=334';
 
 function ellipseRing(outerX,outerZ,innerX,innerZ,height){
  const shape=new T.Shape();shape.absellipse(0,0,outerX,outerZ,0,Math.PI*2,false);const hole=new T.Path();hole.absellipse(0,0,innerX,innerZ,0,Math.PI*2,true);shape.holes.push(hole);
@@ -186,7 +186,21 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
    box(panel,[midX,sideMiddle,-1.198],[rowWidth,height,.045],null,stall);
    box(edge,[midX,sideTop-.015,-1.198],[rowWidth,.035,.057],null,stall);
   }
-  for(const [a,b] of STALL_PIERS)box(panel,[(a+b)/2,sideMiddle,sideEnd],[b-a,height,.045],null,stall);
+  // At 25:00 the front returns are capped individually. Stop the trim
+  // at the hinged leaf, including where two stalls share an interior.
+  for(const [a,b] of STALL_PIERS){
+   const cap=coach?0:.045;
+   box(panel,[(a+b)/2,sideMiddle-cap/2,sideEnd],[b-a,height-cap,.045],null,stall);
+   if(cap){
+    const start=a===-halfWidth&&hasLeftPanel(s)?a+.03:a;
+    const end=b===halfWidth&&hasRightPanel(s)?b-.03:b;
+    box(edge,[(start+end)/2,sideTop-cap/2,sideEnd],[end-start,cap,.051],null,stall);
+    // A slim return at the jamb preserves the closed seam without
+    // creating a sight line through the join or widening the collider.
+    const jamb=a<0?b-.005:a+.005;
+    box(edge,[jamb,TOILET_DOOR.bottom+doorHeight/2,sideEnd],[.009,doorHeight,.049],null,stall);
+   }
+  }
   const fixture=new T.Group();fixture.name='toilet-fixture-'+s.id;fixture.position.set(-.18,0,-.48);stall.add(fixture);
   placeFixture(fixture);
   // Non-rendered anchors survive baking; callers raycast/seat against these
@@ -202,9 +216,12 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
   hinge.position.set(closed.x,0,closed.z);hinge.rotation.y=closed.angle;group.add(hinge);
   const outside=s.hingeAtEnd?-1:1;
   const door=box(panel,[TOILET_DOOR.width/2,TOILET_DOOR.bottom+doorHeight/2,0],[TOILET_DOOR.width,doorHeight,TOILET_DOOR.depth],null,hinge);door.name='toilet-door-'+s.id;door.userData={animated:true,seatId:s.id,doorId:s.id,interaction:'cubicle-door'};
-  box(steel,[TOILET_DOOR.handleX,.91,0],[.098,.148,.057],null,hinge);
-  for(const y of[.49,Math.min(1.55,doorHeight+.105)])render(hingeGeo,steel,[.004,y,0],hinge);
-  for(const side of[-1,1])render(knobGeo,edge,[TOILET_DOOR.handleX,.91,side*.048],hinge);
+  const handleY=coach?.91:1.05;
+  box(steel,[TOILET_DOOR.handleX,handleY,0],[.098,.148,.057],null,hinge);
+  // Put each hinge barrel on the outside of the panel. At the leaf
+  // centre it was entirely buried in the 45 mm laminate.
+  for(const y of[.49,Math.min(1.55,doorHeight+.105)])render(hingeGeo,coach?steel:edge,[.004,y,coach?0:.024*outside],hinge);
+  for(const side of[-1,1])render(knobGeo,edge,[TOILET_DOOR.handleX,handleY,side*.048],hinge);
   const plaque=render(signGeo,signMaps[0],[TOILET_DOOR.width*.56,doorHeight-.06,.027*outside],hinge,[0,s.hingeAtEnd?Math.PI:0,0]);
   plaque.name='toilet-occupancy-'+s.id;
   const notice=render(posterGeo,posterMat,[noticeX,TOILET_DOOR.bottom+doorHeight*.5+.005,-.027*outside],hinge,[0,s.hingeAtEnd?0:Math.PI,0]);

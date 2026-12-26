@@ -1,8 +1,8 @@
 import {createWallFinish} from './wall-finish190.js?v=campus-296&rev=296';
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
-import {DORM_BUNKS,DORM_BEDS,DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_PILLOW,DORM_CABINET,DORM_RUNGS,DORM_SHELVES,DORM_ROOM_BOUNDS,DORM_ROOMS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,DORM_HALL_CABINETS,DORM_TABLE_Z,DORM_BUNK_ROWS,dormDoorPose,dormDoorSolids,dormPoint,dormCabinetDoorPose,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-299&rev=299';
-export * from './dorm-layout70.js?v=campus-299&rev=299';
+import {DORM_BUNKS,DORM_BEDS,DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_PILLOW,DORM_CABINET,DORM_RUNGS,DORM_SHELVES,DORM_ROOM_BOUNDS,DORM_ROOMS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,DORM_HALL_CABINETS,DORM_TABLE_Z,DORM_BUNK_ROWS,dormDoorPose,dormDoorSolids,dormPoint,dormCabinetDoorPose,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-299&rev=334';
+export * from './dorm-layout70.js?v=campus-299&rev=334';
 
 const stateValue=(source,id,fallback)=>{const entry=source instanceof Map?source.get(id):source?.[id];return entry==null?fallback:typeof entry==='number'?Math.max(0,Math.min(1,entry)):typeof entry==='object'?!!entry.open:!!entry;};
 const damp=(a,b,dt)=>a+(b-a)*(1-Math.exp(-10*Math.max(0,Math.min(.1,Number.isFinite(dt)?dt:0))));
@@ -102,9 +102,19 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
      reflectedLight.directDiffuse*=occlusion;
      reflectedLight.indirectDiffuse*=occlusion;
      bounce*=occlusion;`:''}
-    reflectedLight.indirectDiffuse+=diffuseColor.rgb*bounce;`);
+    reflectedLight.indirectDiffuse+=diffuseColor.rgb*bounce;
+    ${surface===plaster?`
+     // Each cabinet casts a short soft return on the wall behind it.
+     // Fold the mirrored rooms, rows and levels into one local distance.
+     float rowDist=min(abs(dormLocal.z-${DORM_BUNK_ROWS[0]}),abs(dormLocal.z-${DORM_BUNK_ROWS[1]}));
+     float levelDist=abs(dormLocal.y-${DORM_CABINET.bottom+DORM_CABINET.height*.5});
+     levelDist=min(levelDist,abs(dormLocal.y-${DORM_CABINET.bottom+DORM_CABINET.levelStep+DORM_CABINET.height*.5}));
+     float shelfDist=length(max(vec2(0.),vec2(rowDist,levelDist)-vec2(${DORM_CABINET.width*.5},${DORM_CABINET.height*.5})));
+     float cupboardShadow=mix(.36,1.,smoothstep(.0,.19,shelfDist));
+     reflectedLight.indirectDiffuse*=cupboardShadow;
+     reflectedLight.directDiffuse*=mix(1.,cupboardShadow,.58);`:''}`);
   };
-  surface.customProgramCacheKey=()=>table?'dorm-table-bounce':'dorm-window-bounce';
+  surface.customProgramCacheKey=()=>table?'dorm-table-bounce':surface===plaster?'dorm-cupboard-wall':'dorm-window-bounce';
  }
  for(const surface of [wood,endWood,mattressMat,pillowMat,lampMat,plaster,paint,curtainMat])roomBounce(surface);
  roomBounce(tableWood,true);

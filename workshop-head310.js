@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-322&rev=327';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=334';
 import {buildWorkshopHair} from './workshop-hair310.js?v=campus-310&rev=310';
 import {paintWorkshopFace,workshopFace} from './workshop-face310.js?v=campus-310&rev=310';
 
