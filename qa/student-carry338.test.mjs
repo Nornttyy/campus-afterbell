@@ -144,3 +144,71 @@ test('actual wrist and finger bases stay at the same depth across all carried ob
   }
  }
 });
+
+test('the student cups the lower can between opposing pads and aims its lid at the player',t=>{
+ t.after(resetHeldSizes);
+ const {frame,left}=fixture(),skin=handSamplingRig(left,{samples:Infinity});
+ for(const size of ['small','normal','large']){
+  setHeldSize('drink',size);
+  let prop;
+  for(let i=0;i<6;i++)({prop}=frame('drink'));
+  const surface=propSurface(prop);
+  const toCan=prop.matrixWorld.clone().invert().multiply(left.group.matrixWorld);
+  const lid=new Vector3(0,1,0).transformDirection(prop.matrixWorld);
+  const towardEye=prop.getWorldPosition(new Vector3()).normalize().negate();
+  assert.ok(lid.dot(towardEye)>.73,size+' lid should face the player');
+  const contact={};
+  for(const name of ['Index','Middle','Pinky','Thumb','Palm']){
+   let gap=Infinity,depth=0;
+   for(const p of skin.points(name)){
+    const sample=surface.query(p.applyMatrix4(toCan));
+    depth=Math.min(depth,sample.signed);
+    if(p.pad&&sample.distance<gap){
+     gap=sample.distance;
+     contact[name]=sample.point.clone();
+    }
+   }
+   assert.ok(gap*prop.scale.x<(name==='Palm'?.0016:.0006),size+' '+name+' gap '+gap);
+   assert.ok(depth*prop.scale.x>-.001,size+' '+name+' sinks into the can');
+  }
+  const radial=p=>new Vector3(p.x,0,p.z).normalize();
+  assert.ok(radial(contact.Thumb).dot(radial(contact.Middle))<-.65,size+' opposing pads');
+  assert.ok(contact.Thumb.y<0&&contact.Palm.y<-.04,size+' support the base');
+ }
+});
+
+test('drinking keeps the can fixed in the palm, opens once and resets on interruption',t=>{
+ t.after(resetHeldSizes);
+ const {frame,left}=fixture();
+ const socket=prop=>left.group.matrixWorld.clone().invert().multiply(prop.matrixWorld);
+ for(const size of ['small','normal','large']){
+  setHeldSize('drink',size);
+  const {prop}=frame('drink'),atRest=socket(prop);
+  for(const progress of [.04,.09,.16,.53,.9,.97]){
+   frame('drink',{holding:true,eating:true,progress});
+   const rel=socket(prop),opening=prop.getObjectByName('opened-drink');
+   assert.ok(opening?.visible);
+   assert.ok(opening.position.equals(prop.userData.biteOrigin));
+   assert.ok(rel.elements.every((v,i)=>Math.abs(atRest.elements[i]-v)<1e-5),size+' slip '+progress);
+  }
+  frame('drink');
+  assert.equal(prop.children.filter(n=>n.name==='opened-drink').length,1);
+  assert.equal(prop.getObjectByName('opened-drink').visible,false);
+  assert.equal(prop.userData.biteOrigin,undefined);
+ }
+});
+
+test('food gestures never reset the chosen prop size, including after releasing early',t=>{
+ t.after(resetHeldSizes);
+ const {frame}=fixture();
+ for(const kind of ['snack','chips','noodles','gum','drink','burger','banana','lunch']){
+  for(const size of ['large','small','normal']){
+   setHeldSize(kind,size);
+   const prop=frame(kind).prop,scale=prop.scale.clone();
+   for(const progress of [.05,.21,.48,0,0]){
+    frame(kind,{holding:!!progress,eating:!!progress,progress});
+    assert.ok(prop.scale.distanceTo(scale)<1e-6,kind+' '+size+' at '+progress);
+   }
+  }
+ }
+});

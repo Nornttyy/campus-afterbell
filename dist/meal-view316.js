@@ -70,7 +70,28 @@ function contents(kind,rim){
  return mesh;
 }
 
+// The can is one mesh, including its raised tab. Follow the slope of the
+// recessed lid opposite that tab. Keep the spray origin on the same opening.
+function openCan(prop){
+ const outlet=new T.Vector3(0,.05345,-.0126);
+ const shape=new T.CircleGeometry(1,24),points=shape.attributes.position;
+ const colors=[];
+ for(let i=0;i<points.count;i++){
+  const color=new T.Color(i===0?0x170e0c:points.getY(i)>.52?0x483c37:0x231b19);
+  colors.push(color.r,color.g,color.b);
+ }
+ shape.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ const open=new T.Mesh(shape,new T.MeshBasicMaterial({vertexColors:true}));
+ open.name='opened-drink';
+ open.scale.set(.0064,.009,1);
+ open.rotation.x=-Math.PI/2-.088;
+ open.position.copy(outlet);
+ prop.add(open);
+ return {open,closed:[],prop,outlet};
+}
+
 function openMeal(prop,kind){
+ if(kind==='drink')return openCan(prop);
  const source=new T.Group(),closed=prop.children.filter(c=>c.visible);
  for(const part of closed)source.add(part.clone());
  const open=openFoodShell(source,kind);

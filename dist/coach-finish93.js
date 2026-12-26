@@ -1,6 +1,8 @@
 import * as T from './vendor/three.module.js';
-import {BUS,BUS_SEATS,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,COACH_STORAGE,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=337';
+import {BUS,BUS_SEATS,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,COACH_STORAGE,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=341';
 import {sectionRandom} from './excursion-journey91.js?v=campus-93';
+
+export const coachFoot=Object.freeze({length:.356,width:.118});
 
 // One continuous return around the locker mouth. The front lip, rounded
 // outer case and shaded interior follow the same opening and hinge plane.
@@ -109,7 +111,7 @@ export function coachPad(rings,{openEnds=false,tones=null,seat=false}={}){
 // A single bent bucket section runs from the front lip up to the shoulders,
 // round the rear shell and under the seat. The welts occupy strips of the
 // section itself, so the trim cannot clip the foam or flicker at a distance.
-function passengerPads({width,depth,top,centerZ,headTop}){
+function passengerPads({width,depth,top,centerZ,headTop,thickness}){
  const tip=centerZ+depth*.5;
  const cloth=[],welt=[];
  function wrap(section,w,head=false){
@@ -198,8 +200,8 @@ function passengerPads({width,depth,top,centerZ,headTop}){
   [-.143,.015,.30,-.63],[-.102,.096,.53,-.72],[-.103,.181,.88,-.25],[-.173,.363,1.18,.02],
   [-.218,.568,1.31,.12],[-.226,.626,1.21,.13,true],[-.241,.647,1.06],
   [-.348,.647,.93],[-.375,.625,.79],[-.389,.573,.76],[-.353,.219,.71],
-  [-.316,.031,.62],[-.279,-.057,.57],[-.223,-.102,.5],[-.147,-.13,.44],
-  [tip-.043,-.13,.44],[tip-.009,-.117,.63],[tip,-.095,.83]
+  [-.316,.031,.62],[-.279,-.046,.57],[-.223,-.081,.5],[-.147,-thickness,.44],
+  [tip-.043,-thickness,.44],[tip-.009,-.094,.63],[tip,-.079,.83]
  ],width);
  wrap([
   [-.246,.643,.26,-.65],[-.223,.657,.41,-.55],[-.204,.682,.6,-.47],
@@ -340,9 +342,11 @@ export function coachFloorOcclusion(c,w,h,deck){
   const pad=COACH_CUSHION[s.surface];
   if(s.surface==='bus-seat'){
    const x=s.x+pad.centerZ;
-   shade(x,s.z,pad.depth*.66,pad.width*.72,.72,deck?.54:.61);
-   shade(x,s.z,.242,.298,.17,.84);
-   shade(s.deskX,s.deskZ,COACH_STORAGE.depth*.7,COACH_STORAGE.width*.75,.57,.40);
+   // The foot runs along X, not across the seat. Only the steel plate
+   // touches the floor. Keep the gap below the suspended drawer legible.
+   shade(x,s.z,pad.depth*.66,pad.width*.72,.66,deck?.47:.38);
+   shade(x,s.z,coachFoot.length,coachFoot.width,.092,.87);
+   shade(s.deskX,s.deskZ,COACH_STORAGE.depth*.7,COACH_STORAGE.width*.75,.54,.32);
   }else{
    const dx=Math.round(Math.sin(s.yaw)),dz=Math.round(Math.cos(s.yaw));
    shade(s.x,s.z,.31,.31,.55,.36);

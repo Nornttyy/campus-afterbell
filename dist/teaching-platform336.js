@@ -2,8 +2,8 @@ import * as T from './vendor/three.module.js';
 
 // Relative linear RGB for the different maple boards under the same light.
 const stock=[
- [.92,1.01,.83],[.98,1.18,1.14],[1.01,1.30,1.35],[1.05,1.44,1.67],
- [.83,.86,.62],[.98,1.15,1.02],[1.01,1.24,1.26],[.94,1.05,.88]
+ [.93,1.08,.82],[.96,1.18,1.01],[.99,1.27,1.15],[1.01,1.34,1.32],
+ [.87,.95,.66],[.97,1.16,.93],[.99,1.22,1.11],[.95,1.11,.85]
 ];
 const trim=.038;
 
@@ -105,13 +105,13 @@ export function platformFinish(material,stage,desk,cabinet=false){
      // Retain the authored cap. The cream laminate underneath has much
      // finer grain than the varnished maple on top.
      float body=1.-smoothstep(1.077,1.092,deckPoint.y);
-     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.669,.623,.520),.96*body);
-     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.778,.478,.192),.60*(1.-body));
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.515,.478,.406),.96*body);
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.689,.467,.182),.74*(1.-body));
      float skirt=1.-smoothstep(.0,.15,deckPoint.y-landing.w);
      float apron=smoothstep(.92,1.085,deckPoint.y)*body;
      diffuseColor.rgb*=1.-.32*skirt-.37*apron;
     `:`
-     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.638,.398,.244),.57);
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.581,.359,.242),.65);
      // Filter only the four edges of the actual cut. A second repeating
      // seam pattern would cross the colour boundaries at the short ends.
      vec2 span=vec2(1.02,.17);
@@ -120,7 +120,10 @@ export function platformFinish(material,stage,desk,cabinet=false){
      vec2 shade=(1.-smoothstep(vec2(0.),pixel+.0017,dist))*min(vec2(1.),.0042/pixel);
      float inset=min(deckPoint.z-landing.x-.004,landing.y-deckPoint.z);
      if(deckPoint.y>landing.w-.0002&&inset>${trim}){
-      diffuseColor.rgb*=1.-.44*max(shade.x,shade.y);
+      diffuseColor.rgb*=1.-.49*max(shade.x,shade.y);
+     }else{
+      // Honey-coloured nosing on the tread and along the back wall.
+      diffuseColor.rgb*=vec3(.982,.80,.52);
      }
      float footprint=length(max(foot,vec2(0.)));
      float contact=.50*exp(-footprint*31.)+.24*exp(-footprint*5.);

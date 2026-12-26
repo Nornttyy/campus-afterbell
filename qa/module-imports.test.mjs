@@ -41,14 +41,13 @@ test('production menu and classroom share one URL per physical module',async()=>
 test('multiplayer worker and authoritative rules use the current release cache key',async()=>{
   const {graph,revision}=await productionGraph();
   const client=await readFile(new URL('../dist/peer-room79.js',import.meta.url),'utf8');
-  // The room host, workshop rules and roster can ship as a patch independent
-  // of the floor rules. Pin the worker to the client's actual import URL.
+  // Bus fixtures affect radio reach and storage. Both the shared floor
+  // rules and the worker must use the same patch as the room client.
   const urlFor=name=>new URL([...graph.get(new URL('../dist/'+name,import.meta.url).pathname)][0]);
   const patch=urlFor('peer-room79.js').searchParams.get('rev');
   assert.match(patch||'',/^\d+$/);
   const roomRevision=revision+'&rev='+patch;
   assert.equal(urlFor('teacher-roster304.js').search,'?v='+roomRevision);
-  const rulesRevision=revision+'&rev='+revision.slice('campus-'.length);
   assert.ok(client.includes(`new URL('./peer-room-worker79.js?v=${roomRevision}'`));
   const chain={
     'peer-room-worker79.js':['peer-room-host79.js'],
@@ -60,9 +59,7 @@ test('multiplayer worker and authoritative rules use the current release cache k
   for(const [file,dependencies]of Object.entries(chain)){
     const source=await readFile(new URL('../dist/'+file,import.meta.url),'utf8');
     for(const name of dependencies){
-      const hostModule=['peer-room-host79.js','room-simulation.js','teacher-roster304.js','teacher-rules.js','classroom-rules.js','workshop-rules309.js'].includes(name);
-      const version=hostModule?roomRevision:rulesRevision;
-      assert.ok(source.includes(`'./${name}?v=${version}'`),`${file} can load stale ${name}`);
+      assert.ok(source.includes(`'./${name}?v=${roomRevision}'`),`${file} can load stale ${name}`);
     }
   }
   for(const name of ['workshop-kits309.js','workshop-pick320.js','workshop-menu309.js','workshop-fx309.js']){

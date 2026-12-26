@@ -1,5 +1,5 @@
 import {Euler,MathUtils,Quaternion,Vector3} from './vendor/three.module.js';
-import {createMealView} from './meal-view316.js?v=campus-316&rev=316';
+import {createMealView} from './meal-view316.js?v=campus-316&rev=341';
 import {isSnack,snackLift} from './snack-motion196.js?v=campus-300&rev=300';
 
 // Centres and angles in the student's body frame (metres below/in front
@@ -27,12 +27,15 @@ export function createStudentViewPose(){
  const restingWrist=new Vector3();
  const offset=new Vector3(),reference=new Vector3(),grasp=new Quaternion();
  const meal=createMealView();
- const fittedDrink=poses.drink.slice();
- fittedDrink[4]=.09; // Show the printed side of the can in the angled grip.
+ // Seat the can diagonally across the palm with the lid facing the player.
+ const fitted={
+  drink:[...poses.drink.slice(0,3),.44791,1.05-Math.PI,-.20788],
+  burger:[...poses.burger.slice(0,3),-.94,1.76,.06]
+ };
  let seatedBefore=false,arrivedAt=-Infinity;
  return {
   // Derive the resting wrist from the actual spicy packet mount once per rig.
-  // Keep the can upright and the screen facing the player by turning the
+  // Aim the lid and the phone screen at the player by turning the
   // item inside that palm frame, never by choosing a new wrist per item.
   fitCarry(grips,studentPalm=false){
    presentation.identity();
@@ -48,7 +51,7 @@ export function createStudentViewPose(){
     carryPalm.premultiply(presentation);
    }
    for(const [kind,pose] of Object.entries(poses)){
-    if(kind!=='snack')grips[kind].rotation.copy(inverse).multiply(facing(studentPalm&&kind==='drink'?fittedDrink:pose));
+    if(kind!=='snack')grips[kind].rotation.copy(inverse).multiply(facing(studentPalm&&fitted[kind]||pose));
    }
    for(const kind of ['ink','smoke','flash'])grips[kind].rotation.setFromEuler(angles.set(0,0,-Math.PI/2));
   },
@@ -73,7 +76,7 @@ export function createStudentViewPose(){
   },
   reset(){meal.reset();this.left=this.right=false;},
   apply({group,arms,prop,kind,drawer,eyeHeight,seated,using,progress,oneHandedBook=false,pickupAge=Infinity,normalMount}){
-   const pose=normalMount&&kind==='drink'?fittedDrink:poses[kind];
+   const pose=normalMount&&fitted[kind]||poses[kind];
    const slide=drawer?.handle?.slide??drawer?.amount??0;
    const {centerX=0,centerZ=-.30,width=.93,depth=.60,lip=.811}=drawer??{};
    // Match the spare hand's depth at this desk. Both palms use the same
@@ -107,13 +110,17 @@ export function createStudentViewPose(){
     const stroke=using&&isSnack(kind)?snackLift(progress):0;
     const hand=arms[0].hand.group;
     if(this.ordinary&&kind==='drink'){
+     if(normalMount&&using)meal.show(prop,kind);
      // Lift from the left of the tray, show the lid, tip the whole grip
      // once and return it. Never pulse a drink like solid food.
      const lift=seated&&!normalMount?1-MathUtils.smoothstep(pickupAge,0,.24):0;
      const sip=using?MathUtils.smoothstep(progress,0,.16)*(1-MathUtils.smoothstep(progress,.86,1)):0;
      reach=Math.max(lift,sip);
-     target.set(-.063-.125*lift+.012*sip,-.314,-.049-.042*lift+.026*sip);
-     angles.set(rx+.69*sip,ry,rz+.28*sip,'ZXY');
+     target.set(-.063-.125*lift+.012*sip,-.314,-.049-.042*lift+(normalMount ? .007 : .026)*sip);
+     // Roll the closed grip and the label together, keeping the base seated
+     // against the palm throughout the lift and the return.
+     if(normalMount)angles.set(MathUtils.lerp(rx,-.285,sip),MathUtils.lerp(ry,.17-Math.PI,sip),MathUtils.lerp(rz,.07,sip),'ZXY');
+     else angles.set(rx+.69*sip,ry,rz+.28*sip,'ZXY');
     }else if(this.ordinary&&openFoods.has(kind)){
      if(using)meal.show(prop,kind);
      // Pivot the whole item towards the mouth. Keep the five small
