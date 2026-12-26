@@ -135,33 +135,13 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  // Approximate fractions of the leaf from research70/first-detail 02:20
  // and third-detail 00:24. The fixed transom is outside these measurements.
  const leafEnamel=mat('#e5e9e9',{roughness:.48,metalness:.025});
- // One plate print shared by all four faces. Keep marks away from the
- // door paint, especially at the short beveled ends of the extrusion.
- const guard=texture(512,304,(c,w,h)=>{
-  c.fillStyle='#fff';c.fillRect(0,0,w,h);
-  let state=403;
-  const rand=()=>((state=Math.imul(1664525,state)+1013904223>>>0)/4294967296);
-  for(let i=0;i<93;i++){
-   const x=w*(.10+rand()*.80),y=h*(.55+rand()*.4);
-   c.beginPath();c.moveTo(x,y);c.lineTo(x+rand()*36-18,y+rand()*8-4);
-   c.lineWidth=.4+rand()*1.4;c.strokeStyle='rgba(60,55,42,'+(.025+rand()*.11)+')';c.stroke();
-  }
-  c.strokeStyle='#b8b9b8';c.lineWidth=2;c.strokeRect(1,1,w-2,h-2);
-  for(const x of [15,w-15])for(const y of [15,h-15]){
-   c.fillStyle='#717575';c.beginPath();c.arc(x,y,4.3,0,Math.PI*2);c.fill();
-   c.fillStyle='#e2e5e4';c.beginPath();c.arc(x,y,3.2,0,Math.PI*2);c.fill();
-   c.fillStyle='#777';c.fillRect(x-2,y-.65,4,1.3);
-  }
- });
- const kickSteel=mat('#95afb9',{map:guard,roughness:.41,metalness:.24});
- const guardShapes=new Map();
  const lightTrim=mat('#84989a',{roughness:.49,metalness:.13});
  const doorPane=mat('#bddeec',{transparent:true,opacity:.72,depthWrite:false,roughness:.55,metalness:0});
  doorPane.name='school-door-pane';
  function classroomDoorLeaf(parent,width,height){
   const centre=width/2,cy=height*.685,windowW=width*.57,windowH=height*.34;
   const sill=cy-windowH/2,head=cy+windowH/2,stile=centre-windowW/2,trim=.037;
-  B(leafEnamel,[0,sill/2,centre],[.060,sill,width],parent);
+  B(leafEnamel,[0,sill/2,centre],[.060,sill,width],parent).name='classroom-door-lower-panel';
   B(leafEnamel,[0,(head+height)/2,centre],[.060,height-head,width],parent);
   for(const z of [stile/2,width-stile/2])B(leafEnamel,[0,cy,z],[.060,windowH,stile],parent);
   // The metal channel surrounds a single pane seen from either side.
@@ -169,14 +149,6 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   for(const y of [sill+trim/2,head-trim/2])B(lightTrim,[0,y,centre],[.074,trim,windowW-2*trim],parent);
   B(doorPane,[0,cy,centre],[.010,windowH-2*trim,windowW-2*trim],parent).name='classroom-door-glass';
   for(const side of [-1,1]){
-   const plate=rounded(kickSteel,[side*.035,height*.146,centre],[.012,height*.215,width*.685],.004,null,parent);
-   plate.name='classroom-door-kick-plate';
-   if(!guardShapes.has(plate.geometry)){
-    const g=plate.geometry.clone(),{position,uv}=g.attributes;
-    for(let i=0;i<position.count;i++)uv.setXY(i,.5+position.getZ(i)/(width*.685),.5+position.getY(i)/(height*.215));
-    guardShapes.set(plate.geometry,g);assets.add(g);
-   }
-   plate.geometry=guardShapes.get(plate.geometry);
    const y=height*.415,z=width*.91;
    rounded(seal,[side*.037,y,z],[.017,.245,.078],.006,null,parent);
    for(const h of [y-.074,y+.074])B(edge,[side*.061,h,z],[.043,.018,.024],parent);
@@ -958,7 +930,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  // The door moves independently of the fixed frame. Apply the finish to
  // each original material before daylight and fluorescent light are bound.
  for(const m of [blue,sashPaint,doorPaint,leafEnamel,skirting,lightTrim,baySkirt,cabinetEnamel,cabinetPaint,cabinetBack,lockerShell,lockerFace])surfaceDetail(m,'enamel');
- for(const m of [kickSteel,edge,frameLip,frameGroove,chairMetal])surfaceDetail(m,'steel');
+ for(const m of [edge,frameLip,frameGroove,chairMetal])surfaceDetail(m,'steel');
  for(const m of [seal,receiver])surfaceDetail(m,'rubber',.8);
  surfaceDetail(phoneGreen,'polymer');
  surfaceDetail(windowCloth,'fabric',1.03,1.25);
