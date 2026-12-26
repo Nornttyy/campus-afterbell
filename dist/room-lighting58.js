@@ -18,7 +18,7 @@ export const DAY_SUN_SCALE=.75;
 const classroom={ambient:4.72,sky:'#f7f7f8',ground:'#ede7dd',fill:.84,teaching:.86,sunColor:'#fff0df',ceiling:'#d7d7d8'};
 const mapDay={
  cleanup:{ambient:2.48,sky:'#ffe5d5',ground:'#c1a6a0',sunColor:'#ffbd79',fill:.28,teaching:.36,ceiling:'#f0d9c9',direct:5.30,exposure:1.12},
- classroom:{ambient:4.10,sky:'#f0f8ff',ground:'#e2e1dc',fill:.35,teaching:.49,sunColor:'#fff8e9',ceiling:'#f0f2f0',direct:5.16,exposure:1.17},
+ classroom:{ambient:4.12,sky:'#f6f9fb',ground:'#e7dfd6',fill:.40,teaching:.51,sunColor:'#fff2d9',ceiling:'#efe9e2',direct:4.64,exposure:1.17},
  tiered:{ambient:4.30,sky:'#f6faff',ground:'#e1dfd8',fill:.30,teaching:.43,sunColor:'#fff9f1',ceiling:'#f5f8f7',direct:4.48,exposure:1.18},
  computer:{ambient:3.86,sky:'#e9f6ff',ground:'#d8d7d4',fill:.35,teaching:.48,sunColor:'#fff9ed',ceiling:'#e6e6e3',direct:4.70,exposure:1.15},
  toilet:{ambient:3.84,sky:'#f2f7fc',ground:'#c7cdd1',fill:.27,teaching:.37,sunColor:'#fbfffc',ceiling:'#e3e7ed',direct:4.32,exposure:1.10},
