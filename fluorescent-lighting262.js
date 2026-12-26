@@ -6,25 +6,27 @@ const cap=3.0, halfTube=.585;
 const clamp01=value=>Math.max(0,Math.min(1,value));
 const distanceToRoom=(v,min,max)=>Math.max(min-v,0,v-max);
 
-function deskTransmission(desks,x,y,z,lampX,lampY,lampZ){
- if(!desks.length||y>=.98)return 1;
- const t=(.98-y)/(lampY-y),hitX=x+(lampX-x)*t,hitZ=z+(lampZ-z)*t;
+function deskTransmission(desks,x,y,z,lampX,lampY,lampZ,top=.98){
+ if(!desks.length||y>=top)return 1;
+ const t=(top-y)/(lampY-y),hitX=x+(lampX-x)*t,hitZ=z+(lampZ-z)*t;
+ let edge=.12;
  for(const desk of desks){
   const dx=hitX-desk.x,dz=hitZ-desk.z;
   const outside=Math.max(Math.abs(dx*desk.cos-dz*desk.sin)-desk.width/2,
                          Math.abs(dx*desk.sin+dz*desk.cos)-desk.depth/2);
-  if(outside<.12)return .13+.87*T.MathUtils.smoothstep(outside,-.12,.12);
+  edge=Math.min(edge,outside);
+  if(edge<=-.12)return .13;
  }
- return 1;
+ return .13+.87*T.MathUtils.smoothstep(edge,-.12,.12);
 }
 
-function bake(rooms){
+function bake(rooms,previous=null){
  const minY=-.04-Math.max(...rooms.map(r=>r.maxLift??0));
  const min=new T.Vector3(Math.min(...rooms.map(r=>r.minX))-.15,minY,Math.min(...rooms.map(r=>r.minZ))-.15);
  const max=new T.Vector3(Math.max(...rooms.map(r=>r.maxX))+.15,Math.max(...rooms.map(r=>r.height))+.07,Math.max(...rooms.map(r=>r.maxZ))+.15);
  const span=max.clone().sub(min);
  const w=Math.ceil(span.x/.40)+1,h=Math.ceil(span.y/.28)+1,d=Math.ceil(span.z/.40)+1;
- const data=new Uint8Array(w*h*d*4);
+ const data=previous?.texture.image.data??new Uint8Array(w*h*d*4);
  const blockers=new Map(rooms.map(room=>[room,(room.desks||[]).map(desk=>({...desk,cos:Math.cos(desk.yaw),sin:Math.sin(desk.yaw)}))]));
  const emitters=new Map(rooms.map(room=>[room,room.lamps.flatMap(lamp=>[-1,1].map(sign=>({
   x:lamp.x,y:lamp.y,z:lamp.z+sign*(lamp.halfLength??halfTube)*.57
@@ -36,9 +38,11 @@ function bake(rooms){
    const distance=distanceToRoom(x,r.minX,r.maxX)**2+distanceToRoom(z,r.minZ,r.maxZ)**2;
    if(distance<closest){nearest=r;closest=distance;}
   }
+  if(previous&&nearest!==rooms[2])continue;
   const desks=blockers.get(nearest),samples=emitters.get(nearest),indirect=nearest.housingSpill??.17;
   for(let iy=0;iy<h;iy++){
    const y=min.y+span.y*iy/(h-1);
+   if(previous&&y>=nearest.deskHeight)break;
    let energy=0,mx=0,my=0,mz=0;
    for(const lamp of samples){
     const dx=lamp.x-x,dy=lamp.y-y,dz=lamp.z-z;
@@ -50,7 +54,7 @@ function bake(rooms){
     const directed=nearest.reflector?1.5*cosine*cosine:cosine;
     const emission=indirect+(1-indirect)*directed;
     const cutoff=1-T.MathUtils.smoothstep(rr,41,85);
-    const light=.5*nearest.power*emission*cutoff/(1.05+rr)*deskTransmission(desks,x,y,z,lamp.x,lamp.y,lamp.z);
+    const light=.5*nearest.power*emission*cutoff/(1.05+rr)*deskTransmission(desks,x,y,z,lamp.x,lamp.y,lamp.z,nearest.deskHeight);
     energy+=light;mx+=light*dx*inv;my+=light*dy*inv;mz+=light*dz*inv;
    }
    const i=4*((iz*h+iy)*w+ix),scale=127.5/Math.max(.0001,energy);
@@ -58,6 +62,7 @@ function bake(rooms){
    data[i+3]=Math.round(255*(1-Math.exp(-energy/cap)));
   }
  }
+ if(previous){previous.texture.needsUpdate=true;return previous;}
  const texture=new T.Data3DTexture(data,w,h,d);
  texture.name='school-fluorescent-irradiance';texture.format=T.RGBAFormat;
  texture.minFilter=texture.magFilter=T.LinearFilter;texture.needsUpdate=true;
@@ -87,8 +92,21 @@ export function createFluorescentLighting(campusRooms,assets){
   schoolTubeStep:{value:new T.Vector3()},schoolTubeBias:{value:new T.Vector3()},schoolStationOffset:{value:0},schoolTubeHeights:{value:new T.Vector3()},
   schoolClassBounds:{value:new T.Vector4()},schoolClassLift:{value:0},schoolClassOutput:{value:1}
  };
- const bound=new WeakSet(),plans={campus:{rooms:campusRooms},station:null};
- let selected=null;
+ const bound=new WeakSet(),plans={campus:{rooms:[...campusRooms]},station:null};
+ // The lamp volume is shared between floors. Only redo the cells below
+ // the writing surface on a change of desks, including leaving this room.
+ let deskLayout='',selected=null;
+ function setClassroomDesks(seats){
+  const plan=plans.campus,room=plan.rooms[2];
+  if(!room)return;
+  const key=seats.map(s=>[s.deskX,s.deskZ,s.yaw||0].join(',')).join('|');
+  if(key===deskLayout)return;
+  deskLayout=key;
+  plan.rooms[2]={...room,deskHeight:.875,desks:seats.map(s=>({
+   x:s.deskX,z:s.deskZ,yaw:s.yaw||0,width:1.198,depth:.846
+  }))};
+  if(plan.field)bake(plan.rooms,plan.field);
+ }
  function activate(day,map,classroomLift=0){
   const plan=map==='bus'?plans.station:plans.campus;
   uniforms.schoolTubesOn.value=Boolean(day&&plan);
@@ -139,6 +157,6 @@ export function createFluorescentLighting(campusRooms,assets){
   m.customProgramCacheKey=()=>key+'-fluorescent270';m.needsUpdate=true;
  }
  function bind(root){root.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material])bindMaterial(m);});}
- return {activate,bind,registerStation(room){plans.station={rooms:[room]};},
+ return {activate,bind,setClassroomDesks,registerStation(room){plans.station={rooms:[room]};},
   setStationOffset(x){if(selected===plans.station)uniforms.schoolStationOffset.value=x;}};
 }
