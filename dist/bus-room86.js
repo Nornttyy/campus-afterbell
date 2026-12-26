@@ -12,6 +12,20 @@ import {seatPads,stationBay,stationFrost,stationSunlight,coachFloorOcclusion,que
 import {paintCityBays,paintFoliage} from './excursion-city93.js?v=campus-296&rev=322';
 import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=334';
 
+// Adjacent lockers share a single framed panel on the aisle side. Keep their
+// seat IDs, moving drawers and collision volumes independent.
+export function coachPanelSpans(){
+ const {endWidth}=COACH_STORAGE,spans=[];
+ const ends=BUS_SEATS.filter(hasCoachBulkhead).sort((a,b)=>a.deskZ-b.deskZ);
+ for(const {busDeck,deskX,deskZ} of ends){
+  const start=deskZ-endWidth/2,end=deskZ+endWidth/2;
+  const span=spans.find(p=>p.busDeck===busDeck&&p.deskX===deskX&&Math.abs(p.end-start)<1e-6);
+  if(span)span.end=end;
+  else spans.push({busDeck,deskX,start,end});
+ }
+ return spans;
+}
+
 export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationDoorModel,roleLocker,schoolBell,hallLamp,boardInk,stationFloor,fluorescents,finishes={}}){
  const group=new T.Group();group.name='excursion-ground-floor';scene.add(group);group.visible=false;
  const shells=[],chairs=new Map(),cabinets=new Map(),lockers=[],owned=new Set(),ownedTextures=[],leaves=[],wheels=[];
@@ -790,7 +804,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   const cabinetFace=C('#536968',.69),cabinetFrame=C('#51524d',.56);
   // Recessed panel in the transverse partitions. The reflected return
   // and contact strip are part of the finish, not coplanar trim meshes.
-  cabinetFace.map=texture(512,256,(c,w,h)=>{
+  cabinetFace.map=texture(1024,256,(c,w,h)=>{
    const g=c.createLinearGradient(0,0,0,h);
    for(const [u,color] of [[0,'#c8d6d7'],[.24,'#fff'],[1,'#c6d7d8']])g.addColorStop(u,color);
    c.fillStyle=g;c.fillRect(0,0,w,h);
@@ -945,6 +959,12 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
    };
    material.customProgramCacheKey=()=>'coach-window-transmission327-'+(ground?'rubber':material===liner?'liner':material===riser||material===rearRiser?'step':material===felt?'cloth':material===cab?'case':material===doorLaminate?'door':'base');
   }
+  for(const {busDeck,deskX,start,end} of coachPanelSpans()){
+   const {depth,top,endDepth,faceDepth,faceInset}=COACH_STORAGE;
+   const x=deskX+depth/2,y=(busDeck?U:L)+(top+.077)/2,z=(start+end)/2;
+   B(cabinetFrame,x-endDepth/2,y,z,end-start,top+.077,endDepth,coachShell,[0,Math.PI/2,0]);
+   B(cabinetFace,x+faceDepth/2-faceInset,y,z,end-start,top+.042,faceDepth,coachShell,[0,Math.PI/2,0]);
+  }
   for(const s of BUS_SEATS){const h=s.busDeck?U:L,g=new T.Group();g.position.set(s.x,h,s.z);g.rotation.y=s.yaw;vehicle.add(g);chairs.set(s.id,g);
    const tableSeat=s.surface==='bus-table';
    if(tableSeat){
@@ -969,11 +989,6 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
    cabinet.rotation.y=s.yaw;vehicle.add(cabinet);
    const height=top-bottom,face=-depth/2;
    const bulkhead=hasCoachBulkhead(s);
-   if(bulkhead){
-    const {endWidth,endDepth,faceDepth,faceInset}=COACH_STORAGE;
-    B(cabinetFrame,0,(top+.077)/2,(depth-endDepth)/2,endWidth,top+.077,endDepth,cabinet);
-    B(cabinetFace,0,(top+.077)/2,(depth+faceDepth)/2-faceInset,endWidth,top+.042,faceDepth,cabinet);
-   }
    // Stop the shelves at the end panel, keeping the drawer face aligned.
    const insetBack=bulkhead?COACH_STORAGE.endDepth:0;
    for(const side of [-1,1])B(cab,side*(width/2-.015),(bottom+top)/2,-insetBack/2,.03,height-.031,depth-insetBack,cabinet);
