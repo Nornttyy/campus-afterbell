@@ -2,7 +2,7 @@ import {CHALK_AXIS,chalkStroke} from './teacher-hand-pose278.js?v=campus-281&rev
 import {createDeskSkinSupport} from './desk-rest189.js?v=campus-281&rev=281';
 import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-322&rev=327';
 import {TEACHER_PROPORTIONS} from './teacher-proportions73.js?v=campus-83';
-import {createFacialEffects} from './facial-effects64.js?v=campus-300&rev=300';
+import {createFacialEffects} from './facial-effects64.js?v=campus-300&rev=328';
 import {requireModelBudget} from './model-budget64.js';
 import {createCapturePose} from './capture-poses.js?v=campus-83&rev=306';
 import * as THREE from './vendor/three.module.js';

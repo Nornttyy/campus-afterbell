@@ -6,6 +6,7 @@ import {createRiggedStudent} from '../dist/student-assets.js';
 import {loadGeometry} from './gltf-geometry.mjs';
 import {sampleActorHeading,captureBodyYaw,captureHeadLook} from '../dist/classroom.js';
 import {ClassroomRound} from '../dist/classroom-rules.js';
+import {POST_RADIUS} from '../dist/post-timber328.js';
 import {DETENTION} from '../dist/classroom-layout.js';
 const V=(...args)=>new T.Vector3(...args);
 const cases=[['boy','student-boy-v4.glb'],['girl','student-girl-v4.glb'],['glasses','student-glasses-v2.glb'],['ponytail','student-ponytail-v1.glb']];
@@ -30,7 +31,7 @@ for(const [variant,file] of cases)test(`${variant}: original rig bends both arms
     for(let i=0;i<position.count;i++){let weight=0;for(let j=0;j<4;j++)if(skinIndex.getComponent(i,j)===joint)weight+=skinWeight.getComponent(i,j);if(weight<=.55)continue;const p=V().fromBufferAttribute(position,i);mesh.applyBoneTransform(i,p);points.push(actor.group.worldToLocal(mesh.localToWorld(p)));}
    });
    assert.ok(points.length>3,'sample the actual skin, not only bone tips');
-   const center=points.reduce((sum,p)=>sum.add(p),V()).multiplyScalar(1/points.length),outside=points.filter(p=>Math.hypot(p.x,p.z+.39)>.085).length/points.length;
+   const center=points.reduce((sum,p)=>sum.add(p),V()).multiplyScalar(1/points.length),outside=points.filter(p=>Math.hypot(p.x,p.z+.39)>POST_RADIUS).length/points.length;
    if(center.z<-.31&&outside>.6)validDigits++;
   }
   assert.ok(validDigits>=2,`${side}: fingers should remain behind and outside the post`);
@@ -64,12 +65,12 @@ for(const [variant,file] of cases)test(`${variant}: full rule/scene/rig chain pu
  renderState(round.snapshot(),1);assert.equal(heading.yaw,pupil.seatYaw);
  round.teacher.x=pupil.x;round.teacher.z=pupil.z+.9;round._stun(pupil);round._grab(pupil);round.teacher.x=post.x;round.teacher.z=post.z+1.1;assert.equal(round._bind(post.id),true);renderState(round.snapshot(),2);
  const head=actor.bones.Head.getWorldPosition(V()),forward=facePoint().sub(head);forward.y=0;forward.normalize();const away=V(pupil.x-post.x,0,pupil.z-post.z).normalize();assert.ok(forward.dot(away)>.98,'visible face must point away from its wooden post');
- for(const side of ['Left','Right']){const wrist=actor.bones[side+'Hand'].getWorldPosition(V());assert.ok(wrist.clone().sub(head).dot(forward)<-.28,'wrist appears in front of the actual visible face');const finger=actor.bones[side+'HandMiddle3'].getWorldPosition(V());assert.ok(finger.clone().sub(V(post.x,finger.y,post.z)).dot(forward)<.025,'fingers must reach around the sides of the actual wood, not an assumed local axis');assert.ok(Math.hypot(finger.x-post.x,finger.z-post.z)>.085,'fingers buried in wood');}
+ for(const side of ['Left','Right']){const wrist=actor.bones[side+'Hand'].getWorldPosition(V());assert.ok(wrist.clone().sub(head).dot(forward)<-.28,'wrist appears in front of the actual visible face');const finger=actor.bones[side+'HandMiddle3'].getWorldPosition(V());assert.ok(finger.clone().sub(V(post.x,finger.y,post.z)).dot(forward)<.025,'fingers must reach around the sides of the actual wood, not an assumed local axis');assert.ok(Math.hypot(finger.x-post.x,finger.z-post.z)>POST_RADIUS,'fingers buried in wood');}
  const held=sampleActorHeading(heading,{...pupil,yaw:Math.PI/2},time+1/60,captureBodyYaw(pupil,round.snapshot()));assert.ok(Math.abs(Math.atan2(Math.sin(held.yaw-heading.yaw),Math.cos(held.yaw-heading.yaw)))<1e-6,'mouse head turn changes bound body alignment');
  actor.dispose();
 });
 
-for(const [variant,file]of cases)test(`${variant}: actual head/hair and finger skin clear the tapered wood throughout bound struggle and camera turns`,async()=>{
+for(const [variant,file]of cases)test(`${variant}: actual head/hair and finger skin clear the upright timber throughout bound struggle and camera turns`,async()=>{
  const actor=createRiggedStudent(await loadGeometry(file),{variant,seated:false});let time=0;
  const samples={head:[],digits:[]};
  actor.group.traverse(mesh=>{if(!mesh.isSkinnedMesh)return;const {position,skinIndex,skinWeight}=mesh.geometry.attributes;
@@ -82,9 +83,7 @@ for(const [variant,file]of cases)test(`${variant}: actual head/hair and finger s
   for(let i=0;i<120;i++){
    actor.update(time+=1/60);if(i<65||i%10)continue;actor.group.updateMatrixWorld(true);actor.group.traverse(m=>{if(m.isSkinnedMesh)m.skeleton.update();});
    for(const [kind,list]of Object.entries(samples)){let nearest=Infinity;for(const {mesh,i}of list){const p=V().fromBufferAttribute(mesh.geometry.attributes.position,i);mesh.applyBoneTransform(i,p);actor.group.worldToLocal(mesh.localToWorld(p));
-    // The formal scene lifts a bound pupil 20cm and uses a tapered cylinder:
-    // bottom radius .10m, top .085m, height 2.06m.
-    const radius=.10-.015*Math.max(0,Math.min(1,(p.y+.20)/2.06));nearest=Math.min(nearest,Math.hypot(p.x,p.z+.39)-radius);
+    nearest=Math.min(nearest,Math.hypot(p.x,p.z+.39)-POST_RADIUS);
    }shape[kind]=Math.min(shape[kind],nearest);if(kind==='digits')shape.contact=Math.max(shape.contact===Infinity?0:shape.contact,nearest);}
   }
  }

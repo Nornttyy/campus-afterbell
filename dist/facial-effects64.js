@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {SHADED_FACE_ALPHA} from './surface-contact281.js?v=campus-294&rev=294';
+import {SHADED_FACE_ALPHA} from './surface-contact281.js?v=campus-294&rev=328';
 import {sculptStudentFace} from './student-face-shape75.js?v=campus-285&rev=285';
 import {uniformCrestCenter} from './uniform-detail102.js?v=campus-300&rev=300';
 import {STUDENT_EYE_REGIONS,STUDENT_FRINGE_Y} from './student-eyes56.js?v=campus-297&rev=297';

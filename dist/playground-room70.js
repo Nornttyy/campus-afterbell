@@ -1,3 +1,4 @@
+import {POST_RADIUS,postGeometry,postTexture} from './post-timber328.js?v=campus-328&rev=328';
 import {fieldBlocks,createCampusSkyline} from './campus-skyline284.js?v=campus-284&rev=284';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-322&rev=322';
@@ -34,10 +35,10 @@ function surfaceTexture(type){
  }
  const size=256,data=new Uint8Array(size*size*4);let seed=92713;
  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)|0;return(seed>>>0)/4294967296;};
- const base=type==='track'?[173,69,48]:type==='grass'?[119,147,47]:type==='concrete'?[187,185,167]:[194,150,96];
+ const base=type==='track'?[173,69,48]:type==='grass'?[119,147,47]:[187,185,167];
  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
   const fine=(random()-.5)*(type==='track'?24:type==='grass'?17:12);
-  const broad=type==='grass'?Math.sin(x*.038+y*.012)*4+Math.cos(x*.11-y*.035)*2:type==='wood'?Math.sin(x*.14+Math.sin(y*.02)*2)*12:0;
+  const broad=type==='grass'?Math.sin(x*.038+y*.012)*4+Math.cos(x*.11-y*.035)*2:0;
   const i=(y*size+x)*4;for(let c=0;c<3;c++)data[i+c]=Math.max(0,Math.min(255,base[c]+fine+broad));data[i+3]=255;
  }
  const map=new T.DataTexture(data,size,size,T.RGBAFormat);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;map.generateMipmaps=true;map.needsUpdate=true;return map;
@@ -179,7 +180,7 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
        *max(0.,dot(geometryNormal,fieldSun))*sheenField*fieldSunVisibility;
     #endif`);
  };grass.customProgramCacheKey=()=> 'field-turf-contact';
- const concrete=mat('#d5d1c9',{map:ownTexture(surfaceTexture('concrete')),roughness:.86}),wall=mat('#d2cbbb',{map:finishes.wall||null,roughness:.94}),cap=mat('#acae9f'),steel=mat('#516d6a',{metalness:.27,roughness:.6}),white=mat('#f0efdc'),wood=mat('#ffffff',{map:ownTexture(surfaceTexture('wood')),roughness:.75}),chalk=mat('#0c251c',{roughness:.98}),frame=mat('#84958a',{metalness:.45,roughness:.42});
+ const concrete=mat('#d5d1c9',{map:ownTexture(surfaceTexture('concrete')),roughness:.86}),wall=mat('#d2cbbb',{map:finishes.wall||null,roughness:.94}),cap=mat('#acae9f'),steel=mat('#516d6a',{metalness:.27,roughness:.6}),white=mat('#f0efdc'),wood=mat('#ffffff',{map:finishes.uprightGrain||ownTexture(postTexture()),vertexColors:true,roughness:.79}),chalk=mat('#0c251c',{roughness:.98}),frame=mat('#84958a',{metalness:.45,roughness:.42});
  // In the 09:30 bend the exposed rubber has visible flecks, while the
  // line paint only picks up a little of that grain.
  track.onBeforeCompile=shader=>{
@@ -303,19 +304,35 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   box(stepEdge,[step.x,step.top-.018,step.z+side*(step.depth/2+.006)],[deck.width,.036,.026]);
   box(stepEdge,[step.x+side*(step.width/2+.006),step.top-.018,step.z],[.026,.036,deck.depth]);
  }
- const poles=new T.InstancedMesh(ownGeo(new T.CylinderGeometry(1,1,1,12)),wood,8);
+ const poles=new T.InstancedMesh(ownGeo(postGeometry()),wood,8);
  poles.name='playground-capture-posts';poles.castShadow=poles.receiveShadow=true;group.add(poles);
+ const postScale=new T.Vector3();
  let displayedPosts=null;
  function setPosts(posts){
-  if(displayedPosts?.length===posts.length)return;
+  if(displayedPosts===posts||displayedPosts?.length===posts.length&&posts.every((p,i)=>{
+   const a=displayedPosts[i];
+   return a.id===p.id&&a.x===p.x&&a.y===p.y&&a.z===p.z&&a.height===p.height;
+  }))return;
   displayedPosts=posts;poles.count=posts.length;
   for(const [index,p] of posts.entries()){
-   matrix.makeScale(p.radius,p.height,p.radius).setPosition(p.x,p.y+p.height/2,p.z);
+   matrix.makeRotationY(p.id*2.39996).scale(postScale.set(POST_RADIUS,p.height,POST_RADIUS)).setPosition(p.x,p.y+p.height/2,p.z);
    poles.setMatrixAt(index,matrix);
   }
   poles.instanceMatrix.needsUpdate=true;poles.computeBoundingBox();poles.computeBoundingSphere();
  }
  setPosts(layout.posts);
+ // The hover pass draws a single mesh. Use the live instance transform,
+ // including the lobby-dependent spacing, without drawing a second pole.
+ const selectedPole=new T.Mesh(poles.geometry,wood);
+ selectedPole.matrixAutoUpdate=false;
+ function postTarget(id){
+  const index=displayedPosts.findIndex(p=>p.id===id);
+  if(index<0)return null;
+  poles.updateWorldMatrix(true,false);
+  poles.getMatrixAt(index,selectedPole.matrix);
+  selectedPole.matrix.premultiply(poles.matrixWorld);
+  return selectedPole;
+ }
  const board=layout.board;
  // A backing sheet and the two rails are visible from the running track.
  // All four sockets meet the uprights. Only the opposite face accepts ink.
@@ -505,7 +522,7 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   }
  }
  let disposed=false;
- return{group,layout,cartPrint,vendingTargets,colliders:layout.colliders,posts:layout.posts,board:layout.board,boardTarget,entrance:layout.entrance,
+ return{group,layout,cartPrint,vendingTargets,postTarget,colliders:layout.colliders,posts:layout.posts,board:layout.board,boardTarget,entrance:layout.entrance,
   floorHeight:(x,z)=>playgroundFloorHeight(x,z,layout),
   update(time,stock={},posts=layout.posts,seed=0){setFieldVariant(seed);if(disposed)return;setPosts(posts);group.userData.lastUpdate=Number.isFinite(time)?time:0;updateVending(group.userData.lastUpdate,stock);},
   diagnostics(){let triangles=0,meshes=0;group.traverse(o=>{if(o.isMesh){meshes++;triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;}});return{meshes,triangles,foodRulesDefined:false,seats:0,width:layout.bounds.width,length:layout.bounds.length,postCount:poles.count,sportsBars:layout.bars.length};},
