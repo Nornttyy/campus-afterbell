@@ -1,5 +1,5 @@
 import {ponytailGrips} from './ponytail-grips165.js?v=campus-117&rev=174';
-import {studentCarryFits} from './student-carry338.js?v=campus-338&rev=338';
+import {studentCarryFits} from './student-carry338.js?v=campus-338&rev=339';
 import {FIRST_PERSON_FOOD_FITS} from './first-person-packet-grips112.js?v=campus-114&rev=171';
 import * as T from './vendor/three.module.js';
 import {createFingerRig,handFrame} from './hand-motion.js?v=campus-337&rev=337';
