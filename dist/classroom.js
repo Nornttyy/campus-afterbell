@@ -1,7 +1,7 @@
 import {setWorkshopTeacher} from './workshop-teacher312.js?v=campus-312&rev=312';
-import {createWorkshopCut} from './workshop-cut312.js?v=campus-322&rev=326';
-import {setWorkshopHead} from './workshop-head310.js?v=campus-310&rev=326';
-import {setWorkshopUniform} from './workshop-uniform309.js?v=campus-322&rev=326';
+import {createWorkshopCut} from './workshop-cut312.js?v=campus-322&rev=327';
+import {setWorkshopHead} from './workshop-head310.js?v=campus-310&rev=327';
+import {setWorkshopUniform} from './workshop-uniform309.js?v=campus-322&rev=327';
 import {createPatrolFX} from './workshop-patrol309.js?v=campus-309&rev=309';
 import {createWorkshopFX} from './workshop-fx309.js?v=campus-309&rev=322';
 import {isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
@@ -18,7 +18,7 @@ import {createPropGripLayer} from './item-grips.js?v=campus-117&rev=206';
 import {teacherGripProps,seatChalkInHand} from './grip-tools.js?v=campus-117&rev=200';
 import {VisibleGroup} from './visible-group158.js?v=campus-117&rev=158';
 import {createPointerView} from './pointer-view130.js?v=campus-322&rev=322';
-import {mountDoubao,teacherProjectiles} from './teacher-effects129.js?v=campus-322&rev=326';
+import {mountDoubao,teacherProjectiles} from './teacher-effects129.js?v=campus-322&rev=327';
 import {createPlayerNames} from './player-names119.js?v=campus-117&rev=196';
 import {createSurfaceContacts} from './surface-contact281.js?v=campus-294&rev=294';
 import {createDeskHandShadows,createPageContact} from './desk-hand-shadows108.js?v=campus-285&rev=285';
@@ -38,23 +38,23 @@ import {assetsForOpenMaps,playableCampusMap} from './campus-destinations.js?v=ca
 import {createHandAnimationRuntime} from './hand-animation-runtime59.js?v=campus-300&rev=300';
 import {PUBLISHED_HAND_ANIMATIONS} from './published-hand-animations61.js?v=campus-83';
 import {advanceDeskDrawer,drawerHandTarget,DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-322&rev=322';
-import {ROOM_LIGHTING,applyRoomLighting,applyDayMapLighting} from './room-lighting58.js?v=campus-297&rev=326';
+import {ROOM_LIGHTING,applyRoomLighting,applyDayMapLighting,placeCampusSun} from './room-lighting58.js?v=campus-297&rev=327';
 import {createRolePortraits,teacherLobbyActor} from './role-figures57.js?v=campus-300&rev=300';
 import {gameplayFov,deskViewFov} from './view-tuning55.js?v=campus-281&rev=281';
-import {setCharacterNight,setCharacterClassroomDay} from './character-materials.js?v=campus-322&rev=326';
+import {setCharacterNight,setCharacterClassroomDay} from './character-materials.js?v=campus-322&rev=327';
 import {createStaminaVision} from './stamina-vision55.js?v=campus-281&rev=281';
 import {createChalkPowder} from './chalk-powder55.js?v=campus-83&rev=166';
 import {createSurveillanceView} from './surveillance-view54.js?v=campus-322&rev=322';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
-import {createFirstPersonView,sampleFirstPersonMotion,firstPersonEyeHeight} from './first-person-view.js?v=campus-322&rev=326';
+import {createFirstPersonView,sampleFirstPersonMotion,firstPersonEyeHeight} from './first-person-view.js?v=campus-322&rev=327';
 import {instanceRigidProps} from './rigid-instances.js?v=campus-83';
 import {prefersMobileRendering,initialQuality,renderPixelRatio,createRenderBudget} from './render-budget67.js?v=campus-83&rev=158';
 import {createItemEffects50} from './item-effects50.js?v=campus-274&rev=316';
 import {createBubbleEffects} from './bubble-effects.js?v=campus-111';
 import {CAMPUS_ARTWORK_SOURCES,loadCampusArtwork,prepareEntryArtwork} from './campus-artwork.js?v=campus-249&rev=249';
-import {buildReferenceCampus} from './reference-campus.js?v=campus-322&rev=326';
+import {buildReferenceCampus} from './reference-campus.js?v=campus-322&rev=327';
 import {TEACHER_EYE_HEIGHT} from './classroom-layout.js?v=campus-322&rev=322';
-import {createRoomVariants} from './room-variants.js?v=campus-322&rev=326';
+import {createRoomVariants} from './room-variants.js?v=campus-322&rev=327';
 import {COMPUTER_GAMES,withinComputerReach} from './computer-rules55.js?v=campus-287&rev=287';
 import {createComputerScreenContent,desktopAppAtUV} from './computer-screen55.js?v=campus-287&rev=287';
 import * as THREE from './vendor/three.module.js';
@@ -66,10 +66,10 @@ import {createMapActivityView} from './map-activity-view77.js?v=campus-322&rev=3
 import {dormBodyOffset,DORM_REST_VIEW} from './dorm-layout70.js?v=campus-299&rev=299';
 import {createSchoolMaterialFinish} from './school-material-finish77.js?v=campus-93&rev=212';
 import {createDeskHands,createDeskItem,FOOD_ITEM_KINDS,DESK_ITEM_KINDS,THROWABLE_ITEM_KINDS} from './game-actors.js?v=campus-322&rev=322';
-import {loadStudentAssets} from './student-assets.js?v=campus-322&rev=326';
+import {loadStudentAssets} from './student-assets.js?v=campus-322&rev=327';
 import {CLASSROOM_PROP_SOURCES,restDeskItem} from './prop-assets.js?v=campus-83';
 import {createDrawerPickTarget,pickDrawerItem} from './drawer-picking.js?v=campus-83';
-import {loadDeskModel,loadTeacherModel} from './imported-actors.js?v=campus-322&rev=326';
+import {loadDeskModel,loadTeacherModel} from './imported-actors.js?v=campus-322&rev=327';
 import {CLASSROOM,SEATS,MAX_CAMPUS_SEATS,PLAYER_SEAT,FRIEND_SEATS,COVERED_SEATS,STUDENT_ENTRY,BOARD,DETENTION,detentionForMap,floorHeight,actorFloorHeight,LIFT,START_BELL_POSITION,OFFICE_CHAIR,OFFICE_DESK,updateSpecialFurnitureCollisions,createLayoutContext,updateLayoutDoors,mapKind,walkRoute,blocked} from './classroom-layout.js?v=campus-322&rev=322';
 export const STUDENT_VARIANTS=Object.freeze(['boy','girl','glasses','ponytail']);
 
@@ -776,8 +776,11 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
       for(const rig of [hands,teacherHands])campus.fluorescents.bind(rig.group);
     }
     if(dayProfile)scene.fog.color.set(dayProfile.fog??dryMist);
+    const field=mapVariant==='playground',coach=mapVariant==='bus';
+    scene.fog.near=field?37:coach?12:dayProfile?.mistStart??28;
+    scene.fog.far=field?145:coach?98:dayProfile?.mistEnd??55;
     renderer.toneMappingExposure=active?(dayProfile?.exposure??1.10):1.04;
-    if(grout)grout.value=active?.69:.22;
+    if(grout)grout.value=!active ? .22 : mapVariant==='classroom' ? .36 : .69;
   }
   function setMap(value){
     mapVariant=playableCampusMap(value)??'classroom';variants.setMap(mapVariant);campus.setMap(mapVariant,mapVariant==='bus'?variants.bus.liftDock:undefined);teachingEnd.visible=mapVariant!=='bus'&&(Boolean(gameplay)||canvas.dataset.gameplay==='true');setSeats(currentSeats,true);stakes.visible=mapKind(mapVariant)!=='playground';const activePosts=detentionForMap(mapVariant);
@@ -787,20 +790,10 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
       if(mapVariant==='hotpot')maple.color.multiply(diningLacquer);
     }
     const outdoor=['playground','bus'].includes(mapVariant);
-    if(mapVariant==='playground'){
-      const {cx,cz}=variants.playground.layout.track;
-      sun.position.set(cx-48,33,cz+36);sun.target.position.set(cx,0,cz);
-    }else if(mapVariant==='bus'){
-      // The coach stays at the render origin. Centre the shadow map between
-      // the two decks and cover the station instead of the whole skyline.
-      sun.position.set(-3.5,21,-36);sun.target.position.set(3,1,-9);
-    }else if(mapVariant==='cleanup'){sun.position.set(-17,5.45,3.1);sun.target.position.set(0,.65,-2);}
-    else if(mapVariant==='classroom'||mapVariant==='tiered'){sun.position.set(-17,8.36,1.18);sun.target.position.set(0,.65,-2);}
-    else{sun.position.set(-17,7.4,.4);sun.target.position.set(0,.65,-2);}
+    placeCampusSun(mapVariant,sun,mapVariant==='playground'?variants.playground.layout.track:null);
     setFloorLighting(Boolean(gameplay));
-    Object.assign(sun.shadow.camera,mapVariant==='bus'?{left:-20,right:20,top:18,bottom:-16,far:87}:outdoor?{left:-56,right:56,top:56,bottom:-56,far:160}:{left:-19,right:19,top:16,bottom:-16,far:65});sun.shadow.camera.updateProjectionMatrix();
     if(!gameplay||isNightFloor())scene.fog.color.copy(dryMist);
-    camera.far=outdoor?160:70;camera.updateProjectionMatrix();scene.fog.near=mapVariant==='playground'?37:outdoor?12:28;scene.fog.far=mapVariant==='playground'?145:outdoor?98:55;
+    camera.far=outdoor?160:70;camera.updateProjectionMatrix();
     canvas.dataset.map=mapVariant;mapInstalled=true;
   }
   // Gestures come from the imported rig; its real hand anchor carries the chalk.

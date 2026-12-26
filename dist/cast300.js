@@ -1,8 +1,8 @@
 import {bindTeacherFace} from './workshop-teacher-face312.js?v=campus-312&rev=312';
-import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=326';
-import {bindWorkshopUniform} from './workshop-uniform309.js?v=campus-322&rev=326';
+import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=327';
+import {bindWorkshopUniform} from './workshop-uniform309.js?v=campus-322&rev=327';
 import {BufferAttribute,Color,MathUtils,Matrix4,Quaternion,Vector2,Vector3} from './vendor/three.module.js';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-322&rev=326';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-322&rev=327';
 
 // Coordinates on the original head, in Blender's modelling units. The pupil
 // is inset behind the convex surface. Projecting from there gives the same

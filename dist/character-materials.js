@@ -1,4 +1,4 @@
-import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-297&rev=326';
+import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-297&rev=327';
 import {CLASSROOM} from './classroom-layout.js?v=campus-322&rev=322';
 import {handSkinShading} from './first-person-skin112.js?v=campus-281&rev=281';
 import * as T from './vendor/three.module.js';
@@ -12,11 +12,13 @@ const daylightDirection={value:new T.Vector3(-17,6.75,2.4).normalize()};
 const daySkyTint={value:new T.Color(1,1,1)},dayGroundTint={value:new T.Color(1,1,1)},daySunTint={value:new T.Color(1,1,1)};
 const skyShare={value:.55};
 const windowLight={
+ actorSchoolDay:{value:false},
  actorCoachBounds:{value:new T.Vector4()},actorCoachDeck:{value:0},
  actorLegShade:{value:null},actorWindowsOn:{value:false},actorWindowMap:{value:null},actorWindowUV:{value:new T.Vector4()},
  actorRoom:{value:new T.Vector4(CLASSROOM.minX,CLASSROOM.minZ,CLASSROOM.maxX,CLASSROOM.maxZ)}
 };
 export function setCharacterClassroomDay(active,sun,sky,daylight=null,coach=null){
+ windowLight.actorSchoolDay.value=Boolean(active&&daylight?.isClassroom);
  windowLight.actorCoachDeck.value=active&&coach?coach.high:0;
  if(active&&coach){
   const {minX,minZ,maxX,maxZ}=coach.body;
@@ -167,7 +169,7 @@ export function setCharacterNight(model,night=false,windowShadows=false){
      Object.assign(shader.uniforms,windowLight);
      shader.fragmentShader=`uniform vec3 daySkyTint,dayGroundTint,daySunTint,campusActorSunDir;
       uniform float skyShare;
-      uniform bool actorWindowsOn;
+      uniform bool actorWindowsOn,actorSchoolDay;
       uniform sampler2D actorWindowMap,actorLegShade;
       uniform vec4 actorWindowUV,actorRoom,actorCoachBounds;
       uniform float actorCoachDeck;
@@ -213,11 +215,25 @@ export function setCharacterNight(model,night=false,windowShadows=false){
         float wrap=smoothstep(-.65,.80,dot(normal,mat3(viewMatrix)*campusActorSunDir)+.25*up);
         vec3 bounce=mix(vec3(.62,.68,.76),vec3(1.06,1.04,1.00),wrap);
         outgoingLight+=reflectedLight.indirectDiffuse*localWindowFill*bounce;
+        if(actorSchoolDay||actorCoachDeck>0.){
+         // A soft return from the window and overhead fixtures on curved
+         // surfaces. Keep the light in world space as the camera turns.
+         float roll=smoothstep(-.48,1.,up+.47*wrap);
+         float skyReturn=.019+.063*roll;
+         if(actorCoachDeck>0.){
+          // A shaded passenger catches cool side light, while the same
+          // traveller on the open deck receives more of the sky.
+          float deckHeight=cameraPosition.y-dot(vViewPosition,viewMatrix[1].xyz);
+          skyReturn*=mix(.36,.78,smoothstep(actorCoachDeck-.52,actorCoachDeck+.74,deckHeight));
+         }
+         vec3 reflectedSky=mix(vec3(.79,.63,.54),vec3(1.,.98,.94),wrap);
+         outgoingLight+=reflectedSky*skyReturn*localWindowFill;
+        }
        #else
         vec3 outgoingLight=diffuseColor.rgb*(skyLight+${DAY_SUN_SCALE.toFixed(2)}*directLightOnCloth);
        #endif`);
     };
-    lit.customProgramCacheKey=()=>day.customProgramCacheKey()+'-map-day294-'+Boolean(day.userData.sceneDaylight);
+    lit.customProgramCacheKey=()=>day.customProgramCacheKey()+'-map-day327-'+Boolean(day.userData.sceneDaylight);
    }
    cache.set(day,lit);dayMaterials.set(lit,day);
    day.addEventListener('dispose',()=>{lit.dispose();cache.delete(day);dayMaterials.delete(lit);});

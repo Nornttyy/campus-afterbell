@@ -18,7 +18,7 @@ export const DAY_SUN_SCALE=.75;
 const classroom={ambient:4.72,sky:'#f7f7f8',ground:'#ede7dd',fill:.84,teaching:.86,sunColor:'#fff0df',ceiling:'#d7d7d8'};
 const mapDay={
  cleanup:{ambient:2.48,sky:'#ffe5d5',ground:'#c1a6a0',sunColor:'#ffbd79',fill:.28,teaching:.36,ceiling:'#f0d9c9',direct:5.30,exposure:1.12},
- classroom:{ambient:4.12,sky:'#f6f9fb',ground:'#e7dfd6',fill:.40,teaching:.51,sunColor:'#fff2d9',ceiling:'#efe9e2',direct:4.64,exposure:1.17},
+ classroom:{ambient:4.04,fog:'#d8d6c4',mistStart:4,mistEnd:69,sky:'#f9fafb',ground:'#eadccb',fill:.46,teaching:.51,sunColor:'#fff1db',ceiling:'#ebe6e2',direct:6.11,exposure:1.17},
  tiered:{ambient:4.30,sky:'#f6faff',ground:'#e1dfd8',fill:.30,teaching:.43,sunColor:'#fff9f1',ceiling:'#f5f8f7',direct:4.48,exposure:1.18},
  computer:{ambient:3.86,sky:'#e9f6ff',ground:'#d8d7d4',fill:.35,teaching:.48,sunColor:'#fff9ed',ceiling:'#e6e6e3',direct:4.70,exposure:1.15},
  toilet:{ambient:3.84,sky:'#f2f7fc',ground:'#c7cdd1',fill:.27,teaching:.37,sunColor:'#fbfffc',ceiling:'#e3e7ed',direct:4.32,exposure:1.10},
@@ -39,4 +39,31 @@ export function applyDayMapLighting(map,{ambient,sun,fill,teachingFill,ceilingMa
  sun.color.set(profile.sunColor);sun.intensity=(profile.direct??4.45)*DAY_SUN_SCALE;
  ceilingMaterial.color.set(profile.ceiling);
  return profile;
+}
+
+// Keep the light direction, its shadow frustum and window projection in
+// the same world frame. Reset all bounds on a floor change.
+export function placeCampusSun(map,sun,track){
+ const camera=sun.shadow.camera;
+ if(map==='playground'){
+  sun.position.set(track.cx-48,33,track.cz+36);
+  sun.target.position.set(track.cx,0,track.cz);
+  Object.assign(camera,{left:-56,right:56,top:56,bottom:-56,far:160});
+ }else if(map==='bus'){
+  // Shallow diagonal across the side windows, aimed between the decks.
+  sun.position.set(-.8,21,-40.5);
+  sun.target.position.set(3,1,-9);
+  Object.assign(camera,{left:-20,right:20,top:18,bottom:-16,far:87});
+ }else{
+  sun.target.position.set(0,.65,-2);
+  if(map==='classroom'){
+   // The transom crosses the front aisle. The narrower vertical span
+   // resolves the thin chair legs without increasing the shadow texture.
+   sun.position.set(-17,6.76,.43);
+  }else if(map==='cleanup')sun.position.set(-17,5.45,3.1);
+  else if(map==='tiered')sun.position.set(-17,8.36,1.18);
+  else sun.position.set(-17,7.4,.4);
+  Object.assign(camera,{left:-19,right:19,top:map==='classroom'?11.5:16,bottom:map==='classroom'?-6.5:-16,far:65});
+ }
+ camera.updateProjectionMatrix();
 }
