@@ -1,4 +1,4 @@
-import {platformGeometry,platformFinish} from './teaching-platform336.js?v=campus-336&rev=336';
+import {platformGeometry,platformFinish} from './teaching-platform336.js?v=campus-336&rev=341';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {courtyardBlocks,createCampusSkyline} from './campus-skyline284.js?v=campus-284&rev=284';
 import {createWallFinish} from './wall-finish190.js?v=campus-296&rev=296';
@@ -10,13 +10,13 @@ import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSnapshot} from './school-door-motion65.js?v=campus-92&rev=334';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
-import {createCampusWallProps} from './campus-wall-props54.js?v=campus-334&rev=337';
-import {buildDesktop55} from './computer-hardware55.js?v=campus-334&rev=337';
+import {createCampusWallProps} from './campus-wall-props54.js?v=campus-334&rev=341';
+import {buildDesktop55} from './computer-hardware55.js?v=campus-334&rev=341';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-270&rev=270';
 import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-290&rev=326';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=337';
-import {CLASS_TURN,turnedClass,hasWideCourtyard,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-334&rev=337';
-import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-334&rev=337';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=341';
+import {CLASS_TURN,turnedClass,hasWideCourtyard,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-334&rev=341';
+import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-334&rev=341';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=334';
 const [OFFICE_DESK]=OFFICE_DESKS,[OFFICE_CHAIR]=OFFICE_CHAIRS;
 
@@ -428,13 +428,24 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  // wall at that exact join instead of duplicating its visible end face.
  B(cream,[classMidX,wallY,8.91],[classWidth,wallHeight,.22],enclosure).name='classroom-front-end-wall';
  B(officePaint,[(OFFICE.minX+OFFICE.doorMinX)/2,wallY,8.914],[OFFICE.doorMinX-OFFICE.minX,wallHeight,.216],ends).name='office-entry-left-pier';
- B(wallGreen,[classMidX,.57,-9.983],[classWidth-.02,1.14,.025]);B(edge,[classMidX,1.145,-9.966],[classWidth-.02,.025,.030]);B(wallGreen,[classMidX,.57,8.785],[classWidth,1.14,.025],enclosure);B(edge,[classMidX,1.145,8.768],[classWidth,.025,.030],enclosure);
+ // With the teaching end turned to -Z the dado rail used to run through
+ // the hanging set squares. Keep the complete plaster wall visible here,
+ // and retain both pieces of the dado together on the other floors.
+ const endDado=new T.Group();endDado.name='end-wall-dado';
+ B(wallGreen,[classMidX,.57,-9.983],[classWidth-.02,1.14,.025],endDado);
+ B(edge,[classMidX,1.145,-9.966],[classWidth-.02,.025,.030],endDado);
+ B(wallGreen,[classMidX,.57,8.785],[classWidth,1.14,.025],enclosure);B(edge,[classMidX,1.145,8.768],[classWidth,.025,.030],enclosure);
  strip(classMidX,-9.98,classWidth,.04,room,true,ceilingRig);strip(classMidX,8.78,classWidth,.04,enclosure,true,ceilingRig);
- const lesson=texture(1024,512,(c,w,h)=>drawBoardSurface(c,w,h,surfaces?.board));
+ const lesson=texture(1024,512,(c,w,h)=>{
+  drawBoardSurface(c,w,h,surfaces?.board);
+  // The classroom board has a cooler enamel than the outdoor writing face.
+  // Keep the grain and the ink layer independent of this glaze.
+  c.fillStyle='rgba(30,68,111,.105)';c.fillRect(0,0,w,h);
+ });
  // The writing plane stays exactly where the aim and ink logic expect it.
  // Seat the enamel behind the rounded aluminium rails and narrow rubber seal.
  B(frameGroove,[0,2.40,8.75],[7.49,2.17,.10],teachingFixtures).name='teaching-board-frame';
- const boardEnamel=mat('#dcecf7',{map:lesson,roughness:.92});
+ const boardEnamel=mat('#ffebff',{map:lesson,roughness:.92});
  B(boardEnamel,[0,2.40,8.69],[7.36,2.05,.025],teachingFixtures);
  for(const side of [-1,1]){
   rounded(edge,[side*3.722,2.40,8.683],[.056,2.18,.062],.007,null,teachingFixtures).name='teaching-board-rail';
@@ -444,7 +455,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  }
  // Keep the floor of the trough flush with the felt pad and chalk. The
  // ordinary room already supplies the raised front lip with its rulers.
- B(edge,[0,1.296,8.610],[7.55,.038,.20],teachingFixtures);
+ B(frameGroove,[0,1.304,8.610],[7.55,.022,.20],teachingFixtures);
  B(frameGroove,[0,1.320,8.605],[7.512,.010,.162],teachingFixtures);
  for(const side of [-1,1])rounded(edge,[side*3.768,1.320,8.604],[.016,.056,.194],.003,null,teachingFixtures);
  const boardInk=createBoardInk({mat,texture}),chalkPlane=new T.PlaneGeometry(7.33,2.035);assets.add(chalkPlane);
@@ -1253,6 +1264,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  for(const object of indoorObjects)indoorEnclosure.attach(object);
  return{boardInk,setLectureSurface,fluorescents,classroomLamps,alcoveDarkness:darkness,hallLamp:sharedHallLamp,roleLocker:locker,enclosure,indoorEnclosure,corridorSkin,ceilingMaterial,ceilingRig,upperWalls,curtains,tiered,lift,liftPanel,liftDoors,facades,doors,officeDoors,officeDrawer,officeDrawers,officeScreens,
   attachUpperArchitecture(){
+   bakeStatic(endDado);room.add(endDado);
    bakeStatic(alcove);alcove.add(darkness);corridorSkin.add(alcove);
    bakeStatic(classroomCabinet);classroomCabinet.removeFromParent();bakeStatic(rearFixtures);rearFixtures.add(classroomCabinet);bakeStatic(teachingFixtures);room.add(rearFixtures);indoorEnclosure.add(teachingFixtures);
    bakeStatic(teachingHeader);teachingFixtures.add(teachingHeader);
@@ -1290,6 +1302,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    for(const {decal,z} of marginNotes)decal.position.z=stepped?Math.min(CLASS_TURN.z-z,TIER_STEPS[0].minZ-.5):z;
    classroomCabinet.visible=['classroom','cleanup'].includes(mapKind(map));
    const ordinary=mapKind(map)==='classroom';
+   endDado.visible=!ordinary;
    campusWallProps.ordinaryFront.visible=ordinary;
    // The slab still casts sunlight onto the room. Its indoor face is lit by
    // window bounce and the tubes; sampling its own sun shadow made it ripple.

@@ -23,9 +23,9 @@ export const BUS=Object.freeze({
   {...rect(5.21,cab.minX,-15.62,-14.45),rise:1,treads:9},
   {...rect(-4.61,-1.60,-12.15,-10.99),rise:-1,treads:9}
  ],
- table:{x:3.06,z:-13.28,size:1.78,top:.875,thickness:.075,chairDistance:1.23},
- // The speaker hangs above the last side-window pair (01:03.5).
- speaker:{x:-1.80,y:2.91,z:-15.71,yaw:0},
+ table:{x:3.06,z:-13.28,size:1.78,top:.875,thickness:.112,chairDistance:1.23},
+ // The cabinet and cone must clear the ceiling cove even at full beat.
+ speaker:{x:-1.80,y:2.61,z:-15.71,yaw:0},
  low:.70, high:3.28, stationDoor:Object.freeze({x:7.18,minZ:-6.04,maxZ:-4.44}), driver:{x:12.29,z:-14.18,yaw:-Math.PI/2,pitch:0},
  cab,board:{x:boardX,z:cab.z+.84,faceZ:cab.z+.13,yaw:Math.PI}, lockerZ:-5.02
 });
@@ -42,7 +42,7 @@ export function coachWindowBays(boardingSide){
 }
 // Heights are above each deck. The lip ends behind the passenger's shins.
 export const COACH_CUSHION=Object.freeze({
- 'bus-seat':Object.freeze({top:.329,width:.693,depth:.529,centerZ:-.0515,headTop:1.278}),
+ 'bus-seat':Object.freeze({top:.329,width:.693,depth:.529,centerZ:-.0515,headTop:1.278,thickness:.103}),
  'bus-table':Object.freeze({top:.421,width:.548,depth:.481,centerZ:.024})
 });
 const within=(r,x,z,p=0)=>x>=r.minX+p&&x<=r.maxX-p&&z>=r.minZ+p&&z<=r.maxZ-p;
@@ -159,9 +159,10 @@ export function busFootprint(x,z,r=0,deck=0){
   (z>BUS.stationDoor.minZ+r&&z<BUS.stationDoor.maxZ-r&&Math.abs(x-BUS.stationDoor.x)<r+.10)||
   (x>=BUS.lift.minX+r&&x<=BUS.lift.maxX-r&&z>stationEndZ-.2-r&&z<BUS.lift.minZ+r+.01);
 }
-export const COACH_STORAGE=Object.freeze({width:.542,depth:.327,bottom:.307,shelf:.425,top:.898,inset:0,
+export const COACH_STORAGE=Object.freeze({width:.542,depth:.327,bottom:.351,shelf:.425,top:.898,inset:0,
  endWidth:outer-inner,endDepth:.048,faceDepth:.012,faceInset:.002});
-const tableTray=Object.freeze({width:.59,depth:.34,bottom:.588,shelf:.588,top:.783,inset:.218});
+// The underside of the solid tabletop also closes all four trays.
+const tableTray=Object.freeze({width:.81,depth:.34,bottom:.588,shelf:.588,top:BUS.table.top-BUS.table.thickness,inset:.218});
 // Choose by furniture type: the upper deck has both kinds of storage.
 export const coachStorageFor=seat=>seat.surface==='bus-table'?tableTray:seat.surface==='bus-seat'?COACH_STORAGE:null;
 // Stow all three rows behind the closed leaf. Delay their forward travel

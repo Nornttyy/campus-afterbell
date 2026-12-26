@@ -1,5 +1,5 @@
 import {ponytailGrips} from './ponytail-grips165.js?v=campus-117&rev=174';
-import {studentCarryFits} from './student-carry338.js?v=campus-338&rev=340';
+import {studentCarryFits} from './student-carry338.js?v=campus-338&rev=341';
 import {FIRST_PERSON_FOOD_FITS} from './first-person-packet-grips112.js?v=campus-114&rev=171';
 import * as T from './vendor/three.module.js';
 import {createFingerRig,handFrame} from './hand-motion.js?v=campus-337&rev=337';
@@ -29,6 +29,8 @@ export function createWholePalmGrip(hand,side,studentView=false){
   // view-model copy and the pad contacts together, even during a live switch.
   anchor.position.fromArray(fit.position);
   prop.scale.multiplyScalar(fit.viewScale/(old.viewScale??1));
+  // Keep the shorter first-person can proportional through size changes.
+  if(kind==='drink')prop.scale.y=prop.scale.x*.8;
   const openProfile={};
   for(const [digit,closed] of Object.entries(fit.profile)){
    const open=openProfile[digit]=closed.slice();

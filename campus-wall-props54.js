@@ -1,4 +1,4 @@
-import {START_BELL_POSITION} from './classroom-layout.js?v=campus-334&rev=337';
+import {START_BELL_POSITION} from './classroom-layout.js?v=campus-334&rev=341';
 import * as T from './vendor/three.module.js';
 
 // Locally modelled from the user's classroom door/front-wall screenshots.
@@ -53,33 +53,39 @@ export function createCampusWallProps({parent,teachingWall,mat,box,rounded,mesh,
  const shelf=new T.Group();shelf.name='classroom-chalk-rail';ordinaryFront.add(shelf);
  const ochre=mat('#ce7624',{roughness:.66}),chalk=mat('#f7eccf',{roughness:.98});
  const metal=mat('#89978f',{roughness:.38,metalness:.22});
- box(metal,[0,1.328,8.516],[7.52,.041,.017],null,shelf);
+ box(ink,[0,1.322,8.516],[7.52,.026,.017],null,shelf);
  const rod=(x0,y0,x1,y1,z,m,parent)=>{
   box(m,[(x0+x1)/2,(y0+y1)/2,z],[Math.hypot(x1-x0,y1-y0),.012,.012],[0,0,Math.atan2(y1-y0,x1-x0)],parent);
  };
- // Open set squares with cut-outs and a scale along the vertical edge.
- for(const [cx,w,h,tilt] of [[2.86,.61,.56,-.085],[2.11,.38,.62,.09]]){
+ // Both hang by the upper edge: one long vertical leg beside the window,
+ // and one 45-degree square hanging point-down from its hypotenuse.
+ for(const [cx,cy,w,h,tilt,side] of [[3.52,1.191,.442,.719,-.10,-1],[2.61,.826,.499,.499,Math.PI*.75,1]]){
   const ruler=new T.Group();ruler.name='hanging-set-square';
-  ruler.position.set(cx,1.195,8.694);ruler.rotation.z=tilt;shelf.add(ruler);
-  const inset=.047,shape=new T.Shape();
-  shape.moveTo(0,0);shape.lineTo(w,0);shape.lineTo(0,-h);shape.closePath();
+  ruler.position.set(cx,cy,8.734);shelf.add(ruler);
+  const inset=.061,shape=new T.Shape();
+  shape.moveTo(0,0);shape.lineTo(side*w,0);shape.lineTo(0,-h);shape.closePath();
   const hole=new T.Path(),limit=1-inset*(1/w+1/h+Math.hypot(w,h)/(w*h));
-  hole.moveTo(inset,-inset);hole.lineTo(inset,-inset-h*limit);hole.lineTo(inset+w*limit,-inset);hole.closePath();
+  hole.moveTo(side*inset,-inset);hole.lineTo(side*inset,-inset-h*limit);hole.lineTo(side*(inset+w*limit),-inset);hole.closePath();
   shape.holes.push(hole);
   const g=new T.ExtrudeGeometry(shape,{depth:.018,bevelThickness:.002,bevelSize:.002,bevelSegments:1});
-  assets.add(g);mesh(g,ochre,[0,0,0],[1,1,1],null,ruler);
+  // Bake the angle into the triangular profile for tight bounds.
+  g.rotateZ(tilt);assets.add(g);mesh(g,ochre,[0,0,0],[1,1,1],null,ruler);
+  const ticks=new T.Group();ticks.rotation.z=tilt;ruler.add(ticks);
   for(let i=1;i<(h-.04)/.025;i++){
    const n=i%4===0?.024:.012;
-   box(ink,[.003+n/2,-i*.025,-.003],[n,.0025,.001],null,ruler);
+   box(ink,[side*(.003+n/2),-i*.025,-.003],[n,.0025,.001],null,ticks);
   }
-  rod(.022,-.024,.065,.09,-.006,metal,ruler);
-  rounded(ink,[.023,-.024,-.007],[.026,.026,.012],.006,null,ruler);
+  const px=side<0?cx-.03:cx,py=side<0?cy-.025:cy+h*Math.SQRT1_2-.03;
+  rod(px,py,px,1.34,8.727,metal,shelf);
+  rounded(ink,[px,py,8.723],[.026,.026,.012],.006,null,shelf);
  }
  for(const [x,rot] of [[-.74,.06],[-.91,-.21],[2.73,.03],[2.895,-.14]]){
   rounded(chalk,[x,1.335,8.573],[.126,.019,.019],.005,[0,rot,0],shelf);
  }
  rounded(ink,[-1.27,1.344,8.605],[.30,.038,.124],.008,null,shelf);
- rounded(ochre,[-1.27,1.384,8.605],[.303,.047,.129],.009,null,shelf);
+ rounded(ochre,[-1.27,1.382,8.605],[.294,.041,.12],.009,null,shelf);
+ rounded(ink,[-1.27,1.402,8.605],[.073,.016,.128],.005,null,shelf);
+ box(ink,[-1.27,1.380,8.541],[.073,.042,.009],null,shelf);
  // The cloth hangs from a loop, with the checks following its folds.
  const towel=new T.Group();towel.name='chalkboard-cloth';towel.position.set(-2.85,1.19,8.69);shelf.add(towel);
  const fabric=texture(256,256,(ctx,w,h)=>{

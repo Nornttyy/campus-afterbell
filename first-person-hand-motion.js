@@ -36,7 +36,7 @@ export function createFirstPersonHandMotion(hand,side){
   const inverse=bone.getWorldQuaternion(Q()).invert().multiply(rootQ);
   return {bone,rest:bone.quaternion.clone(),axes:[V(1,0,0),V(0,1,0),V(0,0,1)].map(v=>v.applyQuaternion(inverse))};
  });
- const before=new T.Matrix4(),after=new T.Matrix4(),delta=new T.Matrix4(),inverse=new T.Matrix4();
+ const before=new T.Matrix4(),after=new T.Matrix4(),delta=new T.Matrix4(),inverse=new T.Matrix4(),unusedScale=V();
  function frame(out){root.updateWorldMatrix(true,true);return out.copy(wrist?wrist.matrixWorld:root.matrixWorld);}
  function canonical(){return (wrist?wrist.getWorldQuaternion(Q()).multiply(restWristQ.clone().invert()):root.getWorldQuaternion(Q()));}
  function bend(joint,x,y,z){if(!joint)return;joint.bone.quaternion.copy(joint.rest);for(const [i,a]of [x,y,z].entries())joint.bone.quaternion.multiply(Q().setFromAxisAngle(joint.axes[i],a));}
@@ -99,9 +99,9 @@ export function createFirstPersonHandMotion(hand,side){
    if(prop){
     parent.updateWorldMatrix(true,false);inverse.copy(parent.matrixWorld).invert();
     delta.copy(inverse).multiply(after).multiply(before.clone().invert()).multiply(parent.matrixWorld);
-    prop.updateMatrix();delta.multiply(prop.matrix).decompose(prop.position,prop.quaternion,prop.scale);
-    // Remove roundoff only. Source dimensions never change during a gesture.
-    prop.scale.set(1,1,1);
+    // The wrist supplies a rigid motion. Keep the fitted item dimensions
+    // through every frame, including the return after an interrupted bite.
+    prop.updateMatrix();delta.multiply(prop.matrix).decompose(prop.position,prop.quaternion,unusedScale);
     if(food&&baseProp){
      // The source forearm is deliberately short. Bringing it nearer keeps
      // its open sleeve below the lower frame while the food reaches centre;
