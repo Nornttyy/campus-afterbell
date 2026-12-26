@@ -88,6 +88,21 @@ test('classroom doors use the same enamel texture below and beside the clear pan
    assert.ok(compile(lower.material).uniforms.directionToSun);
    const panels=pane.parent.children.filter(c=>c.material===lower.material);
    assert.equal(panels.length,4); // lower and upper panels, two stiles
+   assert.equal(lower.material.map.name,'classroom-door-paint');
+   // Both painted faces sample the same whole-door projection, even
+   // when the hinge rotates. The narrow edges never sample the stripe.
+   for(const part of panels){
+    const {position,normal,uv}=part.geometry.attributes;
+    for(let i=0;i<uv.count;i++){
+     if(Math.abs(normal.getX(i))<.5){
+      assert.ok(uv.getY(i)>.26);
+      continue;
+     }
+     const p=new T.Vector3().fromBufferAttribute(position,i).applyMatrix4(part.matrix);
+     assert.ok(Math.abs(uv.getX(i)-p.z/1.60)<1e-6);
+     assert.ok(Math.abs(uv.getY(i)-p.y/3.02)<1e-6);
+    }
+   }
   }
  }finally{dispose();}
 });

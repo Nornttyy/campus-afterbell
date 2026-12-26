@@ -134,16 +134,38 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  // Classroom doors have a small vision light above a solid enamel panel.
  // Approximate fractions of the leaf from research70/first-detail 02:20
  // and third-detail 00:24. The fixed transom is outside these measurements.
- const leafEnamel=mat('#e5e9e9',{roughness:.48,metalness:.025});
+ // The blue-grey rectangle is part of the paint on both faces of the
+ // leaf. Its bounds use fractions of the whole door, including the window.
+ const doorPrint=texture(256,512,(c,w,h)=>{
+  c.fillStyle='#fff';c.fillRect(0,0,w,h);
+  c.fillStyle='#a6c0ca';c.fillRect(w*.1575,h*.7465,w*.685,h*.215);
+ });
+ doorPrint.name='classroom-door-paint';
+ const leafEnamel=mat('#e5e9e9',{map:doorPrint,roughness:.48,metalness:.025});
+ // Only the two broad faces sample the print. Leave the six-centimetre
+ // edges white and never edit the unit box used by the rest of the school.
+ const leafParts=new Map();
+ function paintedPanel(parent,width,height,z,y,w,h){
+  const key=[z/width,y/height,w/width,h/height].join(',');
+  if(!leafParts.has(key)){
+   const g=new T.BoxGeometry(),{position,normal,uv}=g.attributes;
+   for(let i=0;i<position.count;i++){
+    if(Math.abs(normal.getX(i))>.5)uv.setXY(i,(z+w*position.getZ(i))/width,(y+h*position.getY(i))/height);
+    else uv.setXY(i,.5,.9);
+   }
+   assets.add(g);leafParts.set(key,g);
+  }
+  return mesh(leafParts.get(key),leafEnamel,[0,y,z],[.060,h,w],null,parent);
+ }
  const lightTrim=mat('#84989a',{roughness:.49,metalness:.13});
  const doorPane=mat('#bddeec',{transparent:true,opacity:.72,depthWrite:false,roughness:.55,metalness:0});
  doorPane.name='school-door-pane';
  function classroomDoorLeaf(parent,width,height){
   const centre=width/2,cy=height*.685,windowW=width*.57,windowH=height*.34;
   const sill=cy-windowH/2,head=cy+windowH/2,stile=centre-windowW/2,trim=.037;
-  B(leafEnamel,[0,sill/2,centre],[.060,sill,width],parent).name='classroom-door-lower-panel';
-  B(leafEnamel,[0,(head+height)/2,centre],[.060,height-head,width],parent);
-  for(const z of [stile/2,width-stile/2])B(leafEnamel,[0,cy,z],[.060,windowH,stile],parent);
+  paintedPanel(parent,width,height,centre,sill/2,width,sill).name='classroom-door-lower-panel';
+  paintedPanel(parent,width,height,centre,(head+height)/2,width,height-head);
+  for(const z of [stile/2,width-stile/2])paintedPanel(parent,width,height,z,cy,stile,windowH);
   // The metal channel surrounds a single pane seen from either side.
   for(const z of [stile+trim/2,width-stile-trim/2])B(lightTrim,[0,cy,z],[.074,windowH,trim],parent);
   for(const y of [sill+trim/2,head-trim/2])B(lightTrim,[0,y,centre],[.074,trim,windowW-2*trim],parent);
