@@ -17,7 +17,7 @@ import * as THREE from './vendor/three.module.js';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
 import {clonePropAsset,propContact} from './prop-assets.js?v=campus-83';
 import {createFirstPersonHandMotion,sampleFoodGesture,fitFirstPersonSurface,firstPersonBookContacts} from './first-person-hand-motion.js?v=campus-281&rev=281';
-import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-334&rev=339';
+import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-334&rev=340';
 export {loadPropAssets} from './prop-assets.js?v=campus-83';
 
 // Independent gameplay actors. Teacher coordinates: ground y=0, front +Z.
@@ -608,7 +608,7 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
   grips.phone.rotation.multiply(new THREE.Quaternion().setFromAxisAngle(v(0,0,1),Math.PI-.60));
   grips.phone.position.add(v(-.002,.005,0).applyQuaternion(grips.phone.rotation).divideScalar(arms[0].hand.group.scale.x));
   }
-  studentView?.fitCarry(grips);
+  studentView?.fitCarry(grips,arms[0].hand.group.userData.viewHand===317);
   const carryRotation=new THREE.Quaternion(),carryDelta=new THREE.Quaternion();
   const fingerAxis=v(0,1,0);
   for(const kind of Object.keys(eatingMount)){
@@ -1095,6 +1095,11 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
         lowHandRotation.copy(group.quaternion).invert().multiply(packetPalm);
         hand.quaternion.slerp(lowHandRotation,weight);
       }
+      // The standing idle clip points the relaxed hand down. Give a carried
+      // item the same wrist as at the desk, keeping locomotion translations.
+      if(studentView?.carryPalm&&hand.userData.viewHand===317&&!crouched&&!caught&&!pouring&&!eating){
+        hand.quaternion.copy(group.quaternion).invert().multiply(studentView.carryPalm);
+      }
       if(!authored)articulation[0].restore();
       left.setCurl(.76);
       const fingerClosure=ease(time-pickedUpAt,0,.16);
@@ -1120,7 +1125,7 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
       if((seated&&drawerContact&&deskSurface&&!coachSeat)||(!seated&&held&&using)){
         studentView.apply({group,arms,prop:held?props[active]:null,kind:held?active:null,
           drawer:seated&&(!held||active!=='pen')?drawerContact:null,eyeHeight,seated,using,progress:p,
-          oneHandedBook,pickupAge:time-pickedUpAt});
+          oneHandedBook,pickupAge:time-pickedUpAt,normalMount:wholeGrips[0].standard?.(active)});
       }
     }
     if(studentView&&writing&&!examPen&&arms[1].hand.group.userData.ponytailGrip){

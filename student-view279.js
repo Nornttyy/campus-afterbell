@@ -23,23 +23,36 @@ const writingOffset=new Vector3(.0217,-.0176,.0083);
 
 export function createStudentViewPose(){
  const target=new Vector3(),socketPoint=new Vector3(),turn=new Quaternion(),inverse=new Quaternion(),socket=new Quaternion(),angles=new Euler();
- const carryPalm=new Quaternion();
+ const carryPalm=new Quaternion(),presentation=new Quaternion(),tilt=new Quaternion();
+ const restingWrist=new Vector3();
+ const offset=new Vector3(),reference=new Vector3(),grasp=new Quaternion();
  const meal=createMealView();
+ const fittedDrink=poses.drink.slice();
+ fittedDrink[4]=.09; // Show the printed side of the can in the angled grip.
  let seatedBefore=false,arrivedAt=-Infinity;
  return {
   // Derive the resting wrist from the actual spicy packet mount once per rig.
   // Keep the can upright and the screen facing the player by turning the
   // item inside that palm frame, never by choosing a new wrist per item.
-  fitCarry(grips){
+  fitCarry(grips,studentPalm=false){
+   presentation.identity();
    const facing=pose=>turn.setFromEuler(angles.set(pose[3],pose[4],pose[5],'ZXY'));
    carryPalm.copy(facing(poses.snack)).multiply(inverse.copy(grips.snack.rotation).invert());
    inverse.copy(carryPalm).invert();
+   // Apply a single three-quarter view to the whole grip. The thumb then
+   // crosses the visible side instead of pointing straight into the lens.
+   if(studentPalm){
+    const basis=facing(poses.snack);
+    presentation.copy(basis).multiply(tilt.setFromEuler(angles.set(0,.72,.19,'ZYX')))
+     .multiply(socket.copy(basis).invert());
+    carryPalm.premultiply(presentation);
+   }
    for(const [kind,pose] of Object.entries(poses)){
-    if(kind!=='snack')grips[kind].rotation.copy(inverse).multiply(facing(pose));
+    if(kind!=='snack')grips[kind].rotation.copy(inverse).multiply(facing(studentPalm&&kind==='drink'?fittedDrink:pose));
    }
    for(const kind of ['ink','smoke','flash'])grips[kind].rotation.setFromEuler(angles.set(0,0,-Math.PI/2));
   },
-  seatOpen:0,
+  carryPalm,seatOpen:0,
   clearSeat(){seatedBefore=false;arrivedAt=-Infinity;this.seatOpen=0;},
   updateSeat(time,seated,eligible){
    if(!this.ordinary||!seated||!eligible||time<arrivedAt)arrivedAt=-Infinity;
@@ -59,35 +72,46 @@ export function createStudentViewPose(){
    palm.quaternion.premultiply(turn);
   },
   reset(){meal.reset();this.left=this.right=false;},
-  apply({group,arms,prop,kind,drawer,eyeHeight,seated,using,progress,oneHandedBook=false,pickupAge=Infinity}){
-   const pose=poses[kind];
+  apply({group,arms,prop,kind,drawer,eyeHeight,seated,using,progress,oneHandedBook=false,pickupAge=Infinity,normalMount}){
+   const pose=normalMount&&kind==='drink'?fittedDrink:poses[kind];
    const slide=drawer?.handle?.slide??drawer?.amount??0;
+   const {centerX=0,centerZ=-.30,width=.93,depth=.60,lip=.811}=drawer??{};
+   // Match the spare hand's depth at this desk. Both palms use the same
+   // model scale and lens distance, even when a larger prop fills the palm.
+   const inset=Math.min(.267,width*.32);
+   const trayZ=Math.max(-.235,centerZ+depth*(this.ordinary&&!drawer?.examCards ? .343 : .25));
+   restingWrist.set(centerX-inset+.018,lip-eyeHeight+.051,trayZ);
    if(!pose&&kind){
     // The avatar's throwing/serving mount must not take over the drawer wrist.
     if(seated&&prop&&kind!=='pen'&&!using){
      const hand=arms[0].hand.group;
      inverse.copy(group.quaternion).invert();
      turn.copy(inverse).multiply(carryPalm).multiply(socket.copy(hand.quaternion).invert());
-     target.set(-.12,-.45,-.125).sub(group.position).applyQuaternion(inverse);
+     if(hand.userData.viewHand===317){
+      target.copy(restingWrist).sub(group.position).applyQuaternion(inverse);
+      target.add(offset.subVectors(prop.position,hand.position).applyQuaternion(turn));
+     }else target.set(-.12,-.45,-.125).sub(group.position).applyQuaternion(inverse);
      hand.position.sub(prop.position).applyQuaternion(turn).add(target);
      hand.quaternion.premultiply(turn);
      prop.position.copy(target);prop.quaternion.premultiply(turn);
      this.left=true;
     }
-    return;
+    if(!normalMount||!this.left)return;
    }
    if(!pose&&!slide)return;
    inverse.copy(group.quaternion).invert();
    // The two hand parents are identity groups under the prop parent.
    if(pose){
     const [x,y,z,rx,ry,rz]=pose;
+    let reach=0;
     const stroke=using&&isSnack(kind)?snackLift(progress):0;
     const hand=arms[0].hand.group;
     if(this.ordinary&&kind==='drink'){
      // Lift from the left of the tray, show the lid, tip the whole grip
      // once and return it. Never pulse a drink like solid food.
-     const lift=seated?1-MathUtils.smoothstep(pickupAge,0,.24):0;
+     const lift=seated&&!normalMount?1-MathUtils.smoothstep(pickupAge,0,.24):0;
      const sip=using?MathUtils.smoothstep(progress,0,.16)*(1-MathUtils.smoothstep(progress,.86,1)):0;
+     reach=Math.max(lift,sip);
      target.set(-.063-.125*lift+.012*sip,-.314,-.049-.042*lift+.026*sip);
      angles.set(rx+.69*sip,ry,rz+.28*sip,'ZXY');
     }else if(this.ordinary&&openFoods.has(kind)){
@@ -95,28 +119,42 @@ export function createStudentViewPose(){
      // Pivot the whole item towards the mouth. Keep the five small
      // movements in phase with eating, without re-posing the fingers.
      const raise=using?MathUtils.smoothstep(progress,0,.095)*(1-MathUtils.smoothstep(progress,.92,1)):0;
+     reach=raise;
      const fruit=kind==='banana';
      target.set(x+raise*(fruit?.075:.116),-.377+stroke,z+.092*raise-.43*stroke);
      angles.set(MathUtils.lerp(rx,fruit?-.88:-1.02,raise)-1.3*stroke,
        MathUtils.lerp(ry,fruit?-.35:-.17,raise),MathUtils.lerp(rz,fruit?.085:-.27,raise),'ZXY');
     }else if(!this.ordinary&&kind==='burger'&&using){
+     reach=1;
      target.set(-.034,-.370+stroke,-.037-.52*stroke);
      angles.set(-.92-1.3*stroke,1.45,-.31,'ZXY');
     }else{
      // Start and end each bite at the actual carry socket, including
      // the burger. Keep the five bobs tied to the simulation progress.
+     reach=using?1:0;
      target.set(x,y+stroke,z-.55*stroke);
      angles.set(rx-1.3*stroke,ry,rz,'ZXY');
     }
-    if(this.ordinary&&drawer?.pickup&&pickupAge<.18&&(kind==='drink'||openFoods.has(kind))){
-     const pickup=drawer.pickup,t=1-MathUtils.smoothstep(pickupAge,0,.18);
-     target.lerp(socketPoint.set(pickup.x,pickup.y-eyeHeight,pickup.z),t);
+    turn.setFromEuler(angles);
+    if(normalMount)turn.premultiply(tilt.identity().slerp(presentation,1-reach));
+    turn.premultiply(inverse).multiply(socket.copy(prop.quaternion).invert());
+    const pick=this.ordinary&&drawer?.pickup&&pickupAge<.18&&(kind==='drink'||openFoods.has(kind))
+     ?1-MathUtils.smoothstep(pickupAge,0,.18):0;
+    if(pick){
+     const p=drawer.pickup;
+     target.lerp(socketPoint.set(p.x,p.y-eyeHeight,p.z),pick);
     }
     target.sub(group.position).applyQuaternion(inverse);
-    turn.setFromEuler(angles).premultiply(inverse);
-    // Rigid rotation about the prop socket. This keeps every finger in the
-    // same item-local space, including while the player looks around.
-    turn.multiply(socket.copy(prop.quaternion).invert());
+    if(normalMount){
+     // The actor is the anchor. The size-specific mount must never pull
+     // the wrist nearer the lens, even while lifting a can or taking a bite.
+     grasp.copy(turn).multiply(hand.quaternion);
+     reference.fromArray(normalMount).multiply(hand.scale).applyQuaternion(grasp);
+     target.sub(reference);
+     socketPoint.copy(restingWrist).sub(group.position).applyQuaternion(inverse);
+     target.lerp(socketPoint,(1-reach)*(1-pick));
+     target.add(offset.subVectors(prop.position,hand.position).applyQuaternion(turn));
+    }
     hand.position.sub(prop.position).applyQuaternion(turn).add(target);
     hand.quaternion.premultiply(turn);
     prop.position.copy(target);prop.quaternion.premultiply(turn);
@@ -126,9 +164,8 @@ export function createStudentViewPose(){
    if(!seated||!drawer||slide<=0)return;
    // Use the existing moving handle contact while the drawer is travelling.
    // Once open, keep the spare hand poised over the rim even during use.
-   const {centerX=0,centerZ=-.30,width=.93,depth=.60,lip=.811}=drawer;
    for(let i=0;i<2;i++){
-    if(i===0?pose:oneHandedBook)continue;
+    if(i===0?this.left:oneHandedBook)continue;
     // The slide has a stationary interval at either end. Unhook the
     // fingers during the last one and retrace it exactly when closing.
     const release=i===0&&drawer.handle?(this.ordinary?MathUtils.smoothstep(slide,.81,1):Number(slide>=.81)):1;
@@ -143,11 +180,11 @@ export function createStudentViewPose(){
     hand.relaxUpright?.((shortWrist ? .68 : .84)*release);
     hand.aimThumb?.(target.set(-side*.105,.052,.014),.61*release);
     const lateral=drawer.examCards?width*.5-.046:
-      this.ordinary&&i===0?Math.min(.327,width*.37):Math.min(.267,width*.32);
+      this.ordinary&&i===0?Math.min(.327,width*.37):inset;
     // After unhooking, leave the short wrist just inside the drawer.
     // The moving handle and all held-item sockets stay in their own frame.
-    const reach=i ? (this.ordinary&&!drawer.examCards ? .343 : .25) : (shortWrist ? .270 : .425);
-    target.set(centerX+side*lateral,lip-eyeHeight+(i ? .051 : -.011),Math.max(-.235,centerZ+depth*reach));
+    const handZ=i?trayZ:Math.max(-.235,centerZ+depth*(shortWrist ? .270 : .425));
+    target.set(centerX+side*lateral,lip-eyeHeight+(i ? .051 : -.011),handZ);
     target.sub(group.position).applyQuaternion(inverse);
     const pitch=shortWrist?(i?-1.68:-1.54):(i?-1.55:-1.43);
     turn.setFromEuler(angles.set(pitch,side*.09,side*.20,'ZXY')).premultiply(inverse);
