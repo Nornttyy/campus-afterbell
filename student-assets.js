@@ -8,7 +8,7 @@ import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-322&re
 import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
 import {servingFrames} from './serving-pose206.js?v=campus-206&rev=206';
 import {setHeldDish} from './hotpot-food94.js?v=campus-94&rev=206';
-import {createStudentSize} from './student-size73.js?v=campus-300&rev=306';
+import {createStudentSize} from './student-size73.js?v=campus-300&rev=329';
 import {createFacialEffects} from './facial-effects64.js?v=campus-300&rev=328';
 import {requireModelBudget} from './model-budget64.js';
 import {WRITING_PROPS} from './writing-props58.js?v=campus-83';

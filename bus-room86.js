@@ -76,7 +76,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   const felt=C(finishes.upholstery?'#ffbcac':'#bb5129',.74,fabric);
   const cushionTop=C(finishes.upholstery?'#f2d2b0':'#bc652c',.75,fabric);
   const oak=C(finishes.veneer?'#ffce92':'#d9902b',.42,{map:finishes.veneer||null,vertexColors:true});
-  const desktop=C(finishes.veneer?'#fff9b4':'#f5bc47',.47,{map:finishes.veneer||null,vertexColors:true});
+  const desktop=C(finishes.veneer?'#fff28d':'#f5bc47',.41,{map:finishes.veneer||null,vertexColors:true});
   // The exposed horizontal laminate catches the sky. Keep the cut edge
   // darker and warmer, with continuous grain across the softly bevelled rim.
   desktop.color.multiplyScalar(1.47);
@@ -997,7 +997,9 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   for(let i=0;i<topPos.count;i++){
    const x=topPos.getX(i),y=topPos.getY(i),z=topPos.getZ(i);
    const lamination=T.MathUtils.smoothstep(topN.getY(i),.17,.95);
-   topTone.push(.97+lamination*.09,.36+lamination*.94,.09+lamination*1.05);
+   // The lower edge sits in the shade of the rolled lip.
+   const rim=T.MathUtils.smoothstep(y,-.5*table.thickness,.45*table.thickness);
+   topTone.push(.50+.59*rim,.18+.34*rim+.79*lamination,.041+.035*rim+.81*lamination);
    topUV.setXY(i,(Math.abs(topN.getX(i))>.7?z:x)/1.58,(Math.abs(topN.getY(i))>.7?z:y)/.79);
   }
   topGeo.setAttribute('color',new T.Float32BufferAttribute(topTone,3));
@@ -1008,17 +1010,22 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
     float grazing=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
     float facing=clamp(dot(normal,mat3(viewMatrix)*vec3(0.,1.,0.)),0.,1.);
     vec3 windowReturn=reflectedLight.indirectDiffuse+reflectedLight.directDiffuse;
-    outgoingLight*=mix(vec3(.90,.71,.29),vec3(1.,1.03,1.17),facing);
-    outgoingLight+=vec3(1.,.99,.88)*facing*(.075+.235*grazing*grazing)*windowReturn.r;
+    outgoingLight*=mix(vec3(.77,.68,.28),vec3(1.,1.07,1.10),facing);
+    // The varnish reflects a broad patch of sky and warms towards the rim.
+    // Modulate the reflection by the incident light, including moving shadows.
+    vec3 reflected=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+    float skyPatch=smoothstep(.14,.46,reflected.y)*(1.-smoothstep(.53,.85,reflected.y));
+    float coat=.044+.165*grazing*grazing+.136*skyPatch;
+    outgoingLight+=vec3(.94,.94,.67)*facing*coat*windowReturn.r;
     // The table lip reflects the sky near its top bevel and the
     // darker rubber toward the lower edge.
     float up=(normal*mat3(viewMatrix)).y;
-    float lip=smoothstep(-.13,.32,up);
-    outgoingLight*=mix(.67,1.,lip);
-    outgoingLight+=vec3(.21,.11,.026)*windowReturn.r*(1.-facing)*grazing;
+    float lip=smoothstep(-.24,.56,up);
+    outgoingLight*=mix(.52,1.,lip);
+    outgoingLight+=vec3(.115,.081,.018)*windowReturn.r*(1.-facing)*grazing;
     #include <opaque_fragment>`);
   };
-  desktop.customProgramCacheKey=()=>'coach-laminate327';
+  desktop.customProgramCacheKey=()=>'coach-laminate329';
   const legInset=table.size/2-.09,legHeight=table.top-table.thickness;
   for(const dx of [-legInset,legInset])for(const dz of [-legInset,legInset])B(iron,table.x+dx,U+legHeight/2,table.z+dz,.043,legHeight,.043);
   fixed=stop;

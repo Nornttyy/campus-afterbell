@@ -12,7 +12,7 @@ import {createCampusWallProps} from './campus-wall-props54.js?v=campus-322&rev=3
 import {buildDesktop55} from './computer-hardware55.js?v=campus-322&rev=322';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-270&rev=270';
 import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-290&rev=326';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-322&rev=327';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-322&rev=329';
 import {CLASS_TURN,turnedClass,hasWideCourtyard,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-322&rev=322';
 import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-322&rev=322';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=189';
@@ -99,7 +99,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   if(base){B(skirting,[tx,.065,z],[w,.13,d],parent);B(edge,[tx,.137,z],[w,.012,d+.006],parent);}
  }
  // Frames, recessed lower panels and a real upper aperture share the open leaf volume.
- function doorLeaf(parent,width,height,side=1,glazing=frostedGlass){
+ function officeDoorLeaf(parent,width,height,glazing){
   const center=width/2,low=1.38,top=height-.12;
   B(doorPaint,[0,low/2,center],[.060,low,width],parent);
   for(const z of [.055,width-.055])B(doorPaint,[0,(low+top)/2,z],[.060,top-low,.11],parent);
@@ -115,6 +115,33 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   B(glazing,[0,(low+top)/2,center],[.010,top-low-.022,width-.24],parent);
   for(const y of [.40,1.46,2.49])B(edge,[0,y,.025],[.085,.095,.045],parent);
   for(const x of [-.058,.058]){rounded(seal,[x,1.08,width-.13],[.027,.20,.052],.007,null,parent);rounded(edge,[x+Math.sign(x)*.016,1.08,width-.13],[.035,.12,.027],.009,null,parent);}
+ }
+ // Classroom doors have a small vision light above a solid enamel panel.
+ // Approximate fractions of the leaf from research70/first-detail 02:20
+ // and third-detail 00:24. The fixed transom is outside these measurements.
+ const leafEnamel=mat('#e5e9e9',{roughness:.48,metalness:.025});
+ const kickSteel=mat('#8fa9b3',{roughness:.41,metalness:.24});
+ const lightTrim=mat('#84989a',{roughness:.49,metalness:.13});
+ const doorPane=mat('#bddeec',{transparent:true,opacity:.72,depthWrite:false,roughness:.55,metalness:0});
+ doorPane.name='school-door-pane';
+ function classroomDoorLeaf(parent,width,height){
+  const centre=width/2,cy=height*.685,windowW=width*.57,windowH=height*.34;
+  const sill=cy-windowH/2,head=cy+windowH/2,stile=centre-windowW/2,trim=.037;
+  B(leafEnamel,[0,sill/2,centre],[.060,sill,width],parent);
+  B(leafEnamel,[0,(head+height)/2,centre],[.060,height-head,width],parent);
+  for(const z of [stile/2,width-stile/2])B(leafEnamel,[0,cy,z],[.060,windowH,stile],parent);
+  // The metal channel surrounds a single pane seen from either side.
+  for(const z of [stile+trim/2,width-stile-trim/2])B(lightTrim,[0,cy,z],[.074,windowH,trim],parent);
+  for(const y of [sill+trim/2,head-trim/2])B(lightTrim,[0,y,centre],[.074,trim,windowW-2*trim],parent);
+  B(doorPane,[0,cy,centre],[.010,windowH-2*trim,windowW-2*trim],parent).name='classroom-door-glass';
+  for(const side of [-1,1]){
+   rounded(kickSteel,[side*.035,height*.146,centre],[.012,height*.215,width*.685],.004,null,parent).name='classroom-door-kick-plate';
+   const y=height*.415,z=width*.91;
+   rounded(seal,[side*.037,y,z],[.017,.245,.078],.006,null,parent);
+   for(const h of [y-.074,y+.074])B(edge,[side*.061,h,z],[.043,.018,.024],parent);
+   rounded(edge,[side*.082,y,z],[.028,.178,.030],.008,null,parent);
+  }
+  for(const y of [.40,1.46,2.49])B(edge,[0,y,.025],[.085,.095,.045],parent);
  }
  function buildWindow(side,z,width,parent,top=3.83,bottom=1.10,lights=2){
   const x=side===-1?westWallX:side===1?7.30:CORRIDOR.maxX+.10;
@@ -264,7 +291,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   B(blue,[7.30,4.205,d.center],[.16,.07,1.65],enclosure);
   B(frostedGlass,[7.30,3.645,d.center],[.03,1.09,1.52],enclosure);B(cream,[7.30,4.37,d.center],[.20,.28,1.60],enclosure);
   const leaf=new T.Group();leaf.name=`classroom-${d.id}-door`;leaf.position.set(7.30,0,d.maxZ);leaf.rotation.y=-Math.PI/2;
-  const panel=new T.Group();panel.rotation.y=Math.PI;leaf.add(panel);doorLeaf(panel,1.60,3.02);enclosure.add(leaf);markDynamic(leaf);
+  const panel=new T.Group();panel.rotation.y=Math.PI;leaf.add(panel);classroomDoorLeaf(panel,1.60,3.02);enclosure.add(leaf);markDynamic(leaf);
   leaf.traverse(o=>{if(o.isMesh)o.userData.campusTarget={type:'door',id:d.id};});
   doors.set(d.id,leaf);targets.doors.push({id:d.id,object:leaf,point:new T.Vector3(7.30,1.30,d.center),duration:INTERACTION_SECONDS});
   B(edge,[7.30,.012,d.center],[.27,.024,1.60],enclosure);
@@ -556,7 +583,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  const officeGlazing=fitOfficeInterior({certificate:artwork.certificate,parent:office,B,rounded,mat,mesh,texture,assets,clock:campusWallProps.clock,cream:officePaint,edge,blue,skirting:mat('#385647',{roughness:.87}),cabinetPaint,cabinetBack,seal,wood:officeWood,paper:M.paper,blackboard:mat('#29453a',{map:surfaces?.board,roughness:.96}),glass});
  for(const x of [OFFICE.doorMinX,OFFICE.doorMaxX])B(blue,[x,1.54,8.91],[.06,3.08,.25],office);B(blue,[OFFICE.doorX,3.07,8.91],[1.86,.06,.25],office);B(officePaint,[OFFICE.doorX,3.82,8.91],[1.80,1.38,.22],office);
  const officeDoors=[];for(const [i,x]of [OFFICE.doorMinX,OFFICE.doorMaxX].entries()){
-  const hinge=new T.Group();hinge.name='office-countdown-door';hinge.position.set(x,0,8.91);const panel=new T.Group();panel.rotation.y=i===0?Math.PI/2:-Math.PI/2;hinge.add(panel);doorLeaf(panel,.90,3.02,1,officeGlazing);office.add(hinge);markDynamic(hinge);officeDoors.push(hinge);hinge.traverse(o=>{if(o.isMesh)o.userData.campusTarget={type:'door',id:'office'};});targets.doors.push({id:'office',object:hinge,point:new T.Vector3(x,1.30,8.91),duration:INTERACTION_SECONDS});
+  const hinge=new T.Group();hinge.name='office-countdown-door';hinge.position.set(x,0,8.91);const panel=new T.Group();panel.rotation.y=i===0?Math.PI/2:-Math.PI/2;hinge.add(panel);officeDoorLeaf(panel,.90,3.02,officeGlazing);office.add(hinge);markDynamic(hinge);officeDoors.push(hinge);hinge.traverse(o=>{if(o.isMesh)o.userData.campusTarget={type:'door',id:'office'};});targets.doors.push({id:'office',object:hinge,point:new T.Vector3(x,1.30,8.91),duration:INTERACTION_SECONDS});
  }
  const books=['#754438','#344758','#a28b53','#526951','#adac93','#615569'].map(c=>mat(c,{roughness:.83}));
  for(const z of officeShelfCenters){
@@ -884,6 +911,8 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  const daylight=createClassroomDaylight(openings,hallLampCenters,assets,classroomLamps);
  assets.add(daylight.seatShade);assets.add(daylight.sky);assets.add(daylight.afternoonSky);assets.add(daylight.fieldSky);assets.add(daylight.coachSky);assets.add(daylight.coolSky);
  for(const m of [cream,wallGreen,doorPaint])daylight.bind(m,'wall');
+ daylight.bind(doorPane,'glass');
+ daylight.bind(leafEnamel,'enamel');
  for(const m of [blue,frameLip,frameGroove,skirting,sashPaint])daylight.bind(m,'frame');
  for(const m of [frostedGlass,upperGlass])daylight.bind(m,'glass');
  daylight.bind(floorMat,'floor');daylight.bind(ceilingMaterial,'ceiling');
