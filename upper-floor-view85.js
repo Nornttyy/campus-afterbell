@@ -1,5 +1,6 @@
 import {DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-322&rev=322';
 import * as T from './vendor/three.module.js';
+import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {createDeskItem} from './game-actors.js?v=campus-322&rev=322';
 import {CORRIDOR,CLASSROOM,CLASS_TURN,turnedClass} from './classroom-layout.js?v=campus-322&rev=322';
 import {restDeskItem} from './prop-assets.js?v=campus-83';
@@ -60,14 +61,33 @@ export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,
  }
  function cafeteria(){
   const group=wing('cafeteria-serving-hall'),fixed=new T.Group();group.add(fixed);
-  const orange=mat('#e4a137'),steel=mat('#a6aca8',{metalness:.48,roughness:.38}),cream=mat('#ddd0bc',{roughness:.78}),lip=mat('#c97d41',{roughness:.50});
+  // Every straight and return panel has the same height. A vertical ramp
+  // keeps the shadow under the overhanging cap continuous around the elbow.
+  const underCap=texture(4,128,(c,w,h)=>{
+   const g=c.createLinearGradient(0,0,0,h);
+   g.addColorStop(0,'#b5afa9');g.addColorStop(.045,'#e8e5e1');g.addColorStop(.16,'#ffffff');
+   g.addColorStop(.86,'#ffffff');g.addColorStop(1,'#e7e5e1');c.fillStyle=g;c.fillRect(0,0,w,h);
+  });
+  const orange=surfaceDetail(mat('#e4a137',{roughness:.42}),'enamel');
+  const steel=surfaceDetail(mat('#a6aca8',{metalness:.48,roughness:.38}),'steel');
+  const cream=surfaceDetail(mat('#ddd0bc',{map:underCap,roughness:.58}),'enamel',1.15);
+  const lip=surfaceDetail(mat('#c97d41',{roughness:.50}),'polymer',1.1);
   steel.userData.campusReflection=.83;
   const runner=texture(256,512,(c,w,h)=>{
    // A soft edge shadow sits just inside the orange guides on the belt.
    const belt=c.createLinearGradient(0,0,w,0);
    for(const [u,color] of [[0,'#946e57'],[.035,'#b38b70'],[.11,'#c8a185'],[.89,'#c8a185'],[.965,'#b38b70'],[1,'#946e57']])belt.addColorStop(u,color);
    c.fillStyle=belt;c.fillRect(0,0,w,h);
-   // Fine ribs travel with the belt. The fixed metal guides remain smooth.
+   // Draw the tread directly in the moving print. Object-space grain would
+   // stay fixed while the arrows and food pass through both turns.
+   let seed=89;
+   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+   for(let i=0;i<6200;i++){
+    c.fillStyle=i%2?'rgba(255,242,213,.13)':'rgba(68,38,20,.10)';
+    c.fillRect(rand()*w,rand()*h,1.5,1);
+   }
+   c.fillStyle='rgba(255,238,207,.16)';
+   for(let y=1;y<h;y+=8)c.fillRect(0,y,w,1);
    c.fillStyle='rgba(70,52,43,.15)';
    for(let y=0;y<h;y+=8)c.fillRect(0,y,w,1.1);
    c.fillStyle='#fff2de';c.beginPath();c.moveTo(w*.5,h*.16);c.lineTo(w*.87,h*.76);c.quadraticCurveTo(w*.88,h*.79,w*.84,h*.79);c.lineTo(w*.16,h*.79);c.quadraticCurveTo(w*.12,h*.79,w*.13,h*.76);c.closePath();c.fill();
@@ -121,7 +141,11 @@ export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,
   return group;
  }
  function drawSheet(c,w,h,answered=0,hint=null){
-  c.fillStyle='#faf9f4';c.fillRect(0,0,w,h);
+  // The fold and lifted margins are already in the mesh. Give the pressed
+  // crease a narrow band of darker stock, underneath the changing print.
+  const stock=c.createLinearGradient(0,0,w,0);
+  for(const [u,color] of [[0,'#edeae2'],[.035,'#faf9f4'],[.462,'#faf9f4'],[.496,'#e8e5db'],[.5,'#fffef8'],[.53,'#faf9f4'],[.965,'#faf9f4'],[1,'#edeae2']])stock.addColorStop(u,color);
+  c.fillStyle=stock;c.fillRect(0,0,w,h);
   const printFont='"Songti SC","SimSun",serif';
   c.fillStyle='#252421';c.textAlign='center';c.font='bold 29px '+printFont;c.fillText('期末考试',w/2,h*.10);
   c.strokeStyle='#d4d1c9';c.lineWidth=1;c.setLineDash([3,5]);c.beginPath();c.moveTo(w*.5,h*.15);c.lineTo(w*.5,h*.92);c.stroke();c.setLineDash([]);
@@ -145,11 +169,15 @@ export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,
     c.font='bold 58px '+brush;c.fillText(EXAM_QUESTIONS[n][1]+'。',0,79,w*.86);
     c.strokeStyle='#2582b4';c.lineWidth=8;c.lineCap='round';c.beginPath();c.moveTo(-57,98);c.quadraticCurveTo(4,86,60,93);c.stroke();c.restore();
    });
-   cardPrint.set(n,mat('#fff',{map:tex,side:T.DoubleSide}));
+   cardPrint.set(n,surfaceDetail(mat('#fff',{map:tex,side:T.DoubleSide,roughness:.94}),'paper'));
   }return cardPrint.get(n);
  }
  function deskPaper(){
-  const group=wing('examination-room'),plane=own(new T.PlaneGeometry(paperWidth,paperDepth,12,6)),card=own(new T.PlaneGeometry(.20,.32)),clean=mat('#e9e7de',{map:texture(1200,760,drawSheet),roughness:.98});
+  const group=wing('examination-room'),plane=own(new T.PlaneGeometry(paperWidth,paperDepth,12,6)),card=own(new T.PlaneGeometry(.20,.32));
+  // A player's answers update the print layer only. Use the same uncoated
+  // stock for the live copy and every unmarked sheet in the classroom.
+  const sheetMaterial=()=>surfaceDetail(mat('#e9e7de',{map:texture(1200,760,drawSheet),roughness:.98}),'paper');
+  const clean=sheetMaterial();
   const leaf=plane.attributes.position;
   for(let i=0;i<leaf.count;i++){
    const x=leaf.getX(i)/(paperWidth*.5),y=leaf.getY(i)/(paperDepth*.5);
@@ -163,10 +191,10 @@ export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,
   banner.repeat.set(width/height/(1080/378)*.39,.39);banner.offset.set((1-banner.repeat.x)/2,.305);
   face(group,mat('#fff',{map:banner}),turn?CLASS_TURN.x:0,3.647,
    turn?CLASSROOM.minZ+.038:CLASSROOM.maxZ-.038,width,height,turn?0:Math.PI).name='exam-front-banner';
-  const print=texture(1200,760,drawSheet);liveSheet=mat('#e9e7de',{map:print,roughness:.98});
+  liveSheet=sheetMaterial();
   for(const m of [clean,liveSheet])daylight?.bind(m,'fixture');
   paperPrint.set('blank',clean);
-  const cardBack=mat('#faf2da',{side:T.DoubleSide});
+  const cardBack=surfaceDetail(mat('#faf2da',{side:T.DoubleSide,roughness:.94}),'paper');
   for(let id=0;id<32;id++){
    const desk=new T.Group();group.add(desk);desk.name='exam-writing-place-'+id;
    const sheet=surface(desk,plane,clean,0,.887,-.035,true);sheet.name='exam-paper-'+id;

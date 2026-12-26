@@ -1,5 +1,6 @@
 import {createWallFinish} from './wall-finish190.js?v=campus-296&rev=296';
 import * as T from './vendor/three.module.js';
+import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {DORM_BUNKS,DORM_BEDS,DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_PILLOW,DORM_CABINET,DORM_RUNGS,DORM_SHELVES,DORM_ROOM_BOUNDS,DORM_ROOMS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,DORM_HALL_CABINETS,DORM_TABLE_Z,DORM_BUNK_ROWS,dormDoorPose,dormDoorSolids,dormPoint,dormCabinetDoorPose,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-299&rev=299';
 export * from './dorm-layout70.js?v=campus-299&rev=299';
 
@@ -12,10 +13,38 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
  const own=g=>(geometries.add(g),g),material=(c,o={})=>{const m=mat(c,o);materials.add(m);return m;};
  const render=(g,m,p,root=fixed,r=null)=>{const o=new T.Mesh(g,m);o.position.set(...p);if(r)o.rotation.set(...r);o.castShadow=o.receiveShadow=true;root.add(o);return o;};
  // BV1KPCyzhEmT 06:41, 07:29. The bed frames are pale beside the warmer tabletop.
- const woodMap=texture(256,512,(c,w,h)=>{c.fillStyle='#d8cbb7';c.fillRect(0,0,w,h);for(let i=0;i<96;i++){const x=(i*37.71)%w;c.strokeStyle=i%4?'rgba(74,44,21,.10)':'rgba(246,211,150,.15)';c.lineWidth=.7+(i%3)*.4;c.beginPath();c.moveTo(x,0);c.bezierCurveTo(x+Math.sin(i)*4,h*.3,x+Math.cos(i)*5,h*.7,x,h);c.stroke();}});textures.add(woodMap);
+ const woodMap=texture(256,512,(c,w,h)=>{
+  c.fillStyle='#d8cbb7';c.fillRect(0,0,w,h);
+  for(let i=0;i<108;i++){
+   const x=(i*37.71)%w;
+   c.strokeStyle=i%4?'rgba(74,44,21,.12)':'rgba(255,245,224,.27)';
+   c.lineWidth=i%9 ? .7+(i%3)*.4 : 4.2;
+   c.beginPath();c.moveTo(x,0);
+   c.bezierCurveTo(x+Math.sin(x*.07)*6,h*.3,x+Math.cos(x*.09)*8,h*.7,x,h);c.stroke();
+  }
+ });
+ textures.add(woodMap);woodMap.wrapS=woodMap.wrapT=T.MirroredRepeatWrapping;
+ woodMap.repeat.set(2,1);woodMap.anisotropy=4;
  const plaidMap=finishes.cloth||texture(512,512,(c,w,h)=>{c.fillStyle='#839699';c.fillRect(0,0,w,h);for(let i=0;i<4;i++){const n=i*128;c.fillStyle='rgba(204,204,180,.42)';c.fillRect(n+8,0,49,h);c.fillRect(0,n+8,w,49);c.fillStyle='rgba(25,46,53,.68)';c.fillRect(n+72,0,24,h);c.fillRect(0,n+72,w,24);c.fillStyle='rgba(9,27,36,.80)';c.fillRect(n+101,0,5,h);c.fillRect(0,n+101,w,5);c.fillStyle='rgba(220,221,198,.72)';c.fillRect(n+111,0,3,h);c.fillRect(0,n+111,w,3);}for(let y=0;y<h;y+=4){c.fillStyle=y%8?'rgba(230,230,213,.045)':'rgba(15,34,38,.055)';c.fillRect(0,y,w,1);}});if(!finishes.cloth)textures.add(plaidMap);
  const tableWood=material('#ba987c',{map:finishes.veneer||woodMap,roughness:.48});
  const wood=material('#fff',{map:woodMap,roughness:.62}),endWood=material('#b9ab97',{roughness:.71}),bracket=material('#55594f',{metalness:.38,roughness:.55});
+ // The frame rails share their local Y axis with the posts even when
+ // rotated. Author their UVs in metres before the room is batched. Cache
+ // one UV layout per section without touching the global unit box.
+ const timberSections=new Map();
+ function timberBox(position,size,rotation,parent){
+  const mesh=box(wood,position,size,rotation,parent),key=size.join(',');
+  if(!timberSections.has(key)){
+   const geo=own(mesh.geometry.clone()),{normal,uv}=geo.attributes;
+   for(let i=0;i<uv.count;i++){
+    const span=Math.abs(normal.getX(i))>.5?size[2]:size[0];
+    const run=Math.abs(normal.getY(i))>.5?size[2]:size[1];
+    uv.setXY(i,uv.getX(i)*span,uv.getY(i)*run);
+   }
+   timberSections.set(key,geo);
+  }
+  mesh.geometry=timberSections.get(key);return mesh;
+ }
  // One shared, mipmapped weave. The broader yarn bands remain legible on
  // the unlit side of the pillow when the fine cross threads fade at range.
  const pillowFabric=texture(256,256,(c,w,h)=>{
@@ -149,6 +178,15 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
  for(const surface of [enamel,aqua,...cups])roomBounce(surface);
  const handle=own(new T.TorusGeometry(.07,.012,5,12,Math.PI)),cupGeo=own(new T.CylinderGeometry(.046,.038,.073,12,1,true)),cupBaseGeo=own(new T.CylinderGeometry(.037,.037,.006,12));
  const doorPaint=material('#91b8bb',{roughness:.7}),doorDark=material('#466e75',{roughness:.68}),doorMetal=material('#b2beb6',{roughness:.44,metalness:.5}),numberGeo=own(new T.PlaneGeometry(.57,.57));
+ // Keep the night bounce on painted metal and fabric, including the
+ // thermos and towel. Their detail follows the existing lighting shader.
+ for(const m of [doorPaint,doorDark,paint,trim,sashMat,blue,enamel,aqua,...cups])surfaceDetail(m,'enamel');
+ for(const m of [bracket,steel,doorMetal])surfaceDetail(m,'steel',1,.72);
+ for(const m of [hallWood,inset,endWood])surfaceDetail(m,'oak',1.16,.86);
+ for(const m of [wood,tableWood])surfaceDetail(m,'polymer',.6);
+ surfaceDetail(curtainMat,'fabric',1.15);
+ surfaceDetail(mattressMat,'fabric',.72);
+ surfaceDetail(pillowMat,'fabric',.65);
  for(const room of DORM_ROOMS){
   const interior=new T.Group();interior.name='dorm-interior-'+room.id;interior.position.set(room.x,0,room.z);interior.rotation.y=room.yaw;fixed.add(interior);
   const floor=render(floorGeo,floorMat,[0,.009,d/2],interior,[-Math.PI/2,0,0]);floor.name='dorm-terrazzo-floor-'+room.id;floor.castShadow=false;
@@ -241,7 +279,7 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
   const shape=new T.Shape([[-x+r,-y],[x-r,-y],[x,-y+r],[x,y-r],[x-r,y],[-x+r,y],[-x,y-r],[-x,-y+r]].map(([a,b])=>new T.Vector2(a,b)));
   const geo=own(new T.ExtrudeGeometry(shape,{depth:length,bevelEnabled:false}));
   const {position,uv}=geo.attributes;
-  for(let i=0;i<position.count;i++)uv.setXY(i,.5+3*(position.getX(i)+position.getY(i)),position.getZ(i)/length);
+  for(let i=0;i<position.count;i++)uv.setXY(i,.25+position.getX(i)+position.getY(i),position.getZ(i));
   geo.translate(0,0,-length/2);
   return horizontal?geo.rotateY(Math.PI/2):geo.rotateX(-Math.PI/2);
  }
@@ -250,12 +288,12 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
   const frame=new T.Group();frame.name='dorm-bunk-'+b.id;frame.position.set(b.x,0,b.z);frame.rotation.y=b.yaw;fixed.add(frame);
   // Open long sides and one crossbar at each end of the bunks, visible
   // from both the door and opposite upper bed (BV1KPCyzhEmT, 06:41, 07:29).
-  for(const x of[-1.22,1.22])for(const z of[-.65,.65]){box(wood,[x,1.5175,z],[.12,2.985,.10],null,frame);box(endWood,[x,.05,z],[.125,.10,.105],null,frame);}
+  for(const x of[-1.22,1.22])for(const z of[-.65,.65]){timberBox([x,1.5175,z],[.12,2.985,.10],null,frame);box(endWood,[x,.05,z],[.125,.10,.105],null,frame);}
   for(const level of[0,1]){
    const bed=DORM_BEDS[b.id*2+level],base=bed.supportHeight-.64;
    // Keep the long axis of the timber texture parallel to each rail.
-   for(const z of[-.65,.65])box(wood,[0,.445+base,z],[.15,2.46,.075],[0,0,Math.PI/2],frame);
-   for(const x of[-1.22,1.22]){box(wood,[x,.445+base,0],[.10,1.30,.15],[Math.PI/2,0,0],frame);box(wood,[x,.955+base,0],[.10,1.30,.11],[Math.PI/2,0,0],frame);}
+   for(const z of[-.65,.65])timberBox([0,.445+base,z],[.15,2.46,.075],[0,0,Math.PI/2],frame);
+   for(const x of[-1.22,1.22]){timberBox([x,.445+base,0],[.10,1.30,.15],[Math.PI/2,0,0],frame);timberBox([x,.955+base,0],[.10,1.30,.11],[Math.PI/2,0,0],frame);}
    box(endWood,[0,.402+base,0],[2.34,.04,1.23],null,frame);
    render(mattressGeo,mattressMat,[0,.55+base,0],frame).name='dorm-mattress-'+bed.id;
    const p=DORM_PILLOW,cy=bed.supportHeight+p.aboveMattress;
@@ -277,11 +315,11 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
  }
  for(const bed of DORM_BEDS){
   const c=DORM_CABINET,y=bed.cabinetY,cabinet=new T.Group();cabinet.name='dorm-cabinet-'+bed.id;cabinet.position.set(bed.cabinetX,y,bed.cabinetZ);cabinet.rotation.y=bed.cabinetYaw;fixed.add(cabinet);
-  box(wood,[0,c.height/2,-c.depth/2+.017],[c.width,c.height,.034],null,cabinet);
-  for(const x of[-c.width/2+.017,c.width/2-.017])box(wood,[x,c.height/2,.017],[.034,c.height,c.depth-.034],null,cabinet);
-  for(const dy of DORM_SHELVES)box(wood,[0,dy+.017,.017],[c.width-.068,.034,c.depth-.034],null,cabinet);
+  timberBox([0,c.height/2,-c.depth/2+.017],[c.width,c.height,.034],null,cabinet);
+  for(const x of[-c.width/2+.017,c.width/2-.017])timberBox([x,c.height/2,.017],[.034,c.height,c.depth-.034],null,cabinet);
+  for(const dy of DORM_SHELVES)timberBox([0,dy+.017,.017],[c.width-.068,.034,c.depth-.034],null,cabinet);
   const pose=dormCabinetDoorPose(bed.id),door=new T.Group();door.name='dorm-cabinet-hinge-'+bed.id;door.position.set(pose.x,pose.y,pose.z);door.rotation.y=pose.angle;group.add(door);
-  const panel=box(wood,[-c.width/2,c.height/2,0],[c.width,c.height,.035],null,door);panel.name='dorm-cabinet-door-'+bed.id;panel.userData={animated:true,bedId:bed.id,seatId:bed.id,cabinetId:bed.id,interaction:'cabinet'};
+  const panel=timberBox([-c.width/2,c.height/2,0],[c.width,c.height,.035],null,door);panel.name='dorm-cabinet-door-'+bed.id;panel.userData={animated:true,bedId:bed.id,seatId:bed.id,cabinetId:bed.id,interaction:'cabinet'};
   for(const x of[.04,c.width-.04])box(endWood,[-x,c.height/2,.020],[.025,c.height-.05,.009],null,door);
   rounded(bracket,[-c.width+.14,c.height*.53,.041],[.13,.025,.035],.008,null,door);
   door.traverse(o=>{o.userData.animated=true;});

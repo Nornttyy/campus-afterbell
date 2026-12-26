@@ -1,3 +1,4 @@
+import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import * as T from './vendor/three.module.js';
 import {END_ORIGIN,officePlan as office,officeDeskPlans} from './campus-ends.js?v=campus-101&rev=189';
 
@@ -91,6 +92,7 @@ export function fitOfficeInterior({certificate=null,parent,B,rounded,mat,mesh,te
   put(seal,x+.105,2.01,railDepth-.015,.025,.14,.033);
  }
  const cloth=mat('#486942',{roughness:.96,side:T.DoubleSide});
+ surfaceDetail(cloth,'fabric',1.1,1.35);
  for(const side of [-1,1]){
   const geo=new T.PlaneGeometry(.76,2.54,34,9),p=geo.attributes.position;
   for(let i=0;i<p.count;i++){
@@ -112,6 +114,7 @@ export function fitOfficeInterior({certificate=null,parent,B,rounded,mat,mesh,te
  }
  // Dark enamel board and three framed sheets above the filing cabinets.
  const darkFrame=mat('#443e33',{roughness:.60});
+ surfaceDetail(darkFrame,'oak',.72);
  put(wood,xWall,2.25,zCab,.118,1.62,3.68);
  put(blackboard,xWall-.074,2.25,zCab,.04,1.52,3.56);
  put(wood,xWall-.14,1.45,zCab,.26,.047,3.74);

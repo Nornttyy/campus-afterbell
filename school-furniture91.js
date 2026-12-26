@@ -1,3 +1,4 @@
+import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import * as T from './vendor/three.module.js';
 
 // Sections measured on the supplied furniture. A closed shell replaces height
@@ -176,6 +177,10 @@ export function finishSchoolFurniture(body,drawer,chair,grain){
   const cap=new T.MeshStandardMaterial({color:'#292924',roughness:.78});
   const tray=new T.MeshStandardMaterial({color:'#d8d9cf',metalness:.13,roughness:.50});
   oak.name='School-maple';steel.name='School-tubular-steel';cap.name='School-foot-caps';tray.name='School-drawer-enamel';
+  surfaceDetail(oak,'oak',1.12,1.15);
+  surfaceDetail(steel,'steel',.76,.81);
+  surfaceDetail(cap,'rubber');
+  surfaceDetail(tray,'enamel',1.12);
   const table=new T.Group(),seat=makeSchoolChair(oak,steel,cap);
   table.name=body.name;seat.name=chair.name;
   table.add(plywood('top',oak));

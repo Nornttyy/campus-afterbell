@@ -1,3 +1,4 @@
+import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {POST_RADIUS,postGeometry,postTexture} from './post-timber328.js?v=campus-328&rev=328';
 import {setWorkshopTeacher} from './workshop-teacher312.js?v=campus-312&rev=312';
 import {createWorkshopCut} from './workshop-cut312.js?v=campus-322&rev=327';
@@ -23,7 +24,7 @@ import {mountDoubao,teacherProjectiles} from './teacher-effects129.js?v=campus-3
 import {createPlayerNames} from './player-names119.js?v=campus-117&rev=196';
 import {createSurfaceContacts} from './surface-contact281.js?v=campus-294&rev=328';
 import {createDeskHandShadows,createPageContact} from './desk-hand-shadows108.js?v=campus-285&rev=285';
-import {makeSchoolChair} from './school-furniture91.js?v=campus-283&rev=321';
+import {makeSchoolChair} from './school-furniture91.js?v=campus-283&rev=330';
 import {TEXTBOOK,bookAngle,bookSpineHeight,setDeskBookReach,placeDeskPen,BOOK_PAPER_FACE,BOOK_COVER_FACE} from './study-book58.js?v=campus-281&rev=281';
 import {pointingAtPot,POT_MOUTH} from './hotpot-rules94.js?v=campus-322&rev=322';
 import {setDish} from './hotpot-food94.js?v=campus-94&rev=206';
@@ -53,9 +54,9 @@ import {prefersMobileRendering,initialQuality,renderPixelRatio,createRenderBudge
 import {createItemEffects50} from './item-effects50.js?v=campus-274&rev=316';
 import {createBubbleEffects} from './bubble-effects.js?v=campus-111';
 import {CAMPUS_ARTWORK_SOURCES,loadCampusArtwork,prepareEntryArtwork} from './campus-artwork.js?v=campus-249&rev=249';
-import {buildReferenceCampus} from './reference-campus.js?v=campus-322&rev=329';
+import {buildReferenceCampus} from './reference-campus.js?v=campus-322&rev=330';
 import {TEACHER_EYE_HEIGHT} from './classroom-layout.js?v=campus-322&rev=322';
-import {createRoomVariants} from './room-variants.js?v=campus-322&rev=329';
+import {createRoomVariants} from './room-variants.js?v=campus-322&rev=330';
 import {COMPUTER_GAMES,withinComputerReach} from './computer-rules55.js?v=campus-287&rev=287';
 import {createComputerScreenContent,desktopAppAtUV} from './computer-screen55.js?v=campus-287&rev=287';
 import * as THREE from './vendor/three.module.js';
@@ -70,7 +71,7 @@ import {createDeskHands,createDeskItem,FOOD_ITEM_KINDS,DESK_ITEM_KINDS,THROWABLE
 import {loadStudentAssets} from './student-assets.js?v=campus-322&rev=329';
 import {CLASSROOM_PROP_SOURCES,restDeskItem} from './prop-assets.js?v=campus-83';
 import {createDrawerPickTarget,pickDrawerItem} from './drawer-picking.js?v=campus-83';
-import {loadDeskModel,loadTeacherModel} from './imported-actors.js?v=campus-322&rev=328';
+import {loadDeskModel,loadTeacherModel} from './imported-actors.js?v=campus-322&rev=330';
 import {CLASSROOM,SEATS,MAX_CAMPUS_SEATS,PLAYER_SEAT,FRIEND_SEATS,COVERED_SEATS,STUDENT_ENTRY,BOARD,DETENTION,detentionForMap,floorHeight,actorFloorHeight,LIFT,START_BELL_POSITION,OFFICE_CHAIR,OFFICE_DESK,updateSpecialFurnitureCollisions,createLayoutContext,updateLayoutDoors,mapKind,walkRoute,blocked} from './classroom-layout.js?v=campus-322&rev=322';
 export const STUDENT_VARIANTS=Object.freeze(['boy','girl','glasses','ponytail']);
 
@@ -329,6 +330,7 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
   rounded(M.white,[6.02,1.52,2.60],[.05,.64,.57],.015,null,startBellModel);
   cylinder(M.dark,[6.055,1.52,2.60],[.245,.065,.245],[0,0,Math.PI/2],startBellModel);
   const startBellCap=cylinder(mat('#ef5d4d',{roughness:.38}),[6.10,1.52,2.60],[.212,.045,.212],[0,0,Math.PI/2],startBellModel);
+  surfaceDetail(startBellCap.material,'polymer');
   const drawBellLabel=(c,w,h)=>{
     c.clearRect(0,0,w,h);
     c.fillStyle='#252b29';c.font='152px "ZCOOLHUD242",sans-serif';c.textAlign='center';c.textBaseline='middle';c.save();c.translate(320,155);c.rotate(-.055);c.fillText('上课啦！',0,0);c.restore();
@@ -343,6 +345,7 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
   function book(parent,x,y,z,color,angle=0){const b=new THREE.Group();b.position.set(x,y,z);b.rotation.y=angle;parent.add(b);rounded(color,[0,.002,0],[.35,.004,.26],.002,null,b);box(pageMat,[.004,.009,.001],[.335,.010,.249],null,b);rounded(color,[0,.016,0],[.35,.003,.26],.001,null,b);box(M.paper,[.015,.018,0],[.21,.001,.025],null,b);return b;}
   function openBook(parent,x,y,z,angle=0,standing=false){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=angle+Math.PI;parent.add(g);for(const side of [-1,1]){const pg=new THREE.Group();pg.position.x=side*.008;pg.rotation.z=side*.025;g.add(pg);rounded(M.bookBlue,[side*.155,.002,0],[.31,.004,.42],.001,null,pg);box(pageMat,[side*.155,.007,0],[.30,.006,.40],null,pg);const face=new THREE.PlaneGeometry(.29,.39);assets.add(face);mesh(face,side<0?printMat:printRightMat,[side*.155,.011,0],[1,1,1],[-Math.PI/2,0,0],pg);}return g;}
   const updatePageContact=createPageContact(printMat,printRightMat);
+  for(const sheet of [pageMat,coverMat,printMat,printRightMat])surfaceDetail(sheet,'paper',.94);
   const deskBooks=new Map(),deskPens=new Map(),drawerRecords=new Map();
   const coveredSeats=new Set(COVERED_SEATS);
   const uprightPageGeometry=new THREE.PlaneGeometry(TEXTBOOK.leafWidth-.012,TEXTBOOK.leafHeight-.014);assets.add(uprightPageGeometry);
@@ -376,6 +379,8 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
   }
   function pen(parent){const g=placeDeskPen(createDeskItem('pen'));parent.add(g);g.traverse(o=>{if(o.isMesh)o.userData.animated=true;});return g;}
   const deskTray=mat('#d2d6cc',{metalness:.12,roughness:.52}),drawerFront=mat('#e6e7d9',{metalness:.06,roughness:.48});
+  surfaceDetail(deskTray,'enamel');surfaceDetail(drawerFront,'enamel');
+  surfaceDetail(M.wood,'oak',.57);surfaceDetail(M.steel,'steel');
   // Clone and tune the imported material once; every desk keeps its UV atlas and batching.
   if(importedDesk&&!importedDesk.source?.startsWith('tripo')){const woodMaterials=new Map();importedDesk.body.traverse(o=>{
     if(!o.isMesh||!/wood|top|table/i.test(o.material?.name||''))return;
