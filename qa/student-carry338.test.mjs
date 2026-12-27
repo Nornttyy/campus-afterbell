@@ -145,7 +145,7 @@ test('actual wrist and finger bases stay at the same depth across all carried ob
  }
 });
 
-test('the student cups the lower can between opposing pads and aims its lid at the player',t=>{
+test('the student holds an upright can with three fingers down the wall and the thumb opposite',t=>{
  t.after(resetHeldSizes);
  const {frame,left}=fixture(),skin=handSamplingRig(left,{samples:Infinity});
  for(const size of ['small','normal','large']){
@@ -156,7 +156,12 @@ test('the student cups the lower can between opposing pads and aims its lid at t
   const toCan=prop.matrixWorld.clone().invert().multiply(left.group.matrixWorld);
   const lid=new Vector3(0,1,0).transformDirection(prop.matrixWorld);
   const towardEye=prop.getWorldPosition(new Vector3()).normalize().negate();
-  assert.ok(lid.dot(towardEye)>.73,size+' lid should face the player');
+  // This is the player's downward view of the desk. Check both the
+  // projected axis and how much of the lid is visible before drinking.
+  const up=new Vector3(0,Math.cos(1.285),-Math.sin(1.285));
+  assert.ok(lid.dot(up)>.86&&Math.abs(lid.x)<.24,size+' tilted across the palm');
+  assert.ok(lid.dot(towardEye)>0&&lid.dot(towardEye)<.5,size+' should see the side of the can');
+  assert.ok(Math.abs(prop.scale.x-prop.scale.y)<1e-6&&Math.abs(prop.scale.y-prop.scale.z)<1e-6,size+' distorted can');
   const contact={};
   for(const name of ['Index','Middle','Pinky','Thumb','Palm']){
    let gap=Infinity,depth=0;
@@ -168,12 +173,14 @@ test('the student cups the lower can between opposing pads and aims its lid at t
      contact[name]=sample.point.clone();
     }
    }
-   assert.ok(gap*prop.scale.x<(name==='Palm'?.0016:.0006),size+' '+name+' gap '+gap);
+   assert.ok(gap*prop.scale.x<.0006,size+' '+name+' gap '+gap);
    assert.ok(depth*prop.scale.x>-.001,size+' '+name+' sinks into the can');
   }
   const radial=p=>new Vector3(p.x,0,p.z).normalize();
   assert.ok(radial(contact.Thumb).dot(radial(contact.Middle))<-.65,size+' opposing pads');
-  assert.ok(contact.Thumb.y<0&&contact.Palm.y<-.04,size+' support the base');
+  assert.ok(contact.Index.y>contact.Middle.y+.015&&contact.Middle.y>contact.Pinky.y+.015,size+' fingers out of order');
+  for(const p of Object.values(contact))assert.ok(Math.abs(p.y)<.050,size+' grip should stay clear of both rims');
+  assert.ok(Math.abs(contact.Thumb.y-contact.Middle.y)<.018,size+' thumb should meet the middle of the can');
  }
 });
 
@@ -210,5 +217,29 @@ test('food gestures never reset the chosen prop size, including after releasing 
     assert.ok(prop.scale.distanceTo(scale)<1e-6,kind+' '+size+' at '+progress);
    }
   }
+ }
+});
+
+test('the sip tilts the can and wrist together without twisting, and releasing restores the carry',t=>{
+ t.after(resetHeldSizes);
+ const {frame,view}=fixture();
+ const axis=prop=>new Vector3(0,1,0).transformDirection(prop.matrixWorld);
+ for(const ordinary of [true,false])for(const seated of [true,false]){
+  view.ordinary=ordinary;
+  const pose={seated,drawer:seated?drawer:null};
+  const rest=frame('drink',pose),up=axis(rest.prop);
+  let last=0;
+  for(const progress of [.02,.06,.10,.14,.22,.68,.85,.90,.95,.99]){
+   const sip=frame('drink',{...pose,holding:true,eating:true,progress});
+   const angle=up.angleTo(axis(sip.prop));
+   assert.ok(Math.abs(rest.wrist.angleTo(sip.wrist)-angle)<1e-5,'wrist rolled around the can');
+   assert.ok(progress<=.85?angle>=last-1e-5:angle<=last+1e-5,'tilt reversed mid-motion');
+   if(progress===.68)assert.ok(angle>.45&&angle<1.1,'sip needs a single moderate tilt');
+   last=angle;
+  }
+  frame('drink',{...pose,holding:true,eating:true,progress:.5});
+  const released=frame('drink',pose);
+  sameWrist(rest,released,'cancel sip');
+  assert.ok(up.angleTo(axis(released.prop))<1e-6);
  }
 });

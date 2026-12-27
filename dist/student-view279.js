@@ -25,18 +25,18 @@ export function createStudentViewPose(){
  const target=new Vector3(),socketPoint=new Vector3(),turn=new Quaternion(),inverse=new Quaternion(),socket=new Quaternion(),angles=new Euler();
  const carryPalm=new Quaternion(),presentation=new Quaternion(),tilt=new Quaternion();
  const restingWrist=new Vector3();
+ const canRest=new Quaternion(),canRaised=new Quaternion();
  const offset=new Vector3(),reference=new Vector3(),grasp=new Quaternion();
  const meal=createMealView();
- // Seat the can diagonally across the palm with the lid facing the player.
+ // Keep the rim above the index finger and the body across all three fingers.
  const fitted={
-  drink:[...poses.drink.slice(0,3),.44791,1.05-Math.PI,-.20788],
+  drink:[...poses.drink.slice(0,3),-0.948,-3.36,-0.054],
   burger:[...poses.burger.slice(0,3),-.94,1.76,.06]
  };
  let seatedBefore=false,arrivedAt=-Infinity;
  return {
   // Derive the resting wrist from the actual spicy packet mount once per rig.
-  // Aim the lid and the phone screen at the player by turning the
-  // item inside that palm frame, never by choosing a new wrist per item.
+  // Orient all items in the same palm frame.
   fitCarry(grips,studentPalm=false){
    presentation.identity();
    const facing=pose=>turn.setFromEuler(angles.set(pose[3],pose[4],pose[5],'ZXY'));
@@ -52,6 +52,13 @@ export function createStudentViewPose(){
    }
    for(const [kind,pose] of Object.entries(poses)){
     if(kind!=='snack')grips[kind].rotation.copy(inverse).multiply(facing(studentPalm&&fitted[kind]||pose));
+   }
+   if(studentPalm){
+    // Tip the whole grip about one axis. Interpolating the label's Euler
+    // angles independently would also spin the hand around the can.
+    canRest.copy(carryPalm).multiply(grips.drink.rotation);
+    const up=new Vector3(0,1,0).applyQuaternion(canRest);
+    canRaised.setFromUnitVectors(up,new Vector3(.30,.91,-.28).normalize()).multiply(canRest);
    }
    for(const kind of ['ink','smoke','flash'])grips[kind].rotation.setFromEuler(angles.set(0,0,-Math.PI/2));
   },
@@ -109,17 +116,15 @@ export function createStudentViewPose(){
     let reach=0;
     const stroke=using&&isSnack(kind)?snackLift(progress):0;
     const hand=arms[0].hand.group;
-    if(this.ordinary&&kind==='drink'){
+    const fittedCan=kind==='drink'&&!!normalMount;
+    if(kind==='drink'&&(normalMount||this.ordinary)){
      if(normalMount&&using)meal.show(prop,kind);
-     // Lift from the left of the tray, show the lid, tip the whole grip
-     // once and return it. Never pulse a drink like solid food.
+     // Keep the can upright until use. Lift, take one sip, then lower it.
      const lift=seated&&!normalMount?1-MathUtils.smoothstep(pickupAge,0,.24):0;
      const sip=using?MathUtils.smoothstep(progress,0,.16)*(1-MathUtils.smoothstep(progress,.86,1)):0;
      reach=Math.max(lift,sip);
      target.set(-.063-.125*lift+.012*sip,-.314,-.049-.042*lift+(normalMount ? .007 : .026)*sip);
-     // Roll the closed grip and the label together, keeping the base seated
-     // against the palm throughout the lift and the return.
-     if(normalMount)angles.set(MathUtils.lerp(rx,-.285,sip),MathUtils.lerp(ry,.17-Math.PI,sip),MathUtils.lerp(rz,.07,sip),'ZXY');
+     if(fittedCan)turn.copy(canRest).slerp(canRaised,sip);
      else angles.set(rx+.69*sip,ry,rz+.28*sip,'ZXY');
     }else if(this.ordinary&&openFoods.has(kind)){
      if(using)meal.show(prop,kind);
@@ -142,8 +147,10 @@ export function createStudentViewPose(){
      target.set(x,y+stroke,z-.55*stroke);
      angles.set(rx-1.3*stroke,ry,rz,'ZXY');
     }
-    turn.setFromEuler(angles);
-    if(normalMount)turn.premultiply(tilt.identity().slerp(presentation,1-reach));
+    if(!fittedCan){
+     turn.setFromEuler(angles);
+     if(normalMount)turn.premultiply(tilt.identity().slerp(presentation,1-reach));
+    }
     turn.premultiply(inverse).multiply(socket.copy(prop.quaternion).invert());
     const pick=this.ordinary&&drawer?.pickup&&pickupAge<.18&&(kind==='drink'||openFoods.has(kind))
      ?1-MathUtils.smoothstep(pickupAge,0,.18):0;
