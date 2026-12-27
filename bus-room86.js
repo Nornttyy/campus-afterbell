@@ -688,7 +688,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
     float covered=seatFace*(1.-smoothstep(.17,.39,gap));
     vec3 chairLight=reflectedLight.indirectDiffuse+reflectedLight.directDiffuse;
     outgoingLight*=mix(vec3(1.01,.84,.31),vec3(1.54,1.47,.65),seatFace);
-    outgoingLight*=mix(vec3(1.),vec3(.64,.44,.42),covered);
+    outgoingLight*=mix(vec3(1.),vec3(.74,.64,.56),covered);
     float angle=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
     outgoingLight+=vec3(.11,.088,.067)*chairLight.r*angle*angle;
     #include <opaque_fragment>`);
@@ -882,12 +882,12 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
      #endif
      float aisle=1.-smoothstep(.42,2.47,across);
      if(height<1.){
-      reflectedLight.indirectDiffuse*=mix(vec3(.30,.33,.36),vec3(1.08,.963,.875),aisle);
+      reflectedLight.indirectDiffuse*=mix(vec3(.62,.661,.692),vec3(1.22,1.103,.956),aisle);
       // Let the window highlights taper off before the sun
       // desaturates the rubber. Preserve the dark mounting points.
       reflectedLight.directDiffuse*=vec3(.535,.447,.39);
       #ifdef USE_AOMAP
-       reflectedLight.indirectDiffuse*=mix(.57,1.,smoothstep(.14,.75,ambientOcclusion));
+       reflectedLight.indirectDiffuse*=mix(.79,1.,smoothstep(.14,.75,ambientOcclusion));
       #endif
       // The rubber picks up a broad reflection of the end windows when
       // looking down the aisle. Keep the contact shadow underneath the seats.
@@ -900,7 +900,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
      }else{
       // Yellow side panels warm the shaded rubber along the rail.
       float railReturn=smoothstep(1.47,2.48,across);
-      reflectedLight.indirectDiffuse*=vec3(.14,.155,.175)+vec3(.145,.142,.14)*railReturn;
+      reflectedLight.indirectDiffuse*=vec3(.285,.30,.34)+vec3(.15,.147,.14)*railReturn;
       reflectedLight.directDiffuse*=vec3(.385,.42,.445)*(1.-.21*railReturn);
       // An overcast sky reflection spreads across the deck at grazing angles.
       float graze=1.-clamp(dot(normalize(vViewPosition),normal),0.,1.);
@@ -930,7 +930,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
       float ceiling=1.0-.28*smoothstep(1.96,2.45,height);
       float seatBay=1.-smoothstep(2.9,4.9,abs(vCoachPoint.x-1.48));
       float occlusion=1.-.33*seatBay*windowEdge*(1.-windowBand);
-      vec3 skylight=mix(vec3(.48,.53,.57),vec3(1.31,1.29,1.26),windowBand*(.81+.19*windowEdge));
+      vec3 skylight=mix(vec3(.687,.704,.728),vec3(1.31,1.29,1.26),windowBand*(.81+.19*windowEdge));
       // Warm return off the seat squabs and the sunlit aisle.
       float bounce=smoothstep(.025,.46,height)*(1.-smoothstep(.58,1.10,height));
       reflectedLight.indirectDiffuse*=(skylight+vec3(.39,.34,.25)*bounce)*ceiling*occlusion;

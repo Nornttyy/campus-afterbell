@@ -1,4 +1,4 @@
-import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-297&rev=357';
+import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-297&rev=359';
 import {CLASSROOM} from './classroom-layout.js?v=campus-334&rev=347';
 import {handSkinShading} from './first-person-skin112.js?v=campus-281&rev=281';
 import * as T from './vendor/three.module.js';
@@ -12,13 +12,11 @@ const daylightDirection={value:new T.Vector3(-17,6.75,2.4).normalize()};
 const daySkyTint={value:new T.Color(1,1,1)},dayGroundTint={value:new T.Color(1,1,1)},daySunTint={value:new T.Color(1,1,1)};
 const skyShare={value:.55};
 const windowLight={
- actorSchoolDay:{value:false},
  actorCoachBounds:{value:new T.Vector4()},actorCoachDeck:{value:0},
  actorLegShade:{value:null},actorWindowsOn:{value:false},actorWindowMap:{value:null},actorWindowUV:{value:new T.Vector4()},
  actorRoom:{value:new T.Vector4(CLASSROOM.minX,CLASSROOM.minZ,CLASSROOM.maxX,CLASSROOM.maxZ)}
 };
 export function setCharacterClassroomDay(active,sun,sky,daylight=null,coach=null){
- windowLight.actorSchoolDay.value=Boolean(active&&daylight?.isClassroom);
  windowLight.actorCoachDeck.value=active&&coach?coach.high:0;
  if(active&&coach){
   const {minX,minZ,maxX,maxZ}=coach.body;
@@ -169,7 +167,7 @@ export function setCharacterNight(model,night=false,windowShadows=false){
      Object.assign(shader.uniforms,windowLight);
      shader.fragmentShader=`uniform vec3 daySkyTint,dayGroundTint,daySunTint,campusActorSunDir;
       uniform float skyShare;
-      uniform bool actorWindowsOn,actorSchoolDay;
+      uniform bool actorWindowsOn;
       uniform sampler2D actorWindowMap,actorLegShade;
       uniform vec4 actorWindowUV,actorRoom,actorCoachBounds;
       uniform float actorCoachDeck;
@@ -189,11 +187,11 @@ export function setCharacterNight(model,night=false,windowShadows=false){
        if(!actorWindowsOn||any(lessThan(p.xz,actorRoom.xy))||any(greaterThan(p.xz,actorRoom.zw)))return vec3(1.);
        vec2 field=texture2D(actorWindowMap,p.xz*actorWindowUV.xy+actorWindowUV.zw).rg;
        float light=mix(field.r,field.g,smoothstep(.4,2.25,p.y));
-       vec3 bounced=mix(vec3(.69,.74,.81),vec3(1.19,1.16,1.08),smoothstep(.09,.78,light));
+       vec3 bounced=mix(vec3(.88,.91,.96),vec3(1.14,1.13,1.08),smoothstep(.09,.78,light));
        if(p.y<2.17){
         vec2 relief=texture2D(actorLegShade,(p.xz-actorRoom.xy)/(actorRoom.zw-actorRoom.xy)).rg;
         float below=1.-smoothstep(.43,.89,p.y-relief.g*(255./160.));
-        bounced*=1.-.78*smoothstep(.035,.59,relief.r)*below;
+        bounced*=1.-.52*smoothstep(.035,.59,relief.r)*below;
        }
        return bounced;
       }
@@ -213,22 +211,27 @@ export function setCharacterNight(model,night=false,windowShadows=false){
         vec3 outgoingLight=reflectedLight.directDiffuse+totalEmissiveRadiance;
         float up=dot(normal,viewMatrix[1].xyz);
         float wrap=smoothstep(-.65,.80,dot(normal,mat3(viewMatrix)*campusActorSunDir)+.25*up);
-        vec3 bounce=mix(vec3(.62,.68,.76),vec3(1.06,1.04,1.00),wrap);
+        vec3 bounce=mix(vec3(.92,.955,1.02),vec3(1.10,1.084,1.038),wrap);
+        // Diffuse cloth scatters light back around the cylinder of a
+        // sleeve, even on the side turned away from the sun.
+        float clothBlue=smoothstep(.23,.59,diffuseColor.b-diffuseColor.r);
+        bounce+=vec3(.22,.17,.13)*clothBlue*(1.-.67*wrap);
         outgoingLight+=reflectedLight.indirectDiffuse*localWindowFill*bounce;
-        if(actorSchoolDay||actorCoachDeck>0.){
-         // A soft return from the window and overhead fixtures on curved
-         // surfaces. Keep the light in world space as the camera turns.
-         float roll=smoothstep(-.48,1.,up+.47*wrap);
-         float skyReturn=.019+.063*roll;
-         if(actorCoachDeck>0.){
-          // A shaded passenger catches cool side light, while the same
-          // traveller on the open deck receives more of the sky.
-          float deckHeight=cameraPosition.y-dot(vViewPosition,viewMatrix[1].xyz);
-          skyReturn*=mix(.36,.78,smoothstep(actorCoachDeck-.52,actorCoachDeck+.74,deckHeight));
-         }
-         vec3 reflectedSky=mix(vec3(.79,.63,.54),vec3(1.,.98,.94),wrap);
-         outgoingLight+=reflectedSky*skyReturn*localWindowFill;
+        // A soft return from the window and overhead fixtures on curved
+        // surfaces. Keep the light in world space as the camera turns.
+        float roll=smoothstep(-.48,1.,up+.47*wrap);
+        // Preserve white shoulder panels. Dark materials receive the broad
+        // reflection of the sky even when another student blocks the sun.
+        float white=smoothstep(.31,.78,min(min(diffuseColor.r,diffuseColor.g),diffuseColor.b));
+        float skyReturn=mix(.023,.061,roll)*(1.-.84*white);
+        if(actorCoachDeck>0.){
+         // A shaded passenger catches cool side light, while the same
+         // traveller on the open deck receives more of the sky.
+         float deckHeight=cameraPosition.y-dot(vViewPosition,viewMatrix[1].xyz);
+         skyReturn*=mix(.36,.78,smoothstep(actorCoachDeck-.52,actorCoachDeck+.74,deckHeight));
         }
+        vec3 reflectedSky=mix(vec3(.90,.81,.72),vec3(1.,.98,.94),wrap);
+        outgoingLight+=reflectedSky*skyReturn*localWindowFill;
        #else
         vec3 outgoingLight=diffuseColor.rgb*(skyLight+${DAY_SUN_SCALE.toFixed(2)}*directLightOnCloth);
        #endif`);

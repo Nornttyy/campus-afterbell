@@ -1,9 +1,9 @@
 import {pupilProjection} from './eye-projection350.js?v=campus-350&rev=350';
 import {bindTeacherFace} from './workshop-teacher-face312.js?v=campus-312&rev=312';
-import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=357';
-import {bindWorkshopUniform} from './workshop-uniform309.js?v=campus-334&rev=357';
+import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=359';
+import {bindWorkshopUniform} from './workshop-uniform309.js?v=campus-334&rev=359';
 import {BufferAttribute,Color,MathUtils,Matrix4,Quaternion,Vector3} from './vendor/three.module.js';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=357';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=359';
 
 // Fixed eye centers (x mirrored about the face, y, z) and student pupil
 // radii in authored head coordinates. Lenses are a separate opaque mesh.
@@ -28,10 +28,18 @@ function garmentShader(role){
     vec3 blue=${boy?'vec3(.0,.223,.701)':'vec3(.001,.289,.811)'};
     vec3 rib=${boy?'vec3(.001,.061,.326)':male?'vec3(.002,.091,.495)':'vec3(.002,.192,.616)'};
     vec3 white=${boy?'vec3(.672,.687,.716)':'vec3(.98,.971,.953)'};
+    #ifdef CAMPUS_DAY_LIGHT
+     blue=vec3(.055,.447,.941);
+     white=vec3(.644,.635,.645);
+     rib=vec3(.009,.137,.49);
+    #endif
     vec3 cloth;
     if(y<205.){
       vec3 sole=${boy?'vec3(.776,.761,.73)':'vec3(.964,.925,.91)'};
       vec3 shoe=${boy?'vec3(.61,.0075,.023)':male?'vec3(.716,.012,.025)':'vec3(.001,.25,.193)'};
+      #ifdef CAMPUS_DAY_LIGHT
+       shoe=${male?'vec3(.83,.038,.054)':'vec3(.032,.415,.348)'};
+      #endif
       ${male?`
       float side=54.-z+.25*(y-13.);
       float top=y-59.;
@@ -110,11 +118,11 @@ function schoolGlasses(source){
 // lips and hair share a draw with the skin. Mark only skin vertices once on
 // the shared geometry, never by matching the lit colour of a pixel.
 const complexions={
- //             face [start,end), fringe, eye centre & radii, daylight response, palm tint
- boy:     {face:[25,927], brow:908, eye:[64,805,45,44], tone:[.986,.943,.914], palm:[1,.99,1.01]},
- glasses: {face:[24,974], brow:869, eye:[66,805,55,54], tone:[.871,.854,.862], palm:[.99,1.01,1.04]},
- girl:    {face:[25,926], brow:879, eye:[62,804,45,45], tone:[1.023,1.061,1.018], palm:[1.035,1.10,.98]},
- ponytail:{face:[25,929], brow:880, eye:[63,807,44,44], tone:[.938,.875,.819], palm:[1.018,.977,.855]},
+ // Face and hair are half-open vertex ranges. Hair tones are linear daylight pigments.
+ boy:     {face:[25,927], hair:[1735,2197], hairTone:[.137,.133,.107], brow:908, eye:[64,805,45,44], tone:[.986,.943,.914], palm:[1,.99,1.01]},
+ glasses: {face:[24,974], hair:[1554,1965], hairTone:[.088,.081,.067], brow:869, eye:[66,805,55,54], tone:[.871,.854,.862], palm:[.99,1.01,1.04]},
+ girl:    {face:[25,926], hair:[1734,2185], hairTone:[.245,.137,.254], brow:879, eye:[62,804,45,45], tone:[1.023,1.061,1.018], palm:[1.035,1.10,.98]},
+ ponytail:{face:[25,929], hair:[1706,2346], hairTone:[.196,.125,.076], brow:880, eye:[63,807,44,44], tone:[.938,.875,.819], palm:[1.018,.977,.855]},
  male:    {face:[1773,2669], arms:[44,590], elbows:[4752,4796], brow:936, eye:[46,862,30,32], tone:[1.01,1.074,1.08]}
 };
 
@@ -139,11 +147,13 @@ const softSkin=`
   float skinWrap=smoothstep(-.87,1.04,skinKey+.39*skinUp);
   // Upward planes catch sky, while the reflected colour is softer under
   // the cheeks. Both responses use the floor's actual window and sun mask.
-  vec3 skinSky=skyLight*mix(vec3(.83,.72,.70),vec3(1.23,1.21,1.16),skinWrap);
+  vec3 skinSky=skyLight*mix(vec3(1.43,1.66,1.65),vec3(1.53,1.72,1.66),skinWrap);
   vec3 skinSun=daySunTint*(1.-skyShare)*sunVisibility*skinWrap;
   vec3 softDiffuse=diffuseColor.rgb*(skinSky+vec3(1.65,1.48,1.29)*skinSun);
-  outgoingLight=mix(outgoingLight,softDiffuse,.50);
-  outgoingLight*=castSkinTone*mix(vec3(1.085,.964,.952),vec3(1.012,.998,.98),skinWrap);
+  // Warm bounce from the floor is strongest on the unlit cheek.
+  softDiffuse+=skyLight*vec3(.245,.211,.143)*(1.-.61*skinWrap)*smoothstep(.01,.2,diffuseColor.r);
+  outgoingLight=mix(outgoingLight,softDiffuse,.55);
+  outgoingLight*=castSkinTone*mix(vec3(1.13,1.186,1.17),vec3(1.016,1.05,1.055),skinWrap);
   outgoingLight*=mix(vec3(1.),vec3(.91,.845,.82),smoothstep(.10,.99,-skinUp));
   // Keep warm sunlight without tinting both lit and shaded skin solid orange.
   float lateSun=smoothstep(.25,.54,daySunTint.r-daySunTint.b);
@@ -160,7 +170,20 @@ function complexionShader(shader,role,profile){
   return (vec2(abs(p.x),p.y)-vec2(${x}.,${y}.))/vec2(${w}.,${h}.);
  }\n`;
  shader.vertexShader=varying+'attribute float castSkin;\n'+shader.vertexShader.replace('#include <begin_vertex>',
-  '#include <begin_vertex>\n skinPoint=vec4(position/castUnit,castSkin);');
+  `#include <begin_vertex>
+   skinPoint=vec4(position/castUnit,castSkin);
+   ${profile.hair?`
+    #ifdef CAMPUS_DAY_LIGHT
+     // Hair is a disconnected island in the indexed head. Reuse the skin
+     // varying so a full class needs no extra attribute or material draw.
+     if(gl_VertexID>=${profile.hair[0]}&&gl_VertexID<${profile.hair[1]})skinPoint.w=-1.;
+    #endif`:''}`);
+ if(profile.hair){
+  shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+   #ifdef CAMPUS_DAY_LIGHT
+    if(skinPoint.w<-.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(${profile.hairTone.join(',')}),.88*(1.-max(0.,faceMask300.x)*castInk));
+   #endif`);
+ }
  shader.fragmentShader=varying+orbit+'uniform vec3 castSkinTone;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
   if(skinPoint.w>.5){
    ${softSkin}

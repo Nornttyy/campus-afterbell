@@ -10,11 +10,11 @@ import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSnapshot} from './school-door-motion65.js?v=campus-92&rev=334';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
-import {createCampusWallProps} from './campus-wall-props54.js?v=campus-334&rev=347';
+import {createCampusWallProps} from './campus-wall-props54.js?v=campus-334&rev=359';
 import {buildDesktop55} from './computer-hardware55.js?v=campus-334&rev=347';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-270&rev=270';
 import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-290&rev=346';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=357';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=359';
 import {CLASS_TURN,turnedClass,hasWideCourtyard,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-334&rev=347';
 import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-334&rev=347';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=334';
@@ -87,15 +87,15 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
     vec3 eye=normalize(vViewPosition);
     float grazing=1.-abs(dot(eye,normal));
     float up=dot(reflect(-eye,normal),viewMatrix[1].xyz);
-    vec3 sheen=mix(vec3(.26,.39,.405),vec3(.63,.74,.78),smoothstep(-.2,.45,up));
+    vec3 sheen=mix(vec3(.30,.51,.55),vec3(.59,.76,.80),smoothstep(-.2,.45,up));
     outgoingLight=mix(outgoingLight,sheen,.75);
-    diffuseColor.a=.105+.24*grazing*grazing;
+    diffuseColor.a=.30+.26*grazing*grazing;
     if(classPane&&(cameraPosition-vViewPosition*mat3(viewMatrix)).x<0.){
      // The upper panes reflect the ceiling, the lower panes pick up the
      // soft green of the opposite wall. Keep the courtyard visible.
      float transom=smoothstep(-.04,.36,up);
-     outgoingLight=mix(vec3(.34,.427,.393),vec3(.63,.746,.732),transom);
-     diffuseColor.a=.255+.114*transom+.17*grazing*grazing;
+     outgoingLight=mix(vec3(.29,.53,.62),vec3(.475,.685,.795),transom);
+     diffuseColor.a=.435+.096*transom+.15*grazing*grazing;
     }
    }
    #include <opaque_fragment>`);
@@ -1384,10 +1384,10 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    levelMark.position.y=alcove.visible?2.13:1.62;
    if(lift.parent!==liftDock)liftDock.add(lift);
    showFloor(campusFloor(map));finish.set(mapKind(map));teachingHeader.visible=mapKind(map)!=='exam';
-   newspaperMaterial.map=['computer','toilet','exam','cleanup','cafeteria'].includes(mapKind(map))&&artwork.dayChalkboard?artwork.dayChalkboard:poster;
+   newspaperMaterial.map=['classroom','computer','toilet','exam','cleanup','cafeteria'].includes(mapKind(map))&&artwork.dayChalkboard?artwork.dayChalkboard:poster;
    newspaper.scale.x=newspaperScale*fitPrint(5.38,2.28,newspaperMaterial.map===artwork.dayChalkboard?1060/450:1881/836)[0]/5.38;
    const turn=turnedClass(map);
-   sashPaint.color.set(['classroom','cleanup','tiered','computer','exam','hotpot'].includes(mapKind(map))?'#496663':'#748e8f');
+   sashPaint.color.set(['classroom','cleanup','tiered','computer','exam','hotpot'].includes(mapKind(map))?'#67898a':'#748e8f');
    for(const group of [teachingFixtures,rearFixtures]){
     group.rotation.y=turn?Math.PI:0;
     group.position.set(turn?CLASS_TURN.x:0,0,turn?CLASS_TURN.z:0);
