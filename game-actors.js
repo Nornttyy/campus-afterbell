@@ -724,7 +724,7 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
     penWriteBlend=writing||examPen?1:0;
     if(active==='pen'&&engaged&&!penWriteBlend)penAge+=dt;
     else if(studentPen)penAge=0;
-    props.pen.userData.tripod=Boolean(studentPen&&!examPen);
+    props.pen.userData.tripod=Boolean(studentPen);
     if(engaged&&(holding||writing)&&use>.94)useTime+=dt;else if(extension<.05)useTime=0;
     using=smooth(using,engaged&&(holding||writing)?1:0,dt,14);
     const eating=active!=='hotpotPlate'&&active!=='foodWaste'&&FOOD_ITEM_KINDS.includes(active)&&engaged&&holding&&(effectiveEating===null||effectiveEating||active==='gum');
@@ -907,11 +907,13 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
       // finger roll, then settles onto the unchanged page-writing contact.
       const weight=ease(extension,.20,1),hand=arms[1].hand,pen=props.pen;
       group.updateMatrix();const inv=group.matrix.clone().invert(),invQ=group.quaternion.clone().invert();
-      const stroke=writingStroke(useTime),line=Math.sin(useTime*1.9),x=.135+2.14*stroke.x,z=-.81-2*stroke.z;
-      const tip=examPen?v(examPen.x+.016*Math.sin(useTime*11),(examPen.y??.887)-1.43+(writing?.004:.026),examPen.z+.006*line):v(x,writingPageY(x)-1.43,z);
+      const stroke=writingStroke(useTime),x=.135+2.14*stroke.x,z=-.81-2*stroke.z;
+      // The exam sheet supplies the answer's exact contact point. Hover
+      // over it between answers without switching into the twirl pose.
+      const tip=examPen?v(examPen.x,(examPen.y??.888)-eyeHeight+(writing?0:.026),examPen.z):v(x,writingPageY(x)-1.43,z);
       if(pen.userData.tripod){
         articulation[1].restore();
-        studentPen(pen,tip,writing,penAge,useTime,seated,inv,invQ);
+        studentPen(pen,tip,writing||Boolean(examPen),penAge,examPen&&!writing?0:useTime,seated,inv,invQ);
       }else{
         const spin=penAge*Math.PI*2/1.6,twirl=1-penWriteBlend;
         const writeQ=new THREE.Quaternion().setFromEuler(new THREE.Euler(.24+.025*Math.sin(useTime*7.1),-.10,-.32));

@@ -1,12 +1,18 @@
+import {createPageContact} from './desk-hand-shadows108.js?v=campus-285&rev=353';
 import {DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-334&rev=347';
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
-import {createDeskItem} from './game-actors.js?v=campus-334&rev=352';
+import {createDeskItem} from './game-actors.js?v=campus-334&rev=353';
 import {CORRIDOR,CLASSROOM,CLASS_TURN,turnedClass} from './classroom-layout.js?v=campus-334&rev=347';
 import {restDeskItem} from './prop-assets.js?v=campus-83';
 import {SERVING_BELTS,SERVING_LAP,MEAL_COUNT,mealPortion,mealInReach,EXAM_QUESTIONS,EXAM_CARD_SLOTS} from './upper-floors85.js?v=campus-296&rev=296';
 
-const paperWidth=.93,paperDepth=.634;
+const paperWidth=.93,paperDepth=.634,paperY=.887;
+const printWidth=1200,printHeight=760,answerStart=58,answerSize=24,answerBaseline=53;
+function sheetRelief(x,y){
+ const fold=.0018*Math.max(0,1-Math.abs(x)*4)*(1-.35*y*y);
+ return .001+fold+.002*Math.abs(x)**6+.0025*Math.max(0,x*y)**7;
+}
 const paperFont='"PingFang SC","Microsoft YaHei",sans-serif';
 const rowTop=.193,rowHeight=.120,columnLeft=.044,columnWidth=.465;
 export function paperQuestion(u,v){
@@ -50,7 +56,7 @@ export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,
  }
  const dishPool=new Map();
  let beltTexture=null;
- let mode=null,seats=[],held=null,activeCard=-1,lastPaper=null,liveSheet=null;
+ let mode=null,seats=[],held=null,activeCard=-1,lastPaper=null,liveSheet=null,examContact=null;
  function wing(name){const g=new T.Group();g.name=name;root.add(g);return g;}
  function surface(g,geo,material,x,y,z,flat=false){
   const m=new T.Mesh(geo,material);m.position.set(x,y,z);m.receiveShadow=true;
@@ -164,7 +170,7 @@ export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,
    const x=(columnLeft+Math.floor(i/6)*columnWidth)*w,y=(rowTop+i%6*rowHeight)*h;
    if(i===hint){c.fillStyle='#d6ebbd';c.fillRect(x-7,y,w*.439,h*rowHeight-3);}
    c.fillStyle='#312f2b';c.font='20px '+printFont;c.fillText((i+1)+'．'+question,x,y+24,w*.43);
-   if(answered&(1<<i)){c.fillText('答：',x+12,y+52);c.font='24px '+paperFont;c.fillStyle='#b92d31';c.fillText(answer,x+58,y+53);}
+   if(answered&(1<<i)){c.fillText('答：',x+12,y+52);c.font=answerSize+'px '+paperFont;c.fillStyle='#b92d31';c.fillText(answer,x+answerStart,y+answerBaseline);}
   }
  }
  function cardMaterial(n){
@@ -185,13 +191,12 @@ export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,
   const group=wing('examination-room'),plane=own(new T.PlaneGeometry(paperWidth,paperDepth,12,6)),card=own(new T.PlaneGeometry(.20,.32));
   // A player's answers update the print layer only. Use the same uncoated
   // stock for the live copy and every unmarked sheet in the classroom.
-  const sheetMaterial=()=>surfaceDetail(mat('#eeeae3',{map:texture(1200,760,drawSheet),roughness:.98}),'paper');
+  const sheetMaterial=()=>surfaceDetail(mat('#eeeae3',{map:texture(printWidth,printHeight,drawSheet),roughness:.98}),'paper');
   const clean=sheetMaterial();
   const leaf=plane.attributes.position;
   for(let i=0;i<leaf.count;i++){
    const x=leaf.getX(i)/(paperWidth*.5),y=leaf.getY(i)/(paperDepth*.5);
-   const fold=.0018*Math.max(0,1-Math.abs(x)*4)*(1-.35*y*y);
-   leaf.setZ(i,.001+fold+.002*Math.abs(x)**6+.0025*Math.max(0,x*y)**7);
+   leaf.setZ(i,sheetRelief(x,y));
   }
   plane.computeVertexNormals();
   // 39:00: the red strip is above the teaching board, not the rear display.
@@ -202,11 +207,12 @@ export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,
    turn?CLASSROOM.minZ+.038:CLASSROOM.maxZ-.038,width,height,turn?0:Math.PI).name='exam-front-banner';
   liveSheet=sheetMaterial();
   for(const m of [clean,liveSheet])daylight?.bind(m,'fixture');
+  examContact=createPageContact(liveSheet);
   paperPrint.set('blank',clean);
   const cardBack=surfaceDetail(mat('#faf2da',{side:T.DoubleSide,roughness:.94}),'paper');
   for(let id=0;id<32;id++){
    const desk=new T.Group();group.add(desk);desk.name='exam-writing-place-'+id;
-   const sheet=surface(desk,plane,clean,0,.887,-.035,true);sheet.name='exam-paper-'+id;
+   const sheet=surface(desk,plane,clean,0,paperY,-.035,true);sheet.name='exam-paper-'+id;
    const back=surface(desk,card,cardBack,.14,.977,-.52);back.rotation.set(-.41,Math.PI,0,'YXZ');back.visible=false;
    paperSeats.set(id,{desk,sheet,back});
   }
@@ -318,12 +324,20 @@ export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,
   if(mode!=='exam'||s?.exam?.mode!=='paper'||!s.player?.seated)return null;
   const p=s.player,seat=seats.find(v=>v.id===p.seatId);if(!seat)return null;
   const q=s.exam.hint;
-  const u=q==null?.80:columnLeft+Math.floor(q/6)*columnWidth+.18;
-  const v=q==null?.20:1-(rowTop+(q%6+.53)*rowHeight);
+  // Follow the printed red answer from its first glyph to its last.
+  // The same progress drives the tip on a rotated or networked desk.
+  const progress=s.player.penWriting?T.MathUtils.clamp(s.exam.progress||0,0,1):0;
+  const letters=EXAM_QUESTIONS[q]?.[1].length||1;
+  const stroke=progress*letters*2*Math.PI;
+  const u=q==null?.80:columnLeft+Math.floor(q/6)*columnWidth+
+   (answerStart+answerSize*(.22+(letters-.44)*progress+.1*Math.sin(stroke*2)))/printWidth;
+  const v=q==null?.20:1-rowTop-q%6*rowHeight-
+   (answerBaseline-answerSize*.4+6*Math.sin(stroke*2.5))/printHeight;
+  const y=paperY+sheetRelief(2*u-1,2*v-1);
   const x=-(u-.5)*paperWidth,z=(v-.5)*paperDepth-.035,a=seat.yaw||0;
   const dx=seat.deskX+Math.cos(a)*x+Math.sin(a)*z-p.x;
   const dz=seat.deskZ-Math.sin(a)*x+Math.cos(a)*z-p.z;
-  return {x:-Math.cos(a)*dx+Math.sin(a)*dz,z:-Math.sin(a)*dx-Math.cos(a)*dz};
+  return {x:-Math.cos(a)*dx+Math.sin(a)*dz,y,z:-Math.sin(a)*dx-Math.cos(a)*dz};
  }
  function targets(s){
   const p=s.player;if(!mode||!p||s.role==='teacher'||s.stage!=='class'||p.caught)return [];
@@ -341,5 +355,5 @@ export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,
   if(kind==='exam-question')return paperSeats.get(s?.player?.seatId)?.sheet;
   return null;
  }
- return {root,setMap,setSeats,update,targets,target,setReaderHand,gripAnswerSlip,penContact,dispose(){for(const t of prints)t.dispose();held?.removeFromParent();for(const {back} of paperSeats.values())back.removeFromParent();for(const g of geometry)g.dispose();scene.remove(root);}};
+ return {root,setMap,setSeats,update,targets,target,setReaderHand,gripAnswerSlip,penContact,updateExamContact(alignment,pen){return examContact?.(alignment,pen);},dispose(){for(const t of prints)t.dispose();held?.removeFromParent();for(const {back} of paperSeats.values())back.removeFromParent();for(const g of geometry)g.dispose();scene.remove(root);}};
 }

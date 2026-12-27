@@ -882,8 +882,8 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
      #endif
      float aisle=1.-smoothstep(.42,2.47,across);
      if(height<1.){
-      reflectedLight.indirectDiffuse*=mix(vec3(.41,.458,.511),vec3(.815,.82,.822),aisle);
-      reflectedLight.directDiffuse*=vec3(1.12,1.05,.94);
+      reflectedLight.indirectDiffuse*=mix(vec3(.32,.37,.43),vec3(.738,.751,.775),aisle);
+      reflectedLight.directDiffuse*=vec3(1.26,1.19,1.08);
       // The rubber picks up a broad reflection of the end windows when
       // looking down the aisle. Keep the contact shadow underneath the seats.
       vec3 eye=normalize(vCoachPoint-cameraPosition);
@@ -906,7 +906,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
      // with cooler daylight at the rim and occlusion behind the coves.
      float rim=smoothstep(.32,2.21,across);
      float lining=smoothstep(1.20,1.72,across)*(1.-smoothstep(1.72,2.12,across));
-     reflectedLight.indirectDiffuse*=mix(vec3(1.14,1.26,1.50),vec3(.82,.94,1.14),rim)
+     reflectedLight.indirectDiffuse*=mix(vec3(1.46,1.59,1.85),vec3(.97,1.10,1.29),rim)
       +vec3(.09,.11,.17)*lining;
      reflectedLight.indirectDiffuse*=1.-.27*smoothstep(1.75,2.12,across);
      `:material===riser||material===rearRiser?`
@@ -929,6 +929,12 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
       // Warm return off the seat squabs and the sunlit aisle.
       float bounce=smoothstep(.025,.46,height)*(1.-smoothstep(.58,1.10,height));
       reflectedLight.indirectDiffuse*=(skylight+vec3(.39,.34,.25)*bounce)*ceiling*occlusion;
+      ${material===felt?`
+       // Broad light from the side windows reaches the vertical seat backs.
+       // Keep the gap below the cushion and the headrest seam in shade.
+       float upright=1.-smoothstep(.14,.80,abs(dot(normal,viewMatrix[1].xyz)));
+       reflectedLight.indirectDiffuse*=1.+.39*upright*smoothstep(.44,.92,height);
+      `:''}
       ${material===cream?`
        // The shelf casts a soft contact band down the wall below the sill.
        float sidewall=smoothstep(2.295,2.39,across);
