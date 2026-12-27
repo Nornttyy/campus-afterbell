@@ -77,6 +77,13 @@ function checkComplexion(root,role,shader){
  assert.ok(shader.uniforms.castSkinTone.value.isColor);
  assert.match(shader.fragmentShader,/#ifdef CAMPUS_DAY_LIGHT[^#]*castSkinTone[^#]*#endif/);
  assert.match(shader.fragmentShader,/#ifdef CAMPUS_DAY_LIGHT[^#]*eyeLight[^#]*castLids[^#]*castInk[^#]*#endif/);
+ // One fixed outline shades both sides of the eye/skin junction. A moving
+ // pupil must not pull this shadow along with it, even during a close-up.
+ assert.match(shader.fragmentShader,/delta=eyeSocket300\(p\.xy\)/);
+ assert.match(shader.fragmentShader,/#ifdef CAMPUS_DAY_LIGHT[^#]*underEye[^#]*castLids[^#]*#endif/);
+ assert.match(shader.fragmentShader,/#ifdef CAMPUS_DAY_LIGHT[^#]*eyeSky[^#]*sunVisibility[^#]*rim=eyeSocket300\(skinPoint\.xy\)[^#]*#endif/);
+ const orbit=shader.fragmentShader.match(/vec2 eyeSocket300\([^}]*\}/)[0];
+ assert.doesNotMatch(orbit,/castGaze|pupilRay|cameraPosition/);
  if(role==='male'){
   // The face and white use different attributes along the entire rim.
   // Verify both copies stay together after the rest surface is reshaped.

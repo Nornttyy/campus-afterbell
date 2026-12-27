@@ -30,10 +30,10 @@ export function createStudentViewPose(){
  const meal=createMealView();
  // Prop rotations paired with the fitted left hand. Keep legacy mounts unchanged.
  const fitted={
-  drink:[...poses.drink.slice(0,3),-0.948,-3.36,-0.054],
+  drink:[...poses.drink.slice(0,3),-1.041096,2.803697,-0.013497],
   banana:[...poses.banana.slice(0,3),-0.197717,-1.162719,-1.139624],
-  burger:[...poses.burger.slice(0,3),-0.788864,1.02546,-0.065025],
-  lunch:[...poses.lunch.slice(0,3),0.307712,1.225496,0.449413]
+  burger:[...poses.burger.slice(0,3),-1.143421,0.81317,-0.102969],
+  lunch:[...poses.lunch.slice(0,3),0.357168,1.22278,0.429389]
  };
  let seatedBefore=false,arrivedAt=-Infinity;
  return {

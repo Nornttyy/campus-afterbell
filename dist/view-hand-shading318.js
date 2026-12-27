@@ -1,4 +1,4 @@
-import {Vector3} from './vendor/three.module.js';
+import {Matrix4,Vector3,Vector4} from './vendor/three.module.js';
 
 // Each finger casts a soft local shadow on the skin facing it. Use centres
 // fitted to the actual skin rather than joint origins (some lie in the palm).
@@ -52,11 +52,20 @@ const shadows=varyings+`
 export function useViewHandShadows(mesh,teacher){
  const pads=fitPads(mesh);
  const centers=pads.map(()=>new Vector3());
+ const gripShape=new Vector4(0,0,0,0),toGrip=new Matrix4();
+ const contacts=[];
  // This runs after the temporary desk/pen alignment, for visible hands only.
  mesh.onBeforeRender=()=>{
   for(let i=0;i<pads.length;i++){
    const {center,index}=pads[i];
    centers[i].copy(center).applyMatrix4(mesh.skeleton.bones[index].matrixWorld).applyMatrix4(mesh.bindMatrixInverse);
+  }
+  gripShape.set(0,0,0,0);
+  for(const {prop,shape} of contacts){
+   if(!prop.visible)continue;
+   gripShape.copy(shape);
+   toGrip.copy(prop.matrixWorld).invert().multiply(mesh.matrixWorld);
+   break;
   }
  };
  // Keep uniforms local to each posed hand, even if a second rig was cloned.
@@ -67,10 +76,23 @@ export function useViewHandShadows(mesh,teacher){
  material.onBeforeCompile=function(shader,renderer){
   source.onBeforeCompile.call(this,shader,renderer);
   shader.uniforms.viewPads={value:centers};
-  shader.vertexShader=varyings+shader.vertexShader.replace('#include <skinning_vertex>',`
+  shader.uniforms.gripShape={value:gripShape};
+  shader.uniforms.toGrip={value:toGrip};
+  shader.vertexShader=varyings+`
+   uniform mat4 toGrip;
+   uniform vec4 gripShape;
+   varying float gripContact;
+  `+shader.vertexShader.replace('#include <skinning_vertex>',`
    #include <skinning_vertex>
    viewSkinPosition=transformed;
    viewSkinNormal=objectNormal;
+   gripContact=0.;
+   if(gripShape.x>0.){
+    vec3 p=abs((toGrip*vec4(transformed,1.)).xyz);
+    vec3 gap=p-gripShape.xyz;
+    if(gripShape.w>0.)gap.xz=vec2(length(p.xz)-gripShape.x,0.);
+    gripContact=1.-smoothstep(.0,.024,length(max(gap,vec3(0.))));
+   }
    // The pads move. Use the rest coordinates only to distinguish the
    // wrist, back of hand and digit surfaces that receive their shadows.
    float digits=max(smoothstep(.025,.073,position.y),smoothstep(.071,.102,abs(position.x)));
@@ -84,7 +106,7 @@ export function useViewHandShadows(mesh,teacher){
     ownDigit+=skinWeight[k]*(1.-step(vec4(1.5),distanceToJoint));
    }
   `);
-  shader.fragmentShader=shadows+shader.fragmentShader
+  shader.fragmentShader=shadows+'varying float gripContact;\n'+shader.fragmentShader
    .replace('#include <color_fragment>',`
     #include <color_fragment>
     // Retain a little local pigment, not a fixed shadow on every edge.
@@ -109,6 +131,7 @@ export function useViewHandShadows(mesh,teacher){
     float receive=handRegion.x*(1.-.55*handRegion.z);
     float fold=smoothstep(.008,${teacher?'.36':'.74'},shade);
     vec3 contact=mix(vec3(1.),${teacher?'vec3(.51,.34,.22)':'vec3(.197,.088,.072)'},fold*receive);
+    contact*=1.-gripContact*vec3(.48,.59,.62);
     #ifdef CAMPUS_NIGHT
      diffuseColor.rgb*=mix(vec3(1.),contact,.36);
     #else
@@ -118,4 +141,47 @@ export function useViewHandShadows(mesh,teacher){
    `);
  };
  mesh.material=material;
+ // In the view pass the world shadow map is read-only. Cast a small, soft
+ // footprint from each moving fingertip instead of a second shadow pass.
+ // The hand receives the matching cylinder or box in prop-local metres.
+ if(teacher)return;
+ return props=>{
+  const tips=[pads[2],pads[5],pads[8],pads[11]];
+  const atEye=tips.map(()=>new Vector3());
+  function shade(source){
+   const held=source.clone();
+   held.customProgramCacheKey=()=>source.customProgramCacheKey()+'-finger-contact';
+   held.onBeforeRender=(renderer,scene,camera)=>{
+    for(let i=0;i<tips.length;i++){
+     const {center,index}=tips[i];
+     atEye[i].copy(center).applyMatrix4(mesh.skeleton.bones[index].matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+    }
+   };
+   held.onBeforeCompile=function(shader,renderer){
+    source.onBeforeCompile.call(this,shader,renderer);
+    shader.uniforms.gripTips={value:atEye};
+    shader.fragmentShader='uniform vec3 gripTips[4];\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+     float contact2=1.;
+     for(int i=0;i<4;i++){
+      vec3 d=gripTips[i]+vViewPosition;
+      contact2=min(contact2,dot(d,d));
+     }
+     // Pad centres lie about 16 mm above the surface in the closed pose.
+     float occlusion=1.-smoothstep(.013,.031,sqrt(contact2));
+     outgoingLight*=1.-occlusion*vec3(.53,.59,.63);
+     #include <opaque_fragment>
+    `);
+   };
+   return held;
+  }
+  function bind(prop,shape){
+   contacts.push({prop,shape});
+   prop.traverse(part=>{
+    if(part.isMesh)part.material=Array.isArray(part.material)?part.material.map(shade):shade(part.material);
+   });
+  }
+  bind(props.drink,new Vector4(.033,.053,.033,1));
+  bind(props.burger,new Vector4(.059,.034,.059,1));
+  bind(props.lunch,new Vector4(.106,.025,.076,0));
+ };
 }

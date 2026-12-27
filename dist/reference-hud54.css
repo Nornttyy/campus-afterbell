@@ -174,7 +174,12 @@ body:not(.playing) #school-radio-player{top:auto;bottom:max(18px,env(safe-area-i
 .live-ranking li{display:contents}.live-ranking .rank-points{margin-left:.45em;text-align:right}
 #play-ui .live-ranking li[data-self=true]{color:inherit}
 #play-ui .held-input-hint{font-size:clamp(13px,2.8vh,32px)}
-#play-ui .input-line kbd{font-family:inherit;font-weight:600}
+/* The global HUD fill is white. Restore the ink on the ivory key face
+   without changing the action label or the mouse pictograms. */
+#play-ui .input-line kbd{
+ font-family:inherit;font-weight:600;color:#37382b!important;
+ -webkit-text-fill-color:currentColor!important;-webkit-text-stroke:0!important;text-shadow:none;
+}
 #play-ui #round-feedback{inset:calc(var(--score-top) + max(5.3vh,26px)) 23% auto!important;min-height:0;padding:.36em .6em;font-size:clamp(16px,3.4vh,36px);background:#3744535e!important}
 #play-ui .stamina-track{width:clamp(12px,1.5vw,24px)}
 #play-ui .stamina-meter>div:first-child{left:1.6em;font-size:clamp(14px,2.7vh,31px)}

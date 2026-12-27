@@ -16,7 +16,7 @@ import * as THREE from './vendor/three.module.js';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
 import {clonePropAsset,propContact} from './prop-assets.js?v=campus-83';
 import {createFirstPersonHandMotion,sampleFoodGesture,fitFirstPersonSurface,firstPersonBookContacts} from './first-person-hand-motion.js?v=campus-281&rev=341';
-import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-334&rev=344';
+import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-334&rev=345';
 export {loadPropAssets} from './prop-assets.js?v=campus-83';
 
 // Independent gameplay actors. Teacher coordinates: ground y=0, front +Z.
@@ -558,6 +558,7 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
   const supports=arms.map(arm=>createHandSupport(arm.hand));
   const wholeGrips=arms.map((arm,i)=>createWholePalmGrip(arm.hand,i?1:-1,Boolean(studentView)));
   const props=Object.fromEntries(HAND_ITEM_KINDS.map(kind=>[kind,createDeskItem(kind)]));Object.values(props).forEach(p=>group.add(p));
+  if(studentView)arms[0].hand.shadeGrip?.(props);
   // The printed fronts of the new wrappers use local -Z. Present the same
   // side of the grip as the Tripo spicy bag, whose printed front uses +Z.
   for(const kind of ['chips','noodles'])props[kind].children[0].rotateY(Math.PI);

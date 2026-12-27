@@ -2,9 +2,9 @@ import {isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
 import {presentEnergyOrb} from './workshop-orbs309.js?v=campus-309&rev=309';
 import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-300&rev=300';
 import {fitRestingHands} from './student-rest-hands184.js?v=campus-334&rev=337';
-import {useViewHandShadows} from './view-hand-shading318.js?v=campus-318&rev=319';
+import {useViewHandShadows} from './view-hand-shading318.js?v=campus-318&rev=345';
 import {useStudentHandSkin,useTeacherWristSkin} from './first-person-skin112.js?v=campus-281&rev=281';
-import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=341';
+import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=345';
 import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
 import {servingFrames} from './serving-pose206.js?v=campus-206&rev=206';
 import {setHeldDish} from './hotpot-food94.js?v=campus-94&rev=206';
@@ -21,10 +21,10 @@ import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-334&rev=
 import {createBedPose} from './bed-pose78.js?v=campus-334&rev=337';
 import {createMapActivityPose} from './map-activity-pose77.js?v=campus-334&rev=341';
 import * as T from './vendor/three.module.js';
-import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-334&rev=344';
+import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-334&rev=345';
 import {propContact} from './prop-assets.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-270&rev=270';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=341';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=345';
 import {createCrawlPose} from './crawl-pose.js?v=campus-334&rev=337';
 import {createStudentGestures} from './student-gestures.js?v=campus-334&rev=337';
 import {createSeatedHandClearance} from './seated-hand-clearance.js?v=campus-249&rev=249';
@@ -556,7 +556,7 @@ export function createRiggedPalm(gltf,side,scale=1,role='student'){
  if(role==='student'&&!profile?.continuousWrist)model.traverse(o=>{if(o.isMesh)useStudentHandSkin(o,side);});
  if(role==='teacher'&&!group.userData.viewHand)model.traverse(o=>{if(o.isSkinnedMesh)useTeacherWristSkin(o);});
  useCharacterBaseColor(model);
- if(profile?.viewHand===317)useViewHandShadows(mesh,role==='teacher');
+ const shadeGrip=profile?.viewHand===317?useViewHandShadows(mesh,role==='teacher'):null;
  // Preserve the palm-specific falloff in stand-alone previews as well.
  model.traverse(o=>{if(o.isMesh)for(const material of [o.material].flat()){
   material.defines={...material.defines,CAMPUS_PALM:1};
@@ -638,5 +638,5 @@ export function createRiggedPalm(gltf,side,scale=1,role='student'){
   group.position.add(target.sub(group.parent.worldToLocal(wrist.getWorldPosition(V()))));
   group.updateWorldMatrix(false,true);
  }
- setCurl(.1);return{group,setCurl,poseCurl,matchPalmFrame,relaxUpright:uprightJoints.length?relaxUpright:null,layFlat:flatJoints.length?layFlat:null,setFingerCurl,pointIndex,indexTip,aimThumb,opposeThumb,diagnostics:()=>({fingerChains:[...new Set(rig.digits.map(d=>d.finger))],curl,dorsal:handFrame(bones,prefix)?.normal.toArray()})};
+ setCurl(.1);return{group,shadeGrip,setCurl,poseCurl,matchPalmFrame,relaxUpright:uprightJoints.length?relaxUpright:null,layFlat:flatJoints.length?layFlat:null,setFingerCurl,pointIndex,indexTip,aimThumb,opposeThumb,diagnostics:()=>({fingerChains:[...new Set(rig.digits.map(d=>d.finger))],curl,dorsal:handFrame(bones,prefix)?.normal.toArray()})};
 }

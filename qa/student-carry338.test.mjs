@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Box3,Quaternion,Euler,Group,Mesh,Vector3} from '../dist/vendor/three.module.js';
+import {Box3,Quaternion,Euler,Group,Mesh,Vector3,PerspectiveCamera,ShaderLib} from '../dist/vendor/three.module.js';
 import {createDeskHands,createDeskItem,loadPropAssets} from '../dist/game-actors.js';
 import {CLASSROOM_PROP_SOURCES} from '../dist/prop-assets.js?v=campus-83';
 import {createStudentViewPose} from '../dist/student-view279.js';
@@ -37,6 +37,46 @@ function fixture(){
 function sameWrist(expected,actual,label){
  for(const key of ['wrist','joint'])assert.ok(expected[key].angleTo(actual[key])<1e-6,label+' '+key);
 }
+
+test('view contact follows the fingers, clears on switch and never marks world copies',()=>{
+ const {left,frame}=fixture();
+ const skin=left.group.getObjectByProperty('isSkinnedMesh',true);
+ const compile=(material,base)=>{
+  const shader={...base,uniforms:{}};
+  material.onBeforeCompile(shader);
+  return shader.uniforms;
+ };
+ const {gripShape,toGrip,viewPads}=compile(skin.material,ShaderLib.basic);
+ const camera=new PerspectiveCamera();
+ camera.position.set(4,.25,-1);
+ camera.rotation.set(.3,-.15,.05);
+ camera.updateMatrixWorld();
+ for(const kind of ['drink','burger','lunch']){
+  const {prop}=frame(kind);
+  const part=prop.getObjectByProperty('isMesh',true);
+  const world=createDeskItem(kind).getObjectByProperty('isMesh',true);
+  const material=[part.material].flat()[0],original=[world.material].flat()[0];
+  assert.notEqual(material,original);
+  assert.equal(compile(original,ShaderLib.standard).gripTips,undefined);
+  const tips=compile(material,ShaderLib.standard).gripTips.value;
+  for(const progress of [0,.44]){
+   frame(kind,{holding:!!progress,eating:!!progress,progress});
+   // Draw in reverse order to ensure the prop never uses the previous pose.
+   material.onBeforeRender(null,null,camera);
+   skin.onBeforeRender();
+   assert.ok(gripShape.value.x>0);
+   const local=prop.matrixWorld.clone().invert().multiply(skin.matrixWorld);
+   assert.ok(toGrip.value.equals(local));
+   for(const [i,point] of tips.entries()){
+    const pad=viewPads.value[3*i+2].clone().applyMatrix4(skin.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+    assert.ok(point.distanceTo(pad)<1e-6,kind+' stale tip '+i);
+   }
+  }
+  frame('snack');
+  skin.onBeforeRender();
+  assert.equal(gripShape.value.x,0,kind+' shadow stayed on the palm');
+ }
+});
 
 test('the actual snack wrist is preserved on pickup, item switches, and seated and standing carries',()=>{
  const {frame,view}=fixture();

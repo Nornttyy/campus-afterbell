@@ -88,17 +88,23 @@ export function platformGeometry({halfWidth,front,back,tread,height}){
 
 // The lectern and landing are baked together, before the room is turned.
 // Work in that common space so the contact stays under the feet on each map.
-export function platformFinish(material,stage,desk,cabinet=false){
+export function platformFinish(material,stage,desk,cabinet=false,daylight={value:false}){
  const center=new T.Vector2((desk.minX+desk.maxX)/2,(desk.minZ+desk.maxZ)/2);
  const halfSize=new T.Vector2((desk.maxX-desk.minX)/2-.045,(desk.maxZ-desk.minZ)/2-.04);
  const prior=material.onBeforeCompile,key=material.customProgramCacheKey();
  material.onBeforeCompile=function(shader,renderer){
   prior.call(this,shader,renderer);
+  shader.uniforms.mapleDay=daylight;
   shader.uniforms.lecternBox={value:new T.Vector4(center.x,center.y,halfSize.x,halfSize.y)};
   shader.uniforms.landing={value:new T.Vector4(stage.front,stage.back,stage.halfWidth,stage.height)};
   const vary='varying vec3 deckPoint;\n'+(cabinet?'':'varying vec2 boardUv;\n');
   shader.vertexShader=vary+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n deckPoint=position;'+(cabinet?'':' boardUv=uv;'));
-  shader.fragmentShader=vary+'uniform vec4 lecternBox,landing;\n'+shader.fragmentShader
+  // A clear finish keeps variation between the planks subtle in bright sunlight.
+  if(!cabinet)shader.vertexShader='uniform vec4 landing;uniform bool mapleDay;\n'+shader.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
+   if(mapleDay&&position.y>landing.w-.0002&&position.z>landing.x+.004+${trim}-.0001&&position.z<landing.y-${trim}+.0001){
+    vColor.rgb=mix(vec3(.966,1.16,.924),vColor.rgb,.61);
+   }`);
+  shader.fragmentShader=vary+'uniform bool mapleDay;uniform vec4 lecternBox,landing;\n'+shader.fragmentShader
    .replace('#include <map_fragment>',`#include <map_fragment>
     vec2 foot=abs(deckPoint.xz-lecternBox.xy)-lecternBox.zw;
     ${cabinet?`
@@ -110,8 +116,17 @@ export function platformFinish(material,stage,desk,cabinet=false){
      float skirt=1.-smoothstep(.0,.15,deckPoint.y-landing.w);
      float apron=smoothstep(.92,1.085,deckPoint.y)*body;
      diffuseColor.rgb*=1.-.32*skirt-.37*apron;
+     if(mapleDay){
+      // The overhanging cap shelters the panel. Light from the wood falls
+      // off quickly just above the small gap between the two feet.
+      float side=clamp((deckPoint.z-lecternBox.y)/(2.*lecternBox.w)+.5,0.,1.);
+      float base=1.-smoothstep(0.,.046,deckPoint.y-landing.w);
+      vec3 panel=mix(vec3(.98,.98,.99),vec3(1.19,1.16,1.12),side);
+      panel*=mix(vec3(1.),vec3(.87,.75,.57),apron);
+      diffuseColor.rgb*=mix(vec3(.94,.91,.84),panel*(1.-.29*base),body);
+     }
     `:`
-     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.581,.359,.242),.65);
+     diffuseColor.rgb=mapleDay?mix(diffuseColor.rgb,vec3(.592,.337,.164),.81):mix(diffuseColor.rgb,vec3(.581,.359,.242),.65);
      // Filter only the four edges of the actual cut. A second repeating
      // seam pattern would cross the colour boundaries at the short ends.
      vec2 span=vec2(1.02,.17);
@@ -120,13 +135,21 @@ export function platformFinish(material,stage,desk,cabinet=false){
      vec2 shade=(1.-smoothstep(vec2(0.),pixel+.0017,dist))*min(vec2(1.),.0042/pixel);
      float inset=min(deckPoint.z-landing.x-.004,landing.y-deckPoint.z);
      if(deckPoint.y>landing.w-.0002&&inset>${trim}){
-      diffuseColor.rgb*=1.-.49*max(shade.x,shade.y);
+      diffuseColor.rgb*=1.-(mapleDay?.345:.49)*max(shade.x,shade.y);
      }else{
       // Honey-coloured nosing on the tread and along the back wall.
       diffuseColor.rgb*=vec3(.982,.80,.52);
      }
      float footprint=length(max(foot,vec2(0.)));
      float contact=.50*exp(-footprint*31.)+.24*exp(-footprint*5.);
+     if(mapleDay){
+      // Occlusion is densest at the pedestal and softens away from the window.
+      float falloff=length(max(foot-vec2(.015,.01),vec2(0.)));
+      float upper=smoothstep(.61,.99,deckPoint.y/landing.w);
+      contact=(.53*exp(-falloff*36.)+.26*exp(-footprint*5.))*mix(.18,1.,upper);
+      float penumbra=length(max(abs(deckPoint.xz-lecternBox.xy+vec2(.33,.12))-lecternBox.zw,vec2(0.)));
+      diffuseColor.rgb*=mix(vec3(1.),vec3(.93,.80,.70),upper*(1.-smoothstep(.0,.58,penumbra)));
+     }
      float seam=max(abs(deckPoint.x)-landing.z,landing.x-deckPoint.z);
      float stepShade=(1.-smoothstep(.0,.097,seam))*(1.-smoothstep(.5,.63,deckPoint.y/landing.w));
      float wall=1.-smoothstep(.02,.35,landing.y-deckPoint.z);

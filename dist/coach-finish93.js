@@ -6,7 +6,7 @@ export const coachFoot=Object.freeze({length:.356,width:.118});
 
 // One continuous return around the locker mouth. The front lip, rounded
 // outer case and shaded interior follow the same opening and hinge plane.
-export function coachLockerShell({width,depth,bottom,top},recess){
+export function coachLockerShell({width,depth,bottom,top},recess,seatGap=0){
  const p=[],uv=[],colors=[],idx=[];
  const front=-depth*.5,rear=depth*.5-recess;
  const rows=[
@@ -17,16 +17,22 @@ export function coachLockerShell({width,depth,bottom,top},recess){
  ];
  // Continuous UVs and a slightly larger roundover on the outside.
  const n=4,count=4*n;
- for(const [i,[z,inset,value]] of rows.entries()){
+ for(const [i,[plane,inset,value]] of rows.entries()){
   const r=.042-inset,hw=width*.5-.042,hh=(top-bottom)*.5+.0155-.042;
   for(let j=0;j<count;j++){
    const corner=Math.floor(j/n),a=(corner+(j%n)/(n-1))*Math.PI/2;
    const x=(corner===0||corner===3?hw:-hw)+r*Math.cos(a);
    const y=(bottom+top)*.5+(corner<2?hh:-hh)+r*Math.sin(a);
+   // Return the outer skin to the next cushion, including the different
+   // upper-deck pitches. Leave the back, hinge and shelf inside the box
+   // at their original depth. End panels have no cushion behind them.
+   const t=T.MathUtils.clamp((y-bottom)/(top-bottom),0,1);
+   const shoulder=seatGap-(.276+.085*t);
+   const z=seatGap && i<4 ? shoulder+(plane-rear) : plane;
    p.push(x,y,z);
    const side=Math.abs(Math.cos(a));
    uv.push(.5+(x+z*side)/.49,.5+(y-z*(1-side))/.55);
-   const tone=value*(.78+.22*T.MathUtils.smoothstep(y,bottom,top));
+   const tone=value*(.66+.34*T.MathUtils.smoothstep(y,bottom,top));
    colors.push(tone,tone,tone);
    const k=i*count+j,l=i*count+(j+1)%count;
    const next=(i+1)%rows.length*count;
@@ -344,9 +350,11 @@ export function coachFloorOcclusion(c,w,h,deck){
    const x=s.x+pad.centerZ;
    // The foot runs along X, not across the seat. Only the steel plate
    // touches the floor. Keep the gap below the suspended drawer legible.
-   shade(x,s.z,pad.depth*.66,pad.width*.72,.66,deck?.47:.38);
+   // The back blocks the brightest part of the sky. Pool its shade
+   // around the base, with a wider and softer penumbra on the aisle side.
+   shade(x-.09,s.z,pad.depth*.80,pad.width*.89,.69,deck?.51:.57);
    shade(x,s.z,coachFoot.length,coachFoot.width,.092,.87);
-   shade(s.deskX,s.deskZ,COACH_STORAGE.depth*.7,COACH_STORAGE.width*.75,.54,.32);
+   shade(s.deskX+.04,s.deskZ,COACH_STORAGE.depth*.81,COACH_STORAGE.width*.86,.65,.42);
   }else{
    const dx=Math.round(Math.sin(s.yaw)),dz=Math.round(Math.cos(s.yaw));
    shade(s.x,s.z,.31,.31,.55,.36);

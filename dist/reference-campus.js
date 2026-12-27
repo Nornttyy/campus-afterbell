@@ -1,4 +1,4 @@
-import {platformGeometry,platformFinish} from './teaching-platform336.js?v=campus-336&rev=341';
+import {platformGeometry,platformFinish} from './teaching-platform336.js?v=campus-336&rev=345';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {courtyardBlocks,createCampusSkyline} from './campus-skyline284.js?v=campus-284&rev=284';
 import {createWallFinish} from './wall-finish190.js?v=campus-296&rev=296';
@@ -13,8 +13,8 @@ import * as T from './vendor/three.module.js';
 import {createCampusWallProps} from './campus-wall-props54.js?v=campus-334&rev=341';
 import {buildDesktop55} from './computer-hardware55.js?v=campus-334&rev=341';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-270&rev=270';
-import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-290&rev=326';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=341';
+import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-290&rev=345';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=345';
 import {CLASS_TURN,turnedClass,hasWideCourtyard,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-334&rev=341';
 import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-334&rev=341';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=334';
@@ -251,7 +251,13 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   const clerestory=parent===facades[2]&&side===-1;
   const height=top-bottom,mid=(bottom+top)/2,inward=side===-1?1:-1,transom=clerestory?top-.26:top-(regular?.60:.50);
   const bay=parent===posterBay?'poster':parent===standardBay?'standard':null;
-  openings.push({side,x,minZ:z-width/2,maxZ:z+width/2,bottom,top,transom,lights,facade:bay?0:facades.indexOf(parent),bay});
+  // The long runs have gathered cloth over the outside edges of the glazing.
+  // Leave the narrow bays on the unpowered floor at their original width.
+  const wideCloth=parent===posterBay||parent===facades[3];
+  const clothWidth=wideCloth?.69:.37;
+  const takeUp=wideCloth?clothWidth*.5+.015:.21;
+  const covered=wideCloth?takeUp+.46*clothWidth:0;
+  openings.push({side,x,minZ:z-width/2,maxZ:z+width/2,bottom,top,transom,lights,facade:bay?0:facades.indexOf(parent),bay,covered});
   windowWall(parent,x,z,width,0,bottom-.036,inward,true);
   windowWall(parent,x,z,width,top+.036,CEILING_HEIGHT,inward,false);
   const pitch=width/lights;
@@ -308,20 +314,20 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    // The header gathers the cloth. Folds soften and flare out above
    // the sill. Their small self-shadows travel with the existing sway.
    const length=railY-bottom-.035;
-   const g=new T.PlaneGeometry(.37,length,32,10);assets.add(g);
+   const g=new T.PlaneGeometry(clothWidth,length,wideCloth?42:32,10);assets.add(g);
    const {position:a,uv}=g.attributes,tint=[];
    for(let i=0;i<a.count;i++){
     const u=uv.getX(i),v=uv.getY(i),drop=1-v;
-    const phase=6.4*Math.PI*u+.28*Math.sin(drop*4.0+z)+.15*s;
+    const phase=(wideCloth?9.8:6.4)*Math.PI*u+.28*Math.sin(drop*4.0+z)+.15*s;
     const fold=Math.cos(phase);
     const gather=.87+.24*drop*drop;
     a.setXYZ(i,a.getX(i)*gather+s*(.032*drop*drop-.016),-length*drop+.008*fold*drop,
      (.013+.032*Math.min(1,drop*5))*fold+.016*drop*drop);
     const light=(.87+.21*fold)*(.78+.22*Math.sin(Math.PI*(.12+.74*v)))*(1-.27*Math.exp(-drop*17));
-    tint.push(light*.89,light,light*.96);
+    tint.push(light*(wideCloth?.76:.89),light,light*(wideCloth?1.15:.96));
    }
    g.setAttribute('color',new T.Float32BufferAttribute(tint,3));g.computeVertexNormals();
-   const cloth=new T.Mesh(g,windowCloth);cloth.rotation.order='YXZ';cloth.rotation.y=Math.PI/2;cloth.position.set(x+.184,railY-.027,z+s*(width/2-.21));cloth.userData.animated=true;parent.add(cloth);curtains.push(cloth);
+   const cloth=new T.Mesh(g,windowCloth);cloth.rotation.order='YXZ';cloth.rotation.y=Math.PI/2;cloth.position.set(x+.184,railY-.027,z+s*(width/2-takeUp));cloth.castShadow=wideCloth;cloth.userData.animated=true;parent.add(cloth);curtains.push(cloth);
   }
  }
  function exteriorWindow(z,width){
@@ -572,7 +578,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  woodGrain.wrapS=woodGrain.wrapT=T.RepeatWrapping;
  const officePlanks=texture(1024,1024,(c,w,h)=>{c.fillStyle='#c1a47c';c.fillRect(0,0,w,h);for(let row=0;row<8;row++){const y=row*128;c.fillStyle=['#c8ac84','#cbb18b','#bfa27c','#d0b58f'][row%4];c.fillRect(0,y,w,127);for(let line=0;line<27;line++){c.strokeStyle=line%3?'rgba(83,53,24,.045)':'rgba(255,240,198,.12)';c.lineWidth=1;c.beginPath();for(let x=0;x<=w;x+=16){const yy=y+3+line*4.55+Math.sin(x*.013+line+row)*1.4;x?c.lineTo(x,yy):c.moveTo(x,yy);}c.stroke();}c.fillStyle='rgba(65,48,28,.25)';c.fillRect(0,y,w,1.2);for(let cut=0;cut<2;cut++){const x=(row%2?256:0)+cut*512;c.fillRect(x,y,1.4,128);}}});officePlanks.wrapS=officePlanks.wrapT=T.RepeatWrapping;
  const officeWood=mat('#a56847',{map:woodGrain,roughness:.62}),darkWood=mat('#73503b',{map:woodGrain,roughness:.72}),cabinetPaint=mat('#b6cbc4',{roughness:.58}),cabinetBack=mat('#687b75',{roughness:.82}),boards=mat(surfaces?.veneer?'#eddbc5':'#d5a66a',{map:surfaces?.veneer||woodGrain,roughness:.53}),officeFloor=mat('#ead8bc',{map:surfaces?.officeOak||officePlanks,vertexColors:true,roughness:.68});
- const stageGrain=platformFinish(mat('#efdbc5',{map:surfaces?.veneer||woodGrain,roughness:.65,vertexColors:true}),PODIUM,LECTERN);
+ const stageGrain=platformFinish(mat('#efdbc5',{map:surfaces?.veneer||woodGrain,roughness:.65,vertexColors:true}),PODIUM,LECTERN,false,classPane);
  const stageGeo=platformGeometry(PODIUM);
  assets.add(stageGeo);
  mesh(stageGeo,stageGrain,[0,0,0],[1,1,1],null,teachingFixtures).name='classroom-maple-landing';
@@ -581,7 +587,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  if(lectern)lectern.traverse(o=>{
   if(!o.isMesh)return;
   const finish=o.material.clone();materials.add(finish);
-  o.material=platformFinish(finish,PODIUM,LECTERN,true);
+  o.material=platformFinish(finish,PODIUM,LECTERN,true,classPane);
   surfaceDetail(finish,'oak',.085,.30);
  });
  else{

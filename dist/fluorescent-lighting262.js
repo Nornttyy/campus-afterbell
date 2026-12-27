@@ -107,19 +107,23 @@ export function createFluorescentLighting(campusRooms,assets){
   }))};
   if(plan.field)bake(plan.rooms,plan.field);
  }
- function activate(day,map,classroomLift=0){
+ function activate(day,map,classroomLift=0,suspensionDrop=0){
   const plan=map==='bus'?plans.station:plans.campus;
   uniforms.schoolTubesOn.value=Boolean(day&&plan);
   if(!day||!plan)return;
   bounds(uniforms.schoolClassBounds.value,classroomLift!=null?plan.rooms[2]:null);
-  uniforms.schoolClassLift.value=classroomLift??0;
+  // Move the irradiance with the suspended tubes. The ceiling still bounds
+  // the room even when two floors share the same baked texture.
+  uniforms.schoolClassLift.value=(classroomLift??0)-suspensionDrop;
+  uniforms.schoolTubeHeights.value.z=(plan.rooms[2]?.height??0)+.035+suspensionDrop;
   uniforms.schoolClassOutput.value=map==='cleanup'?.43:1;
   if(!plan.field){plan.field=bake(plan.rooms);assets.add(plan.field.texture);}
   if(plan===selected)return;
   selected=plan;
   const field=plan.field;uniforms.schoolTubeField.value=field.texture;
   uniforms.schoolTubeStep.value=field.step;uniforms.schoolTubeBias.value=field.bias;
-  uniforms.schoolTubeHeights.value.set(plan.rooms[0].height+.035,(plan.rooms[1]?.height??0)+.035,(plan.rooms[2]?.height??0)+.035);
+  uniforms.schoolTubeHeights.value.x=plan.rooms[0].height+.035;
+  uniforms.schoolTubeHeights.value.y=(plan.rooms[1]?.height??0)+.035;
   uniforms.schoolStationOffset.value=0;
   bounds(uniforms.schoolTubeRoomA.value,plan.rooms[0]);bounds(uniforms.schoolTubeRoomB.value,plan.rooms[1]);
  }
