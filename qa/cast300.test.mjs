@@ -216,6 +216,40 @@ function checkGlasses(root){
  }
 }
 
+// Look down the viewing line from either side of the actual GLB. Keeping
+// the pupil on the front cap would put it at the rim in the oblique view.
+function checkInsetEyes(root,role,shader){
+ const body=skins(root).find(m=>m.userData.cast300===role);
+ const {position,skinIndex,skinWeight,uv}=body.geometry.attributes;
+ const unit=shader.uniforms.castUnit.value;
+ const anchor=shader.vertexShader.match(/vec3 center=vec3\(([\d.]+)\*sign\(position.x\),([\d.]+),([\d.]+)\);/);
+ assert.ok(anchor,'fixed head-space coordinates');
+ const [x,y,z]=anchor.slice(1).map(Number);
+ assert.match(shader.vertexShader,/pupilRay300=insetPupil350\(modelViewMatrix\*bindMatrixInverse\*boneMatX\*bindMatrix,point,center,castUnit\)/);
+ assert.match(shader.vertexShader,/eyelidY300=point.y-center.y/);
+ assert.doesNotMatch(shader.vertexShader,/castGaze|cameraPosition|\btime\b/);
+ assert.ok(!('castGaze' in shader.uniforms));
+ for(const side of [-1,1]){
+  const points=[];
+  for(const i of vertices(body)){
+   if(uv.getY(i)<=.5||position.getX(i)*side<=0)continue;
+   assert.match(body.skeleton.bones[skinIndex.getX(i)].name,/Head$/);
+   assert.ok(skinWeight.getX(i)>.999);
+   points.push(new T.Vector3().fromBufferAttribute(position,i).divideScalar(unit));
+  }
+  const center=new T.Vector3(side*x,y,z);
+  const box=new T.Box3().setFromPoints(points);
+  assert.ok(box.containsPoint(center)&&box.max.z-z>10,role+' pupil must be behind the white');
+  if(role==='glasses')continue; // Opaque lenses cover the small eyes.
+  for(const yaw of [0,side*Math.PI/4]){
+   const right=new T.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+   const offsets=points.map(p=>p.dot(right)-center.dot(right));
+   const lo=Math.min(...offsets),hi=Math.max(...offsets);
+   assert.ok(Math.abs((hi+lo)/2)<.15*(hi-lo),role+' pupil off center at '+yaw);
+  }
+ }
+}
+
 for(const variant of ['boy','girl','glasses','ponytail'])test(variant+' cast: uniform, hands, fixed pupils and face effects across floors',async()=>{
  const source=await loadGLB(new URL('../dist/assets/models/'+STUDENT_ASSETS[variant].file+'.glb',import.meta.url));
  const actor=createRiggedStudent(source,{variant,seated:true}),root=source.scene;
@@ -226,11 +260,7 @@ for(const variant of ['boy','girl','glasses','ponytail'])test(variant+' cast: un
  try{
   const day=faceUniforms(root,variant,false);
   function checkPupil(shader){
-   const source=shader.vertexShader;
-   const eye=source.slice(source.indexOf('pattern300=_garment;'),source.indexOf('eyelidY300=pupilRay300.y;'));
-   assert.match(eye,/pupilRay300=vec2\(abs\(position.x\),position.y\)\/castUnit-/);
-   assert.doesNotMatch(eye,/cameraPosition|viewMatrix|modelViewMatrix|castGaze|boneMat/);
-   assert.ok(!('castGaze' in shader.uniforms));
+   checkInsetEyes(root,variant,shader);
    assert.match(shader.fragmentShader,/length\(pupilRay300\)/);
   }
   checkPupil(day);
@@ -380,7 +410,8 @@ test('active teacher: chalk points into the slate in both passes and wrist stays
  view.position.set(0,2.23,-.65);view.rotation.set(-.19,Math.PI,0,'YXZ');view.updateMatrixWorld();
  try{
   const shader=faceUniforms(actor.group.children[0],'male',false);
-  assert.match(shader.vertexShader,/pupilRay300=vec2\(abs\(position\.x/);
+  checkInsetEyes(actor.group.children[0],'male',shader);
+  assert.match(shader.fragmentShader,/abs\(pupilRay300\)\/vec2\(13.8,28.45\)/);
   for(let i=0;i<96;i++){
    actor.update(i/60,{speed:0,phase:'board',board});
    const tip=actor.chalk.localToWorld(new T.Vector3(0,.055,0));

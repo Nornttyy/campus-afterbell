@@ -1,3 +1,4 @@
+import {pupilProjection} from './eye-projection350.js?v=campus-350&rev=350';
 import {CanvasTexture,SRGBColorSpace} from './vendor/three.module.js';
 
 // Features are painted in cheek coordinates on the head. The sclerae
@@ -54,18 +55,19 @@ export function paintWorkshopFace(material,atlas,{lids,ink}){
  material.onBeforeCompile=function(shader,renderer){
   previous.call(this,shader,renderer);
   Object.assign(shader.uniforms,{portrait310:{value:atlas},close310:lids,ink310:ink});
-  shader.vertexShader='varying vec2 head310; varying vec2 pupilOffset310;\n'+shader.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
+  shader.vertexShader=pupilProjection+'varying vec2 head310; varying vec3 pupilOffset310;\n'+shader.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
    head310=uv;
-   pupilOffset310=vec2(0.);
+   pupilOffset310=vec3(0.);
    if(uv.y>1.5){
-    pupilOffset310=vec2(abs(position.x)-64.,position.y-776.);
+    vec3 center=vec3(64.*sign(position.x),776.,111.);
+    pupilOffset310=vec3(insetPupil350(modelViewMatrix,position,center,1.),position.y-center.y);
    }`);
-  shader.fragmentShader='varying vec2 head310; varying vec2 pupilOffset310; uniform sampler2D portrait310; uniform float close310,ink310;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  shader.fragmentShader='varying vec2 head310; varying vec3 pupilOffset310; uniform sampler2D portrait310; uniform float close310,ink310;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    if(head310.y>1.5){
-    float d=length(pupilOffset310);
+    float d=length(pupilOffset310.xy);
     float aa=max(.36,.55*fwidth(d));
     float pupil=1.-smoothstep(6.1-aa,6.1+aa,d);
-    float crease=1.-smoothstep(1.,3.,abs(pupilOffset310.y));
+    float crease=1.-smoothstep(1.,3.,abs(pupilOffset310.z));
     vec3 iris=mix(vec3(.93,.889,.875),vec3(.005,.003,.004),pupil);
     diffuseColor.rgb=mix(iris,mix(vec3(1.,.68,.47),vec3(.05,.02,.01),crease),close310);
    }else if(head310.y>0. && head310.y<1.){

@@ -52,15 +52,18 @@ test('Workshop student head cannot attach to teacher',()=>{
  }
 });
 
-test('workshop students keep the black pupil on the same part of the eye as the camera moves',async()=>{
+test('workshop students share the fixed inset gaze and keep eyelids attached to the face',async()=>{
  const {paintWorkshopFace}=await import('../dist/workshop-face310.js');
  const material={onBeforeCompile(){}};
  paintWorkshopFace(material,null,{lids:{value:0},ink:{value:0}});
  const shader={vertexShader:'#include <uv_vertex>',fragmentShader:'#include <color_fragment>',uniforms:{}};
  material.onBeforeCompile(shader);
- assert.match(shader.vertexShader,/pupilOffset310=vec2\(abs\(position.x\)-64.,position.y-776.\)/);
- assert.doesNotMatch(shader.vertexShader,/modelViewMatrix|look310|cameraPosition/);
- assert.match(shader.fragmentShader,/length\(pupilOffset310\)/);
+ const center=shader.vertexShader.match(/vec3 center=vec3\(64\.\*sign\(position.x\),776\.,([\d.]+)\);/);
+ assert.ok(center&&Number(center[1])>96&&Number(center[1])<130,'fixed center inside the copied convex eyes');
+ assert.match(shader.vertexShader,/insetPupil350\(modelViewMatrix,position,center,1\.\),position.y-center.y/);
+ assert.doesNotMatch(shader.vertexShader,/look310|castGaze|cameraPosition|\btime\b/);
+ assert.match(shader.fragmentShader,/length\(pupilOffset310.xy\)/);
+ assert.match(shader.fragmentShader,/abs\(pupilOffset310.z\)/);
  assert.match(shader.fragmentShader,/close310/);
  assert.match(shader.fragmentShader,/ink310/);
 });
