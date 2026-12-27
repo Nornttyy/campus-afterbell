@@ -129,7 +129,29 @@ function subdivide({points,faces,binding}){
   const neighbors=adjacent[v],sum=neighbors.reduce((a,j)=>a+weights[j][b],0);
   return .48*w+.52*sum/neighbors.length;
  }));
- return {points:out,faces:quads,weights:soft};
+ // Tiny edges at the thumb web need nearly identical joint influences.
+ // Diffuse over the actual triangulation in rest space, never across gaps
+ // between curled fingers. Keep the four-influence limit for the final bake.
+ const links=out.map(()=>new Map());
+ for(const [a,b,c,d] of quads){
+  for(const [i,j] of [[a,b],[b,c],[c,d],[d,a],[a,c]]){
+   const weight=1/Math.max(1,out[i].distanceToSquared(out[j])); // mm²
+   links[i].set(j,weight);links[j].set(i,weight);
+  }
+ }
+ let relaxed=soft;
+ for(let pass=0;pass<4;pass++){
+  relaxed=relaxed.map((row,i)=>{
+   const sum=row.map(()=>0);
+   let total=0;
+   for(const [j,weight] of links[i]){
+    total+=weight;
+    for(let k=0;k<row.length;k++)sum[k]+=weight*relaxed[j][k];
+   }
+   return row.map((w,k)=>.36*w+.64*sum[k]/total);
+  });
+ }
+ return {points:out,faces:quads,weights:relaxed};
 }
 
 function skin(influence){

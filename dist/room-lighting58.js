@@ -30,12 +30,13 @@ const mapDay={
 };
 export function applyDayMapLighting(map,{ambient,sun,fill,teachingFill,ceilingMaterial}){
  const profile=mapDay[map]||classroom;
- ambient.color.set(profile.sky);ambient.groundColor.set(profile.ground);// A high ceiling and open sky need different amounts of ground bounce.
- // Keep shafts of light distinct from the indirect sky, without a screen
- // tint. Cool lab light and the dining room's warmer bounce stay independent.
- const indirect=map==='playground'?.79:map==='bus'?.95:map==='toilet'?.93:map==='cleanup'?.93:.855;
+ ambient.color.set(profile.sky);ambient.groundColor.set(profile.ground);
+ // Unshadowed sky and side fill wash across the shadows of the window
+ // frames. Keep the front light for faces and chalk, and leave the sun
+ // and the local fluorescent lighting at their calibrated intensities.
+ const indirect=map==='playground'?.64:map==='bus'?.80:(map==='toilet'||map==='cleanup')?.81:.68;
  ambient.intensity=profile.ambient*indirect;
- fill.intensity=profile.fill;teachingFill.intensity=profile.teaching;
+ fill.intensity=profile.fill*.78;teachingFill.intensity=profile.teaching;
  sun.color.set(profile.sunColor);sun.intensity=(profile.direct??4.45)*DAY_SUN_SCALE;
  ceilingMaterial.color.set(profile.ceiling);
  return profile;

@@ -301,6 +301,17 @@ export function createSeatedHandAlignment(hands){
      restByPage(record,study.sheet);
      continue;
     }
+    if(studyProp&&seatView&&prop.userData.tripod){
+     // Use the shared writing path, but never force the avatar's wrist
+     // rotation or finger spacing onto the isolated first-person mesh.
+     if(!study.twirling){
+      prop.localToWorld(wrist.set(0,SCHOOL_PEN.tipY,0));
+      study.pen.localToWorld(target.set(0,SCHOOL_PEN.tipY,0));
+      turn.identity();
+      move(palm);move(prop);
+     }
+     continue;
+    }
     if(studyProp&&!study.twirling&&study.view&&hands.group.parent){
      writeFromSeat(palm,prop,study.pen,study.view.ordinary);
      continue;

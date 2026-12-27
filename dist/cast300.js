@@ -1,9 +1,9 @@
 import {pupilProjection} from './eye-projection350.js?v=campus-350&rev=350';
 import {bindTeacherFace} from './workshop-teacher-face312.js?v=campus-312&rev=312';
-import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=350';
-import {bindWorkshopUniform} from './workshop-uniform309.js?v=campus-334&rev=347';
+import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=352';
+import {bindWorkshopUniform} from './workshop-uniform309.js?v=campus-334&rev=352';
 import {BufferAttribute,Color,MathUtils,Matrix4,Quaternion,Vector3} from './vendor/three.module.js';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=347';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=352';
 
 // Fixed eye centers (x mirrored about the face, y, z) and student pupil
 // radii in authored head coordinates. Lenses are a separate opaque mesh.
