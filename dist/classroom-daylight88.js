@@ -1,4 +1,4 @@
-import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-297&rev=353';
+import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-297&rev=354';
 import * as T from './vendor/three.module.js';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=298';
 import {SERVING_SOLIDS} from './upper-floors85.js?v=campus-296&rev=296';
@@ -448,7 +448,7 @@ const finishes={
    diffuseColor.rgb*=mix(.73,1.,smoothstep(-1.,.0,up));
    if(dayRoom){
     // Blonde maple, warmer pressed edges, and a broad satin highlight.
-    vec3 veneer=mix(grain,vec3(.89,.504,.153),.245);
+    vec3 veneer=mix(grain,vec3(.996,.64,.235),.54);
     // Only the writing board has a dark exposed laminate. The
     // chair back is amber on both sides, including at the same height.
     vec3 pressed=mix(diffuseColor.rgb,vec3(.84,.345,.064),.30);
@@ -692,16 +692,25 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[])
         // between desks. The ordinary shadow map still blocks solid objects.
         #ifdef USE_SHADOWMAP
          float aperture=windowTransmission94(p88,1.05);
-         reflectedLight.directDiffuse*=mix(.38,1.,aperture);
+         reflectedLight.directDiffuse*=mix(.08,1.,aperture);
         #endif
-        reflectedLight.directDiffuse*=1.52;
+        // The broad return from plaster and glazing reaches the open
+        // aisle, but falls off quickly within the footprint of each desk.
+        float openFloor=smoothstep(.28,.96,diffuseShelter);
+        returnedLight*=mix(vec3(.65,.72,.71),vec3(2.57,2.25,2.06),openFloor);
+        // Fill the occluded side of the window projection without
+        // double-lighting the areas that already receive the direct beam.
+        returnedLight*=1.-.49*openFloor*roomSunVisibility;
+        reflectedLight.directDiffuse*=mix(.55,.91,openFloor);
         reflectedLight.directSpecular*=.16;
        `:finish==='furniture'?`
         returnedLight=mix(returnedLight,vec3(.98,1.,.93),inner*.70);
         if(schoolMaple){
          // A satin top scatters the beam into the grain. Preserve the
          // difference between a sunlit desk and an adjacent white page.
-         reflectedLight.directDiffuse*=vec3(.89,.845,.74);
+         float upward=smoothstep(-.25,.80,dot(normal,viewMatrix[1].xyz));
+         returnedLight*=mix(.85,1.33,upward);
+         reflectedLight.directDiffuse*=vec3(.79,.745,.66);
          reflectedLight.directSpecular*=.72;
         }
        `:finish==='ceiling'?`

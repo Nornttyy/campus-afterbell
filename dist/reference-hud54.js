@@ -16,6 +16,13 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
  const $=s=>doc.querySelector(s),make=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;};
  const ranking=make('aside','live-ranking');ranking.id='live-ranking';ranking.setAttribute('aria-label','实时排名');ranking.append(make('h3',null,'实时排名'));const rankList=make('ol');ranking.append(rankList);root.append(ranking);
  const held=make('div','held-input-hint');held.id='held-input-hint';held.hidden=true;root.append(held);
+ // A bound student has a single orange bubble. The slot mirrors the
+ // simulation's cooldown, including when another player releases them.
+ const bubble=make('div','bound-bubble'),timer=make('span');
+ bubble.hidden=true;bubble.setAttribute('role','img');bubble.setAttribute('aria-label','吹泡泡');
+ bubble.append(make('i'),timer);root.append(bubble);
+ const bell=make('span','bell-countdown');
+ bell.hidden=true;$('#round-clock').parentNode.append(bell);
  const skill=make('div','teacher-skill-meter'),skillText=make('span'),bar=make('progress');
  skill.append(skillText,bar);bar.setAttribute('aria-label','老师技能冷却');skill.hidden=true;
  const pause=$('#pause-dialog'),result=$('#result-dialog');pause.classList.add('reference-pause');result.classList.add('reference-result');
@@ -34,7 +41,19 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
  const ranks=[];
  let lastHeld='',lastPrompt=null,lastGuide=null,previousScore=null,previousRound=null,lastHints='';
  const row=(p,i,teacher=false)=>{const n=make('div',teacher?'rank-row teacher-result':'rank-row');n.dataset.self=String(p.isSelf);n.append(Object.assign(make('img','rank-avatar'),{src:teacher?teacherPortrait(p.workshop):studentPortrait(p.variant,p.workshop),alt:''}),make('span','rank-name',teacher&&p.name==='老师'?'老师':p.name+'（'+(teacher?'老师':'学生')+'）'),make('strong','rank-points',teacher?'抓捕：'+p.points:'+'+Math.floor(p.points+1e-8)));return n;};
- function keyLine(key,label){const prefs=bindings();key=touchMode()?({'E':'交互','Q':'返回','鼠标':'使用'}[key]||key):key==='E'?keyLabel(prefs.keys.interact):key==='Q'?keyLabel(prefs.keys.return):key==='鼠标'?keyLabel(prefs.keys.use):key;const line=make('span','input-line');const cap=make('kbd');if(key==='鼠标左键'||key==='鼠标右键'){cap.className='mouse-key';cap.dataset.button=key==='鼠标左键'?'left':'right';cap.setAttribute('aria-label',key);cap.title=key;}else cap.textContent=key;line.append(cap,make('span',null,label));return line;}
+ function keyLine(key,label){
+  const line=make('span','input-line'),cap=make('kbd');
+  if(key==='鼠标左键'||key==='鼠标右键'){
+   cap.className='mouse-key';cap.dataset.button=key==='鼠标左键'?'left':'right';
+   cap.title=key;
+  }else{
+   const compact={'空格':'SPACE','左 Shift':'SHIFT','右 Shift':'SHIFT'};
+   cap.textContent=compact[key]||key;
+   if(key.length>1)cap.className='wide-key';
+  }
+  cap.setAttribute('aria-label',key);
+  line.append(cap,make('span',null,label));return line;
+ }
  return{
   update(s,actionText){
    const mobile=touchMode(),key=bindings().keys;
@@ -44,6 +63,11 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
     const move=[key.forward,key.left,key.back,key.right].map(keyLabel).join(' / '),use=keyLabel(key.use),e=keyLabel(key.interact),q=keyLabel(key.return);
     $('#student-controls').textContent=mobile?'摇杆移动 · 拖动画面转向 · 点跳跃\n交互拿取或坐下，返回放回或起身\n长按使用 · 点爬行切换姿势':`${move} 移动 · 鼠标转向\n${e} 拿取 / 打开 / 坐下\n${q} 放回 / 关闭 / 起身\n拿笔后 ${e} 切换转笔和写字\n长按 ${use} 使用 · 点击投掷\n按住 ${e} 解救 · ${keyLabel(key.crawl)} 爬行 · ${keyLabel(key.jump)} 跳跃\n机房方向键选项 · ${e} 确认 · ${q} 返回 · ${keyLabel(key.jump)} 起身\n${keyLabel(key.mic)} 麦克风 · ${keyLabel(key.pause)} 暂停`;
     $('#teacher-controls').textContent=mobile?'摇杆移动 · 拖动画面转向 · 点跳跃\n点奔跑切换速度 · 使用普攻 · 技能键释放老师技能\n交互抓住或绑住同学，返回放下':`${move} 移动 · 按住 ${keyLabel(key.crawl)} 奔跑 · 鼠标转向 · ${keyLabel(key.jump)} 跳跃\n${use} 普攻 · ${keyLabel(key.skill)} 老师技能 · ${e} 抓住眩晕同学\n木桩前 ${e} 绑住 · ${q} 放下\n黑板前按住 ${e} 写字\n${keyLabel(key.mic)} 麦克风 · ${keyLabel(key.pause)} 暂停`;
+   }
+   field(bell,'hidden',s.stage!=='seating'||s.elevator?.phase==='travel');
+   if(!bell.hidden){
+    const seconds=Math.max(0,Math.ceil(s.stageTimeLeft||0));
+    setText(bell,'还剩'+String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0')+'上课');
    }
    const roundKey=s.seed+'-'+s.map;
    if(previousRound===roundKey&&previousScore!=null&&s.score>previousScore+1e-7){
@@ -61,7 +85,8 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
    }
    // Points can accrue fractionally at every tick. Keep each visible
    // rank's nodes stable and only change the name or displayed number.
-   const {rows}=hud54Model(s);
+   // The live board starts empty. Keep zero-point players on the final sheet.
+   const rows=hud54Model(s).rows.filter(row=>row.points>=1);
    field(ranking,'hidden',s.stage!=='class');
    while(ranks.length>rows.length)ranks.pop().li.remove();
    for(let i=0;i<rows.length;i++){
@@ -78,48 +103,63 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
    }
    const p=s.player,carrying=s.drawer.drawnSlot!=null,pen=carrying&&s.selected==='pen',reading=p.seated&&p.bookRaised&&!carrying;
    const pc=p.computerActive?p.computer:null,pcKeys=pc?computerControls(pc):null;
-   const heldKey=JSON.stringify([pc?.app,pcKeys?.primary,s.drawer.canReturn,carrying,reading,s.selected,p.penWriting,p.caught,p.seated,s.paused,s.stage,s.teacher?.variant,s.role,s.map,p.crouched,p.onBed,p.lying,p.broomHook,s.exam?.mode,s.teacher?.carriedId,mobile,key]);
-   if(heldKey!==lastHeld){lastHeld=heldKey;held.replaceChildren();held.hidden=p.caught||s.paused;if(!held.hidden){
-    if(pc){
-     if(!mobile){
-      if(pc.app==='desktop'||pc.app==='snake'||pc.app==='tetris'){
-       const move=[key.forward,key.left,key.back,key.right].map(keyLabel).join('');
-       held.append(keyLine(move,pc.app==='desktop'?'选择':pc.app==='snake'?'转向':'移动 / 旋转'));
+   const bound=s.stage==='class'&&p.captivity==='bound'&&s.role==='student';
+   field(bubble,'hidden',!bound||s.paused);
+   if(!bubble.hidden){
+    const remaining=Math.ceil(p.bubble?.cooldown||0);
+    setText(timer,remaining>0?remaining:'');
+   }
+   const heldKey=JSON.stringify([pc?.app,pcKeys?.primary,s.drawer.canReturn,s.drawer.source?.meal,s.drawer.source?.pot,s.drawer.open,carrying,reading,s.selected,p.penWriting,p.caught,p.seated,s.paused,s.stage,s.teacher?.variant,s.role,s.map,p.crouched,p.onBed,p.lying,p.broomHook,s.exam?.mode,s.teacher?.carriedId,mobile,key,bound,p.bubble?.blowing,p.stunLeft>0]);
+   if(heldKey!==lastHeld){
+    lastHeld=heldKey;held.replaceChildren();
+    held.hidden=(p.caught&&!bound)||s.paused||p.stunLeft>0;
+    if(!held.hidden){
+     const use=keyLabel(key.use),back=keyLabel(key.return),interact=keyLabel(key.interact);
+     if(bound){
+      held.append(keyLine(use,p.bubble?.blowing?'松手吹出':'吹气'));
+     }else if(pc){
+      if(!mobile){
+       if(pc.app==='desktop'||pc.app==='snake'||pc.app==='tetris'){
+        const move=[key.forward,key.left,key.back,key.right].map(keyLabel).join('');
+        held.append(keyLine(move,pc.app==='desktop'?'选择':pc.app==='snake'?'转向':'移动 / 旋转'));
+       }
+       if(pcKeys.primary)held.append(keyLine(interact,pcKeys.primary));
+       held.append(keyLine(back,pcKeys.back));
+       if(p.seated)held.append(keyLine(keyLabel(key.jump),'起身'));
       }
-      if(pcKeys.primary)held.append(keyLine('E',pcKeys.primary));
-      held.append(keyLine('Q',pcKeys.back));
-      if(p.seated)held.append(keyLine(keyLabel(key.jump),'起身'));
+     }else{
+      if(s.role==='teacher'){
+       if(s.teacher.carriedId!=null)held.append(keyLine(back,'放下同学'));
+       held.append(keyLine(use,s.teacher.variant==='doubao'?'横劈':'扔粉笔'));
+       if(s.stage==='class'){skill.replaceChildren(keyLine(keyLabel(key.skill),s.teacher.variant==='doubao'?'竖劈':'黑板擦'),skillText,bar);held.append(skill);}
+      }
+      if(s.exam?.mode)held.append(keyLine(back,s.exam.mode==='card'?'放回卡片':'放下红笔'),keyLine(use,s.exam.mode==='card'?'看答案':'答题'));
+      if(s.cleanup&&p.broomHook!=null&&!carrying)held.append(keyLine(back,'放回扫帚'),keyLine(use,'清扫'));
+      if(carrying||reading){
+       const canReturn=reading||s.drawer.canReturn!==false&&(p.seated||s.drawer.source?.meal!=null||s.drawer.source?.pot!=null);
+       held.append(keyLine(back,canReturn?'放回':'放下'));
+       if(pen)held.append(keyLine(interact,p.penWriting?'转笔':'写字'));
+       else if(!reading)held.append(keyLine(use,heldUseLabel(s.selected)));
+      }
+      // The web game's ordinary seated exit is Return, not the jump binding.
+      if(p.onBed)held.append(keyLine(keyLabel(key.crawl),p.lying?'坐起':'躺下'));
+      if(!p.seated)held.append(keyLine(keyLabel(key.crawl),s.role==='teacher'?'奔跑':p.crouched?'起身':'趴下'));
+      else if(!s.drawer.open&&!carrying&&!reading&&!s.exam?.mode&&!p.onBed&&s.role==='student')held.append(keyLine(back,'起身'));
      }
-    }else{
-    if(p.onBed)held.append(keyLine(keyLabel(key.crawl),p.lying?'坐起':'躺下'));
-    if(!p.seated){
-     held.append(keyLine(keyLabel(key.jump),'跳跃'),keyLine(keyLabel(key.crawl),s.role==='teacher'?'奔跑':p.crouched?'起身':'趴下'));
     }
-    if(s.role==='teacher'){
-     held.append(keyLine('鼠标',s.teacher.variant==='doubao'?'横劈':'扔粉笔'));
-     if(s.stage==='class'){skill.replaceChildren(keyLine(mobile?'技能':keyLabel(key.skill),s.teacher.variant==='doubao'?'竖劈':'黑板擦'),skillText,bar);held.append(skill);}
-    }
-    if(s.exam?.mode)held.append(keyLine('鼠标',s.exam.mode==='card'?'看答案':'答题'),keyLine('Q',s.exam.mode==='card'?'放回卡片':'放下红笔'));
-    if(s.role==='teacher'&&s.teacher.carriedId!=null)held.append(keyLine('Q','放下同学'));
-    if(s.cleanup&&p.broomHook!=null&&!carrying)held.append(keyLine('鼠标','清扫'),keyLine('Q','放回扫帚'));
-    if(carrying||reading){
-     if(pen)held.append(keyLine('E',p.penWriting?'转笔':'写字'));
-     else if(!reading)held.append(keyLine('鼠标',heldUseLabel(s.selected)));
-     held.append(keyLine('Q',reading||s.drawer.canReturn!==false&&(p.seated||s.drawer.source?.meal!=null||s.drawer.source?.pot!=null)?'放回':'放下'));
-    }
-    }
-   }}
+   }
    field(skill,'hidden',s.role!=='teacher'||s.stage!=='class'||s.status!=='playing');
    if(!skill.hidden){
     const duration=attacks[s.teacher.variant==='doubao'?'vertical':'eraser'].cooldown;
     const remaining=Math.max(0,Math.min(duration,s.teacher.skillCooldown||0));
     field(bar,'max',duration);field(bar,'value',duration-remaining);
-    setText(skillText,remaining?Math.ceil(remaining)+'秒':'就绪');
+    setText(skillText,remaining?Math.ceil(remaining)+'秒':'');
     const button=$('#touch-skill');
     if(button){button.style.setProperty('--skill-ready',100*bar.value/duration+'%');}
    }
    const prompt=$('#interaction-prompt');
-   const text=reading&&actionText?.includes('放下书本')?'':actionText||'';
+   const duplicate=reading&&actionText?.includes('放下书本')||!mobile&&(bound&&actionText?.includes('泡泡')||actionText==='Q 起身'||carrying&&actionText==='Q 放下物品');
+   const text=duplicate?'':actionText||'';
    const promptKey=JSON.stringify([text,mobile,key.interact,key.return,key.use]);
    if(promptKey!==lastPrompt){
     lastPrompt=promptKey;
@@ -128,7 +168,7 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
     if(match){
      prompt.replaceChildren();
      if(match[1])prompt.append(make('span',null,match[1]));
-     prompt.append(keyLine(match[2],match[3]));
+     prompt.append(keyLine(mobile?(match[2]==='E'?'交互':'返回'):keyLabel(match[2]==='E'?key.interact:key.return),match[3]));
     }else prompt.textContent=text;
    }
   },
@@ -142,6 +182,6 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
    $('#result-score').textContent=Math.floor(m.score+1e-8)+' / '+m.target;$('#result-goal').textContent='捣蛋度';caught.textContent=m.caught+' / '+m.total;$('#result-detail').textContent=m.reason;
    table.replaceChildren(row({name:m.teacherName,points:m.caught,workshop:s.workshop},0,true),...m.rows.map((p,i)=>{const skin=s.students?.find(a=>a.id===p.id)?.character;return row({...p,workshop:s.workshop,variant:['boy','girl','glasses','ponytail'].includes(skin)?skin:['boy','girl','glasses','ponytail'][p.id%4]||'boy'},i);}));
   },
-  dispose(){ranking.remove();held.remove();gains.remove();inspiration.remove();settings.remove();}
+  dispose(){ranking.remove();held.remove();bubble.remove();bell.remove();gains.remove();inspiration.remove();settings.remove();}
  };
 }

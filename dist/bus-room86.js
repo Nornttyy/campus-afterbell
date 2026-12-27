@@ -882,8 +882,13 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
      #endif
      float aisle=1.-smoothstep(.42,2.47,across);
      if(height<1.){
-      reflectedLight.indirectDiffuse*=mix(vec3(.32,.37,.43),vec3(.738,.751,.775),aisle);
-      reflectedLight.directDiffuse*=vec3(1.26,1.19,1.08);
+      reflectedLight.indirectDiffuse*=mix(vec3(.30,.33,.36),vec3(1.08,.963,.875),aisle);
+      // Let the window highlights taper off before the sun
+      // desaturates the rubber. Preserve the dark mounting points.
+      reflectedLight.directDiffuse*=vec3(.535,.447,.39);
+      #ifdef USE_AOMAP
+       reflectedLight.indirectDiffuse*=mix(.57,1.,smoothstep(.14,.75,ambientOcclusion));
+      #endif
       // The rubber picks up a broad reflection of the end windows when
       // looking down the aisle. Keep the contact shadow underneath the seats.
       vec3 eye=normalize(vCoachPoint-cameraPosition);
@@ -891,12 +896,12 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
       vec3 aperture=vec3(reflected.x<0. ? ${(min+.076).toFixed(3)} : ${crest.toFixed(3)},2.354,${midZ.toFixed(3)});
       float through=smoothstep(.70,.954,dot(reflected,normalize(aperture-vCoachPoint)));
       float edge=1.-smoothstep(.24,.86,abs(eye.y));
-      reflectedLight.indirectSpecular+=reflectedLight.indirectDiffuse*vec3(.92,.85,.78)*through*edge*aisle;
+      reflectedLight.indirectSpecular+=reflectedLight.indirectDiffuse*vec3(.74,.66,.61)*through*edge*aisle;
      }else{
       // Yellow side panels warm the shaded rubber along the rail.
       float railReturn=smoothstep(1.47,2.48,across);
-      reflectedLight.indirectDiffuse*=vec3(.226,.247,.26)+vec3(.145,.142,.14)*railReturn;
-      reflectedLight.directDiffuse*=vec3(1.04,1.12,1.20)*(1.-.21*railReturn);
+      reflectedLight.indirectDiffuse*=vec3(.14,.155,.175)+vec3(.145,.142,.14)*railReturn;
+      reflectedLight.directDiffuse*=vec3(.385,.42,.445)*(1.-.21*railReturn);
       // An overcast sky reflection spreads across the deck at grazing angles.
       float graze=1.-clamp(dot(normalize(vViewPosition),normal),0.,1.);
       reflectedLight.indirectSpecular+=reflectedLight.indirectDiffuse*graze*vec3(.36,.48,.59);
@@ -906,7 +911,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
      // with cooler daylight at the rim and occlusion behind the coves.
      float rim=smoothstep(.32,2.21,across);
      float lining=smoothstep(1.20,1.72,across)*(1.-smoothstep(1.72,2.12,across));
-     reflectedLight.indirectDiffuse*=mix(vec3(1.46,1.59,1.85),vec3(.97,1.10,1.29),rim)
+     reflectedLight.indirectDiffuse*=mix(vec3(1.21,1.334,1.65),vec3(.97,1.10,1.29),rim)
       +vec3(.09,.11,.17)*lining;
      reflectedLight.indirectDiffuse*=1.-.27*smoothstep(1.75,2.12,across);
      `:material===riser||material===rearRiser?`
@@ -950,7 +955,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
        vec3 caseN=normal*mat3(viewMatrix);
        float casing=smoothstep(.27,.94,height);
        reflectedLight.indirectDiffuse*=mix(vec3(.49,.52,.57),vec3(1.02,1.01,1.0),casing);
-       reflectedLight.indirectDiffuse*=1.-.29*max(0.,-caseN.y);
+       reflectedLight.indirectDiffuse*=1.-.54*max(0.,-caseN.y);
       `:''}
      }else if(across<2.60){
       float upperEdge=smoothstep(.05,.96,height-${(U-L).toFixed(3)});
@@ -960,7 +965,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
        vec2 offset=vCoachPoint.xz-vec2(${BUS.table.x},${BUS.table.z});
        float below=${(U+BUS.table.top-BUS.table.thickness).toFixed(3)}-vCoachPoint.y;
        float under=1.-smoothstep(${BUS.table.size/2-.025},${BUS.table.size/2+.025},max(abs(offset.x),abs(offset.y)));
-       vec3 exposure=mix(vec3(.20,.17,.14),vec3(.68,.72,.77),smoothstep(.0,.22,below));
+       vec3 exposure=mix(vec3(.115,.098,.084),vec3(.50,.48,.46),smoothstep(.0,.22,below));
        reflectedLight.indirectDiffuse*=mix(vec3(1.),exposure,under);
        #if NUM_DIR_LIGHTS > 0
         // The lip is thinner than a texel at some shadow-map settings.
@@ -985,7 +990,9 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
       #endif`).replace('#include <opaque_fragment>',`
        // Limit the broad daylight highlight on dyed cloth, leaving
        // a soft roll-off while the piping still catches direct sunlight.
+       // Avoid a white sheen on the sunlit side of the cloth.
        float hotCloth=max(0.,outgoingLight.r-.415);
+       outgoingLight*=mix(vec3(1.),vec3(.61,.43,.22),smoothstep(.17,1.02,hotCloth));
        outgoingLight*=(1.-.59*hotCloth/(.43+hotCloth));
        float roll=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
        vec3 napLight=reflectedLight.indirectDiffuse+reflectedLight.directDiffuse;
@@ -1000,11 +1007,14 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
        // A narrow contact pocket where the headrest beds into the back.
        float seatJoin=${(COACH_CUSHION['bus-seat'].headTop-.197).toFixed(3)};
        float rollBase=1.-smoothstep(.002,.045,abs(seatHeight-seatJoin));
-       outgoingLight*=1.-.36*rollBase;
-       outgoingLight*=mix(vec3(1.),vec3(.68,.18,.29),lumbar*panel);
+       // The cushion faces the sky while the join is shaded by
+       // both panels. Do not add this return to the outside shell.
+       outgoingLight*=mix(vec3(.94,.98,.91),vec3(1.05,1.30,1.04),panel*(1.-side));
+       outgoingLight*=1.-.56*rollBase;
+       outgoingLight*=mix(vec3(1.),vec3(.36,.125,.18),lumbar*panel);
        outgoingLight*=mix(vec3(.93,.79,.87),vec3(.59,.77,.74),side);
        outgoingLight*=1.-.18*max(0.,-clothN.x);
-       outgoingLight+=vec3(1.,.52,.24)*(.21*headLip+.075*max(0.,clothN.y))*napLight.r;
+       outgoingLight+=vec3(1.,.41,.095)*(.145*headLip+.048*max(0.,clothN.y))*napLight.r;
        outgoingLight+=vec3(1.,.65,.44)*(.007+.147*napLight.r)*roll*roll;
        #include <opaque_fragment>`);
     }
@@ -1129,13 +1139,13 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
     float grazing=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
     float facing=clamp(dot(normal,mat3(viewMatrix)*vec3(0.,1.,0.)),0.,1.);
     vec3 windowReturn=reflectedLight.indirectDiffuse+reflectedLight.directDiffuse;
-    outgoingLight*=mix(vec3(.69,.62,.26),vec3(1.035,.946,.785),facing);
+    outgoingLight*=mix(vec3(.69,.62,.26),vec3(.975,1.13,.40),facing);
     // The varnish reflects a broad patch of sky and warms towards the rim.
     // Modulate the reflection by the incident light, including moving shadows.
     vec3 reflected=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
     float skyPatch=smoothstep(.14,.46,reflected.y)*(1.-smoothstep(.53,.85,reflected.y));
     float coat=.025+.144*grazing*grazing+.128*skyPatch;
-    outgoingLight+=vec3(.94,.94,.67)*facing*coat*windowReturn.r;
+    outgoingLight+=vec3(.905,1.,.55)*facing*coat*windowReturn.r;
     // The table lip reflects the sky near its top bevel and the
     // darker rubber toward the lower edge.
     float up=(normal*mat3(viewMatrix)).y;

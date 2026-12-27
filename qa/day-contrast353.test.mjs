@@ -41,3 +41,27 @@ test('the floor and desks reuse the filtered sun sample and keep it out of wall 
   }
  }finally{dispose();}
 });
+
+test('the open aisle and occupied desk receive different bounce when the seating plan changes',()=>{
+ const {campus,dispose}=campusScene();
+ const material=new T.MeshStandardMaterial();
+ try{
+  const lighting=campus.daylight;
+  lighting.bind(material,'floor');
+  const shader={uniforms:{},vertexShader:T.ShaderLib.standard.vertexShader,fragmentShader:T.ShaderLib.standard.fragmentShader};
+  material.onBeforeCompile(shader);
+  const mask=shader.uniforms.seatShade.value;
+  const center=()=>{
+   const {width,height,data}=mask.image;
+   return data[Math.floor(height/2)*width+Math.floor(width/2)];
+  };
+  const desk={map:'classroom',yaw:0,deskX:.275,deskZ:-.60,x:.275,z:-1.44};
+  lighting.setSeats([desk]);
+  assert.ok(center()>140,'a desk shelters the tile beneath it');
+  lighting.setSeats([{...desk,deskX:3,x:3}]);
+  assert.equal(center(),0,'the old desk position becomes an open aisle');
+  assert.equal(mask,lighting.seatShade);
+  assert.match(shader.fragmentShader,/if\(dayRoom\)\s*\{[^{}]*float openFloor=smoothstep\([^;]+diffuseShelter\)/);
+  assert.match(shader.fragmentShader,/returnedLight\*=1\.-[\d.]+\*openFloor\*roomSunVisibility/);
+ }finally{material.dispose();dispose();}
+});
