@@ -1,3 +1,8 @@
+/* Fixed advances for 0–9 keep the clock still when the digits change. */
+@font-face{
+ font-family:"Campus Figures";src:url("./assets/fonts/campus-score356.woff2") format("woff2");
+ font-display:swap;font-weight:350;unicode-range:U+0020,U+002D-003A;
+}
 /* Classroom HUD. The world remains the background; only meaningful controls
    receive a paper surface. No recorded-video subtitles or watermark assets. */
 
@@ -9,25 +14,25 @@
  --time-side:max(1.9%,env(safe-area-inset-right));
  --hud-cream:#fffbe7;
  --hud-ink:#37382b;
- --hud-type:"Monaco","Consolas","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+ --hud-type:"Campus Figures","SF Mono","Menlo","Consolas","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
  --hud-small:clamp(12px,min(2.85vh,1.8vw),36px);
- --hud-timer:clamp(13px,min(3.78vh,2.4vw),52px);
+ --hud-timer:clamp(13px,min(3.83vh,2.42vw),52px);
  font-weight:400;
 }
 #play-ui :is(.play-top,.live-ranking,.held-input-hint,#round-feedback,#interaction-prompt,.bound-bubble),
 #play-ui :is(.play-top,.live-ranking,.held-input-hint,#interaction-prompt,.bound-bubble) * {
  font-family:var(--hud-type)!important;
- font-weight:400;font-variant-numeric:tabular-nums slashed-zero;
- -webkit-text-stroke:.6px #19241f64!important;paint-order:stroke fill;
+ font-weight:350!important;font-synthesis:none;font-variant-numeric:tabular-nums slashed-zero;
+ -webkit-text-stroke:0!important;
 }
 #play-ui :is(.play-top,.live-ranking,.held-input-hint,#round-feedback,#interaction-prompt,.bound-bubble){
- text-shadow:0 1px 2px #29271f63;line-height:1.15;
+ text-shadow:0 .045em .11em #29271f54;line-height:1.15;
 }
 #play-ui .play-top{inset:0;display:block;pointer-events:none;padding:0}
 #play-ui .round-goal {
  position:absolute;top:var(--score-top);left:var(--score-side);width:32.35%;
  min-width:0;padding:0;background:none;border:0;box-shadow:none;border-radius:0;
- display:flex;flex-direction:column-reverse;gap:1.38vh;
+ display:flex;flex-direction:column-reverse;gap:1.86vh;
 }
 #play-ui .round-goal>div:first-child{gap:0;line-height:1}
 #play-ui .round-goal span{display:none}
@@ -43,8 +48,8 @@
 }
 #play-ui .round-clock{left:47.6%;transform:translateX(-50%)}
 #play-ui .round-clock svg{display:none}
-#play-ui .round-clock strong{font-size:clamp(16px,min(4.39vh,2.78vw),60px)}
-#play-ui .lesson-time{right:var(--time-side);font-size:var(--hud-timer);word-spacing:-.4em}
+#play-ui .round-clock strong{font-size:clamp(16px,min(4.39vh,2.78vw),60px);letter-spacing:.025em;position:relative;top:-.2vh}
+#play-ui .lesson-time{right:var(--time-side);font-size:var(--hud-timer);word-spacing:-.42em;letter-spacing:.007em}
 #play-ui[data-stage]:not([data-stage=class]) .round-goal{display:none}
 #play-ui[data-stage=seating] .round-clock{left:auto;right:var(--time-side);transform:none}
 #play-ui[data-stage=seating] .round-clock{font-size:var(--hud-timer)}
@@ -107,15 +112,15 @@
 #play-ui .held-input-hint .input-line{
  display:grid;grid-template-columns:1.63em auto;align-items:center;column-gap:.45em;min-height:2.72em;
 }
-#play-ui .input-line kbd{
+#play-ui :is(#interaction-prompt,#held-input-hint) .input-line kbd{
  font:inherit;font-family:system-ui,sans-serif!important;font-weight:550!important;display:inline-grid;place-items:center;
  min-width:1.42em;height:1.43em;padding:0 .16em;justify-self:center;
  background:var(--hud-cream);border:0;border-radius:.31em;box-shadow:0 1px 2px #261e1338;
  color:var(--hud-ink)!important;-webkit-text-fill-color:currentColor!important;
  -webkit-text-stroke:0!important;text-shadow:none;
 }
-#play-ui .input-line kbd.wide-key{font-size:.51em;min-width:3.32em;height:2.2em;border-radius:.62em;font-weight:700!important}
-#play-ui .input-line kbd.mouse-key{position:relative;min-width:0;width:1.12em;height:1.61em;padding:0;border-radius:.65em}
+#play-ui :is(#interaction-prompt,#held-input-hint) .input-line kbd.wide-key{font-size:.51em;min-width:3.32em;height:2.2em;border-radius:.62em;font-weight:700!important}
+#play-ui :is(#interaction-prompt,#held-input-hint) .input-line kbd.mouse-key{position:relative;min-width:0;width:1.12em;height:1.61em;padding:0;border-radius:.65em}
 .input-line kbd.mouse-key::before{content:"";position:absolute;left:18%;top:13%;width:27%;height:34%;background:#62634e;border-radius:.4em .05em .05em .1em}
 .input-line kbd.mouse-key[data-button=right]::before{left:auto;right:18%}
 #play-ui .teacher-skill-meter{position:relative}
@@ -159,7 +164,7 @@
  #play-ui:not([data-input-mode=mobile]) .held-input-hint{right:max(32px,3.6vw,env(safe-area-inset-right))}
  #play-ui .play-bottom{max-width:35%;left:calc(50% + 30px)}
  #play-ui .held-input-hint .input-line{min-height:2.4em}
- #play-ui .input-line kbd.wide-key{font-size:.62em}
+ #play-ui :is(#interaction-prompt,#held-input-hint) .input-line kbd.wide-key{font-size:.62em}
 }
 @media(orientation:portrait),(max-aspect-ratio:6/5){
  #play-ui{--hud-small:clamp(12px,3.45vw,19px);--hud-timer:clamp(14px,3.75vw,21px)}

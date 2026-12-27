@@ -11,10 +11,13 @@ test('the classroom transom lands in the front aisle and the shadow map covers b
  placeCampusSun('classroom',sun);
  const d=sun.position.clone().sub(sun.target.position);
  const through=(y,z)=>new T.Vector3(CLASSROOM.minX-.10,y,z).addScaledVector(d,-y/d.y);
- const cross=through(3,-4.80);
- assert.ok(cross.x>1&&cross.x<2.3);
- assert.ok(cross.z< -5.55&&cross.z> -6.5);
- assert.ok(through(1.10,-4.8).x<0&&through(3.60,-4.8).x>3);
+ // First internal upright in the four-light bay next to the podium.
+ const first=CLASSROOM.minZ+(CLASSROOM.maxZ-CLASSROOM.minZ)/12;
+ const stile=first+((CLASSROOM.minZ+CLASSROOM.maxZ)/2-.55-first)/4;
+ const cross=through(3,stile);
+ assert.ok(cross.x>.35&&cross.x<.94);
+ assert.ok(cross.z< -6.95&&cross.z> -7.45);
+ assert.ok(through(1.10,stile).x< -3&&through(3.60,stile).x>2);
  sun.updateMatrixWorld();sun.target.updateMatrixWorld();sun.shadow.updateMatrices(sun);
  for(const bounds of [CLASSROOM,CORRIDOR,OFFICE]){
   for(const x of [bounds.minX,bounds.maxX])for(const z of [bounds.minZ,bounds.maxZ])for(const y of [0,4.8]){

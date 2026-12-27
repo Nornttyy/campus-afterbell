@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.module.js';
 import {campusScene} from './campus-geometry54-helpers.mjs';
+import {CLASSROOM} from '../dist/classroom-layout.js';
 import {applyDayMapLighting} from '../dist/room-lighting58.js';
 
 test('raise direct illumination relative to sky fill while retaining the warm afternoon and cool cabin',()=>{
@@ -61,7 +62,54 @@ test('the open aisle and occupied desk receive different bounce when the seating
   lighting.setSeats([{...desk,deskX:3,x:3}]);
   assert.equal(center(),0,'the old desk position becomes an open aisle');
   assert.equal(mask,lighting.seatShade);
-  assert.match(shader.fragmentShader,/if\(dayRoom\)\s*\{[^{}]*float openFloor=smoothstep\([^;]+diffuseShelter\)/);
-  assert.match(shader.fragmentShader,/returnedLight\*=1\.-[\d.]+\*openFloor\*roomSunVisibility/);
+  assert.match(shader.fragmentShader,/if\(dayRoom\)\s*\{[^{}]*openFloor=smoothstep\([^;]+diffuseShelter\)/);
+  assert.doesNotMatch(shader.fragmentShader,/openFloor\*roomSunVisibility/);
+  assert.match(shader.fragmentShader,/mix\(mix\(a,b,t.x\),mix\(c,d,t.x\),t.y\)/);
  }finally{material.dispose();dispose();}
+});
+
+test('the contact mask follows each chair foot through rotations and clears on map changes',()=>{
+ const {campus,dispose}=campusScene();
+ const mat=new T.MeshStandardMaterial();
+ try{
+  const light=campus.daylight;
+  const shader={uniforms:{},vertexShader:T.ShaderLib.standard.vertexShader,fragmentShader:T.ShaderLib.standard.fragmentShader};
+  light.bind(mat,'floor');
+  mat.onBeforeCompile(shader);
+  for(const yaw of [0,Math.PI/2,Math.PI]){
+   const desk={map:'classroom',deskX:0,deskZ:0,yaw,x:-Math.sin(yaw)*.84,z:-Math.cos(yaw)*.84};
+   light.setSeats([desk]);
+   const {data,width,height}=shader.uniforms.footContacts.value.image;
+   const read=(x,z)=>{
+    const i=Math.floor((x-CLASSROOM.minX)/(CLASSROOM.maxX-CLASSROOM.minX)*width);
+    const j=Math.floor((z-CLASSROOM.minZ)/(CLASSROOM.maxZ-CLASSROOM.minZ)*height);
+    return data[j*width+i];
+   };
+   for(const [x,z] of [[.532,-.325],[-.532,.325],[.225,-.84-.277],[-.225,-.84+.224]]){
+    const a=x*Math.cos(yaw)+z*Math.sin(yaw),b=z*Math.cos(yaw)-x*Math.sin(yaw);
+    assert.ok(read(a,b)>225);
+    assert.ok(read(a+.09,b)<15);
+   }
+   assert.equal(read(0,0),0);
+   light.setSeats([{...desk,map:'cleanup',standing:true}]);
+   assert.ok(data.every(v=>v===0));
+  }
+ }finally{mat.dispose();dispose();}
+});
+
+test('the bright classroom projects one slim grid and restores the sash casters on exit',()=>{
+ const {campus,scene,dispose}=campusScene();
+ try{
+  const trim=scene.getObjectByName('courtyard-sliding-trim');
+  assert.ok(trim.children.length>0);
+  for(const map of ['classroom','cleanup','exam','classroom']){
+   campus.setMap(map);
+   assert.ok(trim.children.every(m=>m.visible&&m.castShadow===(map!=='classroom')));
+   const {data,width,height}=campus.daylight.windowMask.image;
+   if(map!=='classroom')continue;
+   const sample=(z,y)=>data[4*(Math.floor((z-CLASSROOM.minZ)*width/(CLASSROOM.maxZ-CLASSROOM.minZ))+width*Math.floor(y*height/4.51))];
+   assert.ok(sample(-6.613,2)<10&&sample(-6.52,2)>245);
+   assert.ok(sample(-6.38,3)<10&&sample(-6.38,3.10)>245);
+  }
+ }finally{dispose();}
 });
