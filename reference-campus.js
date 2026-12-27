@@ -892,8 +892,10 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   c.fillStyle='#7590a1';c.fillRect(0,0,128,96);c.fillStyle='#f43329';
   for(const x of [13,115]){c.beginPath();c.moveTo(x,20);c.lineTo(64,48);c.lineTo(x,76);c.fill();}
  });
- const doorIndicator=mat('#ffffff',{map:arrows,roughness:.64});
- B(doorIndicator,[.036,-.12,-.43],[.024,.255,.37],liftPanel);
+ const doorIndicator=mat('#ffffff',{map:arrows,emissiveMap:arrows,roughness:.64});
+ const confirmButton=B(doorIndicator,[.036,-.12,-.43],[.024,.255,.37],liftPanel);
+ confirmButton.name='lift-confirm';
+ confirmButton.userData.liftConfirm=true;
  const lightCover=mat('#e8eee7',{emissive:'#becfc9',emissiveIntensity:.36,roughness:.87});
  for(const x of [8.80,9.90])for(const z of [-11.09,-12.17]){
   B(liftInset,[x,3.106,z],[.94,.029,.90],lift);
@@ -1296,9 +1298,15 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   for(const g of liftDoors)g.userData.openAmount=liftAmount;
  };placeLiftDoors();
  const placeSchoolDoors=()=>{for(const[id,leaf]of doors)leaf.rotation.y=schoolDoorMotion[id].amount?-Math.PI/2*schoolDoorMotion[id].amount:0;officeDoors.forEach((g,i)=>g.rotation.y=(i===0?-1:1)*Math.PI/2*schoolDoorMotion.office.amount);};
- let litFloor=null;
+ let litFloor=null,confirmLit=false;
  const setDoors=state=>{
-  const selection=state?.elevator?.targetMap||state?.map||'classroom';
+  const preview=state?.elevator?.selectedMap;
+  const selection=state?.elevator?.targetMap||preview||state?.map||'classroom';
+  const ready=Boolean(preview&&state.elevator.canTravel);
+  if(ready!==confirmLit){
+   doorIndicator.emissive.setHex(ready?0xff3225:0);
+   confirmLit=ready;
+  }
   if(selection!==litFloor){
    const previous=buttons.get(litFloor),next=buttons.get(selection);
    if(previous){previous.rim.emissive.setHex(0);previous.face.emissive.setHex(0);}

@@ -113,7 +113,7 @@ export function createSessionUI({root,commands}){
     listen($(id),'change',()=>{if(!settingsEditable)return;settingsDraft.set(id,$(id).value);const settings=readSettings();if(settings)commands.configure?.(settings);});
   }
   const coarse=matchMedia('(pointer: coarse)'),fine=matchMedia('(pointer: fine)'),hover=matchMedia('(hover: hover)');
-  let touch=null,paused=false,stickRect=null,aim=null;
+  let touch=null,paused=false,stickRect=null,aim=null,liftTap=null;
   const stick=$('#touch-stick'),look=$('#touch-look'),actionPointers=new Map();
   let controlPrefs=readControls();
   const padLayout=watchPadLayout(root);
@@ -136,7 +136,7 @@ export function createSessionUI({root,commands}){
   // after a normal pointerup too. That notification must not cancel another hand.
   function clearTouchInput(){
     const oldStick=stickId,oldLook=lookId,actions=[...actionPointers];
-    stickId=lookId=null;lookPoint=stickRect=aim=null;
+    stickId=lookId=null;lookPoint=stickRect=aim=liftTap=null;
     for(const [element] of actions)element.removeAttribute?.('data-held');
     stick.removeAttribute?.('data-held');actionPointers.clear();touchSide=touchForward=0;
     crawl=false;$('#touch-crawl').setAttribute('aria-pressed','false');
@@ -166,9 +166,27 @@ export function createSessionUI({root,commands}){
     if(computer)commands.computerStick?.(0,0);
     stick.removeAttribute?.('data-held');stick.firstElementChild.style.transform='';
   });
-  listen(look,'pointerdown',e=>{e.preventDefault();if(lookId!==null)return;lookId=e.pointerId;lookPoint=[e.clientX,e.clientY];look.setPointerCapture(e.pointerId);});
-  listen(look,'pointermove',e=>{if(e.pointerId!==lookId)return;commands.look((e.clientX-lookPoint[0])*1.5*controlPrefs.touch.sensitivity,(e.clientY-lookPoint[1])*1.5*controlPrefs.touch.sensitivity);lookPoint=[e.clientX,e.clientY];});
-  for(const type of ['pointerup','pointercancel','lostpointercapture'])listen(look,type,e=>{if(e.pointerId!==lookId)return;lookId=null;lookPoint=null;});
+  listen(look,'pointerdown',e=>{
+    e.preventDefault();if(lookId!==null)return;
+    lookId=e.pointerId;lookPoint=[e.clientX,e.clientY];look.setPointerCapture(e.pointerId);
+    const finish=touch&&!paused&&commands.beginLiftTap?.(...lookPoint);
+    liftTap=finish?{finish,start:e.timeStamp}:null;
+  });
+  listen(look,'pointermove',e=>{
+    if(e.pointerId!==lookId)return;
+    const dx=e.clientX-lookPoint[0],dy=e.clientY-lookPoint[1];
+    if(liftTap&&Math.hypot(dx,dy)<8)return;
+    liftTap=null;
+    const gain=1.5*controlPrefs.touch.sensitivity;
+    commands.look(dx*gain,dy*gain);lookPoint=[e.clientX,e.clientY];
+  });
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])listen(look,type,e=>{
+    if(e.pointerId!==lookId)return;
+    const tap=liftTap,point=lookPoint;
+    lookId=null;lookPoint=liftTap=null;
+    if(tap&&type==='pointerup'&&e.timeStamp-tap.start<450&&Math.hypot(e.clientX-point[0],e.clientY-point[1])<8)
+      tap.finish(e.clientX,e.clientY);
+  });
   for(const [id,down,up]of [['#touch-e',()=>commands.interact(),()=>commands.interactEnd()],['#touch-q',()=>commands.return(),()=>commands.returnEnd()],['#touch-use',()=>commands.hold(true),()=>commands.hold(false)]]){
     const b=$(id);
     listen(b,'pointerdown',e=>{

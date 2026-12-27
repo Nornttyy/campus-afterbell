@@ -1,7 +1,7 @@
 import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
 import {RULE_FIELDS,validTuning,tuningForm,readTuning} from './round-tuning93.js?v=campus-271&rev=271';
 import {setupControlSettings} from './control-settings64.js?v=campus-249&rev=344';
-import {prefersMobileRendering,initialQuality} from './render-budget67.js?v=campus-83&rev=336';
+import {prefersMobileRendering,initialQuality} from './render-budget67.js?v=campus-83&rev=351';
 import {playCampusFoley,warmCampusFoley,syncEatingFoley,finishEatingFoley} from './foley-audio54.js?v=campus-271&rev=271';
 import {setupWorkshop} from './workshop-menu309.js?v=campus-312&rev=347';
 const $ = (selector) => document.querySelector(selector);
@@ -263,7 +263,7 @@ function ensureWorld(){
   worldPromise=(async()=>{
     let prepared=null;
     try{
-      const [module,controller]=await Promise.all([import('./classroom.js?v=campus-337&rev=350'),import('./classroom-game.js?v=campus-334&rev=347')]);
+      const [module,controller]=await Promise.all([import('./classroom.js?v=campus-337&rev=351'),import('./classroom-game.js?v=campus-334&rev=351')]);
       if(disposed)return null;
       loadStep(38,'正在加载场景与同学');prepared=await module.createClassroom($('#classroom'),{active:false,snapEntry:true,onProgress:(fraction,label)=>loadStep(38+Math.round(55*fraction),label)});
       if(disposed){prepared.dispose();return null;}
