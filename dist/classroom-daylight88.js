@@ -1,4 +1,4 @@
-import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-297&rev=352';
+import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-297&rev=353';
 import * as T from './vendor/three.module.js';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=298';
 import {SERVING_SOLIDS} from './upper-floors85.js?v=campus-296&rev=296';
@@ -7,6 +7,13 @@ import {CLASSROOM,CLASS_TURN,PODIUM,CORRIDOR,OFFICE,teachingRoomHeight,hasWideCo
 // The three colour channels store window bounce near the floor, window bounce
 // at eye height, and light near the suspended tubes in each room. One bilinear
 // lookup covers the architecture on both desktop and touch devices.
+// Reuse the filtered sun visibility already computed for the direct beam.
+// The desk and floor can then retain the cast silhouette under bright sky
+// fill. No second shadow lookup, including on the low quality path.
+const roomSunPass=T.ShaderChunk.lights_fragment_begin.replace(
+ /directLight\.color \*= ([^;]*getShadow\( directionalShadowMap\[ i \][^;]*);/,
+ 'roomSunVisibility = $1; directLight.color *= roomSunVisibility;'
+);
 const margin=.44;
 const left=CLASSROOM.minX-margin,right=CORRIDOR.maxX+margin;
 const back=CORRIDOR.minZ-margin,front=CORRIDOR.maxZ+margin;
@@ -583,6 +590,10 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[])
   const previous=material.onBeforeCompile,key=material.customProgramCacheKey();
   material.onBeforeCompile=function(shader,renderer){
    previous.call(this,shader,renderer);
+   if(finish==='floor'||finish==='furniture'){
+    shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_begin>',
+     'float roomSunVisibility=1.;\n'+roomSunPass);
+   }
    shader.uniforms.seatShade={value:seatShade.texture};
    Object.assign(shader.uniforms,{lecture,flatSchoolDesks,nightClass,diningCounters,lateCleanup});
    shader.uniforms.directionToSun=directionToSun;
@@ -663,6 +674,7 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[])
         returnedLight*=dusk*mix(floorReturn,1.,smoothstep(.04,1.13,p88.y));
        }
       }
+      if(hall88)returnedLight*=1.105;
       if(dayRoom){
        // Diffuse bounce from the adjoining hall lifts the far aisle. Reduce
        // the near-window fill so the sunlit stone retains its aggregate.
@@ -674,7 +686,7 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[])
         returnedLight+=vec3(.315,.305,.280)*hallReturn;
         // Lower, cooler shadows contrast with sun-warmed patches without
         // the dark radial halo that used to surround every chair foot.
-        returnedLight*=diffuseShelter*mix(vec3(.84,.891,.94),vec3(.914,.904,.908),diffuseShelter);
+        returnedLight*=diffuseShelter*mix(.72,1.,diffuseShelter)*mix(vec3(.84,.891,.94),vec3(.914,.904,.908),diffuseShelter);
         // A honed floor scatters sunlight broadly, even at grazing angles.
         // Keep the thin metal muntins legible where the sunlight falls
         // between desks. The ordinary shadow map still blocks solid objects.
@@ -696,6 +708,16 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[])
         returnedLight=mix(returnedLight,vec3(1.01,.98,.96),.37);
        `:''}
       }
+      ${finish==='floor'||finish==='furniture'?`
+       // Leave the hallway, the ceiling and the undersides to their own
+       // bounce model. Window shadows belong to the upward-facing surfaces.
+       if(!hall88){
+        float receiving=smoothstep(.50,.94,dot(normal,viewMatrix[1].xyz));
+        float cover=(1.-roomSunVisibility)*receiving;
+        returnedLight*=1.-cover*${finish==='floor'?'vec3(.40,.38,.34)':'vec3(.27,.245,.21)'};
+       }
+      `:''}
+      ${finish==='wall'||finish==='ceiling'?'if(!hall88)returnedLight*=1.23;':''}
       reflectedLight.indirectDiffuse*=returnedLight;
       if(ordinaryClass103&&!hall88){
        // A cool shadow at the far aisle, a soft warm return from the courtyard.

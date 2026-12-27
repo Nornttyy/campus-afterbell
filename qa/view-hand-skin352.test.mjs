@@ -131,3 +131,64 @@ test('student writes with a tripod grip and catches a full thumb roll without or
  pose(2.73,true);
  assert.ok(Math.abs(penGaps(mesh,pen).Index3)<.002);
 });
+
+import * as T from '../dist/vendor/three.module.js';
+import {createUpperFloorView,paperQuestion} from '../dist/upper-floor-view85.js';
+import {createPageContact} from '../dist/desk-hand-shadows108.js';
+
+test('exam pen follows each printed answer across the curved page and hovers without a thumb roll',async t=>{
+ const scene=new T.Scene();
+ const view=createUpperFloorView({scene,box(){},mat:(color,opts)=>new T.MeshStandardMaterial({color,map:opts?.map??null}),texture:()=>new T.Texture()});
+ t.after(()=>view.dispose());
+ view.setMap('exam');
+ const [left,right]=await Promise.all(sides.map(side=>loadGeometry('student-hand-'+side+'-317.glb')));
+ const hands=createDeskHands({studentView:createStudentViewPose(),createHand:(sign,scale)=>createRiggedPalm(sign<0?left:right,sign,scale)});
+ const pen=hands.getProp('pen'),hand=hands.getHand('right'),mesh=hand.group.getObjectByProperty('isSkinnedMesh',true);
+ let time=0;
+ for(const yaw of [0,.41,Math.PI]){
+  const c=Math.cos(yaw),s=Math.sin(yaw);
+  const player={seatId:0,x:1-.78*s,z:3-.78*c,seated:true,penWriting:true};
+  view.setSeats([{id:0,deskX:1,deskZ:3,yaw}]);scene.updateMatrixWorld(true);
+  const sheet=view.target('exam-paper',0);
+  for(let hint=0;hint<12;hint++){
+   let last=-1;
+   for(const progress of [.05,.5,.95]){
+    const aim=view.penContact({player,exam:{mode:'paper',hint,progress}});
+    const origin=new Vector3(player.x-c*aim.x-s*aim.z,1.4,player.z+s*aim.x-c*aim.z);
+    const [hit]=new T.Raycaster(origin,new Vector3(0,-1,0)).intersectObject(sheet);
+    assert.equal(paperQuestion(hit.uv.x,hit.uv.y),hint);
+    assert.ok(hit.uv.x>last);last=hit.uv.x;
+    assert.ok(Math.abs(hit.point.y-aim.y)<.0006);
+    if(progress!==.5||![1,10].includes(hint))continue;
+    for(const writing of [true,false]){
+     for(let j=0;j<18;j++)hands.update(time+=.05,{seated:true,carrying:true,freeLook:true,action:'pen',viewPitch:.8,examPen:aim,penWriting:writing});
+     hands.group.updateMatrixWorld(true);
+     assert.ok(pen.visible&&pen.userData.tripod);
+     const nib=pen.localToWorld(new Vector3(0,SCHOOL_PEN.tipY,0));
+     assert.ok(nib.distanceTo(new Vector3(aim.x,aim.y-1.43+(writing?0:.026),aim.z))<.0001);
+     const gap=penGaps(mesh,pen);
+     for(const pad of ['Index3','Thumb3','Middle3'])assert.ok(Math.abs(gap[pad])<.002,pad+' gap '+gap[pad]);
+     assert.ok(maxStretch(hand)<2.35);
+    }
+   }
+  }
+ }
+});
+
+test('single sheet shades the near barrel without a book binding and clears it on release',()=>{
+ const material=new T.MeshStandardMaterial(),update=createPageContact(material);
+ const shader={uniforms:{},fragmentShader:T.ShaderLib.standard.fragmentShader};
+ material.onBeforeCompile(shader);
+ assert.doesNotMatch(shader.fragmentShader,/float binding=/);
+ const pen=new T.Group(),alignment={samplePads:()=>true};
+ pen.position.set(3,4,5);pen.rotation.z=.5;
+ update(alignment,pen);
+ const {deskPenOn,deskShaft,deskContactOn}=shader.uniforms;
+ assert.ok(deskPenOn.value);
+ assert.ok(deskShaft.value[0].distanceTo(pen.localToWorld(new Vector3(0,SCHOOL_PEN.tipY,0)))<.00001);
+ pen.visible=false;update(alignment,pen);
+ assert.ok(!deskPenOn.value&&deskContactOn.value);
+ update(null);
+ assert.ok(!deskContactOn.value);
+ material.dispose();
+});

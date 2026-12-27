@@ -1,3 +1,4 @@
+import {SCHOOL_PEN} from './pen-motion.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
 import {TEXTBOOK,writingPageY} from './study-book58.js?v=campus-281&rev=281';
 
@@ -103,16 +104,32 @@ export function createDeskHandShadows(limit){
 // Other desks share these materials; reject them before evaluating the pads.
 export function createPageContact(left,right){
  const points=Array.from({length:4},()=>new T.Vector3());
- const active={value:false};
- for(const material of [left,right]){
+ const active={value:false},hasPen={value:false};
+ const shaft={value:[new T.Vector3(),new T.Vector3()]};
+ // A loose exam sheet has no binding. Only its local copy needs the shader.
+ for(const material of right?[left,right]:[left]){
   const compile=material.onBeforeCompile,previous=material.customProgramCacheKey();
-  material.customProgramCacheKey=()=>previous+'-page-contact285-'+(material===left?'left':'right');
+  material.customProgramCacheKey=()=>previous+'-page-contact353-'+(!right?'exam':material===left?'left':'right');
   material.onBeforeCompile=function(shader,renderer){
    compile.call(this,shader,renderer);
    shader.uniforms.deskContactOn=active;
    shader.uniforms.deskPads={value:points};
+   shader.uniforms.deskPenOn=hasPen;
+   shader.uniforms.deskShaft=shaft;
    shader.fragmentShader=`uniform bool deskContactOn;
     uniform vec3 deskPads[4];
+    uniform bool deskPenOn;
+    uniform vec3 deskShaft[2];
+    float penContact(vec3 p){
+     vec3 axis=deskShaft[1]-deskShaft[0];
+     vec2 projected=axis.xz+axis.y*vec2(.16,.045);
+     vec2 start=deskShaft[0].xz+max(0.,deskShaft[0].y-p.y)*vec2(.16,.045);
+     float t=clamp(dot(p.xz-start,projected)/max(.00001,dot(projected,projected)),0.,1.);
+     float h=max(0.,deskShaft[0].y+t*axis.y-p.y);
+     vec2 v=p.xz-start-projected*t;
+     float radius=.0045+.19*h;
+     return exp(-dot(v,v)/(radius*radius))*(1.-smoothstep(.0,.105,h));
+    }
     float pageContact(vec3 p,vec3 fingertip,vec3 wrist){
      vec3 axis=wrist-fingertip;
      float s=clamp(dot(p.xz-fingertip.xz,axis.xz)/max(.00001,dot(axis.xz,axis.xz)),0.,1.);
@@ -123,27 +140,34 @@ export function createPageContact(left,right){
      return exp(-dot(v,v)/(radius*radius))*(1.-smoothstep(.01,.21,h));
     }
    `+shader.fragmentShader.replace('#include <opaque_fragment>',`
-    #ifdef USE_MAP
+    ${right?`#ifdef USE_MAP
      // Facing pages meet at the binding. The inner margin receives less
      // bounced light, on both the desk copy and the book in the reader's hands.
      float binding=${material===left?'1.-vMapUv.x':'vMapUv.x'};
      float fold=1.-smoothstep(.0,.108,binding);
      float soft=1.-smoothstep(.0,.41,binding);
      outgoingLight*=1.-vec3(.24,.265,.30)*fold-.085*soft;
-    #endif
+    #endif`:''}
     if(deskContactOn){
      vec3 p=cameraPosition-vViewPosition*mat3(viewMatrix);
      vec3 separation=p-.5*(deskPads[0]+deskPads[2]);
      if(dot(separation,separation)<.62){
       float shade=max(pageContact(p,deskPads[0],deskPads[1]),pageContact(p,deskPads[2],deskPads[3]));
-      outgoingLight*=1.-vec3(.48,.47,.43)*shade;
+      if(deskPenOn)shade=max(shade,penContact(p));
+      outgoingLight*=1.-vec3(.64,.62,.57)*shade;
      }
     }
     #include <opaque_fragment>`);
   };
  }
- return function update(alignment){
+ return function update(alignment,pen){
   active.value=Boolean(alignment?.samplePads(points));
+  hasPen.value=active.value&&Boolean(pen?.visible);
+  if(hasPen.value){
+   pen.updateWorldMatrix(true,false);
+   shaft.value[0].set(0,SCHOOL_PEN.tipY,0).applyMatrix4(pen.matrixWorld);
+   shaft.value[1].set(0,-SCHOOL_PEN.tipY,0).applyMatrix4(pen.matrixWorld);
+  }
   return active.value?points:null;
  };
 }
