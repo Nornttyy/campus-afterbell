@@ -1,11 +1,11 @@
 import {watchPadLayout} from './pad-layout337.js?v=campus-337&rev=337';
 import {text,field,attribute} from './hud-write337.js?v=campus-337&rev=337';
 import {touchIcon,setTouchFace,stickAxes} from './touch-pad336.js?v=campus-336&rev=336';
-import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=346';
-import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-337&rev=346';
-import {useVerb} from './round-guide287.js?v=campus-334&rev=346';
+import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=347';
+import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-337&rev=347';
+import {useVerb} from './round-guide287.js?v=campus-334&rev=347';
 import {computerControls} from './computer-rules55.js?v=campus-287&rev=287';
-import {createRadioUI} from './radio-player93.js?v=campus-334&rev=346';
+import {createRadioUI} from './radio-player93.js?v=campus-334&rev=347';
 import {RULE_FIELDS,tuningForm,readTuning} from './round-tuning93.js?v=campus-271&rev=271';
 import {readControls,applyTouchStyle,actionForCode,usesTouchControls} from './control-settings64.js?v=campus-249&rev=344';
 // Browser input and presentation only; score, inventory and Snake live on the server.

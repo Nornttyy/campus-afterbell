@@ -17,7 +17,7 @@ export const DAY_SUN_SCALE=.75;
 // the floor. Keep the direct beam on its existing scale, including outdoors.
 const classroom={ambient:4.72,sky:'#f7f7f8',ground:'#ede7dd',fill:.84,teaching:.86,sunColor:'#fff0df',ceiling:'#d7d7d8'};
 const mapDay={
- cleanup:{ambient:2.48,sky:'#ffe5d5',ground:'#c1a6a0',sunColor:'#ffbd79',fill:.28,teaching:.36,ceiling:'#f0d9c9',direct:5.30,exposure:1.12},
+ cleanup:{ambient:2.22,sky:'#ffe5d5',ground:'#c1a6a0',sunColor:'#ffbd79',fill:.23,teaching:.32,ceiling:'#f0d9c9',direct:5.30,exposure:1.12},
  classroom:{ambient:4.04,fog:'#d8d6c4',mistStart:4,mistEnd:84,sky:'#f9fafb',ground:'#eadccb',fill:.46,teaching:.51,sunColor:'#fff1db',ceiling:'#ebe6e2',direct:6.11,exposure:1.17},
  tiered:{ambient:4.30,sky:'#f6faff',ground:'#e1dfd8',fill:.30,teaching:.43,sunColor:'#fff9f1',ceiling:'#f5f8f7',direct:4.48,exposure:1.18},
  computer:{ambient:3.86,sky:'#e9f6ff',ground:'#d8d7d4',fill:.35,teaching:.48,sunColor:'#fff9ed',ceiling:'#e6e6e3',direct:4.70,exposure:1.15},
@@ -51,7 +51,7 @@ export function placeCampusSun(map,sun,track){
   Object.assign(camera,{left:-56,right:56,top:56,bottom:-56,far:160});
  }else if(map==='bus'){
   // Shallow diagonal across the side windows, aimed between the decks.
-  sun.position.set(-2.7,18.8,-40.5);
+  sun.position.set(-3.8,26.85,-40.5);
   sun.target.position.set(3,1,-9);
   Object.assign(camera,{left:-20,right:20,top:18,bottom:-16,far:87});
  }else{
@@ -59,7 +59,7 @@ export function placeCampusSun(map,sun,track){
   if(map==='classroom'){
    // The transom crosses the front aisle. The narrower vertical span
    // resolves the thin chair legs without increasing the shadow texture.
-   sun.position.set(-17,6.87,.12);
+   sun.position.set(-17,6.44,.92);
   }else if(map==='cleanup')sun.position.set(-17,5.45,3.1);
   else if(map==='tiered')sun.position.set(-17,8.36,1.18);
   else sun.position.set(-17,7.4,.4);

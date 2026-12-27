@@ -1,12 +1,12 @@
-import {DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-334&rev=346';
+import {DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-334&rev=347';
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {createDeskItem} from './game-actors.js?v=campus-334&rev=345';
-import {CORRIDOR,CLASSROOM,CLASS_TURN,turnedClass} from './classroom-layout.js?v=campus-334&rev=346';
+import {CORRIDOR,CLASSROOM,CLASS_TURN,turnedClass} from './classroom-layout.js?v=campus-334&rev=347';
 import {restDeskItem} from './prop-assets.js?v=campus-83';
 import {SERVING_BELTS,SERVING_LAP,MEAL_COUNT,mealPortion,mealInReach,EXAM_QUESTIONS,EXAM_CARD_SLOTS} from './upper-floors85.js?v=campus-296&rev=296';
 
-const paperWidth=.89,paperDepth=.60;
+const paperWidth=.93,paperDepth=.634;
 const paperFont='"PingFang SC","Microsoft YaHei",sans-serif';
 const rowTop=.193,rowHeight=.120,columnLeft=.044,columnWidth=.465;
 export function paperQuestion(u,v){
@@ -65,18 +65,25 @@ export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,
   // keeps the shadow under the overhanging cap continuous around the elbow.
   const underCap=texture(4,128,(c,w,h)=>{
    const g=c.createLinearGradient(0,0,0,h);
-   g.addColorStop(0,'#b5afa9');g.addColorStop(.045,'#e8e5e1');g.addColorStop(.16,'#ffffff');
-   g.addColorStop(.86,'#ffffff');g.addColorStop(1,'#e7e5e1');c.fillStyle=g;c.fillRect(0,0,w,h);
+   g.addColorStop(0,'#ab7454');g.addColorStop(.045,'#eac3a5');g.addColorStop(.24,'#fff3e2');
+   g.addColorStop(.69,'#fffdf5');g.addColorStop(1,'#d9cebc');c.fillStyle=g;c.fillRect(0,0,w,h);
   });
-  const orange=surfaceDetail(mat('#e4a137',{roughness:.42}),'enamel');
-  const steel=surfaceDetail(mat('#a6aca8',{metalness:.48,roughness:.38}),'steel');
-  const cream=surfaceDetail(mat('#ddd0bc',{map:underCap,roughness:.58}),'enamel',1.15);
-  const lip=surfaceDetail(mat('#c97d41',{roughness:.50}),'polymer',1.1);
+  // The broad apron catches light at its rolled edge. The reflected
+  // orange falls onto the cupboard, not across the moving arrows.
+  const apron=texture(4,64,(c,w,h)=>{
+   const g=c.createLinearGradient(0,0,0,h);
+   for(const [v,k] of [[0,'#ffc884'],[.045,'#efac66'],[.16,'#de8e49'],[.85,'#d88744'],[.97,'#c37439'],[1,'#874926']])g.addColorStop(v,k);
+   c.fillStyle=g;c.fillRect(0,0,w,h);
+  });
+  const orange=surfaceDetail(mat('#c38344',{roughness:.46}),'enamel');
+  const steel=surfaceDetail(mat('#bba486',{metalness:.45,roughness:.38}),'steel');
+  const cream=surfaceDetail(mat('#e9d9c3',{map:underCap,roughness:.56}),'enamel',1.15);
+  const lip=surfaceDetail(mat('#dccfbf',{map:apron,roughness:.47}),'polymer',1.1);
   steel.userData.campusReflection=.83;
   const runner=texture(256,512,(c,w,h)=>{
    // A soft edge shadow sits just inside the orange guides on the belt.
    const belt=c.createLinearGradient(0,0,w,0);
-   for(const [u,color] of [[0,'#946e57'],[.035,'#b38b70'],[.11,'#c8a185'],[.89,'#c8a185'],[.965,'#b38b70'],[1,'#946e57']])belt.addColorStop(u,color);
+   for(const [u,color] of [[0,'#89624e'],[.045,'#a27961'],[.18,'#b98d72'],[.60,'#bc9377'],[.91,'#b78b70'],[.975,'#a87c61'],[1,'#895d44']])belt.addColorStop(u,color);
    c.fillStyle=belt;c.fillRect(0,0,w,h);
    // Draw the tread directly in the moving print. Object-space grain would
    // stay fixed while the arrows and food pass through both turns.
@@ -86,13 +93,13 @@ export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,
     c.fillStyle=i%2?'rgba(255,242,213,.13)':'rgba(68,38,20,.10)';
     c.fillRect(rand()*w,rand()*h,1.5,1);
    }
-   c.fillStyle='rgba(255,238,207,.16)';
+   c.fillStyle='rgba(255,238,207,.075)';
    for(let y=1;y<h;y+=8)c.fillRect(0,y,w,1);
-   c.fillStyle='rgba(70,52,43,.15)';
+   c.fillStyle='rgba(70,52,43,.074)';
    for(let y=0;y<h;y+=8)c.fillRect(0,y,w,1.1);
-   c.fillStyle='#fff2de';c.beginPath();c.moveTo(w*.5,h*.16);c.lineTo(w*.87,h*.76);c.quadraticCurveTo(w*.88,h*.79,w*.84,h*.79);c.lineTo(w*.16,h*.79);c.quadraticCurveTo(w*.12,h*.79,w*.13,h*.76);c.closePath();c.fill();
+   c.fillStyle='#edddc8';c.beginPath();c.moveTo(w*.5,h*.16);c.lineTo(w*.87,h*.76);c.quadraticCurveTo(w*.88,h*.79,w*.84,h*.79);c.lineTo(w*.16,h*.79);c.quadraticCurveTo(w*.12,h*.79,w*.13,h*.76);c.closePath();c.fill();
   });runner.wrapT=T.RepeatWrapping;runner.repeat.y=5;beltTexture=runner;
-  const beltMat=mat('#ffffff',{map:runner,roughness:.88});
+  const beltMat=mat('#e3d9ce',{map:runner,roughness:.70});
   for(const m of [beltMat,orange,steel,cream,lip])daylight?.bind(m,'fixture');
   for(const b of SERVING_BELTS)for(const run of b.runs){
    const {long,arm}=run;
@@ -114,11 +121,14 @@ export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,
    const side=Math.sign(b.x),end=run.front?-1:1;
    const bend=run.path[1],gap=run.front?long.maxZ:long.minZ;
    for(const sign of [-1,1]){
+    // Butt the strips together above the apron. Their old outside
+    // faces intersected the long fascia for its entire length.
     const x=b.x+sign*side*(b.width/2-.018);
     const z=bend.z+sign*end*(b.width/2-.018);
     const tip=side>0?arm.minX:arm.maxX;
-    box(orange,[x,b.top-.013,(gap+z)/2],[.036,.035,Math.abs(gap-z)],null,fixed);
-    box(orange,[(tip+x)/2,b.top-.013,z],[Math.abs(tip-x),.035,.036],null,fixed);
+    const stop=z-end*.018,corner=x+side*.018;
+    box(orange,[x,b.top+.003,(gap+stop)/2],[.036,.006,Math.abs(gap-stop)],null,fixed);
+    box(orange,[(tip+corner)/2,b.top+.003,z],[Math.abs(tip-corner),.006,.036],null,fixed);
    }
   }
   const label=printedMap('canteen');
@@ -147,15 +157,14 @@ export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,
   for(const [u,color] of [[0,'#edeae2'],[.035,'#faf9f4'],[.462,'#faf9f4'],[.496,'#e8e5db'],[.5,'#fffef8'],[.53,'#faf9f4'],[.965,'#faf9f4'],[1,'#edeae2']])stock.addColorStop(u,color);
   c.fillStyle=stock;c.fillRect(0,0,w,h);
   const printFont='"Songti SC","SimSun",serif';
-  c.fillStyle='#252421';c.textAlign='center';c.font='bold 29px '+printFont;c.fillText('期末考试',w/2,h*.10);
-  c.strokeStyle='#d4d1c9';c.lineWidth=1;c.setLineDash([3,5]);c.beginPath();c.moveTo(w*.5,h*.15);c.lineTo(w*.5,h*.92);c.stroke();c.setLineDash([]);
+  c.fillStyle='#252421';c.textAlign='center';c.font='bold 25px '+printFont;c.fillText('期末考试',w/2,h*.10);
+  c.strokeStyle='#bfbbb1';c.lineWidth=1;c.beginPath();c.moveTo(w*.5,h*.15);c.lineTo(w*.5,h*.92);c.stroke();
   c.textAlign='left';
   for(const [i,[question,answer]]of EXAM_QUESTIONS.entries()){
    const x=(columnLeft+Math.floor(i/6)*columnWidth)*w,y=(rowTop+i%6*rowHeight)*h;
    if(i===hint){c.fillStyle='#d6ebbd';c.fillRect(x-7,y,w*.439,h*rowHeight-3);}
    c.fillStyle='#312f2b';c.font='20px '+printFont;c.fillText((i+1)+'．'+question,x,y+24,w*.43);
-   c.fillText('答：',x+12,y+52);
-   if(answered&(1<<i)){c.font='24px '+paperFont;c.fillStyle='#b92d31';c.fillText(answer,x+58,y+53);}
+   if(answered&(1<<i)){c.fillText('答：',x+12,y+52);c.font='24px '+paperFont;c.fillStyle='#b92d31';c.fillText(answer,x+58,y+53);}
   }
  }
  function cardMaterial(n){
@@ -176,13 +185,13 @@ export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,
   const group=wing('examination-room'),plane=own(new T.PlaneGeometry(paperWidth,paperDepth,12,6)),card=own(new T.PlaneGeometry(.20,.32));
   // A player's answers update the print layer only. Use the same uncoated
   // stock for the live copy and every unmarked sheet in the classroom.
-  const sheetMaterial=()=>surfaceDetail(mat('#e9e7de',{map:texture(1200,760,drawSheet),roughness:.98}),'paper');
+  const sheetMaterial=()=>surfaceDetail(mat('#eeeae3',{map:texture(1200,760,drawSheet),roughness:.98}),'paper');
   const clean=sheetMaterial();
   const leaf=plane.attributes.position;
   for(let i=0;i<leaf.count;i++){
    const x=leaf.getX(i)/(paperWidth*.5),y=leaf.getY(i)/(paperDepth*.5);
-   const fold=.0034*Math.max(0,1-Math.abs(x)*4)*(1-.35*y*y);
-   leaf.setZ(i,.001+fold+.005*Math.abs(x)**6+.011*Math.max(0,x*y)**7);
+   const fold=.0018*Math.max(0,1-Math.abs(x)*4)*(1-.35*y*y);
+   leaf.setZ(i,.001+fold+.002*Math.abs(x)**6+.0025*Math.max(0,x*y)**7);
   }
   plane.computeVertexNormals();
   // 39:00: the red strip is above the teaching board, not the rear display.

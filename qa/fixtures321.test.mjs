@@ -54,8 +54,11 @@ test('classroom and coach cabinet guides clear the full sliding panel, with a re
    room.group.updateMatrixWorld(true);
    for(const [id,door] of room.doors){
     const bounds=localBox(door.hinge.getObjectByName('toilet-notice-'+id));
-    const handle=door.hinge.children.find(o=>o.geometry?.isBufferGeometry && o.geometry.type==='SphereGeometry');
-    assert.ok(bounds.min.x>0 && bounds.max.x<localBox(handle).min.x);
+    for(const side of [-1,1]){
+     const handle=door.hinge.getObjectByName('toilet-grip-'+id+'-'+side);
+     assert.ok(bounds.min.x>0 && bounds.max.x<localBox(handle).min.x);
+     assert.ok(side*localBox(handle).getCenter(new T.Vector3()).z>0);
+    }
    }
    const cabinet=room.cabinets.values().next().value;
    const guides=cabinet.group.children.filter(m=>m.name==='toilet-cabinet-guide');

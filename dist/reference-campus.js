@@ -1,4 +1,4 @@
-import {platformGeometry,platformFinish} from './teaching-platform336.js?v=campus-336&rev=345';
+import {platformGeometry,platformFinish} from './teaching-platform336.js?v=campus-336&rev=347';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {courtyardBlocks,createCampusSkyline} from './campus-skyline284.js?v=campus-284&rev=284';
 import {createWallFinish} from './wall-finish190.js?v=campus-296&rev=296';
@@ -10,13 +10,13 @@ import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSnapshot} from './school-door-motion65.js?v=campus-92&rev=334';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
-import {createCampusWallProps} from './campus-wall-props54.js?v=campus-334&rev=346';
-import {buildDesktop55} from './computer-hardware55.js?v=campus-334&rev=346';
+import {createCampusWallProps} from './campus-wall-props54.js?v=campus-334&rev=347';
+import {buildDesktop55} from './computer-hardware55.js?v=campus-334&rev=347';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-270&rev=270';
 import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-290&rev=346';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=346';
-import {CLASS_TURN,turnedClass,hasWideCourtyard,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-334&rev=346';
-import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-334&rev=346';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=347';
+import {CLASS_TURN,turnedClass,hasWideCourtyard,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-334&rev=347';
+import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-334&rev=347';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=334';
 const [OFFICE_DESK]=OFFICE_DESKS,[OFFICE_CHAIR]=OFFICE_CHAIRS;
 
@@ -957,16 +957,37 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
      if(colors)dest.c.push(colors[i],colors[i],colors[i]);
     }
    }
+   // Cast stone nosing along exposed landings (16:56, 50:18). Cut
+   // it from the actual tread, so trim never floats above the walking
+   // plane or crosses a joint between two tiles at the same elevation.
+   const risers=lectureRisers(tiles);
    for(const t of tiles){
     const {minX:l,maxX:r,minZ:f,maxZ:b,height:h}=t;
-    const corners=[[l,h,f],[l,h,b],[r,h,b],[r,h,f]];
-    quad(top,corners);
+    const xs=new Set([l,r]),zs=new Set([f,b]),edges=[];
+    for(const {x,z,u,v,top} of risers){
+     if(top!==h)continue;
+     // Riser winding points into the landing on its right. Narrow steps
+     // are mostly solid cap; the wider platforms retain a terrazzo inlay.
+     const dx=Math.sign(v-z)*.166,dz=Math.sign(x-u)*.166;
+     const x0=Math.max(l,Math.min(x,u,x+dx)),x1=Math.min(r,Math.max(x,u,x+dx));
+     const z0=Math.max(f,Math.min(z,v,z+dz)),z1=Math.min(b,Math.max(z,v,z+dz));
+     if(x1<=x0||z1<=z0)continue;
+     xs.add(x0);xs.add(x1);zs.add(z0);zs.add(z1);edges.push({x0,x1,z0,z1});
+    }
+    const X=[...xs].sort((a,b)=>a-b),Z=[...zs].sort((a,b)=>a-b);
+    for(let i=1;i<X.length;i++)for(let j=1;j<Z.length;j++){
+     const a=X[i-1],c=X[i],d=Z[j-1],e=Z[j];
+     const corners=[[a,h,d],[a,h,e],[c,h,e],[c,h,d]];
+     if(edges.some(o=>a>=o.x0&&c<=o.x1&&d>=o.z0&&e<=o.z1))quad(sides,corners,[.91,.91,.91,.91]);
+     else quad(top,corners);
+    }
    }
-   for(const {x,z,u,v,top:h,bottom} of lectureRisers(tiles)){
+   for(const {x,z,u,v,top:h,bottom} of risers){
     const band=(y0,y1,ca,cb)=>quad(sides,[[u,y1,v],[x,y1,z],[x,y0,z],[u,y0,v]],[cb,cb,ca,ca]);
-    const lip=Math.max(bottom,h-.016);
-    band(lip,h,.91,1.07);
-    if(lip>bottom)band(bottom,lip,.49,.91);
+    const lip=h-.017,foot=bottom+Math.min(.07,(h-bottom)*.42);
+    band(lip,h,.83,1.11);
+    band(foot,lip,.76,.85);
+    band(bottom,foot,.41,.76);
    }
    const parts=[];
    for(const [data,finish,name] of [[top,floorMat,'treads'],[sides,riser,'risers']]){
@@ -1156,8 +1177,8 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  const pane=mat('#ffffff',{map:reflection,metalness:.20,roughness:.28});
  // Tall green panes seen between the concrete floor bands across the court.
  // All the mullions have depth so a sideways look reveals the jambs.
- const courtPane=mat('#60b28e',{map:reflection,metalness:.06,roughness:.38});
- const courtBands=mat('#ad987f',{roughness:.87});
+ const courtPane=mat('#328069',{map:reflection,metalness:.12,roughness:.32});
+ const courtBands=mat('#997f65',{roughness:.87});
  function schoolWing(x,z,rotation,bays=8){
   const wing=new T.Group();wing.name='school-wing';wing.position.set(x,0,z);wing.rotation.y=rotation;school.add(wing);
   const west=x<0,bay=west?2.30:2.75,length=bays*bay,depth=4.1,floors=3,storey=2.75;
