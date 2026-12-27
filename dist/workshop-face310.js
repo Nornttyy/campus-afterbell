@@ -48,29 +48,24 @@ export function workshopFace(role){
  return tex;
 }
 
-export function paintWorkshopFace(material,atlas,{gaze,lids,ink}){
+export function paintWorkshopFace(material,atlas,{lids,ink}){
  const previous=material.onBeforeCompile;
  material.customProgramCacheKey=()=> 'workshop-student-face310';
  material.onBeforeCompile=function(shader,renderer){
   previous.call(this,shader,renderer);
-  Object.assign(shader.uniforms,{portrait310:{value:atlas},look310:gaze,close310:lids,ink310:ink});
-  shader.vertexShader='varying vec2 head310; varying vec3 ray310; uniform vec2 look310;\n'+shader.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
+  Object.assign(shader.uniforms,{portrait310:{value:atlas},close310:lids,ink310:ink});
+  shader.vertexShader='varying vec2 head310; varying vec2 pupilOffset310;\n'+shader.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
    head310=uv;
-   ray310=vec3(0.);
+   pupilOffset310=vec2(0.);
    if(uv.y>1.5){
-    mat3 axes=mat3(modelViewMatrix);
-    axes=mat3(normalize(axes[0]),normalize(axes[1]),normalize(axes[2]));
-    vec3 anchor=vec3(64.*sign(position.x),776.,105.8+13.5*pow(abs(axes[0].z),6.));
-    vec3 delta=position-anchor;
-    delta.xy-=look310;
-    ray310=vec3((axes*delta).xy,position.y-anchor.y);
+    pupilOffset310=vec2(abs(position.x)-64.,position.y-776.);
    }`);
-  shader.fragmentShader='varying vec2 head310; varying vec3 ray310; uniform sampler2D portrait310; uniform float close310,ink310;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  shader.fragmentShader='varying vec2 head310; varying vec2 pupilOffset310; uniform sampler2D portrait310; uniform float close310,ink310;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    if(head310.y>1.5){
-    float d=length(ray310.xy);
+    float d=length(pupilOffset310);
     float aa=max(.36,.55*fwidth(d));
     float pupil=1.-smoothstep(6.1-aa,6.1+aa,d);
-    float crease=1.-smoothstep(1.,3.,abs(ray310.z));
+    float crease=1.-smoothstep(1.,3.,abs(pupilOffset310.y));
     vec3 iris=mix(vec3(.93,.889,.875),vec3(.005,.003,.004),pupil);
     diffuseColor.rgb=mix(iris,mix(vec3(1.,.68,.47),vec3(.05,.02,.01),crease),close310);
    }else if(head310.y>0. && head310.y<1.){

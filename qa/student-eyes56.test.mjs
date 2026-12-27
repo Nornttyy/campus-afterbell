@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.module.js';
 import {loadGeometry} from './gltf-geometry.mjs';
-import {SCHOOL_PEN} from '../dist/pen-motion.js';
 import {fittedStudent} from './fitted-student199.mjs';
 import {STUDENT_EYE_REGIONS,createStudentEyes} from '../dist/student-eyes56.js';
 import {useCharacterBaseColor,setCharacterNight,setCharacterClassroomDay} from '../dist/character-materials.js';
@@ -91,18 +90,19 @@ for(const variant of ['girl','ponytail'])test(variant+' keeps the same resting g
  try{
   const shell=student.group.getObjectByName('student-sclera-shell');
   const shader={uniforms:{},vertexShader:'',fragmentShader:''};shell.material.onBeforeCompile(shader);
-  const {eyeGaze,eyeViewer,eyeBall0,eyeBall1}=shader.uniforms;
+  const {eyeBall0,eyeBall1}=shader.uniforms;
+  const anchors=[eyeBall0.value.clone(),eyeBall1.value.clone()];
+  assert.match(shader.fragmentShader,/length\(surface.xy-pupil.xy\)/);
+  assert.doesNotMatch(shader.fragmentShader,/eyeGaze|eyeViewer/);
   assert.ok(variant==='girl'?eyeBall0.value.y<shader.uniforms.eyeSocket0.value.y:eyeBall0.value.y>shader.uniforms.eyeSocket0.value.y);
   student.setMotion({seated:true,lookYaw:-.65,lookPitch:.16,restraint:'free'});
   for(let n=0;n<40;n++)student.update(n/30,1/30);
-  assert.ok(eyeGaze.value.x<0&&eyeGaze.value.y<0,'the pupil pair should follow the character looking aside and down');
-  const aim=eyeGaze.value.clone(),anchors=[eyeBall0.value.clone(),eyeBall1.value.clone()];
+  assert.ok(student.diagnostics().headLook.yaw<-.6);
   const camera=new T.PerspectiveCamera();
-  camera.position.set(-1.5,1.5,1);camera.updateMatrixWorld();shell.onBeforeRender(null,null,camera);
-  const previous=eyeViewer.value.clone();
-  camera.position.x=1.5;camera.updateMatrixWorld();shell.onBeforeRender(null,null,camera);
-  assert.ok(previous.distanceTo(eyeViewer.value)>1,'the observer must move in eye space');
-  assert.deepEqual(eyeGaze.value,aim);assert.deepEqual([eyeBall0.value,eyeBall1.value],anchors);
+  for(const x of [-1.5,0,1.5]){
+   camera.position.set(x,1.5,1);camera.updateMatrixWorld();shell.onBeforeRender(null,null,camera);
+   assert.deepEqual([eyeBall0.value,eyeBall1.value],anchors);
+  }
  }finally{student.dispose();}
 });
 test('the classroom mesh includes the old painted eye corners in the cheek repair on both sides',async()=>{
@@ -180,7 +180,7 @@ test('both girls share the active map daylight on their faces and eye whites whe
  }
 });
 
-for(const variant of ['boy','girl','ponytail'])test(variant+' studies the actual page and releases that gaze when standing',async()=>{
+for(const variant of ['boy','girl','ponytail'])test(variant+' keeps the pupils fixed while reading, writing and standing',async()=>{
  const student=createRiggedStudent(await fittedStudent(STUDENT_ASSETS[variant].file,variant),{variant,seated:true});
  const book=new T.Group(),world=new T.Group();
  world.add(student.group,book);
@@ -189,25 +189,21 @@ for(const variant of ['boy','girl','ponytail'])test(variant+' studies the actual
  const shader={uniforms:{},vertexShader:'',fragmentShader:''};
  const eyes=student.group.getObjectByName('student-eye-interiors');
  student.group.getObjectByName('student-sclera-shell').material.onBeforeCompile(shader);
- const gaze=shader.uniforms.eyeGaze.value;
+ const {eyeBall0,eyeBall1}=shader.uniforms;
+ const anchors=[eyeBall0.value.clone(),eyeBall1.value.clone()];
+ const fixed=()=>assert.deepEqual([eyeBall0.value,eyeBall1.value],anchors);
+ assert.ok(!('eyeGaze' in shader.uniforms));
  let t=0;
  const settle=()=>{for(let i=0;i<14;i++)student.update(t+=1/30);world.updateMatrixWorld(true);};
  try{
   book.position.set(-.26,.89,.76);student.setStudyBook(book);
   student.setMotion({seated:true});student.setMood('reading');settle();
-  const left=gaze.x;
-  book.position.x=.26;settle();
-  assert.ok(left<-.004&&gaze.x>.004,'moving the reading page to the other side should redirect both pupils');
-  student.setMood('writing');settle();
-  const tip=student.group.getObjectByName('school-writing-pen');
-  const nib=eyes.worldToLocal(tip.localToWorld(v(0,SCHOOL_PEN.tipY,0)));
-  const {eyeBall0,eyeBall1}=shader.uniforms;
-  const mid=v(eyeBall0.value.x,eyeBall0.value.y,eyeBall0.value.z).lerp(eyeBall1.value,.5);
-  const residual=nib.sub(mid),onPage=new T.Vector2(residual.x,residual.y);
-  assert.ok(onPage.normalize().dot(gaze.clone().normalize())>.95,'pupils must turn towards the nib beneath the face');
+  fixed();book.position.x=.26;settle();fixed();
+  student.setMood('writing');settle();fixed();
+  assert.ok(student.group.getObjectByName('school-writing-pen'));
   const forward=v(0,0,1).transformDirection(eyes.matrixWorld);
   assert.ok(forward.y<-.10&&forward.y>-.55,'the eyes should still be visible to a classmate across the desk');
   student.setMood('resting');student.setMotion({seated:false});settle();
-  assert.ok(gaze.length()<.00001,'standing up must immediately release the reading/writing target');
+  fixed();
  }finally{student.dispose();}
 });

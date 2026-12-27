@@ -70,17 +70,17 @@ const eyeFit={
  boy:{
   rx:.083,ry:.074,rz:.051,inset:.003,outset:.012,
   ink:0x211a16,fringeShelter:.18,
-  pupilOutset:-.0030,pupilRadius:.0115,pupilDepth:.027,gazeX:-.002,gazeY:-.001,lookX:0,lookY:0
+  pupilOutset:-.0030,pupilRadius:.0115,pupilDepth:.027,gazeX:-.002,gazeY:-.001
  },
  girl:{
   rx:.070,ry:.071,rz:.046,inset:.002,outset:.005,
   ink:0x261c18,fringeShelter:.88,
-  pupilOutset:-.004,pupilRadius:.0131,pupilDepth:.024,gazeX:.001,gazeY:-.003,lookX:.007,lookY:.009
+  pupilOutset:-.004,pupilRadius:.0131,pupilDepth:.024,gazeX:.001,gazeY:-.003
  },
  ponytail:{
   rx:.071,ry:.066,rz:.044,inset:.002,outset:.006,
   ink:0x241915,fringeShelter:.45,
-  pupilOutset:-.004,pupilRadius:.0123,pupilDepth:.021,gazeX:-.001,gazeY:.001,lookX:.030,lookY:.018
+  pupilOutset:-.004,pupilRadius:.0123,pupilDepth:.021,gazeX:-.001,gazeY:.001
  }
 };
 function fittedEyeX(variant,side,x){
@@ -186,22 +186,15 @@ function eyeShellMaterial(source,variant,rest,optics){
   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\neyeRest=(eyeRestFromLocal*vec4(position,1.)).xyz;');
   shader.fragmentShader=`varying vec3 eyeRest;
    uniform vec4 eyeBall0,eyeBall1; uniform vec3 pupilColor;
-   uniform vec3 eyeViewer; uniform vec2 eyeGaze;
    uniform vec4 eyeSocket0,eyeSocket1;
    uniform vec2 eyeJoin;
    uniform float eyeDepth;
-   // A fixed, shallow pigment disc is visible through an opening in the
-   // face. The thickness gives the dot its rounded outline at three quarters.
+   // Anchor the pigment to the curved white before skinning.
    float pupilCoverage(vec4 pupil,vec3 surface){
-    vec3 ray=normalize(surface-eyeViewer);
-    vec3 axisScale=vec3(1.,1.,1./.64);
-    vec3 offset=(pupil.xyz-surface)*axisScale;
-    vec3 direction=normalize(ray*axisScale);
-    float travel=dot(offset,direction);
-    float distanceToInk=length(offset-direction*travel);
+    float distanceToInk=length(surface.xy-pupil.xy);
     float aa=max(fwidth(distanceToInk)*.65,.00045);
     float disc=1.-smoothstep(pupil.w-aa,pupil.w+aa,distanceToInk);
-    return disc*step(0.,travel)*smoothstep(.10,.30,-ray.z);
+    return disc*step(pupil.z,surface.z);
    }
    `+shader.fragmentShader;
   shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
@@ -240,7 +233,6 @@ function eyeShellMaterial(source,variant,rest,optics){
    socketContact=(1.-sclera)*(1.-hair)*(1.-smoothstep(.88,1.155,underEye))*
                  smoothstep(join-.088,join-.04,eyeRest.z)*(1.-smoothstep(-.70,.51,xy.y));
    vec4 pupil=left?eyeBall0:eyeBall1;
-   pupil.xy+=eyeGaze;
    float pupilMask=pupilCoverage(pupil,eyeRest)*sclera;
    diffuseColor.rgb=mix(diffuseColor.rgb,pupilColor,pupilMask);
    eyeFinish=sclera*(1.-pupilMask);
@@ -300,7 +292,7 @@ function createInteriors(head,variant){
  const eyes=new T.InstancedMesh(geometry,material,2);eyes.name='student-eye-interiors';
  eyes.userData.characterSurface=true;eyes.frustumCulled=false;eyes.matrixAutoUpdate=false;
  eyes.matrix.copy(head.matrixWorld).invert();head.add(eyes);
- const optics={eyeViewer:{value:new T.Vector3()},pupilColor:{value:material.color},eyeBall0:{value:new T.Vector4()},eyeBall1:{value:new T.Vector4()}};
+ const optics={pupilColor:{value:material.color},eyeBall0:{value:new T.Vector4()},eyeBall1:{value:new T.Vector4()}};
  const transform=new T.Matrix4();
  const {rz,inset,pupilRadius,pupilOutset,pupilDepth,gazeX,gazeY}=eyeFit[variant];
  for(const [i,[cx,cy,profile]] of SCLERA_PATCHES[variant].entries()){
@@ -311,20 +303,12 @@ function createInteriors(head,variant){
   eyes.setMatrixAt(i,transform);optics['eyeBall'+i].value.set(x,y,z,pupilRadius);
  }
  eyes.visible=false;eyes.instanceMatrix.needsUpdate=true;
- const eyeCenter=new T.Vector3();
- eyeCenter.set((optics.eyeBall0.value.x+optics.eyeBall1.value.x)*.5,
-  (optics.eyeBall0.value.y+optics.eyeBall1.value.y)*.5,(optics.eyeBall0.value.z+optics.eyeBall1.value.z)*.5);
- return {optics,directionTo(target,result){
-  return eyes.worldToLocal(result.copy(target)).sub(eyeCenter).normalize();
- },updateViewer(camera){
-  eyes.worldToLocal(optics.eyeViewer.value.setFromMatrixPosition(camera.matrixWorld));
- },dispose(){eyes.removeFromParent();eyes.dispose();geometry.dispose();material.dispose();}};
+ return {optics,dispose(){eyes.removeFromParent();eyes.dispose();geometry.dispose();material.dispose();}};
 }
 
 export function createStudentEyes(model,{variant='boy',enabled=true}={}){
  const regions=enabled&&STUDENT_EYE_REGIONS[variant],entries=[];let disposed=false;
  if(!regions)return {dispose(){},diagnostics:()=>({enabled:false,reason:variant==='glasses'?'opaque-original-lenses':'unsupported-legacy-model',fixed:true,vertices:0})};
- const gaze={value:new T.Vector2()},fit=eyeFit[variant],focusDirection=new T.Vector3();
  model.updateWorldMatrix(true,true);
  const targets=[];model.traverse(mesh=>{if(mesh.isSkinnedMesh)targets.push(mesh);});
  for(const mesh of targets){
@@ -333,27 +317,14 @@ export function createStudentEyes(model,{variant='boy',enabled=true}={}){
   let part=cache.get(key);if(!part){part=prepareEyeShell(source,rest,variant);if(!part)continue;cache.set(key,part);}
   const head=mesh.skeleton.bones.find(b=>/Head$/.test(b.name));
   const interiors=createInteriors(head,variant);
-  const material=eyeShellMaterial(mesh.material,variant,rest,{...interiors.optics,eyeGaze:gaze});
+  const material=eyeShellMaterial(mesh.material,variant,rest,interiors.optics);
   const shell=new T.SkinnedMesh(part.shell,material);shell.name='student-sclera-shell';
-  shell.onBeforeRender=(_renderer,_scene,camera)=>interiors.updateViewer(camera);
   shell.bindMode=mesh.bindMode;shell.bind(mesh.skeleton,mesh.bindMatrix);
   shell.frustumCulled=false;shell.castShadow=mesh.castShadow;shell.userData.characterSurface=true;
   mesh.add(shell);mesh.geometry=part.body;part.refs++;
   entries.push({mesh,source,cache,key,part,shell,material,interiors});
  }
  return {
-  // Both pupils use the direction the character is actually looking in.
-  // A spectator moving around a stationary head never changes this offset.
-  setGaze(yaw,pitch,target=null){
-   gaze.value.set(fit.lookX*Math.sin(yaw),-fit.lookY*Math.sin(pitch));
-   if(!target||!entries.length)return;
-   // Resolve the point on the actual paper in the posed head's coordinates.
-   // Both pupils take the same displacement; the spectator never enters here.
-   const ray=entries[0].interiors.directionTo(target,focusDirection);
-   const attention=(1-T.MathUtils.smoothstep(Math.abs(yaw),.20,.67))*T.MathUtils.smoothstep(ray.z,.02,.38);
-   gaze.value.x=T.MathUtils.lerp(gaze.value.x,ray.x*fit.rx*.55,attention);
-   gaze.value.y=T.MathUtils.lerp(gaze.value.y,ray.y*fit.ry*.49,attention);
-  },
   diagnostics:()=>({enabled:!!entries.length,fixed:true,vertices:entries.reduce((n,e)=>n+e.part.count,0),geometry:'matte-inset-pupil'}),
   dispose(){if(disposed)return;disposed=true;for(const e of entries){
    e.interiors.dispose();e.mesh.geometry=e.source;e.shell.removeFromParent();e.material.dispose();

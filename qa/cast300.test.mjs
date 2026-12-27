@@ -216,7 +216,7 @@ function checkGlasses(root){
  }
 }
 
-for(const variant of ['boy','girl','glasses','ponytail'])test(variant+' cast: uniform, hands, page tracking and face effects across floors',async()=>{
+for(const variant of ['boy','girl','glasses','ponytail'])test(variant+' cast: uniform, hands, fixed pupils and face effects across floors',async()=>{
  const source=await loadGLB(new URL('../dist/assets/models/'+STUDENT_ASSETS[variant].file+'.glb',import.meta.url));
  const actor=createRiggedStudent(source,{variant,seated:true}),root=source.scene;
  const page=new T.Group(),world=new T.Group();
@@ -225,7 +225,15 @@ for(const variant of ['boy','girl','glasses','ponytail'])test(variant+' cast: un
  function settle(){for(let i=0;i<24;i++)actor.update(++frame/30);world.updateMatrixWorld(true);}
  try{
   const day=faceUniforms(root,variant,false);
-  assert.ok(day.vertexShader.split('castGaze').length>=3);
+  function checkPupil(shader){
+   const source=shader.vertexShader;
+   const eye=source.slice(source.indexOf('pattern300=_garment;'),source.indexOf('eyelidY300=pupilRay300.y;'));
+   assert.match(eye,/pupilRay300=vec2\(abs\(position.x\),position.y\)\/castUnit-/);
+   assert.doesNotMatch(eye,/cameraPosition|viewMatrix|modelViewMatrix|castGaze|boneMat/);
+   assert.ok(!('castGaze' in shader.uniforms));
+   assert.match(shader.fragmentShader,/length\(pupilRay300\)/);
+  }
+  checkPupil(day);
   if(variant==='glasses')checkGlasses(root);
   const body=skins(root).find(m=>m.userData.cast300===variant);
   checkComplexion(root,variant,day);
@@ -234,17 +242,22 @@ for(const variant of ['boy','girl','glasses','ponytail'])test(variant+' cast: un
   const delta=body.geometry.morphAttributes.position?.[jacket];
   assert.ok(delta&&body.geometry.morphTargetsRelative);
   assert.ok(delta.array.every(Number.isFinite)&&delta.array.some(v=>Math.abs(v)>.005),'jacket actually folds');
-  const gaze=day.uniforms.castGaze.value;
+  const fixed=()=>assert.deepEqual(actor.diagnostics().eyes.gaze,[0,0]);
   page.position.set(-.26,.89,.76);actor.setStudyBook(page);actor.setMotion({seated:true});actor.setMood('reading');settle();
   assert.ok(body.morphTargetInfluences[jacket]>.95);
-  assert.ok(gaze.x<0,'looks left at the page');
-  page.position.x=.26;settle();assert.ok(gaze.x>0,'tracks the page to the right');
-  actor.setMood('writing');settle();assert.ok(gaze.y<0,'looks down at the pen');
+  fixed();
+  page.position.x=.26;settle();fixed();
+  actor.setMood('writing');settle();fixed();
+  assert.ok(actor.group.getObjectByName('held-writing-pencil').visible);
+  const pose=actor.head.getWorldQuaternion(new T.Quaternion());
+  actor.setMood('riding');
+  actor.setMotion({seatSurface:'bus-seat',seated:true,lookYaw:.62,lookPitch:.1});settle();fixed();
+  assert.ok(pose.angleTo(actor.head.getWorldQuaternion(new T.Quaternion()))>.3,'head turns freely');
   validatePose(root);
   actor.setMood('resting');actor.setMotion({seated:false,speed:1.2});settle();
-  assert.ok(gaze.length()<1e-5&&body.morphTargetInfluences[jacket]<.01,'standing releases gaze and jacket');
+  fixed();assert.ok(body.morphTargetInfluences[jacket]<.01,'standing releases jacket');
   validatePose(root);
-  const night=faceUniforms(root,variant,true);
+  const night=faceUniforms(root,variant,true);checkPupil(night);
   if(variant==='glasses')checkGlasses(root);
   actor.setMotion({seated:false,speed:0,inkLeft:2,stunLeft:2});settle();
   assert.ok(night.uniforms.castInk.value>.99&&night.uniforms.castLids.value>.99);
