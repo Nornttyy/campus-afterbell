@@ -1,5 +1,5 @@
 import {Euler,MathUtils,Quaternion,Vector3} from './vendor/three.module.js';
-import {createMealView} from './meal-view316.js?v=campus-316&rev=341';
+import {createMealView} from './meal-view316.js?v=campus-316&rev=343';
 import {isSnack,snackLift} from './snack-motion196.js?v=campus-300&rev=300';
 
 // Centres and angles in the student's body frame (metres below/in front
@@ -24,14 +24,16 @@ const writingOffset=new Vector3(.0217,-.0176,.0083);
 export function createStudentViewPose(){
  const target=new Vector3(),socketPoint=new Vector3(),turn=new Quaternion(),inverse=new Quaternion(),socket=new Quaternion(),angles=new Euler();
  const carryPalm=new Quaternion(),presentation=new Quaternion(),tilt=new Quaternion();
- const restingWrist=new Vector3();
+ const restingWrist=new Vector3(),pitchAxis=new Vector3(1,0,0);
  const canRest=new Quaternion(),canRaised=new Quaternion();
  const offset=new Vector3(),reference=new Vector3(),grasp=new Quaternion();
  const meal=createMealView();
- // Keep the rim above the index finger and the body across all three fingers.
+ // Prop rotations paired with the fitted left hand. Keep legacy mounts unchanged.
  const fitted={
   drink:[...poses.drink.slice(0,3),-0.948,-3.36,-0.054],
-  burger:[...poses.burger.slice(0,3),-.94,1.76,.06]
+  banana:[...poses.banana.slice(0,3),-0.197717,-1.162719,-1.139624],
+  burger:[...poses.burger.slice(0,3),-0.788864,1.02546,-0.065025],
+  lunch:[...poses.lunch.slice(0,3),0.307712,1.225496,0.449413]
  };
  let seatedBefore=false,arrivedAt=-Infinity;
  return {
@@ -54,13 +56,19 @@ export function createStudentViewPose(){
     if(kind!=='snack')grips[kind].rotation.copy(inverse).multiply(facing(studentPalm&&fitted[kind]||pose));
    }
    if(studentPalm){
+    grips.bananaPeel.rotation.copy(inverse).multiply(turn.setFromEuler(angles.set(-0.934635,2.551885,0.002123,'ZXY')));
     // Tip the whole grip about one axis. Interpolating the label's Euler
     // angles independently would also spin the hand around the can.
     canRest.copy(carryPalm).multiply(grips.drink.rotation);
     const up=new Vector3(0,1,0).applyQuaternion(canRest);
     canRaised.setFromUnitVectors(up,new Vector3(.30,.91,-.28).normalize()).multiply(canRest);
+    // These three rotations are measured directly in palm space.
+    grips.ink.rotation.setFromEuler(angles.set(2.556583,0.059229,-2.052596,'XYZ'));
+    grips.flash.rotation.setFromEuler(angles.set(2.563173,0.105505,-2.104601,'XYZ'));
+    grips.smoke.rotation.setFromEuler(angles.set(2.585971,0.14614,-2.11247,'XYZ'));
+   }else{
+    for(const kind of ['ink','smoke','flash'])grips[kind].rotation.setFromEuler(angles.set(0,0,-Math.PI/2));
    }
-   for(const kind of ['ink','smoke','flash'])grips[kind].rotation.setFromEuler(angles.set(0,0,-Math.PI/2));
   },
   carryPalm,seatOpen:0,
   clearSeat(){seatedBefore=false;arrivedAt=-Infinity;this.seatOpen=0;},
@@ -114,7 +122,8 @@ export function createStudentViewPose(){
    if(pose){
     const [x,y,z,rx,ry,rz]=pose;
     let reach=0;
-    const stroke=using&&isSnack(kind)?snackLift(progress):0;
+    const snack=isSnack(kind),fittedFood=normalMount&&snack;
+    const stroke=using&&snack?snackLift(progress):0;
     const hand=arms[0].hand.group;
     const fittedCan=kind==='drink'&&!!normalMount;
     if(kind==='drink'&&(normalMount||this.ordinary)){
@@ -126,6 +135,16 @@ export function createStudentViewPose(){
      target.set(-.063-.125*lift+.012*sip,-.314,-.049-.042*lift+(normalMount ? .007 : .026)*sip);
      if(fittedCan)turn.copy(canRest).slerp(canRaised,sip);
      else angles.set(rx+.69*sip,ry,rz+.28*sip,'ZXY');
+    }else if(fittedFood){
+     if(using&&this.ordinary&&openFoods.has(kind))meal.show(prop,kind);
+     // Raise the complete grasp in the player's frame. The local axes of
+     // a box, a packet and a curved fruit need not agree with one another.
+     reach=using?MathUtils.smoothstep(progress,0,.095)*(1-MathUtils.smoothstep(progress,.92,1)):0;
+     const box=kind==='lunch'||kind==='burger';
+     const side=box?-.047:kind==='banana'?-.052:-.02;
+     target.set(side,(box?-.39:-.377)+stroke,-.035-.43*stroke);
+     turn.setFromEuler(angles.set(rx,ry,rz,'ZXY')).premultiply(presentation);
+     turn.premultiply(tilt.setFromAxisAngle(pitchAxis,(box ? .09 : .21)*reach-1.3*stroke));
     }else if(this.ordinary&&openFoods.has(kind)){
      if(using)meal.show(prop,kind);
      // Pivot the whole item towards the mouth. Keep the five small
@@ -147,7 +166,7 @@ export function createStudentViewPose(){
      target.set(x,y+stroke,z-.55*stroke);
      angles.set(rx-1.3*stroke,ry,rz,'ZXY');
     }
-    if(!fittedCan){
+    if(!fittedCan&&!fittedFood){
      turn.setFromEuler(angles);
      if(normalMount)turn.premultiply(tilt.identity().slerp(presentation,1-reach));
     }
