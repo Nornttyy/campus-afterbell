@@ -4,10 +4,16 @@ import * as T from './vendor/three.module.js';
 // Sections measured on the supplied furniture. A closed shell replaces height
 // cuts through the welded Tripo frame, which left holes along the back and seat.
 const boards={
- top:{width:1.198,span:.846,radius:.043,thickness:.028},
+ top:{width:1.198,span:.846,radius:.032,thickness:.034},
  seat:{width:.548,span:.481,radius:.063,thickness:.029},
- back:{width:.546,span:.279,radius:.048,thickness:.032}
+ back:{width:.510,span:.256,radius:.065,thickness:.026}
 };
+// A shallow bow puts the outside of the panel against the steel frame.
+// The four rivet positions use this same surface rather than a second tilt.
+const backY=.8585,backSlope=.19,backBow=.025;
+function backDepth(x,y){
+ return -.331-backSlope*(y-backY)+backBow*(x/(boards.back.width*.5))**2;
+}
 function plywood(kind,material){
  const {width,span,radius,thickness}=boards[kind],hw=width/2,hh=span/2;
  const outline=[],segments=kind==='top'?6:3;
@@ -24,12 +30,12 @@ function plywood(kind,material){
  const xyz=[],uv=[],colors=[],index=[],normals=[];
  function vertex(x,y,z,tone,nx,ny,nz){
   const across=(x/hw)**2,along=y/hh,back=kind==='back';
-  if(back)xyz.push(x,.847+y,-.327-.229*y+.037*across+z);
+  if(back)xyz.push(x,backY+y,backDepth(x,backY+y)+z);
   else if(kind==='seat')xyz.push(x,.406+z+.007*across+.006*along*along,.024-y);
   else xyz.push(x,.875-thickness/2+z,-y);
   // Differentiate the pressed plywood surface so the window highlight
   // follows the whole curve, independently of the long fan triangles.
-  const n=back?new T.Vector3(nx-.074*x*nz/(hw*hw),ny+.229*nz,nz):
+  const n=back?new T.Vector3(nx-2*backBow*x*nz/(hw*hw),ny+backSlope*nz,nz):
     kind==='seat'?new T.Vector3(nx-.014*x*nz/(hw*hw),nz,-ny+.012*y*nz/(hh*hh)):
     new T.Vector3(nx,nz,-ny);
   normals.push(...n.normalize().toArray());
@@ -74,7 +80,7 @@ function plywood(kind,material){
  const part=new T.Mesh(geometry,material);part.name='school-plywood-'+kind;return part;
 }
 
-function tube(group, material, points, radius) {
+function tube(group, material, points, radius, cornerSteps=4) {
   const vertices = points.map(p=>new T.Vector3(...p));
   const path = new T.CurvePath();
   let from=vertices[0];
@@ -93,7 +99,7 @@ function tube(group, material, points, radius) {
   path.add(new T.LineCurve3(from,vertices.at(-1)));
   // Sample the bends themselves. Equal spacing along the entire leg can
   // skip a short elbow, leaving a sharp kink where the steel tube curves.
-  const samples=path.getPoints(4);
+  const samples=path.getPoints(cornerSteps);
   const sweep=new T.Curve();
   sweep.getPointAt=(u,target=new T.Vector3())=>{
     const t=u*(samples.length-1),i=Math.min(Math.floor(t),samples.length-2);
@@ -126,19 +132,18 @@ function feet(group,cap,x,rear,front,r,h){
 export function makeSchoolChair(oak,steel,cap){
   const seat=new T.Group();
   seat.add(plywood('seat',oak),plywood('back',oak));
-  // The upper rail is one inverted U. Match the convex back of the panel
-  // at the centre and the sides without moving the player's seat anchor.
-  // Finish the bend *behind* the wooden seat and sleeve its two ends
-  // inside the side rails, so there is no open tube below the seat.
-  const stay=x=>[[Math.sign(x)*.225,.389,-.12],[x,.389,-.244],[x,.74,-.303],[x,.95,-.350]];
-  const rail=tube(seat,steel,[...stay(-.235),[-.10,.95,-.365],[0,.95,-.368],[.10,.95,-.365],...stay(.235).reverse()],.0125);
+  // The back legs continue right up to the return at the top of the
+  // chair. The seat is supported by separate bends into the front legs.
+  const stay=side=>[[side*.225,.018,-.277],[side*.242,.389,-.252],
+    [side*.247,.748,-.301],[side*.247,.961,-.341]];
+  const rail=tube(seat,steel,[...stay(-1),[-.10,.961,-.363],[0,.961,-.367],[.10,.961,-.363],...stay(1).reverse()],.0145);
   rail.name='chair-back-loop';
-  tube(seat,steel,[[-.235,.740,-.303],[0,.740,-.329],[.235,.740,-.303]],.012);
+  tube(seat,steel,[[-.247,.749,-.301],[0,.749,-.33],[.247,.749,-.301]],.012);
   const rivet=new T.SphereGeometry(1,8,3);
   const ferrule=new T.CylinderGeometry(.018,.014,.015,8);
   for(const side of [-1,1]){
     const x=side*.225;
-    tube(seat,steel,[[x,.018,-.277],[x,.389,-.19],[x,.389,.177],[x,.018,.224]],.013);
+    tube(seat,steel,[[side*.242,.389,-.252],[x,.389,-.162],[x,.389,.19],[x,.018,.224]],.014);
     for(const z of [-.135,.151]){
       const bolt=new T.Mesh(rivet,steel);bolt.name='seat-fastener';
       const height=.406+boards.seat.thickness/2+.007*(x/.274)**2+.006*((z-.024)/.2405)**2;
@@ -146,16 +151,15 @@ export function makeSchoolChair(oak,steel,cap){
       const sleeve=new T.Mesh(ferrule,steel);
       sleeve.position.set(x,height-boards.seat.thickness-.004,z);seat.add(sleeve);
     }
-    for(const y of [.755,.928]){
-      const z=-.327-.229*(y-.847)+.037*(x/(boards.back.width/2))**2+boards.back.thickness/2;
+    for(const y of [.77,.928]){
+      const z=backDepth(x,y)+boards.back.thickness/2;
       const bolt=new T.Mesh(rivet,steel);bolt.name='backrest-fastener';
       bolt.position.set(x,y,z);
-      bolt.rotation.set(.225,-Math.atan(.074*x/(boards.back.width/2)**2),0);
+      bolt.rotation.set(Math.atan(backSlope),-Math.atan(2*backBow*x/(boards.back.width/2)**2),0);
       bolt.scale.set(.013,.013,.005);seat.add(bolt);
     }
   }
   feet(seat,cap,.225,-.277,.224,.016,.037);
-  tube(seat,steel,[[-.225,.198,-.235],[.225,.198,-.235]],.009);
   return seat;
 }
 
@@ -166,13 +170,16 @@ function stamping(points,depth,radius=.002){
   return new T.ExtrudeGeometry(shape,{depth:depth-2*radius,bevelThickness:radius,bevelSize:radius,bevelSegments:1}).translate(0,0,radius);
 }
 function drawerCase(table,steel){
-  const section=[[.469,.638],[.508,.638],[.508,.844],[.502,.844],[.502,.644],[.469,.644]];
-  const runner=stamping(section,.706).translate(0,0,-.353);
+  // Roll the visible lower corners into the carrier. Leave the lip
+  // supporting the pan at .646, including the 2 mm stamping bevel.
+  const section=[[.469,.638],[.495,.638],[.504,.641],[.508,.648],
+    [.508,.842],[.502,.842],[.502,.649],[.498,.644],[.469,.644]];
+  const runner=stamping(section,.694).translate(0,0,-.347);
   const mount=stamping([[.506,.806],[.521,.806],[.536,.818],[.536,.843],[.506,.843]],.478).translate(0,0,-.239);
   for(const sign of [-1,1]){
     const guide=new T.Mesh(runner,steel);
     guide.name='desk-drawer-guide';
-    guide.position.z=-.029;
+    guide.position.z=-.023;
     if(sign<0)guide.rotation.y=Math.PI;
     table.add(guide);
     // A folded mounting flange ties the runner into the round upper rail.
@@ -180,14 +187,22 @@ function drawerCase(table,steel){
     if(sign<0)flange.rotation.y=Math.PI;
     table.add(flange);
   }
-  const back=new T.Mesh(stamping([[-.504,.64],[.504,.64],[.504,.845],[-.504,.845]],.012),steel);
+  const back=new T.Mesh(stamping([[-.5,.64],[.5,.64],[.504,.648],[.504,.841],[-.504,.841],[-.504,.648]],.012),steel);
   back.position.z=.320;back.name='desk-rear-apron';table.add(back);
-  // The folded bottom return and small steel label pocket are visible
-  // from the platform. Keep them inside the desktop overhang.
+  // The folded return under the rear panel closes the tray from below.
   const fold=new T.Mesh(new T.BoxGeometry(1.008,.009,.018),steel);
   fold.position.set(0,.644,.333);table.add(fold);
-  const pocket=new T.Mesh(stamping([[-.050,.034],[-.050,-.034],[.050,-.034],[.050,.034],[.045,.034],[.045,-.029],[-.045,-.029],[-.045,.034]],.008,.001),steel);
-  pocket.position.set(.296,.735,.332);table.add(pocket);
+  // Each bent wire hook clears the sliding pan. A small rounded stop
+  // seals the open end of the sweep.
+  const tip=new T.SphereGeometry(.0052,6,3);
+  for(const side of [-1,1]){
+    const x=side*.526;
+    const loop=tube(table,steel,[[side*.506,.781,0],[x,.704,0],[side*.552,.696,0],
+      [side*.559,.722,0]],.005,2);
+    loop.name='desk-side-hook';
+    const stop=new T.Mesh(tip,steel);
+    stop.position.set(side*.559,.722,0);table.add(stop);
+  }
   const lip=new T.Mesh(stamping([[-.505,.820],[.505,.820],[.505,.845],[-.505,.845]],.038),steel);
   lip.position.z=-.38;lip.name='desk-upper-lip';table.add(lip);
 }
@@ -213,12 +228,12 @@ function contactFinish(material,code){
 }
 
 export function finishSchoolFurniture(body,drawer,chair,grain){
-  const oak=new T.MeshStandardMaterial({color:grain?'#fffaf1':'#dba64f',map:grain,roughness:.36,vertexColors:true});
-  const steel=new T.MeshStandardMaterial({color:'#b2bab9',metalness:.46,roughness:.34});
+  const oak=new T.MeshStandardMaterial({color:grain?'#f5ffec':'#dba64f',map:grain,roughness:.40,vertexColors:true});
+  const steel=new T.MeshStandardMaterial({color:'#bbbfbb',metalness:.34,roughness:.375});
   const cap=new T.MeshStandardMaterial({color:'#3a4043',roughness:.48});
-  const tray=new T.MeshStandardMaterial({color:'#c4ccc5',metalness:.15,roughness:.45});
+  const tray=new T.MeshStandardMaterial({color:'#d9d8cd',metalness:.11,roughness:.48});
   oak.name='School-maple';steel.name='School-tubular-steel';cap.name='School-foot-caps';tray.name='School-drawer-enamel';
-  surfaceDetail(oak,'oak',1.12,1.15);
+  surfaceDetail(oak,'oak',.79,1.23);
   surfaceDetail(steel,'steel',.76,.81);
   surfaceDetail(cap,'rubber');
   surfaceDetail(tray,'enamel',1.12);
@@ -238,6 +253,9 @@ export function finishSchoolFurniture(body,drawer,chair,grain){
     if(p.x>.45){
       contact-=.26*smoothstep(.75,.855,p.y);
       contact-=.24*(1.-smoothstep(.0,.036,abs(abs(p.z)-.274)))*smoothstep(.60,.72,p.y);
+      // Crease inside the folded side and the small shadow under each hook.
+      contact-=.23*(1.-smoothstep(.003,.023,abs(p.y-.669)));
+      contact-=.18*(1.-smoothstep(.0,.022,length(vec2(p.y-.78,p.z))));
     }else{
       contact-=.24*(1.-smoothstep(.0,.05,abs(p.y-.39)));
     }
@@ -249,9 +267,9 @@ export function finishSchoolFurniture(body,drawer,chair,grain){
       contact-=.43*(1.-smoothstep(.008,.021,screw));
       contact-=.36*(1.-smoothstep(.003,.039,abs(p.x-.225)))*(1.-smoothstep(.398,.415,p.y));
     }else if(p.z<-.22 && p.z>-.39 && abs(vSurfaceAxes330.z)>.7){
-      float screw=length(vec2(p.x-.225,abs(p.y-.8415)-.0865));
+      float screw=length(vec2(p.x-.225,abs(p.y-.849)-.079));
       contact-=.41*(1.-smoothstep(.007,.022,screw));
-      float rail=min(abs(p.x-.235),abs(abs(p.y-.845)-.105));
+      float rail=min(abs(p.x-.247),abs(abs(p.y-.855)-.106));
       contact-=.48*(1.-smoothstep(.002,.037,rail))*step(vSurfaceAxes330.z,0.);
     }
   `);
@@ -259,11 +277,8 @@ export function finishSchoolFurniture(body,drawer,chair,grain){
   table.name=body.name;seat.name=chair.name;
   table.add(plywood('top',oak));
   for(const x of [-.532,.532]){
-    tube(table,steel,[[x,.018,-.325],[x,.834,-.275],[x,.834,.278],[x,.018,.325]],.0155);
-    tube(table,steel,[[x,.17,-.311],[x,.17,.311]],.010);
+    tube(table,steel,[[x,.018,-.325],[x,.825,-.275],[x,.825,.278],[x,.018,.325]],.017);
   }
-  tube(table,steel,[[-.532,.21,.311],[.532,.21,.311]],.014);
-  tube(table,steel,[[-.532,.831,-.276],[.532,.831,-.276]],.014);
   feet(table,cap,.532,-.325,.325,.019,.047);
   drawerCase(table,steel);
   drawer.traverse(o=>{
@@ -273,7 +288,8 @@ export function finishSchoolFurniture(body,drawer,chair,grain){
     // Re-form the bowed scan of the front and its stretched handle as two
     // pressed parts. The square U grip leaves an actual opening for fingers.
     if(o.material?.name==='TripoFurnitureOriginalPBR'){
-      o.geometry=stamping([[-.486,.651],[.486,.651],[.492,.658],[.492,.805],[.487,.810],[-.487,.810],[-.492,.805],[-.492,.658]],.020,.004).translate(0,0,-.391);
+      o.geometry=stamping([[-.478,.648],[.478,.648],[.496,.656],[.504,.674],[.504,.804],
+        [.498,.810],[-.498,.810],[-.504,.804],[-.504,.674],[-.496,.656]],.020,.004).translate(0,0,-.392);
       o.material=tray;
     }else if(o.material?.name==='DrawerHandleRubber'){
       o.geometry=stamping([[-.112,.389],[-.112,.42],[-.110,.425],[-.104,.428],

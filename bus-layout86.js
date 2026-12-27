@@ -42,7 +42,7 @@ export function coachWindowBays(boardingSide){
 }
 // Heights are above each deck. The lip ends behind the passenger's shins.
 export const COACH_CUSHION=Object.freeze({
- 'bus-seat':Object.freeze({top:.329,width:.693,depth:.529,centerZ:-.0515,headTop:1.278,thickness:.103}),
+ 'bus-seat':Object.freeze({top:.329,width:.693,depth:.529,centerZ:-.0515,headTop:1.278,thickness:.139}),
  'bus-table':Object.freeze({top:.421,width:.548,depth:.481,centerZ:.024})
 });
 const within=(r,x,z,p=0)=>x>=r.minX+p&&x<=r.maxX-p&&z>=r.minZ+p&&z<=r.maxZ-p;
@@ -110,6 +110,11 @@ function insideRestroom(x,z,r=0){
   const p=stallPoint({x:0,z:0,yaw:-s.yaw},x-s.x,z-s.z);
   return Math.abs(p.x)<.84+r&&p.z>-1.19-r&&p.z<stallFrontZ(s)+r;
  });
+}
+// The two cubicles are perpendicular and share their footprint with the
+// roof deck. Use the same door planes as navigation, without a body radius.
+export function inCoachRestroom(actor){
+ return actor.busDeck!==1&&insideRestroom(actor.x,actor.z);
 }
 export const BUS_WALLS=Object.freeze([
  volume('station-west-rear',7.13,7.23,-6.95,BUS.stationDoor.minZ,0,3.68),

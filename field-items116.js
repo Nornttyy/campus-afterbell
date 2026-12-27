@@ -1,7 +1,7 @@
 import {drawEnergy} from './workshop-items309.js?v=campus-309&rev=309';
-import {simulateLooseItems,distanceToItem} from './loose-rigid-body200.js?v=campus-334&rev=341';
-import {createSmokeProjectile} from './smoke-physics.js?v=campus-334&rev=341';
-import {actorEyePosition} from './classroom-layout.js?v=campus-334&rev=341';
+import {simulateLooseItems,distanceToItem} from './loose-rigid-body200.js?v=campus-334&rev=346';
+import {createSmokeProjectile} from './smoke-physics.js?v=campus-334&rev=346';
+import {actorEyePosition} from './classroom-layout.js?v=campus-334&rev=346';
 import {PLAYGROUND_LAYOUT,vendingPoint} from './playground-layout70.js?v=campus-299&rev=299';
 
 const foods=['snack','drink','burger','noodles','chips','gum'];
@@ -70,6 +70,7 @@ export function takeLoose(round,id,p=round.player){
  if(!body||!canPick(round,p,body))return false;
  round.groundItems.delete(id);
  equipLoose(round,p,body.action,body.dish);
+ if(round.map==='bus'&&body.restroomSeatId!=null)p._heldSource.restroomSeatId=body.restroomSeatId;
  if(body.action==='plunger')p._heldSource.toolHome=body;
  if(body.action==='pen'){
   p._penTaken=true;p._penMode='twirling';p._penSeatId=body.penSeatId;
@@ -111,6 +112,10 @@ export function dropLoose(round){
  const p=round.player,slot=p._slots[p._drawnSlot];if(p._shadow||!slot?.action||round._restrained(p)||!round._inputAllowed())return false;
  if(slot.action==='plunger'&&putPlungerBack(round,p))return true;
  const body=spawnLoose(round,p,slot.action,slot.dish);
+ if(round.map==='bus'){
+  const source=p._heldSource,stockId=source?.seatId??source?.restroomSeatId;
+  if(round.seats[stockId]?.surface==='toilet')body.restroomSeatId=stockId;
+ }
  if(slot.action==='pen'){
   body.penSeatId=p._penSeatId;p._slots.splice(p._drawnSlot,1);
   if(Number.isInteger(body.penSeatId))round.penOwners.set(body.penSeatId,null);

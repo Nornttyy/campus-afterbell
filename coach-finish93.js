@@ -1,8 +1,8 @@
 import * as T from './vendor/three.module.js';
-import {BUS,BUS_SEATS,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,COACH_STORAGE,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=341';
+import {BUS,BUS_SEATS,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,COACH_STORAGE,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=346';
 import {sectionRandom} from './excursion-journey91.js?v=campus-93';
 
-export const coachFoot=Object.freeze({length:.356,width:.118});
+export const coachFoot=Object.freeze({length:.337,width:.126});
 
 // One continuous return around the locker mouth. The front lip, rounded
 // outer case and shaded interior follow the same opening and hinge plane.
@@ -10,15 +10,18 @@ export function coachLockerShell({width,depth,bottom,top},recess,seatGap=0){
  const p=[],uv=[],colors=[],idx=[];
  const front=-depth*.5,rear=depth*.5-recess;
  const rows=[
-  [rear,.030,.30],[rear,.009,.38],[rear-.003,.003,.49],[rear-.01,0,.61],
-  [rear-.058,0,.96],[front+.03,0,1],[front+.009,0,1.025],
-  [front+.003,.002,1.13],[front,.009,1.035],[front,.025,.68],
-  [front+.005,.030,.44],[front+.045,.030,.59],[rear-.02,.030,.31]
+  [rear,.030,.31],[rear,.009,.41],[rear-.003,.003,.54],[rear-.01,0,.66],
+  [rear-.058,0,.93],[front+.035,0,.97],[front+.008,0,1.02],
+  [front+.002,.001,1.07],[front,.004,1.04],[front,.020,.93],
+  [front+.002,.021,.45],[front+.018,.021,.36],
+  [front+.035,.030,.61],[rear-.02,.030,.31]
  ];
- // Continuous UVs and a slightly larger roundover on the outside.
- const n=4,count=4*n;
+ // Cut a narrow reveal for the inset door before stepping back to the
+ // full shelf thickness. Keep the outside corner nearly square in profile.
+ const n=3,count=4*n;
  for(const [i,[plane,inset,value]] of rows.entries()){
-  const r=.042-inset,hw=width*.5-.042,hh=(top-bottom)*.5+.0155-.042;
+  const r=inset>=.013?.003:.008-inset*.42;
+  const hw=width*.5-inset-r,hh=(top-bottom)*.5+.0155-inset-r;
   for(let j=0;j<count;j++){
    const corner=Math.floor(j/n),a=(corner+(j%n)/(n-1))*Math.PI/2;
    const x=(corner===0||corner===3?hw:-hw)+r*Math.cos(a);
@@ -31,9 +34,9 @@ export function coachLockerShell({width,depth,bottom,top},recess,seatGap=0){
    const z=seatGap && i<4 ? shoulder+(plane-rear) : plane;
    p.push(x,y,z);
    const side=Math.abs(Math.cos(a));
-   uv.push(.5+(x+z*side)/.49,.5+(y-z*(1-side))/.55);
-   const tone=value*(.66+.34*T.MathUtils.smoothstep(y,bottom,top));
-   colors.push(tone,tone,tone);
+   uv.push(.5+(x+z*side)/.39,.5+(y-z*(1-side))/.48);
+   const tone=value*(.81+.19*T.MathUtils.smoothstep(y,bottom,top));
+   colors.push(tone,tone*.95,tone*.87);
    const k=i*count+j,l=i*count+(j+1)%count;
    const next=(i+1)%rows.length*count;
    idx.push(k,next+j,l,l,next+j,next+(j+1)%count);
@@ -136,8 +139,8 @@ function passengerPads({width,depth,top,centerZ,headTop,thickness}){
    const d=at(i+1).clone().sub(at(i)).normalize();
    return new T.Vector2(d.y,-d.x);
   };
-  const edge=head?.028:.024;
-  const lanes=[half,half-.005,half-.014,half-edge,half-edge-.019,half-.103];
+  const edge=head?.019:.015;
+  const lanes=[half,half-.004,half-.010,half-edge,half-edge-.019,half-.093];
   const columns=lanes.map(x=>-x).concat(0,lanes.slice().reverse());
   const stride=columns.length;
   let length=0;
@@ -148,17 +151,17 @@ function passengerPads({width,depth,top,centerZ,headTop,thickness}){
    const [,,tone,warm=0,binding=false]=section[k];
    // Wide at the lap, tapering to a narrower shoulder. The back
    // and cushion share the same section, including the lumbar seam.
-   const tapered=head?0:T.MathUtils.smoothstep(p.y,.09,.657)*.038;
+   const tapered=head?0:T.MathUtils.smoothstep(p.y,.12,.70)*.034;
    for(let j=0;j<stride;j++){
     const x=columns[j],edgeIndex=Math.min(j,stride-1-j);
     // The crown is on the back cushion only. The sitting surface stays
     // level under the player's hips and at the original anchor height.
-    const crown=head?.007:T.MathUtils.smoothstep(p.y,.012,.16)*.014;
-    const inset=([.017,.006,.001,0][edgeIndex]??-crown*(1-(x/half)**2));
+    const crown=head?.004:T.MathUtils.smoothstep(p.y,.012,.16)*.009;
+    const inset=([.011,.004,.001,0][edgeIndex]??-crown*(1-(x/half)**2));
     const v=p.clone().addScaledVector(miter,-inset);
     const exposure=([.58,.77,.97,1.06,1.02][edgeIndex]??1.04)*tone;
     points.push(x*(1-tapered/half),top+v.y,v.x);
-    uv.push(x/.34,length/.34);
+    uv.push(x/.285,length/.285);
     // The front fold takes a dark red bounce from the cushion;
     // leave the welt cream even at the base of the lumbar roll.
     const tint=edgeIndex>=2&&edgeIndex<=4?Math.max(.0,warm*.12):warm;
@@ -176,8 +179,8 @@ function passengerPads({width,depth,top,centerZ,headTop,thickness}){
    const start=points.length/3,face=[];
    for(let i=0;i<n;i++){
     const k=3*(i*stride+side),x=points[k],y=points[k+1],z=points[k+2];
-    const t=head?.46+.36*T.MathUtils.smoothstep(y-top,.715,.95):.41+.15*T.MathUtils.smoothstep(y-top,-.16,.55);
-    points.push(x,y,z);uv.push(z/.34,y/.34);color.push(t,t*.73,t*.88);
+    const t=head?.41+.31*T.MathUtils.smoothstep(y-top,.715,.95):.43+.16*T.MathUtils.smoothstep(y-top,-.16,.55);
+    points.push(x,y,z);uv.push(z/.285,y/.285);color.push(t,t*.99,t*1.57);
     face.push(new T.Vector2(z,y));
    }
    for(const [i,j,k] of T.ShapeUtils.triangulateShape(face,[])){
@@ -200,23 +203,26 @@ function passengerPads({width,depth,top,centerZ,headTop,thickness}){
   const binding=geo.clone();binding.setIndex(bands);geo.setIndex(tri);
   cloth.push(geo);welt.push(binding);
  }
+ // A boxed foam edge stays thick at the front, then curves up into the
+ // lumbar insert. Keep both hip anchors planar and clear of the rounded lip.
  wrap([
-  [tip,-.062,1.08,.70],[tip-.005,-.04,1.04,.39,true],[tip-.021,-.023,1.18,1.24],
-  [tip-.067,-.006,1.46,1.47],[.052,0,1.37,1.39],[-.052,0,1.14,1.18],[-.117,.001,.58,.31],
-  [-.143,.015,.30,-.63],[-.102,.096,.53,-.72],[-.103,.181,.88,-.25],[-.173,.363,1.18,.02],
-  [-.218,.568,1.31,.12],[-.226,.626,1.21,.13,true],[-.241,.647,1.06],
-  [-.348,.647,.93],[-.375,.625,.79],[-.389,.573,.76],[-.353,.219,.71],
-  [-.316,.031,.62],[-.279,-.046,.57],[-.223,-.081,.5],[-.147,-thickness,.44],
-  [tip-.043,-thickness,.44],[tip-.009,-.094,.63],[tip,-.079,.83]
+  [tip,-.041,.86,.52],[tip-.002,-.012,1.02,.47,true],[tip-.018,-.002,1.28,1.36],
+  [tip-.065,0,1.54,1.58],[.052,0,1.42,1.52],[-.052,0,1.32,1.44],[-.135,.001,1.03,.94],
+  [-.173,.012,.36,-.39],[-.162,.104,.54,-.53],[-.127,.214,.89,-.28],[-.173,.364,1.08,-.06],
+  [-.218,.554,1.19,.06],[-.228,.628,1.21,.13,true],[-.243,.647,1.12],
+  [-.355,.647,.89],[-.378,.628,.79],[-.388,.561,.76],[-.356,.212,.71],
+  [-.326,.008,.64],[-.304,-.056,.57],[-.244,-.111,.48],[-.178,-thickness,.41],
+  [tip-.034,-thickness,.41],[tip-.01,-thickness+.008,.54],[tip,-thickness+.025,.83,.72]
  ],width);
+ // A narrow six-sided roll with softened corners and a broad front panel.
+ // The underside is in contact with the shoulder along its whole lower seam.
  wrap([
-  [-.246,.643,.26,-.65],[-.223,.657,.41,-.55],[-.204,.682,.6,-.47],
-  [-.194,.719,.86,-.29],[-.193,.764,1.18,-.07],[-.201,.803,1.28,.22],
-  [-.215,.837,1.36,.46],[-.235,.859,1.43,.72],[-.261,.868,1.44,.83],
-  [-.325,.868,1.38,.64],[-.349,.861,1.31,.47],[-.370,.841,1.12],
-  [-.384,.809,.94],[-.389,.763,.83],[-.386,.715,.74],[-.373,.678,.59],
-  [-.354,.654,.45],[-.335,.643,.33]
- ],width*.615,true);
+  [-.234,.642,.24,-.64],[-.207,.666,.43,-.62],[-.190,.697,.67,-.42],
+  [-.189,.717,.77,-.28],[-.196,.796,1.21,.01],[-.202,.810,1.22,.15],
+  [-.232,.858,1.32,.47],[-.245,.868,1.4,.65],[-.337,.868,1.39,.60],
+  [-.349,.862,1.23,.39],[-.381,.821,1.08,.23],[-.388,.806,.98],
+  [-.388,.708,.87],[-.382,.691,.7],[-.342,.647,.49],[-.332,.642,.3]
+ ],width*.59,true);
  return {back:cloth[0],head:cloth[1],piping:welt[0],lip:welt[1]};
 }
 

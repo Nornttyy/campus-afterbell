@@ -20,7 +20,7 @@ function deskTransmission(desks,x,y,z,lampX,lampY,lampZ,top=.98){
  return .13+.87*T.MathUtils.smoothstep(edge,-.12,.12);
 }
 
-function bake(rooms,previous=null){
+function bake(rooms,previous=null,desksOnly=true){
  const minY=-.04-Math.max(...rooms.map(r=>r.maxLift??0));
  const min=new T.Vector3(Math.min(...rooms.map(r=>r.minX))-.15,minY,Math.min(...rooms.map(r=>r.minZ))-.15);
  const max=new T.Vector3(Math.max(...rooms.map(r=>r.maxX))+.15,Math.max(...rooms.map(r=>r.height))+.07,Math.max(...rooms.map(r=>r.maxZ))+.15);
@@ -29,7 +29,8 @@ function bake(rooms,previous=null){
  const data=previous?.texture.image.data??new Uint8Array(w*h*d*4);
  const blockers=new Map(rooms.map(room=>[room,(room.desks||[]).map(desk=>({...desk,cos:Math.cos(desk.yaw),sin:Math.sin(desk.yaw)}))]));
  const emitters=new Map(rooms.map(room=>[room,room.lamps.flatMap(lamp=>[-1,1].map(sign=>({
-  x:lamp.x,y:lamp.y,z:lamp.z+sign*(lamp.halfLength??halfTube)*.57
+  x:lamp.x+(lamp.alongX?sign*lamp.halfLength*.57:0),y:lamp.y,
+  z:lamp.z+(lamp.alongX?0:sign*(lamp.halfLength??halfTube)*.57),output:lamp.output??1,board:lamp.alongX
  })))]));
  for(let iz=0;iz<d;iz++)for(let ix=0;ix<w;ix++){
   const x=min.x+span.x*ix/(w-1),z=min.z+span.z*iz/(d-1);
@@ -42,7 +43,7 @@ function bake(rooms,previous=null){
   const desks=blockers.get(nearest),samples=emitters.get(nearest),indirect=nearest.housingSpill??.17;
   for(let iy=0;iy<h;iy++){
    const y=min.y+span.y*iy/(h-1);
-   if(previous&&y>=nearest.deskHeight)break;
+   if(previous&&desksOnly&&y>=nearest.deskHeight)break;
    let energy=0,mx=0,my=0,mz=0;
    for(const lamp of samples){
     const dx=lamp.x-x,dy=lamp.y-y,dz=lamp.z-z;
@@ -51,10 +52,13 @@ function bake(rooms,previous=null){
     const cosine=clamp01(dy*inv);
     // The classroom fitting has a downward reflector. A normalised cosine
     // squared lobe concentrates its existing flux beneath the two rows.
-    const directed=nearest.reflector?1.5*cosine*cosine:cosine;
+    // The tilted board shades face the chalk surface, keeping the
+    // central row clear of a second pool directly under the reflector.
+    const aim=lamp.board?clamp01((dy*.606+dz*.796)*inv):0;
+    const directed=lamp.board?2.5*aim*aim*aim*aim:nearest.reflector?1.5*cosine*cosine:cosine;
     const emission=indirect+(1-indirect)*directed;
     const cutoff=1-T.MathUtils.smoothstep(rr,41,85);
-    const light=.5*nearest.power*emission*cutoff/(1.05+rr)*deskTransmission(desks,x,y,z,lamp.x,lamp.y,lamp.z,nearest.deskHeight);
+    const light=.5*lamp.output*nearest.power*emission*cutoff/(1.05+rr)*deskTransmission(desks,x,y,z,lamp.x,lamp.y,lamp.z,nearest.deskHeight);
     energy+=light;mx+=light*dx*inv;my+=light*dy*inv;mz+=light*dz*inv;
    }
    const i=4*((iz*h+iy)*w+ix),scale=127.5/Math.max(.0001,energy);
@@ -92,6 +96,8 @@ export function createFluorescentLighting(campusRooms,assets){
   schoolTubeStep:{value:new T.Vector3()},schoolTubeBias:{value:new T.Vector3()},schoolStationOffset:{value:0},schoolTubeHeights:{value:new T.Vector3()},
   schoolClassBounds:{value:new T.Vector4()},schoolClassLift:{value:0},schoolClassOutput:{value:1}
  };
+ const mainTubes=campusRooms[2]?.lamps;
+ const classTubes=mainTubes&&campusRooms[2].boardLamps?[...mainTubes,...campusRooms[2].boardLamps]:mainTubes;
  const bound=new WeakSet(),plans={campus:{rooms:[...campusRooms]},station:null};
  // The lamp volume is shared between floors. Only redo the cells below
  // the writing surface on a change of desks, including leaving this room.
@@ -111,6 +117,15 @@ export function createFluorescentLighting(campusRooms,assets){
   const plan=map==='bus'?plans.station:plans.campus;
   uniforms.schoolTubesOn.value=Boolean(day&&plan);
   if(!day||!plan)return;
+  // On a room change the transverse bank has to light the entire front
+  // wall. Reuse the volume and shader bindings, including on the way back.
+  if(plan===plans.campus&&mainTubes){
+   const room=plan.rooms[2],lamps=map==='classroom'?classTubes:mainTubes;
+   if(room.lamps!==lamps){
+    plan.rooms[2]={...room,lamps};
+    if(plan.field)bake(plan.rooms,plan.field,false);
+   }
+  }
   bounds(uniforms.schoolClassBounds.value,classroomLift!=null?plan.rooms[2]:null);
   // Move the irradiance with the suspended tubes. The ceiling still bounds
   // the room even when two floors share the same baked texture.
