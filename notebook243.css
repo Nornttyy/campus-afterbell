@@ -85,23 +85,210 @@ dialog:is(#session-settings,#room-dialog)::backdrop{background:rgb(34 31 23/.12)
 body:has(#session-settings[open]) #pause-dialog {visibility:hidden}
 body:has(#session-settings[open]) #pause-dialog::backdrop {background:transparent;backdrop-filter:none}
 
-/* The page starts below the two protruding index tabs. */
+/* First gameplay frame (640×360): four equal strips centred at
+   x = 127, 113, 96, 115 and y = 181, 221, 261, 301. Keep touch targets
+   readable on smaller displays and leave portrait layout independent. */
+@media(min-aspect-ratio:4/3) {
+ .menu-illustration img{object-position:50% center}
+ #menu .menu-left{left:4%;top:5%;width:27%;height:auto;gap:0;align-items:flex-start;}
+ #menu .brand{width:133%;height:41dvh;margin-left:8%;max-width:none;transform:scale(1.13);transform-origin:50% 37%;pointer-events:none}
+ #menu .menu-controls{width:100%;gap:2.75dvh;margin:0}
+ #menu .menu-controls button,#menu #start-menu{
+  width:100%;height:8.35dvh;min-height:29px;font-size:clamp(14px,min(2.25vw,4.15dvh),48px);
+  letter-spacing:.055em;border-radius:1.65dvh;box-shadow:0 .64dvh 0 #918962;
+ }
+ #menu .menu-controls button span{-webkit-text-stroke:0!important}
+ #menu #start-menu{margin-left:8%}
+ #menu #open-settings{margin-left:0}
+ #menu #open-credits{margin-left:-10%}
+ #menu #exit-menu{margin-left:1%}
+}
+html body #menu .top-actions svg,html body #menu .top-actions use{color:#43515a!important}
+
+/* The tab and the striped title sit on opposite sides of the paper edge.
+   Keep the holes and rings on a single vertical repeat, even while resizing. */
 html body dialog:is(#session-settings,#room-dialog)[open] {
- --tab-band:clamp(29px,5.7vh,50px);
- border:0;border-radius:16px;padding-top:0;box-shadow:none;
- background:linear-gradient(90deg,#f6efd3 var(--gutter),var(--paper) var(--gutter)) 0 var(--tab-band) / 100% calc(100% - var(--tab-band)) no-repeat!important;
+ --tab-band:clamp(32px,6.1dvh,68px);
+ --page-pad:clamp(12px,min(3.65vw,5.6dvh),68px);
+ --gutter:clamp(30px,min(7.1vw,11dvh),116px);
+ --row-type:clamp(14px,min(1.7vw,2.55dvh),30px);
+ --rule-border:1.5px solid #ddd9c9;
+ width:min(90vw,158dvh);max-height:98dvh;gap:clamp(9px,2.5dvh,29px);
+ border:0;border-radius:16px;padding:0 var(--page-pad) clamp(10px,4dvh,48px) calc(var(--gutter) + var(--page-pad));
+ box-shadow:none;
+ background:linear-gradient(90deg,#f9f2d5 var(--gutter),var(--paper) var(--gutter)) 0 var(--tab-band) / 100% calc(100% - var(--tab-band)) no-repeat!important;
  filter:drop-shadow(0 4px 2px #4b412c33);
 }
-html body :is(#session-settings,#room-dialog)::before,html body :is(#session-settings,#room-dialog)::after {top:calc(var(--tab-band) + 7px);}
+#session-settings[open]{height:98dvh}
+html body dialog:is(#session-settings,#room-dialog)::before,
+html body dialog:is(#session-settings,#room-dialog)::after{
+ --ring:clamp(37px,8.95dvh,105px);
+ top:calc(var(--tab-band) + var(--ring)*.16);bottom:calc(var(--ring)*.22);
+}
+html body dialog:is(#session-settings,#room-dialog)::before{
+ background:radial-gradient(circle at 42% calc(var(--ring)/2),#78756a calc(var(--ring)*.17),transparent calc(var(--ring)*.19)) left top / 100% var(--ring) repeat-y;
+}
+html body dialog:is(#session-settings,#room-dialog)::after{
+ width:calc(var(--gutter)*.45);
+ background:
+  radial-gradient(circle at calc(100% - var(--ring)*.112) calc(var(--ring)/2),#fffef4 calc(var(--ring)*.105),transparent calc(var(--ring)*.12)) left top / 100% var(--ring) repeat-y,
+  linear-gradient(to bottom,transparent 38%,#fffef4 39% 61%,transparent 62%) left top / calc(100% - var(--ring)*.11) var(--ring) repeat-y;
+ filter:drop-shadow(0 1px 1px #4a412c55);
+}
 html body #play-ui #session-settings .book-tabs,html body #room-dialog .book-tabs {
- margin:0 0 -1.5vh;min-height:var(--tab-band);align-items:stretch;
- background:none;padding-left:2%;border:0;
+ margin:0 0 calc(-1 * clamp(9px,2.5dvh,29px));height:var(--tab-band);
+ align-items:stretch;background:none;border:0;gap:2%;padding:0 calc(var(--tab-band)*.75) 0 0;
 }
 html body #play-ui #session-settings .book-tabs button,html body #room-dialog .book-tabs button {
- background:#665b4e85;color:#fff!important;-webkit-text-fill-color:#fff!important;
+ min-width:29%;padding:0 1em;white-space:nowrap;border-radius:.62em .62em 0 0;
+ font-size:clamp(17px,min(2.4vw,3.5dvh),37px);background:#47372942;
+ color:#fff!important;-webkit-text-fill-color:#fff!important;text-shadow:0 1px 3px #34240f70!important;
 }
 html body #play-ui #session-settings .book-tabs [aria-pressed="true"],html body #room-dialog .book-tabs [aria-pressed="true"] {
- background:var(--paper);color:var(--book-ink)!important;-webkit-text-fill-color:var(--book-ink)!important;box-shadow:none;
+ background:var(--paper);color:var(--book-ink)!important;-webkit-text-fill-color:var(--book-ink)!important;text-shadow:none!important;box-shadow:none;
 }
-html body :is(#session-settings,#room-dialog) button.book-close {top:calc(var(--tab-band) - 14px);}
-@media (max-height:520px){html body #play-ui #session-settings .book-tabs,html body #room-dialog .book-tabs{margin-bottom:-3px}}
+html body :is(#session-settings,#room-dialog) button.book-close {
+ z-index:1;top:calc(var(--tab-band)*.47);margin:0;right:4px;width:var(--tab-band);min-width:0;height:var(--tab-band);
+ font-size:calc(var(--tab-band)*.91)!important;line-height:1!important;border-radius:.2em;
+}
+:is(#session-settings,#room-dialog) .book-heading{
+ margin:0 calc(-1 * var(--page-pad));min-height:clamp(46px,11dvh,128px);flex:none;
+ padding:.45em var(--tab-band);position:relative;
+}
+#session-room-title,#room-dialog .book-heading h2{
+ width:51%;font-size:clamp(17px,min(2.1vw,3.1dvh),34px);
+ padding:.38em 1.45em;border:var(--rule-border);
+}
+#session-settings .book-heading:has(input:enabled)::after{
+ content:"";position:absolute;right:calc(24.5% + var(--tab-band)*.98);pointer-events:none;
+ width:calc(var(--row-type)*.38);height:calc(var(--row-type)*1.4);transform:rotate(-44deg);
+ background:linear-gradient(#80a362 10%,transparent 10% 15%,#80a362 15% 80%,transparent 80% 83%,#80a362 83%);
+ clip-path:polygon(0 0,100% 0,100% 81%,50% 100%,0 81%);
+}
+#session-settings .book-room-page{gap:clamp(8px,2.45dvh,28px)}
+#session-settings .book-line{gap:6%}
+#session-settings .book-line>*,#create-book-options label{
+ font-size:var(--row-type);border:var(--rule-border);box-shadow:none;min-height:clamp(32px,5dvh,62px);
+ padding:.15em .8em .15em 8%;border-radius:99px;
+ background:linear-gradient(90deg,transparent,var(--paper) 55%),var(--stripe),var(--paper);
+}
+#session-settings #book-rules-link{justify-content:center;white-space:pre;word-spacing:.8em}
+#session-settings .book-line select,#create-book-options select{
+ appearance:none;
+ background:var(--paper) url("data:image/svg+xml,%3Csvg viewBox='0 0 18 16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill='%2389b856' d='M0 0h18L9 16Z'/%3E%3C/svg%3E") right center / .7em .64em no-repeat;
+ padding-right:1.65em;text-align:center;
+}
+#session-capacity{width:39%;margin:0 0 0 auto}
+#book-capacity{min-width:1.8em;text-align:right}
+#session-settings .book-roster{border:var(--rule-border);padding:1.5dvh 8% .7dvh;border-radius:clamp(14px,2.9dvh,36px)}
+#session-settings .book-roster h3{font-size:clamp(16px,min(2.15vw,3.1dvh),35px);margin:0 0 .6dvh}
+#session-roster{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(5px,1.6dvh,19px) 1.3%}
+#session-roster li{
+ min-width:0;gap:.5em;padding:.23em .55em;min-height:6.8dvh;
+ font-size:clamp(14px,min(1.65vw,2.4dvh),29px);
+}
+#session-roster .book-avatar{width:1.5em;height:1.5em;border-radius:1px}
+#session-roster .roster-tools{flex:none;gap:0}
+html body #play-ui #session-settings .roster-tools button{padding:.1em;font-size:1.15em}
+#room-dialog #create-book-options label{padding-left:.75em;font-size:clamp(13px,min(1.25vw,2.1dvh),24px)}
+#room-dialog .room-entry-tabs{border:var(--rule-border);background:#f1eddd;border-radius:99px}
+#room-dialog .room-entry-tabs button{flex:1;border-radius:99px;padding:.38em;font-size:var(--row-type)}
+#room-dialog .room-entry-tabs button[aria-pressed=true]{box-shadow:0 2px #c9c2a7;background:#fffcf2}
+#room-dialog .room-connect input{border:var(--rule-border);border-radius:20px}
+#room-dialog #room-enter{border:1px solid #8da260;background:#d0e6a5;border-radius:99px;box-shadow:0 3px #849e51;font-size:var(--row-type)}
+html body dialog:is(#session-settings,#room-dialog) button:focus-visible{outline-offset:-3px;outline:2px solid #91aa60}
+@media(max-width:960px){
+ #session-settings .book-roster{padding-inline:2%}
+ #session-settings .book-line>*{padding-inline:.6em}
+ #session-settings .book-line{gap:2%}
+ #session-settings .book-line select{padding-right:1.2em}
+ #session-room-title,#room-dialog .book-heading h2{width:78%}
+ #session-settings .book-heading:has(input:enabled)::after{right:calc(11% + var(--tab-band))}
+}
+@media(max-width:660px){
+ html body dialog:is(#session-settings,#room-dialog)[open]{width:96vw;--gutter:26px;--tab-band:34px;--page-pad:10px}
+ html body dialog:is(#session-settings,#room-dialog)::before,
+ html body dialog:is(#session-settings,#room-dialog)::after{--ring:clamp(36px,6.8dvh,51px)}
+ #session-roster{grid-template-columns:1fr;gap:6px}
+ #session-roster li{min-height:42px}
+ #session-settings .book-line{grid-template-columns:1fr;gap:6px}
+ html body #play-ui #session-settings .book-tabs button,html body #room-dialog .book-tabs button{padding:0 .6em}
+ #session-room-title,#room-dialog .book-heading h2{width:100%;max-width:100%;font-size:16px}
+ #session-settings .book-heading:has(input:enabled)::after{right:calc(var(--tab-band) + 13px)}
+ #session-settings .book-heading,#room-dialog .book-heading{min-height:52px}
+}
+@media(max-height:520px){
+ html body dialog:is(#session-settings,#room-dialog)[open]{width:min(96vw,190dvh);padding-bottom:9px;gap:8px}
+ #session-settings .book-room-page{gap:6px}
+ #session-settings .book-heading,#room-dialog .book-heading{min-height:40px;padding-block:3px}
+ html body #play-ui #session-settings .book-tabs,html body #room-dialog .book-tabs{margin-bottom:-8px}
+ #session-settings .book-line{grid-template-columns:repeat(auto-fit,minmax(min(204px,100%),1fr))}
+ #session-roster li{min-height:32px;padding-block:3px}
+}
+
+
+/* The web preferences and mode chooser use the room book's paper, tabs and ink. */
+html body :is(#settings-dialog,#play-entry-dialog) .sheet-top {
+ background:var(--stripe);border:0;padding:.45em .55em;
+ margin:0 0 1em;gap:12px;
+}
+:is(#settings-dialog,#play-entry-dialog) .sheet-top h2 {
+ margin:auto;font-size:clamp(21px,3.5dvh,31px);letter-spacing:.12em;
+}
+html body :is(#settings-dialog,#play-entry-dialog) .sheet-top .icon-button {
+ min-height:36px;min-width:36px;border:2px solid #a23949;border-radius:8px;
+ background:#e96b7b;box-shadow:0 2px #a23949;
+}
+html body :is(#settings-dialog,#play-entry-dialog) .sheet-top svg {color:#fff!important;stroke-width:3}
+#settings-dialog .settings-content {gap:clamp(12px,2.3dvh,24px)}
+#settings-dialog .setting-row {flex-wrap:wrap;gap:9px}
+#settings-dialog .segmented {
+ padding:3px;background:#f2f0df;gap:3px;border:1px solid #d8d4be;border-radius:20px;
+}
+#settings-dialog .segmented button {
+ border-radius:18px;padding:8px clamp(8px,1.1vw,17px);font-size:14px;
+}
+#settings-dialog .segmented button[aria-pressed=true] {
+ background:#fffef6;box-shadow:0 1px 3px #877b5d55, inset 0 0 0 1.5px #90ad66;
+}
+#settings-dialog input[type=range] {accent-color:#87a75e}
+#settings-dialog .switch {border:1px solid #bab7a1;background:#d3cebb}
+#settings-dialog .switch:checked {border-color:#799451;background:#93b866}
+#settings-dialog .switch::before {background:#fffcf2;top:3px;left:3px}
+html body :is(#settings-dialog,#play-entry-dialog) :is(.primary-button,.paper-button){
+ border:1px solid #d8d2b9;border-radius:12px;background:#fffbe9;box-shadow:0 3px #b3af8c;
+}
+html body :is(#settings-dialog,#play-entry-dialog)>.primary-button{
+ background:#ecf3d7;border-color:#a2b879;box-shadow:0 3px #98a878;font-size:20px;
+ justify-content:center;gap:.6em;
+}
+html body :is(#settings-dialog,#play-entry-dialog) button:focus-visible {outline:2px solid #6d8645;outline-offset:2px}
+@media(max-width:480px){
+ #settings-dialog {--gutter:28px}
+ #settings-dialog .segmented button {font-size:13px;padding-inline:7px}
+}
+
+/* Rules are a second page of the same notebook. Keep long lists scrollable. */
+#session-settings .book-rules-page {padding:0 3px .7em;font-size:var(--row-type)}
+#session-settings .round-values {
+ grid-template-columns:repeat(auto-fit,minmax(min(100%,14em),1fr));
+ gap:.7em 4%;margin:0 0 1em;
+}
+#session-settings .round-values>label {
+ justify-content:space-between;min-height:2.65em;border:var(--rule-border);
+ border-radius:2em;padding:.3em 1.1em;background:var(--stripe) left / 53% 100% no-repeat;
+}
+#session-settings .round-values input[type=number],
+:is(#session-settings,#room-dialog) .room-advanced :is(input,select) {
+ border:1px solid #d8d2be;background:#fffdf4;border-radius:.5em;padding:.28em .35em;
+ text-align:center;font-size:inherit;width:4.6em;min-width:0;
+}
+#session-settings .room-advanced {
+ border:var(--rule-border);padding:.3em 1.2em;
+ background:radial-gradient(#d3c69f20 1px,transparent 2px) 0 0/8px 8px,#fcf9ec;
+}
+#session-settings .room-advanced summary {text-align:center}
+#session-settings .room-advanced h4 {font-size:1em;border-bottom:var(--rule-border);padding-bottom:.42em;margin-top:.7em}
+#session-settings .room-advanced>div {gap:.2em 2em;grid-template-columns:repeat(auto-fit,minmax(min(100%,16em),1fr))}
+#session-settings .room-advanced label {font-size:max(.88em,14px)}
+#session-settings .room-advanced label small {font-size:.78em;opacity:.76}

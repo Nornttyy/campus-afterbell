@@ -12,7 +12,7 @@ import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-299&rev=334';
 import {dishLabels} from './hotpot-food94.js?v=campus-94&rev=206';
 import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus-271&rev=271';
 import {readControls,actionForCode,keyLabel} from './control-settings64.js?v=campus-249&rev=344';
-import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=347';
+import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=354';
 import {interactionIntent} from './interaction-intent54.js?v=campus-334&rev=347';
 import {createSessionUI} from './session-ui.js?v=campus-334&rev=351';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';

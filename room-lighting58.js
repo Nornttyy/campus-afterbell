@@ -18,14 +18,14 @@ export const DAY_SUN_SCALE=.75;
 const classroom={ambient:4.72,sky:'#f7f7f8',ground:'#ede7dd',fill:.84,teaching:.86,sunColor:'#fff0df',ceiling:'#d7d7d8'};
 const mapDay={
  cleanup:{ambient:2.22,sky:'#ffe5d5',ground:'#c1a6a0',sunColor:'#ffbd79',fill:.23,teaching:.32,ceiling:'#f0d9c9',direct:5.83,exposure:1.25},
- classroom:{ambient:4.04,fog:'#d8d6c4',mistStart:4,mistEnd:84,sky:'#f9fafb',ground:'#eadccb',fill:.46,teaching:.51,sunColor:'#fff1db',ceiling:'#ebe6e2',direct:7.42,exposure:1.43},
+ classroom:{ambient:4.04,fog:'#d8d6c4',mistStart:4,mistEnd:84,sky:'#f9fafb',ground:'#eadccb',fill:.46,teaching:.51,sunColor:'#fff1db',ceiling:'#ebe6e2',direct:7.72,exposure:1.51},
  tiered:{ambient:4.30,sky:'#f6faff',ground:'#e1dfd8',fill:.30,teaching:.43,sunColor:'#fff9f1',ceiling:'#f5f8f7',direct:5.29,exposure:1.40},
  computer:{ambient:3.86,sky:'#e9f6ff',ground:'#d8d7d4',fill:.35,teaching:.48,sunColor:'#fff9ed',ceiling:'#e6e6e3',direct:5.55,exposure:1.37},
  toilet:{ambient:3.84,sky:'#f2f7fc',ground:'#c7cdd1',fill:.27,teaching:.37,sunColor:'#fbfffc',ceiling:'#e3e7ed',direct:4.92,exposure:1.25},
  hotpot:{ambient:3.84,sky:'#fff6ec',ground:'#d7c6b5',fill:.38,teaching:.42,sunColor:'#ffe8c7',ceiling:'#eee7db',direct:6.29,exposure:1.33},
  exam:{ambient:4.13,sky:'#f7f9fd',ground:'#e1dfdb',fill:.41,teaching:.51,sunColor:'#fff7ec',ceiling:'#f4f5f1',direct:5.72,exposure:1.37},
  cafeteria:{ambient:4.16,sky:'#f4f6f8',ground:'#e2d9c8',fill:.39,teaching:.44,sunColor:'#fff3d9',ceiling:'#f2f1e9',direct:6.27,exposure:1.39},
- bus:{ambient:3.26,fog:'#a5d9e9',sky:'#e0f2ff',ground:'#cec4ae',fill:.36,teaching:.31,sunColor:'#fff4e2',ceiling:'#ece8dd',direct:8.42,exposure:1.31},
+ bus:{ambient:3.26,fog:'#a5d9e9',sky:'#e0f2ff',ground:'#cec4ae',fill:.36,teaching:.31,sunColor:'#fff4e2',ceiling:'#ece8dd',direct:8.64,exposure:1.41},
  playground:{ambient:2.70,sky:'#daebff',ground:'#a3a16c',fill:.28,teaching:.26,sunColor:'#fff0d8',ceiling:'#d8deda',direct:8.16,exposure:1.27}
 };
 export function applyDayMapLighting(map,{ambient,sun,fill,teachingFill,ceilingMaterial}){
@@ -33,7 +33,7 @@ export function applyDayMapLighting(map,{ambient,sun,fill,teachingFill,ceilingMa
  ambient.color.set(profile.sky);ambient.groundColor.set(profile.ground);
  // Match the higher daylight exposure with a lower sky contribution.
  // Keep the overhead lamps and the teaching fill independent of the sun.
- const indirect=map==='playground'?.54:map==='bus'?.69:(map==='toilet'||map==='cleanup')?.72:.58;
+ const indirect=map==='playground'?.54:map==='bus'?.75:(map==='toilet'||map==='cleanup')?.72:.58;
  ambient.intensity=profile.ambient*indirect;
  fill.intensity=profile.fill*.66;teachingFill.intensity=profile.teaching;
  sun.color.set(profile.sunColor);sun.intensity=(profile.direct??4.45)*DAY_SUN_SCALE;
@@ -59,7 +59,7 @@ export function placeCampusSun(map,sun,track){
   if(map==='classroom'){
    // The transom crosses the front aisle. The narrower vertical span
    // resolves the thin chair legs without increasing the shadow texture.
-   sun.position.set(-17,6.44,.92);
+   sun.position.set(-17,6.44,1.2);
   }else if(map==='cleanup')sun.position.set(-17,5.45,3.1);
   else if(map==='tiered')sun.position.set(-17,8.36,1.18);
   else sun.position.set(-17,7.4,.4);
