@@ -2,9 +2,13 @@ import * as T from './vendor/three.module.js';
 import {radioAnchor,broadcastBeat,broadcastScale} from './campus-radio93.js?v=campus-337&rev=347';
 export function mountSchoolRadio(parent,{rounded,mat}){
  const root=new T.Group(),speaker=new T.Group();
- root.name='wall-radio-mount';speaker.name='wall-radio';root.add(speaker);parent.add(root);root.visible=false;
+ // Keep the bracket flush with the wall. The housing scales about its
+ // back face, independently of the beat and of the fixed interaction point.
+ const cabinet=new T.Group();
+ cabinet.scale.setScalar(1.30);
+ root.name='wall-radio-mount';speaker.name='wall-radio';root.add(cabinet);cabinet.add(speaker);parent.add(root);root.visible=false;
  const black=mat('#19181b',{roughness:.72}),rim=mat('#423833',{roughness:.65}),orange=mat('#e99123',{roughness:.62});
- rounded(black,[0,-.08,-.045],[.16,.47,.10],.014,null,root);
+ rounded(black,[0,-.10,-.045],[.208,.59,.10],.014,null,root);
  rounded(black,[0,0,.083],[.36,.54,.18],.019,null,speaker);
  const cone=new T.Mesh(new T.LatheGeometry([[.147,.017],[.133,.029],[.124,.025],[.065,0],[.049,.011],[0,.013]].map(([r,h])=>new T.Vector2(r,h)),30),orange);
  cone.rotation.x=Math.PI/2;cone.position.set(0,.014,.187);speaker.add(cone);
@@ -16,6 +20,8 @@ export function mountSchoolRadio(parent,{rounded,mat}){
    if(!root.visible)return;
    if(oldMap!==map||oldCorner!==state.radioCorner){
     const a=radioAnchor(map,state.radioCorner);
+    // At maximum excursion the coach header sits just above the cabinet.
+    cabinet.position.y=map==='bus'?-.108:0;
     root.position.set(a.x,a.y,a.z);root.rotation.y=a.yaw;oldMap=map;oldCorner=state.radioCorner;
    }
    speaker.scale.setScalar(broadcastScale(broadcastBeat(state)).height);

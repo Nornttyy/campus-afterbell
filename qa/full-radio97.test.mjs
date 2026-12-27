@@ -85,7 +85,7 @@ test('indoor rooms have a single wall speaker whose scale follows the same beat 
  const {hotpotHelpers}=await import('./hotpot70-helpers.mjs');
  const root=new T.Group(),helpers=hotpotHelpers(root),radio=mountSchoolRadio(root,helpers);
  try{
-  for(const map of ['classroom','night','computer','tiered','toilet','exam','cafeteria','bus','dorm','pool','hotpot']){
+  for(const map of ['classroom','night','computer','tiered','toilet','exam','cafeteria','bus','dorm','pool','hotpot','cleanup']){
    const positions=new Set();
    for(let corner=0;corner<4;corner++){
     for(const time of [10,10.5,10.8]){
@@ -95,9 +95,14 @@ test('indoor rooms have a single wall speaker whose scale follows the same beat 
      assert.equal(radio.target.rotation.y,a.yaw);assert.equal(root.children.filter(o=>o.visible).length,1);
      assert.equal(box.scale.x,broadcastScale(broadcastBeat(s)).height);
      assert.equal(box.scale.z,box.scale.x);
+     const scale=box.getWorldScale(new T.Vector3());
+     assert.ok(Math.abs(scale.x-1.30*box.scale.x)<1e-6);
+     assert.ok(Math.abs(scale.y-scale.x)<1e-6&&Math.abs(scale.z-scale.x)<1e-6);
+     const center=box.getWorldPosition(new T.Vector3());
+     assert.ok(Math.abs(center.y-a.y+(map==='bus'?.108:0))<1e-6);
     }
    }
-   assert.equal(positions.size,map==='bus'?1:4);
+   assert.equal(positions.size,map==='bus'||map==='cleanup'?1:4);
   }
  }finally{radio.dispose();helpers.dispose();}
 });

@@ -33,7 +33,7 @@ export function createCampusWallProps({parent,teachingWall,mat,box,rounded,mesh,
  const pin=new T.CircleGeometry(.013,16);assets.add(pin);mesh(pin,ink,[0,0,.052],[1,1,1],null,clock);
  // Front-wall fittings seen from the aisle and the rear seats in ordinary-class gameplay.
  const ordinaryFront=new T.Group();ordinaryFront.name='ordinary-class-front-fittings';
- const speaker=new T.Group();speaker.name='classroom-front-pa';speaker.position.set(-3.23,3.99,8.797);speaker.rotation.y=Math.PI;ordinaryFront.add(speaker);
+ const speaker=new T.Group();speaker.name='classroom-front-pa';speaker.position.set(-3.23,3.99,8.797);speaker.rotation.y=Math.PI;speaker.scale.setScalar(1.18);ordinaryFront.add(speaker);
  const enamel=mat('#e6dec9',{roughness:.69});
  rounded(enamel,[0,0,.096],[.75,.48,.192],.015,null,speaker);
  const grille=texture(192,128,(ctx,w,h)=>{
