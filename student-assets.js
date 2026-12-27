@@ -4,12 +4,12 @@ import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-300
 import {fitRestingHands} from './student-rest-hands184.js?v=campus-334&rev=337';
 import {useViewHandShadows} from './view-hand-shading318.js?v=campus-318&rev=345';
 import {useStudentHandSkin,useTeacherWristSkin} from './first-person-skin112.js?v=campus-281&rev=281';
-import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=347';
+import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=349';
 import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
 import {servingFrames} from './serving-pose206.js?v=campus-206&rev=206';
 import {setHeldDish} from './hotpot-food94.js?v=campus-94&rev=206';
 import {createStudentSize} from './student-size73.js?v=campus-300&rev=337';
-import {createFacialEffects} from './facial-effects64.js?v=campus-300&rev=328';
+import {createFacialEffects} from './facial-effects64.js?v=campus-300&rev=349';
 import {requireModelBudget} from './model-budget64.js';
 import {WRITING_PROPS} from './writing-props58.js?v=campus-83';
 import {WRITING_GRIPS,PAGE_GRIPS} from './writing-grips58.js?v=campus-83&rev=200';
@@ -31,7 +31,7 @@ import {createSeatedHandClearance} from './seated-hand-clearance.js?v=campus-249
 import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-300&rev=306';
 import {createSchoolPen,SCHOOL_PEN,createPenFingerContact,penTwirlQuaternion} from './pen-motion.js?v=campus-117&rev=191';
 import {createStudentFaceShape} from './student-face-shape75.js?v=campus-285&rev=285';
-import {createStudentEyes} from './student-eyes56.js?v=campus-297&rev=297';
+import {createStudentEyes} from './student-eyes56.js?v=campus-297&rev=349';
 import {createStudyBook,writingPageY} from './study-book58.js?v=campus-281&rev=281';
 import {NORMAL_WALK_SPEEDS,normalWalkCycleRate} from './movement55.js?v=campus-299&rev=309';
 import {writingStroke,thirdPersonPenTime} from './study-motion64.js?v=campus-280&rev=280';
@@ -299,7 +299,7 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
   saveThrowBone(wrist);aimBone(arm,fore,root.clone().addScaledVector(direction,along).addScaledVector(pole,height));aimBone(fore,wrist,target);
   wrist.quaternion.copy(wrist.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(wristRotation));arm.updateWorldMatrix(true,true);
  }
- const currentPenOffset=V(),eyeTarget=V(),gripTurn=new T.Quaternion();
+ const currentPenOffset=V(),gripTurn=new T.Quaternion();
  let pageGripWeight=0;
  function poseWritingStroke(time,enabled){
   if(!motionProfile.writeContact42||pageGripWeight<.0001)return;
@@ -525,12 +525,6 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
   }
   pencil.visible=!bookPose.active&&captivity==='free'&&(heldPen||isSeated&&hasDesk&&mood==='writing'&&(weights.Write||0)>.6);
 
-  if(eyes.setGaze){
-   let target=null;
-   if(study==='writing'&&pencil.visible)target=schoolPen.localToWorld(eyeTarget.set(0,SCHOOL_PEN.tipY,0));
-   else if(study==='reading')target=studyBook.pageCenter(eyeTarget);
-   eyes.setGaze(headLook.yaw,headLook.pitch,target);
-  }
   faceEffects.update({stunned:faceStunned||captivity==='stunned',inkLeft:faceInkLeft},dt,reset);
  }
  update(0);return{group,head,bones,update,seated,

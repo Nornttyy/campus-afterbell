@@ -573,8 +573,6 @@ export function createStudent(options={}) {
     const eyeScale=Math.max(.07,1-blink*.96);
     for(const eye of headData.eyes) {
       eye.group.scale.y=eyeScale;
-      eye.iris.position.x=THREE.MathUtils.lerp(eye.iris.position.x,Math.sin(time*.41)*.009+(mood==='writing'?-.006:0),faceAlpha);
-      eye.iris.position.y=THREE.MathUtils.lerp(eye.iris.position.y,mood==='writing'?-.018:-.003+Math.sin(time*.3)*.005,faceAlpha);
     }
     headData.brows[0].position.y=THREE.MathUtils.lerp(headData.brows[0].position.y,headData.browBases[0]+(mood==='hero'?.018:0)+Math.sin(time*.7)*.002,faceAlpha);
     headData.brows[1].rotation.z=THREE.MathUtils.lerp(headData.brows[1].rotation.z,(mood==='hero'?-.12:.07)+Math.sin(time*.6)*.015,faceAlpha);

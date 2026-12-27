@@ -1,12 +1,11 @@
 import {bindTeacherFace} from './workshop-teacher-face312.js?v=campus-312&rev=312';
-import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=347';
+import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=349';
 import {bindWorkshopUniform} from './workshop-uniform309.js?v=campus-334&rev=347';
-import {BufferAttribute,Color,MathUtils,Matrix4,Quaternion,Vector2,Vector3} from './vendor/three.module.js';
+import {BufferAttribute,Color,MathUtils,Matrix4,Quaternion,Vector3} from './vendor/three.module.js';
 import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=347';
 
-// Coordinates on the original head, in Blender's modelling units. The pupil
-// is inset behind the convex surface. Projecting from there gives the same
-// parallax on a turning, skinned head and in a character portrait.
+// Each convex eye carries a fixed pupil in the head's rest coordinates.
+// The pose and camera project the entire surface together.
 const eyes={
  boy:[64.25,10,6.025], glasses:[64.25,10,4.2],
  girl:[62.25,9,8.1], ponytail:[63,12,11.3]
@@ -155,7 +154,6 @@ function complexionShader(shader,role,profile){
  shader.uniforms.castSkinTone={value:new Color(...profile.tone)};
  const varying='varying vec4 skinPoint;\n';
  // Both skin and sclera follow the same orbit in the head's bind pose.
- // The pupil moves independently when the character looks at an object.
  const orbit=`vec2 eyeSocket300(vec2 p){
   return (vec2(abs(p.x),p.y)-vec2(${x}.,${y}.))/vec2(${w}.,${h}.);
  }\n`;
@@ -384,8 +382,6 @@ export function prepareCast300(model){
  useCharacterBaseColor(model);
  let head,castUnit,variant;
  const hands=model.getObjectByName('Hands');
- const eyeOrigin=new Vector3();
- const gaze={value:new Vector2()},direction=new Vector3(),headSpace=new Matrix4();
  const lids={value:0},ink={value:0},owned=[];
  model.traverse(mesh=>{
   if(!mesh.isSkinnedMesh)return;
@@ -396,7 +392,7 @@ export function prepareCast300(model){
    }else if(mesh!==hands)mesh.material.userData.sceneDaylight=true;
    return;
   }
-  const role=mesh.userData.cast300,eye=eyes[role],glasses=role==='glasses';
+  const role=mesh.userData.cast300,eye=eyes[role];
   variant=role;
   const profile=complexions[role];
   if(profile)bindComplexion(mesh.geometry,profile);
@@ -407,30 +403,24 @@ export function prepareCast300(model){
   const source=mesh.material,material=mesh.material=source.clone();
   const wardrobe=bindWorkshopUniform(mesh,role);
   owned.push(material);
-  if(eye)owned.push(bindWorkshopHead({mesh,model,role,castUnit,head,gaze,lids,ink}));
+  if(eye)owned.push(bindWorkshopHead({mesh,model,role,castUnit,head,lids,ink}));
   material.defaultAttributeValues={campusOcclusion:[0]};
   material.userData.sceneDaylight=true;
   material.customProgramCacheKey=()=>source.customProgramCacheKey()+'-cast306-'+role;
   material.onBeforeCompile=(shader,renderer)=>{
    source.onBeforeCompile(shader,renderer);
    shader.uniforms.castLids=lids;shader.uniforms.castInk=ink;
-   shader.uniforms.castUnit={value:castUnit};shader.uniforms.castGaze=gaze;
+   shader.uniforms.castUnit={value:castUnit};
    const vary=(eye?'varying vec4 pattern300;\n':'')+'varying vec2 faceMask300; varying vec2 pupilRay300; varying float eyelidY300;\n';
-   shader.vertexShader=vary+(eye?'attribute vec4 _garment;\n':'')+'uniform float castUnit; uniform vec2 castGaze;\n'+shader.vertexShader.replace('#include <skinning_vertex>',`#include <skinning_vertex>
+   shader.vertexShader=vary+(eye?'attribute vec4 _garment;\n':'')+'uniform float castUnit;\n'+shader.vertexShader.replace('#include <skinning_vertex>',`#include <skinning_vertex>
     faceMask300=uv;
     eyelidY300=position.y;
     pupilRay300=vec2(0.);
     ${eye?`
      pattern300=_garment;
      if(uv.y>.5){
-      mat3 axes=mat3(modelViewMatrix*bindMatrixInverse*boneMatX*bindMatrix);
-      axes=mat3(normalize(axes[0]),normalize(axes[1]),normalize(axes[2]));
-      vec3 anchor=vec3(${eye[0].toFixed(3)}*sign(position.x),${(795+eye[1]).toFixed(3)},
-       ${glasses?'117.5':'109.8'}+${glasses?'6.5':'13.5'}*pow(abs(axes[0].z),6.));
-      vec3 delta=position/castUnit-anchor;
-      delta.xy-=castGaze;
-      pupilRay300=(axes*delta).xy;
-      eyelidY300=delta.y;
+      pupilRay300=vec2(abs(position.x),position.y)/castUnit-vec2(${eye[0].toFixed(3)},${(795+eye[1]).toFixed(3)});
+      eyelidY300=pupilRay300.y;
      }`:role==='male'?`
      // Project the dark cap in the head's bind space. A sidelong view
      // sees the actual curve of the eye, even in a second player's camera.
@@ -463,18 +453,8 @@ export function prepareCast300(model){
  if(hands&&complexions[variant]?.palm)hands.material=castPalms(hands.material,complexions[variant]);
  return {
   eyes:{
-   setGaze(yaw,pitch,target){
-    gaze.value.set(0,0);
-    if(!target||!head)return;
-    // Transform the nib/page centre back to the head's unposed coordinates.
-    head.bone.updateWorldMatrix(true,false);
-    headSpace.multiplyMatrices(head.bone.matrixWorld,head.inverse).invert();
-    direction.copy(target).applyMatrix4(headSpace).divideScalar(castUnit);
-    direction.sub(eyeOrigin.set(0,795+eyes[variant][1],110)).normalize();
-    gaze.value.set(direction.x,direction.y).multiplyScalar(variant==='glasses'?6:15);
-   },
-   diagnostics:()=>({enabled:!!head,inset:true,gaze:gaze.value.toArray()}),
-   dispose(){gaze.value.set(0,0);}
+   diagnostics:()=>({enabled:!!head,fixed:true,gaze:[0,0]}),
+   dispose(){}
   },
   update({stunned=false,inkLeft=0}={},dt=0,reset=false){
    const target=stunned?1:0;
