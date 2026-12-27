@@ -1,9 +1,9 @@
-import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-297&rev=345';
+import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-297&rev=346';
 import * as T from './vendor/three.module.js';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=298';
 import {SERVING_SOLIDS} from './upper-floors85.js?v=campus-296&rev=296';
 import {toiletPlanForSeats,TOILET_STALL_SIZE,stallPoint} from './toilet-layout70.js?v=campus-299&rev=334';
-import {CLASSROOM,CLASS_TURN,PODIUM,CORRIDOR,OFFICE,teachingRoomHeight,hasWideCourtyard,floorTiles} from './classroom-layout.js?v=campus-334&rev=341';
+import {CLASSROOM,CLASS_TURN,PODIUM,CORRIDOR,OFFICE,teachingRoomHeight,hasWideCourtyard,floorTiles} from './classroom-layout.js?v=campus-334&rev=346';
 // The three colour channels store window bounce near the floor, window bounce
 // at eye height, and light near the suspended tubes in each room. One bilinear
 // lookup covers the architecture on both desktop and touch devices.
@@ -670,7 +670,7 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[])
         // the dark radial halo that used to surround every chair foot.
         returnedLight*=diffuseShelter*mix(vec3(.84,.891,.94),vec3(.914,.904,.908),diffuseShelter);
         // A honed floor scatters sunlight broadly, even at grazing angles.
-        reflectedLight.directDiffuse*=1.22;
+        reflectedLight.directDiffuse*=1.39;
         reflectedLight.directSpecular*=.16;
        `:finish==='furniture'?`
         returnedLight=mix(returnedLight,vec3(.98,1.,.93),inner*.70);

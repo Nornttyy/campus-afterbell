@@ -192,12 +192,12 @@ export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={})
     const occupied=main?(!park||key===0||(key===-1&&bank===1)):(!atPlatform&&!park&&random()<.27);
     if(occupied){
      const style=main?primary:2+Math.floor(random()*2);
-     const w=main?15+random()*4:10+random()*4,depth=8+random()*4;
+     const w=main?12+random()*4:10+random()*4,depth=8+random()*4;
      // Keep the complete elevation behind the station at both stops.
      // Otherwise clipping individual pieces can leave fins without a wall.
-     const setback=main?12.5+random()*7:17+random()*4;
+     const setback=main?19+random()*6:21+random()*4;
      const z=nearZ+side*(setback+depth*.5);
-     const floors=main?3+Math.floor(random()*3):3+Math.floor(random()*2);
+     const floors=main?2+Math.floor(random()*3):2+Math.floor(random()*2);
      const h=floors*(main?2.72:2.68)+.34;
      const wall=main?(style?'#9cabb4':'#bdbbad'):PLASTER[Math.floor(random()*PLASTER.length)];
      tower(x,z,w,h,depth,side,style,wall,0,true);
@@ -218,7 +218,7 @@ export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={})
      const tz=nearZ+side*(5.6+random()*8);
      const wx=key*LENGTH+tx;
      if(side>0&&wx>stationX-14&&wx<stationX+21)continue;
-     tree(tx,tz,.72+random()*.59);
+     tree(tx,tz,.58+random()*.35);
     }
    }
    // A second, nearer line of crowns crosses the glass faster than
@@ -230,7 +230,7 @@ export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={})
     if(side>0&&wx>stationX-13&&wx<stationX+20)continue;
     if(lot===26&&verge()<.36)continue;
     const tz=axis+side*(13.85+verge()*3.28);
-    tree(tx,tz,.78+verge()*.59,verge);
+    tree(tx,tz,.52+verge()*.32,verge);
     // A low mass of shaded leaves links the verge to the tree trunks.
     // Reuse the foliage batch and keep the station and sidewalk clear.
     for(const dx of [-1.9,-.34,1.2,2.76]){
@@ -245,7 +245,7 @@ export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={})
    for(let j=0;j<5;j++){
     const x=(j+.5)*LENGTH/5+(canopy()-.5)*5;
     const z=axis+side*(20.4+canopy()*2.15);
-    const ry=1.45+canopy()*1.36;
+    const ry=.96+canopy()*.79;
     const color=TREE[Math.floor(canopy()*TREE.length)];
     put('foliage',color,x,ry*.74,z,3.85+canopy()*2.2,ry,2.33,canopy()*.32);
    }
@@ -259,17 +259,17 @@ export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={})
    }
    // Towers occupy two deeper streets. Step-backs vary independently of the
    // near buildings so neither window sees the same repeated block receding.
-   const count=park?1:2;
+   const count=park?0:1;
    for(let i=0;i<count;i++){
     const x=(i+.5)*LENGTH/count+(random()-.5)*6;
     const w=11+random()*5,d=9+random()*6;
-    const z=nearZ+side*(34+d*.5+random()*6);
-    const h=11+random()*17,style=Math.floor(random()*4);
+    const z=nearZ+side*(40+d*.5+random()*5);
+    const h=7+random()*9,style=Math.floor(random()*4);
     tower(x,z,w,h,d,side,style,PLASTER[style]);
     if(random()<.32)tower(x+.37,z,w*.69,2.6+random()*4,d*.66,side,style,'#a7b7bf',h+.17);
    }
    const distantX=12+random()*24,distantZ=nearZ+side*(62+random()*10);
-   tower(distantX,distantZ,11+random()*8,18+random()*22,11,side,1,'#aebfca');
+   tower(distantX,distantZ,10+random()*7,10+random()*12,11,side,1,'#aebfca');
   }
   for(const [kind,batch] of Object.entries(slot.batches)){
    batch.count=counts[kind];batch.instanceMatrix.needsUpdate=true;if(batch.instanceColor)batch.instanceColor.needsUpdate=true;if(kind==='windows')batch.geometry.getAttribute('elevation').needsUpdate=true;batch.computeBoundingSphere();

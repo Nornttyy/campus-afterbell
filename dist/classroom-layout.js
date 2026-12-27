@@ -1,6 +1,6 @@
-import {cleaningBins} from './cleanup215.js?v=campus-337&rev=341';
+import {cleaningBins} from './cleanup215.js?v=campus-337&rev=346';
 import {POOL_HALL,POOL_SEATS,POOL_BOARD,POOL_POSTS,POOL_WALLS,POOL_FIXTURES,poolFloor} from './pool-layout.js?v=campus-117&rev=180';
-import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,moveOnBus} from './bus-layout86.js?v=campus-299&rev=341';
+import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,moveOnBus} from './bus-layout86.js?v=campus-299&rev=346';
 import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-296&rev=296';
 import {STUDENT_PROPORTIONS} from './student-proportions73.js?v=campus-83';
 import {hotpotLayout,diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=298';
@@ -295,8 +295,8 @@ export function createSeatLayout(seed=73,arrangement=null,map='classroom'){
  // correction to an outer bank cannot pull adjoining edges apart.
  const halfPair=.625,midX=CLASS_TURN.x/2;
  const standard=kind==='classroom'||kind==='night';
- const pair=(x,z,yaw=0)=>{
-  for(const side of [-1,1])raw.push({deskX:x+side*halfPair,deskZ:z,yaw});
+ const pair=(x,z,yaw=0,halfWidth=halfPair)=>{
+  for(const side of [-1,1])raw.push({deskX:x+side*halfWidth,deskZ:z,yaw});
  };
  const add=(x,z,yaw=0)=>raw.push({deskX:mapKind(map)==='tiered'?(x< -3?x+.15:x):x< -3?x+.45:x,deskZ:z,yaw});
  if(pattern==='lab-islands'){
@@ -367,9 +367,21 @@ export function createSeatLayout(seed=73,arrangement=null,map='classroom'){
   blocks.forEach(({x,z},i)=>{
    const n=counts[i];
    if(n===4){
-    for(const dz of [-.44,.44]){
+    // The four tops read as a single island at 01:40 (BV1LsWj6eEEU).
+    // Leave a narrow joint in both directions and keep the centre fixed.
+    const joined=kind==='classroom'&&pattern==='quads';
+    const halfRow=joined?.428:.44,halfTop=joined?.604:halfPair;
+    // At 01:30–02:20 the two front groups and the middle group by the
+    // corridor sit across the room. The back row faces along its length.
+    if(joined&&(i>=6||i===3)){
+     for(const side of [-1,1])for(const end of [-1,1]){
+      raw.push({deskX:x+side*halfRow,deskZ:z+end*halfTop,yaw:-side*Math.PI/2});
+     }
+     return;
+    }
+    for(const dz of [-halfRow,halfRow]){
      const yaw=dz>0?Math.PI:0;
-     if(standard)pair(x,z+dz,yaw);
+     if(standard)pair(x,z+dz,yaw,halfTop);
      else for(const dx of [-halfPair,halfPair])add(x+dx,z+dz,yaw);
     }
    }else if(n===2){

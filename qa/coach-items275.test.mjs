@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {SoloStudentRound} from '../dist/solo-round.js';
-import {BUS,BUS_SEATS} from '../dist/bus-layout86.js';
+import {BUS,BUS_SEATS,BUS_ALL_SEATS} from '../dist/bus-layout86.js';
 import {updateLayoutDoors} from '../dist/classroom-layout.js';
 import {advanceLoose,spawnLoose,canPick} from '../dist/field-items116.js';
 import {projectileVolumes} from '../dist/smoke-physics.js';
@@ -36,13 +36,18 @@ test('when a loose object slides down a flight it becomes a lower deck pickup',(
  assert.ok(canPick(r,{...p,x:box.x,z:box.z,busDeck:0},box));
 });
 
-test('food packaging starts above the actual floor, including the four tabletop positions and both cubicles',()=>{
- for(const id of [0,16,17,18,19,20,38,39]){
+test('only food from the two coach cubicles drops retrievable packaging on their floor',()=>{
+ for(const {id} of BUS_ALL_SEATS){
   const r=coach(),p=r.player,s=r.seats[id];
   Object.assign(p,{x:s.x,z:s.z,yaw:s.yaw,seatId:id,busDeck:s.busDeck,seated:true});
   r._completeAction(p,{id:0,action:'chips',progress:2});
   const wrap=[...r.groundItems.values()].find(i=>i.action==='foodWaste');
-  assert.ok(wrap.y>s.supportHeight+(s.surface==='bus-table'?BUS.table.top:0),'release '+id);
+  if(s.surface!=='toilet'){
+   assert.equal(wrap,undefined,'no wrapper at passenger seat '+id);
+   assert.ok(r.score>0,'still earns points '+id);
+   continue;
+  }
+  assert.ok(wrap.y>s.supportHeight,'release '+id);
   settle(r);
   assert.ok(wrap.y>=s.supportHeight,'support '+id);assert.equal(wrap.busDeck,s.busDeck);
   assert.ok(canPick(r,p,wrap),'within reach '+id);

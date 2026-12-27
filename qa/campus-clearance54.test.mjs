@@ -95,7 +95,7 @@ test('computer stations retain a physical gap in face-to-face four-table layouts
  const scene=new T.Scene(),materials=[],mat=(color,options={})=>{const m=new T.MeshStandardMaterial({color,...options});materials.push(m);return m;};
  const box=(m,p,s,r,parent)=>{const mesh=new T.Mesh(new T.BoxGeometry(...s),m);mesh.position.set(...p);if(r)mesh.rotation.set(...r);parent.add(mesh);return mesh;};
  const variants=createRoomVariants({scene,mat,box,rounded:(m,p,s,rad,r,parent)=>box(m,p,s,r,parent),texture:()=>new T.Texture(),bakeStatic:()=>{}});
- try{for(const pattern of LAYOUT_PATTERNS){variants.setMap('computer');variants.setSeats(createSeatLayout(73,pattern));scene.updateMatrixWorld(true);const entries=[...variants.stations].filter(([,o])=>o.visible).map(([id,o])=>({id,box:bounds(o)}));for(let i=0;i<entries.length;i++)for(let j=i+1;j<entries.length;j++)assert.equal(overlaps(entries[i].box,entries[j].box),false,`${pattern}: lab station ${entries[i].id}/${entries[j].id}`);}}
+ try{for(const pattern of [...LAYOUT_PATTERNS,'lab-islands','lab-cross']){variants.setMap('computer');variants.setSeats(createSeatLayout(73,pattern,'computer'));scene.updateMatrixWorld(true);const entries=[...variants.stations].filter(([,o])=>o.visible).map(([id,o])=>({id,box:bounds(o)}));for(let i=0;i<entries.length;i++)for(let j=i+1;j<entries.length;j++)assert.equal(overlaps(entries[i].box,entries[j].box),false,`${pattern}: lab station ${entries[i].id}/${entries[j].id}`);}}
  finally{variants.dispose();scene.traverse(o=>o.geometry?.dispose());materials.forEach(m=>m.dispose());}
 });
 
