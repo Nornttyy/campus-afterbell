@@ -1,3 +1,4 @@
+import {createStudentPenGrip} from './pen-grip352.js?v=campus-352&rev=352';
 import {isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
 import {createEnergyOrb,presentEnergyOrb} from './workshop-orbs309.js?v=campus-309&rev=309';
 import {servingBase} from './serving-pose206.js?v=campus-206&rev=206';
@@ -556,6 +557,7 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
   }
   const articulation=arms.map((arm,i)=>createFirstPersonHandMotion(arm.hand,i?1:-1));
   const supports=arms.map(arm=>createHandSupport(arm.hand));
+  const studentPen=studentView&&createStudentPenGrip(arms[1].hand);
   const wholeGrips=arms.map((arm,i)=>createWholePalmGrip(arm.hand,i?1:-1,Boolean(studentView)));
   const props=Object.fromEntries(HAND_ITEM_KINDS.map(kind=>[kind,createDeskItem(kind)]));Object.values(props).forEach(p=>group.add(p));
   if(studentView)arms[0].hand.shadeGrip?.(props);
@@ -721,6 +723,8 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
     const writing=active==='pen'&&engaged&&seated&&penWriting;
     penWriteBlend=writing||examPen?1:0;
     if(active==='pen'&&engaged&&!penWriteBlend)penAge+=dt;
+    else if(studentPen)penAge=0;
+    props.pen.userData.tripod=Boolean(studentPen&&!examPen);
     if(engaged&&(holding||writing)&&use>.94)useTime+=dt;else if(extension<.05)useTime=0;
     using=smooth(using,engaged&&(holding||writing)?1:0,dt,14);
     const eating=active!=='hotpotPlate'&&active!=='foodWaste'&&FOOD_ITEM_KINDS.includes(active)&&engaged&&holding&&(effectiveEating===null||effectiveEating||active==='gum');
@@ -905,27 +909,32 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
       group.updateMatrix();const inv=group.matrix.clone().invert(),invQ=group.quaternion.clone().invert();
       const stroke=writingStroke(useTime),line=Math.sin(useTime*1.9),x=.135+2.14*stroke.x,z=-.81-2*stroke.z;
       const tip=examPen?v(examPen.x+.016*Math.sin(useTime*11),(examPen.y??.887)-1.43+(writing?.004:.026),examPen.z+.006*line):v(x,writingPageY(x)-1.43,z);
-      const spin=penAge*Math.PI*2/1.6,twirl=1-penWriteBlend;
-      const writeQ=new THREE.Quaternion().setFromEuler(new THREE.Euler(.24+.025*Math.sin(useTime*7.1),-.10,-.32));
-      const penQ=penTwirlQuaternion(penAge).slerp(writeQ,penWriteBlend);
-      const palmQ=new THREE.Quaternion().setFromEuler(new THREE.Euler(1.65,-.60,.50)).slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(-1,.55,.18)),penWriteBlend);
-      const centre=tip.clone().sub(v(0,-.0875,0).applyQuaternion(writeQ));
-      const contact=v(0,SCHOOL_PEN.gripY,-SCHOOL_PEN.gripRadius),writeIndex=centre.clone().add(contact.clone().applyQuaternion(writeQ));
-      const index=v(.175,-.34+.008*Math.sin(spin),-.59).lerp(writeIndex,penWriteBlend);
-      hand.setCurl(.98);hand.setFingerCurl?.('Index',1-.12*twirl+.06*Math.sin(spin)*twirl);hand.setFingerCurl?.('Middle',.96-.10*Math.sin(spin-.6)*twirl);hand.setFingerCurl?.('Pinky',.84);
-      articulation[1].apply({parent:group,empty:true,movement:twirl*.25,phase:spin});
-      const wrist=index.sub(hand.indexTip().multiplyScalar(hand.group.scale.x).applyQuaternion(palmQ));
-      if(seated)hand.group.position.lerp(wrist.applyMatrix4(inv),weight);
-      else if(!authored){
-        const swing=movement*Math.sin(walkPhase);
-        hand.group.position.copy(v(.24,crouched?-.19:-.84+.025*swing,-.19+.08*swing).applyMatrix4(inv));
+      if(pen.userData.tripod){
+        articulation[1].restore();
+        studentPen(pen,tip,writing,penAge,useTime,seated,inv,invQ);
+      }else{
+        const spin=penAge*Math.PI*2/1.6,twirl=1-penWriteBlend;
+        const writeQ=new THREE.Quaternion().setFromEuler(new THREE.Euler(.24+.025*Math.sin(useTime*7.1),-.10,-.32));
+        const penQ=penTwirlQuaternion(penAge).slerp(writeQ,penWriteBlend);
+        const palmQ=new THREE.Quaternion().setFromEuler(new THREE.Euler(1.65,-.60,.50)).slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(-1,.55,.18)),penWriteBlend);
+        const centre=tip.clone().sub(v(0,-.0875,0).applyQuaternion(writeQ));
+        const contact=v(0,SCHOOL_PEN.gripY,-SCHOOL_PEN.gripRadius),writeIndex=centre.clone().add(contact.clone().applyQuaternion(writeQ));
+        const index=v(.175,-.34+.008*Math.sin(spin),-.59).lerp(writeIndex,penWriteBlend);
+        hand.setCurl(.98);hand.setFingerCurl?.('Index',1-.12*twirl+.06*Math.sin(spin)*twirl);hand.setFingerCurl?.('Middle',.96-.10*Math.sin(spin-.6)*twirl);hand.setFingerCurl?.('Pinky',.84);
+        articulation[1].apply({parent:group,empty:true,movement:twirl*.25,phase:spin});
+        const wrist=index.sub(hand.indexTip().multiplyScalar(hand.group.scale.x).applyQuaternion(palmQ));
+        if(seated)hand.group.position.lerp(wrist.applyMatrix4(inv),weight);
+        else if(!authored){
+          const swing=movement*Math.sin(walkPhase);
+          hand.group.position.copy(v(.24,crouched?-.19:-.84+.025*swing,-.19+.08*swing).applyMatrix4(inv));
+        }
+        hand.group.quaternion.slerp(invQ.clone().multiply(palmQ),weight);
+        hand.group.updateMatrix();
+        pen.quaternion.copy(invQ).multiply(penQ);
+        pen.position.copy(hand.indexTip().applyMatrix4(hand.group.matrix)).sub(contact.clone().applyQuaternion(pen.quaternion));
+        const thumbTarget=contactPoint(pen,v(.006,SCHOOL_PEN.gripY,.008)).applyMatrix4(hand.group.matrix.clone().invert());articulation[1].pinchThumb(thumbTarget,weight);
+        if(!group.userData.fitPenOffline)articulation[1].fitPen(penAge,penWriteBlend,weight);
       }
-      hand.group.quaternion.slerp(invQ.clone().multiply(palmQ),weight);
-      hand.group.updateMatrix();
-      pen.quaternion.copy(invQ).multiply(penQ);
-      pen.position.copy(hand.indexTip().applyMatrix4(hand.group.matrix)).sub(contact.clone().applyQuaternion(pen.quaternion));
-      const thumbTarget=contactPoint(pen,v(.006,SCHOOL_PEN.gripY,.008)).applyMatrix4(hand.group.matrix.clone().invert());articulation[1].pinchThumb(thumbTarget,weight);
-      if(!group.userData.fitPenOffline)articulation[1].fitPen(penAge,penWriteBlend,weight);
       // The other hand rests beside the page instead of gripping invisible food.
       if(seated){const left=arms[0].hand;left.group.position.lerp(v(-.24,-.46,-.66).applyMatrix4(inv),weight);left.group.quaternion.slerp(invQ.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.15,0,-.10))),weight);left.setCurl(.14);}
       pen.visible=extension>.62&&!caught;
@@ -1130,7 +1139,7 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
           oneHandedBook,pickupAge:time-pickedUpAt,viewMount:wholeGrips[0].viewMount?.(active)});
       }
     }
-    if(studentView&&writing&&!examPen&&arms[1].hand.group.userData.ponytailGrip){
+    if(!studentPen&&studentView&&writing&&!examPen&&arms[1].hand.group.userData.ponytailGrip){
       studentView.fitWritingHand(arms[1].hand.group,props.pen);
     }
     if(engaged&&props[active].visible){
