@@ -1,74 +1,59 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-function profile(t,search=''){
- const reads=[];
- const local=new Map(),session=new Map();
- const storage=data=>({
-  getItem(key){reads.push(key);return data.get(key)??null;},
-  setItem(key,value){data.set(key,value);}
- });
- for(const [name,value] of Object.entries({location:{search},localStorage:storage(local),sessionStorage:storage(session)})){
-  const descriptor=Object.getOwnPropertyDescriptor(globalThis,name);
-  Object.defineProperty(globalThis,name,{configurable:true,value});
-  t.after(()=>{if(descriptor)Object.defineProperty(globalThis,name,descriptor);else delete globalThis[name];});
- }
- return {local,session,reads};
-}
-let version=0;
-const load=()=>import('../dist/held-size338.js?test='+ ++version);
+const items=['snack','chips','noodles','gum','drink','banana','lunch','burger','phone','ink','smoke','flash','bananaPeel'];
 
-test('all held items keep independent sizes across reloads with no storage reads while rendering',async t=>{
- const {local,reads}=profile(t);
- local.set('campus-controls-v1','unchanged');
- const first=await load();
- const items=['snack','chips','noodles','gum','drink','banana','lunch','burger','phone','ink','smoke','flash','bananaPeel'];
- assert.deepEqual(Object.keys(first.HELD_ITEMS),items);
- for(const [i,kind] of items.entries()){
-  assert.equal(first.heldSize(kind),'normal');
-  assert.equal(first.setHeldSize(kind,i%2?'small':'large'),true);
+test('each student prop has one authored scale, grip position and set of finger bends',async()=>{
+ const {studentCarryFits}=await import('../dist/student-carry338.js');
+ assert.deepEqual(Object.keys(studentCarryFits).sort(),[...items].sort());
+ for(const kind of items){
+  const fit=studentCarryFits[kind];
+  assert.ok(Number.isFinite(fit.viewScale)&&fit.viewScale>0,kind);
+  assert.equal(fit.position.length,3,kind);
+  assert.ok(fit.position.every(Number.isFinite),kind);
+  for(const digit of ['Index','Middle','Pinky','Thumb']){
+   const chain=fit.profile[digit];
+   assert.equal(chain.length,digit==='Thumb'?5:4,kind+' '+digit);
+   assert.ok(chain.every(Number.isFinite),kind+' '+digit);
+  }
  }
- const next=await load();
- const count=reads.length;
- for(let frame=0;frame<300;frame++)for(const [i,kind] of items.entries())assert.equal(next.heldSize(kind),i%2?'small':'large');
- assert.equal(reads.length,count);
- next.setHeldSize('snack','normal');
- assert.equal(next.heldSize('snack'),'normal');
- assert.equal(next.heldSize('chips'),'small');
- assert.equal(next.resetHeldSizes(),true);
- const reset=await load();
- for(const kind of items)assert.equal(reset.heldSize(kind),'normal');
- assert.equal(local.get('campus-controls-v1'),'unchanged');
 });
 
-test('qaControls stores only in the QA session and never reads the player profile',async t=>{
- const {local,session,reads}=profile(t,'?qaControls=1');
- local.set('campus-held-size-v1','{"chips":"large"}');
- const qa=await load();
- assert.equal(qa.heldSize('chips'),'normal');
- qa.setHeldSize('chips','small');
- assert.equal((await load()).heldSize('chips'),'small');
- assert.deepEqual([...session.keys()],['campus-held-size-qa-v1']);
- assert.deepEqual(new Set(reads),new Set(['campus-held-size-qa-v1']));
- globalThis.location.search='';
- assert.equal((await load()).heldSize('chips'),'large');
+test('old prop preferences cannot override the game or change the touch controls',async t=>{
+ const accesses=[];
+ const storage={
+  getItem(key){
+   accesses.push(key);
+   if(key.startsWith('campus-held-size'))return '{"chips":"small","gum":"large"}';
+   if(key.startsWith('campus-controls'))return '{"touch":{"size":92}}';
+   return null;
+  },
+  setItem(key){accesses.push(key);}
+ };
+ const location={search:''};
+ for(const [key,value] of Object.entries({location,localStorage:storage,sessionStorage:storage})){
+  const previous=Object.getOwnPropertyDescriptor(globalThis,key);
+  Object.defineProperty(globalThis,key,{value,configurable:true});
+  t.after(()=>{if(previous)Object.defineProperty(globalThis,key,previous);else delete globalThis[key];});
+ }
+ for(const search of ['','?qaControls=1']){
+  location.search=search;
+  const {readControls}=await import('../dist/control-settings64.js'+search);
+  await import('../dist/game-actors.js'+search);
+  assert.equal(readControls().touch.size,92);
+ }
+ assert.ok(!accesses.some(key=>key.startsWith('campus-held-size')));
 });
 
-test('invalid profiles are ignored and blocked storage leaves the in-memory setting usable',async t=>{
- const {local}=profile(t);
- local.set('campus-held-size-v1','{"banana":"big","ink":"small","other":"large"}');
- const settings=await load();
- assert.equal(settings.heldSize('banana'),'normal');
- assert.equal(settings.heldSize('ink'),'small');
- assert.equal(settings.heldSize('other'),'normal');
- assert.equal(settings.setHeldSize('ink','huge'),false);
- assert.equal(settings.heldSize('ink'),'small');
- local.set('campus-held-size-v1','{');
- assert.equal((await load()).heldSize('ink'),'normal');
- Object.defineProperty(globalThis,'localStorage',{configurable:true,get(){throw Error('blocked');}});
- const blocked=await load();
- assert.equal(blocked.setHeldSize('snack','large'),false);
- assert.equal(blocked.heldSize('snack'),'large');
- assert.equal(blocked.resetHeldSizes(),false);
- assert.equal(blocked.heldSize('snack'),'normal');
+test('settings show keyboard and touch editing without any prop size controls',async t=>{
+ const {setupControlSettings}=await import('../dist/control-settings64.js');
+ const node=()=>Object.assign(new EventTarget(),{append(){},style:{setProperty(){}}});
+ const host=Object.assign(node(),{querySelectorAll:()=>[],querySelector:node});
+ const document=Object.assign(node(),{querySelector:s=>s==='#control-settings'?host:node(),createElement:node});
+ const controls=setupControlSettings({document,window:new EventTarget()});
+ t.after(()=>controls.dispose());
+ assert.match(host.innerHTML,/data-bind="interact"/);
+ assert.match(host.innerHTML,/id="edit-touch"/);
+ assert.match(host.innerHTML,/data-touch="size"/);
+ assert.doesNotMatch(host.innerHTML,/手持物大小|held-size/);
 });

@@ -90,8 +90,8 @@ export function createStudentViewPose(){
    palm.quaternion.premultiply(turn);
   },
   reset(){meal.reset();this.left=this.right=false;},
-  apply({group,arms,prop,kind,drawer,eyeHeight,seated,using,progress,oneHandedBook=false,pickupAge=Infinity,normalMount}){
-   const pose=normalMount&&fitted[kind]||poses[kind];
+  apply({group,arms,prop,kind,drawer,eyeHeight,seated,using,progress,oneHandedBook=false,pickupAge=Infinity,viewMount}){
+   const pose=viewMount&&fitted[kind]||poses[kind];
    const slide=drawer?.handle?.slide??drawer?.amount??0;
    const {centerX=0,centerZ=-.30,width=.93,depth=.60,lip=.811}=drawer??{};
    // Match the spare hand's depth at this desk. Both palms use the same
@@ -114,7 +114,7 @@ export function createStudentViewPose(){
      prop.position.copy(target);prop.quaternion.premultiply(turn);
      this.left=true;
     }
-    if(!normalMount||!this.left)return;
+    if(!viewMount||!this.left)return;
    }
    if(!pose&&!slide)return;
    inverse.copy(group.quaternion).invert();
@@ -122,17 +122,17 @@ export function createStudentViewPose(){
    if(pose){
     const [x,y,z,rx,ry,rz]=pose;
     let reach=0;
-    const snack=isSnack(kind),fittedFood=normalMount&&snack;
+    const snack=isSnack(kind),fittedFood=viewMount&&snack;
     const stroke=using&&snack?snackLift(progress):0;
     const hand=arms[0].hand.group;
-    const fittedCan=kind==='drink'&&!!normalMount;
-    if(kind==='drink'&&(normalMount||this.ordinary)){
-     if(normalMount&&using)meal.show(prop,kind);
+    const fittedCan=kind==='drink'&&!!viewMount;
+    if(kind==='drink'&&(viewMount||this.ordinary)){
+     if(viewMount&&using)meal.show(prop,kind);
      // Keep the can upright until use. Lift, take one sip, then lower it.
-     const lift=seated&&!normalMount?1-MathUtils.smoothstep(pickupAge,0,.24):0;
+     const lift=seated&&!viewMount?1-MathUtils.smoothstep(pickupAge,0,.24):0;
      const sip=using?MathUtils.smoothstep(progress,0,.16)*(1-MathUtils.smoothstep(progress,.86,1)):0;
      reach=Math.max(lift,sip);
-     target.set(-.063-.125*lift+.012*sip,-.314,-.049-.042*lift+(normalMount ? .007 : .026)*sip);
+     target.set(-.063-.125*lift+.012*sip,-.314,-.049-.042*lift+(viewMount ? .007 : .026)*sip);
      if(fittedCan)turn.copy(canRest).slerp(canRaised,sip);
      else angles.set(rx+.69*sip,ry,rz+.28*sip,'ZXY');
     }else if(fittedFood){
@@ -168,7 +168,7 @@ export function createStudentViewPose(){
     }
     if(!fittedCan&&!fittedFood){
      turn.setFromEuler(angles);
-     if(normalMount)turn.premultiply(tilt.identity().slerp(presentation,1-reach));
+     if(viewMount)turn.premultiply(tilt.identity().slerp(presentation,1-reach));
     }
     turn.premultiply(inverse).multiply(socket.copy(prop.quaternion).invert());
     const pick=this.ordinary&&drawer?.pickup&&pickupAge<.18&&(kind==='drink'||openFoods.has(kind))
@@ -178,11 +178,11 @@ export function createStudentViewPose(){
      target.lerp(socketPoint.set(p.x,p.y-eyeHeight,p.z),pick);
     }
     target.sub(group.position).applyQuaternion(inverse);
-    if(normalMount){
-     // The actor is the anchor. The size-specific mount must never pull
+    if(viewMount){
+     // The actor is the anchor. The prop mount must never pull
      // the wrist nearer the lens, even while lifting a can or taking a bite.
      grasp.copy(turn).multiply(hand.quaternion);
-     reference.fromArray(normalMount).multiply(hand.scale).applyQuaternion(grasp);
+     reference.fromArray(viewMount).multiply(hand.scale).applyQuaternion(grasp);
      target.sub(reference);
      socketPoint.copy(restingWrist).sub(group.position).applyQuaternion(inverse);
      target.lerp(socketPoint,(1-reach)*(1-pick));
