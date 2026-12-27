@@ -1,4 +1,5 @@
 import {CORRIDOR,LIFT,mapKind} from './classroom-layout.js?v=campus-334&rev=347';
+import {BUS_LIFT_OFFSET} from './bus-layout86.js?v=campus-299&rev=347';
 // Only in-game notices verified in the supplied screenshots / reference audit.
 // Never forward server text, AI observations or debug events into subtitles.
 export function referenceNotice(event, role) {
@@ -30,8 +31,10 @@ export function createHallNotice(){
   if(previous==='dismissal'&&stage==='gathering')return '课间休息！';
   if(stage!=='gathering'||!state.elevator?.used||state.elevator.phase!=='idle'||shown)return null;
   const {x,z}=state.player;
-  if(x>=LIFT.minX&&x<=LIFT.maxX&&z>=CORRIDOR.maxZ){inCabin=true;return null;}
-  if(inCabin&&z<CORRIDOR.maxZ){shown=true;return destinations[mapKind(state.map)]??null;}
+  const map=mapKind(state.map);
+  const doorZ=CORRIDOR.maxZ+(map==='bus'?BUS_LIFT_OFFSET:0);
+  if(x>=LIFT.minX&&x<=LIFT.maxX&&z>=doorZ){inCabin=true;return null;}
+  if(inCabin&&z<doorZ){shown=true;return destinations[map]??null;}
   return null;
  };
 }
