@@ -68,6 +68,7 @@ export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={})
  }
  // Counts cover the densest street section. Lights, curbs and window rows
  // are instanced; building a new section never allocates geometry or textures.
+ // At most (11 trees x 5 clumps + 12 shrubs + 5 distant clumps) per bank.
  const specs={ground:[box,solid,108,false],asphalt:[box,asphalt||fallbackRoad,2,false],shell:[box,solid,256,false],lamps:[lamp,solid,6,false],windows:[face,glazing,72,false],foliage:[crown,greenery,144,true],contact:[patch,contact,40,false]};
  const sections=Array.from({length:2*ROAD_RADIUS+1},()=>{
   const root=new T.Group();root.name='excursion-road-section';parent.add(root);
@@ -185,7 +186,7 @@ export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={})
    const bank=side>0?1:0,first=key===-1?bank:(key+bank)&1;
    const primary=key===0||key===-1?bank:Math.floor(random()*2);
    for(let i=0;i<2;i++){
-    const x=12+i*24+(random()-.5)*3;
+    const x=12+i*24+(random()-.5)*6;
     const main=i===first;
     const atPlatform=key===0||key===-1;
     const occupied=main?(!park||key===0||(key===-1&&bank===1)):(!atPlatform&&!park&&random()<.27);
@@ -194,7 +195,7 @@ export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={})
      const w=main?15+random()*4:10+random()*4,depth=8+random()*4;
      // Keep the complete elevation behind the station at both stops.
      // Otherwise clipping individual pieces can leave fins without a wall.
-     const setback=main?12.5+random()*4:17+random()*3;
+     const setback=main?12.5+random()*7:17+random()*4;
      const z=nearZ+side*(setback+depth*.5);
      const floors=main?3+Math.floor(random()*3):3+Math.floor(random()*2);
      const h=floors*(main?2.72:2.68)+.34;
@@ -225,17 +226,28 @@ export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={})
    // Use its own stream to avoid reshuffling the districts or buildings.
    const verge=sectionRandom(seed^(side<0?0x796b:0x635d),key);
    for(const lot of [10,26,42]){
-    const tx=lot+verge()*3,wx=key*LENGTH+tx;
+    const tx=lot-3+verge()*7,wx=key*LENGTH+tx;
     if(side>0&&wx>stationX-13&&wx<stationX+20)continue;
     if(lot===26&&verge()<.36)continue;
-    const tz=axis+side*(13.72+verge()*1.17);
-    tree(tx,tz,.72+verge()*.45,verge);
+    const tz=axis+side*(13.85+verge()*3.28);
+    tree(tx,tz,.78+verge()*.59,verge);
     // A low mass of shaded leaves links the verge to the tree trunks.
     // Reuse the foliage batch and keep the station and sidewalk clear.
     for(const dx of [-1.9,-.34,1.2,2.76]){
      const h=.76+.22*Math.cos(tx*dx);
      put('foliage',dx>0?'#657c44':'#58743a',tx+dx,h*.52,tz+.85*side,1.56,h,1.08,.55*dx);
     }
+   }
+   // A staggered line of foliage closes the bare horizon between blocks.
+   // Reuse the leaf batch at a second depth so the verge still moves past
+   // it. Stay behind the station and in front of the nearest facade.
+   const canopy=sectionRandom(seed^(side<0?0x3aae:0x74cb),key);
+   for(let j=0;j<5;j++){
+    const x=(j+.5)*LENGTH/5+(canopy()-.5)*5;
+    const z=axis+side*(20.4+canopy()*2.15);
+    const ry=1.45+canopy()*1.36;
+    const color=TREE[Math.floor(canopy()*TREE.length)];
+    put('foliage',color,x,ry*.74,z,3.85+canopy()*2.2,ry,2.33,canopy()*.32);
    }
    for(const x of [4,20,36]){
     if(side>0&&x>left-.4&&x<right+.4)continue;

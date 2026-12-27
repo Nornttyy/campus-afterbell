@@ -1,4 +1,4 @@
-import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-297&rev=327';
+import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-297&rev=345';
 import * as T from './vendor/three.module.js';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=298';
 import {SERVING_SOLIDS} from './upper-floors85.js?v=campus-296&rev=296';
@@ -157,8 +157,10 @@ function makeBounceMap(openings,lamps,classroomLamps){
   let low=0,high=0,nearestLamp=Infinity;
   for(const pane of openings){
    if(hall?pane.side===-1:pane.side===2)continue;
-   const dx=Math.max(.36,Math.abs(x-pane.x)),dz=Math.max(0,pane.minZ-z,z-pane.maxZ);
-   const d=Math.hypot(dx,dz),arc=Math.atan2(pane.maxZ-z,dx)-Math.atan2(pane.minZ-z,dx);
+   // A gathered curtain transmits some diffuse light even where it blocks a beam.
+   const inset=(pane.covered||0)*.69;
+   const dx=Math.max(.36,Math.abs(x-pane.x)),dz=Math.max(0,pane.minZ+inset-z,z-pane.maxZ+inset);
+   const d=Math.hypot(dx,dz),arc=Math.atan2(pane.maxZ-inset-z,dx)-Math.atan2(pane.minZ+inset-z,dx);
    const weight=arc*(pane.side===1?(hall?.42:.23):1);
    low+=weight*(Math.atan2(pane.top-.28,d)-Math.atan2(pane.bottom-.28,d));
    high+=weight*(Math.atan2(pane.top-2.05,d)-Math.atan2(pane.bottom-2.05,d));
@@ -202,7 +204,8 @@ function makeWindowMask(openings){
   const pane=side.find(o=>z>o.minZ&&z<o.maxZ&&y>o.bottom&&y<o.top);
   let value=0;
   if(pane){
-   const jamb=Math.min(z-pane.minZ,pane.maxZ-z,y-pane.bottom,pane.top-y);
+   const covered=pane.covered||0;
+   const jamb=Math.min(z-pane.minZ-covered,pane.maxZ-z-covered,y-pane.bottom,pane.top-y);
    const pitch=(pane.maxZ-pane.minZ)/(pane.lights??2);
    const stile=Math.abs(z-pane.minZ-Math.round((z-pane.minZ)/pitch)*pitch),rail=Math.abs(y-pane.transom);
    value=T.MathUtils.smoothstep(Math.min(jamb-.065,stile-.035,rail-.04),0,.075);
@@ -306,7 +309,10 @@ const finishes={
      // the rest of the room should not extend over the raised platform.
      float rise=1.-smoothstep(.35,1.22,p88.y);
      float along=1.-smoothstep(${f(PODIUM.halfWidth)},${f(PODIUM.halfWidth+.6)},abs(p88.x-${f(CLASS_TURN.x)}));
-     diffuseColor.rgb*=1.+along*rise*vec3(.58,.60,.56);
+     float towardWindow=smoothstep(-2.4,3.6,${f(CLASS_TURN.x)}-p88.x);
+     float bottom=smoothstep(.16,.23,p88.y);
+     diffuseColor.rgb*=1.+along*rise*mix(vec3(.62,.57,.43),vec3(.99,.92,.69),towardWindow);
+     diffuseColor.rgb*=mix(.82,1.,bottom);
     }
    }
   }
@@ -486,7 +492,7 @@ const finishes={
     diffuseColor.rgb*=mix(vec3(.695,.72,.737),vec3(1.045,1.02,1.01),smoothstep(.02,1.55,toWall));
     if(dayRoom){
      // Warm reflected light thins towards the corners of the ceiling.
-     diffuseColor.rgb*=mix(vec3(.68,.70,.71),vec3(.836,.866,.91),smoothstep(.16,2.35,toWall));
+     diffuseColor.rgb*=mix(vec3(.68,.70,.71),vec3(.726,.765,.790),smoothstep(.16,2.35,toWall));
     }
    }
    if(!lateCleanup)diffuseColor.rgb*=vec3(1.085,1.01,.94);

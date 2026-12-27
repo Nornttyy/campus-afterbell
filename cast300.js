@@ -1,8 +1,8 @@
 import {bindTeacherFace} from './workshop-teacher-face312.js?v=campus-312&rev=312';
-import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=341';
-import {bindWorkshopUniform} from './workshop-uniform309.js?v=campus-334&rev=341';
+import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=345';
+import {bindWorkshopUniform} from './workshop-uniform309.js?v=campus-334&rev=345';
 import {BufferAttribute,Color,MathUtils,Matrix4,Quaternion,Vector2,Vector3} from './vendor/three.module.js';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=341';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=345';
 
 // Coordinates on the original head, in Blender's modelling units. The pupil
 // is inset behind the convex surface. Projecting from there gives the same
@@ -135,12 +135,14 @@ const softSkin=`
   float skinKey=dot(skinN,mat3(viewMatrix)*campusActorSunDir);
   // Broad diffuse response on rounded cheeks and fingers. Keep the room's
   // actual sun shadow and window fill, including the colour of late daylight.
-  float skinWrap=smoothstep(-.74,1.,skinKey+.19*skinUp);
-  vec3 skinSky=skyLight*mix(vec3(1.16,.88,.76),vec3(1.24,1.13,1.),skinWrap);
+  float skinWrap=smoothstep(-.87,1.04,skinKey+.39*skinUp);
+  // Upward planes catch sky, while the reflected colour is softer under
+  // the cheeks. Both responses use the floor's actual window and sun mask.
+  vec3 skinSky=skyLight*mix(vec3(.83,.72,.70),vec3(1.23,1.21,1.16),skinWrap);
   vec3 skinSun=daySunTint*(1.-skyShare)*sunVisibility*skinWrap;
   vec3 softDiffuse=diffuseColor.rgb*(skinSky+vec3(1.65,1.48,1.29)*skinSun);
-  outgoingLight=mix(outgoingLight,softDiffuse,.30);
-  outgoingLight*=castSkinTone*mix(vec3(1.14,.973,.934),vec3(1.012,.998,.98),skinWrap);
+  outgoingLight=mix(outgoingLight,softDiffuse,.50);
+  outgoingLight*=castSkinTone*mix(vec3(1.085,.964,.952),vec3(1.012,.998,.98),skinWrap);
   outgoingLight*=mix(vec3(1.),vec3(.91,.845,.82),smoothstep(.10,.99,-skinUp));
   // Keep warm sunlight without tinting both lit and shaded skin solid orange.
   float lateSun=smoothstep(.25,.54,daySunTint.r-daySunTint.b);
@@ -152,9 +154,14 @@ function complexionShader(shader,role,profile){
  const [x,y,w,h]=profile.eye;
  shader.uniforms.castSkinTone={value:new Color(...profile.tone)};
  const varying='varying vec4 skinPoint;\n';
+ // Both skin and sclera follow the same orbit in the head's bind pose.
+ // The pupil moves independently when the character looks at an object.
+ const orbit=`vec2 eyeSocket300(vec2 p){
+  return (vec2(abs(p.x),p.y)-vec2(${x}.,${y}.))/vec2(${w}.,${h}.);
+ }\n`;
  shader.vertexShader=varying+'attribute float castSkin;\n'+shader.vertexShader.replace('#include <begin_vertex>',
   '#include <begin_vertex>\n skinPoint=vec4(position/castUnit,castSkin);');
- shader.fragmentShader=varying+'uniform vec3 castSkinTone;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+ shader.fragmentShader=varying+orbit+'uniform vec3 castSkinTone;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
   if(skinPoint.w>.5){
    ${softSkin}
    // Local coordinates follow the head, even as it turns or nods. The
@@ -167,7 +174,7 @@ function complexionShader(shader,role,profile){
      smoothstep(${adult?'850.,913.':bangs?'686.,751.':'775.,851.'},p.y);
     float ear=(1.-smoothstep(${adult?'4.,16.,abs(p.x-84.)':'7.,29.,abs(p.x-137.)'}))*
      (1.-front)*smoothstep(${adult?'772.,817.':'716.,764.'},p.y);
-    vec2 delta=(p.xy-vec2(${x}.,${y}.))/vec2(${w}.,${h}.);
+    vec2 delta=eyeSocket300(p.xy);
     float socket=(1.-smoothstep(.86,1.26,length(delta)))*front;
     float shade=max(max(fringe,.75*temple),.62*ear);
     float side=smoothstep(${adult?'32.,86.':'55.,137.'},p.x)*front;
@@ -175,6 +182,11 @@ function complexionShader(shader,role,profile){
     float jaw=(1.-smoothstep(${adult?'706.,761.':'642.,707.'},p.y))*front;
     vec3 pigments=vec3(1.)-shade*vec3(.31,.425,.447);
     pigments*=1.-socket*vec3(.105,.149,.166);
+    #ifdef CAMPUS_DAY_LIGHT
+     // Cast a little more shade below the shell, fading out on the cheek.
+     float underEye=1.-smoothstep(-.85,.47,delta.y);
+     pigments*=1.-socket*underEye*vec3(.12,.22,.24)*(1.-castLids);
+    #endif
     pigments*=1.-jaw*${adult?'vec3(.032,.072,.091)':'vec3(.086,.145,.159)'};
     pigments*=1.-side*vec3(.125,.148,.168)+cheek*vec3(.063,.041,.043);
     outgoingLight*=mix(vec3(1.),pigments,1.-castInk);
@@ -187,12 +199,15 @@ function complexionShader(shader,role,profile){
     vec3 eyeN=normalize(classroomNormalV);
     float eyeSide=dot(eyeN,mat3(viewMatrix)*campusActorSunDir);
     float eyeUp=dot(eyeN,viewMatrix[1].xyz);
-    float eyeWrap=smoothstep(-1.,1.,eyeSide+.35*eyeUp);
-    vec3 eyeLight=skyLight*vec3(1.32,1.28,1.22)+
-     daySunTint*(1.-skyShare)*sunVisibility*(.51+.59*eyeWrap);
-    eyeLight*=1.-.085*smoothstep(.08,.96,-eyeUp);
+    float eyeWrap=smoothstep(-1.,1.,eyeSide+.39*eyeUp);
+    vec3 eyeSky=mix(vec3(.95,.92,.89),vec3(1.60,1.58,1.50),
+     smoothstep(-.95,.66,eyeUp+.16*eyeSide));
+    vec3 eyeLight=skyLight*eyeSky+
+     daySunTint*(1.-skyShare)*sunVisibility*(.09+.91*eyeWrap);
+    vec2 rim=eyeSocket300(skinPoint.xy);
+    eyeLight*=1.-vec3(.08,.135,.17)*smoothstep(.57,1.,dot(rim,rim));
     outgoingLight=mix(outgoingLight,diffuseColor.rgb*eyeLight,
-     .61*(1.-castLids)*(1.-castInk));
+     .81*(1.-castLids)*(1.-castInk));
    }
   #endif
   #include <opaque_fragment>`);
