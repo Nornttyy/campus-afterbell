@@ -14,7 +14,7 @@ import {createCampusWallProps} from './campus-wall-props54.js?v=campus-334&rev=3
 import {buildDesktop55} from './computer-hardware55.js?v=campus-334&rev=347';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-270&rev=270';
 import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-290&rev=346';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=354';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=356';
 import {CLASS_TURN,turnedClass,hasWideCourtyard,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-334&rev=347';
 import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-334&rev=347';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=334';
@@ -273,8 +273,16 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    const paneWidth=pitch-(slim?.12:.16),paneHeight=high-low,cy=(low+high)/2,px=x+inward*(bay===0?.030:.004);
    // The old 43mm sash rails stopped 20mm short of the structural mullions.
    // Join the physical profiles; do not conceal the opening with extra glass.
-   for(const edgeZ of [zz-paneWidth/2,zz+paneWidth/2]){B(sashPaint,[px,cy,edgeZ],[.052,paneHeight+rail,rail],parent);B(frameLip,[px+inward*.030,cy,edgeZ-rail*.37],[.007,paneHeight,.007],parent);}
-   for(const y of [low,high])B(sashPaint,[px-inward*.0025,y,zz],[.052,rail,paneWidth-rail],parent);
+   const doubleRail=parent===posterBay&&side===-1;
+   for(const edgeZ of [zz-paneWidth/2,zz+paneWidth/2]){
+    const trim=doubleRail&&Math.abs(edgeZ-z)<width/2-.1?glazingTrim:parent;
+    B(sashPaint,[px,cy,edgeZ],[.052,paneHeight+rail,rail],trim);
+    B(frameLip,[px+inward*.030,cy,edgeZ-rail*.37],[.007,paneHeight,.007],trim);
+   }
+   for(const y of [low,high]){
+    const trim=doubleRail&&Math.abs(y-transom)<.1?glazingTrim:parent;
+    B(sashPaint,[px-inward*.0025,y,zz],[.052,rail,paneWidth-rail],trim);
+   }
    const pane=B(side===1?(isTop?upperGlass:frostedGlass):glass,[px-inward*.010,cy,zz],[.012,paneHeight-rail+.004,paneWidth-rail+.004],parent);pane.castShadow=false;pane.name=side===1?'pale-blue-interior-pane':'clear-exterior-pane';
    if(!isTop&&!clerestory){rounded(frameGroove,[px+inward*.052,cy-.07,zz+(bay===0?1:-1)*(paneWidth/2-.07)],[.030,.13,.022],.005,null,parent);for(const track of [-.025,.025])B(frameGroove,[x+inward*(.035+track),bottom+.034,zz],[.008,.008,paneWidth],parent);}
   }
@@ -350,6 +358,10 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  const wallHeight=4.51,wallY=wallHeight/2;
  // Exterior windows retain genuinely clear glazing and a visible courtyard.
  const bays=6,bayDepth=(CLASSROOM.maxZ-CLASSROOM.minZ)/bays,noticeZ=CLASS_TURN.z/2;
+ // Batch the sliding trim independently. In the ordinary classroom the
+ // structural profiles cast the internal grid once, while the extra glazing
+ // channels remain visible and retain their shadows on other floors.
+ const glazingTrim=new T.Group();glazingTrim.name='courtyard-sliding-trim';
  const posterBay=new T.Group(),standardBay=new T.Group();standardBay.visible=false;
  // Only the narrow-window variants have five intervening masonry joints.
  // Avoid baking any of these piers across the wide glazing.
@@ -1343,6 +1355,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    bakeStatic(teachingHeader);teachingFixtures.add(teachingHeader);
    bakeStatic(campusWallProps.ordinaryFront);teachingFixtures.add(campusWallProps.ordinaryFront);
    for(const group of [posterBay,standardBay]){bakeStatic(group);facades[0].add(group);}
+   bakeStatic(glazingTrim);posterBay.add(glazingTrim);
    for(const group of [cornice,extraClassFixtures,singleHallFixtures,dayHallFixtures,corridorLowerPanels])bakeStatic(group);
    corridorSkin.add(corridorLowerPanels);
    ceilingRig.add(cornice,extraClassFixtures);enclosure.add(singleHallFixtures,dayHallFixtures,ceilingRig,upperWalls,indoorEnclosure,corridorSkin);
@@ -1354,6 +1367,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   setOfficeDrawer(open){drawerOpen=!!open;},
   setMap(map,liftDock=ends){
    daylight.setWindowPlan(mapKind(map));
+   for(const part of glazingTrim.children)part.castShadow=mapKind(map)!=='classroom';
    alcove.visible=mapKind(map)!=='playground';
    levelMark.position.y=alcove.visible?2.13:1.62;
    if(lift.parent!==liftDock)liftDock.add(lift);

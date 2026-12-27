@@ -57,13 +57,16 @@ export function placeCampusSun(map,sun,track){
  }else{
   sun.target.position.set(0,.65,-2);
   if(map==='classroom'){
-   // The transom crosses the front aisle. The narrower vertical span
-   // resolves the thin chair legs without increasing the shadow texture.
-   sun.position.set(-17,6.44,1.2);
+   // The transom and the first upright by the board meet in the aisle.
+   // Keep the same ray for the real casters and the glass transmission.
+   sun.position.set(-17,7.55,-.56);
   }else if(map==='cleanup')sun.position.set(-17,5.45,3.1);
   else if(map==='tiered')sun.position.set(-17,8.36,1.18);
   else sun.position.set(-17,7.4,.4);
-  Object.assign(camera,{left:-19,right:19,top:map==='classroom'?11.5:16,bottom:map==='classroom'?-6.5:-16,far:65});
+  if(map==='classroom'){
+   // Fit the hall and office too. No larger shadow atlas on phones.
+   Object.assign(camera,{left:-18.3,right:18.3,top:11.3,bottom:-4.2,far:65});
+  }else Object.assign(camera,{left:-19,right:19,top:16,bottom:-16,far:65});
  }
  camera.updateProjectionMatrix();
 }

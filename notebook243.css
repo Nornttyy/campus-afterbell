@@ -9,6 +9,7 @@ html body #play-ui, html body #play-ui *, html body #menu button,html body #menu
  font-family:var(--school-text)!important;font-weight:400!important;font-variant-numeric:slashed-zero;
 }
 dialog:is(#session-settings,#room-dialog,#settings-dialog,#play-entry-dialog,#pause-dialog,#credits-dialog) {
+ --school-text:"SF Mono","Menlo","Consolas","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
  --gutter:clamp(32px,6vw,92px);
  box-sizing:border-box;border:1px solid #c8c3ab;border-radius:17px;
  background:linear-gradient(90deg,#f6efd3 0 var(--gutter),var(--paper) var(--gutter));
@@ -31,7 +32,7 @@ html body :is(#play-ui,#menu,body) dialog:is(#session-settings,#room-dialog,#set
 html body dialog:is(#session-settings,#room-dialog,#settings-dialog,#play-entry-dialog,#pause-dialog,#credits-dialog) *,
 html body #play-ui #session-settings * {
  font-family:var(--school-text)!important;color:var(--book-ink)!important;-webkit-text-fill-color:var(--book-ink)!important;
- -webkit-text-stroke:0!important;text-shadow:none!important;letter-spacing:.045em;font-weight:400;
+ -webkit-text-stroke:0!important;text-shadow:none!important;letter-spacing:.05em;font-weight:350!important;font-synthesis:none;
 }
 dialog:is(#session-settings,#room-dialog) {width:min(1390px,92vw);max-height:96dvh;overflow:auto;}
 dialog:is(#session-settings,#room-dialog)[open] {display:flex;flex-direction:column;gap:clamp(8px,1.6vh,18px);}
@@ -92,12 +93,12 @@ body:has(#session-settings[open]) #pause-dialog::backdrop {background:transparen
  .menu-illustration img{object-position:50% center}
  #menu .menu-left{left:4%;top:5%;width:27%;height:auto;gap:0;align-items:flex-start;}
  #menu .brand{width:133%;height:41dvh;margin-left:8%;max-width:none;transform:scale(1.13);transform-origin:50% 37%;pointer-events:none}
- #menu .menu-controls{width:100%;gap:2.75dvh;margin:0}
+ #menu .menu-controls{width:100%;gap:2.75dvh;margin:.27dvh 0 0 .38vw}
  #menu .menu-controls button,#menu #start-menu{
-  width:100%;height:8.35dvh;min-height:29px;font-size:clamp(14px,min(2.25vw,4.15dvh),48px);
-  letter-spacing:.055em;border-radius:1.65dvh;box-shadow:0 .64dvh 0 #918962;
+  width:100%;height:8.35dvh;min-height:29px;font-size:clamp(14px,min(2.4vw,4.36dvh),48px);
+  letter-spacing:.048em;border-radius:1.65dvh;box-shadow:0 .64dvh 0 #918962;
  }
- #menu .menu-controls button span{-webkit-text-stroke:0!important}
+ #menu .menu-controls button span{font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif!important;font-weight:500!important;letter-spacing:inherit;-webkit-text-stroke:0!important}
  #menu #start-menu{margin-left:8%}
  #menu #open-settings{margin-left:0}
  #menu #open-credits{margin-left:-10%}
@@ -111,7 +112,7 @@ html body dialog:is(#session-settings,#room-dialog)[open] {
  --tab-band:clamp(32px,6.1dvh,68px);
  --page-pad:clamp(12px,min(3.65vw,5.6dvh),68px);
  --gutter:clamp(30px,min(7.1vw,11dvh),116px);
- --row-type:clamp(14px,min(1.7vw,2.55dvh),30px);
+ --row-type:clamp(14px,min(1.8vw,2.63dvh),30px);
  --rule-border:1.5px solid #ddd9c9;
  width:min(90vw,158dvh);max-height:98dvh;gap:clamp(9px,2.5dvh,29px);
  border:0;border-radius:16px;padding:0 var(--page-pad) clamp(10px,4dvh,48px) calc(var(--gutter) + var(--page-pad));
@@ -141,7 +142,7 @@ html body #play-ui #session-settings .book-tabs,html body #room-dialog .book-tab
 }
 html body #play-ui #session-settings .book-tabs button,html body #room-dialog .book-tabs button {
  min-width:29%;padding:0 1em;white-space:nowrap;border-radius:.62em .62em 0 0;
- font-size:clamp(17px,min(2.4vw,3.5dvh),37px);background:#47372942;
+ font-size:clamp(17px,min(2.48vw,3.6dvh),37px);background:#47372942;
  color:#fff!important;-webkit-text-fill-color:#fff!important;text-shadow:0 1px 3px #34240f70!important;
 }
 html body #play-ui #session-settings .book-tabs [aria-pressed="true"],html body #room-dialog .book-tabs [aria-pressed="true"] {
@@ -156,7 +157,7 @@ html body :is(#session-settings,#room-dialog) button.book-close {
  padding:.45em var(--tab-band);position:relative;
 }
 #session-room-title,#room-dialog .book-heading h2{
- width:51%;font-size:clamp(17px,min(2.1vw,3.1dvh),34px);
+ width:51%;font-size:clamp(17px,min(2.2vw,3.22dvh),34px);
  padding:.38em 1.45em;border:var(--rule-border);
 }
 #session-settings .book-heading:has(input:enabled)::after{
@@ -181,7 +182,7 @@ html body :is(#session-settings,#room-dialog) button.book-close {
 #session-capacity{width:39%;margin:0 0 0 auto}
 #book-capacity{min-width:1.8em;text-align:right}
 #session-settings .book-roster{border:var(--rule-border);padding:1.5dvh 8% .7dvh;border-radius:clamp(14px,2.9dvh,36px)}
-#session-settings .book-roster h3{font-size:clamp(16px,min(2.15vw,3.1dvh),35px);margin:0 0 .6dvh}
+#session-settings .book-roster h3{font-size:clamp(16px,min(2.24vw,3.23dvh),35px);margin:0 0 .6dvh}
 #session-roster{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(5px,1.6dvh,19px) 1.3%}
 #session-roster li{
  min-width:0;gap:.5em;padding:.23em .55em;min-height:6.8dvh;
