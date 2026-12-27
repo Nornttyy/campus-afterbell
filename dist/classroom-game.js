@@ -12,18 +12,18 @@ import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-299&rev=334';
 import {dishLabels} from './hotpot-food94.js?v=campus-94&rev=206';
 import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus-271&rev=271';
 import {readControls,actionForCode,keyLabel} from './control-settings64.js?v=campus-249&rev=344';
-import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=354';
+import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=358';
 import {interactionIntent} from './interaction-intent54.js?v=campus-334&rev=347';
-import {createSessionUI} from './session-ui.js?v=campus-334&rev=351';
+import {createSessionUI} from './session-ui.js?v=campus-334&rev=358';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createVisionEffects} from './vision-effects.js?v=campus-111&rev=337';
 
 import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-334&rev=347';
 import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
-import {referenceNotice,createHallNotice,destinations} from './reference-notices55.js?v=campus-334&rev=347';
+import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-334&rev=358';
 const liftKey=target=>target?.kind==='lift'||target?.kind==='lift-confirm';
-const liftName=map=>floorLabel(campusFloor(map))+' 层 · '+destinations[map];
+const liftFloorLabel=map=>floorLabel(campusFloor(map))+' 层';
 function liftPrompt(s,target){
   const e=s.elevator,selected=e?.selectedMap;
   if(!liftKey(target)&&!(selected&&!target))return null;
@@ -33,12 +33,12 @@ function liftPrompt(s,target){
   if(target?.kind==='lift-confirm'){
     if(!selected)return {text:'请先选择楼层'};
     if(!e.canTravel)return {text:`等待同学 ${e.inside}/${e.total}`};
-    return {label:'确认',text:'E 确认前往 '+liftName(selected)};
+    return {label:'确认',text:'E 确认前往 '+liftFloorLabel(selected)};
   }
   if(target?.current)return selected?{label:'取消',text:'E 取消选层'}:{text:'当前楼层'};
-  if(selected&&(!target||selected===target.map))return {text:'已选 '+floorLabel(campusFloor(selected))+' 层 · 按红色关门键确认'};
+  if(selected&&(!target||selected===target.map))return {text:'已选 '+liftFloorLabel(selected)+' · 按红色关门键确认'};
   const label=selected?'改选':'选择';
-  return {label,text:'E '+label+' '+liftName(target.map)};
+  return {label,text:'E '+label+' '+liftFloorLabel(target.map)};
 }
 // Input/UI only. Perception, movement and team results live in rules.
 export function createClassroomGame({scene,audio,onExit,round:providedRound=null,sessionFactory=createSessionUI}){

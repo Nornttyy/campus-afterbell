@@ -31,7 +31,7 @@ function fixture({map='classroom',teacher=false,scene={},lift=false}={}){
  const canvas=doc.querySelector('#classroom');doc.pointerLockElement=canvas;doc.exitPointerLock=()=>doc.pointerLockElement=null;canvas.requestPointerLock=()=>doc.pointerLockElement=canvas;
  for(const[name,value]of Object.entries({document:doc,window:win,performance:{now:()=>now},requestAnimationFrame:fn=>{frames.set(++nextFrame,fn);return nextFrame;},cancelAnimationFrame:id=>frames.delete(id)})){saved.set(name,Object.getOwnPropertyDescriptor(globalThis,name));Object.defineProperty(globalThis,name,{value,writable:true,configurable:true});}
  const round=lift?createSoloRound({map,role:teacher?'teacher':'student'}):new (teacher?TeacherRound:ClassroomRound)({map,target:100000});round._advanceTeacher=()=>{};round._perceive=()=>{};round._hear=()=>{};
- const game=createClassroomGame({round,scene:{setGameplay:s=>rendered=s,getInteraction:()=>typeof target==='function'?target():target,playFeedback(){},...scene},audio:{apply(){},start(){},effect(){},click(){}},sessionFactory:options=>{commands=options.commands;return{touch:false,openLocker(){lockerOpens++;return true;},setActionLabels(open){doc.querySelector('#touch-e').label=open?.label;},get computer(){return computer;},axes:()=>({side:0,forward:0,crawl:false}),update:s=>computer=!!s.player.computerActive,reset(){computer=false;},dispose(){}};}});game.start();round.reset(73);round.start();
+ const game=createClassroomGame({round,scene:{setGameplay:s=>rendered=s,getInteraction:()=>typeof target==='function'?target():target,playFeedback(){},...scene},audio:{apply(){},start(){},effect(){},click(){}},sessionFactory:options=>{commands=options.commands;return{touch:false,openLocker(){lockerOpens++;return true;},setActionLabels(open){doc.querySelector('#touch-e').label=open?.label;doc.querySelector('#touch-e').prompt=open?.text;},get computer(){return computer;},axes:()=>({side:0,forward:0,crawl:false}),update:s=>computer=!!s.player.computerActive,reset(){computer=false;},dispose(){}};}});game.start();round.reset(73);round.start();
  for(const s of round.students)s._decisionAt=Infinity;round.teacher.x=round.teacher.z=40;
  const send=(type,props={})=>{const e=new Event(type,{cancelable:true});for(const[k,v]of Object.entries(props))Object.defineProperty(e,k,{value:v});doc.dispatchEvent(e);};
  const advance=seconds=>{for(let left=seconds;left>1e-9;){const dt=Math.min(1/60,left);left-=dt;now+=dt*1000;const pending=[...frames.values()];frames.clear();for(const fn of pending)fn(now);}};
@@ -56,13 +56,17 @@ for(const teacher of [false,true])test(`lift panel: ${teacher?'teacher on the bu
   const travel=r.travelFloor.bind(r);
   r.travelFloor=map=>{requests.push(map);return travel(map);};
   r.throwChalk=()=>{shots++;};r.releaseUse=()=>{uses++;};
+  const prompt=()=>{f.advance(.12);return f.element('#touch-e').prompt;};
   board();aim();click();assert.deepEqual(requests,[]);
-  aim('night');f.mouse(true);
+  if(!teacher){aim('bus');assert.equal(prompt(),'E 选择 G 层');}
+  aim('night');assert.equal(prompt(),'E 选择 3 层');f.mouse(true);
+  assert.equal(prompt(),'已选 3 层 · 按红色关门键确认');
   assert.equal(selected(),'night');assert.equal(r.elevator.used,false);
   assert.equal(r.elevator.phase,'idle');assert.equal(r.elevator.targetMap,null);
   aim();f.advance(.5);f.mouse(false);assert.deepEqual(requests,[],'holding a number while aiming at the red key cannot confirm');
   assert.equal(f.element('#touch-e').label,'确认');
-  aim('tiered');f.key('KeyE');f.key('KeyE');assert.equal(selected(),'tiered');
+  assert.equal(prompt(),'E 确认前往 3 层');
+  aim('tiered');assert.equal(prompt(),'E 改选 4 层');f.key('KeyE');f.key('KeyE');assert.equal(selected(),'tiered');
   aim('computer');f.commands.interact();f.commands.interactEnd();assert.equal(selected(),'computer');
   f.target(null);f.advance(.12);assert.equal(selected(),'computer','moving the crosshair between buttons preserves the highlight');
   f.key('KeyQ');assert.equal(selected(),undefined);aim();f.commands.interact();assert.deepEqual(requests,[]);

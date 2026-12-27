@@ -4,7 +4,9 @@ import {createSoloRound} from '../dist/solo-round.js';
 import {deskRestSurface} from '../dist/desk-rest189.js';
 import {PLAYGROUND_LAYOUT} from '../dist/playground-layout70.js';
 import {LIFT,CORRIDOR} from '../dist/classroom-layout.js';
-import {createHallNotice,referenceNotice} from '../dist/reference-notices55.js';
+import {BUS} from '../dist/bus-layout86.js';
+import {OPEN_CAMPUS_MAPS} from '../dist/campus-destinations.js';
+import {createHallNotice,destinations,referenceNotice} from '../dist/reference-notices55.js';
 test('resting wrists keep precisely 65 percent of their previous horizontal separation',()=>{
  for(const [map,half] of [['classroom',.415],['computer',.365],['office',.27]]){
   assert.ok(Math.abs(deskRestSurface(map,map==='office').spread-half*.65)<1e-8);
@@ -25,6 +27,18 @@ test('each cart has independent reach, closed lid, stock and replenishment',()=>
  }
  r.step(3.2);assert.equal(r.snapshot().coolerSlots.filter(Boolean).length,9);
  assert.deepEqual(r.snapshot().coolerLids,[false,false,false]);
+});
+test('each destination stays hidden inside the lift and appears on exit, including G',()=>{
+ for(const map of OPEN_CAMPUS_MAPS){
+  const poll=createHallNotice(),cabin=map==='bus'?BUS.lift:LIFT;
+  const doorZ=map==='bus'?BUS.station.maxZ-.10:CORRIDOR.maxZ;
+  const s={map,stage:'gathering',elevator:{used:true,phase:'idle'},player:{x:LIFT.x,z:(cabin.minZ+cabin.maxZ)/2}};
+  assert.equal(poll(s),null,map);
+  s.player.z=doorZ+.02;assert.equal(poll(s),null,map);
+  s.player.z=doorZ-.02;assert.equal(poll(s),map==='bus'?'秋游大巴':destinations[map],map);
+  s.player.z=cabin.minZ+.4;assert.equal(poll(s),null,map);
+  s.player.z=doorZ-.4;assert.equal(poll(s),null,map);
+ }
 });
 test('destination banner follows the local rider over the exit threshold once',()=>{
  const poll=createHallNotice(),s={player:{...LIFT},stage:'gathering',elevator:{used:true,phase:'travel'},map:'exam'};
