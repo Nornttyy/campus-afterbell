@@ -1,5 +1,4 @@
 import {isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
-import {heldSize} from './held-size338.js?v=campus-338&rev=338';
 import {createEnergyOrb,presentEnergyOrb} from './workshop-orbs309.js?v=campus-309&rev=309';
 import {servingBase} from './serving-pose206.js?v=campus-206&rev=206';
 import {createGripLayer,createPropGripLayer,gripKey} from './item-grips.js?v=campus-117&rev=206';
@@ -17,7 +16,7 @@ import * as THREE from './vendor/three.module.js';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
 import {clonePropAsset,propContact} from './prop-assets.js?v=campus-83';
 import {createFirstPersonHandMotion,sampleFoodGesture,fitFirstPersonSurface,firstPersonBookContacts} from './first-person-hand-motion.js?v=campus-281&rev=341';
-import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-334&rev=343';
+import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-334&rev=344';
 export {loadPropAssets} from './prop-assets.js?v=campus-83';
 
 // Independent gameplay actors. Teacher coordinates: ground y=0, front +Z.
@@ -595,6 +594,9 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
   for(const kind of HAND_ITEM_KINDS){
     const fit=wholeGrips[0].fit(kind);
     if(!fit)continue;
+    // Only this first-person copy gets the authored size. Never rescale
+    // a hand, the shared asset or a dropped item when switching slots.
+    if(fit.viewScale)props[kind].scale.multiplyScalar(fit.viewScale);
     grips[kind].position.fromArray(fit.position);
     grips[kind].rotation.setFromEuler(new THREE.Euler(...fit.rotation));
   }
@@ -641,7 +643,6 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
     for(const layer of propLayers)layer.restore();
     for(const layer of gripLayers)layer.restore();
     for(const [bone,original] of savedServingBones)bone.quaternion.copy(original);savedServingBones.clear();
-    if(carrying&&studentView)wholeGrips[0].fitSize?.(action,displayingEnergy?'normal':heldSize(action),grips[action],props[action]);
     // User-authored item clips use the preview camera as their coordinate frame.
     // The fitted finger and prop anchors are the same as in ordinary gameplay.
     if(animationPose&&animationPose.source!=='runtime'&&(animationPose?.clipId==='student-carry-food'||animationPose?.clipId==='student-eat-food')&&isHandAnimationPose(animationPose)&&FOOD_ITEM_KINDS.includes(action)&&!caught){
@@ -1125,7 +1126,7 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
       if((seated&&drawerContact&&deskSurface&&!coachSeat)||(!seated&&held&&using)){
         studentView.apply({group,arms,prop:held?props[active]:null,kind:held?active:null,
           drawer:seated&&(!held||active!=='pen')?drawerContact:null,eyeHeight,seated,using,progress:p,
-          oneHandedBook,pickupAge:time-pickedUpAt,normalMount:wholeGrips[0].standard?.(active)});
+          oneHandedBook,pickupAge:time-pickedUpAt,viewMount:wholeGrips[0].viewMount?.(active)});
       }
     }
     if(studentView&&writing&&!examPen&&arms[1].hand.group.userData.ponytailGrip){

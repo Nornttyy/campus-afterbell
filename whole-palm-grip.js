@@ -1,5 +1,5 @@
 import {ponytailGrips} from './ponytail-grips165.js?v=campus-117&rev=174';
-import {studentCarryFits} from './student-carry338.js?v=campus-338&rev=343';
+import {studentCarryFits} from './student-carry338.js?v=campus-338&rev=344';
 import {FIRST_PERSON_FOOD_FITS} from './first-person-packet-grips112.js?v=campus-114&rev=171';
 import * as T from './vendor/three.module.js';
 import {createFingerRig,handFrame} from './hand-motion.js?v=campus-337&rev=337';
@@ -21,25 +21,19 @@ export function createWholePalmGrip(hand,side,studentView=false){
   for(const [kind,fit] of Object.entries(ponytailGrips))profiles[kind]={...profiles[kind],...fit};
  }
  const viewFits=studentView&&hand.group.userData.viewHand===317?studentCarryFits:null;
- function fitSize(kind,size,anchor,prop){
-  const fit=viewFits?.[kind]?.[size];
-  if(!fit||profiles[kind].profile===fit.profile)return;
-  const old=profiles[kind];
-  // Keep the hand and the original model untouched. Change the mount, the
-  // view-model copy and the pad contacts together, even during a live switch.
-  anchor.position.fromArray(fit.position);
-  prop.scale.multiplyScalar(fit.viewScale/(old.viewScale??1));
+ // Select the matching finger joints once, before creating the prop mounts.
+ if(viewFits)for(const [kind,fit] of Object.entries(viewFits)){
   const openProfile={};
   for(const [digit,closed] of Object.entries(fit.profile)){
    const open=openProfile[digit]=closed.slice();
    if(digit==='Thumb')open[3]-=.09;
    else{open[0]-=.06;open[1]-=.06;}
   }
-  profiles[kind]={...old,...fit,openProfile};
+  profiles[kind]={...profiles[kind],...fit,openProfile};
  }
  const profileFor=kind=>profiles[kind]||null;
  return {
-  fit:profileFor,palmUp,fitSize,standard:kind=>viewFits?.[kind]?.normal.position,
+  fit:profileFor,palmUp,viewMount:kind=>viewFits?.[kind]?.position,
   apply(kind,weight=1,closure=1){
    const fit=profileFor(kind);
    if(!fit)return false;
