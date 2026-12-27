@@ -107,9 +107,58 @@ test('the bright classroom projects one slim grid and restores the sash casters 
    assert.ok(trim.children.every(m=>m.visible&&m.castShadow===(map!=='classroom')));
    const {data,width,height}=campus.daylight.windowMask.image;
    if(map!=='classroom')continue;
-   const sample=(z,y)=>data[4*(Math.floor((z-CLASSROOM.minZ)*width/(CLASSROOM.maxZ-CLASSROOM.minZ))+width*Math.floor(y*height/4.51))];
-   assert.ok(sample(-6.613,2)<10&&sample(-6.52,2)>245);
+   const sample=(z,y,channel=0)=>data[channel+4*(Math.floor((z-CLASSROOM.minZ)*width/(CLASSROOM.maxZ-CLASSROOM.minZ))+width*Math.floor(y*height/4.51))];
+   assert.ok(sample(-5.913,2)<10&&sample(-5.80,2)>245);
+   for(const y of [1.54,3.50]){
+    assert.ok(sample(-6.38,y)>245,'the glass still reflects the full sky');
+    assert.ok(sample(-6.38,y,1)<10,'the direct beam is shorter than the full window');
+   }
+   for(const y of [2.06,2.59,3.25])assert.ok(sample(-6.38,y,1)>245);
    assert.ok(sample(-6.38,3)<10&&sample(-6.38,3.10)>245);
+  }
+ }finally{dispose();}
+});
+
+test('occlusion fades from a drawer toward its open side and follows rotated pairs',()=>{
+ const {campus,dispose}=campusScene();
+ try{
+  const light=campus.daylight;
+  const {width,height,data}=light.seatShade.image;
+  for(const yaw of [0,Math.PI/4,Math.PI/2,Math.PI]){
+   const desk={map:'classroom',deskX:0,deskZ:0,standing:true,yaw};
+   light.setSeats([desk]);
+   const read=(s)=>{
+    const i=Math.floor((s*Math.sin(yaw)-CLASSROOM.minX)*width/(CLASSROOM.maxX-CLASSROOM.minX));
+    const j=Math.floor((s*Math.cos(yaw)-CLASSROOM.minZ)*height/(CLASSROOM.maxZ-CLASSROOM.minZ));
+    return data[j*width+i];
+   };
+   const samples=[0,.18,.36,.55,.75,1,1.5].map(read);
+   assert.ok(samples.every((v,i)=>!i||samples[i-1]>v),String(samples));
+   const single=read(.55);
+   light.setSeats([desk,{...desk,deskX:1.1*Math.sin(yaw),deskZ:1.1*Math.cos(yaw)}]);
+   assert.ok(read(.55)>single&&read(.55)<240);
+  }
+ }finally{dispose();}
+});
+
+test('ordinary classroom has its own west wall, masks and curtains on a round trip',()=>{
+ const {campus,scene,dispose}=campusScene();
+ try{
+  const room=scene.getObjectByName('classroom-west-day');
+  const others=scene.getObjectByName('classroom-west-shared');
+  let original;
+  for(const map of ['classroom','cleanup','exam','computer','cafeteria','classroom']){
+   campus.setMap(map);
+   const ordinary=map==='classroom';
+   assert.equal(room.visible,ordinary);
+   assert.equal(others.visible,!ordinary);
+   const glass=campus.daylight.windowMask;
+   if(!original)original=glass;
+   assert.equal(glass===original,ordinary);
+   const curtains=[];
+   scene.traverseVisible(o=>{if(campus.curtains.includes(o))curtains.push(o.position.z);});
+   assert.equal(curtains.length,4);
+   assert.ok(Math.abs(Math.min(...curtains)-(ordinary?-7.14:-8.0733))<.01);
   }
  }finally{dispose();}
 });

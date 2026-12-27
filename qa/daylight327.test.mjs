@@ -12,12 +12,17 @@ test('the classroom transom lands in the front aisle and the shadow map covers b
  const d=sun.position.clone().sub(sun.target.position);
  const through=(y,z)=>new T.Vector3(CLASSROOM.minX-.10,y,z).addScaledVector(d,-y/d.y);
  // First internal upright in the four-light bay next to the podium.
- const first=CLASSROOM.minZ+(CLASSROOM.maxZ-CLASSROOM.minZ)/12;
+ const first=CLASSROOM.minZ+2.50;
  const stile=first+((CLASSROOM.minZ+CLASSROOM.maxZ)/2-.55-first)/4;
  const cross=through(3,stile);
  assert.ok(cross.x>.35&&cross.x<.94);
  assert.ok(cross.z< -6.95&&cross.z> -7.45);
  assert.ok(through(1.10,stile).x< -3&&through(3.60,stile).x>2);
+ // Clear lower and upper limits of the direct beam. The upright must
+ // project diagonally across the aisle, even with no occupants.
+ const span=through(3.39,stile).sub(through(1.995,stile));
+ assert.ok(span.x>3.3&&span.x<3.5);
+ assert.ok(span.z<-.50&&span.z>-.56);
  sun.updateMatrixWorld();sun.target.updateMatrixWorld();sun.shadow.updateMatrices(sun);
  for(const bounds of [CLASSROOM,CORRIDOR,OFFICE]){
   for(const x of [bounds.minX,bounds.maxX])for(const z of [bounds.minZ,bounds.maxZ])for(const y of [0,4.8]){

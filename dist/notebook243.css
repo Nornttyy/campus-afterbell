@@ -1,5 +1,15 @@
+/* Campus Notes derives from ZCOOL KuaiLe and Campus Paper from Noto Sans CJK SC.
+   See the two OFL notices in assets/fonts. Latin text and user names have system fallbacks. */
+@font-face{
+ font-family:"Campus Notes";src:url("./assets/fonts/campus-notes357.woff2") format("woff2");
+ font-display:swap;font-weight:400;unicode-range:U+3400-9FFF;
+}
+@font-face{
+ font-family:"Campus Paper";src:url("./assets/fonts/campus-paper357.woff2") format("woff2");
+ font-display:swap;font-weight:400;unicode-range:U+3400-9FFF;
+}
 :root {
- --school-text: "ZCOOLHUD242","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+ --school-text: "Campus Notes","ZCOOLHUD242","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
  --book-ink: #564b40;
  --paper: #fffcf2;
  --stripe: repeating-linear-gradient(132deg,transparent 0 5px,#d8d4bf44 5px 8px);
@@ -9,7 +19,7 @@ html body #play-ui, html body #play-ui *, html body #menu button,html body #menu
  font-family:var(--school-text)!important;font-weight:400!important;font-variant-numeric:slashed-zero;
 }
 dialog:is(#session-settings,#room-dialog,#settings-dialog,#play-entry-dialog,#pause-dialog,#credits-dialog) {
- --school-text:"SF Mono","Menlo","Consolas","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+ --school-text:"Campus Paper","SF Mono","Menlo","Consolas","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
  --gutter:clamp(32px,6vw,92px);
  box-sizing:border-box;border:1px solid #c8c3ab;border-radius:17px;
  background:linear-gradient(90deg,#f6efd3 0 var(--gutter),var(--paper) var(--gutter));
@@ -93,12 +103,12 @@ body:has(#session-settings[open]) #pause-dialog::backdrop {background:transparen
  .menu-illustration img{object-position:50% center}
  #menu .menu-left{left:4%;top:5%;width:27%;height:auto;gap:0;align-items:flex-start;}
  #menu .brand{width:133%;height:41dvh;margin-left:8%;max-width:none;transform:scale(1.13);transform-origin:50% 37%;pointer-events:none}
- #menu .menu-controls{width:100%;gap:2.75dvh;margin:.27dvh 0 0 .38vw}
+ #menu .menu-controls{width:100%;gap:2.80dvh;margin:.44dvh 0 0 .38vw}
  #menu .menu-controls button,#menu #start-menu{
-  width:100%;height:8.35dvh;min-height:29px;font-size:clamp(14px,min(2.4vw,4.36dvh),48px);
-  letter-spacing:.048em;border-radius:1.65dvh;box-shadow:0 .64dvh 0 #918962;
+  width:100%;height:8.35dvh;min-height:29px;font-size:clamp(14px,min(2.46vw,4.41dvh),48px);
+  letter-spacing:.027em;border-radius:1.65dvh;box-shadow:0 .64dvh 0 #918962;
  }
- #menu .menu-controls button span{font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif!important;font-weight:500!important;letter-spacing:inherit;-webkit-text-stroke:0!important}
+ #menu .menu-controls button span{font-family:"Campus Notes","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif!important;font-weight:500!important;letter-spacing:inherit;-webkit-text-stroke:.014em currentColor!important}
  #menu #start-menu{margin-left:8%}
  #menu #open-settings{margin-left:0}
  #menu #open-credits{margin-left:-10%}

@@ -47,12 +47,24 @@ test('daylight floor distinguishes rubber tips from the broad overhead obstructi
   const light=campus.daylight,{width,height,data}=light.seatShade.image;
   const at=(x,z)=>data[Math.floor((x-CLASSROOM.minX)*width/(CLASSROOM.maxX-CLASSROOM.minX))+
     width*Math.floor((z-CLASSROOM.minZ)*height/(CLASSROOM.maxZ-CLASSROOM.minZ))];
+  const mat=new T.MeshStandardMaterial();
+  light.bind(mat,'floor');
+  const shader={uniforms:{},vertexShader:T.ShaderLib.standard.vertexShader,fragmentShader:T.ShaderLib.standard.fragmentShader};
+  mat.onBeforeCompile(shader);
+  mat.dispose();
   for(const yaw of [0,Math.PI/2,Math.PI]){
    const c=Math.cos(yaw),s=Math.sin(yaw);
    light.setSeats([{map:'classroom',deskX:0,deskZ:0,x:-s*.83,z:-c*.83,yaw}]);
    assert.ok(at(0,0)>70 && at(0,0)<165);
    for(const a of [-.532,.532])for(const b of [-.325,.325]){
-    assert.ok(at(c*a+s*b,c*b-s*a)>at(0,0)+30);
+    const x=c*a+s*b,z=c*b-s*a;
+    // Only the high-resolution contact texture should have a peak at the
+    // rubber tip. The sky contribution continues to fade toward the aisle.
+    const tip=shader.uniforms.footContacts.value.image;
+    const i=Math.floor((x-CLASSROOM.minX)*tip.width/(CLASSROOM.maxX-CLASSROOM.minX));
+    const j=Math.floor((z-CLASSROOM.minZ)*tip.height/(CLASSROOM.maxZ-CLASSROOM.minZ));
+    assert.ok(tip.data[j*tip.width+i]>at(0,0)+30);
+    assert.ok(at(x,z)<at(0,0));
    }
   }
   light.setSeats([]);

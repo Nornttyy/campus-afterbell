@@ -59,7 +59,7 @@ export function placeCampusSun(map,sun,track){
   if(map==='classroom'){
    // The transom and the first upright by the board meet in the aisle.
    // Keep the same ray for the real casters and the glass transmission.
-   sun.position.set(-17,7.55,-.56);
+   sun.position.set(-17,7.63,.63);
   }else if(map==='cleanup')sun.position.set(-17,5.45,3.1);
   else if(map==='tiered')sun.position.set(-17,8.36,1.18);
   else sun.position.set(-17,7.4,.4);
