@@ -102,7 +102,7 @@ export function platformFinish(material,stage,desk,cabinet=false,daylight={value
   // A clear finish keeps variation between the planks subtle in bright sunlight.
   if(!cabinet)shader.vertexShader='uniform vec4 landing;uniform bool mapleDay;\n'+shader.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
    if(mapleDay&&position.y>landing.w-.0002&&position.z>landing.x+.004+${trim}-.0001&&position.z<landing.y-${trim}+.0001){
-    vColor.rgb=mix(vec3(.966,1.16,.924),vColor.rgb,.61);
+    vColor.rgb=mix(vec3(.966,1.16,.924),vColor.rgb,.86);
    }`);
   shader.fragmentShader=vary+'uniform bool mapleDay;uniform vec4 lecternBox,landing;\n'+shader.fragmentShader
    .replace('#include <map_fragment>',`#include <map_fragment>
@@ -126,7 +126,7 @@ export function platformFinish(material,stage,desk,cabinet=false,daylight={value
       diffuseColor.rgb*=mix(vec3(.94,.91,.84),panel*(1.-.29*base),body);
      }
     `:`
-     diffuseColor.rgb=mapleDay?mix(diffuseColor.rgb,vec3(.592,.337,.164),.81):mix(diffuseColor.rgb,vec3(.581,.359,.242),.65);
+     diffuseColor.rgb=mapleDay?mix(diffuseColor.rgb,vec3(.59,.313,.129),.66):mix(diffuseColor.rgb,vec3(.581,.359,.242),.65);
      // Filter only the four edges of the actual cut. A second repeating
      // seam pattern would cross the colour boundaries at the short ends.
      vec2 span=vec2(1.02,.17);
@@ -135,7 +135,7 @@ export function platformFinish(material,stage,desk,cabinet=false,daylight={value
      vec2 shade=(1.-smoothstep(vec2(0.),pixel+.0017,dist))*min(vec2(1.),.0042/pixel);
      float inset=min(deckPoint.z-landing.x-.004,landing.y-deckPoint.z);
      if(deckPoint.y>landing.w-.0002&&inset>${trim}){
-      diffuseColor.rgb*=1.-(mapleDay?.345:.49)*max(shade.x,shade.y);
+      diffuseColor.rgb*=1.-(mapleDay?.46:.49)*max(shade.x,shade.y);
      }else{
       // Honey-coloured nosing on the tread and along the back wall.
       diffuseColor.rgb*=vec3(.982,.80,.52);

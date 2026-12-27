@@ -2,7 +2,7 @@ import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {POST_RADIUS,postGeometry,postTexture} from './post-timber328.js?v=campus-328&rev=328';
 import {fieldBlocks,createCampusSkyline} from './campus-skyline284.js?v=campus-284&rev=284';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
-import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-334&rev=346';
+import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-334&rev=347';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {createDeskItem} from './game-actors.js?v=campus-334&rev=345';
@@ -94,9 +94,9 @@ function createWireFence(){
    vec2 woven=vec2(vUv.x+vUv.y,vUv.x-vUv.y);
    vec2 pixel=max(fwidth(woven),vec2(.0001));
    vec2 d=abs(fract(woven+.5)-.5);
-   vec2 radius=clamp(.285*pixel,vec2(.022),vec2(.061));
+   vec2 radius=clamp(.33*pixel,vec2(.026),vec2(.074));
    vec2 wire=1.-smoothstep(radius-.48*pixel,radius+.48*pixel,d);
-   wire=mix(wire,vec2(.074),smoothstep(.35,.97,pixel));
+   wire=mix(wire,vec2(.095),smoothstep(.35,.97,pixel));
    diffuseColor.a*=1.-(1.-wire.x)*(1.-wire.y);
    diffuseColor.rgb*=mix(.75,1.24,smoothstep(-.2,.7,sin(6.28318*vUv.x)));
    #include <alphatest_fragment>`);
@@ -222,21 +222,25 @@ function fieldPerimeter(material,layout){
 }
 // Keep the visible profile of the caster in the fill-lit turf and track. Reuse
 // Three's filtered directional shadow sample; the mobile path adds no texture reads.
-function receiveFieldSun(material,paving=false){
+function receiveFieldSun(material,fill){
+ const paving=fill==='paving';
+ // Unlike the sports lawn, the vulcanised track stays red in the
+ // shade of the notice boards. Keep the same shadow for the paint.
+ const shade=paving?'vec3(.85,.79,.91)':fill==='rubber'?'vec3(.47,.20,.35)':'vec3(.31,.34,.26)';
  const prepare=material.onBeforeCompile,cacheKey=material.customProgramCacheKey();
  const sunPass=T.ShaderChunk.lights_fragment_begin.replace(
   /(directLight\.color \*= )([^;]*getShadow\( directionalShadowMap\[ i \][^;]*);/,
-  'fieldSunVisibility = $2; fieldSunVisibility = smoothstep(.08,.89,fieldSunVisibility); directLight.color *= fieldSunVisibility;'
+  'fieldSunVisibility = $2; fieldSunVisibility = smoothstep(.21,.79,fieldSunVisibility); directLight.color *= fieldSunVisibility;'
  );
  material.onBeforeCompile=function(shader,renderer){
   prepare.call(this,shader,renderer);
   shader.fragmentShader=shader.fragmentShader
    .replace('#include <lights_fragment_begin>','float fieldSunVisibility=1.0;\n'+sunPass)
    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
-    reflectedLight.indirectDiffuse *= mix(${paving?'vec3(.75,.80,.97)':'vec3(.185)'},vec3(1.),fieldSunVisibility);
+    reflectedLight.indirectDiffuse *= mix(${shade},vec3(1.),fieldSunVisibility);
     reflectedLight.directDiffuse *= mix(.78,1.0,fieldSunVisibility);`);
  };
- material.customProgramCacheKey=()=>cacheKey+'-field-sun198'+(paving?'-walk':'');
+ material.customProgramCacheKey=()=>cacheKey+'-field-sun-'+fill;
 }
 
 export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width,length,includeBackground=true,includeSky=true,finishes={},boardInk=null}={}){
@@ -270,9 +274,12 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
    vec2 rotated=mat2(.8,.6,-.6,.8)*metres;
    float broad=turfPatch(rotated*vec2(.255,.39));
    float wear=turfPatch(metres*vec2(1.8,3.65)+vec2(7.3,2.9));
-   float patchMix=smoothstep(.05,.95,.68*broad+.32*wear);
-   vec3 clippedGrass=mix(vec3(.133,.183,.019),diffuseColor.rgb,.43);
-   diffuseColor.rgb=clippedGrass*mix(vec3(.445,.505,.13),vec3(.733,.757,.212),patchMix);
+   // Keep short streaks in the grass underfoot. The smaller, irregular
+   // patches disappear gradually on the far side as the mip level falls.
+   float nearGrass=1.-smoothstep(.035,.22,length(fwidth(metres)));
+   float patchMix=smoothstep(.12,.88,mix(broad,wear,.45*nearGrass));
+   vec3 blades=mix(vec3(.137,.185,.021),diffuseColor.rgb,.67);
+   diffuseColor.rgb=blades*mix(vec3(.46,.56,.045),vec3(.92,.99,.151),patchMix);
    // Contact falls off from the actual step and the two support shoes.
    // No projected building masks or additional shadow casters.
    vec2 gap=abs(metres-fieldStage.xy)-fieldStage.zw;
@@ -280,8 +287,8 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
    vec2 shoe=abs(metres-fieldBoard.xy);
    shoe.x=abs(shoe.x-fieldBoard.z);
    vec2 footGap=max(shoe-vec2(.08,.27),vec2(0.));
-   float contact=max(1.-smoothstep(.0,.17,stepGap),1.-smoothstep(.0,.18,length(footGap)));
-   diffuseColor.rgb*=1.-.46*contact;`)
+   float contact=max(1.-smoothstep(.0,.093,stepGap),1.-smoothstep(.0,.18,length(footGap)));
+   diffuseColor.rgb*=1.-.37*contact;`)
    .replace('#include <aomap_fragment>',`#include <aomap_fragment>
     // At 05:50 and 07:50 the yellow-green sheen moves across the blades
     // with the viewing direction. Both vectors here are in view space.
@@ -290,17 +297,21 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
      float backscatter=smoothstep(.53,1.,dot(geometryViewDir,fieldSun));
      float grazing=smoothstep(.48,.99,dot(geometryViewDir,reflect(-fieldSun,geometryNormal)));
      float sheenField=(.72*backscatter+grazing)*(.8+.36*wear)*(1.-.72*contact);
-     reflectedLight.directDiffuse+=vec3(.051,.029,.012)*directionalLights[0].color
+     reflectedLight.directDiffuse+=vec3(.032,.031,.006)*directionalLights[0].color
        *max(0.,dot(geometryNormal,fieldSun))*sheenField*fieldSunVisibility;
     #endif`);
  };grass.customProgramCacheKey=()=> 'field-turf-contact';
- const concrete=mat('#d5d1c9',{map:ownTexture(surfaceTexture('concrete')),roughness:.86}),wall=mat('#d2cbbb',{map:finishes.wall||null,roughness:.94}),cap=mat('#acae9f'),steel=mat('#516d6a',{metalness:.27,roughness:.6}),white=mat('#f0efdc'),wood=mat('#ffffff',{map:finishes.uprightGrain||ownTexture(postTexture()),vertexColors:true,roughness:.79}),chalk=mat('#0c251c',{roughness:.98}),frame=mat('#84958a',{metalness:.45,roughness:.42});
+ const concrete=mat('#d5d1c9',{map:ownTexture(surfaceTexture('concrete')),roughness:.86}),wall=mat('#d2cbbb',{map:finishes.wall||null,roughness:.94}),cap=mat('#acae9f'),steel=mat('#516d6a',{metalness:.27,roughness:.6}),white=mat('#f0efdc'),wood=mat('#fff3ec',{map:finishes.uprightGrain||ownTexture(postTexture()),vertexColors:true,roughness:.79}),chalk=mat('#0c251c',{roughness:.98}),frame=mat('#84958a',{metalness:.45,roughness:.42});
  // In the 09:30 bend the exposed rubber has visible flecks, while the
  // line paint only picks up a little of that grain.
  track.onBeforeCompile=shader=>{
   shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-   float aggregate=clamp(diffuseColor.r-.39,-.19,.29);
-   diffuseColor.rgb*=1.+1.18*aggregate;`);
+   // Keep the larger chips readable past the first mip without a
+   // second texture or a view-dependent noise pattern on the ground.
+   float aggregate=clamp(diffuseColor.r-.39,-.17,.26);
+   float mineral=smoothstep(.02,.16,aggregate);
+   diffuseColor.rgb*=vec3(1.12,1.02,.91)*(1.+1.65*aggregate);
+   diffuseColor.rgb+=vec3(.112,.068,.042)*mineral;`);
  };
  track.bumpMap=track.map;track.bumpScale=.0022;
  const lanePaint=mat('#e8dfcb',{map:track.map,roughness:.92});
@@ -312,10 +323,13 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
    diffuseColor.rgb=mix(grain,diffuseColor.rgb,coverage);`);
  };
  lanePaint.customProgramCacheKey=()=> 'worn-track-markings101';
- for(const surface of [grass,track,lanePaint,concrete])receiveFieldSun(surface,surface===concrete);
+ receiveFieldSun(grass,'grass');
+ receiveFieldSun(track,'rubber');
+ receiveFieldSun(lanePaint,'paint');
+ receiveFieldSun(concrete,'paving');
  for(const surface of [concrete,wall])fieldPerimeter(surface,layout);
  const fence=createWireFence();materials.add(fence);
- const machineColors=['#265b81','#e0ddd0','#c44631'].map(color=>mat(color,{roughness:.4,vertexColors:true}));
+ const machineColors=['#277fc1','#e0ddd0','#c44631'].map(color=>mat(color,{roughness:.4,vertexColors:true}));
  const dark=mat('#263d46'),amber=mat('#e8b649'),blue=mat('#2799b7'),red=mat('#d84532'),yellow=mat('#d9bd3b');
  // Bake the colours of the plain satin surfaces into the static batch.
  // They share a finish. Painted metal, glass and printed sheets retain theirs.
@@ -335,7 +349,11 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
    vec2 outside=deckBounds.zw-abs(p.xz-deckBounds.xy);
    float setback=min(outside.x,outside.y);
    float inset=smoothstep(.155,.166,setback);
-   diffuseColor.rgb*=mix(vec3(.44,.43,.41)+chips*.12,chips*vec3(1.01,1.04,1.13),inset);
+   // Pale limestone nosings, warm sand in the aggregate and a darker
+   // vertical return. The riser follows the mesh normal on each flight.
+   float up=max(0.,dot(normalize(vNormal),viewMatrix[1].xyz));
+   vec3 stone=mix(vec3(.47,.422,.33)+chips*.135,chips*vec3(1.01,.986,.951),inset);
+   diffuseColor.rgb*=stone*mix(vec3(1.15,1.02,.94),vec3(1.),up);
    if(setback>.1){
     float joint=1.-smoothstep(.0,.006,abs(setback-.16));
     float nearest=1.;
@@ -369,7 +387,7 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   if(m.userData.printAspect)[w,h]=fitPrint(w,h,m.userData.printAspect);
   const g=new T.PlaneGeometry(w,h);if(uvScale)rectangleUV(g,w,h,uvScale);const surface=add(g,m,p,[0,yaw,0],[1,1,1],bucket);g.dispose();return surface;
  }
- function uprightBoard({x,z,yaw,width,height,centerY,postHeight},material){
+ function uprightBoard({x,z,yaw,width,height,centerY,postHeight},material,paired=false){
   const root=new T.Group();root.position.set(x,0,z);root.rotation.y=yaw;root.updateMatrixWorld(true);
   const pt=(a,b,c)=>new T.Vector3(a,b,c).applyMatrix4(root.matrixWorld).toArray();
   const trim=(m,x,y,z,w,h,d)=>box(m,pt(x,y,z),[w,h,d],[0,yaw,0]);
@@ -381,7 +399,7 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   }
   // Inset paper between a pair of extruded channels. A continuous
   // folded return at each edge catches sky light under the canopy.
-  trim(steel,0,centerY,0,width,height,.12);
+  trim(paired?noticeBacking:steel,0,centerY,0,width,height,.12);
   for(const side of [-1,1]){
    trim(frame,(width/2+.03)*side,centerY,0,.06,height,.15);
    trim(frame,0,centerY+side*(height/2+.03),0,width+.12,.06,.15);
@@ -389,8 +407,27 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   }
   trim(cap,0,postHeight+.021,0,width+.40,.042,.544);
   trim(frame,0,postHeight+.054,0,width+.40,.016,.64);
-  panel(material,pt(0,centerY,-.067),width,height,yaw+Math.PI);
-  return panel(material,pt(0,centerY,.067),width,height,yaw);
+  if(paired){
+   // The machine-side notice at 06:50 has two distinct sheets and a
+   // narrow divider. Reuse the two halves of our existing sports print,
+   // without stretching the lettering or placing a new leg in the gap.
+   const halfWidth=width*.5;
+   const [w,h]=fitPrint(halfWidth-.12,height-.075,material.userData.printAspect*.5);
+   const sheet=new T.PlaneGeometry(w,h);
+   for(const side of [-1,1]){
+    trim(boardTrim,0,centerY,.066*side,.076,height,.012);
+    for(let i=0;i<2;i++){
+     const x=side*(i-.5)*halfWidth;
+     trim(boardTrim,x,centerY-.018,.064*side,halfWidth-.13,height-.077,.008);
+     const {attributes:{uv}}=add(sheet,material,pt(x,centerY-.018,.074*side),[0,side>0?yaw:yaw+Math.PI,0]);
+     for(let j=0;j<uv.count;j++)uv.setX(j,(i+uv.getX(j))*.5);
+    }
+   }
+   sheet.dispose();
+  }else{
+   panel(material,pt(0,centerY,-.067),width,height,yaw+Math.PI);
+   panel(material,pt(0,centerY,.067),width,height,yaw);
+  }
  }
  const b=layout.bounds,t=layout.track;
  // All seams share the same coordinates as the pure collider layout.
@@ -426,7 +463,7 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   const {position,uv}=g.attributes;
   for(let i=0;i<uv.count;i++){
    const distance=alongZ?position.getZ(i)-b.minZ:position.getX(i)-b.minX;
-   uv.setXY(i,distance/.36,(position.getY(i)-2.12)/.36);
+   uv.setXY(i,distance/.405,(position.getY(i)-2.12)/.405);
   }
   for(const y of [2.16,4.14])box(steel,[x,y,z],alongZ?[.04,.04,len]:[len,.04,.04]);
  }
@@ -580,7 +617,12 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   colors[0].map=originalPrints[variant%2?2:0];colors[2].map=originalPrints[variant%2?0:2];
  }
  setFieldVariant(0);
- for(const [i,notice] of layout.notices.entries())uprightBoard(notice,notice.id==='playground-supply-cover'?stationPrint:i<2?rules:colors[i-2]);
+ const noticeBacking=mat('#af6939');satinColours.add(noticeBacking);
+ for(const [i,notice] of layout.notices.entries()){
+  const paired=notice.id.startsWith('playground-vending-notice-');
+  const poster=notice.id==='playground-supply-cover'?stationPrint:paired?rules:colors[i];
+  uprightBoard(notice,poster,paired);
+ }
  function wallPoster(material,p,width,height,yaw){
   const bottom=.34,top=1.99;
   const [w,h]=fitPrint(width,Math.min(height,top-bottom),material.userData.printAspect);
@@ -616,7 +658,7 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   [0,-.021],[.082,-.021],[.082,.003],[.079,.012],[.071,.018],[.052,.020],[0,.020]
  ].map(([x,y])=>new T.Vector2(x,y)),24).rotateX(Math.PI/2));
  const bezel=new T.RingGeometry(.080,.093,24);
- const buttonRed=mat('#d51918',{roughness:.31}),controlBlue=mat('#096ba5',{roughness:.52});
+ const buttonRed=mat('#d51918',{roughness:.31}),controlBlue=mat('#167fc2',{roughness:.52});
  const label=mat('#ffffff',{map:ownTexture(paintedTexture('unlock'))}),shelf=mat('#ffffff',{map:ownTexture(paintedTexture('vending-shelf')),roughness:.58});
  // The glass, edge occlusion and contents share one opaque draw. The
  // reflection follows the viewer instead of a painted bar over the stock.
@@ -686,13 +728,18 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   const skyline=createCampusSkyline(blocks);
   // In the long 05:10 sightline the inset windows remain distinct.
   // Apply distance haze once, without the indoor fade over it.
-  skyline.material.color.set('#efe8da');
+  skyline.material.color.set('#fff6ec');
   const shadeBays=skyline.material.onBeforeCompile;
   skyline.material.onBeforeCompile=function(shader,renderer){
    shadeBays.call(this,shader,renderer);
-   shader.fragmentShader=shader.fragmentShader.replace('#include <fog_fragment>',`
+   // The sunlit trim and the shaded returns remain legible behind
+   // the fence at 09:00. Fill the masonry without flattening the glass.
+   shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+    float masonry=smoothstep(.12,.36,diffuseColor.r);
+    reflectedLight.indirectDiffuse*=vec3(1.06,1.08,1.1)+.38*masonry;
+   `).replace('#include <fog_fragment>',`
     #ifdef USE_FOG
-     gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,.19*smoothstep(22.,100.,vFogDepth));
+     gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,.23*smoothstep(21.,94.,vFogDepth));
     #endif
     `);
   };

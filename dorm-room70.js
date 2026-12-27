@@ -27,7 +27,7 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
  woodMap.repeat.set(2,1);woodMap.anisotropy=4;
  const plaidMap=finishes.cloth||texture(512,512,(c,w,h)=>{c.fillStyle='#839699';c.fillRect(0,0,w,h);for(let i=0;i<4;i++){const n=i*128;c.fillStyle='rgba(204,204,180,.42)';c.fillRect(n+8,0,49,h);c.fillRect(0,n+8,w,49);c.fillStyle='rgba(25,46,53,.68)';c.fillRect(n+72,0,24,h);c.fillRect(0,n+72,w,24);c.fillStyle='rgba(9,27,36,.80)';c.fillRect(n+101,0,5,h);c.fillRect(0,n+101,w,5);c.fillStyle='rgba(220,221,198,.72)';c.fillRect(n+111,0,3,h);c.fillRect(0,n+111,w,3);}for(let y=0;y<h;y+=4){c.fillStyle=y%8?'rgba(230,230,213,.045)':'rgba(15,34,38,.055)';c.fillRect(0,y,w,1);}});if(!finishes.cloth)textures.add(plaidMap);
  const tableWood=material('#ba987c',{map:finishes.veneer||woodMap,roughness:.48});
- const wood=material('#fff',{map:woodMap,roughness:.62}),endWood=material('#b9ab97',{roughness:.71}),bracket=material('#55594f',{metalness:.38,roughness:.55});
+ const wood=material('#e9d8c6',{map:woodMap,roughness:.62}),endWood=material('#b9ab97',{roughness:.71}),bracket=material('#55594f',{metalness:.38,roughness:.55});
  // The frame rails share their local Y axis with the posts even when
  // rotated. Author their UVs in metres before the room is batched. Cache
  // one UV layout per section without touching the global unit box.
@@ -61,7 +61,7 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
   }
  });
  textures.add(pillowFabric);pillowFabric.wrapS=pillowFabric.wrapT=T.RepeatWrapping;pillowFabric.repeat.set(3,3);
- const mattressMat=material('#d7e6ff',{map:plaidMap,roughness:.94,vertexColors:true}),pillowMat=material('#b3babf',{map:pillowFabric,roughness:.98,vertexColors:true}),lampMat=material('#dbdad0',{roughness:.98});
+ const mattressMat=material('#c6dbff',{map:plaidMap,roughness:.94,vertexColors:true}),pillowMat=material('#b3babf',{map:pillowFabric,roughness:.98,vertexColors:true}),lampMat=material('#dbdad0',{roughness:.98});
  if(!finishes.cloth)plaidMap.wrapS=plaidMap.wrapT=T.RepeatWrapping;
  // A separate enclosed dormitory, not the classroom shell with beds pasted in.
  const floorMap=texture(512,512,(c,w,h)=>{c.fillStyle='#929d9e';c.fillRect(0,0,w,h);let seed=801;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);for(let i=0;i<2400;i++){const x=rand()*w,y=rand()*h,size=1+rand()*3;c.fillStyle=['#b7bdb8','#748282','#c4c6bc','#818d8b'][i%4];c.beginPath();c.moveTo(x,y);c.lineTo(x+size,y+.4);c.lineTo(x+size*.4,y+size);c.closePath();c.fill();}c.strokeStyle='#7e8988';c.lineWidth=1;c.strokeRect(.5,.5,w-1,h-1);});textures.add(floorMap);floorMap.wrapS=floorMap.wrapT=T.RepeatWrapping;floorMap.repeat.set(4,9);
@@ -74,6 +74,7 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
  // Resolve the mirrored rooms after static batching, including the moving
  // cabinet doors. No extra light or shadow maps are needed.
  const xs=DORM_ROOMS.map(room=>room.x),zs=DORM_ROOMS.map(room=>room.z);
+ const rowX=Math.abs(DORM_BUNKS[0].z-DORM_ROOMS[0].z);
  const portals=new T.Vector4(Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs));
  function roomBounce(surface,table=false){
   surface.onBeforeCompile=shader=>{
@@ -84,12 +85,37 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
     vec2 delta=pos.xz-mix(dormPortals.xz,dormPortals.yw,bank);
     float side=2.*bank.x-1.;
     dormLocal=vec3(-side*delta.y,pos.y,side*delta.x);`);
+   if(surface===mattressMat){
+    // BV1LsWj6eEEU 30:30 / 31:20. A lighter linen ticking wraps
+    // the sides, with a narrow darker welt and blue checks on top.
+    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+     float belowTop=min(abs(dormLocal.y-${DORM_BEDS[0].supportHeight}),abs(dormLocal.y-${DORM_BEDS[1].supportHeight}));
+     float sideBand=smoothstep(.028,.062,belowTop);
+     vec3 linen=mix(vec3(.039,.050,.061),vec3(.29,.31,.30),sideBand);
+     diffuseColor.rgb=linen+diffuseColor.rgb*mix(vec3(1.08,1.04,1.07),vec3(.73,.74,.76),sideBand);`);
+   }
    shader.fragmentShader='varying vec3 dormLocal;\n'+shader.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
     float upwards=clamp(dot(normal,viewMatrix[1].xyz),0.,1.);
     float windowSide=smoothstep(.7,${d},dormLocal.z);
     float high=smoothstep(.18,1.92,dormLocal.y)*(1.-smoothstep(2.9,3.48,dormLocal.y));
     vec3 bounce=vec3(.043,.029,.009)*(.34+.65*high+.88*upwards);
     bounce+=vec3(.011,.021,.036)*windowSide*(.15+.85*upwards);
+    ${surface===mattressMat?`
+     // The head switches ends on the opposite wall. Derive contact
+     // from the real pillow footprint, in the same mirrored room frame.
+     float along=dormLocal.z+sign(dormLocal.x)*${Math.abs(DORM_PILLOW.x)};
+     float pillowEnd=min(abs(along-${DORM_BUNK_ROWS[0]}),abs(along-${DORM_BUNK_ROWS[1]}));
+     vec2 dist=vec2(pillowEnd,abs(abs(dormLocal.x)-${rowX}))-vec2(${DORM_PILLOW.width*.42},${DORM_PILLOW.depth*.42});
+     float beddingAO=mix(.32,1.,smoothstep(.0,.14,length(max(dist,vec2(0.)))));
+     bounce+=vec3(.030,.046,.049)*(.55+.45*windowSide);
+     bounce*=beddingAO;
+     reflectedLight.indirectDiffuse*=beddingAO;
+     reflectedLight.directDiffuse*=beddingAO;`:''}
+    ${surface===wood?`
+     float wall=smoothstep(2.42,3.09,abs(dormLocal.x));
+     bounce*=mix(1.,.53,wall);
+     bounce+=vec3(.032,.026,.017)*upwards;
+     bounce*=.55+.45*smoothstep(.19,1.56,dormLocal.y);`:''}
     ${table?`
      vec2 point=dormLocal.xz-vec2(0.,${DORM_TABLE_Z});
      vec2 extent=point/vec2(.51,.72);
@@ -110,11 +136,11 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
      float levelDist=abs(dormLocal.y-${DORM_CABINET.bottom+DORM_CABINET.height*.5});
      levelDist=min(levelDist,abs(dormLocal.y-${DORM_CABINET.bottom+DORM_CABINET.levelStep+DORM_CABINET.height*.5}));
      float shelfDist=length(max(vec2(0.),vec2(rowDist,levelDist)-vec2(${DORM_CABINET.width*.5},${DORM_CABINET.height*.5})));
-     float cupboardShadow=mix(.36,1.,smoothstep(.0,.19,shelfDist));
+     float cupboardShadow=mix(.47,1.,smoothstep(.0,.14,shelfDist));
      reflectedLight.indirectDiffuse*=cupboardShadow;
      reflectedLight.directDiffuse*=mix(1.,cupboardShadow,.58);`:''}`);
   };
-  surface.customProgramCacheKey=()=>table?'dorm-table-bounce':surface===plaster?'dorm-cupboard-wall':'dorm-window-bounce';
+  surface.customProgramCacheKey=()=>table?'dorm-table-bounce':surface===plaster?'dorm-cupboard-wall':surface===mattressMat?'dorm-plaid-wrap':surface===wood?'dorm-rail-bounce':'dorm-window-bounce';
  }
  for(const surface of [wood,endWood,mattressMat,pillowMat,lampMat,plaster,paint,curtainMat])roomBounce(surface);
  roomBounce(tableWood,true);
@@ -129,7 +155,6 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
  const sashMat=material('#385567',{roughness:.47});
  const floorGeo=own(new T.PlaneGeometry(w,d)),floorMat=material('#fff',{map:floorMap,roughness:.88}),ceilingMat=material('#677371',{roughness:.96}),pane=material('#cedee8',{map:glassMap,roughness:.34,emissive:'#526d8e',emissiveMap:glassMap,emissiveIntensity:.33});
  // Use room-local metres for the feet of the table and the two opposing bunk rows.
- const rowX=Math.abs(DORM_BUNKS[0].z-DORM_ROOMS[0].z);
  floorMap.repeat.set(4,6);
  floorMat.onBeforeCompile=shader=>{
   shader.fragmentShader=shader.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
@@ -275,12 +300,12 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
   return geo;
  }
  const mattressGeo=bedding(2.34,1.23,.062,[
-  [-.09,.028,.54],[-.066,.007,.64],[.016,0,.97],[.051,.006,.95],
+  [-.09,.032,.54],[-.066,.011,.68],[-.017,0,1],[.026,.002,1.12],[.051,.011,1],
   [.059,.009,.65],[.065,.002,1.34],[.077,.009,1.16],[.09,.039,1]
  ]);
  const pillowGeo=bedding(DORM_PILLOW.width,DORM_PILLOW.depth,.095,[
-  [-DORM_PILLOW.height/2,.106,.46],[-.016,.018,.60],[-.002,0,1.42],
-  [.005,.011,.68],[.036,.035,.98],[.057,.08,1.08],[DORM_PILLOW.height/2,.146,1]
+  [-DORM_PILLOW.height/2,.098,.46],[-.036,.045,.58],[-.018,.024,.65],[-.002,0,1.26],
+  [.005,.013,.73],[.022,.019,.88],[.048,.046,1.02],[.063,.089,1.08],[DORM_PILLOW.height/2,.123,1]
  ]);
  // Ease the timber edges and run the grain along each member. Both cross
  // sections and lengths stay within the ladder's existing collision boxes.
@@ -302,8 +327,8 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
   for(const level of[0,1]){
    const bed=DORM_BEDS[b.id*2+level],base=bed.supportHeight-.64;
    // Keep the long axis of the timber texture parallel to each rail.
-   for(const z of[-.65,.65])timberBox([0,.445+base,z],[.15,2.46,.075],[0,0,Math.PI/2],frame);
-   for(const x of[-1.22,1.22]){timberBox([x,.445+base,0],[.10,1.30,.15],[Math.PI/2,0,0],frame);timberBox([x,.955+base,0],[.10,1.30,.11],[Math.PI/2,0,0],frame);}
+   for(const z of[-.65,.65])timberBox([0,.445+base,z],[.116,2.46,.075],[0,0,Math.PI/2],frame);
+   for(const x of[-1.22,1.22]){timberBox([x,.445+base,0],[.10,1.30,.116],[Math.PI/2,0,0],frame);timberBox([x,.955+base,0],[.10,1.30,.095],[Math.PI/2,0,0],frame);}
    box(endWood,[0,.402+base,0],[2.34,.04,1.23],null,frame);
    render(mattressGeo,mattressMat,[0,.55+base,0],frame).name='dorm-mattress-'+bed.id;
    const p=DORM_PILLOW,cy=bed.supportHeight+p.aboveMattress;

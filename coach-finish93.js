@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {BUS,BUS_SEATS,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,COACH_STORAGE,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=346';
+import {BUS,BUS_SEATS,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,COACH_STORAGE,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=347';
 import {sectionRandom} from './excursion-journey91.js?v=campus-93';
 
 export const coachFoot=Object.freeze({length:.337,width:.126});
@@ -130,8 +130,8 @@ function passengerPads({width,depth,top,centerZ,headTop,thickness}){
   // sitting plane to the shorter lower legs. The rolled front edge
   // clears the knee without tilting the flat support under the hips.
   const contour=section.map(([z,y])=>{
-   const lift=(headTop-top-.868)*T.MathUtils.smoothstep(y,.04,.64);
-   return new T.Vector2(z,y+lift);
+   const lift=(headTop-top-.844)*T.MathUtils.smoothstep(y,.04,.64)-.024*T.MathUtils.smoothstep(y,.65,.868);
+   return new T.Vector2(head?z-.021:z,y+lift);
   });
   const n=contour.length,half=w*.5,points=[],uv=[],color=[],tri=[],bands=[];
   const at=i=>contour[(i+n)%n];
@@ -139,8 +139,8 @@ function passengerPads({width,depth,top,centerZ,headTop,thickness}){
    const d=at(i+1).clone().sub(at(i)).normalize();
    return new T.Vector2(d.y,-d.x);
   };
-  const edge=head?.019:.015;
-  const lanes=[half,half-.004,half-.010,half-edge,half-edge-.019,half-.093];
+  const edge=head?.019:.018;
+  const lanes=[half,half-.004,half-.010,half-edge,half-edge-.025,half-.093];
   const columns=lanes.map(x=>-x).concat(0,lanes.slice().reverse());
   const stride=columns.length;
   let length=0;
@@ -151,7 +151,7 @@ function passengerPads({width,depth,top,centerZ,headTop,thickness}){
    const [,,tone,warm=0,binding=false]=section[k];
    // Wide at the lap, tapering to a narrower shoulder. The back
    // and cushion share the same section, including the lumbar seam.
-   const tapered=head?0:T.MathUtils.smoothstep(p.y,.12,.70)*.034;
+   const tapered=head?0:T.MathUtils.smoothstep(p.y,.12,.70)*.025;
    for(let j=0;j<stride;j++){
     const x=columns[j],edgeIndex=Math.min(j,stride-1-j);
     // The crown is on the back cushion only. The sitting surface stays
@@ -207,9 +207,9 @@ function passengerPads({width,depth,top,centerZ,headTop,thickness}){
  // lumbar insert. Keep both hip anchors planar and clear of the rounded lip.
  wrap([
   [tip,-.041,.86,.52],[tip-.002,-.012,1.02,.47,true],[tip-.018,-.002,1.28,1.36],
-  [tip-.065,0,1.54,1.58],[.052,0,1.42,1.52],[-.052,0,1.32,1.44],[-.135,.001,1.03,.94],
-  [-.173,.012,.36,-.39],[-.162,.104,.54,-.53],[-.127,.214,.89,-.28],[-.173,.364,1.08,-.06],
-  [-.218,.554,1.19,.06],[-.228,.628,1.21,.13,true],[-.243,.647,1.12],
+  [tip-.065,0,1.62,1.70],[.052,0,1.56,1.70],[-.052,0,1.49,1.64],[-.135,.001,1.03,.94],
+  [-.195,.012,.33,-.39],[-.193,.104,.49,-.53],[-.179,.214,.82,-.28],[-.213,.364,1.08,-.06],
+  [-.259,.554,1.19,.06],[-.272,.628,1.21,.13,true],[-.279,.647,1.12],
   [-.355,.647,.89],[-.378,.628,.79],[-.388,.561,.76],[-.356,.212,.71],
   [-.326,.008,.64],[-.304,-.056,.57],[-.244,-.111,.48],[-.178,-thickness,.41],
   [tip-.034,-thickness,.41],[tip-.01,-thickness+.008,.54],[tip,-thickness+.025,.83,.72]
@@ -222,7 +222,7 @@ function passengerPads({width,depth,top,centerZ,headTop,thickness}){
   [-.232,.858,1.32,.47],[-.245,.868,1.4,.65],[-.337,.868,1.39,.60],
   [-.349,.862,1.23,.39],[-.381,.821,1.08,.23],[-.388,.806,.98],
   [-.388,.708,.87],[-.382,.691,.7],[-.342,.647,.49],[-.332,.642,.3]
- ],width*.59,true);
+ ],width*.57,true);
  return {back:cloth[0],head:cloth[1],piping:welt[0],lip:welt[1]};
 }
 

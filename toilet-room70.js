@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {placeFurniture67} from './furniture-assets67.js?v=campus-99';
-import {stallPoint,stallFrontZ,stallHeight,stallDoorHeight,hasLeftPanel,hasRightPanel,STALL_PIERS,toiletPlanForSeats,toiletDoorPose,TOILET_STALL_SIZE,TOILET_DOOR,TOILET_CABINET,TOILET_SHELVES,TOILET_TRACK,toiletCabinetDoorPose,toiletDoorSolids,toiletCabinetDoorSolids} from './toilet-layout70.js?v=campus-299&rev=334';
+import {TOILET_BOUNDS,stallPoint,stallFrontZ,stallHeight,stallDoorHeight,hasLeftPanel,hasRightPanel,STALL_PIERS,toiletPlanForSeats,toiletDoorPose,TOILET_STALL_SIZE,TOILET_DOOR,TOILET_CABINET,TOILET_SHELVES,TOILET_TRACK,toiletCabinetDoorPose,toiletDoorSolids,toiletCabinetDoorSolids} from './toilet-layout70.js?v=campus-299&rev=334';
 export * from './toilet-layout70.js?v=campus-299&rev=334';
 
 function ellipseRing(outerX,outerZ,innerX,innerZ,height){
@@ -62,13 +62,14 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
  });textures.add(compactLaminate);
  const panel=material('#fff',{map:compactLaminate,roughness:.73,metalness:0}),edge=material('#303a3a',{roughness:.58}),feet=material('#784d47',{roughness:.56}),porcelain=material('#e7e7db',{roughness:.24}),seatMat=material('#f4f2e5',{roughness:.31}),inside=material('#afb5a7',{roughness:.36}),water=material('#8fa79a',{roughness:.18,metalness:.06}),steel=material('#a3aaa5',{metalness:.56,roughness:.31});
  if(!coach){
-  panel.roughness=.56;
-  edge.color.set('#302e30');
+  panel.color.set('#e2e2db');
+  panel.roughness=.68;
+  edge.color.set('#393735');
   feet.color.copy(edge.color);
  }
  daylight?.bind(panel,standaloneFloor?'toiletPanel':'fixture');
  for(const m of [porcelain,seatMat,steel])daylight?.bind(m,'fixture');
- surfaceDetail(panel,'enamel',1.24);
+ surfaceDetail(panel,'enamel',coach?1.24:.64);
  surfaceDetail(edge,'polymer');
  surfaceDetail(feet,'rubber');
  surfaceDetail(steel,'steel',1.12,.64);
@@ -78,26 +79,63 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
  surfaceDetail(seatMat,'polymer',.55);
  const woodMap=texture(256,512,(c,w,h)=>{c.fillStyle='#c7bda8';c.fillRect(0,0,w,h);for(let i=0;i<85;i++){const x=(i*43.271)%w;c.strokeStyle=i%3?'rgba(101,77,45,.024)':'rgba(255,241,196,.13)';c.lineWidth=.5+(i%3)*.35;c.beginPath();c.moveTo(x,0);c.bezierCurveTo(x+Math.sin(i)*3,h*.3,x+Math.cos(i)*3,h*.7,x,h);c.stroke();}});textures.add(woodMap);const wood=material('#fff',{map:woodMap,bumpMap:woodMap,bumpScale:.0014,roughness:.60}),shelf=material('#786443',{roughness:.76});
  if(standaloneFloor){
- const floorMap=finishes.tile?.clone()||texture(512,512,(c,w,h)=>{c.fillStyle='#b3c1c3';c.fillRect(0,0,w,h);for(let y=0;y<h;y+=128)for(let x=0;x<w;x+=128){c.fillStyle=((x+y)/128)%2?'#adbdc1':'#b8c6c8';c.fillRect(x+1,y+1,126,126);c.strokeStyle='#9aaeb3';c.lineWidth=1.5;c.strokeRect(x+.5,y+.5,127,127);}});textures.add(floorMap);floorMap.wrapS=floorMap.wrapT=T.RepeatWrapping;// There are four tiles across either source image; keep each tile square.
- floorMap.repeat.set(13.85/(4*.36),18.80/(4*.36));floorMap.needsUpdate=true;
- // Red stores the relief and green the roughness. At grazing angles the
- // glaze picks up the windows and stops at the recessed, matte grout.
- const joints=texture(256,256,(c,w,h)=>{
-  c.fillStyle='#48ff00';c.fillRect(0,0,w,h);
-  for(let y=0;y<h;y+=64)for(let x=0;x<w;x+=64){
-   c.fillStyle='#b5bc00';c.fillRect(x+1,y+1,62,62);
-   c.fillStyle='#d49c00';c.fillRect(x+2,y+2,60,60);
-  }
- });
- joints.colorSpace=T.NoColorSpace;joints.wrapS=joints.wrapT=T.RepeatWrapping;
- joints.repeat.copy(floorMap.repeat);textures.add(joints);
- const floor=material('#c9cfdf',{map:floorMap,bumpMap:joints,bumpScale:.0018,roughnessMap:joints,roughness:.79});
- floor.userData.campusReflection=.32;
- daylight?.bind(floor,'toiletFloor');
- const floorMesh=render(own(new T.PlaneGeometry(13.85,18.80)),floor,[.275,.007,-.60],fixed,[-Math.PI/2,0,0]);floorMesh.name='toilet-tiled-floor';floorMesh.castShadow=false;
+  // BV1LsWj6eEEU 23:00, 25:00. Small cool tiles with a low-contrast
+  // mineral joint. Keep the channel-packed relief registered to the glaze.
+  const {minX,maxX,minZ,maxZ}=TOILET_BOUNDS;
+  const width=maxX-minX,depth=maxZ-minZ,step=.30;
+  const tile=relief=>{
+   const map=texture(512,512,(c,w,h)=>{
+    const pitch=w/8;
+    c.fillStyle=relief?'#56ff00':'#9da7b1';c.fillRect(0,0,w,h);
+    for(let y=0;y<8;y++)for(let x=0;x<8;x++){
+     const tone=(((x+y)%2)*4+(x*47+y*19+x*y*13)%7);
+     c.fillStyle=relief?`rgb(192,${179+tone*3},0)`:`rgb(${179+tone},${186+tone},${193+tone})`;
+     c.fillRect(x*pitch+.55,y*pitch+.55,pitch-1.1,pitch-1.1);
+    }
+   });
+   if(relief)map.colorSpace=T.NoColorSpace;
+   map.wrapS=map.wrapT=T.RepeatWrapping;
+   map.repeat.set(width/(8*step),depth/(8*step));
+   textures.add(map);return map;
+  };
+  // Bake contact only for stationary dividers and feet. The door still
+  // casts a moving shadow. Keep this pass off the shared coach fixtures.
+  const contact=texture(384,512,(c,w,h)=>{
+   c.fillStyle='#fff';c.fillRect(0,0,w,h);
+   c.scale(w/width,h/depth);c.translate(-minX,-minZ);
+   const stamp=(x,z,r,strength)=>{
+    const gradient=c.createRadialGradient(x,z,0,x,z,r);
+    gradient.addColorStop(0,`rgba(0,0,0,${strength})`);
+    gradient.addColorStop(1,'rgba(0,0,0,0)');
+    c.fillStyle=gradient;c.fillRect(x-r,z-r,2*r,2*r);
+   };
+   for(const s of plan.stalls){
+    c.save();c.translate(s.x,s.z);c.rotate(-s.yaw);
+    const end=stallFrontZ(s);
+    stamp(-.18,-.48,.65,.49);
+    for(const side of [-1,1]){
+     if(!(side===1?hasRightPanel(s):hasLeftPanel(s)))continue;
+     const x=side*TOILET_STALL_SIZE.width/2;
+     const strip=c.createLinearGradient(x-.32,0,x+.32,0);
+     strip.addColorStop(0,'rgba(0,0,0,0)');strip.addColorStop(.5,'rgba(0,0,0,.21)');strip.addColorStop(1,'rgba(0,0,0,0)');
+     c.fillStyle=strip;c.fillRect(x-.32,-1.19,.64,end+1.19);
+     for(const z of [-1.19,end])stamp(x,z,.16,.56);
+    }
+    c.restore();
+   }
+  });
+  contact.colorSpace=T.NoColorSpace;textures.add(contact);
+  const joints=tile(true);
+  const floor=material('#c6c5c6',{map:tile(false),bumpMap:joints,bumpScale:.00078,roughnessMap:joints,roughness:.72,aoMap:contact});
+  floor.userData.campusReflection=.21;
+  daylight?.bind(floor,'toiletFloor');
+  const floorMesh=render(own(new T.PlaneGeometry(width,depth)),floor,[(maxX+minX)/2,.007,(maxZ+minZ)/2],fixed,[-Math.PI/2,0,0]);
+  floorMesh.name='toilet-tiled-floor';floorMesh.castShadow=false;
  }
  const placeFixture=toiletFixtures({own,render,rounded,box,porcelain,seatMat,water,steel});
- const knobGeo=own(new T.SphereGeometry(.055,12,8)),hingeGeo=own(new T.CylinderGeometry(.018,.018,.10,10));
+ const knobGeo=own(coach?new T.SphereGeometry(.055,12,8):
+  new T.LatheGeometry([[0,0],[.023,0],[.032,.012],[.046,.021],[.051,.027],[.051,.042],[.046,.052],[.032,.058],[0,.06]].map(p=>new T.Vector2(...p)),16).rotateX(Math.PI/2)),
+  latchGeo=coach?null:own(new T.CylinderGeometry(.055,.055,.057,16).rotateX(Math.PI/2)),hingeGeo=own(new T.CylinderGeometry(.018,.018,.10,10));
  const signMaps=[false,true].map(occupied=>{
   const map=texture(256,80,(c,w,h)=>{
    c.textAlign='center';
@@ -125,10 +163,16 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
  const signGeo=own(coach?new T.PlaneGeometry(.43,.134):new T.PlaneGeometry(.47,.17));
  const posterMap=typeof document==='undefined'||typeof Image==='undefined'?new T.Texture():new T.TextureLoader().load(new URL('./assets/toilet-notice185.webp',import.meta.url).href);
  posterMap.colorSpace=T.SRGBColorSpace;textures.add(posterMap);
- const posterMat=material('#fff',{map:posterMap,roughness:.92}),posterGeo=own(new T.PlaneGeometry(.85,.85*560/437));
+ const posterMat=material('#fff',{map:posterMap,roughness:.92});
  // Centre the full-size sign in the unobstructed part of the inside face.
  // The hinge-local X axis already follows either door handedness.
- const noticeX=(TOILET_DOOR.handleX-knobGeo.parameters.radius)/2;
+ // The coach uses a sphere and the school uses a turned handle. Both
+ // need a measured clearance from the notice, including the latch rose.
+ const fitting=latchGeo||knobGeo;
+ fitting.computeBoundingBox();
+ const noticeX=(TOILET_DOOR.handleX-fitting.boundingBox.max.x)/2;
+ const noticeWidth=.85;
+ const posterGeo=own(new T.PlaneGeometry(noticeWidth,noticeWidth*560/437));
  const seats=new Map(),cabinets=new Map(),doors=new Map();
  const seatPick=own(new T.BoxGeometry(.56,.375,.69)),tankPick=own(new T.BoxGeometry(.54,.75,.41));
  const bowlMouth=own(new T.CylinderGeometry(.245,.215,.09,16)),interactionMaterial=new T.MeshBasicMaterial({visible:false});materials.add(interactionMaterial);
@@ -217,11 +261,15 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
   const outside=s.hingeAtEnd?-1:1;
   const door=box(panel,[TOILET_DOOR.width/2,TOILET_DOOR.bottom+doorHeight/2,0],[TOILET_DOOR.width,doorHeight,TOILET_DOOR.depth],null,hinge);door.name='toilet-door-'+s.id;door.userData={animated:true,seatId:s.id,doorId:s.id,interaction:'cubicle-door'};
   const handleY=coach?.91:1.05;
-  box(steel,[TOILET_DOOR.handleX,handleY,0],[.098,.148,.057],null,hinge);
+  if(coach)box(steel,[TOILET_DOOR.handleX,handleY,0],[.098,.148,.057],null,hinge);
+  else render(latchGeo,edge,[TOILET_DOOR.handleX,handleY,0],hinge);
   // Put each hinge barrel on the outside of the panel. At the leaf
   // centre it was entirely buried in the 45 mm laminate.
   for(const y of[.49,Math.min(1.55,doorHeight+.105)])render(hingeGeo,coach?steel:edge,[.004,y,coach?0:.024*outside],hinge);
-  for(const side of[-1,1])render(knobGeo,edge,[TOILET_DOOR.handleX,handleY,side*.048],hinge);
+  for(const side of[-1,1]){
+   const grip=render(knobGeo,edge,[TOILET_DOOR.handleX,handleY,side*(coach?.048:.027)],hinge,coach||side===1?null:[0,Math.PI,0]);
+   grip.name='toilet-grip-'+s.id+'-'+side;
+  }
   const plaque=render(signGeo,signMaps[0],[TOILET_DOOR.width*.56,doorHeight-.06,.027*outside],hinge,[0,s.hingeAtEnd?Math.PI:0,0]);
   plaque.name='toilet-occupancy-'+s.id;
   const notice=render(posterGeo,posterMat,[noticeX,TOILET_DOOR.bottom+doorHeight*.5+.005,-.027*outside],hinge,[0,s.hingeAtEnd?0:Math.PI,0]);
