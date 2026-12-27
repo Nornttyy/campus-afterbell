@@ -292,3 +292,23 @@ html body :is(#settings-dialog,#play-entry-dialog) button:focus-visible {outline
 #session-settings .room-advanced>div {gap:.2em 2em;grid-template-columns:repeat(auto-fit,minmax(min(100%,16em),1fr))}
 #session-settings .room-advanced label {font-size:max(.88em,14px)}
 #session-settings .room-advanced label small {font-size:.78em;opacity:.76}
+
+/* Keep the loading row in the document flow, even on a short landscape screen. */
+#room-dialog>.room-load {flex:none;min-height:auto;line-height:1.25}
+#room-dialog .room-load .loading-track {margin-top:5px;height:5px}
+#room-dialog>.room-connect,#room-dialog>#room-settings,#room-dialog>button:not(.book-close){flex:none;min-width:0}
+#room-dialog #room-settings {margin:0;min-inline-size:0;align-items:center}
+#room-dialog #room-settings legend {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#room-dialog .room-solo {margin:2px 0 4px;border:1px solid #d8d2b9;border-radius:99px;background:#fffbe9;box-shadow:0 3px #b3af8c;font-size:var(--row-type)}
+#room-dialog #create-book-options label {display:flex;justify-content:space-between;min-width:0;align-items:center}
+#room-dialog #create-book-options input {min-width:0;width:58%;padding:.4em .6em}
+@media(max-height:520px){
+ #room-dialog>.room-connect {gap:7px}
+ #room-dialog #create-book-options{margin-top:0}
+ #room-dialog #room-player-fields label{display:flex;align-items:center;white-space:nowrap;gap:1em}
+ #room-dialog #room-player-fields input{min-width:0;padding:8px 12px}
+ #room-dialog #room-enter,#room-dialog .room-solo{min-height:41px;height:auto;padding:8px 16px}
+ #room-dialog #room-settings{padding:7px;gap:7px 12px}
+ #room-dialog .room-load{font-size:14px}
+}
+#game:has(#room-dialog[open]) #menu .top-actions {visibility:hidden}
