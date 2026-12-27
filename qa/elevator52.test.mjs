@@ -4,8 +4,46 @@ import {createSoloRound} from '../dist/solo-round.js';
 import {CampusRoom} from '../server/room-simulation.js';
 import {LIFT,moveInRoom} from '../dist/classroom-layout.js';
 import {elevatorDuration} from '../dist/elevator-session.js';
+import {createLiftSelection} from '../dist/lift-selection351.js';
 import {readFileSync} from 'node:fs';
 const board=(p,i=0)=>Object.assign(p,{x:LIFT.x+(i%2?-.4:.4),z:LIFT.z+Math.floor(i/2)*.4,yaw:Math.PI,pitch:0,seated:false,caught:false,captivity:'free'});
+
+test('only the host can preview, change and submit a destination, even with a delayed room snapshot',()=>{
+ const r=new CampusRoom({code:'351052'}),host=r.join({}),guest=r.join({}),selection=createLiftSelection();
+ const requests=[],send=map=>{requests.push(map);return true;};
+ const key=map=>map?{kind:'lift',map}:{kind:'lift-confirm'};
+ const press=(member,map)=>selection.press(r.snapshot(member),key(map),send);
+ board(host.context.player);
+ assert.equal(press(host,'pool'),false);assert.equal(press(host,'classroom'),false);
+ assert.equal(press(host,'night'),true);assert.equal(press(host),false,'waiting for all humans');
+ assert.equal(press(host,'bus'),true);
+ assert.equal(selection.view(r.snapshot(host)).elevator.selectedMap,'bus');
+ assert.equal(r.snapshot(host).elevator.selectedMap,undefined);assert.equal(r.snapshot(guest).elevator.targetMap,null);
+ board(guest.context.player,1);
+ const peer=createLiftSelection();
+ assert.equal(peer.press(r.snapshot(guest),key('tiered'),send),false);
+ assert.equal(peer.press(r.snapshot(guest),key(),send),false);
+ assert.equal(press(host,'computer'),true);assert.deepEqual(requests,[]);
+ r.disconnect(guest);assert.equal(press(host),false);assert.deepEqual(requests,[]);
+ r.reconnect(guest);assert.equal(press(host),true);assert.equal(press(host),false);
+ assert.deepEqual(requests,['computer']);assert.equal(r.elevator.phase,'idle');
+ r.command(host,'travelFloor',requests);
+ assert.equal(r.snapshot(guest).elevator.targetMap,'computer');assert.equal(r.elevator.phase,'travel');
+});
+
+test('a stale floor choice cannot be confirmed after leaving the cabin or losing control of the room',()=>{
+ const r=new CampusRoom({code:'351053'}),host=r.join({}),selection=createLiftSelection();
+ board(host.context.player);
+ const s=r.snapshot(host),never=()=>assert.fail('a previous selection must not survive');
+ for(const change of [
+  {player:{...s.player,z:LIFT.minZ-.2}},{paused:true},{stage:'class'},{seed:s.seed+1},{map:'tiered'},
+  {room:{...s.room,hostId:'other'}},{elevator:{...s.elevator,used:true}},{elevator:{...s.elevator,disabled:true}}
+ ]){
+  assert.ok(selection.press(s,{kind:'lift',map:'night'},never));
+  assert.equal(selection.view({...s,...change}).elevator.selectedMap,undefined);
+  assert.equal(selection.press(s,{kind:'lift-confirm'},never),false);
+ }
+});
 
 for(const role of ['student','teacher'])test(`solo ${role}: no server, all-human boarding, walkable three seconds to adjacent floor, one use and next-round reset`,()=>{
  const r=createSoloRound({role,seed:400,map:'classroom'});r.start({gathering:true});

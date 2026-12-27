@@ -12,8 +12,11 @@ export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInV
   const supported=gl?.getInternalformatParameter?.(gl.RENDERBUFFER,colourType===T.HalfFloatType?gl.RGBA16F:gl.RGBA8,gl.SAMPLES);
   opaque.samples=supported?Math.max(0,...Array.from(supported).filter(n=>n<=samples)):samples;
   opaque.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType);
-  // On touch devices visible interior glass needs colour, but no multisample
-  // depth resolve or volume pass. The target allocates on its first use.
+  // Low quality usually draws straight to the canvas. Some GPUs silently
+  // decline canvas MSAA. In that case reuse the glass pass for edge AA.
+  const directAA=gl?.getContextAttributes?.()?.antialias!==false;
+  const singleSampleAA=samples>0 ? .82 : 0;
+  const edgeStrength=opaque.samples>=4 ? .48 : singleSampleAA;
   const glassOnly=new T.WebGLRenderTarget(1,1,{type:colourType,depthBuffer:true});
   glassOnly.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType);
   const mist=new T.WebGLRenderTarget(1,1,{depthBuffer:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter});
@@ -77,9 +80,9 @@ export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInV
     const mesh=new T.Mesh(bounds,material);mesh.frustumCulled=false;volumeScene.add(mesh);pool.push(mesh);return mesh;
   }
   const composite=new T.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:true,
-    uniforms:{colorMap:{value:opaque.texture},smokeMap:{value:mist.texture},depthMap:{value:opaque.depthTexture},projectionInverse:{value:new T.Matrix4()},projection:{value:new T.Matrix4()},screenSize:{value:new T.Vector2()},smokeActive:{value:0},contactStrength:{value:.52},frostedGlass:{value:false}},
+    uniforms:{colorMap:{value:opaque.texture},smokeMap:{value:mist.texture},depthMap:{value:opaque.depthTexture},projectionInverse:{value:new T.Matrix4()},projection:{value:new T.Matrix4()},screenSize:{value:new T.Vector2()},smokeActive:{value:0},edgeAA:{value:edgeStrength},contactStrength:{value:.52},frostedGlass:{value:false}},
     vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader:`uniform sampler2D colorMap,smokeMap,depthMap;uniform mat4 projectionInverse,projection;uniform vec2 screenSize;uniform float smokeActive,contactStrength;uniform bool frostedGlass;varying vec2 v;
+    fragmentShader:`uniform sampler2D colorMap,smokeMap,depthMap;uniform mat4 projectionInverse,projection;uniform vec2 screenSize;uniform float smokeActive,contactStrength,edgeAA;uniform bool frostedGlass;varying vec2 v;
       vec3 surface(vec2 uv){float d=texture2D(depthMap,clamp(uv,vec2(.001),vec2(.999))).r;vec2 xy=(uv*2.-1.)*vec2(projectionInverse[0][0],projectionInverse[1][1])+projectionInverse[3].xy;
         float w=projectionInverse[2][3]*(d*2.-1.)+projectionInverse[3][3];
         return vec3(xy,projectionInverse[3][2])/w;}
@@ -114,10 +117,32 @@ export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInV
         }
         return sum/weights;
       }
+      // Directional antialiasing in the existing resolve pass. Sample along
+      // contrasting diagonals only. Keep straight lines and low-contrast
+      // textures intact, and never blend the glass or skin coverage channel.
+      float lightness(vec3 c){return sqrt(max(dot(c,vec3(.2126,.7152,.0722)),0.));}
+      vec3 smoothEdge(vec3 center){
+        vec2 px=1./screenSize;
+        float mid=lightness(center);
+        float l=lightness(texture2D(colorMap,v-vec2(px.x,0.)).rgb);
+        float r=lightness(texture2D(colorMap,v+vec2(px.x,0.)).rgb);
+        float b=lightness(texture2D(colorMap,v-vec2(0.,px.y)).rgb);
+        float t=lightness(texture2D(colorMap,v+vec2(0.,px.y)).rgb);
+        float peak=max(mid,max(max(l,r),max(b,t)));
+        vec2 along=vec2(t-b,l-r);
+        float span=length(along);
+        if(span<max(.055,.14*peak))return center;
+        along/=span;
+        float diagonal=abs(along.x*along.y)*2.;
+        if(diagonal<.08)return center;
+        vec2 stepUV=along*px*.85;
+        vec3 pair=(texture2D(colorMap,v+stepUV).rgb+texture2D(colorMap,v-stepUV).rgb)*.5;
+        return mix(center,pair,edgeAA*diagonal);
+      }
       void main(){
         vec4 base=texture2D(colorMap,v);
         float pane=frostedGlass?1.-smoothstep(.05,.94,base.a):0.;
-        vec3 scene=base.rgb;
+        vec3 scene=edgeAA>0.&&pane<=.01?smoothEdge(base.rgb):base.rgb;
         if(pane>.01)scene=mix(scene,diffusePane(scene),pane);else scene*=contactShade(base.a);
         vec4 smoke=smokeActive>.5?texture2D(smokeMap,v):vec4(0.);gl_FragColor=vec4(scene*(1.-smoke.a)+smoke.rgb,1.);
       #include <tonemapping_fragment>
@@ -139,7 +164,7 @@ export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInV
     camera.updateMatrixWorld();
     const frost=Boolean(glassInView?.(camera)),low=quality==='low';
     const showBeams=beams?.visibleFrom(camera),hasVolume=active>0||showBeams;
-    if(!hasVolume&&low&&!frost){renderer.render(scene,camera);return;}
+    if(!hasVolume&&low&&!frost&&(directAA||samples===0)){renderer.render(scene,camera);return;}
     const colourTarget=!hasVolume&&low?glassOnly:opaque;
     // Monitor feeds have physical render-target dimensions, independent of
     // the main canvas pixel ratio. Keep their buffers small and persistent.
@@ -150,6 +175,7 @@ export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInV
     inverse.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse);
     composite.uniforms.colorMap.value=colourTarget.texture;composite.uniforms.depthMap.value=colourTarget.depthTexture;
     composite.uniforms.frostedGlass.value=frost;
+    composite.uniforms.edgeAA.value=colourTarget===glassOnly ? singleSampleAA : edgeStrength;
     composite.uniforms.projectionInverse.value.copy(camera.projectionMatrixInverse);composite.uniforms.projection.value.copy(camera.projectionMatrix);composite.uniforms.screenSize.value.copy(size);composite.uniforms.smokeActive.value=hasVolume?1:0;composite.uniforms.contactStrength.value=quality==='low'?0:.52;
     for(const mesh of pool)if(mesh.visible)mesh.material.uniforms.resolution.value.set(w,h);
     const target=renderer.getRenderTarget(),face=renderer.getActiveCubeFace?.()||0,mip=renderer.getActiveMipmapLevel?.()||0,auto=renderer.autoClear,alpha=renderer.getClearAlpha();renderer.getClearColor(clearColor);

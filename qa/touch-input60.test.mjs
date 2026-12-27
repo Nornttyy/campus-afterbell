@@ -17,7 +17,7 @@ function fixture({room}={}){
  for(const[k,v]of Object.entries({document:doc,window:win,navigator:{maxTouchPoints:3},matchMedia:()=>({matches:true})})){saved.set(k,Object.getOwnPropertyDescriptor(globalThis,k));Object.defineProperty(globalThis,k,{value:v,writable:true,configurable:true});}
  const names=['jump','interact','interactEnd','return','returnEnd','hold','cancel','look','suspend','unlock','resumeLook'],commands=Object.fromEntries(names.map(k=>[k,(...args)=>events.push([k,...args])])),ui=createSessionUI({root,commands}),el=id=>root.child.querySelector(id);
  const snapshot={stage:'gathering',status:'playing',role:'student',player:{},settings:{duration:600,target:120}},round={room};ui.update(snapshot,round);
- return{ui,events,el,doc,win,update:patch=>ui.update({...snapshot,...patch},round),send(id,type,pid,x=50,y=0){el(id).dispatchEvent(pointer(type,pid,x,y));},close(){ui.dispose();for(const[k,d]of saved){if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k];}}};
+ return{ui,commands,events,el,doc,win,update:patch=>ui.update({...snapshot,...patch},round),send(id,type,pid,x=50,y=0){el(id).dispatchEvent(pointer(type,pid,x,y));},close(){ui.dispose();for(const[k,d]of saved){if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k];}}};
 }
 function pointer(type,id,x=50,y=0){const e=new Event(type,{cancelable:true});Object.assign(e,{pointerId:id,clientX:x,clientY:y});return e;}
 
@@ -107,5 +107,22 @@ test('touch buttons keep the seated layout and follow bed posture',()=>{
   assert.equal(f.el('#touch-crawl').hidden,false);assert.equal(f.el('#touch-crawl').textContent,'坐起');
   f.update({stage:'class',player:{seated:false,crouched:true}});
   assert.equal(f.el('#touch-crawl').textContent,'起身');assert.equal(f.el('#touch-jump').hidden,false);
+ }finally{f.close();}
+});
+
+test('a panel tap can finish only on short release, never after a drag, blur or cancellation',()=>{
+ const f=fixture(),done=[];
+ try{
+  f.commands.beginLiftTap=(x,y)=>(a,b)=>done.push([x,y,a,b]);
+  const point=(type,x,y)=>f.send('#touch-look',type,1,x,y);
+  point('pointerdown',35,65);assert.deepEqual(done,[]);
+  point('pointermove',37,66);point('pointerup',37,66);point('lostpointercapture',37,66);
+  assert.deepEqual(done,[[35,65,37,66]]);
+  point('pointerdown',10,10);point('pointermove',41,22);point('pointermove',10,10);point('pointerup',10,10);
+  assert.ok(f.events.some(([key])=>key==='look'));
+  point('pointerdown',10,10);point('pointerup',32,20);
+  point('pointerdown',10,10);point('pointercancel',10,10);point('pointerup',10,10);
+  point('pointerdown',10,10);f.win.dispatchEvent(new Event('blur'));point('pointerup',10,10);
+  assert.equal(done.length,1);
  }finally{f.close();}
 });

@@ -5,20 +5,41 @@ import {isEnergy,ENERGY_VALUES,ENERGY_LABELS} from './workshop-items309.js?v=cam
 import {resolveTeacherAppearance,activeTeacherSnapshot} from './teacher-roster304.js?v=campus-337&rev=347';
 import {COMPUTER_GAMES,computerControls} from './computer-rules55.js?v=campus-287&rev=287';
 import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-334&rev=347';
+import {campusFloor} from './classroom-layout.js?v=campus-334&rev=347';
+import {inElevator} from './elevator-session.js?v=campus-334&rev=347';
+import {createLiftSelection} from './lift-selection351.js?v=campus-351&rev=351';
 import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-299&rev=334';
 import {dishLabels} from './hotpot-food94.js?v=campus-94&rev=206';
 import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus-271&rev=271';
 import {readControls,actionForCode,keyLabel} from './control-settings64.js?v=campus-249&rev=344';
 import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=347';
 import {interactionIntent} from './interaction-intent54.js?v=campus-334&rev=347';
-import {createSessionUI} from './session-ui.js?v=campus-334&rev=347';
+import {createSessionUI} from './session-ui.js?v=campus-334&rev=351';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createVisionEffects} from './vision-effects.js?v=campus-111&rev=337';
 
 import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-334&rev=347';
 import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
-import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-334&rev=347';
+import {referenceNotice,createHallNotice,destinations} from './reference-notices55.js?v=campus-334&rev=347';
+const liftKey=target=>target?.kind==='lift'||target?.kind==='lift-confirm';
+const liftName=map=>floorLabel(campusFloor(map))+' 层 · '+destinations[map];
+function liftPrompt(s,target){
+  const e=s.elevator,selected=e?.selectedMap;
+  if(!liftKey(target)&&!(selected&&!target))return null;
+  if(e?.used)return {text:'本局电梯已使用'};
+  if(s.network&&s.room.selfId!==s.room.hostId)return {text:'等待房主选楼层'};
+  if(!inElevator(s.player,s.map))return {text:'请先进入电梯'};
+  if(target?.kind==='lift-confirm'){
+    if(!selected)return {text:'请先选择楼层'};
+    if(!e.canTravel)return {text:`等待同学 ${e.inside}/${e.total}`};
+    return {label:'确认',text:'E 确认前往 '+liftName(selected)};
+  }
+  if(target?.current)return selected?{label:'取消',text:'E 取消选层'}:{text:'当前楼层'};
+  if(selected&&(!target||selected===target.map))return {text:'已选 '+floorLabel(campusFloor(selected))+' 层 · 按红色关门键确认'};
+  const label=selected?'改选':'选择';
+  return {label,text:'E '+label+' '+liftName(target.map)};
+}
 // Input/UI only. Perception, movement and team results live in rules.
 export function createClassroomGame({scene,audio,onExit,round:providedRound=null,sessionFactory=createSessionUI}){
   let round=providedRound||createSoloRound(),externalRound=providedRound,options={role:'student',map:'classroom'};
@@ -31,6 +52,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
   const labels={...ENERGY_LABELS,plunger:'马桶搋子',foodWaste:'食物垃圾',hotpotPlate:'食材盘',hotpotBite:'涮菜',snack:'辣条',chips:'没事薯片',noodles:'小困熊干脆面',drink:'饮料',burger:'汉堡',phone:'手机',smoke:'烟雾弹',flash:'闪光弹',ink:'墨水瓶',computer:'电脑',gum:'泡泡堂',banana:'香蕉',bananaPeel:'香蕉皮',lunch:'便当',pen:'笔'},keys=new Set(),inputs=new Set(),physicalKeys=new Map();
   const vision=canvas.parentElement&&document.createElement?createVisionEffects(canvas.parentElement):null;
   let hallNotice=createHallNotice();
+  const liftSelection=createLiftSelection();
   const roundNotices=createNoticeQueue($('#round-feedback'),'pop');
   let active=false,finished=false,continued=false,raf=0,last=0,lastHud=0,lastEffect=0;
   let usePressedAt=0,heldInteraction=null,lastHover='',lastPrompt=null;
@@ -192,7 +214,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     }).finally(()=>{if(queuedBell===pending)queuedBell=null;});
     return true;
   }
-  const session=sessionFactory({root:ui,commands:{roomSocial:(...args)=>round.roomSocial?.(...args),bedPosture:()=>{const p=round.snapshot().player;if(!p.onBed)return false;if(canInput())round.setBedLying(!p.lying);return true;},computerStick,skill:()=>{if(canInput())round.teacherSkill?.();},silent:()=>audio.muted===true,bell:startClassWhenReady,mic:toggleMic,configure:settings=>round.configureRound?.(settings),unlock,stopComputer:()=>round.stopComputer?.(),app:name=>round.computerApp?.(name),direction:dir=>round.computerSelect?.(dir),look:(dx,dy)=>look(dx,dy),jump:jumpOrStand,interact:()=>take(),return:()=>putBack(),returnEnd:()=>{},interactEnd:endInteraction,hold:value=>hold('touch',value),cancelUse:cancelTouchUse,cancel:()=>release()}});
+  const session=sessionFactory({root:ui,commands:{beginLiftTap,roomSocial:(...args)=>round.roomSocial?.(...args),bedPosture:()=>{const p=round.snapshot().player;if(!p.onBed)return false;if(canInput())round.setBedLying(!p.lying);return true;},computerStick,skill:()=>{if(canInput())round.teacherSkill?.();},silent:()=>audio.muted===true,bell:startClassWhenReady,mic:toggleMic,configure:settings=>round.configureRound?.(settings),unlock,stopComputer:()=>round.stopComputer?.(),app:name=>round.computerApp?.(name),direction:dir=>round.computerSelect?.(dir),look:(dx,dy)=>look(dx,dy),jump:jumpOrStand,interact:()=>take(),return:()=>putBack(),returnEnd:()=>{},interactEnd:endInteraction,hold:value=>hold('touch',value),cancelUse:cancelTouchUse,cancel:()=>release()}});
   let picker=null,workshopHUD=null,workshopActive=false,still=false,submerged=false;
   function castWorkshop(index){
     if(!workshopActive||!canInput()||computerStation!=null||session.computer)return;
@@ -271,7 +293,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
   }
   function playFootsteps(s){const gain=teacherFootsteps.sample(s);if(gain>.002)audio.effect?.('step',gain);}
   function render(s){
-    s=activeTeacherSnapshot(s);
+    s=liftSelection.view(activeTeacherSnapshot(s));
     if(s.workshop&&!picker)picker=createWorkshopPicker({
       getRound:()=>round,
       enter(){release();stopMovement();unlock();},
@@ -295,6 +317,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     field(data,'stage',s.stage||'class');
     field(data,'elevatorPhase',s.elevator?.phase||'idle');
     field(data,'elevatorUsed',String(!!s.elevator?.used));
+    field(data,'elevatorSelected',s.elevator?.selectedMap||'');
     field(data,'elevatorRemaining',String(s.elevator?.remaining||0));
     field(data,'status',s.status);
     field(data,'phase',s.teacher.phase);
@@ -335,14 +358,16 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     field(data,'selectedSlot',String(drawer.selectedSlot));
     field(data,'carrying',String(carrying));
     const lockerLabel=target?.kind==='locker'?(target.role==='teacher'?(s.workshop?'变身两面宿傩':'变身男老师'):target.role==='student'?'变身学生':''):'';
-    const openIntent=lockerLabel?{label:lockerLabel}:interactionIntent(s,target,'E'),closeIntent=interactionIntent(s,target,'Q');session.setActionLabels?.(openIntent,closeIntent);
+    const lift=liftPrompt(s,target);
+    const openIntent=lockerLabel?{label:lockerLabel}:interactionIntent(s,target,'E'),closeIntent=interactionIntent(s,target,'Q');
+    session.setActionLabels?.(lift||openIntent,s.elevator?.selectedMap?{label:'取消'}:closeIntent);
     let actionText='';
     if(target?.kind==='computer'){
       if(!p.computerActive)actionText=session.touch?'使用电脑':'E 使用电脑';
       else if(p.computer?.app==='desktop')actionText=session.touch?'打开应用':'E 打开应用';
     }
     else if(target?.kind==='bell')actionText=queuedBell?.round===round?'正在准备教室…':'E 开始上课';
-    else if(target?.kind==='lift')actionText=s.elevator?.used?'本局电梯已使用':target.current?'当前楼层':s.elevator&&s.elevator.inside<s.elevator.total?`等待同学 ${s.elevator.inside}/${s.elevator.total}`:round.network&&round.room.selfId!==round.room.hostId?'等待房主选楼层':`E 前往 ${floorLabel(target.floor)} 层${target.map==='bus'?' · 秋游大巴':target.map==='cafeteria'?' · 自助食堂':target.map==='exam'?' · 考场':target.map==='cleanup'?' · 大扫除':target.map==='pool'?' · 泳池':''}`;
+    else if(lift)actionText=lift.text;
     else if(target?.kind==='radio'&&!openIntent)actionText=s.radio?'播音中':'';
     else if(lockerLabel)actionText=session.touch?lockerLabel:keyLabel(controls.keys.interact)+' '+lockerLabel;
     else if(s.surveillance?.viewing!=null)actionText='Q 关闭监控';
@@ -428,7 +453,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     audio.eating?.(eatingSeconds,using);
     const hallMessage=hallNotice(s);if(hallMessage)feedback(hallMessage,'info');
     playFootsteps(s);
-    if(now-lastHud>80||canvas.dataset.interaction!==lastHover){lastHud=now;render(s);}else{renderUseProgress(s);scene.setGameplay(s);}
+    if(now-lastHud>80||canvas.dataset.interaction!==lastHover){lastHud=now;render(s);}else{renderUseProgress(s);scene.setGameplay(liftSelection.view(s));}
     if(s.stage==='gathering'&&s.status==='playing'&&finished){
       if(!round.network&&s.role==='teacher')chooseRole('student');
       keys.clear();inputs.clear();finished=false;continued=false;if(resultDialog.open)resultDialog.close();session.reset();teacherFootsteps.reset();render(round.snapshot());canvas.focus({preventScroll:true});lock();
@@ -437,6 +462,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     }
   }
   function start(nextOptions){
+    liftSelection.clear();
     picker?.reset();
     if(nextOptions?.role)options={workshop:nextOptions.workshop==='curse'?'curse':undefined,teacherAppearance:resolveTeacherAppearance(nextOptions.teacherAppearance),role:nextOptions.role==='teacher'?'teacher':'student',map:playableCampusMap(nextOptions.map)??'classroom',duration:nextOptions.duration||600,target:nextOptions.target||120,chalkStamina:nextOptions.chalkStamina===true,tuning:nextOptions.tuning,character:nextOptions.character||options.character};
     else if(active)options={...options,...round.snapshot().settings};
@@ -454,6 +480,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     audio.gameplay=true;audio.apply();audio.start();render(round.snapshot());last=performance.now();raf=requestAnimationFrame(frame);canvas.focus({preventScroll:true});lock();
   }
   function exit(){
+    liftSelection.clear();
     queuedBell=null;
     workshopHUD?.dispose();workshopHUD=null;workshopActive=still=submerged=false;
     active=false;picker?.reset();release();stopMovement();unlock();session.reset();if(round.network){round.leave();externalRound=null;}cancelAnimationFrame(raf);roundNotices.reset();if(pauseDialog.open)pauseDialog.close();if(resultDialog.open)resultDialog.close();
@@ -477,6 +504,23 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     round.hold(false);
     render(round.snapshot());
   }
+  function beginLiftTap(x,y){
+    if(!canInput()||!inElevator(round.player,round.map))return null;
+    const key=scene.liftKeyAt?.(x,y);
+    if(!key)return null;
+    // Require both ends of a tap to hit the same key. Sliding from a
+    // number onto the red button must never confirm a pending selection.
+    return (upX,upY)=>{
+      if(!canInput())return;
+      const hit=scene.liftKeyAt(upX,upY);
+      if(hit?.kind===key.kind&&hit.map===key.map)pressLift(round.snapshot(),hit);
+    };
+  }
+  function pressLift(s,target){
+    hintUntil=0;
+    const accepted=liftSelection.press(s,target,map=>round.travelFloor(map));
+    processEvents();render(round.snapshot());return accepted;
+  }
   function hold(id,value){
     if(!value&&inputs.delete(id)){
       if(!inputs.size){audio.eating?.(null);round.releaseUse();}
@@ -484,8 +528,10 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     }
     if(!canInput())return;
     const state=round.snapshot();
+    const copy=scene.getInteraction?.();
+    if(value&&liftKey(copy))return pressLift(state,copy);
     if((state.lobbyRole||state.role)==='teacher'){if(value)round.throwChalk();processEvents();render(round.snapshot());return;}
-    const copy=scene.getInteraction?.(),monitor=copy?.kind==='computer'?copy:scene.getAimedComputer?.();
+    const monitor=copy?.kind==='computer'?copy:scene.getAimedComputer?.();
     if(computerStation!=null||session.computer||monitor?.kind==='computer'){
       if(value)computerClick(false,monitor);
       return;
@@ -547,7 +593,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
       if(result===false)interactionFailed('startBell');
       processEvents();render(round.snapshot());return result;
     }
-    if(target?.kind==='lift'){if(s.elevator?.disabled!==false||s.stage!=='gathering'||target.current)return;round.travelFloor?.(target.map);processEvents();render(round.snapshot());return;}
+    if(liftKey(target))return pressLift(s,target);
     if(target?.kind==='locker'){
       if(s.stage!=='gathering'||s.status!=='playing'||s.elevator?.phase==='travel'||s.player.seated)return false;
       return chooseRole(target.role);
@@ -556,6 +602,9 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
   }
   function putBack(){
     if(computerStation!=null||session.computer)return leaveComputer();
+    if(canInput()&&liftSelection.clear()){
+      render(round.snapshot());return true;
+    }
     return applyIntent('Q');
   }
   const heldInput=bindHeldUseInput({canvas,document,window,canInput:()=>canInput()&&controls.keys.use==='Mouse0',onHold:value=>hold('pointer',value),onRelease:release,onLock:lock});

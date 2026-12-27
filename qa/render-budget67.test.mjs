@@ -18,3 +18,40 @@ test('portrait, landscape and high-DPI displays stay within pixel budgets',()=>{
 test('sustained load, background stalls and recovery never silently reduce resolution',()=>{
  for(const mobile of [false,true]){const b=createRenderBudget({mobile});for(const frameMs of [16.67,33.3,50,3000])for(let i=0;i<2000;i++){assert.equal(b.sample(frameMs),false);assert.equal(b.scale,1);}b.reset();assert.equal(b.scale,1);}
 });
+
+import {createSmokeEffects} from '../dist/smoke-effects.js';
+import * as T from '../dist/vendor/three.module.js';
+
+test('3D buffer drops ten percent on each axis, including on pixel-limited screens',()=>{
+ for(const [width,height,dpr,old] of [[1280,720,1,1],[1040,600,2,1.6],[3840,2160,2,Math.sqrt(3600000/(3840*2160))]]){
+  const ratio=renderPixelRatio({width,height,dpr});
+  assert.ok(Math.abs(ratio/old-.9)<1e-6);
+ }
+});
+
+test('scene AA keeps MSAA and handles unsupported hardware without a separate screen pass',()=>{
+ function frame(quality,hardware,samples,glass=false,monitor=false){
+  let target=null;
+  const passes=[];
+  const renderer={
+   getContext:()=>({getInternalformatParameter:()=>samples,getContextAttributes:()=>({antialias:hardware})}),
+   getDrawingBufferSize:v=>v.set(920,540),getRenderTarget:()=>target,setRenderTarget:t=>{target=t;},
+   getClearAlpha:()=>1,getClearColor:()=>{},setClearColor:()=>{},
+   render(scene){passes.push({samples:target?.samples,blend:scene.children[0]?.material.uniforms?.edgeAA?.value});}
+  };
+  const effects=createSmokeEffects(renderer,{glassInView:()=>glass,samples:monitor?0:4});
+  try{effects.render(new T.Scene(),new T.PerspectiveCamera(),quality);return passes;}
+  finally{effects.dispose();}
+ }
+ const high=frame('high',true,[8,4,2]);
+ assert.equal(high.length,2);
+ assert.equal(high[0].samples,4);
+ assert.ok(high[1].blend>0&&high[1].blend<1);
+ assert.equal(frame('low',true,[4]).length,1);
+ for(const passes of [frame('low',false,[]),frame('low',true,[4],true),frame('high',false,[])]){
+  assert.equal(passes.length,2);
+  assert.equal(passes[0].samples,0);
+  assert.ok(passes[1].blend>high[1].blend);
+ }
+ assert.equal(frame('high',true,[4],false,true)[1].blend,0);
+});

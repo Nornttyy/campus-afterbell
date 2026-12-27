@@ -14,7 +14,7 @@ export function syncOutlineProxy(source,proxy){source.updateWorldMatrix(true,fal
 // The object geometry, materials and dimensions are never modified.
 export function createItemOutline(renderer){
   const maskScene=new T.Scene(),screenScene=new T.Scene(),screenCamera=new T.OrthographicCamera(-1,1,1,-1,0,1);
-  const mask=new T.WebGLRenderTarget(1,1,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthBuffer:true});
+  const mask=new T.WebGLRenderTarget(1,1,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:true});
   // One depth test for both silhouettes. Only red can grow a rim. Green
   // prevents the rim crossing the fingers, without outlining the fingers.
   const selectedMaterial=new T.MeshBasicMaterial({color:0xff0000,side:T.DoubleSide,toneMapped:false});
@@ -31,13 +31,14 @@ export function createItemOutline(renderer){
       varying vec2 uv0;
       void main(){
         vec2 center=texture2D(mask,uv0).rg;
-        if(max(center.r,center.g)>.5)discard;
+        float outside=1.-max(center.r,center.g);
+        if(outside<.01)discard;
         float rim=0.;
         for(int x=-2;x<=2;x++)for(int y=-2;y<=2;y++){
           rim=max(rim,texture2D(mask,uv0+vec2(float(x),float(y))*pixel).r);
         }
         if(rim<.01)discard;
-        gl_FragColor=vec4(.61,.86,1.,rim*.95);
+        gl_FragColor=vec4(.61,.86,1.,rim*outside*.95);
       }`
   });
   const quad=new T.Mesh(new T.PlaneGeometry(2,2),material);screenScene.add(quad);

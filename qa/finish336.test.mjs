@@ -98,10 +98,10 @@ test('phone sharpness is opt-in and respects both screen density and the tablet 
  assert.equal(initialQuality(null,true),'high');
  assert.equal(initialQuality('ultra',false),'high');
  assert.equal(initialQuality('ultra',true),'ultra');
- assert.equal(renderPixelRatio(screen),1.6);
- assert.equal(renderPixelRatio({...screen,quality:'low'}),1);
- assert.equal(renderPixelRatio({...screen,quality:'ultra'}),2.25);
- assert.equal(renderPixelRatio({...screen,quality:'ultra',dpr:2}),2);
+ assert.equal(renderPixelRatio(screen),1.6*.9);
+ assert.equal(renderPixelRatio({...screen,quality:'low'}),.9);
+ assert.equal(renderPixelRatio({...screen,quality:'ultra'}),2.25*.9);
+ assert.equal(renderPixelRatio({...screen,quality:'ultra',dpr:2}),1.8);
  const scale=renderPixelRatio({...screen,quality:'ultra',width:1600,height:1200});
  assert.ok(1600*1200*scale*scale<=3600001);
 });

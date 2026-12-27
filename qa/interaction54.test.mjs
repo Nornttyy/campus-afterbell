@@ -5,6 +5,8 @@ import {createClassroomGame} from '../dist/classroom-game.js';
 import {ClassroomRound,CLASSROOM_ACTIONS} from '../dist/classroom-rules.js';
 import {TeacherRound} from '../dist/teacher-rules.js';
 import {createSoloRound} from '../dist/solo-round.js';
+import {LIFT} from '../dist/classroom-layout.js';
+import {BUS} from '../dist/bus-layout86.js';
 import {CampusRoom} from '../server/room-simulation.js';
 import {DOORS,OFFICE_CHAIR,ROLE_LOCKER,updateLayoutDoors} from '../dist/classroom-layout.js';
 import {PLAYGROUND_LAYOUT} from '../dist/playground-layout70.js';
@@ -18,7 +20,7 @@ import {hud54Model} from '../dist/reference-hud54.js';
 import {readFileSync} from 'node:fs';
 import * as T from '../dist/vendor/three.module.js';
 import {campusScene} from './campus-geometry54-helpers.mjs';
-function fixture({map='classroom',teacher=false,scene={}}={}){
+function fixture({map='classroom',teacher=false,scene={},lift=false}={}){
  const saved=new Map(),nodes=new Map(),frames=new Map();let now=0,nextFrame=0,target=null,commands,rendered=null,computer=false,lockerOpens=0;
  class Element extends EventTarget{
   constructor(){super();this.dataset={};this.style={};this.attrs={};this.open=false;this.classList={add(){},remove(){},toggle(){}};}
@@ -28,7 +30,7 @@ function fixture({map='classroom',teacher=false,scene={}}={}){
  doc.querySelector=id=>{if(id==='#locker-dialog[open]')return null;if(!nodes.has(id))nodes.set(id,new Element());return nodes.get(id);};
  const canvas=doc.querySelector('#classroom');doc.pointerLockElement=canvas;doc.exitPointerLock=()=>doc.pointerLockElement=null;canvas.requestPointerLock=()=>doc.pointerLockElement=canvas;
  for(const[name,value]of Object.entries({document:doc,window:win,performance:{now:()=>now},requestAnimationFrame:fn=>{frames.set(++nextFrame,fn);return nextFrame;},cancelAnimationFrame:id=>frames.delete(id)})){saved.set(name,Object.getOwnPropertyDescriptor(globalThis,name));Object.defineProperty(globalThis,name,{value,writable:true,configurable:true});}
- const round=new (teacher?TeacherRound:ClassroomRound)({map,target:100000});round._advanceTeacher=()=>{};round._perceive=()=>{};round._hear=()=>{};
+ const round=lift?createSoloRound({map,role:teacher?'teacher':'student'}):new (teacher?TeacherRound:ClassroomRound)({map,target:100000});round._advanceTeacher=()=>{};round._perceive=()=>{};round._hear=()=>{};
  const game=createClassroomGame({round,scene:{setGameplay:s=>rendered=s,getInteraction:()=>typeof target==='function'?target():target,playFeedback(){},...scene},audio:{apply(){},start(){},effect(){},click(){}},sessionFactory:options=>{commands=options.commands;return{touch:false,openLocker(){lockerOpens++;return true;},setActionLabels(open){doc.querySelector('#touch-e').label=open?.label;},get computer(){return computer;},axes:()=>({side:0,forward:0,crawl:false}),update:s=>computer=!!s.player.computerActive,reset(){computer=false;},dispose(){}};}});game.start();round.reset(73);round.start();
  for(const s of round.students)s._decisionAt=Infinity;round.teacher.x=round.teacher.z=40;
  const send=(type,props={})=>{const e=new Event(type,{cancelable:true});for(const[k,v]of Object.entries(props))Object.defineProperty(e,k,{value:v});doc.dispatchEvent(e);};
@@ -40,6 +42,41 @@ function fixture({map='classroom',teacher=false,scene={}}={}){
  };
 }
 
+
+for(const teacher of [false,true])test(`lift panel: ${teacher?'teacher on the bus':'student at school'} can reselect with mouse, keyboard and touch before confirming`,()=>{
+ const f=fixture({lift:true,teacher,map:teacher?'bus':'classroom'});
+ try{
+  const r=f.round,bounds=teacher?BUS.lift:LIFT;
+  r.reset(73);r.start({gathering:true});
+  const board=()=>Object.assign(r.player,{x:(bounds.minX+bounds.maxX)/2,z:(bounds.minZ+bounds.maxZ)/2,seated:false});
+  const aim=map=>f.target(map?{kind:'lift',map,current:map===r.map}:{kind:'lift-confirm'});
+  const click=()=>{f.mouse(true);f.mouse(false);};
+  const selected=()=>f.rendered.elevator.selectedMap;
+  let shots=0,uses=0,requests=[];
+  const travel=r.travelFloor.bind(r);
+  r.travelFloor=map=>{requests.push(map);return travel(map);};
+  r.throwChalk=()=>{shots++;};r.releaseUse=()=>{uses++;};
+  board();aim();click();assert.deepEqual(requests,[]);
+  aim('night');f.mouse(true);
+  assert.equal(selected(),'night');assert.equal(r.elevator.used,false);
+  assert.equal(r.elevator.phase,'idle');assert.equal(r.elevator.targetMap,null);
+  aim();f.advance(.5);f.mouse(false);assert.deepEqual(requests,[],'holding a number while aiming at the red key cannot confirm');
+  assert.equal(f.element('#touch-e').label,'确认');
+  aim('tiered');f.key('KeyE');f.key('KeyE');assert.equal(selected(),'tiered');
+  aim('computer');f.commands.interact();f.commands.interactEnd();assert.equal(selected(),'computer');
+  f.target(null);f.advance(.12);assert.equal(selected(),'computer','moving the crosshair between buttons preserves the highlight');
+  f.key('KeyQ');assert.equal(selected(),undefined);aim();f.commands.interact();assert.deepEqual(requests,[]);
+  aim('night');click();aim(r.map);click();assert.equal(selected(),undefined);
+  aim('night');click();r.player.z=bounds.minZ-.4;f.advance(.04);assert.equal(selected(),undefined);
+  board();aim();click();assert.deepEqual(requests,[]);
+  aim('night');f.key('KeyE');aim('computer');click();f.advance(.25);
+  assert.ok(f.rendered.elevator.canTravel);assert.equal(f.rendered.elevator.doorClosed,false);assert.deepEqual(requests,[]);
+  aim();if(teacher)click();else f.commands.interact();
+  assert.deepEqual(requests,['computer']);assert.equal(r.elevator.phase,'travel');assert.equal(r.elevator.used,true);
+  assert.equal(selected(),undefined);assert.equal(shots,0);assert.equal(uses,0);
+  f.key('KeyE');assert.deepEqual(requests,['computer']);
+ }finally{f.close();}
+});
 
 test('keyboard and touch open a seated drawer only when the crosshair hits it',()=>{
  for(const map of ['classroom','computer']){

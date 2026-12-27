@@ -109,10 +109,12 @@ test('the production scene uses the published defaults and rejects invalid fallb
  assert.equal(settle(r,{movement:0}),null);r.dispose();
 });
 
-test('settings keep the item grip editor and the retired hand animation page is absent',async()=>{
+test('the grip editor stays standalone and settings omit hand editing controls',async()=>{
  const dist=new URL('../dist/',import.meta.url);
  const menu=await readFile(new URL('index.html',dist),'utf8');
- assert.match(menu,/href="\.\/grip-editor\.html"/);
+ const settings=menu.match(/<dialog id="settings-dialog"[\s\S]*?<\/dialog>/)?.[0];
+ assert.ok(settings);
+ assert.doesNotMatch(settings,/grip-editor|物品握姿|编辑握姿|手部编辑器/);
  assert.doesNotMatch(menu,/animation-editor/);
  await readFile(new URL('grip-editor.html',dist));
  await assert.rejects(readFile(new URL('animation-editor.html',dist)),{code:'ENOENT'});
