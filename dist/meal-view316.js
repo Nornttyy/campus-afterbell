@@ -52,13 +52,21 @@ function contents(kind,rim){
   const profile=[[.022,-.012],[.023,.012],[.021,.042],[.018,.064],[.014,.078],[.008,.085],[0,.088]];
   const fruit=new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),24);
   const p=fruit.attributes.position;
-  for(let i=0;i<p.count;i++)p.setX(i,p.getX(i)-.025*(p.getY(i)/.088)**2);
-  piece(fruit,0xfff2cb,.017,rim,0);
+  for(let i=0;i<p.count;i++){
+   const t=p.getY(i)/.088;
+   p.setX(i,p.getX(i)-.016*t-.026*t*t);
+  }
+  piece(fruit,0xfff2cb,0,rim,0);
   for(let i=0;i<3;i++){
    const curl=new T.CatmullRomCurve3([new T.Vector3(.016,-.008,0),new T.Vector3(.029,.011,0),
     new T.Vector3(.041,.007,0),new T.Vector3(.053,-.018,0),new T.Vector3(.059,-.042,0)]);
    const strip=new T.TubeGeometry(curl,16,.0035,8).scale(1,1,4);
-   piece(strip,0xffcf3d,.017,rim,0,0,2.094*i+.32);
+   const edge=strip.attributes.position;
+   for(let j=0;j<edge.count;j++){
+    const end=T.MathUtils.smoothstep(strip.attributes.uv.getX(j),.52,1);
+    edge.setZ(j,edge.getZ(j)*(1-.84*end));
+   }
+   piece(strip,0xffcf3d,0,rim,0,0,2.094*i+.32);
   }
  }
  const geometry=new T.BufferGeometry();
@@ -98,10 +106,25 @@ function openMeal(prop,kind){
  const rim=new T.Box3().setFromObject(open,true).max.y;
  const food=contents(kind,rim);
  open.name='opened-'+kind;
- open.add(food);prop.add(open);
  const outlet=food.geometry.boundingBox.getCenter(new T.Vector3());
  outlet.y=food.geometry.boundingBox.max.y;
- if(kind==='banana')outlet.set(-.008,rim+.088,0);
+ if(kind==='banana'){
+  // The peel curves away from the model origin. Sample the cut once,
+  // in the shell's local space, so the exposed fruit meets the actual rim.
+  const lip=new T.Box3(),p=new T.Vector3();
+  for(const part of open.children){
+   const points=part.geometry.attributes.position;
+   for(let i=0;i<points.count;i++)if(Math.abs(points.getY(i)-rim)<.00001)lip.expandByPoint(p.fromBufferAttribute(points,i));
+  }
+  lip.getCenter(food.position);
+  food.position.y=0;
+  // Use the end vertex of the fruit, before the peel strips.
+  const points=food.geometry.attributes.position;
+  let tip=0;
+  for(let i=1;i<points.count;i++)if(points.getY(i)>points.getY(tip))tip=i;
+  outlet.fromBufferAttribute(points,tip).add(food.position);
+ }
+ open.add(food);prop.add(open);
  return {open,closed,prop,outlet};
 }
 

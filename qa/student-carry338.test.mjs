@@ -243,3 +243,103 @@ test('the sip tilts the can and wrist together without twisting, and releasing r
   assert.ok(up.angleTo(axis(released.prop))<1e-6);
  }
 });
+
+test('a bite pitches the whole grip without rolling the wrist or sliding the food',t=>{
+ t.after(resetHeldSizes);
+ const {frame,left,view}=fixture();
+ const mount=prop=>left.group.matrixWorld.clone().invert().multiply(prop.matrixWorld);
+ for(const kind of ['banana','burger','lunch','snack','noodles','chips']){
+  for(const seated of [true,false]){
+   view.ordinary=seated;
+   const pose={seated,drawer:seated?drawer:null};
+   const rest=frame(kind,pose),socket=mount(rest.prop);
+   let maxTilt=0;
+   for(const progress of [.025,.065,.14,.32,.5,.7,.93,.98]){
+    const bite=frame(kind,{...pose,holding:true,eating:true,progress});
+    const label=kind+' '+seated+' '+progress;
+    const delta=bite.wrist.clone().multiply(rest.wrist.clone().invert());
+    assert.ok(Math.abs(delta.y)+Math.abs(delta.z)<1e-5,label+' rolled wrist');
+    maxTilt=Math.max(maxTilt,rest.wrist.angleTo(bite.wrist));
+    assert.ok(mount(bite.prop).elements.every((v,i)=>Math.abs(v-socket.elements[i])<1e-5),label+' slipped');
+   }
+   assert.ok(maxTilt>.035&&maxTilt<.28,kind+' tilt '+maxTilt);
+   sameWrist(rest,frame(kind,pose),kind+' interrupted');
+  }
+ }
+});
+
+test('the banana opens at the cut through its curved peel and particles start at the tip',t=>{
+ t.after(resetHeldSizes);
+ const {frame}=fixture();
+ for(const size of ['small','normal','large']){
+  setHeldSize('banana',size);
+  frame('banana');
+  const {prop}=frame('banana',{holding:true,eating:true,progress:.45});
+  const shell=prop.getObjectByName('opened-banana'),fruit=shell.getObjectByName('exposed-banana');
+  const cut=[];
+  for(const part of shell.children){
+   if(part===fruit)continue;
+   const pos=part.geometry.attributes.position;
+   for(let i=0;i<pos.count;i++)cut.push(new Vector3().fromBufferAttribute(pos,i));
+  }
+  const rim=Math.max(...cut.map(v=>v.y)),lip=cut.filter(v=>rim-v.y<.00001);
+  assert.ok(lip.length>2);
+  for(const axis of ['x','z']){
+   const bounds=lip.map(v=>v[axis]);
+   const center=(Math.max(...bounds)+Math.min(...bounds))/2;
+   assert.ok(Math.abs(fruit.position[axis]-center)<.001,size+' off center '+axis);
+  }
+  const pos=fruit.geometry.attributes.position;
+  let tip=new Vector3(0,-Infinity,0);
+  for(let i=0;i<pos.count;i++)if(pos.getY(i)>tip.y)tip.fromBufferAttribute(pos,i);
+  assert.ok(tip.add(fruit.position).distanceTo(prop.userData.biteOrigin)<.001);
+  frame('banana');
+  assert.equal(shell.visible,false);
+  assert.equal(prop.userData.biteOrigin,undefined);
+ }
+});
+
+test('the peel stays outside the fingers even where a thin flap passes between skin vertices',t=>{
+ t.after(resetHeldSizes);
+ const {frame,left}=fixture();
+ const v=new Vector3();
+ for(const size of ['small','normal','large']){
+  setHeldSize('bananaPeel',size);
+  const {prop}=frame('bananaPeel');
+  const inverse=prop.matrixWorld.clone().invert(),posed=new Group();
+  // Sample the deformed hand in prop space. Checking finger pads alone
+  // cannot catch the tip of a flap cutting through the middle of a finger.
+  left.group.traverseVisible(mesh=>{
+   if(!mesh.isMesh)return;
+   const geometry=mesh.geometry.clone(),points=geometry.attributes.position;
+   const matrix=inverse.clone().multiply(mesh.matrixWorld);
+   for(let i=0;i<points.count;i++){
+    mesh.getVertexPosition(i,v).applyMatrix4(matrix);
+    points.setXYZ(i,v.x,v.y,v.z);
+   }
+   posed.add(new Mesh(geometry,mesh.material));
+  });
+  const skin=propSurface(posed);
+  let depth=0;
+  prop.traverseVisible(mesh=>{
+   if(!mesh.isMesh)return;
+   const matrix=inverse.clone().multiply(mesh.matrixWorld),points=mesh.geometry.attributes.position;
+   for(let i=0;i<points.count;i++){
+    const p=v.fromBufferAttribute(points,i).applyMatrix4(matrix);
+    depth=Math.min(depth,skin.query(p).signed);
+   }
+  });
+  assert.ok(depth*prop.scale.x>-.001,size+' peel tip inside the hand');
+ }
+});
+
+test('bottle necks and grenade rings point up in the shared wrist frame',t=>{
+ t.after(resetHeldSizes);
+ const {frame}=fixture();
+ const up=new Vector3(0,Math.cos(1.285),-Math.sin(1.285));
+ for(const kind of ['ink','flash','smoke'])for(const size of ['small','normal','large']){
+  setHeldSize(kind,size);
+  const axis=new Vector3(0,1,0).transformDirection(frame(kind).prop.matrixWorld);
+  assert.ok(axis.dot(up)>.9&&Math.abs(axis.x)<.16,kind+' '+size+' tilted across palm');
+ }
+});
