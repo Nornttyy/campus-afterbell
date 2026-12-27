@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {setCharacterNight} from './character-materials.js?v=campus-334&rev=356';
+import {setCharacterNight} from './character-materials.js?v=campus-334&rev=357';
 import {inks,makeCutArt} from './workshop-cut-art312.js?v=campus-312&rev=347';
 
 // One offscreen bust and one compositing pass in the existing WebGL context.

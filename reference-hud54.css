@@ -14,9 +14,9 @@
  --time-side:max(1.9%,env(safe-area-inset-right));
  --hud-cream:#fffbe7;
  --hud-ink:#37382b;
- --hud-type:"Campus Figures","SF Mono","Menlo","Consolas","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+ --hud-type:"Campus Figures","Campus Paper","SF Mono","Menlo","Consolas","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
  --hud-small:clamp(12px,min(2.85vh,1.8vw),36px);
- --hud-timer:clamp(13px,min(3.83vh,2.42vw),52px);
+ --hud-timer:clamp(13px,min(3.89vh,2.46vw),52px);
  font-weight:400;
 }
 #play-ui :is(.play-top,.live-ranking,.held-input-hint,#round-feedback,#interaction-prompt,.bound-bubble),
@@ -26,7 +26,7 @@
  -webkit-text-stroke:0!important;
 }
 #play-ui :is(.play-top,.live-ranking,.held-input-hint,#round-feedback,#interaction-prompt,.bound-bubble){
- text-shadow:0 .045em .11em #29271f54;line-height:1.15;
+ text-shadow:0 .041em .10em #30281969;line-height:1.15;
 }
 #play-ui .play-top{inset:0;display:block;pointer-events:none;padding:0}
 #play-ui .round-goal {
@@ -49,7 +49,7 @@
 #play-ui .round-clock{left:47.6%;transform:translateX(-50%)}
 #play-ui .round-clock svg{display:none}
 #play-ui .round-clock strong{font-size:clamp(16px,min(4.39vh,2.78vw),60px);letter-spacing:.025em;position:relative;top:-.2vh}
-#play-ui .lesson-time{right:var(--time-side);font-size:var(--hud-timer);word-spacing:-.42em;letter-spacing:.007em}
+#play-ui .lesson-time{right:var(--time-side);font-size:var(--hud-timer);word-spacing:-.42em;letter-spacing:.013em}
 #play-ui[data-stage]:not([data-stage=class]) .round-goal{display:none}
 #play-ui[data-stage=seating] .round-clock{left:auto;right:var(--time-side);transform:none}
 #play-ui[data-stage=seating] .round-clock{font-size:var(--hud-timer)}
