@@ -1,15 +1,17 @@
+import {pupilProjection} from './eye-projection350.js?v=campus-350&rev=350';
 import {bindTeacherFace} from './workshop-teacher-face312.js?v=campus-312&rev=312';
-import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=349';
+import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=350';
 import {bindWorkshopUniform} from './workshop-uniform309.js?v=campus-334&rev=347';
 import {BufferAttribute,Color,MathUtils,Matrix4,Quaternion,Vector3} from './vendor/three.module.js';
 import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=347';
 
-// Each convex eye carries a fixed pupil in the head's rest coordinates.
-// The pose and camera project the entire surface together.
+// Fixed eye centers (x mirrored about the face, y, z) and student pupil
+// radii in authored head coordinates. Lenses are a separate opaque mesh.
 const eyes={
- boy:[64.25,10,6.025], glasses:[64.25,10,4.2],
- girl:[62.25,9,8.1], ponytail:[63,12,11.3]
+ boy:[64.25,805,115,6.025], glasses:[64.25,805,117.5,4.2],
+ girl:[62.25,804,115,8.1], ponytail:[63,807,115,11.3]
 };
+const teacherEye=[47.7,861.5,82];
 // Units are the Blender pattern coordinates, stored separately from the
 // bind pose so bending a wrist or folding the jacket cannot move a seam.
 // Each panel retains its baked occlusion. Only filter the edge over a pixel.
@@ -393,6 +395,7 @@ export function prepareCast300(model){
    return;
   }
   const role=mesh.userData.cast300,eye=eyes[role];
+  const center=eye??(role==='male'?teacherEye:null);
   variant=role;
   const profile=complexions[role];
   if(profile)bindComplexion(mesh.geometry,profile);
@@ -412,28 +415,27 @@ export function prepareCast300(model){
    shader.uniforms.castLids=lids;shader.uniforms.castInk=ink;
    shader.uniforms.castUnit={value:castUnit};
    const vary=(eye?'varying vec4 pattern300;\n':'')+'varying vec2 faceMask300; varying vec2 pupilRay300; varying float eyelidY300;\n';
-   shader.vertexShader=vary+(eye?'attribute vec4 _garment;\n':'')+'uniform float castUnit;\n'+shader.vertexShader.replace('#include <skinning_vertex>',`#include <skinning_vertex>
+   shader.vertexShader=pupilProjection+vary+(eye?'attribute vec4 _garment;\n':'')+'uniform float castUnit;\n'+shader.vertexShader.replace('#include <skinning_vertex>',`#include <skinning_vertex>
     faceMask300=uv;
     eyelidY300=position.y;
     pupilRay300=vec2(0.);
-    ${eye?`
-     pattern300=_garment;
+    ${eye?'pattern300=_garment;':''}
+    ${center?`
      if(uv.y>.5){
-      pupilRay300=vec2(abs(position.x),position.y)/castUnit-vec2(${eye[0].toFixed(3)},${(795+eye[1]).toFixed(3)});
-      eyelidY300=pupilRay300.y;
-     }`:role==='male'?`
-     // Project the dark cap in the head's bind space. A sidelong view
-     // sees the actual curve of the eye, even in a second player's camera.
-     eyelidY300=position.y/castUnit-861.;
-     pupilRay300=vec2(abs(position.x/castUnit)-44.3,eyelidY300);`:'eyelidY300=position.y/castUnit-837.;'}`);
+      vec3 center=vec3(${center[0].toFixed(3)}*sign(position.x),${center[1].toFixed(3)},${center[2].toFixed(3)});
+      vec3 point=position/castUnit;
+      // Eye vertices have a single full-weight head joint.
+      pupilRay300=insetPupil350(modelViewMatrix*bindMatrixInverse*boneMatX*bindMatrix,point,center,castUnit);
+      eyelidY300=point.y-center.y;
+     }`:'eyelidY300=position.y/castUnit-837.;'}`);
    shader.fragmentShader=vary+(eye?garmentShader(role):'')+'uniform float castLids,castInk;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
     if(faceMask300.y>.5){
      ${eye?`
      float d=length(pupilRay300);
      float aa=max(.36,.55*fwidth(d));
-     float pupil=1.-smoothstep(${eye[2].toFixed(4)}-aa,${eye[2].toFixed(4)}+aa,d);
+     float pupil=1.-smoothstep(${eye[3].toFixed(4)}-aa,${eye[3].toFixed(4)}+aa,d);
      diffuseColor.rgb=mix(vec3(.93,.889,.875),vec3(.005,.003,.004),pupil);`:role==='male'?`
-     // One rounded outline in head space across both the pupil and white.
+     // One rounded outline across both the pupil and white.
      vec2 q=abs(pupilRay300)/vec2(13.8,28.45);
      float d=sqrt(.39*dot(q,q)+.61*length(q*q));
      float aa=clamp(.55*fwidth(d),.01,.38);

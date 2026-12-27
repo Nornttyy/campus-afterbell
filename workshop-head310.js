@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js';
 import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=347';
 import {buildWorkshopHair} from './workshop-hair310.js?v=campus-310&rev=310';
-import {paintWorkshopFace,workshopFace} from './workshop-face310.js?v=campus-310&rev=349';
+import {paintWorkshopFace,workshopFace} from './workshop-face310.js?v=campus-310&rev=350';
 
 // In the four immutable cast300 GLBs the cap, face, specs, and school
 // pin precede the first jacket vertex. Keep the authored skin weights,
