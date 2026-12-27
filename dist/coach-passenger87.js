@@ -6,11 +6,14 @@ const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const quat=()=>new T.Quaternion();
 const sides=['Left','Right'];
 const seatKeys=new WeakMap();
+// The wooden table chairs and the upholstered bus seats have different supports.
+// The bus fit specifies hip and ankle joint centres above their supports (m),
+// the fraction of thigh reached by the palm, and its clearance over the leg.
 const fit={
- boy:{hip:.139,ankle:.115,thigh:.149},
- glasses:{hip:.147,ankle:.096,thigh:.130},
- girl:{hip:.145,ankle:.135,thigh:.147},
- ponytail:{hip:.135,ankle:.113,thigh:.157}
+ boy:{hip:.139,ankle:.115,thigh:.149,bus:{z:.062,hip:.153,ankle:.163,lap:.78,clearance:.144}},
+ glasses:{hip:.147,ankle:.096,thigh:.130,bus:{z:.071,hip:.165,ankle:.148,lap:.665,clearance:.140}},
+ girl:{hip:.145,ankle:.135,thigh:.147,bus:{z:.077,hip:.155,ankle:.173,lap:.78,clearance:.142}},
+ ponytail:{hip:.135,ankle:.113,thigh:.157,bus:{z:.078,hip:.150,ankle:.153,lap:.81,clearance:.152,lean:.026}}
 };
 
 function basis(along,back){
@@ -21,7 +24,7 @@ function basis(along,back){
 // The authored skeleton supplies limb lengths and digit axes. Fit relaxed and reaching
 // key poses once per source rig and support, then sample local rotations.
 export function createCoachPassengerPose(group,bones,variant,seed,sourceClips){
- const measure=fit[variant]||fit.boy;
+ const measure=fit[variant]||fit.boy,pad=measure.bus;
  const rest=new Map(),originals=new Map(),written=[];
  const keys=seatKeys.get(sourceClips)||new Map();seatKeys.set(sourceClips,keys);
  const groups={legs:[],torso:[],Left:[],Right:[]};
@@ -52,33 +55,54 @@ export function createCoachPassengerPose(group,bones,variant,seed,sourceClips){
   aim(b,end,root.addScaledVector(axis,distance));
   end.quaternion.copy(end.parent.getWorldQuaternion(quat()).invert().multiply(rotation));end.updateWorldMatrix(false,true);
  }
- function hipTarget(surface){return v(0,COACH_CUSHION[surface].top+measure.hip,surface==='bus-seat'?.105:.035);}
+ function hipTarget(surface){
+  const bench=surface==='bus-seat';
+  return v(0,COACH_CUSHION[surface].top+(bench?pad.hip:measure.hip),bench?pad.z:.035);
+ }
  function bake(surface,key){
   const previous=new Map([...rest].map(([bone])=>[bone,bone.quaternion.clone()])),position=hip.position.clone(),frames=[];
   const orientation=group.getWorldQuaternion(quat()),handed=seed%2?1:-1;
+  const bench=surface==='bus-seat';
+  // Rotate in seat space even when this seat faces across the coach.
+  function turnJoint(bone,pitch,yaw=0,roll=0){
+   const parent=bone.parent.getWorldQuaternion(quat());
+   const turn=quat().setFromEuler(new T.Euler(pitch,yaw,roll,'YXZ'));
+   bone.quaternion.premultiply(parent.clone().invert().multiply(orientation).multiply(turn).multiply(orientation.clone().invert()).multiply(parent));
+   bone.updateWorldMatrix(false,true);
+  }
   let fingers;
   for(const bent of [0,1,2]){
    const reaching=bent===2;
    for(const [bone,q] of rest)bone.quaternion.copy(q);
    hip.position.copy(hip.parent.worldToLocal(world(hipTarget(surface))));group.updateMatrixWorld(true);
    fingers??=Object.fromEntries(sides.map(side=>[side,createFingerRig(group,bones,side).digits]));
-   const spine=bones.Spine,parent=spine.parent.getWorldQuaternion(quat());
-   const turn=quat().setFromEuler(new T.Euler(-.07+.15*bent,.045*handed*bent,.052*handed*(1-1.5*bent),'YXZ'));
-   spine.quaternion.premultiply(parent.clone().invert().multiply(orientation).multiply(turn).multiply(orientation.clone().invert()).multiply(parent));spine.updateWorldMatrix(false,true);
+   if(bench){
+    // Set the lower back behind the pelvis, then bring the shoulders forward.
+    // The head is still free to follow the passenger's actual look direction.
+    turnJoint(bones.Spine,-.28+.080*bent,0,handed*(.041-.045*bent));
+    turnJoint(bones.Spine1,.365+(pad.lean??0)+.036*bent,.033*handed*bent);
+    turnJoint(bones.Spine2,.166+.012*bent);
+   }else turnJoint(bones.Spine,-.07+.15*bent,.045*handed*bent,.052*handed*(1-1.5*bent));
    for(const side of sides){
     const sign=side==='Left'?1:-1,thigh=bones[side+'UpLeg'],knee=bones[side+'Leg'],foot=bones[side+'Foot'];
-    const shift=sign*handed,ankle=v(sign*(Math.abs(local(thigh).x)+.025),measure.ankle,surface==='bus-seat'?.325+.012*shift:.26+.012*shift);
-    reach(thigh,knee,foot,ankle,v(sign*.18,0,1),foot.getWorldQuaternion(quat()));
+    const shift=sign*handed,hipWidth=Math.abs(local(thigh).x);
+    const ankle=bench?v(sign*(hipWidth+.014),pad.ankle,.347+.014*shift)
+                     :v(sign*(hipWidth+.025),measure.ankle,.26+.012*shift);
+    // A slight heel lift lets the knee clear the padded lip without stretching the leg.
+    if(bench)turnJoint(foot,.27,sign*.08);
+    reach(thigh,knee,foot,ankle,v(sign*(bench?.12:.18),0,1),foot.getWorldQuaternion(quat()));
     const arm=bones[side+'Arm'],elbow=bones[side+'ForeArm'],hand=bones[side+'Hand'],frame=handFrame(bones,side);
-    const along=v(-sign*(.12+.10*bent),-.15-.06*shift,1),back=v(sign*.13,1,.28);
+    const along=bench?v(-sign*(.38+.08*bent),-.61-.06*shift,1):v(-sign*(.12+.10*bent),-.15-.06*shift,1),back=v(sign*.13,1,.28);
     const rotation=basis(along.applyQuaternion(orientation),back.applyQuaternion(orientation))
      .multiply(basis(frame.along,frame.normal).invert()).multiply(hand.getWorldQuaternion(quat()));
     const offset=bones[side+'HandMiddle1'].getWorldPosition(v()).sub(hand.getWorldPosition(v()))
      .applyQuaternion(hand.getWorldQuaternion(quat()).invert()).applyQuaternion(rotation).applyQuaternion(orientation.clone().invert());
-    const contact=local(thigh).lerp(local(knee),.73+.055*shift+.045*bent);
-    contact.y+=measure.thigh+.009;contact.addScaledVector(offset,-.64);
+    const contact=local(thigh).lerp(local(knee),(bench?pad.lap:.73)+.055*shift+.045*bent);
+    contact.y+=bench?pad.clearance:measure.thigh+.009;
+    contact.addScaledVector(offset,-.64);
+    if(bench)contact.x+=sign*.046;
     if(reaching&&side==='Left')contact.set(.14,measure.hip+.49,.54);
-    reach(arm,elbow,hand,contact,v(sign*.88,-.30,-.66),rotation);
+    reach(arm,elbow,hand,contact,bench?v(sign*.88,-.34,-.49):v(sign*.88,-.30,-.66),rotation);
     for(const digit of fingers[side]){
      const curl=digit.finger==='Thumb'?.17:([.13,.16,.09][digit.n-1]+(digit.finger==='Pinky'?.10:0))*(1+.20*bent);
      digit.bone.quaternion.copy(digit.rest).multiply(quat().setFromAxisAngle(digit.axis,curl));
@@ -106,7 +130,7 @@ export function createCoachPassengerPose(group,bones,variant,seed,sourceClips){
    }
    if(aboard)lastSurface=surface;
    if(!blend.legs&&!blend.torso&&!blend.Left&&!blend.Right){if(!aboard)lastSurface=null;return;}
-   const key=lastSurface+':'+(seed%2);
+   const key=variant+':'+lastSurface+':'+(seed%2);
    const [a,b,r]=keys.get(key)||bake(lastSurface,key);
    const phase=(1-Math.cos(time*(.63+.021*(seed%5))+seed*2.17))*.5;
    hipSaved=true;hipBefore.copy(hip.position);

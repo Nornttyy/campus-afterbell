@@ -17,7 +17,7 @@ import {THIRD_PALM_PROFILES} from './third-palm-profiles55.js?v=campus-83';
 import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-337&rev=337';
 import {createCapturePose} from './capture-poses.js?v=campus-83&rev=306';
 import {createToiletSeatPose} from './toilet-seat78.js?v=campus-334&rev=337';
-import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-334&rev=347';
+import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-334&rev=348';
 import {createBedPose} from './bed-pose78.js?v=campus-334&rev=337';
 import {createMapActivityPose} from './map-activity-pose77.js?v=campus-334&rev=347';
 import * as T from './vendor/three.module.js';
