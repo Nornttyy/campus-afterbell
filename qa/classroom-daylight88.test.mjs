@@ -8,7 +8,7 @@ import {setCharacterClassroomDay,setCharacterNight} from '../dist/character-mate
 import {campusScene} from './campus-geometry54-helpers.mjs';
 import {createRiggedTeacher} from '../dist/imported-actors.js';
 import {loadGeometry} from './gltf-geometry.mjs';
-import {toiletPlan,stallPoint} from '../dist/toilet-layout70.js';
+import {toiletPlan,stallPoint,toiletCrossing} from '../dist/toilet-layout70.js';
 import {hotpotLayout} from '../dist/hotpot-layout70.js';
 
 test('the teacher receives classroom lighting once and returns to the original night material',async()=>{
@@ -90,7 +90,8 @@ test('partition, table and screen shadows use the selected plan and clear on roo
    assert.ok(sample(plan.seats[0])>120);
    assert.equal(sample({x:-3.06,z:0}),0);
    assert.equal(sample({x:3.61,z:0}),0);
-   assert.ok(sample({x:.275,z:0})>0);
+   assert.ok(sample({x:.275,z:-.52})>0);
+   assert.equal(sample({x:.275,z:(toiletCrossing.minZ+toiletCrossing.maxZ)/2}),0);
    assert.equal(sample(stallPoint(s,.84,0))>83,s.groupSize===1);
   }
   for(const turned of [true,false])for(const seed of [0,1]){

@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.module.js';
-import {toiletPlan,stallPoint,TOILET_CABINET,toiletCabinetDoorSolids} from '../dist/toilet-layout70.js';
+import {toiletCrossing,stallFrontZ,plungerHome,toiletPlan,stallPoint,TOILET_CABINET,toiletCabinetDoorSolids} from '../dist/toilet-layout70.js';
 import {BUS,BUS_RESTROOM,coachDoorSolids} from '../dist/bus-layout86.js';
 import {createToiletRoom} from '../dist/toilet-room70.js';
 import {hotpotHelpers} from './hotpot70-helpers.mjs';
-import {createSeatLayout,createLayoutContext,clearWallSegment,blocked} from '../dist/classroom-layout.js';
+import {createSeatLayout,createLayoutContext,clearWallSegment,blocked,floorHeight} from '../dist/classroom-layout.js';
 import {advanceLoose,spawnLoose,GROUND_ITEM_SCALE} from '../dist/field-items116.js';
-import {ClassroomRound} from '../dist/classroom-rules.js';
+import {ClassroomRound,canSee} from '../dist/classroom-rules.js';
 
 test('each layout uses the same anchors for seats, exit and cabinet on server and client',()=>{
  for(const seed of [73,74,75]){
@@ -27,14 +27,17 @@ test('each layout uses the same anchors for seats, exit and cabinet on server an
   room.dispose();helpers.dispose();
  }
 });
-test('the interior of every cubicle shows the large notice, with occupancy only on the aisle face',()=>{
+test('the interior of every cubicle shows a centred notice, with occupancy only on the aisle face',()=>{
  const helpers=hotpotHelpers(new T.Group()),room=createToiletRoom(helpers);
  for(const [id,door] of room.doors){
   const plaques=door.hinge.children.filter(o=>o.name.startsWith('toilet-occupancy-'));
-  assert.equal(plaques.length,1);assert.ok(plaques[0].position.z>0);assert.equal(plaques[0].material.side,T.FrontSide);
+  assert.equal(plaques.length,1);const outside=toiletPlan(73).stalls[id].hingeAtEnd?-1:1;
+  assert.ok(outside*plaques[0].position.z>0&&outside*Math.cos(plaques[0].rotation.y)>0);assert.equal(plaques[0].material.side,T.FrontSide);
   const poster=door.hinge.getObjectByName('toilet-notice-'+id);
-  assert.ok(poster.position.z<0&&Math.cos(poster.rotation.y)<0);
-  assert.ok(poster.geometry.parameters.width>=.85&&poster.geometry.parameters.height>=1.08);
+  assert.ok(outside*poster.position.z<0&&outside*Math.cos(poster.rotation.y)<0);
+  const fraction=poster.geometry.parameters.width/door.panel.scale.x;
+  assert.ok(fraction>.48&&fraction<.6&&poster.geometry.parameters.height>.85);
+  assert.ok(Math.abs(poster.position.x-door.panel.position.x)<.02);
  }
  room.dispose();helpers.dispose();
 });
@@ -126,10 +129,10 @@ test('the cabinet backs onto the fixed pier on the right of each seated pupil',(
  }
 });
 
-test('all 28 places have separate doors and the central island has a single opaque spine',()=>{
+test('all 28 places have separate doors and each section of the central island has a shared opaque spine',()=>{
  for(const seed of [73,74,75]){
   const plan=toiletPlan(seed),r=new ClassroomRound({map:'toilet',seed});r.start();
-  assert.equal(plan.solids.filter(p=>p.id.startsWith('toilet-rear-')).length,3);
+  assert.equal(plan.solids.filter(p=>p.id.startsWith('toilet-rear-')).length,seed===74?5:4);
   assert.equal(r.groundItems.size,28);
   for(const s of plan.stalls){
    const seat=plan.seats[s.id],next=plan.stalls[s.id+1];
@@ -143,4 +146,44 @@ test('all 28 places have separate doors and the central island has a single opaq
    r.toiletDoors[s.id]=0;r._advanceFurniture(0);
   }
  }
+});
+
+test('the cross aisle connects both runs, including with every door open',()=>{
+ for(const seed of [73,74,75]){
+  const plan=toiletPlan(seed);
+  for(const open of [0,1]){
+   const ctx=createLayoutContext(plan.seats,{toiletDoors:Object.fromEntries(plan.seats.map(s=>[s.id,open]))});
+   const z=(toiletCrossing.minZ+toiletCrossing.maxZ)/2;
+   assert.ok(clearWallSegment({x:-3.1,z},{x:3.62,z},ctx));
+   for(let x=-3.1;x<=3.62;x+=.04)assert.ok(!blocked(x,z,.23,ctx),seed+' at '+x);
+  }
+  const pair=plan.stalls.filter(s=>s.yaw===Math.PI);
+  assert.equal(pair.length,seed===74?2:0);
+  for(const s of pair)assert.ok(plan.seats[s.id].exitZ<s.z);
+ }
+});
+
+test('a closed door and its fixed return both conceal seated pupils at arm’s length',()=>{
+ for(const seed of [73,74,75]){
+  const plan=toiletPlan(seed),ctx=createLayoutContext(plan.seats);
+  for(const s of plan.stalls){
+   const t=plan.seats[s.id],p={...t,seated:true};
+   const home=plungerHome(t);
+   assert.ok(Math.abs(home.x-t.x)+Math.abs(home.z-t.z)>1.65);
+   assert.ok(!blocked(home.x,home.z,.14,ctx));
+   for(const u of [-.62,0,.3]){
+    const eye={...stallPoint(s,u,stallFrontZ(s)+.24),id:-1,yaw:s.yaw+Math.PI,fov:360};
+    assert.equal(canSee(eye,p,[],ctx),false);
+    assert.equal(clearWallSegment(eye,p,ctx),false);
+   }
+  }
+ }
+});
+
+test('the toilet platform supports players on the landing and front step and blocks the lectern',()=>{
+ const walk=createLayoutContext(toiletPlan(73).seats);
+ assert.equal(floorHeight(0,-8.35,'toilet'),.16);
+ assert.equal(floorHeight(0,-7.61,'toilet'),.08);
+ assert.equal(floorHeight(0,-7.22,'toilet'),0);
+ assert.ok(blocked(1.25,-8,.18,walk));
 });

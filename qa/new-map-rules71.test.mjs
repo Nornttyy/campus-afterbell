@@ -33,7 +33,7 @@ test('toilet door advances past an occupant without moving them',()=>{
 
 test('toilet interaction reaches the bowl from inside its cubicle, without crossing a partition or closed door',()=>{
  const r=quiet('toilet'),p=r.player,seat=r.seats[9];clearSeat(r,seat.id);
- Object.assign(p,{seated:false,seatId:null,...stallPoint(seat,0,1.15)});
+ Object.assign(p,{seated:false,seatId:null,...stallPoint(seat,0,.84)});
  r._toiletDoorTargets[seat.id]=true;r.step(1);
  assert.ok(r.toiletDoors[seat.id]>.85);
  assert.equal(r.interact(seat.id),'seated');
@@ -41,7 +41,7 @@ test('toilet interaction reaches the bowl from inside its cubicle, without cross
  Object.assign(p,{...stallPoint(seat,1.3,1.35)});
  assert.equal(r.interact(seat.id),false,'adjacent cubicle cannot sit through partition');
  Object.assign(p,{x:9,z:4});r._toiletDoorTargets[seat.id]=false;r.step(1);
- Object.assign(p,{...stallPoint(seat,0,1.15)});
+ Object.assign(p,{...stallPoint(seat,0,.84)});
  assert.equal(r.interact(seat.id),'seated','inside the closed cubicle');
  Object.assign(p,{seated:false,seatId:null,x:seat.exitX,z:seat.exitZ});assert.equal(r.interact(seat.id),false,'outside the closed door');
 });

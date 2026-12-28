@@ -1,3 +1,4 @@
+import {plungerHome} from '../dist/toilet-layout70.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createSoloRound} from '../dist/solo-round.js';
@@ -20,7 +21,7 @@ test('every stocked item can be flushed once, including a full tray and an unuse
 });
 test('a seated student cannot target or collect the plunger; standing can pick up and flush it',()=>{
  const r=createSoloRound({map:'toilet',seed:42});r.start();const p=r.player,id=p.seatId,b=r.seats[id];
- const tool=[...r.groundItems.values()].find(t=>t.action==='plunger'&&Math.hypot(t.x-b.x,t.z-b.z)<.65);
+ const tool=[...r.groundItems.values()].find(t=>t.action==='plunger'&&Math.hypot(t.x-plungerHome(b).x,t.z-plungerHome(b).z)<.001);
  assert.ok(tool);
  const target={kind:'ground-item',id:tool.id,action:'plunger'};
  assert.equal(interactionIntent(r.snapshot(),target,'E'),null);

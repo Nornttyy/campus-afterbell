@@ -1,7 +1,7 @@
 import {drawEnergy} from './workshop-items309.js?v=campus-309&rev=309';
-import {simulateLooseItems,distanceToItem} from './loose-rigid-body200.js?v=campus-334&rev=372';
-import {createSmokeProjectile} from './smoke-physics.js?v=campus-334&rev=372';
-import {actorEyePosition} from './classroom-layout.js?v=campus-334&rev=372';
+import {simulateLooseItems,distanceToItem} from './loose-rigid-body200.js?v=campus-334&rev=373';
+import {createSmokeProjectile} from './smoke-physics.js?v=campus-334&rev=373';
+import {actorEyePosition} from './classroom-layout.js?v=campus-334&rev=373';
 import {PLAYGROUND_LAYOUT,vendingPoint} from './playground-layout70.js?v=campus-299&rev=299';
 
 const foods=['snack','drink','burger','noodles','chips','gum'];
@@ -48,7 +48,10 @@ const dishFootprints={
 for(const shape of new Set([...Object.values(footprints),...Object.values(wasteFootprints),...Object.values(dishFootprints)])){
  for(let axis=0;axis<3;axis++)shape[axis]*=GROUND_ITEM_SCALE;
 }
-function extent(item){return item.action==='foodWaste'?(wasteFootprints[item.dish]||wasteFootprints.chips):(dishFootprints[item.action+'-'+item.dish]||footprints[item.action]||footprints.snack);}
+const schoolPlunger=footprints.plunger.map(v=>v/GROUND_ITEM_SCALE);
+function extent(item,map){
+ if(map==='toilet'&&item.action==='plunger')return schoolPlunger;
+ return item.action==='foodWaste'?(wasteFootprints[item.dish]||wasteFootprints.chips):(dishFootprints[item.action+'-'+item.dish]||footprints[item.action]||footprints.snack);}
 export function canPick(round,p,point){
  if(p._shadow||!point||round.status!=='playing'||round.paused||p.id<0||p._drawnSlot!=null||round._restrained(p)||p.mapActivity)return false;
  return withinPickupReach(p,round.map,point)&&round._clearWallSegment(p,point);
@@ -56,7 +59,7 @@ export function canPick(round,p,point){
 export function withinPickupReach(p,map,point){
  if(!point||p.seated&&point.action==='plunger')return false;
  const eye=actorEyePosition(p,map);
- const distance=point.action?distanceToItem(eye,point,extent(point)):Math.hypot(eye.x-point.x,eye.y-point.y,eye.z-point.z);
+ const distance=point.action?distanceToItem(eye,point,extent(point,map)):Math.hypot(eye.x-point.x,eye.y-point.y,eye.z-point.z);
  return distance<2.50;
 }
 export function equipLoose(round,p,action,dish){

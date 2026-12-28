@@ -25,18 +25,17 @@ test('reopening a bot cubicle starts a fresh five-second timer, human and empty 
   assert.equal(r._toiletDoorTargets[stall.id],true);
  }
 });
-test('all three stall plans have uninterrupted rear walls and cycle on rematch',()=>{
+test('every stall has full back coverage up to the cross aisle and plans cycle on rematch',()=>{
  const r=new ClassroomRound({map:'toilet',seed:73}),patterns=new Set();
  for(let i=0;i<3;i++){
   patterns.add(r.seats[0].pattern);
   const p=toiletPlan(r.seed);
   for(const s of p.stalls){
-   const spine=s.sharedBack?s.row-1:s.row;
-   const wall=p.solids.find(b=>b.id==='toilet-rear-'+spine*p.columns);
-   for(const dx of [-.84,.0,.84]){
+   const walls=p.solids.filter(b=>b.id.startsWith('toilet-rear-'));
+   assert.equal(walls.filter(wall=>[-.89,0,.89].every(dx=>{
     const v=stallPoint(s,dx,-1.19);
-    assert.ok(v.x>=wall.minX-1e-8&&v.x<=wall.maxX+1e-8&&v.z>=wall.minZ-1e-8&&v.z<=wall.maxZ+1e-8);
-   }
+    return v.x>=wall.minX-1e-8&&v.x<=wall.maxX+1e-8&&v.z>=wall.minZ-1e-8&&v.z<=wall.maxZ+1e-8;
+   })).length,1);
   }
   r._finishDismissal();
  }
