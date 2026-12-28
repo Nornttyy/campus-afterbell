@@ -1,6 +1,6 @@
-import {cleaningBins} from './cleanup215.js?v=campus-337&rev=371';
+import {cleaningBins} from './cleanup215.js?v=campus-337&rev=372';
 import {POOL_HALL,POOL_SEATS,POOL_BOARD,POOL_POSTS,POOL_WALLS,POOL_FIXTURES,poolFloor} from './pool-layout.js?v=campus-117&rev=180';
-import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,moveOnBus} from './bus-layout86.js?v=campus-299&rev=371';
+import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,moveOnBus} from './bus-layout86.js?v=campus-299&rev=372';
 import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-296&rev=296';
 import {STUDENT_PROPORTIONS} from './student-proportions73.js?v=campus-83';
 import {hotpotLayout,diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=360';
@@ -11,7 +11,7 @@ import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advance
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
 // Elevator operation is enabled; boarding and per-round limits are authoritative.
 export const ELEVATOR_ENABLED=true;
-import {TEACHER_PROPORTIONS} from './teacher-proportions73.js?v=campus-83';
+import {TEACHER_PROPORTIONS} from './teacher-proportions73.js?v=campus-83&rev=372';
 export const TEACHER_EYE_HEIGHT=TEACHER_PROPORTIONS.eyeHeight;
 import {HALL,END_ORIGIN,endPoint,endBounds,officePlan,liftPlan,officeDeskPlans,officeChairPlans,officeBoardPlan,officeBinPlan,officeShelfCenters,officeOffset} from './campus-ends.js?v=campus-101&rev=334';
  // In the walkthrough a player leaving the lift for the office has the classroom on the left.
@@ -327,14 +327,12 @@ export function createSeatLayout(seed=73,arrangement=null,map='classroom'){
   for(const side of [-1,1])for(const bank of [-1,1]){
    pair(midX+bank*4.03,back+side*halfDepth,side<0?0:Math.PI,halfWidth);
   }
-  // Turn the remaining four groups across the room. The long edge of
-  // each pair runs parallel to the aisle. The two inner chairs facing
-  // away from the aisle leave space for a teacher passing between them.
-  // Keep the two cross aisles similar in depth and leave room for
-  // the teacher to pass across the front of the first bank.
-  for(const row of [-1.94,2.32]){
+  // Keep the cross-facing tables in aligned banks along the centre
+  // aisle. Move each island as a unit so the joints, chair setback
+  // and drawer reach stay the same on either side.
+  for(const row of [-2.035,2.47]){
    for(const end of [1,-1])for(const bank of [-1,1])for(const side of (row<0?[-bank,bank]:[-1,1])){
-    raw.push({deskX:midX+bank*2.65+side*halfDepth,deskZ:row+end*halfWidth,yaw:-side*Math.PI/2});
+    raw.push({deskX:midX+bank*2.685+side*halfDepth,deskZ:row+end*halfWidth,yaw:-side*Math.PI/2});
    }
   }
   pair(midX,back-halfDepth,0,halfWidth);

@@ -10,13 +10,13 @@ import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSnapshot} from './school-door-motion65.js?v=campus-92&rev=334';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
-import {createCampusWallProps} from './campus-wall-props54.js?v=campus-334&rev=371';
-import {buildDesktop55} from './computer-hardware55.js?v=campus-334&rev=371';
+import {createCampusWallProps} from './campus-wall-props54.js?v=campus-334&rev=372';
+import {buildDesktop55} from './computer-hardware55.js?v=campus-334&rev=372';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-270&rev=270';
 import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-290&rev=346';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=371';
-import {CLASS_TURN,turnedClass,hasWideCourtyard,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-334&rev=371';
-import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-334&rev=371';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=372';
+import {CLASS_TURN,turnedClass,hasWideCourtyard,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-334&rev=372';
+import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-334&rev=372';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=334';
 const [OFFICE_DESK]=OFFICE_DESKS,[OFFICE_CHAIR]=OFFICE_CHAIRS;
 
@@ -262,8 +262,12 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   windowWall(parent,x,z,width,0,bottom-.036,inward,true);
   windowWall(parent,x,z,width,top+.036,CEILING_HEIGHT,inward,false);
   const pitch=width/lights;
-  for(let i=0;i<=lights;i++)profile(x,mid,z-width/2+i*pitch,height+.08,true,inward,parent);
-  for(const y of [bottom,transom,top])profile(x,y,z,width+.11,false,inward,parent);
+  // The transmission mask already contains these meeting rails. Keep
+  // their visible extrusions, but do not cast a second, solid grid on
+  // top of the filtered one. Outer jambs still cast onto the reveals.
+  const dividers=parent===dayWest?glazingTrim:parent;
+  for(let i=0;i<=lights;i++)profile(x,mid,z-width/2+i*pitch,height+.08,true,inward,i>0&&i<lights?dividers:parent);
+  for(const y of [bottom,transom,top])profile(x,y,z,width+.11,false,inward,y===transom?dividers:parent);
   // Alternate pairs share one sill and header. Offset the
   // sliding tracks in depth so their overlap and seals are readable obliquely.
   const slim=regular||clerestory;
@@ -360,8 +364,8 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  // Exterior windows retain genuinely clear glazing and a visible courtyard.
  const bays=6,bayDepth=(CLASSROOM.maxZ-CLASSROOM.minZ)/bays,noticeZ=CLASS_TURN.z/2;
  // Batch the sliding trim independently. In the ordinary classroom the
- // structural profiles cast the internal grid once, while the extra glazing
- // channels remain visible and retain their shadows on other floors.
+ // internal grid casts through the transmission mask. The profiles
+ // remain visible and retain their mesh shadows on the other floors.
  const glazingTrim=new T.Group();glazingTrim.name='courtyard-sliding-trim';
  const posterBay=new T.Group(),standardBay=new T.Group();standardBay.visible=false;
  // Keep the shorter opening local to the daytime classroom. The other

@@ -1,19 +1,19 @@
 import * as T from './vendor/three.module.js';
-import {BUS,BUS_SEATS,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,COACH_STORAGE,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=371';
+import {BUS,BUS_SEATS,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,COACH_STORAGE,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=372';
 import {sectionRandom} from './excursion-journey91.js?v=campus-93';
 
 // The steel T foot sits under the front half of the seat, with its toe
 // just behind the front welt. Use the same offset in the deck contact map.
-// A short lateral offset keeps the toe in view and out from under the
+// Set each T post outboard of the lap centre, clear of the
 // neighbour's shoes. Local +X points towards the window on the left bank.
-export const coachPostOffset=z=>Math.sign(z-(BUS.body.minZ+BUS.body.maxZ)/2)*.075;
-export const coachFoot=Object.freeze({length:.329,width:.121,forward:.122});
+export const coachPostOffset=z=>Math.sign(z-(BUS.body.minZ+BUS.body.maxZ)/2)*.225;
+export const coachFoot=Object.freeze({length:.289,width:.101,forward:.144});
 
 // The cabinet face and shelf keep their reach. Recess just the rear
 // liner to meet the reclined seat on the tighter lower-deck pitch.
 export function coachLinerCenter(depth,seatGap){
  const nominal=depth*.5-.022;
- return seatGap?Math.min(nominal,seatGap-.430):nominal;
+ return seatGap?Math.min(nominal,seatGap-.445):nominal;
 }
 
 // One continuous return around the locker mouth. The front lip, rounded
@@ -42,7 +42,7 @@ export function coachLockerShell({width,depth,bottom,top},recess,seatGap=0){
    // upper-deck pitches. Leave the back, hinge and shelf inside the box
    // at their original depth. End panels have no cushion behind them.
    const t=T.MathUtils.clamp((y-bottom)/(top-bottom),0,1);
-   const shoulder=seatGap-(.276+.085*t);
+   const shoulder=seatGap-(.303+.064*t);
    const z=seatGap && i<4 ? shoulder+(plane-rear) : plane;
    p.push(x,y,z);
    const side=Math.abs(Math.cos(a));
@@ -143,7 +143,7 @@ function passengerPads({width,depth,top,centerZ,headTop,thickness}){
   // clears the knee without tilting the flat support under the hips.
   const contour=section.map(([z,y])=>{
    const lift=(headTop-top-.844)*T.MathUtils.smoothstep(y,.04,.64)-.024*T.MathUtils.smoothstep(y,.65,.868);
-   return new T.Vector2(head?z-.039:z,y+lift);
+   return new T.Vector2(head?z-.052:z,y+lift);
   });
   const n=contour.length,half=w*.5,points=[],uv=[],color=[],tri=[],bands=[];
   const at=i=>contour[(i+n)%n];
@@ -152,7 +152,7 @@ function passengerPads({width,depth,top,centerZ,headTop,thickness}){
    return new T.Vector2(d.y,-d.x);
   };
   const edge=head?.019:.018;
-  const lanes=[half,half-.004,half-.010,half-edge,half-edge-.014,half-.093];
+  const lanes=[half,half-.004,half-.010,half-edge,half-edge-.017,half-.093];
   const columns=lanes.map(x=>-x).concat(0,lanes.slice().reverse());
   const stride=columns.length;
   let length=0;
@@ -163,7 +163,7 @@ function passengerPads({width,depth,top,centerZ,headTop,thickness}){
    const [,,tone,warm=0,binding=false]=section[k];
    // Wide at the lap, tapering to a narrower shoulder. The back
    // and cushion share the same section, including the lumbar seam.
-   const tapered=head?0:T.MathUtils.smoothstep(p.y,.14,.70)*.050;
+   const tapered=head?0:T.MathUtils.smoothstep(p.y,.13,.68)*.064;
    for(let j=0;j<stride;j++){
     const x=columns[j],edgeIndex=Math.min(j,stride-1-j);
     // The crown is on the back cushion only. The sitting surface stays
@@ -219,11 +219,11 @@ function passengerPads({width,depth,top,centerZ,headTop,thickness}){
  // lumbar insert. Keep both hip anchors planar and clear of the rounded lip.
  wrap([
   [tip,-.041,.86,.52],[tip-.002,-.012,1.02,.47,true],[tip-.018,-.002,1.28,1.36],
-  [tip-.065,0,1.62,1.70],[.052,0,1.56,1.70],[-.052,0,1.49,1.64],[-.16,.001,1.03,.94],
-  [-.176,.012,.33,-.39],[-.161,.104,.49,-.53],[-.151,.214,.82,-.28],[-.207,.364,1.08,-.06],
-  [-.266,.554,1.19,.06],[-.282,.628,1.21,.13,true],[-.292,.647,1.12],
-  [-.378,.647,.89],[-.398,.628,.79],[-.399,.561,.76],[-.369,.212,.71],
-  [-.345,.008,.64],[-.321,-.056,.57],[-.273,-.111,.48],[-.210,-thickness,.41],
+  [tip-.065,0,1.62,1.70],[.052,0,1.56,1.70],[-.052,0,1.49,1.64],[-.210,.001,1.03,.94],
+  [-.233,.012,.33,-.39],[-.216,.104,.49,-.53],[-.182,.214,.82,-.28],[-.219,.364,1.08,-.06],
+  [-.267,.554,1.19,.06],[-.282,.628,1.21,.13,true],[-.293,.647,1.12],
+  [-.394,.647,.89],[-.411,.628,.79],[-.417,.561,.76],[-.395,.212,.71],
+  [-.376,.008,.64],[-.354,-.056,.57],[-.315,-.111,.48],[-.263,-thickness,.41],
   [tip-.034,-thickness,.41],[tip-.01,-thickness+.008,.54],[tip,-thickness+.025,.83,.72]
  ],width);
  // A narrow six-sided roll with softened corners and a broad front panel.
@@ -234,7 +234,7 @@ function passengerPads({width,depth,top,centerZ,headTop,thickness}){
   [-.232,.858,1.32,.47],[-.245,.868,1.4,.65],[-.337,.868,1.39,.60],
   [-.349,.862,1.23,.39],[-.381,.821,1.08,.23],[-.388,.806,.98],
   [-.388,.708,.87],[-.382,.691,.7],[-.342,.647,.49],[-.332,.642,.3]
- ],width*.598,true);
+ ],width*.561,true);
  return {back:cloth[0],head:cloth[1],piping:welt[0],lip:welt[1]};
 }
 
@@ -370,9 +370,10 @@ export function coachFloorOcclusion(c,w,h,deck){
    // touches the floor. Keep the gap below the suspended drawer legible.
    // The back blocks the brightest part of the sky. Pool its shade
    // around the base, with a wider and softer penumbra on the aisle side.
-   shade(x-.09,s.z,pad.depth*.80,pad.width*.89,.69,deck?.51:.57);
-   shade(x+coachFoot.forward,s.z-coachPostOffset(s.z),coachFoot.length,coachFoot.width,.105,.87);
-   shade(s.deskX+.04,s.deskZ,COACH_STORAGE.depth*.81,COACH_STORAGE.width*.86,.65,.42);
+   shade(x-.023,s.z,pad.depth*.64,pad.width*.68,.68,.758);
+   shade(x-.18,s.z,pad.depth*.22,pad.width*.68,.47,.15);
+   shade(x+coachFoot.forward,s.z-coachPostOffset(s.z),coachFoot.length,coachFoot.width,.084,.91);
+   shade(s.deskX+.04,s.deskZ,COACH_STORAGE.depth*.81,COACH_STORAGE.width*.88,.60,.37);
   }else{
    const dx=Math.round(Math.sin(s.yaw)),dz=Math.round(Math.cos(s.yaw));
    shade(s.x,s.z,.31,.31,.55,.36);

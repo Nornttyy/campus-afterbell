@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
 import {createFingerRig,handFrame} from './hand-motion.js?v=campus-337&rev=337';
-import {COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=371';
+import {COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=372';
 
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const quat=()=>new T.Quaternion();
@@ -11,7 +11,7 @@ const seatKeys=new WeakMap();
 // the fraction of thigh reached by the palm, and its clearance over the leg.
 const fit={
  boy:{hip:.139,ankle:.115,thigh:.149,bus:{z:.062,hip:.153,ankle:.163,lap:.78,clearance:.144}},
- glasses:{hip:.147,ankle:.096,thigh:.130,bus:{z:.071,hip:.165,ankle:.148,lap:.665,clearance:.140}},
+ glasses:{hip:.147,ankle:.096,thigh:.130,bus:{z:.071,hip:.165,ankle:.151,lap:.665,clearance:.140}},
  girl:{hip:.145,ankle:.135,thigh:.147,bus:{z:.077,hip:.155,ankle:.173,lap:.78,clearance:.142}},
  ponytail:{hip:.135,ankle:.113,thigh:.157,bus:{z:.078,hip:.150,ankle:.153,lap:.81,clearance:.152,lean:.026}}
 };
@@ -86,10 +86,10 @@ export function createCoachPassengerPose(group,bones,variant,seed,sourceClips){
    for(const side of sides){
     const sign=side==='Left'?1:-1,thigh=bones[side+'UpLeg'],knee=bones[side+'Leg'],foot=bones[side+'Foot'];
     const shift=sign*handed,hipWidth=Math.abs(local(thigh).x);
-    const ankle=bench?v(sign*(hipWidth+.014),pad.ankle+.014,.338+.01*shift)
+    const ankle=bench?v(sign*(hipWidth+.014),pad.ankle+.034,.341+.009*shift)
                      :v(sign*(hipWidth+.025),measure.ankle,.26+.012*shift);
-    // A slight heel lift lets the knee clear the padded lip without stretching the leg.
-    if(bench)turnJoint(foot,.36,sign*.08);
+    // Lift the heel as the seat rises. The toe still meets the deck and the leg keeps its length.
+    if(bench)turnJoint(foot,.51,sign*.08);
     reach(thigh,knee,foot,ankle,v(sign*(bench?.12:.18),0,1),foot.getWorldQuaternion(quat()));
     const arm=bones[side+'Arm'],elbow=bones[side+'ForeArm'],hand=bones[side+'Hand'],frame=handFrame(bones,side);
     const along=bench?v(-sign*(.38+.08*bent),-.61-.06*shift,1):v(-sign*(.12+.10*bent),-.15-.06*shift,1),back=v(sign*.13,1,.28);
