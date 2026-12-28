@@ -28,13 +28,9 @@ export function createStudentViewPose(){
  const canRest=new Quaternion(),canRaised=new Quaternion();
  const offset=new Vector3(),reference=new Vector3(),grasp=new Quaternion();
  const meal=createMealView();
- // Prop rotations paired with the fitted left hand. Keep legacy mounts unchanged.
- const fitted={
-  drink:[...poses.drink.slice(0,3),-1.041096,2.803697,-0.013497],
-  banana:[...poses.banana.slice(0,3),-0.197717,-1.162719,-1.139624],
-  burger:[...poses.burger.slice(0,3),-1.143421,0.81317,-0.102969],
-  lunch:[...poses.lunch.slice(0,3),0.357168,1.22278,0.429389]
- };
+ // Use the prop's own socket for animation. A bite moves the whole
+ // grasp and must not rotate the fingers to fit the face of the package.
+ const restRotations={};
  let seatedBefore=false,arrivedAt=-Infinity;
  return {
   // Derive the resting wrist from the actual spicy packet mount once per rig.
@@ -51,22 +47,16 @@ export function createStudentViewPose(){
     presentation.copy(basis).multiply(tilt.setFromEuler(angles.set(0,.72,.19,'ZYX')))
      .multiply(socket.copy(basis).invert());
     carryPalm.premultiply(presentation);
-   }
-   for(const [kind,pose] of Object.entries(poses)){
-    if(kind!=='snack')grips[kind].rotation.copy(inverse).multiply(facing(studentPalm&&fitted[kind]||pose));
-   }
-   if(studentPalm){
-    grips.bananaPeel.rotation.copy(inverse).multiply(turn.setFromEuler(angles.set(-0.934635,2.551885,0.002123,'ZXY')));
-    // Tip the whole grip about one axis. Interpolating the label's Euler
-    // angles independently would also spin the hand around the can.
-    canRest.copy(carryPalm).multiply(grips.drink.rotation);
+    for(const [kind,grip] of Object.entries(grips)){
+     restRotations[kind]=carryPalm.clone().multiply(grip.rotation);
+    }
+    canRest.copy(restRotations.drink);
     const up=new Vector3(0,1,0).applyQuaternion(canRest);
     canRaised.setFromUnitVectors(up,new Vector3(.30,.91,-.28).normalize()).multiply(canRest);
-    // These three rotations are measured directly in palm space.
-    grips.ink.rotation.setFromEuler(angles.set(2.556583,0.059229,-2.052596,'XYZ'));
-    grips.flash.rotation.setFromEuler(angles.set(2.563173,0.105505,-2.104601,'XYZ'));
-    grips.smoke.rotation.setFromEuler(angles.set(2.585971,0.14614,-2.11247,'XYZ'));
    }else{
+    for(const [kind,pose] of Object.entries(poses)){
+     if(kind!=='snack')grips[kind].rotation.copy(inverse).multiply(facing(pose));
+    }
     for(const kind of ['ink','smoke','flash'])grips[kind].rotation.setFromEuler(angles.set(0,0,-Math.PI/2));
    }
   },
@@ -91,7 +81,7 @@ export function createStudentViewPose(){
   },
   reset(){meal.reset();this.left=this.right=false;},
   apply({group,arms,prop,kind,drawer,eyeHeight,seated,using,progress,oneHandedBook=false,pickupAge=Infinity,viewMount}){
-   const pose=viewMount&&fitted[kind]||poses[kind];
+   const pose=poses[kind];
    const slide=drawer?.handle?.slide??drawer?.amount??0;
    const {centerX=0,centerZ=-.30,width=.93,depth=.60,lip=.811}=drawer??{};
    // Match the spare hand's depth at this desk. Both palms use the same
@@ -153,7 +143,7 @@ export function createStudentViewPose(){
      const box=kind==='lunch'||kind==='burger';
      const side=box?-.047:kind==='banana'?-.052:-.02;
      target.set(side,(box?-.39:-.377)+stroke,-.035-.43*stroke);
-     turn.setFromEuler(angles.set(rx,ry,rz,'ZXY')).premultiply(presentation);
+     turn.copy(restRotations[kind]);
      turn.premultiply(tilt.setFromAxisAngle(pitchAxis,(box ? .09 : .21)*reach-1.3*stroke));
     }else if(this.ordinary&&openFoods.has(kind)){
      if(using)meal.show(prop,kind);
@@ -177,8 +167,8 @@ export function createStudentViewPose(){
      angles.set(rx-1.3*stroke,ry,rz,'ZXY');
     }
     if(!fittedCan&&!fittedFood){
-     turn.setFromEuler(angles);
-     if(viewMount)turn.premultiply(tilt.identity().slerp(presentation,1-reach));
+     if(viewMount)turn.copy(restRotations[kind]);
+     else turn.setFromEuler(angles);
     }
     turn.premultiply(inverse).multiply(socket.copy(prop.quaternion).invert());
     const pick=this.ordinary&&drawer?.pickup&&pickupAge<.18&&(kind==='drink'||openFoods.has(kind))

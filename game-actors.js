@@ -17,7 +17,7 @@ import * as THREE from './vendor/three.module.js';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
 import {clonePropAsset,propContact} from './prop-assets.js?v=campus-83';
 import {createFirstPersonHandMotion,sampleFoodGesture,fitFirstPersonSurface,firstPersonBookContacts} from './first-person-hand-motion.js?v=campus-281&rev=341';
-import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-334&rev=345';
+import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-334&rev=362';
 export {loadPropAssets} from './prop-assets.js?v=campus-83';
 
 // Independent gameplay actors. Teacher coordinates: ground y=0, front +Z.
@@ -541,6 +541,7 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
   const savedServingBones=new Map();
   function applyItemGrip(id,side,prop){
     const index=side==='right'?1:0,layer=gripLayers[index],base=prop?.userData.foodStyle?servingBase[prop.userData.foodStyle==='plate'?'hotpotPlate':'hotpotBite']:null;
+    if(!gripForItem&&studentView&&(wholeGrips[index].viewMount?.(id)||wholeGrips[index].serving?.(id)))return;
     if(base&&prop&&layer.bone('')){
       // Restore the old editor's neutral grip before applying any personal edits.
       // The arm keeps its walking, tipping or eating trajectory.
@@ -553,10 +554,6 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
       servingPoseMatrix.compose(servingOffset.fromArray(base.position),servingRotation.fromArray(base.orientation),servingScale.fromArray(base.scale));
       servingPropMatrix.copy(prop.parent.matrixWorld).invert().multiply(palm.matrixWorld).multiply(servingPoseMatrix).decompose(prop.position,prop.quaternion,prop.scale);
     }
-    // The retired editor stored offsets against a different skeleton.
-    // Its per-finger corrections detach the 317 hand from its fitted prop.
-    // Keep explicit preview overrides and the authored hotpot presets.
-    if(!gripForItem&&studentView&&wholeGrips[index].viewMount?.(id))return;
     layer.apply(id,prop);if(prop)propLayers[index].apply(id,prop);
   }
   const articulation=arms.map((arm,i)=>createFirstPersonHandMotion(arm.hand,i?1:-1));
@@ -584,6 +581,7 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
   // belongs to the grip itself, so eating never swaps sides of the item.
   const eatingMount={burger:28,drink:12,lunch:20,banana:20,hotpotBite:20,chips:2,noodles:2,snack:2,gum:180};
   const eatingAxes={};
+  const mountEuler=new THREE.Euler();
   const packetGrip=new THREE.Quaternion(),packetAngle=new THREE.Quaternion();
   // Fixed object-to-palm transforms preserve contact during wrist rotation.
   const grips={
@@ -604,11 +602,12 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
     // Only this first-person copy gets the authored size. Never rescale
     // a hand, the shared asset or a dropped item when switching slots.
     if(fit.viewScale)props[kind].scale.multiplyScalar(fit.viewScale);
+    if(fit.depth!==undefined)props[kind].scale.z*=fit.depth;
     grips[kind].position.fromArray(fit.position);
     grips[kind].rotation.setFromEuler(new THREE.Euler(...fit.rotation));
   }
   // Use the printed face of the gum packet with the existing corner grip.
-  if(!arms[0].hand.group.userData.ponytailGrip)grips.gum.rotation.copy(grips.chips.rotation);
+  if(!arms[0].hand.group.userData.ponytailGrip&&!wholeGrips[0].viewMount?.('gum'))grips.gum.rotation.copy(grips.chips.rotation);
   const packetPalm=wholeGrips[0].palmUp||carryView(-2.25,.10,-.72);
   const lowHandRotation=new THREE.Quaternion();
   // The wrist enters from the bottom-left corner, leaving the thumb free to
@@ -645,7 +644,15 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
   const ease=(x,a=0,b=1)=>THREE.MathUtils.smoothstep(x,a,b);
   function updatePose(time,{action='snack',holding:usePressed=false,eating:effectiveEating=null,carrying=usePressed,progress=0,alert=0,seated=true,crouched=false,caught=false,freeLook=false,viewPitch=.08,throwAge=Infinity,computer=false,typing=false,office=false,movement=0,walkPhase=0,crawlBlend=0,penWriting=false,examPen=null,mealDish=null,bookAmount=0,answerCard=false,trayFood=null,drawer:drawerContact=null,drawerOpen=false,drawerAmount=drawerOpen?1:0,eyeHeight=1.43,deskSurface=true,coachSeat=null,animationPose=null}={}){
     const holding=usePressed&&action!=='phone';
-    if(carrying&&(action==='hotpotPlate'||action==='hotpotBite'))setHeldDish(props[action],mealDish);
+    if(carrying&&(action==='hotpotPlate'||action==='hotpotBite')){
+      setHeldDish(props[action],mealDish);
+      const serving=wholeGrips[0].serving?.(gripKey(action,mealDish));
+      if(serving&&!gripForItem){
+        grips[action].position.fromArray(serving.position);
+        grips[action].rotation.setFromEuler(mountEuler.fromArray(serving.rotation));
+        props[action].scale.setScalar(serving.viewScale);
+      }
+    }
 
     for(const layer of propLayers)layer.restore();
     for(const layer of gripLayers)layer.restore();
@@ -1150,9 +1157,10 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
     }
     if(engaged&&props[active].visible){
       const prop=props[active],palm=arms[0].hand.group;
-      const serving=studentView&&prop.userData.foodStyle&&!pouring;
+      const id=gripKey(active,mealDish);
+      const serving=studentView&&prop.userData.foodStyle&&!pouring&&(gripForItem||!wholeGrips[0].serving?.(id));
       if(serving)carryRotation.copy(palm.quaternion);
-      applyItemGrip(gripKey(active,mealDish),active==='pen'?'right':'left',prop);
+      applyItemGrip(id,active==='pen'?'right':'left',prop);
       if(serving){
         // Dish presets include a wrist roll. Rebase the whole fitted grip so
         // the thumb stays on the rim without rolling the player's wrist.
