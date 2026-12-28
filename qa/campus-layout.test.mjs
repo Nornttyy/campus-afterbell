@@ -290,3 +290,22 @@ test('the central classroom aisle is centred on the rear table and both post app
   }
  }
 });
+
+test('daytime classroom banks clear both perimeter paths and keep the stage in reach',()=>{
+ const mid=(CLASSROOM.minX+CLASSROOM.maxX)/2;
+ for(const pattern of ['pairs','mixed','quads','facing-aisle']){
+  for(const seed of [2,11,73,91]){
+   const seats=createSeatLayout(seed,pattern,'classroom'),ctx=createLayoutContext(seats);
+   const end=Math.max(...ctx.desks.map(d=>d.maxZ)),front=Math.min(...ctx.desks.map(d=>d.minZ));
+   assert.ok(end<6.12&&front< -4.69,pattern+' spans room without sealing the rear');
+   for(const d of ctx.desks)assert.ok(d.minX>CLASSROOM.minX+1.08&&d.maxX<CLASSROOM.maxX-1.08);
+   if(pattern==='facing-aisle'){
+    const middle=seats.slice(8,16),near=seats.slice(16,24);
+    const meanZ=row=>row.reduce((z,s)=>z+s.deskZ,0)/row.length;
+    const gaps=[meanZ(middle)-meanZ(near),meanZ(seats.slice(24))-meanZ(middle)];
+    assert.ok(Math.abs(gaps[0]-gaps[1])<.3);
+    for(let z=-6;z<3;z+=.15)for(const offset of [-.65,0,.65])assert.ok(!blocked(mid+offset,z,.23,ctx));
+   }
+  }
+ }
+});

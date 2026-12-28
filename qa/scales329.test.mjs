@@ -56,7 +56,7 @@ test('daylight floor distinguishes rubber tips from the broad overhead obstructi
    const c=Math.cos(yaw),s=Math.sin(yaw);
    light.setSeats([{map:'classroom',deskX:0,deskZ:0,x:-s*.83,z:-c*.83,yaw}]);
    assert.ok(at(0,0)>70 && at(0,0)<165);
-   for(const a of [-.532,.532])for(const b of [-.325,.325]){
+   for(const a of [-.563,.563])for(const b of [-.394,.394]){
     const x=c*a+s*b,z=c*b-s*a;
     // Only the high-resolution contact texture should have a peak at the
     // rubber tip. The sky contribution continues to fade toward the aisle.

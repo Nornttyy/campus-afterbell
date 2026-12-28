@@ -51,7 +51,7 @@ export function placeCampusSun(map,sun,track){
   Object.assign(camera,{left:-56,right:56,top:56,bottom:-56,far:160});
  }else if(map==='bus'){
   // Shallow diagonal across the side windows, aimed between the decks.
-  sun.position.set(-3.8,26.85,-40.5);
+  sun.position.set(-3.8,28.65,-40.5);
   sun.target.position.set(3,1,-9);
   Object.assign(camera,{left:-20,right:20,top:18,bottom:-16,far:87});
  }else{

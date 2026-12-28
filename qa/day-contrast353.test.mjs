@@ -87,7 +87,7 @@ test('the contact mask follows each chair foot through rotations and clears on m
     const j=Math.floor((z-CLASSROOM.minZ)/(CLASSROOM.maxZ-CLASSROOM.minZ)*height);
     return data[j*width+i];
    };
-   for(const [x,z] of [[.532,-.325],[-.532,.325],[.225,-.84-.277],[-.225,-.84+.224]]){
+   for(const [x,z] of [[.563,-.394],[-.563,.394],[.225,-.84-.277],[-.225,-.84+.224]]){
     const a=x*Math.cos(yaw)+z*Math.sin(yaw),b=z*Math.cos(yaw)-x*Math.sin(yaw);
     assert.ok(read(a,b)>225);
     assert.ok(read(a+.09,b)<15);

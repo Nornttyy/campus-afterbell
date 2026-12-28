@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
 import {createFingerRig,handFrame} from './hand-motion.js?v=campus-337&rev=337';
-import {COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=360';
+import {COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=371';
 
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const quat=()=>new T.Quaternion();
@@ -79,17 +79,17 @@ export function createCoachPassengerPose(group,bones,variant,seed,sourceClips){
    if(bench){
     // Set the lower back behind the pelvis, then bring the shoulders forward.
     // The head is still free to follow the passenger's actual look direction.
-    turnJoint(bones.Spine,-.28+.080*bent,0,handed*(.041-.045*bent));
-    turnJoint(bones.Spine1,.365+(pad.lean??0)+.036*bent,.033*handed*bent);
+    turnJoint(bones.Spine,-.285+.080*bent,0,handed*(.041-.045*bent));
+    turnJoint(bones.Spine1,.367+(pad.lean??0)+.036*bent,.033*handed*bent);
     turnJoint(bones.Spine2,.166+.012*bent);
    }else turnJoint(bones.Spine,-.07+.15*bent,.045*handed*bent,.052*handed*(1-1.5*bent));
    for(const side of sides){
     const sign=side==='Left'?1:-1,thigh=bones[side+'UpLeg'],knee=bones[side+'Leg'],foot=bones[side+'Foot'];
     const shift=sign*handed,hipWidth=Math.abs(local(thigh).x);
-    const ankle=bench?v(sign*(hipWidth+.014),pad.ankle,.347+.014*shift)
+    const ankle=bench?v(sign*(hipWidth+.014),pad.ankle+.014,.338+.01*shift)
                      :v(sign*(hipWidth+.025),measure.ankle,.26+.012*shift);
     // A slight heel lift lets the knee clear the padded lip without stretching the leg.
-    if(bench)turnJoint(foot,.27,sign*.08);
+    if(bench)turnJoint(foot,.36,sign*.08);
     reach(thigh,knee,foot,ankle,v(sign*(bench?.12:.18),0,1),foot.getWorldQuaternion(quat()));
     const arm=bones[side+'Arm'],elbow=bones[side+'ForeArm'],hand=bones[side+'Hand'],frame=handFrame(bones,side);
     const along=bench?v(-sign*(.38+.08*bent),-.61-.06*shift,1):v(-sign*(.12+.10*bent),-.15-.06*shift,1),back=v(sign*.13,1,.28);

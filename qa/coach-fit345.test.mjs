@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.module.js';
-import {BUS_SEATS,COACH_CUSHION,COACH_STORAGE,coachSeatAhead} from '../dist/bus-layout86.js';
-import {coachLockerShell,seatPads} from '../dist/coach-finish93.js';
+import {BUS,BUS_SEATS,COACH_CUSHION,COACH_STORAGE,coachSeatAhead} from '../dist/bus-layout86.js';
+import {coachFoot,coachPostOffset,coachLockerShell,seatPads} from '../dist/coach-finish93.js';
 import {createExcursionRoad} from '../dist/excursion-road91.js';
 
 test('both locker cheeks meet the next seat inside the upholstery for every row pitch',()=>{
@@ -47,4 +47,25 @@ test('street foliage stays within the pool and outside the arrival platform',()=
   }
  }
  road.dispose();
+});
+
+test('both banks leave a continuous aisle, unobstructed stairs and room for the offset foot',()=>{
+ const pad=COACH_CUSHION['bus-seat'],mid=(BUS.body.minZ+BUS.body.maxZ)/2;
+ const chairs=BUS_SEATS.filter(s=>s.surface==='bus-seat');
+ const pitches=[new Set(),new Set()];
+ for(const s of chairs){
+  const half=Math.max(pad.width,COACH_STORAGE.endWidth)/2;
+  const back=s.x-pad.backExtent,front=s.deskX+COACH_STORAGE.depth/2+COACH_STORAGE.faceDepth;
+  const near=s.z-half,far=s.z+half;
+  assert.ok(Math.abs(s.z-mid)-half>=.70,'room to pass along either edge of the aisle');
+  assert.ok(near>BUS.body.minZ+.15&&far<BUS.body.maxZ-.15,'sidewall clearance');
+  for(const f of BUS.flights){
+   assert.ok(front<f.minX||back>f.maxX||near>f.maxZ||far<f.minZ,'flight clearance '+s.id);
+  }
+  const offset=coachPostOffset(s.z);
+  assert.ok((s.z-mid)*offset>0&&Math.abs(offset)+coachFoot.width/2<pad.width/2);
+  const next=coachSeatAhead(s);
+  if(next)pitches[s.busDeck].add(Math.round((next.x-s.x)*1000));
+ }
+ for(const deck of pitches)assert.equal(deck.size,1,'constant pitch along both sides of each deck');
 });

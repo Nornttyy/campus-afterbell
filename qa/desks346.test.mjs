@@ -62,3 +62,24 @@ test('clear legroom below the tray and seat; desk hardware stays behind the draw
     assert.ok(box.max.y<top.min.y);
   }
 });
+test('opposing desks have adjacent but separate feet inside the tabletop footprint',t=>{
+  const {body}=furniture(t);
+  const top=bounds(body.getObjectByName('school-plywood-top'));
+  const legs=body.children.filter(o=>o.geometry?.type==='TubeGeometry' && bounds(o).min.y<.04);
+  const boots=body.children.filter(o=>o.name==='school-foot');
+  assert.equal(boots.length,4);
+  for(const boot of boots){
+    const {x,z}=boot.position,box=bounds(boot);
+    const leg=legs.find(o=>Math.sign(bounds(o).min.x)===Math.sign(x));
+    // A foot may not float beside, or poke out through, its rubber sleeve.
+    const tube=leg.geometry,curve=tube.parameters.path;
+    const end=curve.getPointAt(z<0?0:1);
+    assert.ok(box.containsPoint(end));
+    assert.ok(Math.hypot(x-end.x,z-end.z)+tube.parameters.radius<boot.geometry.parameters.radiusTop);
+    for(const axis of ['x','z']){
+      const outer=Math.max(Math.abs(box.min[axis]),Math.abs(box.max[axis]));
+      const gap=2*(top.max[axis]-outer);
+      assert.ok(gap>0&&gap<.04,axis+' boot gap '+gap);
+    }
+  }
+});

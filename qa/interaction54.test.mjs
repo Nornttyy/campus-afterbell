@@ -21,7 +21,7 @@ import {readFileSync} from 'node:fs';
 import * as T from '../dist/vendor/three.module.js';
 import {campusScene} from './campus-geometry54-helpers.mjs';
 function fixture({map='classroom',teacher=false,scene={},lift=false}={}){
- const saved=new Map(),nodes=new Map(),frames=new Map();let now=0,nextFrame=0,target=null,commands,rendered=null,computer=false,lockerOpens=0;
+ const saved=new Map(),nodes=new Map(),frames=new Map();let now=0,nextFrame=0,target=null,commands,rendered=null,computer=false,touchCrawl=false,lockerOpens=0;
  class Element extends EventTarget{
   constructor(){super();this.dataset={};this.style={};this.attrs={};this.open=false;this.classList={add(){},remove(){},toggle(){}};}
   setAttribute(k,v){this.attrs[k]=v;}removeAttribute(k){delete this.attrs[k];}focus(){}showModal(){this.open=true;}close(){this.open=false;}
@@ -31,11 +31,11 @@ function fixture({map='classroom',teacher=false,scene={},lift=false}={}){
  const canvas=doc.querySelector('#classroom');doc.pointerLockElement=canvas;doc.exitPointerLock=()=>doc.pointerLockElement=null;canvas.requestPointerLock=()=>doc.pointerLockElement=canvas;
  for(const[name,value]of Object.entries({document:doc,window:win,performance:{now:()=>now},requestAnimationFrame:fn=>{frames.set(++nextFrame,fn);return nextFrame;},cancelAnimationFrame:id=>frames.delete(id)})){saved.set(name,Object.getOwnPropertyDescriptor(globalThis,name));Object.defineProperty(globalThis,name,{value,writable:true,configurable:true});}
  const round=lift?createSoloRound({map,role:teacher?'teacher':'student'}):new (teacher?TeacherRound:ClassroomRound)({map,target:100000});round._advanceTeacher=()=>{};round._perceive=()=>{};round._hear=()=>{};
- const game=createClassroomGame({round,scene:{setGameplay:s=>rendered=s,getInteraction:()=>typeof target==='function'?target():target,playFeedback(){},...scene},audio:{apply(){},start(){},effect(){},click(){}},sessionFactory:options=>{commands=options.commands;return{touch:false,openLocker(){lockerOpens++;return true;},setActionLabels(open){doc.querySelector('#touch-e').label=open?.label;doc.querySelector('#touch-e').prompt=open?.text;},get computer(){return computer;},axes:()=>({side:0,forward:0,crawl:false}),update:s=>computer=!!s.player.computerActive,reset(){computer=false;},dispose(){}};}});game.start();round.reset(73);round.start();
+ const game=createClassroomGame({round,scene:{setGameplay:s=>rendered=s,getInteraction:()=>typeof target==='function'?target():target,playFeedback(){},...scene},audio:{apply(){},start(){},effect(){},click(){}},sessionFactory:options=>{commands=options.commands;return{touch:false,openLocker(){lockerOpens++;return true;},setActionLabels(open){doc.querySelector('#touch-e').label=open?.label;doc.querySelector('#touch-e').prompt=open?.text;},get computer(){return computer;},axes:()=>({side:0,forward:0,crawl:touchCrawl}),clearCrawl(){touchCrawl=false;},update:s=>computer=!!s.player.computerActive,reset(){computer=false;},dispose(){}};}});game.start();round.reset(73);round.start();
  for(const s of round.students)s._decisionAt=Infinity;round.teacher.x=round.teacher.z=40;
  const send=(type,props={})=>{const e=new Event(type,{cancelable:true});for(const[k,v]of Object.entries(props))Object.defineProperty(e,k,{value:v});doc.dispatchEvent(e);};
  const advance=seconds=>{for(let left=seconds;left>1e-9;){const dt=Math.min(1/60,left);left-=dt;now+=dt*1000;const pending=[...frames.values()];frames.clear();for(const fn of pending)fn(now);}};
- return{game,round,commands,get lockerOpens(){return lockerOpens;},get rendered(){return rendered;},element:doc.querySelector,advance,mouse:pressed=>send(pressed?'mousedown':'mouseup',{button:0}),down:code=>send('keydown',{code}),repeat:code=>send('keydown',{code,repeat:true}),up:code=>send('keyup',{code}),key:code=>{send('keydown',{code});send('keyup',{code});},target:t=>target=t,
+ return{game,round,commands,setTouchCrawl(value){touchCrawl=value;},get lockerOpens(){return lockerOpens;},get rendered(){return rendered;},element:doc.querySelector,advance,mouse:pressed=>send(pressed?'mousedown':'mouseup',{button:0}),down:code=>send('keydown',{code}),repeat:code=>send('keydown',{code,repeat:true}),up:code=>send('keyup',{code}),key:code=>{send('keydown',{code});send('keyup',{code});},target:t=>target=t,
   rebind(keys){const e=new Event('campus-controls-change');e.detail={keys};win.dispatchEvent(e);},
   take(kind){round.player._slots[0]={id:0,action:kind,progress:0,readyAt:0};round.player._selectedSlot=0;round.player._drawnSlot=null;round.selected=round.player.action=kind;target={kind:'desk'};if(!round.player._drawerOpen)this.key('KeyE');target={kind:'item',slot:0};this.key('KeyE');target=null;assert.equal(round.snapshot().drawer.drawnSlot,0);},
   close(){game.dispose();for(const[name,descriptor]of saved){if(descriptor)Object.defineProperty(globalThis,name,descriptor);else delete globalThis[name];}}
@@ -116,6 +116,33 @@ test('Space keeps the item, closes the drawer and stands once, E and Q stay cont
   f.target(null);f.key('Space');assert.equal(p.seated,false);f.key('Space');assert.ok(p.jumpSpeed>0);
  }finally{f.close();}
 });
+test('standing from crawl consumes one Space and releases keyboard or touch posture',()=>{
+ const f=fixture();try{
+  const p=f.round.player;f.key('Space');assert.equal(p.seated,false);
+  f.down('ShiftLeft');f.advance(.05);assert.ok(p.crouched);
+  f.down('Space');f.repeat('ShiftLeft');f.repeat('Space');f.advance(.1);f.up('Space');f.up('ShiftLeft');
+  assert.equal(p.crouched,false);assert.ok(!p.jumpSpeed);
+  f.setTouchCrawl(true);f.advance(.05);assert.ok(p.crouched);
+  f.commands.jump();f.advance(.1);assert.equal(p.crouched,false);assert.ok(!p.jumpSpeed);
+  f.commands.jump();assert.ok(p.jumpSpeed>0);
+ }finally{f.close();}
+});
+test('Space leaves a dorm bed even while Shift is held and does not crawl on landing',()=>{
+ const f=fixture({map:'dorm'});try{
+  const p=f.round.player;assert.ok(f.round.snapshot().player.onBed);
+  f.key('ShiftLeft');assert.equal(p.lying,false);
+  f.down('ShiftLeft');assert.ok(p.lying);
+  f.down('Space');f.repeat('ShiftLeft');f.repeat('Space');f.advance(.1);
+  assert.equal(p.seated,false);assert.equal(p.lying,false);assert.equal(p.crouched,false);assert.ok(!p.jumpSpeed);
+ }finally{f.close();}
+});
+test('a bus passenger stands by Space with a drawn item and keeps it after the drawer closes',()=>{
+ const f=fixture({map:'bus'});try{
+  f.take('burger');const p=f.round.player;
+  f.down('Space');f.repeat('Space');f.up('Space');f.advance(.1);
+  assert.equal(p.seated,false);assert.equal(p._drawerOpen,false);assert.equal(p._drawnSlot,0);assert.ok(!p.jumpSpeed);
+ }finally{f.close();}
+});
 test('the rebound jump key leaves a seat even while reading, without targeting the chair',()=>{
  const f=fixture();try{
   f.target({kind:'book'});f.key('KeyE');assert.ok(f.round.snapshot().player.bookRaised);
@@ -127,6 +154,7 @@ test('the touch jump action leaves the teacher office chair without a jump',()=>
  const f=fixture({teacher:true});try{
   const p=f.round.player;Object.assign(p,{x:OFFICE_CHAIR.x,z:OFFICE_CHAIR.z});
   f.target({kind:'office-chair',id:OFFICE_CHAIR.id});f.key('KeyE');assert.ok(p.seated);
+  assert.equal(f.round.interact(OFFICE_CHAIR.id),false);assert.ok(p.seated);
   f.target(null);f.key('KeyQ');assert.ok(p.seated);f.commands.jump();assert.equal(p.seated,false);assert.equal(p.jumpSpeed,undefined);
  }finally{f.close();}
 });
@@ -170,7 +198,9 @@ test('E opens a closed classroom door after two seconds and Q cannot reverse it'
 });
 test('two clients share explicit drawer/book/pen states and simultaneous open commands cannot reverse the door',()=>{
  const room=new CampusRoom({code:'540001',seed:54}),t=room.join({name:'老师',rolePreference:'teacher'}),a=room.join({name:'甲'}),b=room.join({name:'乙'});room.begin(t);for(let i=0;i<300;i++)room.tick(.1);room.sim._seatingRoutes.clear();for(const p of room.sim.students)if(!p.networkHuman)Object.assign(p,{seated:false,x:-100,z:-100});
- const actor=a.context.player;Object.assign(actor,{seated:true,seatId:0,x:room.sim.seats[0].x,z:room.sim.seats[0].z});assert.equal(room.command(a,'setDrawerOpen',[true]),true);assert.equal(room.command(a,'setDrawerOpen',[true]),false);assert.equal(room.command(a,'setDrawerOpen',[false]),true);assert.equal(room.command(a,'takePen'),true);assert.equal(room.snapshot(b).students[a.studentId].penTwirling,true);assert.equal(room.command(a,'togglePenMode'),true);assert.equal(room.snapshot(b).students[a.studentId].penWriting,true);assert.equal(room.command(a,'returnItem'),true);assert.equal(room.snapshot(a).drawer.open,false);
+ const actor=a.context.player;Object.assign(actor,{seated:true,seatId:0,x:room.sim.seats[0].x,z:room.sim.seats[0].z});
+ assert.equal(room.command(a,'interact',[0]),false);assert.ok(actor.seated,'a repeated E seat command must not stand');
+ assert.equal(room.command(a,'setDrawerOpen',[true]),true);assert.equal(room.command(a,'setDrawerOpen',[true]),false);assert.equal(room.command(a,'setDrawerOpen',[false]),true);assert.equal(room.command(a,'takePen'),true);assert.equal(room.snapshot(b).students[a.studentId].penTwirling,true);assert.equal(room.command(a,'togglePenMode'),true);assert.equal(room.snapshot(b).students[a.studentId].penWriting,true);assert.equal(room.command(a,'returnItem'),true);assert.equal(room.snapshot(a).drawer.open,false);
  updateLayoutDoors(room.sim.layout,{rearDoorClosed:true});
  for(const m of[a,b])Object.assign(m.context.player,{x:6.3,z:-8,yaw:Math.PI/2,seated:false});
  for(const m of[a,b])assert.equal(room.command(m,'setDoorUse',[true,false]),true);
