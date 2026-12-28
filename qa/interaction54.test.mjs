@@ -20,7 +20,7 @@ import {hud54Model} from '../dist/reference-hud54.js';
 import {readFileSync} from 'node:fs';
 import * as T from '../dist/vendor/three.module.js';
 import {campusScene} from './campus-geometry54-helpers.mjs';
-function fixture({map='classroom',teacher=false,scene={},lift=false}={}){
+function fixture({map='classroom',teacher=false,scene={},lift=false,touch=false}={}){
  const saved=new Map(),nodes=new Map(),frames=new Map();let now=0,nextFrame=0,target=null,commands,rendered=null,computer=false,touchSide=0,touchCrawl=false,lockerOpens=0;
  class Element extends EventTarget{
   constructor(){super();this.dataset={};this.style={};this.attrs={};this.open=false;this.classList={add(){},remove(){},toggle(){}};}
@@ -31,7 +31,7 @@ function fixture({map='classroom',teacher=false,scene={},lift=false}={}){
  const canvas=doc.querySelector('#classroom');doc.pointerLockElement=canvas;doc.exitPointerLock=()=>doc.pointerLockElement=null;canvas.requestPointerLock=()=>doc.pointerLockElement=canvas;
  for(const[name,value]of Object.entries({document:doc,window:win,performance:{now:()=>now},requestAnimationFrame:fn=>{frames.set(++nextFrame,fn);return nextFrame;},cancelAnimationFrame:id=>frames.delete(id)})){saved.set(name,Object.getOwnPropertyDescriptor(globalThis,name));Object.defineProperty(globalThis,name,{value,writable:true,configurable:true});}
  const round=lift?createSoloRound({map,role:teacher?'teacher':'student'}):new (teacher?TeacherRound:ClassroomRound)({map,target:100000});round._advanceTeacher=()=>{};round._perceive=()=>{};round._hear=()=>{};
- const game=createClassroomGame({round,scene:{setGameplay:s=>rendered=s,getInteraction:()=>typeof target==='function'?target():target,playFeedback(){},...scene},audio:{apply(){},start(){},effect(){},click(){}},sessionFactory:options=>{commands=options.commands;return{touch:false,openLocker(){lockerOpens++;return true;},setActionLabels(open){doc.querySelector('#touch-e').label=open?.label;doc.querySelector('#touch-e').prompt=open?.text;},get computer(){return computer;},axes:()=>({side:touchSide,forward:0,crawl:touchCrawl}),clearCrawl(){touchCrawl=false;},update:s=>computer=!!s.player.computerActive,reset(){computer=false;},dispose(){}};}});game.start();round.reset(73);round.start();
+ const game=createClassroomGame({round,scene:{setGameplay:s=>rendered=s,getInteraction:()=>typeof target==='function'?target():target,playFeedback(){},...scene},audio:{apply(){},start(){},effect(){},click(){}},sessionFactory:options=>{commands=options.commands;return{touch,openLocker(){lockerOpens++;return true;},setActionLabels(open,close){doc.querySelector('#touch-q').label=close?.label;doc.querySelector('#touch-e').label=open?.label;doc.querySelector('#touch-e').prompt=open?.text;},get computer(){return computer;},axes:()=>({side:touchSide,forward:0,crawl:touchCrawl}),clearCrawl(){touchCrawl=false;},update:s=>computer=!!s.player.computerActive,reset(){computer=false;},dispose(){}};}});game.start();round.reset(73);round.start();
  for(const s of round.students)s._decisionAt=Infinity;round.teacher.x=round.teacher.z=40;
  const send=(type,props={})=>{const e=new Event(type,{cancelable:true});for(const[k,v]of Object.entries(props))Object.defineProperty(e,k,{value:v});doc.dispatchEvent(e);};
  const advance=seconds=>{for(let left=seconds;left>1e-9;){const dt=Math.min(1/60,left);left-=dt;now+=dt*1000;const pending=[...frames.values()];frames.clear();for(const fn of pending)fn(now);}};
@@ -142,6 +142,27 @@ test('holding the teacher sprint key still allows jumping',()=>{
  const f=fixture({teacher:true});try{
   f.down('ShiftLeft');f.key('Space');assert.ok(f.round.player.jumpSpeed>0);
  }finally{f.close();}
+});
+test('dorm keyboard and touch cupboard prompts do not return a snack on E or take it while lying down',()=>{
+ for(const touch of [false,true]){
+  const f=fixture({map:'dorm',touch});
+  try{
+   const press=touch?()=>{f.commands.interact();f.commands.interactEnd();}:()=>f.key('KeyE');
+   const p=f.round.player,desk={kind:'desk',id:p.seatId};
+   f.target(desk);press();assert.equal(p._drawerOpen,false);
+   if(touch)f.commands.bedPosture();else f.key('ShiftLeft');
+   press();assert.ok(p._drawerOpen);
+   f.target({kind:'item',slot:0});press();assert.equal(p._drawnSlot,0);
+   f.target(desk);f.advance(.12);assert.equal(f.element('#touch-e').label,'关闭');
+   assert.equal(f.element('#touch-q').label,'放回物品');
+   press();assert.equal(p._drawerOpen,false);assert.equal(p._drawnSlot,0);
+   f.advance(.12);assert.equal(f.element('#touch-e').label,'打开');
+   if(touch)f.commands.return();else f.key('KeyQ');
+   assert.equal(p._drawnSlot,null);assert.ok(p._drawerOpen);
+   if(touch)f.commands.jump();else f.key('Space');
+   assert.equal(p.seated,false);assert.equal(p._drawerOpen,false);
+  }finally{f.close();}
+ }
 });
 test('Space leaves a dorm bed even while Shift is held and does not crawl on landing',()=>{
  const f=fixture({map:'dorm'});try{

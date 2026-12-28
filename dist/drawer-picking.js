@@ -25,7 +25,9 @@ export function pickDrawerItem(raycaster,targets,blockers,{margin=DRAWER_PICK_MA
   for(const target of visible)target.object.traverse(mesh=>{
     if(mesh.isMesh&&drawerObjectVisible(mesh)){surfaces.push(mesh);owners.set(mesh,target);}
   });
-  const barriers=raycaster.intersectObjects(blockers.filter(Boolean),true).filter(hit=>drawerObjectVisible(hit.object));
+  // The cupboard's selectable volume spans its open front. Keep the
+  // physical door and shelves as occluders, but never the volume itself.
+  const barriers=raycaster.intersectObjects(blockers.filter(Boolean),true).filter(hit=>!hit.object.userData?.dormCabinetTarget&&drawerObjectVisible(hit.object));
   const unobstructed=(target,distance)=>!barriers.some(hit=>hit.distance<distance-.008&&!belongsTo(hit.object,target.object));
   const exact=raycaster.intersectObjects(surfaces,false).filter(hit=>hit.distance<=maxDistance);
   for(const hit of exact){const target=owners.get(hit.object);if(unobstructed(target,hit.distance))return target.slot;}

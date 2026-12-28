@@ -22,8 +22,13 @@ test('dorm rails and cupboards keep one grain scale and preserve the original ni
  const room=build(t,createDormRoom);
  const door=room.cabinets.get(0).panel;
  const frame=room.group.getObjectByName('dorm-bunk-0');
- const rails=frame.children.filter(m=>m.material===door.material&&m.geometry.type==='BoxGeometry');
- assert.ok(rails.length>0);
+ const rails=frame.children.filter(m=>m.material?.map===door.material.map&&m.geometry.type==='BoxGeometry');
+ // Four uprights plus six rails per level share the grain but use a
+ // lighter finish than the recessed cupboard in the same night scene.
+ assert.ok(door.material.map);
+ assert.equal(rails.length,16);
+ assert.ok(rails[0].material.color.g>door.material.color.g);
+ assert.ok(shaderOf(rails[0].material).uniforms.dormPortals);
  for(const mesh of [...rails,door]){
   const {uv,normal}=mesh.geometry.attributes;
   const box=new T.Box2();

@@ -1,8 +1,8 @@
 import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=334';
-import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-337&rev=390';
-import {withinSeatReach,withinOfficeReach,OFFICE_CHAIRS,officeChairForDesk} from './classroom-layout.js?v=campus-334&rev=390';
-import {reachesSchoolDoor} from './door-interaction54.js?v=campus-334&rev=390';
-import {withinPickupReach,coolerPoint} from './field-items116.js?v=campus-337&rev=390';
+import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-337&rev=391';
+import {withinSeatReach,withinOfficeReach,OFFICE_CHAIRS,officeChairForDesk} from './classroom-layout.js?v=campus-334&rev=391';
+import {reachesSchoolDoor} from './door-interaction54.js?v=campus-334&rev=391';
+import {withinPickupReach,coolerPoint} from './field-items116.js?v=campus-337&rev=391';
 
 function canSit(s,id){
  const seat=s.seats?.[id],p=s.player;
@@ -117,6 +117,13 @@ export function interactionIntent(s,target,key){
   if(target?.kind==='student'&&target.grabReady&&!p.seated)return intent('grabStudent',[target.id],'抓住同学');
  }
  if(!teacher&&target?.kind==='rescue')return intent('setRescue',[target.id],'释放',true);
+ // At 29:10 the cupboard remains operable with a snack in hand.
+ // Send the desired state, so a late duplicate cannot reverse the door.
+ if(!teacher&&s.stage==='class'&&p.onBed&&target?.kind==='desk'){
+  if(p.lying||target.id!=null&&target.id!==p.bedId)return null;
+  if(carrying&&(!d.canReturn||d.source?.seatId!==p.bedId))return null;
+  return intent('setDrawerOpen',[!d.open],d.open?'关闭':'打开');
+ }
  if(carrying)return null;
  if(s.stage!=='class')return null;
  if(target?.kind==='office-desk')return !d.open&&canUseOffice(s,officeChairForDesk(target.id))?intent('setOfficeDrawerOpen',[true,target.id],'打开抽屉'):null;
