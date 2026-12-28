@@ -3,7 +3,7 @@ import * as T from './vendor/three.module.js';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=360';
 import {SERVING_SOLIDS} from './upper-floors85.js?v=campus-296&rev=296';
 import {toiletPlanForSeats,TOILET_STALL_SIZE,stallPoint} from './toilet-layout70.js?v=campus-299&rev=378';
-import {CLASSROOM,CLASS_TURN,PODIUM,CORRIDOR,OFFICE,teachingRoomHeight,hasWideCourtyard,floorTiles} from './classroom-layout.js?v=campus-334&rev=380';
+import {CLASSROOM,CLASS_TURN,PODIUM,CORRIDOR,OFFICE,teachingRoomHeight,hasWideCourtyard,floorTiles} from './classroom-layout.js?v=campus-334&rev=381';
 // The three colour channels store window bounce near the floor, window bounce
 // at eye height, and light near the suspended tubes in each room. One bilinear
 // lookup covers the architecture on both desktop and touch devices.
@@ -634,22 +634,16 @@ const finishes={
    diffuseColor.rgb*=1.+vec3(.155,.19,.235)*field88.b;
    if(ordinaryClass103)diffuseColor.rgb*=vec3(.99,.99,1.0)*mix(.73,1.0,smoothstep(.02,1.05,min(min(p88.x-${f(CLASSROOM.minX)},${f(CLASSROOM.maxX)}-p88.x),min(p88.z-${f(CLASSROOM.minZ)},${f(CLASSROOM.maxZ)}-p88.z))));
   }`,
- glass:`vec2 border88=min(vPaneUv88,1.0-vPaneUv88);
-  float edge88=smoothstep(.015,.19,min(border88.x,border88.y));
-  float grazing88=1.0-max(0.0,abs(dot(normal,normalize(vViewPosition))));
-  diffuseColor.rgb*=mix(vec3(.70,.69,.70),vec3(.89,.83,.86),.52*vPaneUv88.y+.35*(1.0-edge88)+.13*day88);
-  if(classroomDay&&!hall88)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.41,.61,.66),.43);
-  float overhead=smoothstep(.16,.96,vPaneUv88.y);
-  diffuseColor.rgb*=mix(vec3(.81,.88,.92),vec3(1.06,1.035,.98),overhead);
-  float viewAngle=clamp(.25*(1.-edge88)+.75*grazing88,0.0,1.0);
-  diffuseColor.a=mix(.20,.50,viewAngle);
-  if(!hall88){
-   // The corridor side diffuses the opposite window frames. A clearer
-   // transom keeps the silhouettes of the fixtures above the sightline.
-   float groundGlass=1.-smoothstep(2.84,3.15,p88.y);
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.325,.512,.598),.82*groundGlass);
-   diffuseColor.a=mix(diffuseColor.a,.75+.08*viewAngle,groundGlass);
-  }`
+ glass:`// Both sliding tracks straddle the room boundary. A pane's finish
+  // follows its material and the view, independently of its track or hinge.
+  vec2 border88=min(vPaneUv88,1.0-vPaneUv88);
+  float edge88=1.-smoothstep(.0,.073,min(border88.x,border88.y));
+  vec3 sight88=normalize(vViewPosition);
+  float grazing88=1.0-abs(dot(normal,sight88));
+  float sky88=smoothstep(-.27,.44,dot(reflect(-sight88,normal),viewMatrix[1].xyz));
+  vec3 film88=mix(vec3(.265,.438,.494),vec3(.53,.735,.778),sky88);
+  diffuseColor.rgb=mix(diffuseColor.rgb,film88,.81)*(.96+.065*vPaneUv88.y-.17*edge88);
+  diffuseColor.a=min(.94,opacity+.17*grazing88*grazing88+.035*edge88);`
 };
 
 export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[]){
@@ -716,7 +710,6 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[])
   if(!material?.isMeshStandardMaterial||bound.has(material))return;
   bound.add(material);
   if(finish==='glass')glassMaterials.push(material);
-  const doorPane=finish==='glass'&&material.name==='school-door-pane';
   const previous=material.onBeforeCompile,key=material.customProgramCacheKey();
   material.onBeforeCompile=function(shader,renderer){
    previous.call(this,shader,renderer);
@@ -762,14 +755,6 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[])
       field88=texture2D(campusBounce88,uv88);
       day88=mix(field88.r,field88.g,smoothstep(.4,2.25,p88.y));
       ${finishes[finish]}
-      ${doorPane?`
-       // Strong diffusion in the small door light. A pale border catches
-       // the surrounding enamel, while the centre retains its cool tint.
-       vec2 frost=smoothstep(vec2(0.),vec2(.27,.26),border88);
-       vec3 tint=mix(vec3(.65,.77,.70),vec3(.44,.655,.666),frost.x*frost.y);
-       diffuseColor.rgb=mix(tint,diffuseColor.rgb,.12);
-       diffuseColor.a=.989+.01*viewAngle;
-      `:''}
      }
      ${nightFinishes[finish]?`if(nightClass&&!campusDay88&&inside88&&!hall88){
       ${nightFinishes[finish]}
@@ -978,7 +963,7 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[])
      #include <opaque_fragment>`);
    };
   }
-  material.customProgramCacheKey=()=>key+'-window-light329-'+finish+'-'+finishSpec+(doorPane?'-vision':'');material.needsUpdate=true;
+  material.customProgramCacheKey=()=>key+'-window-light381-'+finish+'-'+finishSpec;material.needsUpdate=true;
  }
  return{get isClassroom(){return enabled.value&&classroom.value&&!lateCleanup.value;},
   get map(){return bounce.value;},get windowMask(){return transmission.value;},

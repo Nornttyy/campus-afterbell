@@ -2,7 +2,7 @@ import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {POST_RADIUS,postGeometry,postTexture} from './post-timber328.js?v=campus-328&rev=328';
 import {fieldBlocks,createCampusSkyline} from './campus-skyline284.js?v=campus-284&rev=284';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
-import {OFFICE,CORRIDOR} from './classroom-layout.js?v=campus-334&rev=380';
+import {OFFICE,CORRIDOR} from './classroom-layout.js?v=campus-334&rev=381';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {createDeskItem} from './game-actors.js?v=campus-334&rev=362';
@@ -610,14 +610,21 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   return panel(material,p,w,h,yaw);
  }
  const bannerZ=layout.vending[0].z-2.3,station=layout.supplySign;
+ // The tall classroom facade replaces the east fence here. Hang the full
+ // sports prints beside the office and in the three solid hall bays, with a shallow folded metal rim.
+ for(const [z,width,art] of [[(builtStart+CORRIDOR.minZ)/2,4.55,colors[2]],[-10.46,2.81,colors[1]],[-.70,2.57,colors[0]],[11.0,4.98,colors[3]]]){
+  const height=width/art.userData.printAspect,y=1.91,x=b.maxX;
+  box(cap,[x-.016,y,z],[.034,height+.074,width+.074]);
+  box(white,[x-.033,y,z],[.012,height+.056,width+.056]);
+  panel(art,[x-.043,y,z],width,height,-Math.PI/2);
+ }
  wallPoster(print('advance'),[b.minX+.023,1.30,bannerZ],4.55,1.35,Math.PI/2);
  wallPoster(stationPrint,[station.x,station.y,station.z],station.width,station.height,station.yaw);
  for(let i=0;i<12;i++){
   const z=b.minZ+3.2+i*(b.length-6.4)/11;
   if(Math.abs(z-station.z)>station.width/2+2.05){
    // Use solid wall bays only. No decal may bridge a door or a sash.
-   const bay=visibleWalls.find(w=>w.id.startsWith('playground-east')&&z>=w.minZ&&z<=w.maxZ)
-     ||(z>builtStart&&z<CORRIDOR.minZ?{minX:b.maxX,minZ:builtStart,maxZ:CORRIDOR.minZ}:null);
+   const bay=visibleWalls.find(w=>w.id.startsWith('playground-east')&&z>=w.minZ&&z<=w.maxZ);
    if(bay&&bay.maxZ-bay.minZ>=3.52){
     const center=Math.max(bay.minZ+1.76,Math.min(bay.maxZ-1.76,z));
     wallPoster(colors[i%4],[bay.minX-.014,1.30,center],3.4,1.34,-Math.PI/2);

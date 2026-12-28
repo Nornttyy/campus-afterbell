@@ -69,7 +69,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   paint.customProgramCacheKey=()=>'coach-enamel327';
   const iron=C('#94a1a3',.36,{metalness:.61}),cream=C('#e0dfd5',.69),lip=C('#596c65',.66),amber=C('#be5b26');
   const red=C('#ce1428',.35,{metalness:.09}),white=C('#f0eedd'),cab=C('#d9c8aa',.61,{vertexColors:true}),rubber=C('#505963',.92);
-  const glass=C('#85abba',.19,{transparent:true,opacity:.19,depthWrite:false}),lit=C('#fff7d6',.38,{emissive:'#ffefb2',emissiveIntensity:.5});
+  const lit=C('#fff7d6',.38,{emissive:'#ffefb2',emissiveIntensity:.5});
   const plaster=C('#ddd2ba',.88,{map:finishes.wall||null});
   const B=(m,x,y,z,w,h,d,parent=fixed,rot=null)=>box(m,[x,y,z],[w,h,d],rot,parent);
   const R=(m,x,y,z,w,h,d,bevel=.04,parent=fixed,rot=null)=>rounded(m,[x,y,z],[w,h,d],bevel,rot,parent);
@@ -176,7 +176,10 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   meadow.wrapS=T.RepeatWrapping;
   const flower=C('#fff2bf',.81,{map:meadow});
   const frost=texture(1536,208,stationFrost);
+  // Only the far side of the station needs the painted skyline. The
+  // other opening looks directly onto the walkable boarding area.
   const windows=C('#a1bfca',.45,{map:frost,metalness:.045});
+  const stationPane=stationDoorModel.getObjectByName('classroom-door-glass')?.material;
   const seal=C('#495956',.87);
   // Station meshes are batched in the stop's local coordinates. The shade
   // against the cove and the skirting must travel with the stop on arrival.
@@ -229,12 +232,13 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
     stationLeaf.position.set(x,0,door.maxZ);stationLeaf.rotation.y=0;stationLeaf.visible=true;
     stop.add(stationLeaf);
    }
-   const pane=new T.BoxGeometry(.055,2.09,opening),uv=pane.attributes.uv,pos=pane.attributes.position;
-   for(let k=0;k<pos.count;k++){
-    const u=(centre+pos.getZ(k)+6.95)/15.82;
-    uv.setXY(k,side>0?u:1-u,.5+pos.getY(k)/2.09);
+   if(side<0 || !stationPane){
+    const backdrop=sign(windows,x-side*.065,2.10,centre,opening+.16,2.24,side*Math.PI/2);
+    const uv=backdrop.geometry.attributes.uv;
+    for(let i=0;i<uv.count;i++)uv.setX(i,(centre+6.95+(uv.getX(i)-.5)*opening)/15.82);
    }
-   shape(pane,windows,x,2.10,centre);
+   // A thin closed box keeps one front-facing pane on either approach.
+   if(stationPane)shape(new T.BoxGeometry(.012,2.09,opening),stationPane,x,2.10,centre).castShadow=false;
    for(let j=0;j<=lights;j++){
     const z=start+j*opening/lights;
     const width=(j===0||j===lights) ? .086 : mullion;
@@ -355,9 +359,9 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   // both inside and outside. The upper area remains clear enough to see out.
   const tint=texture(32,256,(c,w,h)=>{
    const grad=c.createLinearGradient(0,0,0,h);
-   for(const [t,value] of [[0,'rgba(15,40,74,.56)'],[.18,'rgba(17,42,89,.61)'],
-    [.42,'rgba(26,33,101,.705)'],[.59,'rgba(26,22,85,.79)'],
-    [.81,'rgba(33,21,88,.79)'],[1,'rgba(56,36,91,.80)']])grad.addColorStop(t,value);
+   for(const [t,value] of [[0,'rgba(15,40,74,.605)'],[.18,'rgba(17,42,89,.655)'],
+    [.42,'rgba(26,33,101,.75)'],[.59,'rgba(26,22,85,.835)'],
+    [.81,'rgba(33,21,88,.835)'],[1,'rgba(56,36,91,.845)']])grad.addColorStop(t,value);
    c.fillStyle=grad;c.fillRect(0,0,w,h);
   });
   const windowY=2.378,windowHeight=1.224,windowInset=.04;
@@ -701,7 +705,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
     B(blackSeal,x,.043,0,half-.007,.047,.074,leaf);
     for(const dx of [-1,1])B(gasket,x+dx*(half*.5-.020),1.257,0,.040,2.46,.077,leaf);
     for(const y of [.49,1.0,2.51])B(gasket,x,y,0,half-.006,.050,.079,leaf);
-    B(glass,x,1.73,0,half-.070,1.46,.028,leaf);B(glass,x,.75,0,half-.070,.45,.028,leaf);
+    sign(sideGlass,x,1.755,0,half-.070,1.474,0,leaf);sign(sideGlass,x,.745,0,half-.070,.474,0,leaf);
     bakeStatic(leaf);
    }
    leaves.push({o:jamb,knuckle,side});
@@ -748,24 +752,17 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   // The front of the cabin reads as one light bulkhead. Keep the small
   // glazed panel, the dark header and the recess within the sliding leaf.
   const enamel=C('#f5f7f4',.48),trim=C('#a2b4b9',.38,{metalness:.32}),navy=C('#14396f',.56);
-  // Frosted glass inside a real reveal. Soft edge shadows and the broad
-  // reflection are local to the sliding leaf, independent of bus motion.
-  const cabFrost=texture(256,256,(c,w,h)=>{
-   const sky=c.createLinearGradient(0,0,w*.45,h);
-   for(const [v,t] of [[0,'#f2fbfc'],[.33,'#c3dbe1'],[.55,'#b1d0d9'],[.84,'#bfd6d9'],[1,'#e4edef']])sky.addColorStop(v,t);
-   c.fillStyle=sky;c.fillRect(0,0,w,h);
-   for(const [x,y] of [[w,0],[0,h]]){
-    const shade=c.createLinearGradient(0,0,x,y);
-    for(const [u,a] of [[0,.56],[.03,.19],[.11,0],[.91,0],[1,.17]])shade.addColorStop(u,'rgba(22,52,69,'+a+')');
-    c.fillStyle=shade;c.fillRect(0,0,w,h);
-   }
-  });
-  const cabGlass=C('#f3fcff',.32,{map:cabFrost,emissive:'#effcff',emissiveMap:cabFrost,emissiveIntensity:.13});
   for(const edge of [doorX-half,doorX+half])B(trim,edge,L+partitionH/2,wallZ,.037,partitionH,.133,cockpit);
   driverGate=new T.Group();driverGate.name='coach-driver-partition-door';
   driverGate.position.set(doorX,L,wallZ-.148);driverGate.rotation.y=Math.PI/2;vehicle.add(driverGate);
   const leafHeight=2.14;
-  B(enamel,0,leafHeight/2,0,.108,leafHeight,2*half+.072,driverGate);
+  // Keep the pocket in the leaf open on both sides. A solid white panel
+  // behind the glass would hide the interior regardless of pane opacity.
+  const leafWidth=2*half+.072,openingSize=.746,sillY=1.518-openingSize/2,headY=1.518+openingSize/2;
+  B(enamel,0,sillY/2,0,.108,sillY,leafWidth,driverGate);
+  B(enamel,0,(headY+leafHeight)/2,0,.108,leafHeight-headY,leafWidth,driverGate);
+  for(const side of [-1,1])B(enamel,0,1.518,side*(leafWidth+openingSize)/4,.108,openingSize,(leafWidth-openingSize)/2,driverGate);
+  sign(sideGlass,0,1.518,0,openingSize,openingSize,Math.PI/2,driverGate);
   const legend=texture(768,216,(c,w,h)=>{
    c.fillStyle='#132849';c.textAlign='center';
    c.font='bold 109px "PingFang SC","Microsoft YaHei",sans-serif';c.fillText('驾驶室',w*.57,109);
@@ -776,8 +773,6 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   const ink=C('#f8fcff',.89,{transparent:true,map:legend,depthWrite:false});
   for(const side of [-1,1]){
    B(navy,side*.056,leafHeight-.122,0,.012,.199,2*half,driverGate);
-   B(skirt,side*.059,1.518,0,.012,.792,.792,driverGate);
-   sign(cabGlass,side*.067,1.518,0,.742,.742,side*Math.PI/2,driverGate);
    for(const edge of [-1,1]){
     B(trim,side*.066,1.518+edge*.388,0,.025,.031,.807,driverGate);
     B(trim,side*.066,1.518,edge*.388,.025,.745,.031,driverGate);
@@ -802,7 +797,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   }
   B(trim,doorX,L+leafHeight+.024,wallZ,2*half,.066,.14,cockpit);
   const transomBase=leafHeight+.054;
-  B(cabGlass,doorX,L+(partitionH+transomBase)/2,wallZ,2*half,partitionH-transomBase,.07,cockpit);
+  sign(sideGlass,doorX,L+(partitionH+transomBase)/2,wallZ,2*half,partitionH-transomBase,0,cockpit);
   bakeStatic(driverGate);
   // Reuse the same shaped upholstery and piping as passenger seats, then add
   // a proper pedestal and arm supports instead of assembling the seat from boxes.

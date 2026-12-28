@@ -165,7 +165,7 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
   c.fillStyle=edge;c.fillRect(0,0,w,h);
  });textures.add(glassMap);
  const sashMat=material('#385567',{roughness:.47});
- const floorGeo=own(new T.PlaneGeometry(w,d)),floorMat=material('#fff',{map:floorMap,roughness:.88}),ceilingMat=material('#677371',{roughness:.96}),pane=material('#cedee8',{map:glassMap,roughness:.34,emissive:'#526d8e',emissiveMap:glassMap,emissiveIntensity:.33});
+ const floorGeo=own(new T.PlaneGeometry(w,d)),floorMat=material('#fff',{map:floorMap,roughness:.88}),ceilingMat=material('#677371',{roughness:.96}),pane=material('#cedee8',{map:glassMap,roughness:.34,transparent:true,opacity:.78,depthWrite:false,emissive:'#526d8e',emissiveMap:glassMap,emissiveIntensity:.33});
  // Use room-local metres for the feet of the table and the two opposing bunk rows.
  floorMap.repeat.set(4,6);
  floorMat.onBeforeCompile=shader=>{
@@ -332,6 +332,17 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
  for(const surface of [enamel,aqua,...cups])roomBounce(surface);
  const handle=own(new T.TorusGeometry(.07,.012,5,12,Math.PI)),cupGeo=own(new T.CylinderGeometry(.046,.038,.073,12,1,true)),cupBaseGeo=own(new T.CylinderGeometry(.037,.037,.006,12));
  const doorPaint=material('#aec6c6',{roughness:.7}),doorDark=material('#466e75',{roughness:.68}),doorMetal=material('#b2beb6',{roughness:.44,metalness:.5}),numberGeo=own(new T.PlaneGeometry(.69,.69));
+ // Both faces share a single night pane. Cut the vision opening through
+ // the paint and trim so a closed leaf still shows the dim space beyond.
+ function piercedPanel(width,height,depth,centreY,holeW,holeH){
+  const outline=new T.Shape(),hole=new T.Path(),x=width/2,y=height/2;
+  outline.moveTo(-x,-y);outline.lineTo(-x,y);outline.lineTo(x,y);outline.lineTo(x,-y);outline.closePath();
+  const u=holeW/2,a=centreY-holeH/2,b=centreY+holeH/2;
+  hole.moveTo(-u,a);hole.lineTo(u,a);hole.lineTo(u,b);hole.lineTo(-u,b);hole.closePath();
+  outline.holes.push(hole);
+  return own(new T.ExtrudeGeometry(outline,{depth,bevelEnabled:false}).translate(0,0,-depth/2));
+ }
+ const doorLeaf=piercedPanel(1.6,3.04,.05,.6,1.07,1.14),doorBead=piercedPanel(1.08,1.15,.076,0,.94,1.01);
  for(const panel of [doorPaint,doorDark,doorMetal,blue])hallReturn(panel,'door');
  // Keep the night bounce on painted metal and fabric, including the
  // thermos and towel. Their detail follows the existing lighting shader.
@@ -355,8 +366,8 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
   const windowGroup=new T.Group();windowGroup.name='dorm-end-window-'+room.id;windowGroup.position.set(0,1.99,d-.13);interior.add(windowGroup);
   box(blue,[0,0,0],[4.56,2.21,.12],null,windowGroup);
   for(const x of[-1.65,-.55,.55,1.65]){
-   box(pane,[x,-.27,-.073],[1.045,1.51,.025],null,windowGroup);
-   box(pane,[x,.795,-.073],[1.045,.47,.025],null,windowGroup);
+   box(pane,[x,-.27,-.073],[1.045,1.51,.025],null,windowGroup).castShadow=false;
+   box(pane,[x,.795,-.073],[1.045,.47,.025],null,windowGroup).castShadow=false;
   }
   for(const x of[-1.1,0,1.1])box(sashMat,[x,0,-.103],[.045,2.12,.04],null,windowGroup);
   box(sashMat,[0,.523,-.106],[4.47,.045,.045],null,windowGroup);
@@ -378,9 +389,10 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
   const numberMap=texture(256,256,(c,w,h)=>{c.clearRect(0,0,w,h);c.strokeStyle=c.fillStyle='#fcfff6';c.beginPath();c.arc(w/2,h/2,116,0,Math.PI*2);c.lineWidth=8;c.stroke();c.font='bold 166px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(String(room.id),w/2,h/2+5);});textures.add(numberMap);
   render(numberGeo,hallReturn(material('#fff',{map:numberMap,transparent:true,roughness:.84,depthWrite:false}),'number'),[room.id===2?-1.22:1.22,2.33,-.214],interior,[0,Math.PI,0]).name='dorm-number-'+room.id;
   const pose=dormDoorPose(room.id),hinge=new T.Group();hinge.name='dorm-room-door-hinge-'+room.id;hinge.position.set(pose.x,pose.y,pose.z);hinge.rotation.y=pose.angle;group.add(hinge);
-  const panel=box(doorPaint,[.8,1.52,0],[1.6,3.04,.05],null,hinge);panel.name='dorm-room-door-'+room.id;
+  const panel=render(doorLeaf,doorPaint,[.8,1.52,0],hinge);panel.name='dorm-room-door-'+room.id;
+  render(doorBead,doorDark,[.8,2.12,0],hinge);
+  box(pane,[.8,2.12,0],[.94,1.01,.012],null,hinge).castShadow=false;
   for(const side of[-1,1]){
-   box(doorDark,[.8,2.12,side*.029],[1.08,1.15,.018],null,hinge);box(pane,[.8,2.12,side*.041],[.94,1.01,.012],null,hinge);
    box(doorDark,[.8,.53,side*.029],[1.19,.57,.016],null,hinge);box(doorPaint,[.8,.53,side*.042],[1.06,.44,.012],null,hinge);
    rounded(doorMetal,[1.42,1.12,side*.063],[.06,.25,.06],.012,null,hinge);rounded(doorDark,[1.34,1.16,side*.10],[.2,.035,.04],.009,null,hinge);
   }
