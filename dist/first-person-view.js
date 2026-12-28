@@ -2,8 +2,9 @@ import {CARRY_LIFT} from './teacher-hand-pose278.js?v=campus-281&rev=317';
 import {teacherViewHeight,STUDENT_VIEW_HEIGHT} from './camera-height58.js?v=campus-83&rev=372';
 import {TEACHER_RUN_SPEED} from './movement55.js?v=campus-299&rev=380';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
+import {HALL} from './campus-ends.js?v=campus-101&rev=380';
 import * as T from './vendor/three.module.js';
-import {setCharacterNight} from './character-materials.js?v=campus-334&rev=391';
+import {setCharacterNight} from './character-materials.js?v=campus-334&rev=392';
 // Hands follow horizontal body turns, never camera pitch. Seated/restrained
 // hands keep their body heading while the player looks around.
 export function sampleFirstPersonMotion(previous,player,time,cutAfterStop=false){
@@ -50,7 +51,14 @@ function shareLights(world,scene){
   scene.add(view);
   fixtures.push({source,view});
  });
- return excluded=>{
+ // The dorm's walls, blankets and timber reflect light up close. Blend
+ // that return into the foreground copy only, so fingers and props share
+ // a light field and the night sky still drives their brightness.
+ const linen=new T.Color('#efb4a9'),timber=new T.Color('#9d604b');
+ const beamReturn=new T.Color('#ffbe83'),hallSky=new T.Color('#ffe3c4'),hallFloor=new T.Color('#e7b48a');
+ return (excluded,dorm,x)=>{
+  const hall=dorm?T.MathUtils.smoothstep(Math.min(x-HALL.minX,HALL.maxX-x),-.90,.66):0;
+  const torch=dorm&&excluded?.isSpotLight&&excluded.visible&&excluded.intensity>0;
   for(const {source,view} of fixtures){
    // Respect whole fixtures being hidden, e.g. the blackout window group.
    let node=source;
@@ -61,6 +69,13 @@ function shareLights(world,scene){
    view.intensity=source.intensity;
    view.color.copy(source.color);
    if(source.groundColor)view.groundColor.copy(source.groundColor);
+   if(dorm&&source.isHemisphereLight){
+    // The teacher's own beam points away from the hand. Keep excluding
+    // direct light and allow only a warmer return on upward-facing skin.
+    view.color.lerp(torch?beamReturn:linen,.91).lerp(hallSky,hall*.85);
+    view.groundColor.lerp(timber,.92).lerp(hallFloor,hall*.85);
+    view.intensity*=torch?1.21+.92*hall:.74+.46*hall;
+   }
    if(source.isSpotLight||source.isPointLight){
     view.distance=source.distance;view.decay=source.decay;
     if(source.isSpotLight){view.angle=source.angle;view.penumbra=source.penumbra;}
@@ -74,7 +89,7 @@ export function createFirstPersonView(renderer,camera,groups,world=null){
  const scene=new T.Scene(),anchor=new T.Group();scene.add(anchor);for(const group of groups){anchor.add(group);group.userData.viewCamera=camera;}
  const syncLights=world?shareLights(world,scene):null;
  // Standalone pose previews have no campus scene.
- let previewNight;
+ let previewNight,dorm=false;
  if(!world){
   const ambient=new T.HemisphereLight('#edf5ff','#dce3e3',2.5);
   const light=new T.DirectionalLight('#fff8ed',4);light.position.set(-10,6,6);
@@ -108,7 +123,8 @@ export function createFirstPersonView(renderer,camera,groups,world=null){
     source.updateWorldMatrix(true,false);mask.matrix.copy(source.matrixWorld);mask.matrixWorldNeedsUpdate=true;
    }
   },
-  setNight(night,daylight=Boolean(world)&&!night){
+  setNight(night,daylight=Boolean(world)&&!night,map=''){
+   dorm=night&&map==='dorm';
    previewNight?.(night);
    for(const group of groups)setCharacterNight(group,night,daylight);
   },
@@ -124,7 +140,7 @@ export function createFirstPersonView(renderer,camera,groups,world=null){
    if(!groups.some(group=>group.visible))return;
    // Own depth buffer: walls/desks cannot hide the viewmodel; fingers and
    // held objects still occlude one another correctly within this last pass.
-   syncLights?.(excludedLight);
+   syncLights?.(excludedLight,dorm,anchor.position.x);
    const clear=renderer.autoClear,map=renderer.shadowMap;
    const {enabled,autoUpdate,needsUpdate}=map;
    try{

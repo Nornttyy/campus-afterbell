@@ -1,22 +1,22 @@
-import {createCleanupView} from './cleanup-view215.js?v=campus-334&rev=391';
+import {createCleanupView} from './cleanup-view215.js?v=campus-334&rev=392';
 import {createBusRoom} from './bus-room86.js?v=campus-299&rev=390';
 import {createPoolRoom} from './pool-room.js?v=campus-299&rev=390';
 import {VisibleGroup} from './visible-group158.js?v=campus-117&rev=158';
-import {mountCooler} from './field-fixtures116.js?v=campus-334&rev=391';
-import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-334&rev=391';
-import {createUpperFloorView} from './upper-floor-view85.js?v=campus-334&rev=391';
+import {mountCooler} from './field-fixtures116.js?v=campus-334&rev=392';
+import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-334&rev=392';
+import {createUpperFloorView} from './upper-floor-view85.js?v=campus-334&rev=392';
 import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=390';
-import {createDormRoom} from './dorm-room70.js?v=campus-299&rev=391';
-import {createPlaygroundRoom} from './playground-room70.js?v=campus-334&rev=391';
+import {createDormRoom} from './dorm-room70.js?v=campus-299&rev=392';
+import {createPlaygroundRoom} from './playground-room70.js?v=campus-334&rev=392';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=390';
-import {createHotpotRoom} from './hotpot-room70.js?v=campus-334&rev=391';
+import {createHotpotRoom} from './hotpot-room70.js?v=campus-334&rev=392';
 import {placeFurniture67,hasComputer67,MONITOR67} from './furniture-assets67.js?v=campus-99';
 import * as T from './vendor/three.module.js';
-import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-334&rev=391';
-import {buildLaptop55,buildComputerDrawer55,computerDrawerMaterials} from './computer-hardware55.js?v=campus-334&rev=391';
+import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-334&rev=392';
+import {buildLaptop55,buildComputerDrawer55,computerDrawerMaterials} from './computer-hardware55.js?v=campus-334&rev=392';
 import {createComputerChair} from './computer-chair273.js?v=campus-273&rev=330';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
-import {CLASSROOM,SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,BOARD,LAB_LAPTOP,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-334&rev=391';
+import {CLASSROOM,SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,BOARD,LAB_LAPTOP,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-334&rev=392';
 // Static baking puts the divider strips and writing surface in workstation
 // coordinates. Reuse those coordinates across all instances and seat layouts.
 function labBounce(material,desk,imported=false){
@@ -306,6 +306,14 @@ export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeS
    if(kind==='playground'&&!fieldRadio)fieldRadio=mountFieldRadio(active.group,radioTools);
    if(kind==='playground'&&!coolers.length)coolers=active.layout.coolers.map((cart,id)=>mountCooler(active.group,radioTools,cart,id,active.cartPrint));
    windowSpill.visible=kind==='night';
+   // A tighter, more neutral beam for the dorm. The corridor between
+   // bunks needs a readable centre at range, without lighting both rows.
+   const patrol=kind==='dorm';
+   light.color.set(patrol?'#fff7ea':'#fff4d5');
+   light.angle=patrol?.36:.43;
+   light.penumbra=patrol?.54:.65;
+   light.decay=patrol?1.12:1.4;
+   light.intensity=patrol?56:75;
    upper.setMap(map);group.visible=kind==='computer';light.visible=kind==='night'||kind==='dorm';setSeats(seats);syncLab();
   },
   update(state,dt=0){

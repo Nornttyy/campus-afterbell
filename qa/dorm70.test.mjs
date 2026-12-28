@@ -32,10 +32,40 @@ test('bunk and cupboard geometry uses actual rails, ladder, a bare mattress and 
   const cupboard=room.cabinets.get(b.id);assert.equal(cupboard.foodAnchor.position.y,b.foodY);assert.ok(cupboard.door.children.every(o=>o.userData.animated));assert.equal(cupboard.target.userData.cabinetId,b.id);}
  room.dispose();helpers.dispose();
 });
-test('cabinet doors open outward smoothly with synchronized collider geometry and no bunk overlap over the full travel',()=>{
+test('dorm shutters lift vertically, matching the collision bounds throughout travel and staying below the next bunk',()=>{
  const parent=new T.Group(),helpers=hotpotHelpers(parent),room=createDormRoom(helpers);
- for(const bed of DORM_BEDS){const cabinet=room.cabinets.get(bed.id);for(const amount of[0,.1,.3,.5,.75,1]){const pose=dormCabinetDoorPose(bed.id,amount);cabinet.door.rotation.y=pose.angle;parent.updateMatrixWorld(true);const panelBounds=new T.Box3().setFromObject(cabinet.panel),segments=dormCabinetDoorSolids(bed.id,amount);if(amount>0&&amount<1){assert.deepEqual(segments,[]);}else{const colliderBounds=new T.Box3(new T.Vector3(Math.min(...segments.map(s=>s.minX)),Math.min(...segments.map(s=>s.minY)),Math.min(...segments.map(s=>s.minZ))),new T.Vector3(Math.max(...segments.map(s=>s.maxX)),Math.max(...segments.map(s=>s.maxY)),Math.max(...segments.map(s=>s.maxZ))));assert.ok(panelBounds.min.distanceTo(colliderBounds.min)<.00001);assert.ok(panelBounds.max.distanceTo(colliderBounds.max)<.00001);}for(const v of DORM_SOLIDS.filter(v=>v.id.startsWith('dorm-post-'+bed.bunkId+'-')||v.id.startsWith('dorm-endrail-'+bed.bunkId+'-'))){const obstacle=new T.Box3(new T.Vector3(v.minX,v.minY,v.minZ),new T.Vector3(v.maxX,v.maxY,v.maxZ));assert.equal(panelBounds.intersectsBox(obstacle),false,'cabinet leaf must clear bedpost and rails');}}}
- const c=room.cabinets.get(0);c.open=0;c.door.rotation.y=dormCabinetDoorPose(0,0).angle;room.update({dormCabinets:{0:true}},1/60);assert.ok(c.open>0&&c.open<.3);const first=c.open;for(let i=0;i<90;i++)room.update({dormCabinets:new Map([[0,{open:true}]])},1/60);assert.ok(c.open>.999&&c.open>first);room.update({dormCabinets:{0:false}},1/60);assert.ok(c.open>.7&&c.open<1);room.dispose();helpers.dispose();
+ try{
+  for(const amount of[0,.1,.3,.5,.75,1]){
+   room.update({dormCabinets:Object.fromEntries(DORM_BEDS.map(b=>[b.id,amount]))});
+   parent.updateMatrixWorld(true);
+   for(const bed of DORM_BEDS){
+    const cabinet=room.cabinets.get(bed.id),start=dormCabinetDoorPose(bed.id,0);
+    const panelBounds=new T.Box3().setFromObject(cabinet.panel);
+    const [solid]=dormCabinetDoorSolids(bed.id,amount);
+    assert.equal(cabinet.door.position.x,start.x);
+    assert.equal(cabinet.door.position.z,start.z);
+    assert.equal(cabinet.door.rotation.y,start.angle);
+    assert.ok(Math.abs(solid.minY-bed.cabinetY-amount*(DORM_CABINET.height-.012))<1e-6);
+    const colliderBounds=new T.Box3(new T.Vector3(solid.minX,solid.minY,solid.minZ),new T.Vector3(solid.maxX,solid.maxY,solid.maxZ));
+    assert.ok(panelBounds.min.distanceTo(colliderBounds.min)<.00001);
+    assert.ok(panelBounds.max.distanceTo(colliderBounds.max)<.00001);
+    assert.ok(solid.maxY<(bed.level?DORM_ROOM_BOUNDS.height:DORM_BEDS[bed.id+1].supportHeight-.27));
+    for(const v of DORM_SOLIDS.filter(v=>v.id.startsWith('dorm-post-'+bed.bunkId+'-')||v.id.startsWith('dorm-endrail-'+bed.bunkId+'-'))){
+     const obstacle=new T.Box3(new T.Vector3(v.minX,v.minY,v.minZ),new T.Vector3(v.maxX,v.maxY,v.maxZ));
+     assert.equal(panelBounds.intersectsBox(obstacle),false);
+    }
+   }
+  }
+  const c=room.cabinets.get(0);
+  room.update({dormCabinets:{0:0}});
+  room.update({dormCabinets:{0:true}},1/60);
+  assert.ok(c.open>0&&c.open<.3);
+  const first=c.open;
+  for(let i=0;i<90;i++)room.update({dormCabinets:new Map([[0,{open:true}]])},1/60);
+  assert.ok(c.open>.999&&c.open>first);
+  room.update({dormCabinets:{0:false}},1/60);
+  assert.ok(c.open>.7&&c.open<1);
+ }finally{room.dispose();helpers.dispose();}
 });
 test('lower and upper cupboard updates stay independent, support current drawer state, and freeze with dt zero',()=>{
  const parent=new T.Group(),helpers=hotpotHelpers(parent),room=createDormRoom(helpers);for(let i=0;i<60;i++)room.update({player:{seated:true,seatId:1},drawer:{open:true}},1/60);assert.ok(room.cabinets.get(1).open>.99);assert.equal(room.cabinets.get(0).open,0);const before=room.cabinets.get(1).open;room.update({dormCabinets:{1:false}},0);assert.equal(room.cabinets.get(1).open,before);for(let i=0;i<60;i++)room.update({students:[{seated:true,seatId:0,drawerOpen:true}]},1/60);assert.ok(room.cabinets.get(0).open>.99);assert.ok(room.cabinets.get(1).open<.01);room.dispose();helpers.dispose();

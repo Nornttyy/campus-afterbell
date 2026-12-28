@@ -93,7 +93,7 @@ test('room host sees the same cupboard opening and closing while the guest holds
  assert.equal(p.seated,false);
 });
 
-test('cupboard target remains selectable after swinging open without masking either shelf',()=>{
+test('cupboard target remains selectable as the shutter reveals the lower shelf first, then the upper shelf',()=>{
  const parent=new T.Group(),helpers=hotpotHelpers(parent),room=createDormRoom(helpers);
  const mat=helpers.mat('#f00');
  for(const bed of DORM_BEDS){
@@ -102,11 +102,11 @@ test('cupboard target remains selectable after swinging open without masking eit
   const rayTo=object=>new T.Raycaster(from,object.getWorldPosition(new T.Vector3()).sub(from).normalize(),0,2.5);
   const targets=cabinet.foodAnchors.map((a,i)=>createDrawerPickTarget(helpers.box(mat,[0,a.position.y+.085,a.position.z],[.10,.15,.08],null,cabinet.foodAnchor),i));
   const blockers=[parent];
-  for(const opened of [0,1]){
+  for(const opened of [0,.58,1]){
    room.update({dormCabinets:{[bed.id]:opened}});
    parent.updateMatrixWorld(true);
    assert.ok(rayTo(cabinet.bodyTarget).intersectObject(cabinet.bodyTarget).length);
-   for(const {object,slot} of targets)assert.equal(pickDrawerItem(rayTo(object),targets,blockers),opened?slot:null,'bed '+bed.id+' shelf '+slot+' open '+opened);
+   for(const {object,slot} of targets)assert.equal(pickDrawerItem(rayTo(object),targets,blockers),(opened===1||opened===.58&&slot===0)?slot:null,'bed '+bed.id+' shelf '+slot+' open '+opened);
   }
  }
  helpers.dispose();
