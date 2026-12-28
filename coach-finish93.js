@@ -160,7 +160,7 @@ function passengerPads({width,depth,top,centerZ,headTop,thickness}){
    const [,,tone,warm=0,binding=false]=section[k];
    // Wide at the lap, tapering to a narrower shoulder. The back
    // and cushion share the same section, including the lumbar seam.
-   const tapered=head?0:T.MathUtils.smoothstep(p.y,.12,.70)*.025;
+   const tapered=head?0:T.MathUtils.smoothstep(p.y,.14,.70)*.050;
    for(let j=0;j<stride;j++){
     const x=columns[j],edgeIndex=Math.min(j,stride-1-j);
     // The crown is on the back cushion only. The sitting surface stays

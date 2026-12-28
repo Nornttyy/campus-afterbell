@@ -1,4 +1,4 @@
-import {cleaningBins} from './cleanup215.js?v=campus-337&rev=364';
+import {cleaningBins} from './cleanup215.js?v=campus-337&rev=367';
 import {POOL_HALL,POOL_SEATS,POOL_BOARD,POOL_POSTS,POOL_WALLS,POOL_FIXTURES,poolFloor} from './pool-layout.js?v=campus-117&rev=180';
 import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,moveOnBus} from './bus-layout86.js?v=campus-299&rev=360';
 import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-296&rev=296';
@@ -320,18 +320,23 @@ export function createSeatLayout(seed=73,arrangement=null,map='classroom'){
   // 11F, board 01 at 01:30: two walkways between three double banks.
   for(const z of [-7,-4.35,-1.70,.95,3.60])for(const x of [midX-4.05,midX,midX+4.05])pair(x,z);
  }else if(pattern==='facing-aisle'&&kind==='classroom'){
-  // Looking down the middle, the two lateral banks are mirror images.
-  // Build from the room centre: the old per-desk x correction shifted the
-  // whole aisle by 27.5 cm. Tops measure 1.20 x .8486 m.
-  const halfDepth=.428,halfWidth=.604;
-  for(const row of [-3.28,.67,4.12]){
-   for(const end of [-1,1])for(const bank of [-1,1])for(const side of [-1,1]){
-    raw.push({deskX:midX+bank*2.70+side*halfDepth,deskZ:row+end*halfWidth,yaw:-side*Math.PI/2});
+  // The rear wall has three islands facing along the length of the
+  // room. The middle one is the end of the aisle. Keep its seat IDs
+  // (24..27), and leave room at both sides for the two post approaches.
+  const halfDepth=.428,halfWidth=.604,back=-6.54;
+  for(const side of [-1,1])for(const bank of [-1,1]){
+   pair(midX+bank*3.58,back+side*halfDepth,side<0?0:Math.PI,halfWidth);
+  }
+  // Turn the remaining four groups across the room. The long edge of
+  // each pair runs parallel to the aisle. The two inner chairs facing
+  // away from the aisle leave space for a teacher passing between them.
+  for(const row of [-2.85,1.02]){
+   for(const end of [1,-1])for(const bank of [-1,1])for(const side of (row<0?[-bank,bank]:[-1,1])){
+    raw.push({deskX:midX+bank*2.63+side*halfDepth,deskZ:row+end*halfWidth,yaw:-side*Math.PI/2});
    }
   }
-  // The end group faces across the row, not across the aisle.
-  pair(midX,-6.54-halfDepth,0,halfWidth);
-  pair(midX,-6.54+halfDepth,Math.PI,halfWidth);
+  pair(midX,back-halfDepth,0,halfWidth);
+  pair(midX,back+halfDepth,Math.PI,halfWidth);
  }else if(pattern==='facing-aisle'){
   // The desks meet in islands; the two inner chairs face away from the aisle.
   for(const z of [-4.06,-2.82,-.41,.83,3.35,4.59]){

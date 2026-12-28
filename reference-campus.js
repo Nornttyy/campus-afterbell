@@ -10,13 +10,13 @@ import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSnapshot} from './school-door-motion65.js?v=campus-92&rev=334';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
-import {createCampusWallProps} from './campus-wall-props54.js?v=campus-334&rev=364';
-import {buildDesktop55} from './computer-hardware55.js?v=campus-334&rev=364';
+import {createCampusWallProps} from './campus-wall-props54.js?v=campus-334&rev=367';
+import {buildDesktop55} from './computer-hardware55.js?v=campus-334&rev=367';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-270&rev=270';
 import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-290&rev=346';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=364';
-import {CLASS_TURN,turnedClass,hasWideCourtyard,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-334&rev=364';
-import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-334&rev=364';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=367';
+import {CLASS_TURN,turnedClass,hasWideCourtyard,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-334&rev=367';
+import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-334&rev=367';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=334';
 const [OFFICE_DESK]=OFFICE_DESKS,[OFFICE_CHAIR]=OFFICE_CHAIRS;
 
@@ -386,14 +386,16 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  // Two four-light runs on the stepped floor. Their centre pier aligns
  // with the camera mount. The clear run faces the side stairs.
  for(const parent of [dayWest,sharedWest,facades[1],facades[3]]){
-  // The ordinary four-pane facade has wider plaster returns at both ends.
+  // Keep solid plaster by the teaching platform. The rear bay extends
+  // past the last desk, with a short return next to the award wall.
   // Pass the same opening to the glass, curtains, frame and daylight mask.
-  const endReturn=parent===dayWest?2.50:bayDepth/2;
+  const frontReturn=parent===dayWest?2.50:bayDepth/2;
+  const rearReturn=parent===dayWest?.68:frontReturn;
   const halfPier=(parent===dayWest||parent===sharedWest) ? .55 : .70;
-  westPier(parent,westStart,CLASSROOM.minZ+endReturn,'courtyard-front-return');
+  westPier(parent,westStart,CLASSROOM.minZ+frontReturn,'courtyard-front-return');
   westPier(parent,noticeZ-halfPier,noticeZ+halfPier,'courtyard-notice-pier');
-  westPier(parent,CLASSROOM.maxZ-endReturn,westEnd,'courtyard-rear-return');
-  for(const [lo,hi] of [[CLASSROOM.minZ+endReturn,noticeZ-halfPier],[noticeZ+halfPier,CLASSROOM.maxZ-endReturn]]){
+  westPier(parent,CLASSROOM.maxZ-rearReturn,westEnd,'courtyard-rear-return');
+  for(const [lo,hi] of [[CLASSROOM.minZ+frontReturn,noticeZ-halfPier],[noticeZ+halfPier,CLASSROOM.maxZ-rearReturn]]){
    buildWindow(-1,(lo+hi)/2,hi-lo,parent,parent===facades[1]?2.95:3.60,1.10,4);
   }
  }

@@ -1,5 +1,5 @@
 import {CanvasTexture,LinearFilter} from './vendor/three.module.js';
-import {KITS} from './workshop-kits309.js?v=campus-309&rev=364';
+import {KITS} from './workshop-kits309.js?v=campus-309&rev=367';
 
 // Ink, energy and edge light for each caster. These colours belong only
 // to the cut-in; the classroom light and the character atlas are untouched.

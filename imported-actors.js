@@ -1,6 +1,6 @@
 import {CHALK_AXIS,chalkStroke} from './teacher-hand-pose278.js?v=campus-281&rev=317';
 import {createDeskSkinSupport} from './desk-rest189.js?v=campus-281&rev=281';
-import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=366';
+import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=367';
 import {TEACHER_PROPORTIONS} from './teacher-proportions73.js?v=campus-83';
 import {createFacialEffects} from './facial-effects64.js?v=campus-300&rev=349';
 import {requireModelBudget} from './model-budget64.js';
@@ -10,7 +10,7 @@ import {normalWalkCycleRate,NORMAL_WALK_SPEEDS,TEACHER_RUN_SPEED} from './moveme
 import {cloneCharacter as cloneSkin} from './clone-character57.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-270&rev=270';
 import {createCrawlPose} from './crawl-pose.js?v=campus-334&rev=337';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=365';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=367';
 import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-337&rev=337';
 import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-300&rev=306';
 
@@ -23,7 +23,7 @@ export async function loadTeacherModel(){
 }
 
 import {schoolDrawerPack} from './inventory-packs160.js?v=campus-270&rev=270';
-import {finishSchoolFurniture} from './school-furniture91.js?v=campus-283&rev=346';
+import {finishSchoolFurniture} from './school-furniture91.js?v=campus-283&rev=367';
 
 export async function loadDeskModel(grain=null){
   const loader=new GLTFLoader(undefined,{gameMaterials:true});
