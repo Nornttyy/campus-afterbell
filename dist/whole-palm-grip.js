@@ -1,13 +1,13 @@
 import {ponytailGrips} from './ponytail-grips165.js?v=campus-117&rev=174';
-import {studentCarryFits} from './student-carry338.js?v=campus-338&rev=345';
+import {studentCarryFits,servingFits} from './student-carry338.js?v=campus-338&rev=362';
 import {FIRST_PERSON_FOOD_FITS} from './first-person-packet-grips112.js?v=campus-114&rev=171';
 import * as T from './vendor/three.module.js';
 import {createFingerRig,handFrame} from './hand-motion.js?v=campus-337&rev=337';
 import {WHOLE_PALM_PROFILES} from './whole-palm-profiles54.js?v=campus-112';
 const V=()=>new T.Vector3(),Q=()=>new T.Quaternion();
 
-// The four visible digits wrap around separate actual surface patches. Fits
-// are made offline; rendering only blends their real joint rotations.
+// Object transforms are fitted offline. The 317 player hand keeps the
+// same four finger chains for the entire pickup and carry.
 export function createWholePalmGrip(hand,side,studentView=false){
  const bones={};hand.group.traverse(o=>{if(o.isBone)bones[o.name.replace(/^mixamorig[:_]?/,'')]=o;});
  const prefix=side<0?'Left':'Right';if(!bones[prefix+'Hand']||side>0||hand.group.userData.characterRole==='teacher')return{fit:()=>null,apply:()=>false};
@@ -21,19 +21,16 @@ export function createWholePalmGrip(hand,side,studentView=false){
   for(const [kind,fit] of Object.entries(ponytailGrips))profiles[kind]={...profiles[kind],...fit};
  }
  const viewFits=studentView&&hand.group.userData.viewHand===317?studentCarryFits:null;
- // Select the matching finger joints once, before creating the prop mounts.
- if(viewFits)for(const [kind,fit] of Object.entries(viewFits)){
-  const openProfile={};
-  for(const [digit,closed] of Object.entries(fit.profile)){
-   const open=openProfile[digit]=closed.slice();
-   if(digit==='Thumb')open[3]-=.09;
-   else{open[0]-=.06;open[1]-=.06;}
+ if(viewFits){
+  // Switching items should never briefly reopen the gripping fingers.
+  for(const [kind,fit] of Object.entries({...viewFits,hotpotBite:servingFits['hotpotBite-beef'],hotpotPlate:servingFits['hotpotPlate-beef']})){
+   profiles[kind]={...profiles[kind],...fit,openProfile:null};
   }
-  profiles[kind]={...profiles[kind],...fit,openProfile};
  }
  const profileFor=kind=>profiles[kind]||null;
  return {
   fit:profileFor,palmUp,viewMount:kind=>viewFits?.[kind]?.position,
+  serving:kind=>viewFits&&servingFits[kind],
   apply(kind,weight=1,closure=1){
    const fit=profileFor(kind);
    if(!fit)return false;

@@ -1,13 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-const items=['snack','chips','noodles','gum','drink','banana','lunch','burger','phone','ink','smoke','flash','bananaPeel'];
+const items=['snack','chips','noodles','gum','drink','banana','lunch','burger','phone','ink','smoke','flash','bananaPeel','plunger'];
 
-test('each student prop has one authored scale, grip position and set of finger bends',async()=>{
- const {studentCarryFits}=await import('../dist/student-carry338.js');
+test('student props have individual mounts but share the original spicy strip finger pose',async()=>{
+ const {studentCarryFits,servingFits}=await import('../dist/student-carry338.js');
  assert.deepEqual(Object.keys(studentCarryFits).sort(),[...items].sort());
- for(const kind of items){
-  const fit=studentCarryFits[kind];
+ const original=studentCarryFits.snack.profile;
+ assert.deepEqual(original,{
+  Index:[-.37822,.02002,.39415,.08429],
+  Middle:[-.15787,.18335,.30516,-.0849],
+  Pinky:[-.194,.25561,.22306,-.34752],
+  Thumb:[.68065,-.07694,-.0493,.44252,.58395],
+ });
+ for(const [kind,fit] of Object.entries({...studentCarryFits,...servingFits})){
+  assert.equal(fit.profile,original,kind);
+  assert.ok(fit.rotation.length===3&&fit.rotation.every(Number.isFinite),kind);
+  assert.ok(fit.depth>0&&Number.isFinite(fit.depth),kind);
   assert.ok(Number.isFinite(fit.viewScale)&&fit.viewScale>0,kind);
   assert.equal(fit.position.length,3,kind);
   assert.ok(fit.position.every(Number.isFinite),kind);

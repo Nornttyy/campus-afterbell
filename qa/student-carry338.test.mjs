@@ -9,7 +9,7 @@ import {studentCarryFits} from '../dist/student-carry338.js';
 import {createHandAnimationRuntime} from '../dist/hand-animation-runtime59.js';
 import {PUBLISHED_HAND_ANIMATIONS} from '../dist/published-hand-animations61.js';
 import {loadGeometry} from './gltf-geometry.mjs';
-import {handSamplingRig,propSurface} from './whole-palm-geometry54.mjs';
+import {handSamplingRig,propSurface,countGripIntersections} from './whole-palm-geometry54.mjs';
 
 const files={...CLASSROOM_PROP_SOURCES};
 delete files.garlic;
@@ -23,19 +23,26 @@ function fixture(){
  const hands=createDeskHands({studentView:view,createHand:(s,k)=>createRiggedPalm(skins[s<0?0:1],s,k)});
  const left=hands.getHand('left'),palm=left.group;
  let bone;
- palm.traverse(p=>{if(p.isBone&&p.name.endsWith('LeftHand'))bone=p;});
+ const fingers=[];
+ palm.traverse(p=>{
+  if(!p.isBone)return;
+  if(p.name.endsWith('LeftHand'))bone=p;
+  if(/LeftHand(Thumb|Index|Middle|Pinky)[123]$/.test(p.name))fingers.push(p);
+ });
+ assert.equal(fingers.length,12);
  const rotation=obj=>obj.getWorldQuaternion(new Quaternion()).normalize();
  let t=0;
  function frame(action,state={}){
   hands.update(t+=.05,{action,carrying:true,freeLook:true,seated:true,drawer,...state});
   hands.group.updateMatrixWorld(true);
   assert.equal(hands.getItemState().visible,true,action);
-  return {prop:hands.getProp(action),wrist:rotation(palm),joint:rotation(bone)};
+  return {prop:hands.getProp(action),wrist:rotation(palm),joint:rotation(bone),fingers:fingers.map(b=>b.quaternion.clone().normalize())};
  }
  return {hands,view,left,frame};
 }
-function sameWrist(expected,actual,label){
+function sameGrip(expected,actual,label){
  for(const key of ['wrist','joint'])assert.ok(expected[key].angleTo(actual[key])<1e-6,label+' '+key);
+ expected.fingers.forEach((q,i)=>assert.ok(q.angleTo(actual.fingers[i])<1e-6,label+' finger joint '+i));
 }
 
 test('view contact follows the fingers, clears on switch and never marks world copies',()=>{
@@ -78,7 +85,7 @@ test('view contact follows the fingers, clears on switch and never marks world c
  }
 });
 
-test('the actual snack wrist is preserved on pickup, item switches, and seated and standing carries',()=>{
+test('the actual snack wrist and twelve finger joints are preserved on pickup, item switches, and seated and standing carries',()=>{
  const {frame,view}=fixture();
  const snack=frame('snack');
  const original=new Quaternion().setFromEuler(new Euler(-1.08,.24,.13,'ZXY'))
@@ -89,10 +96,10 @@ test('the actual snack wrist is preserved on pickup, item switches, and seated a
   view.ordinary=ordinary;
   for(const state of [{drawer:{...drawer,pickup:{x:-.22,y:.716,z:-.21}}},{seated:false,drawer:null},{seated:true,drawer:null}]){
    const target=frame('snack',state);
-   sameWrist(snack,target,'seated and standing grip must match');
+   sameGrip(snack,target,'seated and standing grip must match');
    for(const kind of [...kinds,'foodWaste','hotpotPlate','hotpotBite','energySmall','energyLarge']){
     const s={...state,mealDish:kind==='foodWaste'?'drink':'beef'};
-    for(let i=0;i<7;i++)sameWrist(target,frame(kind,s),kind);
+    for(let i=0;i<7;i++)sameGrip(target,frame(kind,s),kind);
    }
   }
  }
@@ -106,11 +113,11 @@ test('changing the held object does not disturb the authored stride',t=>{
   const state={role:'student',character:'boy',seated:false,drawer:null,movement:1,walkPhase:i*.2,carrying:true,freeLook:true};
   state.animationPose=motion.sample(state,i/30);
   const expected=frame('snack',state);
-  for(const kind of kinds)sameWrist(expected,frame(kind,state),kind+' step '+i);
+  for(const kind of kinds)sameGrip(expected,frame(kind,state),kind+' step '+i);
  }
 });
 
-test('all four finger pads touch each visible prop without resizing the hand or world items',()=>{
+test('finger pads touch each visible prop without resizing the hand or world items',()=>{
  const bounds=obj=>new Box3().setFromObject(obj,true).getSize(new Vector3());
  const originals=new Map(kinds.map(kind=>[kind,bounds(createDeskItem(kind))]));
  const {left,frame}=fixture(),skin=handSamplingRig(left,{samples:Infinity});
@@ -119,7 +126,7 @@ test('all four finger pads touch each visible prop without resizing the hand or 
   // Let the finger closure finish after pickup.
   for(let i=0;i<4;i++)frame(kind);
   const result=frame(kind),{prop}=result;
-  sameWrist(ref,result,kind);
+  sameGrip(ref,result,kind);
   assert.ok(left.group.scale.equals(handScale),kind+' hand scale');
   assert.ok(bounds(createDeskItem(kind)).distanceTo(originals.get(kind))<1e-6,kind+' world model changed');
   // Ignore hidden submeshes. Sample in metres in the actual viewing frame.
@@ -130,7 +137,9 @@ test('all four finger pads touch each visible prop without resizing the hand or 
    part.matrixAutoUpdate=false;part.matrix.copy(mesh.matrixWorld);visible.add(part);
   });
   const surface=propSurface(visible);
-  for(const digit of ['Index','Middle','Pinky','Thumb']){
+  // The plunger handle is narrower than the span of the locked outer finger.
+  const contacts=kind==='plunger'?['Index','Middle','Thumb']:['Index','Middle','Pinky','Thumb'];
+  for(const digit of contacts){
    let gap=Infinity;
    for(const v of skin.points(digit))if(v.pad)gap=Math.min(gap,surface.query(v.applyMatrix4(left.group.matrixWorld)).distance);
    assert.ok(gap<.002,kind+' '+digit+' pad gap '+gap);
@@ -143,8 +152,8 @@ test('the same authored size and mount survive item switches and changes of post
  for(const seated of [true,false,true]){
   for(const kind of kinds){
    const {prop}=frame(kind,{seated,drawer:seated?drawer:null});
-   const {viewScale,position}=studentCarryFits[kind];
-   assert.ok(prop.scale.distanceTo(new Vector3().setScalar(viewScale))<1e-6,kind+' size drift');
+   const {viewScale,position,depth}=studentCarryFits[kind];
+   assert.ok(prop.scale.distanceTo(new Vector3(1,1,depth).multiplyScalar(viewScale))<1e-6,kind+' size drift');
    const point=left.group.worldToLocal(prop.getWorldPosition(new Vector3()));
    assert.ok(point.distanceTo(new Vector3().fromArray(position))<1e-6,kind+' mount drift');
   }
@@ -203,11 +212,12 @@ test('the student holds an upright can with three fingers down the wall and the 
   assert.ok(gap*prop.scale.x<.0006,name+' gap '+gap);
   assert.ok(depth*prop.scale.x>-.001,name+' sinks into the can');
  }
+ assert.equal(countGripIntersections(left.group,prop),0,'can intersects the hand');
  const radial=p=>new Vector3(p.x,0,p.z).normalize();
- assert.ok(radial(contact.Thumb).dot(radial(contact.Middle))<-.65,'opposing pads');
- assert.ok(contact.Index.y>contact.Middle.y+.015&&contact.Middle.y>contact.Pinky.y+.015,'fingers out of order');
- for(const p of Object.values(contact))assert.ok(Math.abs(p.y)<.050,'grip should stay clear of both rims');
- assert.ok(Math.abs(contact.Thumb.y-contact.Middle.y)<.018,'thumb should meet the middle of the can');
+ assert.ok(radial(contact.Thumb).dot(radial(contact.Pinky))<-.65,'opposing pads');
+ assert.ok(contact.Index.y>contact.Middle.y+.010&&contact.Middle.y>contact.Pinky.y+.015,'fingers out of order');
+ for(const p of Object.values(contact))assert.ok(Math.abs(p.y)<.054,'grip should stay clear of both rims');
+ assert.ok(Math.abs(contact.Thumb.y-contact.Pinky.y)<.018,'thumb should oppose the lower finger');
 });
 
 test('drinking keeps the can fixed in the palm, opens once and resets on interruption',()=>{
@@ -256,7 +266,7 @@ test('the sip tilts the can and wrist together without twisting, and releasing r
   }
   frame('drink',{...pose,holding:true,eating:true,progress:.5});
   const released=frame('drink',pose);
-  sameWrist(rest,released,'cancel sip');
+  sameGrip(rest,released,'cancel sip');
   assert.ok(up.angleTo(axis(released.prop))<1e-6);
  }
 });
@@ -279,7 +289,7 @@ test('a bite pitches the whole grip without rolling the wrist or sliding the foo
     assert.ok(mount(bite.prop).elements.every((v,i)=>Math.abs(v-socket.elements[i])<1e-5),label+' slipped');
    }
    assert.ok(maxTilt>.035&&maxTilt<.28,kind+' tilt '+maxTilt);
-   sameWrist(rest,frame(kind,pose),kind+' interrupted');
+   sameGrip(rest,frame(kind,pose),kind+' interrupted');
   }
  }
 });
