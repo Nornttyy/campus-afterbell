@@ -106,7 +106,7 @@ test('projectiles see empty space under hotpot edges and inside open food cupboa
  for(const map of['toilet','dorm']){
   const c=context(map),place=c.seats[0],toilet=map==='toilet';
   const front=toilet?TOILET_TRACK.z:DORM_CABINET.depth/2+.017;
-  const y=toilet?TOILET_CABINET.bottom+(TOILET_SHELVES[1]+TOILET_CABINET.shelfThickness+TOILET_CABINET.doorHeight)/2:place.cabinetY+(DORM_SHELVES[1]+.034+DORM_SHELVES[2])/2;
+  const y=toilet?TOILET_CABINET.bottom+(TOILET_SHELVES[1]+TOILET_CABINET.shelfThickness+TOILET_SHELVES[2])/2:place.cabinetY+(DORM_SHELVES[1]+.034+DORM_SHELVES[2])/2;
   const yaw=place.cabinetYaw||0,point=d=>({x:place.cabinetX+Math.sin(yaw)*d,y,z:place.cabinetZ+Math.cos(yaw)*d}),a=point(front+.23),b=point(front-.16),key=toilet?'toiletCabinets':'dormCabinets';
   assert.equal(clearEffectSight(a,b,map,c),false,'closed cabinet door occludes its interior');
   updateSpecialFurnitureCollisions(c,{[key]:{0:1}});assert.equal(clearEffectSight(a,b,map,c),true,'open cupboard interior is hollow');

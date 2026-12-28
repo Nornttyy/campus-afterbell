@@ -251,8 +251,83 @@ html body :is(#settings-dialog,#play-entry-dialog) .sheet-top .icon-button {
  background:#e96b7b;box-shadow:0 2px #a23949;
 }
 html body :is(#settings-dialog,#play-entry-dialog) .sheet-top svg {color:#fff!important;stroke-width:3}
-#settings-dialog .settings-content {gap:clamp(12px,2.3dvh,24px)}
-#settings-dialog .setting-row {flex-wrap:wrap;gap:9px}
+/* The tabs and close button stay put while long control lists scroll inside the paper. */
+html body #settings-dialog {
+ --gutter:clamp(30px,5.1vw,78px);--row:clamp(38px,6dvh,60px);
+ --pad:clamp(14px,3.3vw,52px);
+ width:min(840px,calc(100% - 32px),118dvh);height:min(570px,75dvh);
+ overflow:visible;margin:calc((100dvh - min(570px,75dvh))*.5 + 2.5dvh) auto auto;
+ padding:clamp(22px,5dvh,46px) var(--pad) 14px calc(var(--gutter) + var(--pad)*.72);
+}
+html body #settings-dialog[open] {display:flex;flex-direction:column}
+html body #settings-dialog::before {
+ inset:5px auto 5px 0;
+ background:radial-gradient(ellipse 8px 10px at 52% 50%,#797769 88%,transparent) 0 0/100% 11.111% repeat-y;
+}
+html body #settings-dialog::after {
+ inset:5px auto 5px -11px;width:calc(var(--gutter)*.53 + 11px);
+ background:radial-gradient(ellipse 7px 6px at calc(100% - 6px) 50%,#fffdf2 90%,transparent) 0 0/100% 11.111% repeat-y,
+  linear-gradient(transparent calc(50% - 5px),#fffdf2 calc(50% - 5px) calc(50% + 5px),#c9c2a7 calc(50% + 6px),transparent calc(50% + 8px)) 0 0/calc(100% - 5px) 11.111% repeat-y;
+}
+html body #settings-dialog .preference-tabs {
+ display:flex;position:absolute;left:var(--gutter);right:calc(var(--pad) + 40px);bottom:calc(100% - 1px);gap:4px;
+}
+html body #settings-dialog .preference-tabs button {
+ height:clamp(34px,6.7dvh,52px);width:20%;min-width:0;
+ padding:0;border:0;border-radius:15px 15px 0 0;box-shadow:none;
+ font-size:clamp(15px,2.3dvh,22px);background:transparent;
+}
+html body #settings-dialog .preference-tabs button[aria-pressed=false] {
+ color:white!important;-webkit-text-fill-color:white!important;text-shadow:0 1px 4px #392d1e,0 0 7px #24180b70!important;
+}
+html body #settings-dialog .preference-tabs button[aria-pressed=true] {background:var(--paper)}
+html body #settings-dialog>.icon-button {
+ position:absolute;right:7px;top:-22px;width:42px;height:42px;display:grid;place-items:center;
+ background:#e75c71;border:2px solid #a53447;box-shadow:0 2px #953146;border-radius:9px;
+}
+html body #settings-dialog>.icon-button svg,html body #settings-dialog>.icon-button use {stroke:#fff!important;width:24px;height:24px;stroke-width:3.4;color:white!important}
+#settings-dialog .settings-content {
+ flex:1;display:block;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ scrollbar-color:#c1bbaa transparent;padding:4px clamp(5px,1vw,15px) 10px 3px;
+}
+#settings-dialog .settings-content>[hidden]{display:none}
+#settings-dialog :is(#settings-general,#settings-image,#settings-audio):not([hidden]),#picture-controls {
+ display:grid;gap:clamp(9px,2.2dvh,22px);
+}
+#settings-dialog :is(.setting-row,.range-row,#picture-controls label) {
+ box-sizing:border-box;background:var(--paper);border:2px solid #e1dccb;border-radius:30px;
+ min-height:var(--row);gap:12px;font-size:clamp(14px,2.15dvh,21px);padding:2px 14px;
+}
+#settings-dialog .setting-row {flex-wrap:wrap;gap:5px}
+#settings-dialog :is(.setting-row,.range-row,#picture-controls label)>span:first-child {
+ flex:1;display:flex;align-items:center;gap:9px;min-height:calc(var(--row) - 12px);background:var(--stripe);
+}
+#picture-controls label {display:grid;grid-template-columns:minmax(5em,1fr) minmax(60px,36%) 3.4em;align-items:center}
+#settings-dialog #picture-controls input,#settings-dialog .range-row input {
+ width:100%;min-width:0;height:32px;margin:0;cursor:pointer;appearance:none;background:transparent;
+}
+#settings-dialog input[type=range]::-webkit-slider-runnable-track {background:#c6c1b1;height:4px;border-radius:4px}
+#settings-dialog input[type=range]::-webkit-slider-thumb {appearance:none;width:14px;height:25px;margin-top:-10px;background:#fffdf4;border:2px solid #b9b39d;border-radius:8px}
+#settings-dialog input[type=range]::-moz-range-track {background:#c6c1b1;height:4px}
+#settings-dialog input[type=range]::-moz-range-thumb {width:11px;height:22px;background:#fffdf4;border:2px solid #b9b39d;border-radius:8px}
+#picture-controls output {text-align:right;font-variant-numeric:tabular-nums}
+#settings-dialog .range-row {grid-template-columns:1fr minmax(80px,40%);align-items:center}
+#settings-dialog .settings-actions {display:flex;gap:12px;align-items:center;padding-top:7px}
+#settings-dialog .settings-actions>.primary-button {flex:1;min-width:0;margin:0;min-height:38px;max-height:42px;padding:6px 12px}
+#settings-dialog #picture-reset {flex-shrink:0;align-self:center;font-size:14px;padding:8px 16px;background:#eef1dc;border-radius:20px;border:1px solid #c1c8a3;box-shadow:none}
+#settings-dialog #picture-reset:hover {background:#e1e9ca}
+body.playing:has(#settings-dialog[open]) #pause-dialog {visibility:hidden}
+body.playing:has(#settings-dialog[open]) #pause-dialog::backdrop,
+body.playing #settings-dialog::backdrop {background:transparent;backdrop-filter:none}
+@media(max-width:610px),(max-height:460px){
+ html body #settings-dialog {--gutter:27px;--pad:9px;--row:39px;padding-block:16px 6px;height:calc(100dvh - 63px);max-height:540px;margin-top:max(47px,50dvh - 252px);width:min(92vw,600px)}
+ html body #settings-dialog .preference-tabs button {width:24%}
+ html body #settings-dialog>.icon-button {width:36px;height:36px}
+ #settings-dialog :is(.setting-row,.range-row,#picture-controls label) {padding-inline:9px;gap:6px}
+ #settings-dialog :is(#settings-general,#settings-image,#settings-audio):not([hidden]),#picture-controls {gap:7px}
+ #settings-dialog #picture-controls input {height:35px}
+ html body #settings-dialog #settings-done {margin:0;padding:3px 18px;min-height:34px;font-size:16px}
+}
 #settings-dialog .segmented {
  padding:3px;background:#f2f0df;gap:3px;border:1px solid #d8d4be;border-radius:20px;
 }
@@ -269,7 +344,7 @@ html body :is(#settings-dialog,#play-entry-dialog) .sheet-top svg {color:#fff!im
 html body :is(#settings-dialog,#play-entry-dialog) :is(.primary-button,.paper-button){
  border:1px solid #d8d2b9;border-radius:12px;background:#fffbe9;box-shadow:0 3px #b3af8c;
 }
-html body :is(#settings-dialog,#play-entry-dialog)>.primary-button{
+html body #settings-dialog .settings-actions>.primary-button,html body #play-entry-dialog>.primary-button{
  background:#ecf3d7;border-color:#a2b879;box-shadow:0 3px #98a878;font-size:20px;
  justify-content:center;gap:.6em;
 }

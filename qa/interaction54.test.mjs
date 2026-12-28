@@ -116,15 +116,31 @@ test('Space keeps the item, closes the drawer and stands once, E and Q stay cont
   f.target(null);f.key('Space');assert.equal(p.seated,false);f.key('Space');assert.ok(p.jumpSpeed>0);
  }finally{f.close();}
 });
-test('standing from crawl consumes one Space and releases keyboard or touch posture',()=>{
+test('Space never releases a held crawl or turns it into a jump',()=>{
  const f=fixture();try{
   const p=f.round.player;f.key('Space');assert.equal(p.seated,false);
-  f.down('ShiftLeft');f.advance(.05);assert.ok(p.crouched);
-  f.down('Space');f.repeat('ShiftLeft');f.repeat('Space');f.advance(.1);f.up('Space');f.up('ShiftLeft');
-  assert.equal(p.crouched,false);assert.ok(!p.jumpSpeed);
-  f.setTouchCrawl(true);f.advance(.05);assert.ok(p.crouched);
-  f.commands.jump();f.advance(.1);assert.equal(p.crouched,false);assert.ok(!p.jumpSpeed);
+  for(const [crawl,jump] of [['ShiftLeft','Space'],['KeyC','KeyJ']]){
+   f.rebind({crawl,jump});
+   f.down(crawl);f.key(jump);f.advance(.05);
+   assert.ok(p.crouched,'crawl takes priority before the next movement tick');assert.ok(!p.jumpSpeed);
+   f.down(jump);f.repeat(crawl);f.repeat(jump);f.advance(.1);f.up(jump);
+   assert.ok(p.crouched);assert.ok(!p.jumpSpeed);
+   f.up(crawl);f.advance(.05);assert.equal(p.crouched,false);assert.ok(!p.jumpSpeed);
+  }
+ }finally{f.close();}
+});
+test('touch crawl remains latched across jump taps until toggled off',()=>{
+ const f=fixture();try{
+  const p=f.round.player;f.commands.jump();assert.equal(p.seated,false);
+  f.setTouchCrawl(true);f.commands.jump();f.advance(.05);assert.ok(p.crouched);
+  f.commands.jump();f.advance(.1);assert.ok(p.crouched);assert.ok(!p.jumpSpeed);
+  f.setTouchCrawl(false);f.advance(.05);assert.equal(p.crouched,false);
   f.commands.jump();assert.ok(p.jumpSpeed>0);
+ }finally{f.close();}
+});
+test('holding the teacher sprint key still allows jumping',()=>{
+ const f=fixture({teacher:true});try{
+  f.down('ShiftLeft');f.key('Space');assert.ok(f.round.player.jumpSpeed>0);
  }finally{f.close();}
 });
 test('Space leaves a dorm bed even while Shift is held and does not crawl on landing',()=>{

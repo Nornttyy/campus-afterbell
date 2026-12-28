@@ -74,9 +74,20 @@ test('classroom and coach cabinet guides clear the full sliding panel, with a re
      const point=cabinet.door.worldToLocal(cabinet.group.localToWorld(p));
      assert.ok(Math.abs(point.x)>panel.max.x || Math.abs(point.z)>panel.max.z);
     }
-    assert.ok(localBox(guide).max.y>2*TOILET_CABINET.doorHeight);
+    const height=localBox(guide).max.y;
+    if(plan===BUS_RESTROOM)assert.ok(height>2*plan.cabinet.doorHeight);
+    else{
+     assert.ok(Math.abs(height-TOILET_CABINET.height)<1e-6);
+     assert.ok(height>TOILET_CABINET.travel);
+    }
    }
    const center=bar.getCenter(new T.Vector3());
+   if(plan!==BUS_RESTROOM){
+    assert.ok(Math.abs(center.x)<1e-6&&Math.abs(center.y+TOILET_CABINET.doorHeight/2)<1e-6);
+    const ratio=(bar.max.x-bar.min.x)/(panel.max.x-panel.min.x);
+    assert.ok(ratio>.46&&ratio<.49,'short centred pull spans almost half the door');
+    assert.ok(bar.max.y-bar.min.y>.03);
+   }
    center.z=panel.max.z+.003;
    const origin=cabinet.door.localToWorld(center),axis=cabinet.door.getWorldDirection(new T.Vector3());
    const hits=new T.Raycaster(origin,axis,0,.03).intersectObject(pull);

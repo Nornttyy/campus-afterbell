@@ -1,7 +1,7 @@
 import {field,text as setText} from './hud-write337.js?v=campus-337&rev=337';
-import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=373';
+import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=375';
 import {computerControls} from './computer-rules55.js?v=campus-287&rev=287';
-import {attacks} from './teacher-attacks129.js?v=campus-334&rev=373';
+import {attacks} from './teacher-attacks129.js?v=campus-334&rev=375';
 import {readControls,keyLabel} from './control-settings64.js?v=campus-249&rev=364';
 // Presentation consumes authoritative scores; names and points are never
 // invented from an animation or inferred from the number of eaten objects.
@@ -9,7 +9,7 @@ export function hud54Model(s){
  const rows=(s.leaderboard||[]).filter(p=>Number.isFinite(p.points)&&p.points>=0).map(p=>({id:p.id,name:String(p.name||'同学'),points:p.points,caught:!!p.caught,isSelf:!!p.isSelf})).sort((a,b)=>b.points-a.points||a.id-b.id);
  return {rows,score:s.score,target:s.target,caught:s.caughtCount,total:s.teamSize,winner:s.status==='won'?'学生':'老师',reason:s.status==='won'?'捣蛋度已满':s.resultReason==='timeout'?'下课时间到':s.resultReason==='teacher-left'?'老师已离开':'所有学生已抓捕',teacherName:s.teacher?.name||'老师'};
 }
-import {heldUseLabel} from './round-guide287.js?v=campus-334&rev=373';
+import {heldUseLabel} from './round-guide287.js?v=campus-334&rev=375';
 export {heldUseLabel};
 export function createReferenceHUD({document:doc=globalThis.document,root,bindings=readControls,touchMode=()=>false}){
  if(!doc?.createElement||!root?.append)return {update(){},finish(){},dispose(){}};
@@ -29,7 +29,7 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
  const details=pause.querySelector('.controls-guide');if(details){details.querySelector('summary').textContent='操作说明';pause.append(details);}
  $('#resume-game').textContent='继续游戏';$('#leave-game').textContent='退出游戏';
  const settings=make('button','paper-button','设置');settings.id='pause-settings';settings.addEventListener('click',()=>{$('#settings-dialog')?.showModal();});pause.insertBefore(settings,$('#leave-game'));if(details)pause.insertBefore(details,$('#leave-game'));
- $('#student-controls').textContent='WASD 移动 · 鼠标转向\nE 拿取 / 打开 / 坐下\nQ 放回 / 关闭\n空格 起身 / 跳跃\n拿笔后 E 切换转笔和写字\n长按左键使用 · 点击投掷\n对准教室门按住 E 开门\n按住 E 解救 · Shift 爬行\n机房方向键 / WASD 操作，E 确认，Q 返回\nM 麦克风 · ESC 暂停';
+ $('#student-controls').textContent='WASD 移动 · 鼠标转向\nE 拿取 / 打开 / 坐下\nQ 放回 / 关闭\n空格 坐时起身 / 站时跳跃\n拿笔后 E 切换转笔和写字\n长按左键使用 · 点击投掷\n对准教室门按住 E 开门\n按住 E 解救 · 按住 Shift 爬行\n机房方向键 / WASD 操作，E 确认，Q 返回\nM 麦克风 · ESC 暂停';
  $('#teacher-controls').textContent='WASD 移动 · 按住 Shift 奔跑 · 鼠标转向 · 空格 起身 / 跳跃\n左键投粉笔 · E 抓住眩晕同学\n木桩前 E 绑住 · Q 放下\n黑板前按住 E 写字\n按住 E 打开教室门\nM 麦克风 · ESC 暂停';
  const summary=make('div','result-summary'),scoreBox=result.querySelector('.result-number'),caughtBox=make('div','result-number');
  const caught=make('strong'),caughtLabel=make('span',null,'被捕人数');caught.id='result-caught';caughtBox.append(caught,caughtLabel);summary.append(scoreBox,caughtBox);result.insertBefore(summary,$('#result-detail').nextSibling);
@@ -61,7 +61,7 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
    if(lastGuide!==guideKey){
     lastGuide=guideKey;
     const move=[key.forward,key.left,key.back,key.right].map(keyLabel).join(' / '),use=keyLabel(key.use),e=keyLabel(key.interact),q=keyLabel(key.return);
-    $('#student-controls').textContent=mobile?'摇杆移动 · 拖动画面转向 · 起身 / 跳跃\n交互拿取或坐下，返回放回或关闭\n长按使用 · 点爬行切换姿势':`${move} 移动 · 鼠标转向\n${e} 拿取 / 打开 / 坐下\n${q} 放回 / 关闭\n拿笔后 ${e} 切换转笔和写字\n长按 ${use} 使用 · 点击投掷\n按住 ${e} 解救 · ${keyLabel(key.crawl)} 爬行 · ${keyLabel(key.jump)} 起身 / 跳跃\n机房方向键选项 · ${e} 确认 · ${q} 返回\n${keyLabel(key.mic)} 麦克风 · ${keyLabel(key.pause)} 暂停`;
+    $('#student-controls').textContent=mobile?'摇杆移动 · 拖动画面转向 · 坐时起身 / 站时跳跃\n交互拿取或坐下，返回放回或关闭\n长按使用 · 点爬行切换姿势':`${move} 移动 · 鼠标转向\n${e} 拿取 / 打开 / 坐下\n${q} 放回 / 关闭\n拿笔后 ${e} 切换转笔和写字\n长按 ${use} 使用 · 点击投掷\n按住 ${e} 解救 · 按住 ${keyLabel(key.crawl)} 爬行 · ${keyLabel(key.jump)} 坐时起身 / 站时跳跃\n机房方向键选项 · ${e} 确认 · ${q} 返回\n${keyLabel(key.mic)} 麦克风 · ${keyLabel(key.pause)} 暂停`;
     $('#teacher-controls').textContent=mobile?'摇杆移动 · 拖动画面转向 · 起身 / 跳跃\n点奔跑切换速度 · 使用普攻 · 技能键释放老师技能\n交互抓住或绑住同学，返回放下':`${move} 移动 · 按住 ${keyLabel(key.crawl)} 奔跑 · 鼠标转向 · ${keyLabel(key.jump)} 起身 / 跳跃\n${use} 普攻 · ${keyLabel(key.skill)} 老师技能 · ${e} 抓住眩晕同学\n木桩前 ${e} 绑住 · ${q} 放下\n黑板前按住 ${e} 写字\n${keyLabel(key.mic)} 麦克风 · ${keyLabel(key.pause)} 暂停`;
    }
    field(bell,'hidden',s.stage!=='seating'||s.elevator?.phase==='travel');
@@ -142,8 +142,8 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
        else if(!pen&&!reading)held.append(keyLine(use,heldUseLabel(s.selected)));
       }
       if(p.onBed)held.append(keyLine(keyLabel(key.crawl),p.lying?'坐起':'躺下'));
-      if(!p.seated&&!p.crouched)held.append(keyLine(keyLabel(key.crawl),s.role==='teacher'?'奔跑':'趴下'));
-      else held.append(keyLine(keyLabel(key.jump),p.onBed?'下床':'起身'));
+      if(p.seated)held.append(keyLine(keyLabel(key.jump),p.onBed?'下床':'起身'));
+      else held.append(keyLine(keyLabel(key.crawl),s.role==='teacher'?'奔跑':p.crouched?'松开站立':'趴下'));
      }
     }
    }

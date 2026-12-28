@@ -108,11 +108,13 @@ test('touch buttons keep the seated layout and follow bed posture',()=>{
   assert.equal(f.el('#touch-crawl').hidden,false);assert.equal(f.el('#touch-crawl').textContent,'坐起');
   f.el('#touch-crawl').dispatchEvent(new Event('click'));assert.equal(f.ui.axes().crawl,true);
   f.update({stage:'class',player:{seated:false,crouched:true}});
-  assert.equal(f.el('#touch-jump').textContent,'起身');
+  assert.equal(f.el('#touch-jump').textContent,'跳跃');assert.equal(f.el('#touch-jump').disabled,true);
   assert.equal(f.el('#touch-crawl').textContent,'起身');assert.equal(f.el('#touch-jump').hidden,false);
-  f.ui.clearCrawl();assert.equal(f.ui.axes().crawl,false);assert.equal(f.el('#touch-crawl').attrs['aria-pressed'],'false');
+  f.send('#touch-jump','pointerdown',9);assert.equal(f.events.some(([kind])=>kind==='jump'),false);assert.equal(f.ui.axes().crawl,true);
+  f.el('#touch-crawl').dispatchEvent(new Event('click'));assert.equal(f.ui.axes().crawl,false);assert.equal(f.el('#touch-crawl').attrs['aria-pressed'],'false');
   f.update({stage:'class',player:{seated:false,crouched:false}});
-  assert.equal(f.el('#touch-jump').textContent,'跳跃');
+  assert.equal(f.el('#touch-jump').textContent,'跳跃');assert.equal(f.el('#touch-jump').disabled,false);
+  f.send('#touch-jump','pointerdown',10);assert.ok(f.events.some(([kind])=>kind==='jump'));
  }finally{f.close();}
 });
 

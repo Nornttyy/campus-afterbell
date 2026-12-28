@@ -59,7 +59,7 @@ test('a centred stack stays up; an offset stack tips under the combined load',()
  assert.ok(Math.max(...offset.map(body=>body.y))<centred[4].y-.04);
 });
 
-test('both food shelves close and the complete sliding leaf stays inside its case in every washroom',()=>{
+test('both shelves close and raised cupboard doors remain concealed by the pier in every washroom',()=>{
  for(const plan of [...[73,74,75].map(toiletPlan),BUS_RESTROOM]){
   const helpers=hotpotHelpers(new T.Group()),room=createToiletRoom({...helpers,plan});
   const deck=plan===BUS_RESTROOM?BUS.low:0;
@@ -68,16 +68,35 @@ test('both food shelves close and the complete sliding leaf stays inside its cas
    for(const stall of plan.stalls){
     const cab=room.cabinets.get(stall.id),pier=plan.solids.find(s=>s.id==='toilet-pier-0-'+stall.id);
     room.group.updateMatrixWorld(true);
-    const shell=new T.Box3().setFromObject(cab.group).expandByScalar(1e-7),h=TOILET_CABINET.doorHeight;
+    const shell=new T.Box3().setFromObject(cab.group).expandByScalar(1e-7),spec=plan.cabinet;
+    const coach=plan===BUS_RESTROOM;
     assert.ok(shell.max.y<pier.maxY+deck);
     const firstShelf=cab.foodAnchors[0].getWorldPosition(new T.Vector3());
     const nextShelf=cab.foodAnchors[1].getWorldPosition(new T.Vector3());
+    if(coach){
+     assert.equal(spec.height,.94);assert.equal(spec.bottom,.46);assert.equal(spec.travel,.45);
+    }else{
+     assert.ok(Math.abs(shell.max.y-.91)<1e-6,'the fixed case ends immediately above the top bay');
+     assert.ok(Math.abs(firstShelf.y-.362)<1e-6&&Math.abs(nextShelf.y-.636)<1e-6);
+     for(const [i,anchor] of [firstShelf,nextShelf].entries()){
+      const board=plan.solids.find(v=>v.id==='toilet-cabinet-shelf-'+i+'-'+stall.id);
+      assert.ok(Math.abs(board.maxY-anchor.y)<1e-6);
+      assert.ok(anchor.x>board.minX&&anchor.x<board.maxX&&anchor.z>board.minZ&&anchor.z<board.maxZ);
+     }
+     assert.ok(!plan.solids.some(v=>v.id==='toilet-cabinet-slide-back-'+stall.id));
+    }
     const side=cab.door.rotation.y;
     for(const amount of [0,.25,.5,.75,1,0]){
      room.update({toiletCabinets:{[stall.id]:{openness:amount}}});room.group.updateMatrixWorld(true);
      const panel=new T.Box3().setFromObject(cab.panel),assembly=new T.Box3().setFromObject(cab.door);
-     assert.ok(shell.containsBox(assembly),'wooden panel and pull stay below the cap and between the sides');
-     assert.ok(Math.abs(panel.min.y-(TOILET_CABINET.bottom+deck+amount*h))<1e-6);
+     if(coach)assert.ok(shell.containsBox(assembly),'coach retains its enclosed mechanism');
+     else{
+      assert.ok(assembly.max.y<=1.5&&assembly.max.y<pier.maxY,'the raised pull and leaf stay below the partition');
+      for(const axis of ['x','z'])assert.ok(shell.min[axis]<=assembly.min[axis]&&shell.max[axis]>=assembly.max[axis]);
+      assert.ok(panel.min.y<=shell.max.y-spec.shelfThickness+1e-6,'lower edge stays engaged in guides');
+      if(amount===1)assert.ok(Math.abs(panel.min.y-(shell.max.y-spec.shelfThickness))<1e-6);
+     }
+     assert.ok(Math.abs(panel.min.y-(spec.bottom+deck+amount*spec.travel))<1e-6);
      assert.deepEqual(cab.door.rotation.toArray().slice(0,3),[0,side,0]);
      const solid=deck?coachDoorSolids({toiletCabinets:{[stall.id]:amount}}).find(v=>v.id==='toilet-cabinet-door-'+stall.id):toiletCabinetDoorSolids(stall,amount)[0];
      if(amount>0&&amount<1){assert.equal(solid,undefined);continue;}
@@ -191,10 +210,9 @@ test('the toilet platform supports players on the landing and front step and blo
 
 test('a slow notice image leaves the door visible until all 28 inside prints are ready',t=>{
  const helpers=hotpotHelpers(new T.Group());
- const pending=[];
+ const pending=new Map();
  t.mock.method(T.TextureLoader.prototype,'load',(url,loaded)=>{
-  assert.ok(url.endsWith('/toilet-notice185.webp'));
-  pending.push(loaded);return new T.Texture();
+  pending.set(url.split('/').pop(),loaded);return new T.Texture();
  });
  const before=['document','Image'].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]);
  const room=(()=>{
@@ -211,7 +229,37 @@ test('a slow notice image leaves the door visible until all 28 inside prints are
  assert.equal(batch.count,28);
  assert.ok(leaf.panel.material.visible);
  assert.equal(batch.material.visible,false);
- assert.equal(pending.length,1);
- pending[0]();
+ assert.equal(pending.size,3);
+ for(const [name,file] of [['toilet-side-print','toilet-care375.webp'],['toilet-cistern-label','toilet-water375.webp']]){
+  const print=room.group.getObjectByName(name);
+  assert.equal(print.material.visible,false);
+  assert.equal(print.material.map.colorSpace,T.SRGBColorSpace);
+  pending.get(file)();assert.equal(print.material.visible,true);
+  assert.equal(batch.material.visible,false);
+ }
+ pending.get('toilet-notice185.webp')();
  assert.equal(batch.material.visible,true);
+});
+
+test('raised door contacts pivot with each leaf, share one batch, ignore picking and follow personal shadow strength',t=>{
+ const helpers=hotpotHelpers(new T.Group());
+ const daylight={bind(){},shadowStrength:{value:1}};
+ const room=createToiletRoom({...helpers,daylight,batchHardware:instanceRigidProps});
+ t.after(()=>{room.dispose();helpers.dispose();});
+ const d=room.doors.get(0),shade=d.hinge.getObjectByName('toilet-door-shade-0');
+ const batch=room.group.children.find(m=>m.isInstancedMesh&&m.material===shade.material);
+ assert.equal(batch.count,28);assert.equal(batch.castShadow,false);assert.equal(batch.material.depthWrite,false);
+ const pos=()=>shade.getWorldPosition(new T.Vector3());
+ const closed=pos();
+ daylight.shadowStrength.value=0;
+ room.update({toiletDoors:{0:1}});
+ assert.equal(batch.material.opacity,0);
+ assert.ok(pos().distanceTo(closed)>.6);
+ assert.ok(Math.abs(pos().y-closed.y)<1e-6);
+ const ray=new T.Raycaster(pos().add(new T.Vector3(0,.8,0)),new T.Vector3(0,-1,0));
+ assert.equal(ray.intersectObject(batch).length,0);
+ daylight.shadowStrength.value=1.3;
+ room.update({toiletDoors:{0:0}});
+ assert.ok(batch.material.opacity>.21);
+ assert.ok(pos().distanceTo(closed)<.001);
 });

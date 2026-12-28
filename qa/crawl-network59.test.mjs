@@ -8,6 +8,8 @@ test('authoritative crawl state reaches both teacher and student peer snapshots 
   for(let i=0;i<301;i++)room.tick(.1);
   Object.assign(student.context.player,{x:9.1,z:0,seated:false,seatId:null,captivity:'free',caught:false});
   assert.equal(room.command(student,'setCrouch',[true]),true);
+  assert.equal(room.command(student,'jump',[]),false,'a late jump must not cancel the network crawl');
+  assert.ok(!student.context.player.jumpSpeed);
   room.tick(1/60);
   for(const observer of [teacher,peer]){
    const snapshot=room.snapshot(observer),remote=snapshot.students.find(s=>s.id===student.studentId);

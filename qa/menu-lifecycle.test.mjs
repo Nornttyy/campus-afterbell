@@ -27,7 +27,7 @@ function fixture(saved={},options={}){
   doc.querySelector=s=>{if(s==='dialog[open]')return[...nodes.values()].find(n=>n.open&&n.id.endsWith('-dialog'))||null;if(!nodes.has(s))nodes.set(s,new Element(s));return nodes.get(s);};
   doc.querySelectorAll=s=>{if(s==='dialog[open]')return[...nodes.values()].filter(n=>n.open&&n.id.endsWith('-dialog'));const data=s.match(/^\[data-(\w+)\]$/);if(data)return dataNodes[data[1]];return s.split(',').map(v=>doc.querySelector(v.trim()));};
   const calls={imports:[],creates:[],controllers:0,starts:[],active:[],characters:[],soundCues:[],saved:[],disposed:0,errors:[],connections:0,leaves:0},pending=[];
-  const scene={setMap:v=>calls.map=v,setCharacter:v=>calls.characters.push(v),setQuality(){},setMotion(){},setSoundCues:v=>calls.soundCues.push(v),setActive:v=>calls.active.push(v),dispose:()=>calls.disposed++};
+  const scene={setPicture:(brightness,shadow)=>calls.picture=[brightness,shadow],setMap:v=>calls.map=v,setCharacter:v=>calls.characters.push(v),setQuality(){},setMotion(){},setSoundCues:v=>calls.soundCues.push(v),setActive:v=>calls.active.push(v),dispose:()=>calls.disposed++};
   let game;
   const loadModule=async spec=>{
     calls.imports.push(spec);
@@ -221,4 +221,28 @@ test('crosshair diameter is previewed, applied and restored independently for ea
   const saved=f.calls.saved.at(-1);assert.equal(saved.crosshairSize,14);
   assert.equal(fixture(saved).el('#crosshair').style.width,'14px');
   assert.equal(fixture({crosshairSize:70}).el('#crosshair').style.width,'20px');
+});
+
+
+test('picture preferences load before the scene, apply live, persist separately and reset without changing quality or sound',async()=>{
+ const f=fixture({quality:'low',sfx:31,saturation:0,brightness:111,shadowStrength:129});
+ assert.equal(f.el('#classroom').style.filter,'saturate(0%)');
+ assert.equal(f.el('#shadowStrength-output').textContent,'129%');
+ assert.equal(f.calls.imports.length,0);
+ f.click('#enter-solo');await flush();f.pending[0].resolve();await flush();
+ assert.deepEqual(f.calls.picture,[1.11,1.29]);
+ const set=(id,v)=>{const input=f.el('#'+id);input.value=String(v);input.dispatchEvent(new Event('input'));};
+ set('shadowStrength',0);set('brightness',70);set('saturation',126);
+ assert.deepEqual(f.calls.picture,[.7,0]);assert.equal(f.el('#classroom').style.filter,'saturate(126%)');
+ const restored=fixture(f.calls.saved.at(-1));
+ for(const [id,value] of [['brightness',70],['saturation',126],['shadowStrength',0]])
+  assert.equal(restored.el('#'+id+'-output').textContent,value+'%');
+ f.click('#picture-reset');assert.deepEqual(f.calls.picture,[1,1]);
+ assert.equal(f.el('#classroom').style.filter,'');
+ const next=f.calls.saved.at(-1);assert.equal(next.quality,'low');assert.equal(next.sfx,31);
+ assert.equal(next.brightness,100);assert.equal(next.saturation,100);assert.equal(next.shadowStrength,100);
+ const invalid=fixture({brightness:-4,saturation:1000,shadowStrength:'oops'});
+ assert.equal(invalid.el('#brightness-output').textContent,'50%');
+ assert.equal(invalid.el('#saturation-output').textContent,'180%');
+ assert.equal(invalid.el('#shadowStrength-output').textContent,'100%');
 });
