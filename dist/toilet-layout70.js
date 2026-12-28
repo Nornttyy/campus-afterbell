@@ -56,6 +56,8 @@ function cabinetBox(s,part,x1,x2,z1,z2,y1,y2){
  const c=cabinetFor(s);
  return localBox(s,'cabinet-'+part,cabinetX(s)-x2,cabinetX(s)-x1,cabinetZ(s)-z2,cabinetZ(s)-z1,c.bottom+y1,c.bottom+y2);
 }
+// The porcelain projects from the locker wall into the 6F corridor only.
+export const HALL_BASIN=Object.freeze(volume('washstand',11.72,12.44,-7.14,-6.06,.025,1.21));
 export function buildPlan(pattern,positions,columns=8,firstId=0){
  const stalls=Object.freeze(positions.map((s,id)=>Object.freeze({...s,id:firstId+id})));
  const seats=Object.freeze(stalls.map(s=>seatFor(s,pattern)));
@@ -69,6 +71,7 @@ export function buildPlan(pattern,positions,columns=8,firstId=0){
  });
  const c=cabinetFor(stalls[0]),half=c.width/2,depth=c.depth/2,inner=half-c.shelfThickness;
  const coach=c===coachCabinet,front=c.track.shelfFront;
+ if(!coach)fixed.push(HALL_BASIN);
  const solids=Object.freeze([...fixed,...stalls.flatMap(s=>[
   cabinetBox(s,'back',-half,half,coach?-.174:-depth,coach?-.146:-depth+c.shelfThickness,0,c.height),
   cabinetBox(s,'left',-half,-inner,-depth,depth,0,c.height),cabinetBox(s,'right',inner,half,-depth,depth,0,c.height),

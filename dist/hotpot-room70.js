@@ -1,9 +1,9 @@
-import {POT_MOUTH} from './hotpot-rules94.js?v=campus-334&rev=377';
+import {POT_MOUTH} from './hotpot-rules94.js?v=campus-334&rev=378';
 import {hotpotFood,setDish} from './hotpot-food94.js?v=campus-94&rev=206';
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 
-import {CORRIDOR} from './classroom-layout.js?v=campus-334&rev=377';
+import {CORRIDOR,ROLE_LOCKER} from './classroom-layout.js?v=campus-334&rev=378';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=360';
 export {HOTPOT_TABLE_SIZE,HOTPOT_TABLE_HEIGHT,HOTPOT_TABLES,HOTPOT_SEATS,HOTPOT_SCREENS,HOTPOT_SOLIDS} from './hotpot-layout70.js?v=campus-298&rev=360';
 // Trace each joinery section around the cut corners. The top's UVs are
@@ -75,8 +75,8 @@ function floorShade(size,cut,centreScale){
   const x=Math.abs(pos.getX(i)),z=Math.abs(pos.getZ(i));
   const contact=Math.max(x-.71*centreScale,z-.71*centreScale,(x+z-1.17*centreScale)*Math.SQRT1_2);
   const top=Math.max(x-radius,z-radius,(x+z-corner)*Math.SQRT1_2);
-  const ambient=.51*(1-T.MathUtils.smoothstep(top,-.76,.32));
-  const edge=.38*(1-T.MathUtils.smoothstep(contact,-.03,.17));
+  const ambient=.57*(1-T.MathUtils.smoothstep(top,-.67,.39));
+  const edge=.36*(1-T.MathUtils.smoothstep(contact,-.02,.16));
   color.setXYZW(i,1,1,1,ambient+edge);
  }
  g.setAttribute('color',color);return g;
@@ -86,8 +86,8 @@ function floorShade(size,cut,centreScale){
 function bowlGeometry(){
  const profile=[
   [0,0,.24],[.545,0,.24],[.56,.008,.27],[.565,.017,.33],
-  [.613,.022,.28],[.661,.042,.39],[.698,.071,.53],[.727,.11,.66],
-  [.746,.15,.72],[.758,.209,.88],[.761,.251,.91],[.765,.267,.77],
+  [.613,.022,.19],[.661,.042,.28],[.698,.071,.38],[.727,.11,.48],
+  [.746,.15,.59],[.758,.209,.76],[.761,.251,.84],[.765,.267,.53],
   [.766,.275,.94],[.742,.275,.94],[.738,.264,.8],[.728,.214,.45],[.696,.13,.45],[.64,.077,.43],[.55,.042,.35],[0,.042,.32]
  ];
  const geo=new T.LatheGeometry(profile.map(([x,y])=>new T.Vector2(x,y)),64);
@@ -139,7 +139,7 @@ export function createHotpotRoom({daylight,parent,box,mat,texture,bakeStatic,fin
  ownedTextures.add(veneer);veneer.wrapS=veneer.wrapT=T.RepeatWrapping;
  veneer.repeat.set(.5,1);veneer.anisotropy=4;
  const wood=material(finishes.veneer?'#ffe6b7':'#dda63e',{map:veneer,roughness:.42,vertexColors:true});
- const pedestal=material(finishes.veneer?'#aa6874':'#a74c2b',{map:veneer,roughness:.55,vertexColors:true});
+ const pedestal=material(finishes.veneer?'#934644':'#8a3c22',{map:veneer,roughness:.55,vertexColors:true});
  const screenWood=material(finishes.veneer?'#925969':'#96482b',{map:veneer,roughness:.51,vertexColors:true}),screenLight=material(finishes.veneer?'#ad7688':'#ae5939',{map:veneer,roughness:.57,vertexColors:true});
  // A single monochrome strip wraps the entire bowl. Lighter bands scatter
  // the window reflection a little more than the polished grooves between.
@@ -233,14 +233,18 @@ export function createHotpotRoom({daylight,parent,box,mat,texture,bakeStatic,fin
  const rebate=surfaceDetail(material('#683f2e',{roughness:.64}),'oak');
  const hall=new T.Group();hall.name='hotpot-corridor-wainscot';fixed.add(hall);
  if(menus){
-
-  for(const [i,z] of [-5.3,.02].entries()){
-   const frame=new T.Group();frame.name='hotpot-corridor-menu-'+i;frame.position.set(CORRIDOR.maxX-.056,2.15,z);frame.rotation.y=-Math.PI/2;hall.add(frame);
-   box(rebate,[0,0,0],[1.04,1.57,.046],null,frame);
-   box(silver,[0,0,.025],[.979,1.51,.012],null,frame);
-   const g=ownGeometry(new T.PlaneGeometry(.945,.945*1.5));
-   const print=surfaceDetail(material('#fff',{map:menus[i],roughness:.86}),'paper',.65);
-   render(g,print,[0,0,.034],frame);
+  // 28:37, looking directly at the lockers. Both menu prints share one
+  // wooden surround to the right of the phone, above the timber dado.
+  const frame=new T.Group(),w=1.04,h=w*1.5;
+  frame.name='hotpot-corridor-menu';
+  frame.position.set(CORRIDOR.maxX-.026,2.28,ROLE_LOCKER.z+1.98+.52+w);
+  frame.rotation.y=-Math.PI/2;hall.add(frame);
+  box(rebate,[0,0,0],[2*w+.15,h+.14,.046],null,frame);
+  box(silver,[0,0,.025],[2*w+.064,h+.055,.012],null,frame);
+  const g=ownGeometry(new T.PlaneGeometry(w,h));
+  for(const [i,image] of [menus[1],menus[0]].entries()){
+   const print=surfaceDetail(material('#fff',{map:image,roughness:.86}),'paper',.65);
+   render(g,print,[(i-.5)*(w+.017),0,.034],frame).name='hotpot-corridor-menu-'+i;
   }
  }
  if(bakeStatic){bakeStatic(fixed);fixed.traverse(o=>{if(o.isMesh)ownedGeometries.add(o.geometry);});}

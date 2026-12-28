@@ -27,13 +27,24 @@ test('two full-size seat pairs flank the same usable aisle on both decks',()=>{
   }
  }
 });
-test('the smaller storage leaves knee space and the hand follows the full sweep on every passenger row',()=>{
+test('paired storage stays inside the seat footprint and leaves the aisle, knees and hand sweep clear',()=>{
  const {width,depth,bottom,top}=COACH_STORAGE;
- assert.ok(width<pad.width*.62&&bottom>pad.top+.04&&top<pad.headTop-.30);
+ // The two cabinet fronts seen together on the upper deck leave a narrow
+ // reveal. Test the pair itself, not cabinets on opposite sides of the aisle.
+ assert.ok(width>=pad.width*.78&&width<=pad.width*.83);
+ assert.ok(bottom>pad.top+.04&&top<pad.headTop-.30);
+ const center=(BUS.body.maxZ+BUS.body.minZ)*.5;
  assert.ok(coachItemOffset(1)<-depth/2);
  for(const s of regular){
   const face=s.deskX-depth/2;
   const box=BUS_FURNITURE.find(o=>o.id==='seat-cabinet-'+s.id);
+  assert.ok(Math.abs(box.maxZ-box.minZ-width)<1e-6);
+  assert.ok(Math.abs((box.maxZ+box.minZ)*.5-s.z)<1e-6);
+  assert.ok(Math.min(Math.abs(box.minZ-center),Math.abs(box.maxZ-center))>=.70);
+  const mate=regular.find(o=>o.busDeck===s.busDeck&&o.x===s.x&&o.id!==s.id&&(o.z-center)*(s.z-center)>0);
+  assert.ok(mate,'a separate cabinet is present at the adjacent seat');
+  const gap=Math.abs(s.deskZ-mate.deskZ)-width;
+  assert.ok(gap>.18*width&&gap<.32*width);
   assert.ok(Math.abs(box.minX-face)<1e-6);
   assert.ok(face-s.x-pad.centerZ-pad.depth/2>.55);
   const player={...s,seatId:s.id,seatYaw:s.yaw-Math.PI,seated:true};

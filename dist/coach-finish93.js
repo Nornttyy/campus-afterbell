@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {BUS,BUS_SEATS,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,COACH_STORAGE,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=376';
+import {BUS,BUS_SEATS,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,COACH_STORAGE,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=378';
 import {sectionRandom} from './excursion-journey91.js?v=campus-93';
 
 // The steel T foot sits under the front half of the seat, with its toe
@@ -234,7 +234,7 @@ function passengerPads({width,depth,top,centerZ,headTop,thickness}){
   [-.232,.858,1.32,.47],[-.245,.868,1.4,.65],[-.337,.868,1.39,.60],
   [-.349,.862,1.23,.39],[-.381,.821,1.08,.23],[-.388,.806,.98],
   [-.388,.708,.87],[-.382,.691,.7],[-.342,.647,.49],[-.332,.642,.3]
- ],width*.561,true);
+ ],width*.602,true);
  return {back:cloth[0],head:cloth[1],piping:welt[0],lip:welt[1]};
 }
 
@@ -406,27 +406,27 @@ export function coachFloorOcclusion(c,w,h,deck){
  c.putImageData(image,0,0);
 }
 
-export function stationBay(i){
- const z=-5.24+i*3.11,wide=i===1||i===4;
- return {z,wide,opening:wide?2.85:2.11,centre:z+(wide?0:.34)};
-}
+// Looking out of the lift, the four lights of the station window appear
+// together between two poster walls. The glass and the floor projection
+// must share the same bounds so there is no sunlight through the posters.
+export const stationGlazing=Object.freeze({start:-1.94,end:2.46,lights:4,mullion:.068});
 
 export function stationSunlight(c,w,h){
  const x0=BUS.station.minX,x1=BUS.station.maxX,z0=BUS.station.minZ,z1=BUS.station.maxZ-.10;
  const px=x=>(x-x0)/(x1-x0)*w,pz=z=>(z-z0)/(z1-z0)*h;
- // Same five bays as the west wall. The first is the station door.
- c.fillStyle='rgba(54,67,72,.16)';c.fillRect(0,0,w,h);
- for(let bay=1;bay<5;bay++){
-  const {centre,opening}=stationBay(bay);
-  for(const pane of [-1,1]){
-   const mid=centre+pane*opening*.25,half=opening*.25-.05;
-   c.save();c.globalCompositeOperation='destination-out';c.filter='blur(4px)';c.fillStyle='#000';
-   c.beginPath();c.moveTo(px(x0)-8,pz(mid-half));c.lineTo(px(x0+3.73),pz(mid-half-1.22));
-   c.lineTo(px(x0+3.73),pz(mid+half-1.22));c.lineTo(px(x0)-8,pz(mid+half));c.closePath();c.fill();c.restore();
-   c.save();c.filter='blur(5px)';
-   const beam=c.createLinearGradient(0,0,px(x0+3.73),0);beam.addColorStop(0,'rgba(255,243,202,.22)');beam.addColorStop(1,'rgba(255,243,202,.07)');
-   c.fillStyle=beam;c.fill();c.restore();
-  }
+ const {start,end,lights,mullion}=stationGlazing;
+ const pitch=(end-start)/lights;
+ c.fillStyle='rgba(49,55,53,.22)';c.fillRect(0,0,w,h);
+ // Project from the right-hand bank seen on leaving the lift, leaving
+ // both the dark threshold and the narrow band under the sill in shade.
+ const beam=c.createLinearGradient(px(x1),0,px(x1-3.76),0);
+ beam.addColorStop(0,'rgba(255,248,221,.31)');beam.addColorStop(1,'rgba(255,247,210,.12)');
+ for(let i=0;i<lights;i++){
+  const a=start+i*pitch+mullion*.5,b=a+pitch-mullion;
+  c.beginPath();c.moveTo(px(x1-.63),pz(a-.17));c.lineTo(px(x1-3.76),pz(a-.97));
+  c.lineTo(px(x1-3.76),pz(b-.97));c.lineTo(px(x1-.63),pz(b-.17));c.closePath();
+  c.save();c.globalCompositeOperation='destination-out';c.filter='blur(3px)';c.fillStyle='#000';c.fill();c.restore();
+  c.save();c.filter='blur(4px)';c.fillStyle=beam;c.fill();c.restore();
  }
  for(const [ax,ay,bx,by] of [[0,0,w*.075,0],[w,0,w*.88,0],[0,0,0,h*.026],[0,h,0,h*.973]]){
   const shade=c.createLinearGradient(ax,ay,bx,by);shade.addColorStop(0,'rgba(42,51,49,.27)');shade.addColorStop(1,'transparent');

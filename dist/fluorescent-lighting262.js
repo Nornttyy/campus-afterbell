@@ -77,7 +77,7 @@ function bake(rooms,previous=null,desksOnly=true){
 }
 
 const header=`
- uniform bool schoolTubesOn;
+ uniform bool schoolTubesOn,staffTubesOnly;
  uniform highp sampler3D schoolTubeField;
  uniform vec4 schoolTubeRoomA,schoolTubeRoomB,schoolClassBounds;
  uniform vec3 schoolTubeStep,schoolTubeBias;
@@ -92,7 +92,7 @@ function bounds(target,room){
 
 export function createFluorescentLighting(campusRooms,assets){
  const uniforms={
-  schoolTubesOn:{value:false},schoolTubeField:{value:null},schoolTubeRoomA:{value:new T.Vector4()},schoolTubeRoomB:{value:new T.Vector4()},
+  schoolTubesOn:{value:false},staffTubesOnly:{value:false},schoolTubeField:{value:null},schoolTubeRoomA:{value:new T.Vector4()},schoolTubeRoomB:{value:new T.Vector4()},
   schoolTubeStep:{value:new T.Vector3()},schoolTubeBias:{value:new T.Vector3()},schoolStationOffset:{value:0},schoolTubeHeights:{value:new T.Vector3()},
   schoolClassBounds:{value:new T.Vector4()},schoolClassLift:{value:0},schoolClassOutput:{value:1}
  };
@@ -116,7 +116,10 @@ export function createFluorescentLighting(campusRooms,assets){
  function activate(day,map,classroomLift=0,suspensionDrop=0){
   const plan=map==='bus'?plans.station:plans.campus;
   uniforms.schoolTubesOn.value=Boolean(day&&plan);
-  if(!day||!plan)return;
+  // The classroom breaker does not cut power to the staffroom. Keep
+  // that circuit on its own bounds, including first load on a dark floor.
+  uniforms.staffTubesOnly.value=Boolean(!day&&plan?.rooms[1]&&(map==='night'||map==='dorm'));
+  if(!plan||(!day&&!uniforms.staffTubesOnly.value))return;
   // On a room change the transverse bank has to light the entire front
   // wall. Reuse the volume and shader bindings, including on the way back.
   if(plan===plans.campus&&mainTubes){
@@ -131,7 +134,7 @@ export function createFluorescentLighting(campusRooms,assets){
   // the room even when two floors share the same baked texture.
   uniforms.schoolClassLift.value=(classroomLift??0)-suspensionDrop;
   uniforms.schoolTubeHeights.value.z=(plan.rooms[2]?.height??0)+.035+suspensionDrop;
-  uniforms.schoolClassOutput.value=map==='cleanup'?.43:1;
+  uniforms.schoolClassOutput.value=map==='cleanup'?.29:map==='tiered'?.82:map==='computer'?.86:1;
   if(!plan.field){plan.field=bake(plan.rooms);assets.add(plan.field.texture);}
   if(plan===selected)return;
   selected=plan;
@@ -143,7 +146,10 @@ export function createFluorescentLighting(campusRooms,assets){
   bounds(uniforms.schoolTubeRoomA.value,plan.rooms[0]);bounds(uniforms.schoolTubeRoomB.value,plan.rooms[1]);
  }
  function bindMaterial(m){
-  if(!m||bound.has(m)||!(m.isMeshStandardMaterial||m.isMeshLambertMaterial)||m.userData.characterNight||
+  // A night rig only needs the volume on maps with an independently
+  // powered office. Preview rigs without a room keep their unlit shader.
+  if(!m||bound.has(m)||!(m.isMeshStandardMaterial||m.isMeshLambertMaterial)||
+     (m.userData.characterNight&&!uniforms.staffTubesOnly.value)||
      (m.transparent&&m.opacity<.55))return;
   bound.add(m);
   const previous=m.onBeforeCompile,key=m.customProgramCacheKey();
@@ -155,25 +161,30 @@ export function createFluorescentLighting(campusRooms,assets){
    // vViewPosition includes batching, instancing and skinning. Reconstructing
    // from it also works in the surveillance and handheld camera views.
    shader.fragmentShader=header+shader.fragmentShader.replace('#include <opaque_fragment>',`
-    if(schoolTubesOn){
+    if(schoolTubesOn||staffTubesOnly){
      vec3 p=cameraPosition-vViewPosition*mat3(viewMatrix);p.x-=schoolStationOffset;
      bool inClass=inTubeRoom(p.xz,schoolClassBounds);
-     if(p.y>-.035&&((inClass&&p.y<schoolTubeHeights.z+schoolClassLift)||
-         (p.y<schoolTubeHeights.x&&inTubeRoom(p.xz,schoolTubeRoomA))||
-         (p.y<schoolTubeHeights.y&&inTubeRoom(p.xz,schoolTubeRoomB)))){
+     bool staff=p.y<schoolTubeHeights.y&&inTubeRoom(p.xz,schoolTubeRoomB);
+     bool powered=schoolTubesOn&&((inClass&&p.y<schoolTubeHeights.z+schoolClassLift)||
+         (p.y<schoolTubeHeights.x&&inTubeRoom(p.xz,schoolTubeRoomA)));
+     if(p.y>-.035&&(powered||staff)){
       if(inClass)p.y-=schoolClassLift;
       vec4 field=texture(schoolTubeField,p*schoolTubeStep+schoolTubeBias);
       vec3 n=normal*mat3(viewMatrix);
       float direct=max(0.,dot(n,field.rgb*2.-1.));
       vec3 lamp=vec3(.975,1.,1.)*${cap.toFixed(1)}*field.a*(.19+.91*direct);
-      if(inClass)lamp*=schoolClassOutput;
+      if(staffTubesOnly){
+       // Four overhead pairs and warm plaster return. Leave contrast
+       // between the shelf, desk top and sheltered floor below it.
+       lamp=vec3(1.,.97,.87)*(.76+field.a*(1.25+4.1*direct));
+      }else if(inClass)lamp*=schoolClassOutput;
       // Convert tube irradiance to diffuse radiance in the same units as the daylight pass.
       outgoingLight+=lamp*RECIPROCAL_PI*${m.isMeshStandardMaterial?'material.diffuseColor':'diffuseColor.rgb*.64'};
      }
     }
     #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey=()=>key+'-fluorescent270';m.needsUpdate=true;
+  m.customProgramCacheKey=()=>key+'-fluorescent378';m.needsUpdate=true;
  }
  function bind(root){root.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material])bindMaterial(m);});}
  return {activate,bind,setClassroomDesks,registerStation(room){plans.station={rooms:[room]};},
