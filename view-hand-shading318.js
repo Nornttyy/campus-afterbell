@@ -189,6 +189,8 @@ export function useViewHandShadows(mesh,teacher){
     if(part.isMesh)part.material=Array.isArray(part.material)?part.material.map(shade):shade(part.material);
    });
   }
+  bind(props.smoke,new Vector4(.043,.079,.043,1));
+  bind(props.flash,new Vector4(.045,.085,.045,1));
   bind(props.drink,new Vector4(.033,.053,.033,1));
   bind(props.burger,new Vector4(.059,.034,.059,1));
   bind(props.lunch,new Vector4(.106,.025,.076,0));
