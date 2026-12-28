@@ -3,7 +3,7 @@ import * as T from './vendor/three.module.js';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=360';
 import {SERVING_SOLIDS} from './upper-floors85.js?v=campus-296&rev=296';
 import {toiletPlanForSeats,TOILET_STALL_SIZE,stallPoint} from './toilet-layout70.js?v=campus-299&rev=334';
-import {CLASSROOM,CLASS_TURN,PODIUM,CORRIDOR,OFFICE,teachingRoomHeight,hasWideCourtyard,floorTiles} from './classroom-layout.js?v=campus-334&rev=364';
+import {CLASSROOM,CLASS_TURN,PODIUM,CORRIDOR,OFFICE,teachingRoomHeight,hasWideCourtyard,floorTiles} from './classroom-layout.js?v=campus-334&rev=367';
 // The three colour channels store window bounce near the floor, window bounce
 // at eye height, and light near the suspended tubes in each room. One bilinear
 // lookup covers the architecture on both desktop and touch devices.
@@ -174,7 +174,7 @@ function makeSeatShade(assets){
      if(map==='classroom'){
       // The tray is lower than the writing surface. The stool sits lower
       // still, so its occlusion falls off over a much shorter distance.
-      panel(seat.deskX,seat.deskZ,yaw,.57,.387,.585,.60);
+      panel(seat.deskX,seat.deskZ,yaw,.57,.387,.635,.61);
      }else{
       footprint(seat.deskX,seat.deskZ,yaw,.43,.24,.45,seat.standing ? .27 : .42);
       footprint(seat.deskX,seat.deskZ,yaw,.35,.16,.53,.28);
@@ -184,7 +184,7 @@ function makeSeatShade(assets){
    }
    // During cleanup the chair rests upside down on the desk.
    if(!seat.standing){
-    if(map==='classroom')panel(seat.x,seat.z,yaw,.244,.217,.404,.48);
+    if(map==='classroom')panel(seat.x,seat.z,yaw,.244,.217,.431,.51);
     else footprint(seat.x,seat.z,yaw,.42,.40,.55);
     // The tubular chair is slightly deeper behind the seat centre.
     supports.push([seat.x,seat.z,.225,flat?[-.277,.224]:[-.25,.25]]);
@@ -367,7 +367,7 @@ const finishes={
     // the returns the floor contributes a warmer, weaker secondary light.
     float rim=1.-smoothstep(.08,.52,min(abs(p88.x-${f(CLASSROOM.minX)}),abs(p88.x-${f(CLASSROOM.maxX)})));
     float reveal=rim*(1.-smoothstep(.14,.94,abs(p88.y-3.64)));
-    diffuseColor.rgb*=mix(vec3(.789,.819,.861),vec3(.66,.753,.795),reveal);
+    diffuseColor.rgb*=mix(vec3(.84,.86,.875),vec3(.715,.812,.86),reveal);
     cove=max(cove,1.-smoothstep(.19,1.22,schoolCeilingY-p88.y));
    }
    if(classroomDay){
@@ -375,7 +375,7 @@ const finishes={
     // Reflected window light fades into each return. The small strip
     // above the skirting stays a little darker than the upper plaster.
     float lowWall=1.-smoothstep(.10,1.06,p88.y);
-    diffuseColor.rgb*=mix(vec3(1.),vec3(.80,.78,.72),lowWall);
+    diffuseColor.rgb*=mix(vec3(1.),vec3(.87,.84,.78),lowWall);
     diffuseColor.rgb*=mix(vec3(1.07,1.00,.944),vec3(1.02,1.02,1.01),day88);
     diffuseColor.rgb*=mix(vec3(.948,.904,.87),vec3(1.,1.,1.01),day88)*mix(.95,1.02,floorBounce);
    }
@@ -434,7 +434,8 @@ const finishes={
      if(dayRoom)sizeContrast+=.24*belowDesk;
      // Keep small dark aggregate legible on the shaded side of the aisle.
      float chip=1.-smoothstep(-.19,-.10,dot(fleck,vec3(.27,.60,.13)));
-     diffuseColor.rgb=max(vec3(.065),cement+fleck*(mix(.155,.38,sizeContrast)+.095*chip));
+     float detail=dayRoom?mix(.20,.49,sizeContrast)+.14*chip:mix(.155,.38,sizeContrast)+.095*chip;
+     diffuseColor.rgb=max(vec3(.065),cement+fleck*detail);
     }
     float grey=dot(diffuseColor.rgb,vec3(.27,.60,.13));
     diffuseColor.rgb=mix(vec3(grey),diffuseColor.rgb,.40)*vec3(1.11,1.105,1.08);
@@ -449,7 +450,7 @@ const finishes={
      // A contact only attenuates the surface immediately next to a tip.
      // Do not offset it a second time with the directional shadow.
      float contact=texture2D(footContacts,seatUv).r;
-     diffuseColor.rgb*=1.-.51*contact;
+     diffuseColor.rgb*=1.-.44*contact;
      roughnessFactor=max(.67,roughnessFactor);
     }else{
      diffuseColor.rgb*=mix(vec3(.95,.94,.88),vec3(1.084,1.08,1.04),pool)*(1.0-belowDesk*.59);
@@ -796,8 +797,8 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[])
         float grazing=1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.);
         float sheen=grazing*grazing*grazing*grazing;
         float sky=diffuseShelter*diffuseShelter;
-        float steep=.405+.595*sky;
-        float shallow=.38+.62*diffuseShelter;
+        float steep=.365+.635*sky;
+        float shallow=.355+.645*diffuseShelter;
         float fill=mix(steep,shallow,sheen);
         // A soft grazing reflection from the pale walls lifts both shaded
         // and exposed stone. Keep it attenuated by the occlusion above.
@@ -806,7 +807,7 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[])
         float reach=1.-smoothstep(3.,6.,length(vViewPosition));
         fill*=1.+.32*smoothstep(.714,.850,grazing)*reach;
         returnedLight*=mix(vec3(1.62,1.647,1.435),vec3(1.735,1.53,1.43),openFloor)*fill;
-        reflectedLight.directDiffuse*=mix(.055,.192,openFloor*openFloor);
+        reflectedLight.directDiffuse*=mix(.082,.24,openFloor*openFloor);
         reflectedLight.directSpecular*=.16;
         // Rough stone picks up a broad, faint reflection of the side
         // windows. Project the eye ray onto the glass independently of the

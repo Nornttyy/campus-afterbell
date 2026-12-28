@@ -1,7 +1,7 @@
 import {isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
 import {World, SAPBroadphase, ObjectCollisionMatrix, Body, Vec3, Box, Sphere, Cylinder, Quaternion, Plane} from './vendor/cannon-es-0.20.0.min.js';
-import {projectileVolumes} from './smoke-physics.js?v=campus-334&rev=364';
-import {mapBounds, mapKind, PODIUM, CLASS_TURN, turnedClass, floorTiles} from './classroom-layout.js?v=campus-334&rev=364';
+import {projectileVolumes} from './smoke-physics.js?v=campus-334&rev=367';
+import {mapBounds, mapKind, PODIUM, CLASS_TURN, turnedClass, floorTiles} from './classroom-layout.js?v=campus-334&rev=367';
 import {BUS,busPropDeck} from './bus-layout86.js?v=campus-299&rev=360';
 import {BASIN} from './pool-layout.js?v=campus-117&rev=180';
 

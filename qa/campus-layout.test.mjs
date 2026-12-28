@@ -132,11 +132,19 @@ test('ordinary pupils face the board with the hall to their right and can walk i
 });
 
 test('the rear group closes the facing aisle, and paired banks keep both walkways open',()=>{
- const seats=createSeatLayout(6,'facing-aisle','classroom'),rear=seats.filter(s=>s.deskZ>4);
+ const seats=createSeatLayout(6,'facing-aisle','classroom'),rear=seats.filter(s=>s.deskZ>4&&Math.abs(s.deskX)<1.5);
  assert.equal(seats.length,28);assert.equal(rear.length,4);
  assert.equal(new Set(rear.map(s=>s.deskX)).size,2);
  assert.equal(new Set(rear.map(s=>s.deskZ)).size,2);
  for(const s of rear)assert.ok(Math.abs(s.deskX)<1&&Math.abs(s.z-5.25)>Math.abs(s.deskZ-5.25));
+ const endRow=seats.filter(s=>s.deskZ>4);
+ assert.equal(endRow.length,12);
+ assert.deepEqual(endRow.filter(s=>Math.abs(s.deskX)<1.5),rear);
+ for(const s of endRow){
+  assert.ok(Math.abs(s.x-s.deskX)<.001);
+  assert.ok(endRow.some(t=>t.id!==s.id&&Math.abs(t.deskX-s.deskX)<.001&&Math.abs(t.deskZ-s.deskZ)>.84&&Math.cos(t.yaw-s.yaw)<-.99));
+ }
+ for(const s of seats.filter(s=>s.deskZ<=4))assert.ok(Math.abs(s.z-s.deskZ)<.001);
  for(const map of ['classroom','cleanup']){
   const banks=createSeatLayout(73,'pairs',map);
   assert.equal(banks.length,30);
