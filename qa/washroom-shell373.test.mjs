@@ -51,6 +51,7 @@ test('toilet wall trim leaves both doorways and corridor windows clear',t=>{
  assert.equal(high.length,6);
  for(const pane of high){
   assert.ok(bounds(pane).min.y>2.8&&pane.material.transparent);
+  assert.equal(pane.material.opacity,.76);
   assert.ok(!pane.castShadow&&!pane.material.depthWrite);
  }
 });

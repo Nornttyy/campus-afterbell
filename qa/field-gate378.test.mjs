@@ -72,7 +72,9 @@ test('no low wall or wire covers the field corridor, while the other perimeter s
   const fence=meshes.filter(o=>o.material?.name==='playground-wire');
   for(const z of [-8,-4,0,4,7]){
    assert.equal(across(z,3.15).intersectObjects(fence,false).length,0);
-   assert.equal(across(z,1.8).intersectObjects(meshes,false).length,0);
+   // Check below the centre print as well as through the four openings.
+   assert.equal(across(z,1.2).intersectObjects(meshes,false).length,0);
+   if(z!==0)assert.equal(across(z,1.8).intersectObjects(meshes,false).length,0);
   }
   const {minX,maxX,minZ,maxZ}=field.layout.bounds;
   for(const [x,z,dx,dz] of [[minX+1,0,-1,0],[0,minZ+1,0,-1],[0,maxZ-1,0,1],[maxX-1,-21,1,0],[maxX-1,21,1,0]]){
@@ -80,6 +82,41 @@ test('no low wall or wire covers the field corridor, while the other perimeter s
    assert.ok(ray.intersectObjects(fence,false).length,'missing perimeter at '+[x,z]);
   }
  }finally{field.dispose()}
+});
+
+test('from the track, four landscape prints sit on solid wall clear of both doors and window bays',t=>{
+ const {campus,scene,dispose}=campusScene();t.after(dispose);
+ campus.setMap('playground');
+ campus.setDoors({map:'playground',frontDoorClosed:true,rearDoorClosed:true,doorMotion:pose(0)});
+ // Keep the image URLs in the node scene, where the loader normally returns no print.
+ t.mock.method(T.TextureLoader.prototype,'load',url=>Object.assign(new T.Texture(),{name:url}));
+ const before=Object.getOwnPropertyDescriptor(globalThis,'document');
+ let field;
+ try{
+  globalThis.document={createElement:()=>({getContext:()=>({fillText(){},fillRect(){}})})};
+  field=createPlaygroundRoom({includeBackground:false,includeSky:false});
+ }finally{
+  if(before)Object.defineProperty(globalThis,'document',before);else delete globalThis.document;
+ }
+ t.after(()=>field.dispose());
+ scene.add(field.group);scene.updateMatrixWorld(true);
+ const meshes=[];
+ scene.traverseVisible(o=>{if(o.isMesh)meshes.push(o)});
+ const openings=meshes.filter(o=>o.name==='pale-blue-interior-pane').map(o=>new T.Box3().setFromObject(o));
+ openings.push(...Array.from(campus.doors.values(),o=>new T.Box3().setFromObject(o)));
+ assert.equal(openings.length,10);
+ for(const z of [-16.37,-10.46,-.7,11]){
+  const [hit,wall]=across(z,1.9,-1).intersectObjects(meshes,false);
+  assert.equal(hit?.object.material.userData.printAspect,3,'missing field-facing poster at '+z);
+  assert.match(hit.object.material.map.name,/\/assets\/posters\/.+\.webp$/);
+  assert.ok(wall&&wall.distance>hit.distance&&wall.distance-hit.distance<.04,'print needs a backing wall at '+z);
+  // Prints share a mesh. The struck triangle spans the complete rectangular sheet.
+  const {a,b,c}=hit.face;
+  const bounds=new T.Box3().setFromPoints([a,b,c].map(i=>hit.object.localToWorld(new T.Vector3().fromBufferAttribute(hit.object.geometry.attributes.position,i))));
+  const size=bounds.getSize(new T.Vector3());
+  assert.ok(Math.abs(size.z/size.y-3)<.001,'stretched artwork at '+z);
+  for(const box of openings)assert.ok(bounds.max.z<box.min.z||bounds.min.z>box.max.z,'poster covers an opening at '+z);
+ }
 });
 
 test('the bell opens the field front only, then a pupil can open the rear and walk through either way',()=>{

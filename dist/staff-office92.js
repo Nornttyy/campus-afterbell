@@ -80,7 +80,8 @@ export function fitOfficeInterior({certificate=null,parent,B,rounded,mat,mesh,te
   const fade=c.createLinearGradient(0,0,w*.21,h);fade.addColorStop(0,'#bcd4d4');fade.addColorStop(.47,'#90adb0');fade.addColorStop(1,'#b4c8c4');c.fillStyle=fade;c.fillRect(0,0,w,h);
 
  });
- const windowGlass=mat('#abc2c2',{map:windowVeil,transparent:true,opacity:.36,depthWrite:false,roughness:.38});
+ const windowGlass=mat('#abc2c2',{map:windowVeil,transparent:true,opacity:.45,depthWrite:false,roughness:.38});
+ windowGlass.name='staffroom-window-glass';
  const facet=(m,x,y,z,w,h)=>put(m,x,y,z,w,h,.078);
  put(edge,middle,sill-.05,maxZ-.10,windowWidth+.19,.064,.27);
  const sashWidth=windowWidth/5;
@@ -127,11 +128,5 @@ export function fitOfficeInterior({certificate=null,parent,B,rounded,mat,mesh,te
   mesh(paperGeo,ink,[xWall-.031,3.53,z],[1,1,1],[0,-Math.PI/2,0],parent);
  }
  const dial=clock.clone(true);dial.name='staffroom-wall-clock';dial.rotation.y=Math.PI/2;dial.position.set(minX+.06,3.63,maxZ-.64);parent.add(dial);
- const frost=texture(192,256,(c,w,h)=>{
-  const g=c.createLinearGradient(0,h,w,0);g.addColorStop(0,'#8ebbbc');g.addColorStop(.46,'#b5d5d6');g.addColorStop(1,'#d1e7e2');c.fillStyle=g;c.fillRect(0,0,w,h);
-  let seed=345;for(let i=0;i<5300;i++){seed=seed*16807%2147483647;const x=seed%w;seed=seed*16807%2147483647;const y=seed%h;c.fillStyle=i%2?'rgba(65,104,106,.055)':'rgba(255,255,255,.10)';c.fillRect(x,y,1,1);}
- });
- const doorGlass=mat('#ccdbde',{map:frost,roughness:.65});
- doorGlass.name='staffroom-opaque-door-glass';
- return doorGlass;
+ return windowGlass;
 }

@@ -156,20 +156,38 @@ test('only visible interior glass scatters the view and leaving the ordinary day
  }finally{dispose();}
 });
 
-test('both office door leaves block sight in day and night, while classroom glazing transmits light',()=>{
+test('both door leaves share the eye-level window finish across school floors and day/night changes',()=>{
  const {scene,campus,dispose}=campusScene();
  try{
-  for(const active of [true,false]){
-   campus.setDaylight(active);
+  for(const map of ['classroom','night','playground','tiered','computer','toilet','hotpot','cafeteria','exam','cleanup','classroom']){
+   campus.setMap(map);campus.setNight(map==='night');campus.setDaylight(map!=='night');
+   scene.updateMatrixWorld(true);
+   const office=[],lower=[],upper=[];
+   scene.traverseVisible(o=>{
+    if(o.material?.name==='staffroom-window-glass'&&!o.name.startsWith('staffroom-'))office.push(o.material);
+    if(o.name==='pale-blue-interior-pane'){
+     const bounds=new T.Box3().setFromObject(o);
+     (bounds.min.y<2.3?lower:upper).push(o.material);
+    }
+   });
+   assert.equal(office.length,5,map);
+   assert.ok(lower.length&&upper.length,map);
+   for(const [panes,opacity] of [[office,.45],[lower,.58],[upper,.48]]){
+    for(const m of panes){
+     assert.equal(m.opacity,opacity,map);
+     assert.ok(m.transparent&&!m.depthWrite,map);
+    }
+   }
    assert.equal(campus.officeDoors.length,2);
    for(const door of campus.officeDoors){
-    const panes=[];door.traverse(o=>{if(o.material?.name==='staffroom-opaque-door-glass')panes.push(o);});
-    assert.equal(panes.length,1);
-    const material=panes[0].material;
-    assert.equal(material.opacity,1);assert.equal(material.transparent,false);assert.equal(material.depthWrite,true);
+    const material=door.getObjectByName('staffroom-door-glass').material;
+    assert.ok(office.every(m=>m===material),map);
    }
-   const classroomGlass=scene.getObjectByName('pale-blue-interior-pane').material;
-   assert.ok(classroomGlass.transparent&&classroomGlass.opacity<.6);
+   assert.equal(campus.doors.size,2);
+   for(const door of campus.doors.values()){
+    const material=door.getObjectByName('classroom-door-glass').material;
+    assert.ok(lower.every(m=>m===material),map);
+   }
   }
  }finally{dispose();}
 });

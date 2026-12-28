@@ -16,7 +16,7 @@ test('staffroom leaves, solid lower panels, fixed lights and collision span shar
    const panel=door.getObjectByName('staffroom-door-lower-panel');
    assert.equal(panel.material.map.name,'classroom-door-paint');
    assert.ok(Math.abs(panel.scale.z-width)<1e-6);
-   assert.equal(door.getObjectByName('staffroom-door-glass').material.transparent,false);
+   assert.ok(panes.every(p=>p.material===door.getObjectByName('staffroom-door-glass').material));
   }
   const fixed=panes.map(p=>p.getWorldPosition(new T.Vector3()));
   for(const amount of [0,.25,.50,.75,1]){
