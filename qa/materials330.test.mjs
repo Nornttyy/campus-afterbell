@@ -84,7 +84,7 @@ test('school doors keep a continuous flat print on both faces around the frosted
   for(const door of campus.doors.values()){
    const pane=door.getObjectByName('classroom-door-glass');
    assert.equal(tile(pane.material),undefined);
-   assert.equal(pane.material.opacity,.58);
+   assert.equal(pane.material.opacity,.67);
    assert.ok(compile(pane.material).uniforms.campusDay88);
    const lower=door.getObjectByName('classroom-door-lower-panel');
    assert.equal(tile(lower.material).name,'campus-detail-enamel');

@@ -128,29 +128,39 @@ test('daylight comes through real openings and follows both rows of hall fixture
  }finally{dispose();}
 });
 
-test('only visible interior glass scatters the view and leaving the ordinary day restores its materials',()=>{
+test('school and courtyard glass scatter only when visible and restore normal blending outside daylight',()=>{
  const {scene,campus,dispose}=campusScene();
  try{
-  const pane=scene.getObjectByName('pale-blue-interior-pane').material;
-  const clear=scene.getObjectByName('clear-exterior-pane').material;
+  const panes=[
+   scene.getObjectByName('pale-blue-interior-pane').material,
+   scene.getObjectByName('clear-exterior-pane').material,
+   scene.getObjectByName('staffroom-door-glass').material
+  ];
   const lights=scene.getObjectByName('daytime-paired-hall-lights'),single=scene.getObjectByName('single-row-hall-lights');
   const panels=scene.getObjectByName('corridor-lower-wall-panels');
   const camera=new T.PerspectiveCamera(45,1.66,.08,70);
   camera.position.set(0,1.65,0);
-  function seesGlass(x){
-   camera.lookAt(x,1.65,0);camera.updateMatrixWorld();
+  function seesGlass(x,y=1.65){
+   camera.lookAt(x,y,0);camera.updateMatrixWorld();
    return campus.daylight.glassInView(camera);
   }
   for(let repeat=0;repeat<2;repeat++){
    campus.setDaylight(true);
    assert.equal(seesGlass(7.3),true);
-   assert.equal(seesGlass(-6.65),false);
-   assert.equal(pane.blending,T.CustomBlending);assert.equal(pane.blendDstAlpha,T.ZeroFactor);
-   assert.equal(clear.blending,T.NormalBlending);
+   assert.equal(seesGlass(-6.65),true);
+   assert.equal(seesGlass(0,0),false,'looking at the floor should not run the glass pass');
+   for(const pane of panes){
+    assert.equal(pane.blending,T.CustomBlending);
+    assert.equal(pane.blendDstAlpha,T.ZeroFactor);
+   }
    assert.equal(lights.visible,true);assert.equal(single.visible,false);assert.equal(panels.visible,false);
    campus.setDaylight(false);
    assert.equal(seesGlass(7.3),false);
-   assert.equal(pane.blending,T.NormalBlending);assert.equal(pane.blendDstAlpha,null);
+   assert.equal(seesGlass(-6.65),false);
+   for(const pane of panes){
+    assert.equal(pane.blending,T.NormalBlending);
+    assert.equal(pane.blendDstAlpha,null);
+   }
    assert.equal(lights.visible,false);assert.equal(single.visible,true);assert.equal(panels.visible,true);
   }
  }finally{dispose();}
@@ -172,7 +182,7 @@ test('both door leaves share the eye-level window finish across school floors an
    });
    assert.equal(office.length,5,map);
    assert.ok(lower.length&&upper.length,map);
-   for(const [panes,opacity] of [[office,.45],[lower,.58],[upper,.48]]){
+   for(const [panes,opacity] of [[office,.54],[lower,.67],[upper,.57]]){
     for(const m of panes){
      assert.equal(m.opacity,opacity,map);
      assert.ok(m.transparent&&!m.depthWrite,map);

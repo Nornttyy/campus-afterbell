@@ -80,9 +80,9 @@ export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInV
     const mesh=new T.Mesh(bounds,material);mesh.frustumCulled=false;volumeScene.add(mesh);pool.push(mesh);return mesh;
   }
   const composite=new T.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:true,
-    uniforms:{colorMap:{value:opaque.texture},smokeMap:{value:mist.texture},depthMap:{value:opaque.depthTexture},projectionInverse:{value:new T.Matrix4()},projection:{value:new T.Matrix4()},screenSize:{value:new T.Vector2()},smokeActive:{value:0},edgeAA:{value:edgeStrength},contactStrength:{value:.52},frostedGlass:{value:false}},
+    uniforms:{colorMap:{value:opaque.texture},smokeMap:{value:mist.texture},depthMap:{value:opaque.depthTexture},projectionInverse:{value:new T.Matrix4()},projection:{value:new T.Matrix4()},screenSize:{value:new T.Vector2()},smokeActive:{value:0},edgeAA:{value:edgeStrength},contactStrength:{value:.52},frostedGlass:{value:false},paneTaps:{value:12}},
     vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader:`uniform sampler2D colorMap,smokeMap,depthMap;uniform mat4 projectionInverse,projection;uniform vec2 screenSize;uniform float smokeActive,contactStrength,edgeAA;uniform bool frostedGlass;varying vec2 v;
+    fragmentShader:`uniform sampler2D colorMap,smokeMap,depthMap;uniform mat4 projectionInverse,projection;uniform vec2 screenSize;uniform float smokeActive,contactStrength,edgeAA;uniform bool frostedGlass;uniform int paneTaps;varying vec2 v;
       vec3 surface(vec2 uv){float d=texture2D(depthMap,clamp(uv,vec2(.001),vec2(.999))).r;vec2 xy=(uv*2.-1.)*vec2(projectionInverse[0][0],projectionInverse[1][1])+projectionInverse[3].xy;
         float w=projectionInverse[2][3]*(d*2.-1.)+projectionInverse[3][3];
         return vec3(xy,projectionInverse[3][2])/w;}
@@ -107,12 +107,16 @@ export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInV
         return 1.-clamp(occlusion*(3.0/16.)*strength,0.,.42);
       }
       vec3 diffusePane(vec3 centre){
-        vec3 sum=centre*2.;float weights=2.;
-        for(int i=0;i<6;i++){
-          float j=float(i)+.5,a=j*2.39996323,r=sqrt(j/6.);
-          vec2 offset=vec2(cos(a),sin(a))*r*min(2.5,screenSize.y*.0035)/screenSize;
+        // Scatter in a disk in screen space. Renormalize at the seals so
+        // a bright window cannot wash out a mullion or a nearby face.
+        vec2 radius=min(6.5,screenSize.y*.0065)/screenSize;
+        vec3 sum=centre;float weights=1.;
+        for(int i=0;i<paneTaps;i++){
+          float r2=(float(i)+.5)/float(paneTaps);
+          float a=float(i)*2.39996323;
+          vec2 offset=vec2(cos(a),sin(a))*sqrt(r2)*radius;
           vec4 tap=texture2D(colorMap,clamp(v+offset,vec2(0.),vec2(1.)));
-          float w=(1.-smoothstep(.08,.85,tap.a))*(1.-.55*r*r);
+          float w=(1.-smoothstep(.08,.85,tap.a))*(1.-.75*r2);
           sum+=w*tap.rgb;weights+=w;
         }
         return sum/weights;
@@ -175,6 +179,8 @@ export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInV
     inverse.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse);
     composite.uniforms.colorMap.value=colourTarget.texture;composite.uniforms.depthMap.value=colourTarget.depthTexture;
     composite.uniforms.frostedGlass.value=frost;
+    // Keep the original six reads on low quality and small monitor feeds.
+    composite.uniforms.paneTaps.value=low||samples===0?6:12;
     composite.uniforms.edgeAA.value=colourTarget===glassOnly ? singleSampleAA : edgeStrength;
     composite.uniforms.projectionInverse.value.copy(camera.projectionMatrixInverse);composite.uniforms.projection.value.copy(camera.projectionMatrix);composite.uniforms.screenSize.value.copy(size);composite.uniforms.smokeActive.value=hasVolume?1:0;
     // Deepen narrow contacts at fixtures and furniture without widening

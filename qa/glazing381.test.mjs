@@ -20,7 +20,8 @@ test('each dorm door has one night pane matching the end window and solid paint 
  for(const [id,door] of room.doors){
   const window=scene.getObjectByName('dorm-end-window-'+id);
   const [pane]=materialsAlong(window,[.59,-.30,-.28],[0,0,1]);
-  assert.ok(pane.transparent&&pane.opacity>0&&pane.opacity<1);
+  assert.ok(pane.transparent&&!pane.depthWrite);
+  assert.equal(pane.opacity,.83);
   for(const side of [-1,1]){
    const hits=materialsAlong(door.group,[.85,2.12,.5*side],[0,0,-side]);
    assert.equal(hits.length,1);
@@ -34,7 +35,7 @@ test('each dorm door has one night pane matching the end window and solid paint 
 test('coach driver and passenger glazing shares the side tint, station windows share school door glass',t=>{
  t.mock.method(T.TextureLoader.prototype,'load',()=>new T.Texture());
  const scene=new T.Group(),helpers=hotpotHelpers(scene),stationDoorModel=new T.Group();
- const schoolPane=helpers.mat('#a5cdce',{transparent:true,opacity:.58});
+ const schoolPane=helpers.mat('#a5cdce',{transparent:true,opacity:.67});
  const model=new T.Mesh(new T.BoxGeometry(),schoolPane);
  model.name='classroom-door-glass';stationDoorModel.add(model);
  const bus=createBusRoom({...helpers,scene,stationDoorModel,bakeStatic:()=>{}});

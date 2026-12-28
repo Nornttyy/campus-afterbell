@@ -37,7 +37,7 @@ test('scene AA keeps MSAA and handles unsupported hardware without a separate sc
    getContext:()=>({getInternalformatParameter:()=>samples,getContextAttributes:()=>({antialias:hardware})}),
    getDrawingBufferSize:v=>v.set(920,540),getRenderTarget:()=>target,setRenderTarget:t=>{target=t;},
    getClearAlpha:()=>1,getClearColor:()=>{},setClearColor:()=>{},
-   render(scene){passes.push({samples:target?.samples,blend:scene.children[0]?.material.uniforms?.edgeAA?.value});}
+   render(scene){const uniforms=scene.children[0]?.material.uniforms;passes.push({samples:target?.samples,blend:uniforms?.edgeAA?.value,taps:uniforms?.paneTaps?.value});}
   };
   const effects=createSmokeEffects(renderer,{glassInView:()=>glass,samples:monitor?0:4});
   try{effects.render(new T.Scene(),new T.PerspectiveCamera(),quality);return passes;}
@@ -54,4 +54,7 @@ test('scene AA keeps MSAA and handles unsupported hardware without a separate sc
   assert.ok(passes[1].blend>high[1].blend);
  }
  assert.equal(frame('high',true,[4],false,true)[1].blend,0);
+ assert.equal(frame('low',true,[4],true)[1].taps,6);
+ assert.equal(frame('high',true,[4],true,true)[1].taps,6);
+ assert.equal(frame('high',true,[4],true)[1].taps,12);
 });

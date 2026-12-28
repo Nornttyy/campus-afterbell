@@ -165,7 +165,7 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
   c.fillStyle=edge;c.fillRect(0,0,w,h);
  });textures.add(glassMap);
  const sashMat=material('#385567',{roughness:.47});
- const floorGeo=own(new T.PlaneGeometry(w,d)),floorMat=material('#fff',{map:floorMap,roughness:.88}),ceilingMat=material('#677371',{roughness:.96}),pane=material('#cedee8',{map:glassMap,roughness:.34,transparent:true,opacity:.78,depthWrite:false,emissive:'#526d8e',emissiveMap:glassMap,emissiveIntensity:.33});
+ const floorGeo=own(new T.PlaneGeometry(w,d)),floorMat=material('#fff',{map:floorMap,roughness:.88}),ceilingMat=material('#677371',{roughness:.96}),pane=material('#cedee8',{map:glassMap,roughness:.34,transparent:true,opacity:.83,depthWrite:false,emissive:'#526d8e',emissiveMap:glassMap,emissiveIntensity:.33});
  // Use room-local metres for the feet of the table and the two opposing bunk rows.
  floorMap.repeat.set(4,6);
  floorMat.onBeforeCompile=shader=>{

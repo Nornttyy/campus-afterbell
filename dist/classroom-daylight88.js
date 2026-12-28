@@ -3,7 +3,7 @@ import * as T from './vendor/three.module.js';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=360';
 import {SERVING_SOLIDS} from './upper-floors85.js?v=campus-296&rev=296';
 import {toiletPlanForSeats,TOILET_STALL_SIZE,stallPoint} from './toilet-layout70.js?v=campus-299&rev=378';
-import {CLASSROOM,CLASS_TURN,PODIUM,CORRIDOR,OFFICE,teachingRoomHeight,hasWideCourtyard,floorTiles} from './classroom-layout.js?v=campus-334&rev=382';
+import {CLASSROOM,CLASS_TURN,PODIUM,CORRIDOR,OFFICE,teachingRoomHeight,hasWideCourtyard,floorTiles} from './classroom-layout.js?v=campus-334&rev=383';
 // The three colour channels store window bounce near the floor, window bounce
 // at eye height, and light near the suspended tubes in each room. One bilinear
 // lookup covers the architecture on both desktop and touch devices.
@@ -646,7 +646,7 @@ const finishes={
   diffuseColor.a=min(.94,opacity+.17*grazing88*grazing88+.035*edge88);`
 };
 
-export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[]){
+export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[],exteriorGlass=[]){
  const seatShade=makeSeatShade(assets),shadowStrength={value:1};
  // A single bilinear lookup gives a leg both the nearby occlusion and
  // the height of its landing. Rebuild only when the furniture moves.
@@ -676,6 +676,7 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[])
   legShade.needsUpdate=true;
  }
  const lecture={value:false},flatSchoolDesks={value:false},nightClass={value:false},diningCounters={value:false},lateCleanup={value:false};
+ let outerBounds=[];
  const ceilingY={value:0},bounce={value:null},transmission={value:null},plans=new Map();
  function setWindowPlan(map){
   lecture.value=map==='tiered';
@@ -687,9 +688,14 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[])
   if(!plan){
    const facade={classroom:0,poster:0,standard:0,tiered:1,toilet:2,hotpot:3}[key];
    const panes=openings.filter(p=>p.side===2||(p.facade===facade&&(!p.bay||p.bay===key)));
-   plan={panes,bounce:makeBounceMap(panes,lamps,classroomLamps)};
+   // Cull individual bays. A single box around the building would force
+   // a full-screen resolve even when a mobile player faces a solid wall.
+   const exterior=panes.filter(p=>p.side!==1).map(p=>new T.Box3(
+    new T.Vector3(p.x-.10,p.bottom,p.minZ),new T.Vector3(p.x+.10,p.top,p.maxZ)));
+   plan={panes,exterior,bounce:makeBounceMap(panes,lamps,classroomLamps)};
    assets.add(plan.bounce);plans.set(key,plan);
   }
+  outerBounds=map==='bus'?[]:map==='playground'?plan.exterior.filter(box=>box.min.x>0):plan.exterior;
   const mask=map==='classroom'?'fineMask':'mask';
   if(!plan[mask]){
    plan[mask]=makeWindowMask(plan.panes,map==='classroom');
@@ -699,10 +705,11 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[])
  }
  setWindowPlan('classroom');
  const directionToSun={value:new T.Vector3(-17,6.75,2.4).normalize()};
- const enabled={value:false},ordinary={value:false},classroom={value:false},upperFloorSeats={value:false},bound=new Set(),glassMaterials=[];
+ const enabled={value:false},ordinary={value:false},classroom={value:false},upperFloorSeats={value:false},bound=new Set(),glassMaterials=[...exteriorGlass];
  // Include both poses of the swinging classroom doors and the office door.
  const paneBounds=[
   new T.Box3(new T.Vector3(partition-1.7,1.04,CLASSROOM.minZ-.2),new T.Vector3(partition+1.7,4.22,CLASSROOM.maxZ+.2)),
+  new T.Box3(new T.Vector3(OFFICE.minX,1.,OFFICE.minZ-.12),new T.Vector3(OFFICE.maxX,3.44,OFFICE.minZ+.12)),
   new T.Box3(new T.Vector3(OFFICE.doorMinX-.2,1.28,OFFICE.doorZ-1.7),new T.Vector3(OFFICE.doorMaxX+.2,4.22,OFFICE.doorZ+1.7))
  ];
  const frustum=new T.Frustum(),viewProjection=new T.Matrix4();
@@ -983,7 +990,7 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[])
   glassInView(camera){
    if(!enabled.value)return false;
    frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
-   return paneBounds.some(box=>frustum.intersectsBox(box));
+   return paneBounds.some(box=>frustum.intersectsBox(box))||outerBounds.some(box=>frustum.intersectsBox(box));
   }
  };
 }
