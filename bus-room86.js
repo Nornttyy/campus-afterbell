@@ -7,10 +7,10 @@ import {coachDistanceAt,COACH_BRAKE_SECONDS,ROAD_SECTION_LENGTH,sectionRandom} f
 import {createExcursionRoad} from './excursion-road91.js?v=campus-296&rev=347';
 import {END_ORIGIN} from './campus-ends.js?v=campus-101&rev=376';
 import {makeSchoolChair} from './school-furniture91.js?v=campus-283&rev=371';
-import {BUS,coachWindowBays,COACH_STORAGE,coachStorageFor,coachItemOffset,coachSeatAhead,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=376';
-import {coachFoot,coachPostOffset,coachLockerShell,coachLinerCenter,seatPads,stationBay,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-299&rev=376';
+import {BUS,coachWindowBays,COACH_STORAGE,coachStorageFor,coachItemOffset,coachSeatAhead,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=378';
+import {coachFoot,coachPostOffset,coachLockerShell,coachLinerCenter,seatPads,stationGlazing,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-299&rev=378';
 import {paintCityBays,paintFoliage} from './excursion-city93.js?v=campus-296&rev=322';
-import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=375';
+import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=378';
 
 // Adjacent lockers share a single framed panel on the aisle side. Keep their
 // seat IDs, moving drawers and collision volumes independent.
@@ -70,7 +70,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   const iron=C('#94a1a3',.36,{metalness:.61}),cream=C('#e0dfd5',.69),lip=C('#596c65',.66),amber=C('#be5b26');
   const red=C('#ce1428',.35,{metalness:.09}),white=C('#f0eedd'),cab=C('#d9c8aa',.61,{vertexColors:true}),rubber=C('#505963',.92);
   const glass=C('#85abba',.19,{transparent:true,opacity:.19,depthWrite:false}),lit=C('#fff7d6',.38,{emissive:'#ffefb2',emissiveIntensity:.5});
-  const plaster=C('#ece4ce',.88,{map:finishes.wall||null});
+  const plaster=C('#ddd2ba',.88,{map:finishes.wall||null});
   const B=(m,x,y,z,w,h,d,parent=fixed,rot=null)=>box(m,[x,y,z],[w,h,d],rot,parent);
   const R=(m,x,y,z,w,h,d,bevel=.04,parent=fixed,rot=null)=>rounded(m,[x,y,z],[w,h,d],bevel,rot,parent);
   function shape(geo,m,x,y,z,parent=fixed){owned.add(geo);const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=!m.transparent;o.receiveShadow=true;parent.add(o);return o;}
@@ -116,7 +116,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   });
   laminate.wrapS=laminate.wrapT=T.RepeatWrapping;
   cab.map=laminate;
-  const doorLaminate=C('#dcc9aa',.58,{map:laminate});
+  const doorLaminate=C('#c9ae88',.62,{map:laminate});
   doorLaminate.userData.campusReflection=.19;
   const doorPanels=new Map(),lockerShells=new Map();
   const grain=texture(256,256,(c,w,h)=>{
@@ -155,7 +155,10 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   const body=BUS.body,L=BUS.low,U=BUS.high;
   // Station, painted skirting, glazed bays and triangular paper garlands.
   const floorStart=-6.905,floorEnd=BUS.station.maxZ-.10;
-  tiledSlab(stationFloor||plaster,9.82,-.08,(floorStart+floorEnd)/2,5.24,.16,floorEnd-floorStart,1.6);
+  // Keep the terrazzo aggregate shared but isolate its albedo and texel
+  // density from the sunlit classroom. The station is shaded at both ends.
+  const terrazzo=stationFloor?C('#c2bfb6',.84,{map:stationFloor.map,bumpMap:stationFloor.bumpMap,bumpScale:stationFloor.bumpScale}):plaster;
+  tiledSlab(terrazzo,9.82,-.08,(floorStart+floorEnd)/2,5.24,.16,floorEnd-floorStart,1.98);
   const hallRoofY=3.63,hallRoofDepth=15.97,hallRoofThickness=.13;
   const ceilingTile=texture(256,256,(c,w,h)=>{
    c.fillStyle='#d5d6cc';c.fillRect(0,0,w,h);
@@ -165,19 +168,19 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
    c.fillStyle='#abb2ab';c.fillRect(0,0,1.6,h);c.fillStyle='#e2e3db';c.fillRect(1.6,0,1,h);
   });
   ceilingTile.wrapS=ceilingTile.wrapT=T.RepeatWrapping;
-  const ceiling=C('#fff',.93,{map:ceilingTile});
+  const ceiling=C('#dedfcc',.93,{map:ceilingTile});
   tiledSlab(ceiling,9.82,hallRoofY,1.02,5.34,hallRoofThickness,hallRoofDepth,1.2);
   const sx=BUS.station;
   groundPrint(texture(384,1024,stationSunlight),(sx.minX+sx.maxX)/2,.007,(floorStart+floorEnd)/2,sx.maxX-sx.minX,floorEnd-floorStart);
   const meadow=texture(768,160,(c,w,h)=>{const wash=c.createLinearGradient(0,0,0,h);wash.addColorStop(0,'#cda53e');wash.addColorStop(.10,'#e3bf54');wash.addColorStop(.73,'#ebc652');wash.addColorStop(1,'#d5b44b');c.fillStyle=wash;c.fillRect(0,0,w,h);c.fillStyle='#80aa3c';c.beginPath();c.moveTo(0,h);for(let i=0;i<=w;i+=4)c.lineTo(i,124+11*Math.sin(i*Math.PI/128)+5*Math.sin(i*Math.PI/48));c.lineTo(w,h);c.fill();for(let i=0;i<22;i++){const x=(i*101)%w,y=141+Math.sin(i*2)*8;c.fillStyle='#fffcda';for(let j=0;j<5;j++){c.beginPath();c.arc(x+3*Math.cos(j*1.26),y+3*Math.sin(j*1.26),2,0,7);c.fill();}c.fillStyle='#eeb337';c.fillRect(x-1,y-1,2,2);}});
-  meadow.wrapS=T.RepeatWrapping;meadow.repeat.x=(3.13/.75)/(768/160);
-  const flower=C('#ffffff',.81,{map:meadow});
+  meadow.wrapS=T.RepeatWrapping;
+  const flower=C('#fff2bf',.81,{map:meadow});
   const frost=texture(1536,208,stationFrost);
-  const windows=C('#f3f5f1',.43,{map:frost,metalness:.045});
+  const windows=C('#a1bfca',.45,{map:frost,metalness:.045});
   const seal=C('#495956',.87);
   // Station meshes are batched in the stop's local coordinates. The shade
   // against the cove and the skirting must travel with the stop on arrival.
-  for(const m of [plaster,flower,ceiling]){
+  for(const m of [plaster,flower,ceiling,windows]){
    m.onBeforeCompile=shader=>{
     shader.vertexShader='varying vec3 vHallPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvHallPoint=position;');
     shader.fragmentShader='varying vec3 vHallPoint;\n'+shader.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
@@ -187,50 +190,74 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
      float junction=(1.-smoothstep(0.,.37,3.565-vHallPoint.y))*rim;
      float corners=(1.-smoothstep(0.,.42,sideDist))*(1.-smoothstep(0.,.48,endDist));
      float base=1.-smoothstep(.08,.34,vHallPoint.y);
-     reflectedLight.indirectDiffuse*=1.-max(max(.29*junction,.23*corners),.25*base);`);
+     float glazing=1.-smoothstep(0.,3.20,max(${stationGlazing.start}-vHallPoint.z,vHallPoint.z-${stationGlazing.end}));
+     reflectedLight.indirectDiffuse*=(.77+.23*glazing)*(1.-max(max(.46*junction,.37*corners),.35*base));`);
    };
-   m.customProgramCacheKey=()=>'station-junctions-210';
+   m.customProgramCacheKey=()=>'station-wall-junctions';
   }
-  const frame=C('#587274',.40,{metalness:.29}),edgeLight=C('#a0afaa',.39,{metalness:.45}),groundFloor=label('G',null,'#375a79',211);
-  const posters=['trip190.webp','journal190.webp'].map(file=>C('#fff',.85,{map:art(file)}));
-  function excursionPoster(side,x,z,which){
-   B(cream,x,2.05,z,.036,1.29,.704);
-   sign(posters[which],x+side*.022,2.05,z,.654,.654*1.5,side*Math.PI/2);
+  const frame=C('#435b59',.44,{metalness:.29}),edgeLight=C('#81948f',.39,{metalness:.45});
+  const posters=['trip190.webp','journal190.webp','thanks190.webp','excursion-posters93.webp'].map(file=>C('#fff',.85,{map:art(file)}));
+  function excursionPoster(side,x,z,which,w,h){
+   // A paper-thin sheet on the plaster, not an extra panel over the glass.
+   sign(posters[which],x+side*.076,2.055,z,w,h,side*Math.PI/2);
   }
-  for(const [side,x]of [[1,7.18],[-1,12.45]]){
-   const bands=side===1?[[-6.96,BUS.stationDoor.minZ],[BUS.stationDoor.maxZ,8.86]]:[[-6.96,8.86]];
+  const {start,end,lights,mullion}=stationGlazing;
+  const opening=end-start,centre=(start+end)*.5;
+  for(const [side,x] of [[1,7.18],[-1,12.45]]){
+   const door=side===1?BUS.stationDoor:null;
+   const bands=door?[[-6.96,door.minZ],[door.maxZ,8.86]]:[[-6.96,8.86]];
    for(const [a,b] of bands){
-    wall(x,.54,(a+b)/2,.14,1.08,b-a);B(lip,x+side*.069,.072,(a+b)/2,.035,.14,b-a);
-   }wall(x,3.37,.95,.14,.45,15.82);
+    const span=b-a,mid=(a+b)*.5;
+    wall(x,.54,mid,.14,1.08,span);
+    B(lip,x+side*.069,.072,mid,.035,.14,span);
+    const skirt=sign(flower,x+side*.072,.506,mid,span,.75,side*Math.PI/2);
+    const uv=skirt.geometry.attributes.uv;
+    for(let j=0;j<uv.count;j++)uv.setX(j,uv.getX(j)*span/(.75*768/160));
+    B(edge,x+side*.08,.913,mid,.085,.064,span);
+    for(const [j,k] of [[a,Math.min(b,start)],[Math.max(a,end),b]]){
+     if(k>j)wall(x,2.112,(j+k)*.5,.14,2.064,k-j);
+    }
+   }
+   wall(x,3.369,.95,.14,.45,15.82);
    B(frame,x+side*.064,3.47,.95,.16,.135,15.87);
-   for(let i=0;i<5;i++){const {z}=stationBay(i);
-    if(side===1&&i===0){
-     const d=BUS.stationDoor;
-     for(const [a,b] of [[z-1.555,d.minZ],[d.maxZ,z+1.555]])wall(x,2.10,(a+b)/2,.14,2.08,b-a);
-     for(const jamb of [d.minZ,d.maxZ])B(frame,x,1.54,jamb,.18,3.08,.055);
-     B(frame,x,3.08,z,.18,.09,1.65);wall(x,3.14,z,.14,.04,1.60);
-     stationLeaf=stationDoorModel.clone(true);stationLeaf.name='station-corridor-door';
-     stationLeaf.position.set(x,0,d.maxZ);stationLeaf.rotation.y=0;stationLeaf.visible=true;
-     stop.add(stationLeaf);continue;
-    }
-    sign(flower,x+side*.071,.48,z,3.13,.75,side*Math.PI/2);B(edge,x+side*.08,.88,z,.085,.065,3.15);
-    const {wide,opening,centre}=stationBay(i);
-    const a=z-1.555,b=z+1.555;
-    for(const [j,k] of [[a,centre-opening/2],[centre+opening/2,b]])if(k-j>.005)wall(x,2.10,(j+k)*.5,.14,2.10,k-j);
-    const pane=new T.BoxGeometry(.055,2.09,opening),uv=pane.attributes.uv,pos=pane.attributes.position;
-    for(let k=0;k<pos.count;k++){
-     const u=(centre+pos.getZ(k)+6.95)/15.82;
-     uv.setXY(k,side>0?u:1-u,.5+pos.getY(k)/2.09);
-    }
-    shape(pane,windows,x,2.10,centre);
-    for(const j of [-.5,0,.5])B(seal,x+side*.033,2.10,centre+opening*j,.036,2.10,j===0?.075:.099);
-    for(const y of [1.09,2.71,3.12])B(seal,x+side*.033,y,centre,.036,.105,opening);
-    B(frame,x+side*.127,1.84,centre,.034,.16,.038);
-    B(edgeLight,x+side*.150,1.84,centre-.025,.025,.037,.081);
-    for(const j of [-.5,0,.5])B(frame,x+side*.034,2.10,centre+opening*j,.14,2.16,j===0?.050:.074);
-    for(const y of [1.07,2.71,3.14]){B(frame,x+side*.034,y,centre,.14,.079,opening+.07);B(edgeLight,x+side*.108,y+.017,centre,.014,.018,opening+.05);}
-    B(edgeLight,x+side*.081,1.02,centre,.26,.052,opening+.12);
-    if(!wide){const pier=a+.408;excursionPoster(side,x+side*.09,pier,(i+(side<0?1:0))%2);}
+   if(door){
+    const doorWidth=door.maxZ-door.minZ,doorZ=(door.minZ+door.maxZ)*.5;
+    for(const jamb of [door.minZ,door.maxZ])B(frame,x,1.54,jamb,.18,3.08,.055);
+    B(frame,x,3.08,doorZ,.18,.09,doorWidth+.05);
+    wall(x,3.1345,doorZ,.14,.019,doorWidth);
+    stationLeaf=stationDoorModel.clone(true);stationLeaf.name='station-corridor-door';
+    stationLeaf.position.set(x,0,door.maxZ);stationLeaf.rotation.y=0;stationLeaf.visible=true;
+    stop.add(stationLeaf);
+   }
+   const pane=new T.BoxGeometry(.055,2.09,opening),uv=pane.attributes.uv,pos=pane.attributes.position;
+   for(let k=0;k<pos.count;k++){
+    const u=(centre+pos.getZ(k)+6.95)/15.82;
+    uv.setXY(k,side>0?u:1-u,.5+pos.getY(k)/2.09);
+   }
+   shape(pane,windows,x,2.10,centre);
+   for(let j=0;j<=lights;j++){
+    const z=start+j*opening/lights;
+    const width=(j===0||j===lights) ? .086 : mullion;
+    B(seal,x+side*.033,2.10,z,.036,2.10,width+.023);
+    B(frame,x+side*.034,2.10,z,.14,2.16,width);
+   }
+   for(const y of [1.07,2.71,3.14]){
+    B(seal,x+side*.033,y,centre,.036,.105,opening);
+    B(frame,x+side*.034,y,centre,.14,.079,opening+.07);
+    B(edgeLight,x+side*.108,y+.017,centre,.014,.018,opening+.05);
+   }
+   B(frame,x+side*.127,1.84,centre,.034,.16,.038);
+   B(edgeLight,x+side*.150,1.84,centre-.025,.025,.037,.081);
+   B(edgeLight,x+side*.081,1.02,centre,.26,.052,opening+.12);
+   if(side===1){
+    excursionPoster(side,x,3.45,0,1.32,1.98);
+    const ink='#2c4669',mark=shape(new T.RingGeometry(.394,.43,48),C(ink),x+.076,2.38,5.18);
+    mark.rotation.y=Math.PI/2;mark.castShadow=false;
+    sign(label('G',null,ink,185),x+.077,2.38,5.18,2.12,.85,Math.PI/2);
+   }else{
+    excursionPoster(side,x,3.23,1,.88,1.32);
+    excursionPoster(side,x,4.35,2,.965,1.29);
+    excursionPoster(side,x,-2.59,3,1.04,1.04);
    }
   }
   const mural=art('bus-excursion86.webp');
@@ -241,7 +268,8 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
    shader.fragmentShader='uniform vec3 paperColor;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
      diffuseColor.a*=smoothstep(.06,.19,distance(diffuseColor.rgb,paperColor));`);
   };
-  sign(muralInk,9.82,1.19,-6.835,2.94,2.94*683/1024);sign(label('秋游出发站',null,'#211f18',106),9.82,2.38,-6.817,2.83,.94);
+  sign(muralInk,9.65,1.53,-6.835,4.16,4.16*683/1024);
+  sign(label('秋游出发站',null,'#173b2f',118),9.65,2.29,-6.817,3.94,1.40);
   const flags=[C('#f4c934'),C('#a9bd4b'),C('#f5dd67')];
   for(const z of [-5.50,-1.60,2.50,6.40])for(let i=0;i<11;i++){
    const x=7.23+i*.468,y0=3.47-.20*Math.sin(Math.PI*i/11),y1=3.47-.20*Math.sin(Math.PI*(i+1)/11);
@@ -255,13 +283,12 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
    else {B(lip,9.83,3.46,z,.38,.10,1.39);B(lit,9.83,3.393,z,.31,.045,1.31);}
    stationLamps.push({x:9.83,y:hallLamp?hallLamp.userData.tubeHeight-.94:3.393,z});
   }
-  fluorescents?.registerStation({...BUS.station,height:hallRoofY-hallRoofThickness/2,lamps:stationLamps,power:8.6});
+  fluorescents?.registerStation({...BUS.station,height:hallRoofY-hallRoofThickness/2,lamps:stationLamps,power:6.2});
   const car=BUS.lift,doorZ=BUS.station.maxZ,carX=(car.minX+car.maxX)/2,carW=car.maxX-car.minX;
   const hallTop=hallRoofY-hallRoofThickness/2;
   for(const [a,b] of [[7.18,car.minX],[car.maxX,12.48]])
    wall((a+b)/2,hallTop/2,doorZ,b-a,hallTop,.20);
   wall(carX,(3.12+hallTop)/2,doorZ,carW,hallTop-3.12,.20);
-  sign(groundFloor,(7.18+car.minX-.25)/2,2.10,doorZ-.11,.65,.62,Math.PI);
   // The school cabin stays at full scale. This mount is the same end-room
   // frame on G, translated only along the corridor to meet the station wall.
   liftDock.position.set(END_ORIGIN.x,0,END_ORIGIN.z+BUS_LIFT_OFFSET);
@@ -1044,8 +1071,8 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
        // and an umber side return. Keep the upholstery dye continuous
        // across the rolled edge, using the shape rather than mesh IDs.
        float squab=smoothstep(.36,.93,clothN.y)*(1.-headLip);
-       vec3 dye=mix(vec3(.73,.70,.69),vec3(.74,.765,.79),panel);
-       dye=mix(dye,vec3(1.,1.065,.735),squab);
+       vec3 dye=mix(vec3(.69,.64,.64),vec3(.68,.712,.76),panel);
+       dye=mix(dye,vec3(.89,.977,.748),squab);
        outgoingLight*=dye;
        outgoingLight*=1.-.68*rollBase;
        outgoingLight*=mix(vec3(1.),vec3(.39,.19,.29),lumbar*panel*(1.-.52*side));
@@ -1074,7 +1101,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
        float trough=1.-smoothstep(.004,.041,d.y);
        diffuseColor.rgb*=1.-trough*vec3(.074,.088,.11);
        // The pull shades the door underneath it even in the lower saloon.
-       vec2 gripDistance=max(abs(vMapUv-vec2(.5,.47))-vec2(.171,.021),vec2(0.));
+       vec2 gripDistance=max(abs(vMapUv-vec2(.5,.47))-vec2(.204,.031),vec2(0.));
        diffuseColor.rgb*=1.-.32*(1.-smoothstep(.0,.089,length(gripDistance)));
       #endif`);
     }
@@ -1153,8 +1180,9 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
    if(tableSeat){
     R(coachHardware,0,grip,-.016,.166,.036,.009,.004,drawer);
    }else{
-    for(const side of [-1,1])B(coachHardware,side*.070,grip,-.022,.016,.020,.025,drawer);
-    R(coachHardware,0,grip,-.034,.159,.021,.018,.006,drawer);
+    const handle=leafWidth*.408;
+    for(const side of [-1,1])B(coachHardware,side*(handle/2-.01),grip,-.022,.020,.025,.025,drawer);
+    R(coachHardware,0,grip,-.034,handle,.029,.022,.006,drawer);
    }
    bakeStatic(drawer);
    // Three prop slots were authored in a 48 cm clear opening. Scale

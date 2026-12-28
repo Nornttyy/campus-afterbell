@@ -2,8 +2,8 @@ import {drawWashroomTiles} from './wall-finish190.js?v=campus-296&rev=373';
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {placeFurniture67} from './furniture-assets67.js?v=campus-99';
-import {TOILET_BOUNDS,stallPoint,stallFrontZ,stallHeight,stallDoorHeight,hasLeftPanel,hasRightPanel,stallWidth,stallDoor,stallPiers,toiletPlanForSeats,toiletDoorPose,TOILET_STALL_SIZE,TOILET_CABINET,toiletCabinetDoorPose,toiletDoorSolids,toiletCabinetDoorSolids} from './toilet-layout70.js?v=campus-299&rev=375';
-export * from './toilet-layout70.js?v=campus-299&rev=375';
+import {HALL_BASIN,TOILET_BOUNDS,stallPoint,stallFrontZ,stallHeight,stallDoorHeight,hasLeftPanel,hasRightPanel,stallWidth,stallDoor,stallPiers,toiletPlanForSeats,toiletDoorPose,TOILET_STALL_SIZE,TOILET_CABINET,toiletCabinetDoorPose,toiletDoorSolids,toiletCabinetDoorSolids} from './toilet-layout70.js?v=campus-299&rev=378';
+export * from './toilet-layout70.js?v=campus-299&rev=378';
 
 function ellipseRing(outerX,outerZ,innerX,innerZ,height){
  const shape=new T.Shape();shape.absellipse(0,0,outerX,outerZ,0,Math.PI*2,false);const hole=new T.Path();hole.absellipse(0,0,innerX,innerZ,0,Math.PI*2,true);shape.holes.push(hole);
@@ -224,6 +224,49 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
   daylight?.bind(backFinish,'toiletPanel');surfaceDetail(backFinish,'enamel',.38);
   waterLabel=printMaterial('posters/toilet-water375.webp');
   sideLabel=printMaterial('posters/toilet-care375.webp');
+  // Wall hung hand basin. Centre the rim and trap on the collision plan.
+  // The porcelain is a single revolved section with an open, recessed bowl.
+  const wash=new T.Group(),zMid=(HALL_BASIN.minZ+HALL_BASIN.maxZ)/2;
+  wash.name='corridor-washstand';wash.position.set(HALL_BASIN.maxX,0,zMid);fixed.add(wash);
+  const glaze=material('#ced5d0',{roughness:.32,vertexColors:true}),steel=material('#abb8b6',{metalness:.44,roughness:.27});
+  surfaceDetail(glaze,'ceramic');
+  const shadow=material('#566366',{roughness:.68});
+  const turned=(profile,finish,x,scale=1)=>{
+   const g=own(new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),32));
+   if(finish===glaze){
+    // The lip occludes the drain and the wall screens the back of the trap.
+    const p=g.attributes.position,shades=[];
+    for(let j=0;j<p.count;j++){
+     const h=p.getY(j),nx=p.getX(j),bowl=scale>1.1;
+     const bounce=bowl?.46+.54*T.MathUtils.smoothstep(h,.74,.928):
+       .81-.29*T.MathUtils.smoothstep(h,.39,.72)-.23*(1-T.MathUtils.smoothstep(h,0,.14));
+     const v=bounce*(1-.24*T.MathUtils.smoothstep(nx,-.10,.19));
+     shades.push(v,v,v);
+    }
+    g.setAttribute('color',new T.Float32BufferAttribute(shades,3));
+   }
+   const m=render(g,finish,[x,0,0],wash);m.scale.z=scale;return m;
+  };
+  const bowl=turned([[0,.685],[.105,.69],[.19,.736],[.269,.817],[.306,.875],
+   [.323,.904],[.321,.922],[.309,.936],[.287,.936],[.271,.924],[.257,.874],
+   [.229,.824],[.18,.779],[.105,.749],[.036,.744],[0,.744]],glaze,-.388,1.59);
+  bowl.name='porcelain-washbowl';
+  turned([[0,.025],[.152,.025],[.153,.055],[.137,.086],[.114,.48],
+   [.137,.62],[.178,.74],[.182,.77],[0,.775]],glaze,-.323,1.05);
+  rounded(porcelain,[-.107,.851,0],[.21,.17,.91],.042,null,wash);
+  rounded(porcelain,[-.032,.952,0],[.062,.144,.91],.02,null,wash);
+  turned([[0,.744],[.045,.745],[.045,.749],[0,.749]],steel,-.388);
+  turned([[0,.749],[.029,.750],[.029,.752],[0,.752]],shadow,-.388);
+  turned([[0,.932],[.049,.932],[.055,.947],[.04,.954],[.038,1.145],[.033,1.151],[0,1.151]],steel,-.126);
+  rounded(steel,[-.228,1.087,0],[.217,.052,.051],.014,null,wash);
+  rounded(steel,[-.33,1.07,0],[.038,.056,.049],.008,null,wash);
+  rounded(steel,[-.174,1.166,0],[.164,.027,.06],.01,null,wash);
+  render(own(new T.PlaneGeometry(.94,1.41)),waterLabel,[-.011,2.15,1.76],wash,[0,-Math.PI/2,0]);
+  // Keep the rail on the solid section, below the existing telephone.
+  const green=material('#13846e',{roughness:.55});
+  for(const [y,height,depth] of [[1.115,.107,.045],[1.171,.012,.058]]){
+   box(green,[-depth/2,y,4.35],[depth,height,12.86],null,wash);
+  }
   // Keep the rear corners shaded while the leading edge sees the aisle.
   // Each long face runs in the opposite UV direction, so address both
   // from the same local Z instead of mirroring the lighting.

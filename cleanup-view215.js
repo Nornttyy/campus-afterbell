@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
-import {broomHooks,cleaningBins} from './cleanup215.js?v=campus-337&rev=377';
-import {broomFrame} from './map-activity-pose77.js?v=campus-334&rev=377';
+import {broomHooks,cleaningBins} from './cleanup215.js?v=campus-337&rev=378';
+import {broomFrame} from './map-activity-pose77.js?v=campus-334&rev=378';
 import {createDeskItem} from './game-actors.js?v=campus-334&rev=362';
 
 let broomAsset,binAsset;
@@ -14,6 +14,9 @@ function loadBroom(){
 }
 function loadCleaningBin(){
  return binAsset??=new GLTFLoader().loadAsync(new URL('./assets/models/cleanup-bin218.glb?v=243',import.meta.url).href).then(({scene})=>{
+  // The export includes an upright lid. Fit the body and hinge to the same
+  // footprint as the proxy, without scaling the pivot separately from the bag.
+  scene.scale.set(.744/.550,.98/.712,.64/.585);
   scene.traverse(mesh=>{if(mesh.isMesh)mesh.castShadow=mesh.receiveShadow=true;});
   return scene;
  }).catch(error=>{binAsset=null;throw error;});
@@ -90,7 +93,8 @@ export function createCleanupView(parent){
    bin.importedLid=model.getObjectByName('bin-hinge');
    bin.importedLid.rotation.x=Math.PI/2+bin.lid.rotation.x;
    const foldedBag=attach(model,liner,bag,0,.012,.014);
-   foldedBag.scale.set(.61,.687,.80);
+   // Keep the widest folds inside the tapered shell below the rim.
+   foldedBag.scale.set(.54,.687,.69);
    const contents=attach(model,bagContents,plastic,0,.646,.045);
    contents.scale.set(1.05,.38,.87);
    bin.body.add(model);

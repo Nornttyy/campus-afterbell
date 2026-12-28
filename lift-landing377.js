@@ -4,7 +4,7 @@ import {setWallSurfaceUV} from './surface-materials.js?v=campus-270&rev=270';
 // The outer sash beside the sports gate sits in a shorter, higher opening
 // than the teaching floors. Use the same wall thickness and pier endpoints.
 export function fitFieldLanding({group,box,mat,texture,assets,cream,skirting,veneer,
- bounds,top,windowStart,windowEnd,wallHeight,portalWidth}){
+ bounds,gateReturn,top,windowStart,windowEnd,wallHeight,portalWidth}){
  const {minX,maxX,minZ,maxZ}=bounds;
  const cap=1.31;
  const build=(name,m,p,s)=>{
@@ -56,6 +56,17 @@ export function fitFieldLanding({group,box,mat,texture,assets,cream,skirting,ven
    if(m===green)for(const panel of [sidePanel,back])setWallSurfaceUV(panel,assets,1.32);
   }
  }
+ // Continue the corridor finish up to the latch side, below the exterior
+ // fence. Keep the bell backplate clear of both the render and the dado.
+ if(gateReturn){
+  const {start,end}=gateReturn,z=(start+end)/2,len=end-start;
+  build('landing-gate-lining',cream,[minX-.020,1.04,z],[.042,2.08,len]);
+  const dado=build('landing-gate-dado',green,[minX+.022,.5,z],[.044,1,len]);
+  setWallSurfaceUV(dado,assets,1.32);
+  build('landing-gate-cap',rail,[minX+.053,1,z],[.106,.118,len]);
+  build('landing-gate-lip',underside,[minX+.044,.931,z],[.088,.020,len]);
+  build('landing-gate-foot',foot,[minX+.034,.056,z],[.068,.112,len]);
+ }
  // The jamb leaves the width of one narrow wall notice on the pier.
  const end=8.88,w=end-windowStart,z=(end+windowStart)/2;
  const sill=cap+.11,head=3.19;
@@ -106,17 +117,19 @@ export function fitFieldLanding({group,box,mat,texture,assets,cream,skirting,ven
 
 // Keep the existing floor triangles, foot shadows and lighting. Blend from
 // classroom slabs to poured aggregate in the corridor, before shading.
-export function bindLandingFloor(floor,field,stone,bounds){
+export function bindLandingFloor(floor,field,stone,bounds,opening={value:1}){
  const base=floor.onBeforeCompile,key=floor.customProgramCacheKey();
  const {minX,maxX,minZ,maxZ}=bounds;
  floor.onBeforeCompile=function(shader,renderer){
   base.call(this,shader,renderer);
+  shader.uniforms.liftOpening378=opening;
   shader.uniforms.fieldLanding=field;shader.uniforms.landingStone={value:stone};
-  shader.fragmentShader='uniform bool fieldLanding;uniform sampler2D landingStone;\n'+shader.fragmentShader
+  shader.fragmentShader='uniform float liftOpening378;uniform bool fieldLanding;uniform sampler2D landingStone;\n'+shader.fragmentShader
    .replace('#include <roughnessmap_fragment>',`
     vec2 foyer=vCampusPosition88.xz;
     float landingWeight=(nightClass?0.:1.)*smoothstep(${(minZ-2).toFixed(3)},${(minZ+.2).toFixed(3)},foyer.y)
        *step(${minX.toFixed(3)},foyer.x)*step(foyer.x,${maxX.toFixed(3)});
+    if(campusDay88 && !fieldLanding && !nightClass && foyer.x>=${minX.toFixed(3)} && foyer.x<=${maxX.toFixed(3)})landingWeight=max(landingWeight,.82*smoothstep(-12.3,-10.9,foyer.y));
     if(diningCounters && foyer.x>=${minX.toFixed(3)} && foyer.x<=${maxX.toFixed(3)})landingWeight=max(landingWeight,smoothstep(-5.,2.,foyer.y));
     if(landingWeight>0.){
      vec2 p=foyer*.49;
@@ -135,10 +148,22 @@ export function bindLandingFloor(floor,field,stone,bounds){
      float edge=min(foyer.x-${minX.toFixed(3)},${maxX.toFixed(3)}-foyer.x);
      float portal=${maxZ.toFixed(3)}-foyer.y;
      float contact=(.71+.29*smoothstep(.05,.65,edge))*(.71+.29*smoothstep(.0,.47,portal));
-     vec3 bounce=fieldLanding?vec3(.688,.674,.605):vec3(.94,.91,.87);
+     vec3 bounce=fieldLanding?vec3(.688,.674,.605):vec3(.72,.73,.70);
      if(fieldLanding)bounce+=.118*(1.-smoothstep(.02,1.54,portal));
      if(diningCounters)bounce=vec3(.645,.67,.63);
      outgoingLight*=mix(vec3(1.),bounce*contact,landingWeight);
+    }
+    // The car stays lit at night. Let the door leaves cut off this small
+    // pool of light at the threshold instead of lifting the entire floor.
+    if(nightClass && foyer.y<=${(maxZ+.20).toFixed(3)}){
+     float run=${(maxZ+.20).toFixed(3)}-foyer.y;
+     float across=abs(foyer.x-${((minX+maxX)*.5).toFixed(3)});
+     float spill=(1.-smoothstep(0.,7.9,run))*(1.-smoothstep(liftOpening378,1.65+.19*run,across));
+     outgoingLight+=diffuseColor.rgb*vec3(.075,.126,.153)*spill*liftOpening378;
+     if(foyer.x>=${minX.toFixed(3)} && foyer.x<=${maxX.toFixed(3)}){
+      float sides=smoothstep(.0,.75,min(foyer.x-${minX.toFixed(3)},${maxX.toFixed(3)}-foyer.x));
+      outgoingLight+=diffuseColor.rgb*vec3(.025,.028,.026)*sides*smoothstep(-12.,-6.,foyer.y);
+     }
     }
     #include <opaque_fragment>`);
  };

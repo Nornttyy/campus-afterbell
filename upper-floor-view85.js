@@ -1,9 +1,9 @@
 import {createPageContact} from './desk-hand-shadows108.js?v=campus-285&rev=353';
-import {DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-334&rev=377';
+import {DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-334&rev=378';
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {createDeskItem} from './game-actors.js?v=campus-334&rev=362';
-import {CORRIDOR,CLASSROOM,CLASS_TURN,turnedClass} from './classroom-layout.js?v=campus-334&rev=377';
+import {CORRIDOR,CLASSROOM,CLASS_TURN,turnedClass} from './classroom-layout.js?v=campus-334&rev=378';
 import {restDeskItem} from './prop-assets.js?v=campus-83';
 import {SERVING_BELTS,SERVING_LAP,MEAL_COUNT,mealPortion,mealInReach,EXAM_QUESTIONS,EXAM_CARD_SLOTS} from './upper-floors85.js?v=campus-296&rev=296';
 
@@ -208,11 +208,11 @@ export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,
    leaf.setZ(i,sheetRelief(x,y));
   }
   plane.computeVertexNormals();
-  // 39:00: the red strip is above the teaching board, not the rear display.
-  // Preserve the lettering aspect inside the gap between the frame and trim.
-  const banner=printedMap('exam'),width=4.60,height=.274,turn=turnedClass('exam');
-  banner.repeat.set(width/height/(1080/378)*.39,.39);banner.offset.set((1-banner.repeat.x)/2,.305);
-  face(group,mat('#fff',{map:banner}),turn?CLASS_TURN.x:0,3.647,
+  // The 42:20 classroom view shows a long banner almost as wide as the
+  // blackboard. Crop the plain margins, keeping the printed glyphs square.
+  const banner=printedMap('exam'),width=6.65,height=.812,turn=turnedClass('exam');
+  banner.repeat.set(width/height/(1080/378)*.43,.43);banner.offset.set((1-banner.repeat.x)/2,.285);
+  face(group,mat('#fff',{map:banner}),turn?CLASS_TURN.x:0,3.93,
    turn?CLASSROOM.minZ+.038:CLASSROOM.maxZ-.038,width,height,turn?0:Math.PI).name='exam-front-banner';
   liveSheet=sheetMaterial();
   for(const m of [clean,liveSheet])daylight?.bind(m,'fixture');

@@ -1,4 +1,4 @@
-import {buildPlan,toiletDynamicSolids,stallFrontZ,stallPoint} from './toilet-layout70.js?v=campus-299&rev=375';
+import {buildPlan,toiletDynamicSolids,stallFrontZ,stallPoint} from './toilet-layout70.js?v=campus-299&rev=378';
 // The station stays in lift coordinates. The two saloons occupy the same x/z
 // footprint, so a position on the coach includes its deck.
 import {HALL,endBounds,liftPlan} from './campus-ends.js?v=campus-101&rev=376';
@@ -170,7 +170,7 @@ export function busFootprint(x,z,r=0,deck=0){
 }
 // The 01:02.5 side view puts the cabinet at about half the chair height.
 // Raise the hinge with the top edge so the folding door clears a seated knee.
-export const COACH_STORAGE=Object.freeze({width:.512,depth:.254,bottom:.432,shelf:.517,top:.969,inset:0,
+export const COACH_STORAGE=Object.freeze({width:.67,depth:.254,bottom:.432,shelf:.517,top:.969,inset:0,
  endWidth:outer-inner,endDepth:.048,faceDepth:.012,faceInset:.002});
 // The underside of the solid tabletop also closes all four trays.
 const tableTray=Object.freeze({width:.81,depth:.34,bottom:.588,shelf:.588,top:BUS.table.top-BUS.table.thickness,inset:.218});

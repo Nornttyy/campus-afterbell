@@ -1,11 +1,11 @@
-import {cleaningBins} from './cleanup215.js?v=campus-337&rev=377';
+import {cleaningBins} from './cleanup215.js?v=campus-337&rev=378';
 import {POOL_HALL,POOL_SEATS,POOL_BOARD,POOL_POSTS,POOL_WALLS,POOL_FIXTURES,poolFloor} from './pool-layout.js?v=campus-117&rev=180';
-import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,moveOnBus} from './bus-layout86.js?v=campus-299&rev=376';
+import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,moveOnBus} from './bus-layout86.js?v=campus-299&rev=378';
 import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-296&rev=296';
 import {STUDENT_PROPORTIONS} from './student-proportions73.js?v=campus-83';
 import {hotpotLayout,diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=360';
-import {toiletPlan,toiletPlanForSeats,toiletDynamicSolids,stallPoint} from './toilet-layout70.js?v=campus-299&rev=375';
-import {DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_BOUNDS,DORM_ROOMS,DORM_ROOM_RECTS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,dormDoorSolids,DORM_WATCH,DORM_POSTS,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-299&rev=376';
+import {toiletPlan,toiletPlanForSeats,toiletDynamicSolids,stallPoint} from './toilet-layout70.js?v=campus-299&rev=378';
+import {DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_BOUNDS,DORM_ROOMS,DORM_ROOM_RECTS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,dormDoorSolids,DORM_WATCH,DORM_POSTS,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-299&rev=378';
 import {hurdleSolids,playgroundForPlayers,PLAYGROUND_SEATS,PLAYGROUND_LAYOUT,PLAYGROUND_SOLIDS,PLAYGROUND_BOARD,PLAYGROUND_POSTS,playgroundFloorHeight,playgroundWalkable} from './playground-layout70.js?v=campus-299&rev=299';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSegments,schoolDoorSnapshot,SCHOOL_DOOR_IDS} from './school-door-motion65.js?v=campus-92&rev=334';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
@@ -302,8 +302,12 @@ export function createSeatLayout(seed=73,arrangement=null,map='classroom'){
  if(pattern==='lab-islands'){
   // End-facing terminal beside a back-to-back pair, with a continuous
   // passage at the windows (BV1LsWj6eEEU 22:30, 22:40).
+  // 18:00, looking down the centre of the lab. Pair each inner edge
+  // with its opposite across a narrower passage. The outside terminals,
+  // chairs, dividers and drawer targets all follow their island.
+  const halfPassage=.91;
   for(const z of [-6.36,-1.56,3.24])for(const side of [-1,1]){
-   const x=midX+side*2.62;
+   const x=midX+side*(halfPair+.61+halfPassage);
    pair(x,z-.402);
    pair(x,z+.402,Math.PI);
    raw.push({deskX:x+side*1.68,deskZ:z,yaw:-side*Math.PI/2});
@@ -323,14 +327,14 @@ export function createSeatLayout(seed=73,arrangement=null,map='classroom'){
   // The rear wall has three islands facing along the length of the
   // room. The middle one is the end of the aisle. Keep its seat IDs
   // (24..27), and leave room at both sides for the two post approaches.
-  const halfDepth=.428,halfWidth=.604,back=-6.38;
+  const halfDepth=.428,halfWidth=.604,back=-5.96,front=2.50;
   for(const side of [-1,1])for(const bank of [-1,1]){
    pair(midX+bank*4.03,back+side*halfDepth,side<0?0:Math.PI,halfWidth);
   }
   // Keep the cross-facing tables in aligned banks along the centre
   // aisle. Move each island as a unit so the joints, chair setback
   // and drawer reach stay the same on either side.
-  for(const row of [-2.035,2.47]){
+  for(const row of [(back+front)/2,front]){
    for(const end of [1,-1])for(const bank of [-1,1])for(const side of (row<0?[-bank,bank]:[-1,1])){
     raw.push({deskX:midX+bank*2.685+side*halfDepth,deskZ:row+end*halfWidth,yaw:-side*Math.PI/2});
    }
@@ -551,12 +555,15 @@ const sealedLift=ELEVATOR_ENABLED?[]:[liftThreshold()];
 export const WALLS=Object.freeze([...baseWalls,...DOOR_LEAVES,...sealedLift]);
 export const WALL_VOLUMES=Object.freeze([...baseWalls.map(d=>V(d.minX,d.maxX,d.minZ,d.maxZ,d.minY??0,d.maxY??CEILING_HEIGHT)),...DOOR_LEAVES,...sealedLift,...headers]);
 const hallCeilings=Object.freeze([V(CORRIDOR.minX-.20,CORRIDOR.maxX+.20,CORRIDOR.minZ-.22,portalZ+.20,CEILING_HEIGHT,CEILING_HEIGHT+.16),V(OFFICE.minX-.20,OFFICE.maxX+.20,OFFICE.minZ-.20,OFFICE.maxZ,OFFICE.height,OFFICE.height+.16),V(LIFT.minX-.20,LIFT.maxX+.20,portalZ+.20,LIFT.maxZ+.20,3.12,3.28)]);
+// The field leaf fits below the fence cap. Use the same stop and sill
+// in the corridor model, moving leaf and projectile volumes.
+export const FIELD_GATE=Object.freeze({...PLAYGROUND_LAYOUT.entrance,sill:.024,head:2.05,leafTop:2.013});
 // The dropped entrance ceiling begins at the field gate and stops at the sill.
 export const FIELD_LANDING=V(CORRIDOR.minX,CORRIDOR.maxX,PLAYGROUND_LAYOUT.entrance.maxZ+.006,portalZ,3.585,CEILING_HEIGHT);
 const fieldCeilings=Object.freeze([FIELD_LANDING,...hallCeilings]);
 const fixedCeilings=Object.freeze([V(LIFT_ALCOVE.minX-.20,LIFT_ALCOVE.maxX,LIFT_ALCOVE.minZ-.20,LIFT_ALCOVE.maxZ+.20,ALCOVE_ENTRY.height,ALCOVE_ENTRY.height+.16),...hallCeilings]);
 // Height to underside of each room ceiling. The hallway and office have their own slabs.
-const teachingHeights=Object.freeze({classroom:4.72,cleanup:4.10,night:4.10,computer:4.08,hotpot:4.18,toilet:4.04,cafeteria:4.25,exam:4.14,tiered:TIERED_CEILING_HEIGHT});
+const teachingHeights=Object.freeze({classroom:4.72,cleanup:4.10,night:4.10,computer:4.08,hotpot:4.18,toilet:4.04,cafeteria:4.25,exam:4.72,tiered:TIERED_CEILING_HEIGHT});
 export function teachingRoomHeight(map){return mapKind(map)==='pool'?POOL_HALL.height:teachingHeights[mapKind(map)]??CEILING_HEIGHT;}
 const roomCeilings=Object.fromEntries(Object.entries(teachingHeights).map(([map,h])=>[map,Object.freeze([V(west-.20,7.40,-10.20,9.02,h,h+.16),...fixedCeilings])]));
 const poolCeilings=Object.freeze([V(-26,1,-10,8.8,5.2,5.36),V(1,7.2,-10,8.8,3.29,3.41),...fixedCeilings]);
@@ -592,7 +599,7 @@ function specialWalkSolids(map,seats){const kind=mapKind(map);return kind==='dor
 const outdoorFixedWalls=Object.freeze([...commonCorridorEdges,...endWalls]);
 const poolWalls=Object.freeze([...PARTITIONS,...corridorEdges,...endWalls,...POOL_WALLS]);
 const outdoorWalls=Object.freeze([...outdoorFixedWalls,...PLAYGROUND_SOLIDS.filter(s=>s.id.includes('-wall'))]);
-const outdoorHeaders=Object.freeze([V(CORRIDOR.minX-.035,CORRIDOR.minX+.016,FIELD_LANDING.minZ,FIELD_LANDING.maxZ,2.08,FIELD_LANDING.minY),...headers.slice(DOORS.length,-1),V(PLAYGROUND_LAYOUT.entrance.x-.02,PLAYGROUND_LAYOUT.entrance.x+.12,PLAYGROUND_LAYOUT.entrance.minZ-.07,PLAYGROUND_LAYOUT.entrance.maxZ+.07,2.05,2.15)]);
+const outdoorHeaders=Object.freeze([V(CORRIDOR.minX-.035,CORRIDOR.minX+.016,FIELD_LANDING.minZ,FIELD_LANDING.maxZ,2.08,FIELD_LANDING.minY),...headers.slice(DOORS.length,-1),V(FIELD_GATE.x-.08,FIELD_GATE.x+.24,FIELD_GATE.minZ-.07,FIELD_GATE.maxZ+.07,FIELD_GATE.head,2.15)]);
 // The physical shaft is separate from the bind/rescue target at its centre.
 function postVolumes(map,seats){
  const kind=mapKind(map);
@@ -802,6 +809,7 @@ function rebuildDoorCollisions(context){
  const signature=JSON.stringify([kind,context.elevatorClosed,kind==='bus'?busDoorState(context):null,...SCHOOL_DOOR_IDS.map(id=>{const d=context.doorMotion[id];return d.amount===d.target?d.amount:null;})]);if(context._doorCollisionSignature===signature)return context;context._doorCollisionSignature=signature;
  const leaves=SCHOOL_DOOR_IDS.filter(id=>(kind!=='dorm'||id==='office')&&(!outdoor||id!=='rear')).flatMap(id=>{const {amount,target}=context.doorMotion[id];return amount===target?schoolDoorSegments(id,amount,{doors:DOORS,office:OFFICE}):[];});
  if(context.elevatorClosed)leaves.push(liftThreshold());
+ if(outdoor)for(const leaf of leaves)if(leaf.doorId==='front')leaf.maxY=FIELD_GATE.leafTop;
  const walls=kind==='pool'?poolWalls:outdoor?outdoorWalls:kind==='dorm'?[...dormCommonWalls,...DORM_CORRIDOR_SOLIDS.filter(s=>s.minY===0),...DORM_SHELL_SOLIDS.filter(s=>s.minY===0)]:baseWalls;
  context._buildingWalls=[...walls,...leaves];
  context.wallVolumes=[...walls.map(d=>V(d.minX,d.maxX,d.minZ,d.maxZ,d.minY??0,d.maxY??CEILING_HEIGHT)),...leaves,...(outdoor?outdoorHeaders:kind==='dorm'?headers.slice(2):headers),...(kind==='dorm'?[...DORM_SHELL_SOLIDS,...DORM_CORRIDOR_SOLIDS].filter(s=>s.minY>0):[])];
