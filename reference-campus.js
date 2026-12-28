@@ -5,19 +5,19 @@ import {courtyardBlocks,createCampusSkyline} from './campus-skyline284.js?v=camp
 import {createWallFinish,drawWashroomTiles} from './wall-finish190.js?v=campus-296&rev=373';
 import {DORM_CORRIDOR_SOLIDS} from './dorm-layout70.js?v=campus-299&rev=380';
 import {createBoardInk} from './board-ink93.js?v=campus-93&rev=196';
-import {makeOfficeFloor,fitOfficeInterior,staffroomFinish} from './staff-office92.js?v=campus-289&rev=381';
+import {makeOfficeFloor,fitOfficeInterior,staffroomFinish} from './staff-office92.js?v=campus-289&rev=383';
 import {cloneFurniture67,placeFurniture67} from './furniture-assets67.js?v=campus-99';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSnapshot} from './school-door-motion65.js?v=campus-92&rev=334';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
-import {createCampusWallProps} from './campus-wall-props54.js?v=campus-334&rev=382';
-import {buildDesktop55} from './computer-hardware55.js?v=campus-334&rev=382';
+import {createCampusWallProps} from './campus-wall-props54.js?v=campus-334&rev=383';
+import {buildDesktop55} from './computer-hardware55.js?v=campus-334&rev=383';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-270&rev=270';
 import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-290&rev=378';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=382';
-import {FIELD_LANDING,CLASS_TURN,turnedClass,hasWideCourtyard,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-334&rev=382';
-import {buildLiftCabin} from './lift-cabin376.js?v=campus-376&rev=382';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=383';
+import {FIELD_LANDING,CLASS_TURN,turnedClass,hasWideCourtyard,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-334&rev=383';
+import {buildLiftCabin} from './lift-cabin376.js?v=campus-376&rev=383';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=380';
 const [OFFICE_DESK]=OFFICE_DESKS,[OFFICE_CHAIR]=OFFICE_CHAIRS;
 
@@ -75,11 +75,11 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  const ends=new T.Group();ends.name='campus-end-rooms';ends.position.set(END_ORIGIN.x,0,END_ORIGIN.z);ends.rotation.y=Math.PI;enclosure.add(ends);
  const bellZ=START_BELL_POSITION.z;
  const plaster=surfaces?.wall||texture(512,512,(c,w,h)=>{c.fillStyle='#e9e7dc';c.fillRect(0,0,w,h);let seed=71;for(let i=0;i<9000;i++){seed=(seed*16807)%2147483647;const x=seed%w;seed=(seed*16807)%2147483647;const y=seed%h;c.fillStyle=i%3?'rgba(119,119,100,.025)':'rgba(255,255,245,.13)';c.fillRect(x,y,1+i%2,1);}});
- const blue=mat('#748e8f',{metalness:.12,roughness:.48}),edge=mat('#aabdbb',{metalness:.18,roughness:.49}),cream=mat(surfaces?'#f2eee2':'#f6eddb',{map:plaster,bumpMap:surfaces?surfaceHeight(plaster,assets):null,bumpScale:.0007,roughness:.86}),glass=mat('#a9d9ea',{transparent:true,opacity:.14,depthWrite:false,roughness:.10});
+ const blue=mat('#748e8f',{metalness:.12,roughness:.48}),edge=mat('#aabdbb',{metalness:.18,roughness:.49}),cream=mat(surfaces?'#f2eee2':'#f6eddb',{map:plaster,bumpMap:surfaces?surfaceHeight(plaster,assets):null,bumpScale:.0007,roughness:.86}),glass=mat('#a9d9ea',{transparent:true,opacity:.23,depthWrite:false,roughness:.10});
  const sashPaint=mat('#748e8f',{metalness:.12,roughness:.48});
  const officeDay={value:true},classPane={get value(){return daylight.isClassroom;}};
- // Courtyard panes stay transparent. Keep a moving reflection on the
- // glass at glancing angles without including them in the frosted door pass.
+ // Keep the glancing reflection independent of the scatter pass. Base
+ // opacity applies at night, with a little more sky return during the day.
  glass.name='courtyard-clear-pane';
  glass.onBeforeCompile=shader=>{
   shader.uniforms.dayPane284=officeDay;shader.uniforms.classPane=classPane;
@@ -90,27 +90,27 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
     float up=dot(reflect(-eye,normal),viewMatrix[1].xyz);
     vec3 sheen=mix(vec3(.30,.51,.55),vec3(.59,.76,.80),smoothstep(-.2,.45,up));
     outgoingLight=mix(outgoingLight,sheen,.75);
-    diffuseColor.a=.38+.26*grazing*grazing;
+    diffuseColor.a=opacity+.24+.26*grazing*grazing;
     vec3 windowPoint=cameraPosition-vViewPosition*mat3(viewMatrix);
     if(windowPoint.x>${(CORRIDOR.maxX-.08).toFixed(3)} && windowPoint.z>4.69){
      // The high panes take their colour from the sky. At eye level
      // the glass reflects the opposite wall without losing the view.
      outgoingLight=mix(vec3(.148,.303,.295),vec3(.27,.485,.58),smoothstep(1.67,3.55,windowPoint.y));
-     diffuseColor.a=.61+.17*grazing;
+     diffuseColor.a=opacity+.47+.17*grazing;
     }
     if(classPane&&windowPoint.x<0.){
      // The upper panes reflect the ceiling, the lower panes pick up the
      // soft green of the opposite wall. Keep the courtyard visible.
      float transom=smoothstep(-.04,.36,up);
      outgoingLight=mix(vec3(.29,.53,.62),vec3(.475,.685,.795),transom);
-     diffuseColor.a=.505+.096*transom+.15*grazing*grazing;
+     diffuseColor.a=opacity+.365+.096*transom+.15*grazing*grazing;
     }
    }
    #include <opaque_fragment>`);
  };
- glass.customProgramCacheKey=()=> 'courtyard-window381';
+ glass.customProgramCacheKey=()=> 'courtyard-window383';
  const officePaint=staffroomFinish(mat('#d7cfb6',{map:plaster,roughness:.91}),'wall',officeDay);
- const frostedGlass=mat('#a4d9eb',{transparent:true,opacity:.58,depthWrite:false,roughness:.38,metalness:0}),upperGlass=mat('#b2dce6',{transparent:true,opacity:.48,depthWrite:false,roughness:.38});
+ const frostedGlass=mat('#a4d9eb',{transparent:true,opacity:.67,depthWrite:false,roughness:.38,metalness:0}),upperGlass=mat('#b2dce6',{transparent:true,opacity:.57,depthWrite:false,roughness:.38});
  const frameGroove=mat('#637a7b',{metalness:.10,roughness:.55}),frameLip=mat('#a6bfc4',{metalness:.18,roughness:.43}),windowCloth=mat('#467872',{side:T.DoubleSide,roughness:.95,vertexColors:true});
  // Hem lines belong to the cut of the fabric, so they use the original
  // curtain UVs while the much smaller woven yarn follows metres.
@@ -159,7 +159,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  }
  const ceilingMaterial=new T.MeshStandardMaterial({color:'#dfd2c7',roughness:.93});materials.add(ceilingMaterial);
  const curtains=[],openings=[],hallLampCenters=[],sky=new T.MeshBasicMaterial({color:'#c9e8f5'});materials.add(sky);
- const washGlass=mat('#50d6e0',{emissive:'#2fbfc7',emissiveIntensity:.22,transparent:true,opacity:.76,depthWrite:false,roughness:.26});
+ const washGlass=mat('#50d6e0',{emissive:'#2fbfc7',emissiveIntensity:.22,transparent:true,opacity:.81,depthWrite:false,roughness:.26});
  const washSteel=mat('#293f46',{roughness:.51,metalness:.1});
  const facades=[new T.Group(),new T.Group(),new T.Group(),new T.Group()];facades[0].name='high-classroom-windows';facades[1].name='tiered-low-classroom-windows';scene.add(...facades);facades[2].name='toilet-clerestory-windows';facades[3].name='hotpot-window-piers';for(const facade of facades.slice(1))facade.visible=false;
  // Kept detached until the caller has baked the common enclosure. They are
@@ -1197,7 +1197,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  surfaceDetail(stageGrain,'oak',.22,.32);
  for(const m of [...books,cardboard])surfaceDetail(m,'paper',1.18,1.45);
  surfaceDetail(riser,'stone',.91);
- const daylight=createClassroomDaylight(openings,hallLampCenters,assets,classroomLamps);
+ const daylight=createClassroomDaylight(openings,hallLampCenters,assets,classroomLamps,[glass,washGlass,officeGlazing]);
  daylight.bind(stepFinish,'toiletFloor');
  assets.add(daylight.seatShade);assets.add(daylight.sky);assets.add(daylight.afternoonSky);assets.add(daylight.fieldSky);assets.add(daylight.coachSky);assets.add(daylight.coolSky);
  for(const m of [cream,wallGreen,revealPaint])daylight.bind(m,'wall');

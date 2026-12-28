@@ -80,7 +80,7 @@ export function fitOfficeInterior({certificate=null,parent,B,rounded,mat,mesh,te
   const fade=c.createLinearGradient(0,0,w*.21,h);fade.addColorStop(0,'#bcd4d4');fade.addColorStop(.47,'#90adb0');fade.addColorStop(1,'#b4c8c4');c.fillStyle=fade;c.fillRect(0,0,w,h);
 
  });
- const windowGlass=mat('#abc2c2',{map:windowVeil,transparent:true,opacity:.45,depthWrite:false,roughness:.38});
+ const windowGlass=mat('#abc2c2',{map:windowVeil,transparent:true,opacity:.54,depthWrite:false,roughness:.38});
  windowGlass.name='staffroom-window-glass';
  const facet=(m,x,y,z,w,h)=>put(m,x,y,z,w,h,.078);
  put(edge,middle,sill-.05,maxZ-.10,windowWidth+.19,.064,.27);

@@ -380,6 +380,9 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
     float sillBand=1.-smoothstep(.17,.35,vMapUv.y);
     outgoingLight+=vec3(.034,.026,.072)*sillBand;
     outgoingLight+=vec3(.008,.049,.088)*coachFresnel*skyBand;
+    // Take the edge off the passing scenery without changing the seat
+    // lighting, which samples the same laminate texture independently.
+    diffuseColor.a+=.14*(1.-diffuseColor.a);
     diffuseColor.a+=.19*coachFresnel*(1.-diffuseColor.a);
     #include <opaque_fragment>`);
   };
