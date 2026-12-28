@@ -1,18 +1,26 @@
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
+import {HALL_DOORS} from './campus-ends.js?v=campus-101&rev=380';
 // Observed layout: research70 first-detail 0300/0310/0320/0340/0540/0570.
 // Reconstructed from the track/character/stage ratios in 0300, 0310, 0340
 // with the central platform and freestanding board placed along the field axis.
-// The right-side campus gate remains at its existing world-space anchor.
+// Keep the track anchored to the door closest to the field board.
 const volume=(id,minX,maxX,minZ,maxZ,minY=0,maxY=2.2,extra={})=>Object.freeze({id,minX,maxX,minZ,maxZ,minY,maxY,...extra});
 const finite=(value,fallback)=>Number.isFinite(value)?value:fallback;
 export function createPlaygroundLayout(options={}){
- const maxX=finite(options.maxX,7.20),anchorZ=finite(options.entranceZ,7);
+ const [rearDoor,frontDoor]=HALL_DOORS;
+ const maxX=finite(options.maxX,7.20),anchorZ=finite(options.entranceZ,frontDoor.center);
  const width=Math.max(12,finite(options.width,options.minX==null?56:maxX-options.minX));
  const length=Math.max(width+2,finite(options.length,options.minZ==null?95.2:finite(options.maxZ,8.80)-options.minZ));
  const maxZ=finite(options.maxZ,anchorZ+length/2);
  const minX=maxX-width,minZ=maxZ-length,cx=(minX+maxX)/2,cz=(minZ+maxZ)/2;
- const entranceZ=Math.min(maxZ-1,Math.max(minZ+1,anchorZ));
- const entranceWidth=1.60,entranceMin=entranceZ-entranceWidth/2,entranceMax=entranceZ+entranceWidth/2;
+ // Keep both thresholds on the straight wall, including in small preview layouts.
+ const entranceZ=Math.min(maxZ-1,Math.max(minZ+3,anchorZ));
+ const entrances=Object.freeze(HALL_DOORS.map(door=>{
+  const z=door===rearDoor?Math.max(minZ+1,entranceZ+(rearDoor.center-frontDoor.center)):entranceZ;
+  return Object.freeze({id:door.id,x:maxX,z,minZ:door.minZ+(z-door.center),maxZ:door.maxZ+(z-door.center),width:door.maxZ-door.minZ,yaw:-Math.PI/2});
+ }));
+ const connectors=Object.freeze(entrances.map(({id,minZ,maxZ})=>Object.freeze({id,minX:maxX,maxX:maxX+.20,minZ,maxZ})));
+ const [rear,entrance]=entrances;
  const laneCount=4,laneWidth=1.00,outerRadius=width/2-2.35,innerRadius=outerRadius-laneCount*laneWidth;
  const straightHalf=length/2-2.35-outerRadius;
  const track=Object.freeze({cx,cz,outerRadius,innerRadius,straightHalf,laneCount,laneWidth,lineWidth:.07,runout:Math.min(8,outerRadius*.36)});
@@ -56,7 +64,7 @@ export function createPlaygroundLayout(options={}){
  // The gate is visible beside the inner sign at 05:10 and 09:30.
  // Leave a direct sightline down the full width of the doorway.
  const innerWidth=5.6;
- const notices=[{x:cx+innerRadius-.18,z:entranceMin-innerWidth/2-.20,yaw:Math.PI/2},{x:cx-innerRadius+.18,z:cz+1.6,yaw:-Math.PI/2}].map((p,i)=>Object.freeze({...p,id:'playground-notice-'+i,width:innerWidth,height:1.16}));
+ const notices=[{x:cx+innerRadius-.18,z:entrance.minZ-innerWidth/2-.20,yaw:Math.PI/2},{x:cx-innerRadius+.18,z:cz+1.6,yaw:-Math.PI/2}].map((p,i)=>Object.freeze({...p,id:'playground-notice-'+i,width:innerWidth,height:1.16}));
  // At 05:20 a pupil on the straight can see the machine beside the sign.
  // Keep each sign on the white seam and avoid covering the button or tray.
  for(const [i,v] of vending.entries()){
@@ -89,8 +97,9 @@ export function createPlaygroundLayout(options={}){
   volume('playground-west-wall',minX-.15,minX,minZ-.15,maxZ+.15),
   volume('playground-north-wall',minX,maxX+.15,minZ-.15,minZ),
   volume('playground-south-wall',minX,maxX+.15,maxZ,maxZ+.15),
-  volume('playground-east-wall-a',maxX,maxX+.15,minZ,entranceMin),
-  volume('playground-east-wall-b',maxX,maxX+.15,entranceMax,maxZ),
+  volume('playground-east-wall-a',maxX,maxX+.15,minZ,rear.minZ),
+  volume('playground-east-wall-middle',maxX,maxX+.15,rear.maxZ,entrance.minZ),
+  volume('playground-east-wall-b',maxX,maxX+.15,entrance.maxZ,maxZ),
   ...stageParts.map(s=>volume(s.id,s.x-s.width/2,s.x+s.width/2,s.z-s.depth/2,s.z+s.depth/2,s.bottom,s.top,{walkable:true,kind:'step'})),
   ...posts.map(p=>volume('playground-post-'+p.id,p.x-p.radius,p.x+p.radius,p.z-p.radius,p.z+p.radius,p.y,p.y+p.height,{kind:'post'})),
   ...vending.map(v=>volume(v.id,v.x-v.depth/2,v.x+v.depth/2,v.z-v.width/2,v.z+v.width/2,0,v.height,{kind:'vending'})),
@@ -103,7 +112,7 @@ export function createPlaygroundLayout(options={}){
    })
   ])
  ];
- return Object.freeze({cooler,coolers,supplySign,speaker,bounds:Object.freeze({minX,maxX,minZ,maxZ,width,length}),track,steps:Object.freeze(steps),stageParts,posts:Object.freeze(posts),board,bars:Object.freeze(bars),vending:Object.freeze(vending),notices:Object.freeze(notices),colliders:Object.freeze(colliders),entrance:Object.freeze({x:maxX,z:entranceZ,minZ:entranceMin,maxZ:entranceMax,width:entranceWidth,yaw:-Math.PI/2}),connector:Object.freeze({minX:maxX,maxX:maxX+.20,minZ:entranceMin,maxZ:entranceMax}),evidence:'reference-ratio reconstruction from 0300/0310/0340; exact dimensions unmeasured'});
+ return Object.freeze({cooler,coolers,supplySign,speaker,bounds:Object.freeze({minX,maxX,minZ,maxZ,width,length}),track,steps:Object.freeze(steps),stageParts,posts:Object.freeze(posts),board,bars:Object.freeze(bars),vending:Object.freeze(vending),notices:Object.freeze(notices),colliders:Object.freeze(colliders),entrances,connectors,entrance,connector:connectors[1],evidence:'reference-ratio reconstruction from 0300/0310/0340; exact dimensions unmeasured'});
 }
 // Shared points on the front of the cabinet, in metres. Picking and reach
 // checks use the same points for every orientation of the cabinet.
@@ -154,4 +163,8 @@ export function onRunningTrack(x,z,track=PLAYGROUND_LAYOUT.track){
  return (r>=track.innerRadius&&r<=track.outerRadius)||(along>=0&&along<=track.runout&&west>=track.innerRadius&&west<=track.outerRadius);
 }
 export function playgroundFloorHeight(x,z,layout=PLAYGROUND_LAYOUT){let y=0;for(const s of layout.stageParts)if(Math.abs(x-s.x)<=s.width/2&&Math.abs(z-s.z)<=s.depth/2)y=Math.max(y,s.top);return y;}
-export function playgroundWalkable(x,z,r=.18,layout=PLAYGROUND_LAYOUT){const b=layout.bounds,c=layout.connector;return(x>=b.minX+r&&x<=b.maxX-r&&z>=b.minZ+r&&z<=b.maxZ-r)||(x>=b.maxX-r-.01&&x<=c.maxX+r&&z>=c.minZ+r&&z<=c.maxZ-r);}
+export function playgroundWalkable(x,z,r=.18,layout=PLAYGROUND_LAYOUT){
+ const b=layout.bounds;
+ return (x>=b.minX+r&&x<=b.maxX-r&&z>=b.minZ+r&&z<=b.maxZ-r)||
+  (x>=b.maxX-r-.01&&layout.connectors.some(c=>x<=c.maxX+r&&z>=c.minZ+r&&z<=c.maxZ-r));
+}

@@ -4,10 +4,20 @@ import * as T from '../dist/vendor/three.module.js';
 import {createPlaygroundLayout,PLAYGROUND_LAYOUT,playgroundWalkable,playgroundFloorHeight} from '../dist/playground-layout70.js';
 import {createPlaygroundRoom,playgroundTrackRing} from '../dist/playground-room70.js';
 
-test('outdoor footprint joins the existing right corridor without a wall across its entrance',()=>{
- const p=PLAYGROUND_LAYOUT,b=p.bounds,e=p.entrance;
+test('outdoor footprint joins both right corridor openings without crossing the wall between them',()=>{
+ const p=PLAYGROUND_LAYOUT,b=p.bounds;
+ assert.deepEqual(p.entrances.map(e=>[e.id,e.z]),[['rear',-8],['front',7]]);
+ assert.equal(p.entrance.id,'front');
  for(const [actual,expected]of [[b.minX,-48.8],[b.maxX,7.2],[b.minZ,-40.6],[b.maxZ,54.6]])assert.ok(Math.abs(actual-expected)<1e-9);
- for(let x=e.x-.4;x<=p.connector.maxX+.15;x+=.05){assert.ok(playgroundWalkable(x,e.z,.18,p));assert.equal(p.colliders.filter(c=>!c.walkable).some(c=>x>=c.minX&&x<=c.maxX&&e.z>=c.minZ&&e.z<=c.maxZ),false,'door opening is blocked');}
+ for(const e of p.entrances){
+  const connector=p.connectors.find(c=>c.id===e.id);
+  assert.equal(connector.minZ,e.minZ);assert.equal(connector.maxZ,e.maxZ);
+  for(let x=e.x-.4;x<=connector.maxX+.15;x+=.05){
+   assert.ok(playgroundWalkable(x,e.z,.18,p));
+   assert.ok(!p.colliders.some(c=>!c.walkable&&x>=c.minX&&x<=c.maxX&&e.z>=c.minZ&&e.z<=c.maxZ),'door opening is blocked');
+  }
+  for(const z of [e.minZ,e.maxZ])assert.equal(playgroundWalkable(e.x,z,.18,p),false);
+ }
  for(const side of[[b.minX-.2,0],[b.maxX+.4,0],[0,b.minZ-.2],[0,b.maxZ+.2]])assert.equal(playgroundWalkable(...side),false);
 });
 test('larger dimensions rebuild geometry and retain the fixed right corridor anchor',()=>{
