@@ -747,9 +747,15 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   ownGeo(skyline.geometry);materials.add(skyline.material);group.add(skyline);
  }
  if(includeSky){
-  const panorama=typeof document==='undefined'?null:ownTexture(new T.TextureLoader().load(new URL('./assets/materials/track-sky119.webp',import.meta.url).href));
-  if(panorama)panorama.colorSpace=T.SRGBColorSpace;
-  const skyMaterial=new T.MeshBasicMaterial({map:panorama,side:T.BackSide,depthWrite:false,fog:false,toneMapped:false});
+  // The renderer already has a daylight background. An uninitialised
+  // sampler would cover it in black, especially above the entrance fence.
+  const skyMaterial=new T.MeshBasicMaterial({side:T.BackSide,depthWrite:false,fog:false,toneMapped:false});
+  if(typeof document!=='undefined'){
+   skyMaterial.visible=false;
+   const url=new URL('./assets/materials/track-sky119.webp',import.meta.url);
+   skyMaterial.map=ownTexture(new T.TextureLoader().load(url.href,()=>{skyMaterial.visible=true;}));
+   skyMaterial.map.colorSpace=T.SRGBColorSpace;
+  }
   // Only haze the saturated open sky. The cloud whites in the panorama stay distinct.
   skyMaterial.onBeforeCompile=shader=>{
    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
