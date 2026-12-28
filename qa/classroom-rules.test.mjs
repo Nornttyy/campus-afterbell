@@ -2,7 +2,7 @@ import {checkFoodScore} from './food-award156.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ClassroomRound, CLASSROOM_ACTIONS, DEVELOPMENT_TUNING, canSee, propVisibility} from '../dist/classroom-rules.js';
-import {SEATS, PLAYER_SEAT, FRIEND_SEATS, AISLES, DESKS, DETENTION, blocked} from '../dist/classroom-layout.js';
+import {SEATS, PLAYER_SEAT, FRIEND_SEATS, AISLES, DESKS, DETENTION, postApproach, blocked} from '../dist/classroom-layout.js';
 const DT=1/60;
 function advanceUntil(round,condition,seconds=120,control=()=>{}){
   for(let i=0;i<seconds*60;i++){const s=round.snapshot();if(condition(s))return s;control(s,round);round.step(DT);}
@@ -156,10 +156,13 @@ test('confirmed identification survives hiding, stuns, physically escorts and bi
   r.hold(false);const before=r.snapshot().elapsed;
   advanceUntil(r,s=>s.teacher.castProgress>0,10);
   const windup=r.snapshot().elapsed;r.step(.3);assert.equal(r.snapshot().player.caught,false);
-  const carried=advanceUntil(r,s=>s.player.captivity==='carried',10);assert.equal(carried.caughtCount,0);assert.notEqual(carried.player.z,DETENTION[0].z+.39);
+  const carried=advanceUntil(r,s=>s.player.captivity==='carried',10);assert.equal(carried.caughtCount,0);assert.equal(carried.player.postId,null);
   const s=advanceUntil(r,s=>s.player.caught,35);
   assert.ok(s.elapsed-windup>=.7-DT-1e-6);assert.ok(s.elapsed>before);
-  assert.equal(s.status,'playing');assert.equal(s.player.seated,false);assert.equal(s.player.seatId,null);assert.ok(Math.abs(s.player.z-(DETENTION[0].z+.39))<1e-9);
+  assert.equal(s.status,'playing');assert.equal(s.player.seated,false);assert.equal(s.player.seatId,null);const post=s.posts.find(p=>p.studentId===PLAYER_SEAT);
+  assert.ok(post);assert.equal(s.player.postId,post.id);
+  const expected=postApproach(post,'classroom',.39);
+  assert.ok(Math.hypot(s.player.x-expected.x,s.player.z-expected.z)<1e-9);
   assert.equal(r.takeSlot(0),false);assert.equal(r.hold(true),true);assert.equal(r.snapshot().player.bubble.blowing,true);r.hold(false);assert.equal(r.interact(),false);assert.equal(r.setMovement(1,0),false);assert.equal(r.setLook(1,0),true);
   const events=r.drainEvents();assert.equal(events.filter(e=>e.type==='bound'&&e.studentId===PLAYER_SEAT).length,1);assert.equal(events.filter(e=>e.type==='chalk'&&e.studentId===PLAYER_SEAT).length,1);
   assert.equal(events.some(e=>e.type==='finish'),false);

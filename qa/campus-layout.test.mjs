@@ -151,7 +151,13 @@ test('the rear group closes the facing aisle, and paired banks keep both walkway
   for(const z of new Set(banks.map(s=>s.deskZ))){
    const row=banks.filter(s=>s.deskZ===z).map(s=>s.deskX).sort((a,b)=>a-b);
    assert.equal(row.length,6);
-   for(let i=1;i<6;i++)assert.ok(i%2?Math.abs(row[i]-row[i-1]-1.25)<.001:row[i]-row[i-1]>2);
+   const first=map==='classroom'&&z===Math.min(...banks.map(s=>s.deskZ));
+   for(let i=1;i<6;i++){
+    const span=row[i]-row[i-1];
+    if(i%2===0)assert.ok(span>2);
+    else if(i===3&&first)assert.ok(span>2.2&&span<2.3,'clear route to the lectern');
+    else assert.ok(Math.abs(span-(map==='classroom'?1.208:1.25))<.001);
+   }
   }
  }
 });
