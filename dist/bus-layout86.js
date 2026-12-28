@@ -42,7 +42,7 @@ export function coachWindowBays(boardingSide){
 }
 // Heights are above each deck. The lip ends behind the passenger's shins.
 export const COACH_CUSHION=Object.freeze({
- 'bus-seat':Object.freeze({top:.365,width:.828,depth:.632,centerZ:-.095,headTop:1.274,thickness:.157,backExtent:.43}),
+ 'bus-seat':Object.freeze({top:.387,width:.828,depth:.66,centerZ:-.109,headTop:1.29,thickness:.155,backExtent:.445}),
  'bus-table':Object.freeze({top:.421,width:.548,depth:.481,centerZ:.024})
 });
 const within=(r,x,z,p=0)=>x>=r.minX+p&&x<=r.maxX-p&&z>=r.minZ+p&&z<=r.maxZ-p;
@@ -170,7 +170,7 @@ export function busFootprint(x,z,r=0,deck=0){
 }
 // The 01:02.5 side view puts the cabinet at about half the chair height.
 // Raise the hinge with the top edge so the folding door clears a seated knee.
-export const COACH_STORAGE=Object.freeze({width:.512,depth:.298,bottom:.417,shelf:.537,top:.964,inset:0,
+export const COACH_STORAGE=Object.freeze({width:.512,depth:.254,bottom:.432,shelf:.517,top:.969,inset:0,
  endWidth:outer-inner,endDepth:.048,faceDepth:.012,faceInset:.002});
 // The underside of the solid tabletop also closes all four trays.
 const tableTray=Object.freeze({width:.81,depth:.34,bottom:.588,shelf:.588,top:BUS.table.top-BUS.table.thickness,inset:.218});

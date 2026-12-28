@@ -17,7 +17,7 @@ test('actual shipped desk meshes do not intersect in single, pair, square or mix
  const T=await import('../dist/vendor/three.module.js'),{loadGeometry}=await import('./gltf-geometry.mjs'),{scene}=await loadGeometry('desk-v2.glb'),body=scene.getObjectByName('DeskBody');assert.ok(body);body.updateMatrixWorld(true);
  const original=new T.Box3().setFromObject(body,true),size=original.getSize(new T.Vector3());assert.ok(size.z>.84,'test must measure the actual imported .8486m deep desktop');
  const overlap=(a,b)=>Math.min(a.max.x,b.max.x)-Math.max(a.min.x,b.min.x)>1e-6&&Math.min(a.max.z,b.max.z)-Math.max(a.min.z,b.min.z)>1e-6;
- for(const seed of[7,73,91])for(const pattern of LAYOUT_PATTERNS){const boxes=createSeatLayout(seed,pattern).map(s=>original.clone().applyMatrix4(new T.Matrix4().makeRotationY(s.yaw)).translate(new T.Vector3(s.deskX,0,s.deskZ)));for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++)assert.equal(overlap(boxes[i],boxes[j]),false,`${pattern}/${seed}: imported tables ${i} and ${j} intersect`);}
+ for(const seed of[7,73,91])for(const pattern of [...LAYOUT_PATTERNS,'facing-aisle']){const boxes=createSeatLayout(seed,pattern).map(s=>original.clone().applyMatrix4(new T.Matrix4().makeRotationY(s.yaw)).translate(new T.Vector3(s.deskX,0,s.deskZ)));for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++)assert.equal(overlap(boxes[i],boxes[j]),false,`${pattern}/${seed}: imported tables ${i} and ${j} intersect`);}
 });
 
 test('multiple room layout and door contexts cannot mutate each other or the default seats',()=>{
@@ -307,5 +307,25 @@ test('daytime classroom banks clear both perimeter paths and keep the stage in r
     for(let z=-6;z<3;z+=.15)for(const offset of [-.65,0,.65])assert.ok(!blocked(mid+offset,z,.23,ctx));
    }
   }
+ }
+});
+
+test('cross-facing seats let pupils stand, approach both rows and pass the chair backs',()=>{
+ const seats=createSeatLayout(106,'facing-aisle','classroom'),ctx=createLayoutContext(seats);
+ const mid=(CLASSROOM.minX+CLASSROOM.maxX)/2;
+ for(const seat of seats){
+  const exit=chairExit(seat,.23,ctx);
+  assert.ok(exit&&!blocked(exit.x,exit.z,.23,ctx),'no safe exit at '+seat.id);
+  assert.ok(Math.abs(Math.hypot(seat.x-seat.deskX,seat.z-seat.deskZ)-.78)<1e-6);
+  validRoute({x:mid,z:-5.2},exit,.23,ctx);
+ }
+ // Walking collision permits passing under backrests. Also check actual
+ // physical clearance between opposite steel loops for two-way traffic.
+ for(const row of [8,16]){
+  const backs=ctx.chairBacks.slice(row,row+8);
+  const right=Math.min(...backs.filter(b=>b.minX>mid).map(b=>b.minX));
+  const left=Math.max(...backs.filter(b=>b.maxX<mid).map(b=>b.maxX));
+  assert.ok(Number.isFinite(right-left)&&right-left>=2.15);
+  assert.ok(Math.abs((right+left)/2-mid)<.001);
  }
 });

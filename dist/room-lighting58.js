@@ -53,19 +53,21 @@ export function placeCampusSun(map,sun,track){
   // Shallow diagonal across the side windows, aimed between the decks.
   sun.position.set(-3.8,28.65,-40.5);
   sun.target.position.set(3,1,-9);
-  Object.assign(camera,{left:-20,right:20,top:18,bottom:-16,far:87});
+  // Enclose the apron, both decks and the G lift at the far end.
+  // Spend the remaining texels on narrow uprights and locker shadows.
+  Object.assign(camera,{left:-15,right:15,top:18.8,bottom:-9.1,far:87});
  }else{
   sun.target.position.set(0,.65,-2);
   if(map==='classroom'){
    // The transom and the first upright by the board meet in the aisle.
    // Keep the same ray for the real casters and the glass transmission.
-   sun.position.set(-17,7.63,.63);
+   sun.position.set(-17,7.80,4.41);
   }else if(map==='cleanup')sun.position.set(-17,5.45,3.1);
   else if(map==='tiered')sun.position.set(-17,8.36,1.18);
   else sun.position.set(-17,7.4,.4);
   if(map==='classroom'){
    // Fit the hall and office too. No larger shadow atlas on phones.
-   Object.assign(camera,{left:-18.3,right:18.3,top:11.3,bottom:-4.2,far:65});
+   Object.assign(camera,{left:-15.2,right:20.1,top:12.4,bottom:-4.9,far:65});
   }else Object.assign(camera,{left:-19,right:19,top:16,bottom:-16,far:65});
  }
  camera.updateProjectionMatrix();

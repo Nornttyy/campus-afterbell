@@ -1,5 +1,5 @@
 import {Euler,Quaternion} from './vendor/three.module.js';
-import {STUDENT_VIEW_HEIGHT,TEACHER_VIEW_HEIGHT} from './camera-height58.js?v=campus-83';
+import {STUDENT_VIEW_HEIGHT,TEACHER_VIEW_HEIGHT} from './camera-height58.js?v=campus-83&rev=372';
 import {HAND_ANIMATION_MAX_BYTES,validateHandAnimationDocument,sampleHandAnimationClip} from './hand-animation-data59.js?v=campus-111';
 export const HAND_ANIMATION_STORAGE_KEY='campus.handAnimations.v1';
 export const HAND_ANIMATION_CHANGE_EVENT='campus:hand-animations-changed';
@@ -57,9 +57,11 @@ const idleMounts={
   left:{position:[-0.26925, -0.86449, -0.02085],rotation:[0.68405, -0.0341, 0.04433, -0.72729]},
   right:{position:[0.27038, -0.86907, -0.02238],rotation:[0.68405, 0.0341, -0.04432, -0.72729]},
  },
+ // Keep teacher wrists anchored to the rig above the floor, even if
+ // the view origin changes. These are the same offsets used in motion.
  teacher:{
-  left:{position:[-0.23086, -1.19282, -0.0633],rotation:[0.47258, 0.05908, -0.02799, -0.87886]},
-  right:{position:[0.23096, -1.19508, -0.06403],rotation:[-0.47258, 0.05908, -0.02799, 0.87886]},
+  left:{position:[-0.23086, 1.03718-TEACHER_VIEW_HEIGHT, -0.0633],rotation:[0.47258, 0.05908, -0.02799, -0.87886]},
+  right:{position:[0.23096, 1.03492-TEACHER_VIEW_HEIGHT, -0.06403],rotation:[-0.47258, 0.05908, -0.02799, 0.87886]},
  },
 };
 const idleEuler=new Euler(),idleRotation=new Quaternion(),mountRotation=new Quaternion();

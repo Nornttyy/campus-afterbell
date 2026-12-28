@@ -63,7 +63,7 @@ test('daylight floor distinguishes rubber tips from the broad overhead obstructi
     const tip=shader.uniforms.footContacts.value.image;
     const i=Math.floor((x-CLASSROOM.minX)*tip.width/(CLASSROOM.maxX-CLASSROOM.minX));
     const j=Math.floor((z-CLASSROOM.minZ)*tip.height/(CLASSROOM.maxZ-CLASSROOM.minZ));
-    assert.ok(tip.data[j*tip.width+i]>at(0,0)+30);
+    assert.ok(tip.data[2*(j*tip.width+i)]>at(0,0)+30);
     assert.ok(at(x,z)<at(0,0));
    }
   }
@@ -109,3 +109,52 @@ for(const [variant,{file}] of Object.entries(STUDENT_ASSETS)){
   }finally{actor.dispose();}
  });
 }
+
+test('ordinary classroom writing straightens the waist without moving the chair, feet or pen',async()=>{
+ for(const [variant,{file}] of Object.entries(STUDENT_ASSETS)){
+  const bytes=await readFile(new URL('../dist/assets/models/'+file+'.glb',import.meta.url));
+  const source=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
+  const actor=createRiggedStudent(source,{variant,seated:true,seed:0});
+  try{
+   actor.group.rotation.y=Math.PI/2;
+   const pose=classroomDesk=>{
+    actor.setMood('writing');
+    actor.setMotion({seated:true,classroomDesk,restDesk:deskRestSurface('classroom'),lookPitch:.38});
+    for(let i=0;i<60;i++)actor.update(i/60,1/60);
+    actor.group.updateWorldMatrix(true,true);
+    const at=name=>actor.group.worldToLocal(actor.bones[name].getWorldPosition(new T.Vector3()));
+    return Object.fromEntries(['Hips','Spine','Head','LeftFoot','RightFoot','RightHand'].map(name=>[name,at(name)]));
+   };
+   const base=pose(false),student=pose(true);
+   for(const name of ['Hips','LeftFoot','RightFoot','RightHand'])
+    assert.ok(student[name].distanceTo(base[name])<.002,variant+' moved '+name);
+   assert.ok(Math.abs(student.Spine.distanceTo(student.Hips)-base.Spine.distanceTo(base.Hips))<.001);
+   assert.ok(student.Spine.z>student.Hips.z&&student.Spine.z<student.Hips.z+.02);
+   assert.ok(student.Head.y>base.Head.y+.02&&student.Head.z>student.Spine.z);
+  }finally{actor.dispose();}
+ }
+});
+
+test('the neutral standing teacher sees and aims from the centre of the shipping eye geometry',async()=>{
+ const {createRiggedTeacher}=await import('../dist/imported-actors.js');
+ const {loadGeometry}=await import('./gltf-geometry.mjs');
+ const {firstPersonEyeHeight}=await import('../dist/first-person-view.js');
+ const {actorEyeHeight}=await import('../dist/classroom-layout.js');
+ const actor=createRiggedTeacher(await loadGeometry('teacher-male300.glb'));
+ try{
+  for(let i=0;i<60;i++)actor.update(i/60,{phase:'watching',speed:0});
+  actor.group.updateMatrixWorld(true);
+  const eyes=new T.Box3();
+  actor.group.traverse(m=>{
+   if(m.userData.cast300!=='male')return;
+   const {position,uv}=m.geometry.attributes;
+   m.skeleton.update();
+   for(let i=0;i<position.count;i++)if(uv.getY(i)>.5)eyes.expandByPoint(m.localToWorld(m.getVertexPosition(i,new T.Vector3())));
+  });
+  const teacher={id:-1,seated:false};
+  const y=firstPersonEyeHeight(teacher,'teacher');
+  assert.ok(!eyes.isEmpty()&&Math.abs(eyes.getCenter(new T.Vector3()).y-y)<.01);
+  assert.equal(actorEyeHeight(teacher,'classroom'),y);
+  assert.equal(actorEyeHeight(teacher,'bus'),y);
+ }finally{actor.dispose();}
+});

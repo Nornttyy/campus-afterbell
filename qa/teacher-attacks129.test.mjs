@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {teacherViewHeight} from '../dist/camera-height58.js';
 import {TeacherRound} from '../dist/teacher-rules.js';
 import {teacherProjectiles} from '../dist/teacher-effects129.js';
 import {Group} from '../dist/vendor/three.module.js';
@@ -74,7 +75,9 @@ test('eraser follows the aim at constant speed for level, rising and falling sho
  }
 });
 test('a low eraser shot stops at an upright book instead of passing through at full speed',()=>{
- const r=lesson('male');r.player.pitch=.30;
+ const r=lesson('male');
+ // Aim at the same point on the raised page from the standing eye.
+ r.player.pitch=Math.atan2(teacherViewHeight(r.player)-1.08,3.7);
  const id=0;r.layout.seats=[{id,x:0,z:4.48,deskX:0,deskZ:3.7,yaw:Math.PI}];
  r.books[id].amount=1;
  assert.ok(r.teacherSkill());flight(r,.36);

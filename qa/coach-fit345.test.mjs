@@ -69,3 +69,21 @@ test('both banks leave a continuous aisle, unobstructed stairs and room for the 
  }
  for(const deck of pitches)assert.equal(deck.size,1,'constant pitch along both sides of each deck');
 });
+
+test('the steel post is visible below the rolled lip from the opposite side of the aisle',t=>{
+ const pad=COACH_CUSHION['bus-seat'],pads=seatPads(pad);
+ const fabric=new T.MeshBasicMaterial({side:T.DoubleSide});
+ const cushion=[pads.back,pads.piping].map(g=>new T.Mesh(g,fabric));
+ t.after(()=>{for(const g of Object.values(pads))g.dispose();fabric.dispose();});
+ const mid=(BUS.body.minZ+BUS.body.maxZ)/2;
+ for(const s of BUS_SEATS.filter(s=>s.surface==='bus-seat'&&Math.abs(s.z-mid)<1.5)){
+  // Cast from the aisle, not through the adjoining chair. The lower half
+  // of the post must clear both the padded edge and the cream welt.
+  const eye=new T.Vector3(s.z-mid+Math.sign(s.z-mid)*.76,1.12,0);
+  const axis=s.z-mid;
+  const post=new T.Vector3(coachPostOffset(s.z),(pad.top-pad.thickness)*.39,pad.centerZ+coachFoot.forward);
+  const ray=new T.Raycaster(eye,post.clone().sub(eye).normalize(),0,eye.distanceTo(post));
+  assert.equal(ray.intersectObjects(cushion).length,0,'post hidden on seat '+s.id);
+  assert.ok(Math.abs(axis-post.x)>.70+coachFoot.width/2);
+ }
+});

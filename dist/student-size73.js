@@ -112,7 +112,7 @@ export function createStudentSize(group,model,bones,variant){
  }
  return {
   restore(){for(const [b,q] of saved)b.quaternion.copy(q);saved.clear();bones.Spine.position.copy(spinePosition);model.scale.copy(sourceScale);model.position.copy(sourcePosition);armRoots.forEach((b,i)=>{b.scale.copy(armScales[i]);if(shouldersShifted)mounts[i].position.copy(armOffsets[i]);});shouldersShifted=false;},
-  apply({restDesk=null,freeHandDesk=null,cutStudy=false,seated,crawling,restraint,dt,reset,tableSupport=true,pairedHands=false,deskArms=false,schoolChair=false,emptyLeft=0,emptyRight=0,walking=false,studyPose,writingTip,lookYaw=0}){
+  apply({classroomDesk:ordinary=false,restDesk=null,freeHandDesk=null,cutStudy=false,seated,crawling,restraint,dt,reset,tableSupport=true,pairedHands=false,deskArms=false,schoolChair=false,emptyLeft=0,emptyRight=0,walking=false,studyPose,writingTip,lookYaw=0}){
    // The seated clip changes immediately. Switch pelvis, shoulder mounts
    // and desk supports on the same frame as the new book or pen target.
    const seatCut=reset||(cast&&cutStudy);
@@ -209,8 +209,22 @@ export function createStudentSize(group,model,bones,variant){
     // The existing arm solver still anchors each palm independently.
     const sitUpright=resting?(fit ? .019 : atChair ? .079 : .025):0;
     const lift=new T.Vector3(0,(.05-.037*chairBlend)*seatedBlend*upperSupport+sitUpright,resting?restDesk.wristZ-.328:0).applyQuaternion(frame);
-    spine.position.copy(spine.parent.worldToLocal(spine.getWorldPosition(V()).add(lift)));spine.updateWorldMatrix(false,true);
-    const headRotation=bones.Head.getWorldQuaternion(Q()),world=frame,parent=spine.parent.getWorldQuaternion(Q()),turn=Q().setFromAxisAngle(new T.Vector3(1,0,0).applyQuaternion(world),(.11*seatedBlend-.073*chairBlend)*upperSupport+(resting?(atChair?.164:.24):0)+.115*writingLean+.027*writingReach);
+    const center=point(spine).add(lift);
+    // A seated writer's pen target used to pull the waist behind the
+    // pelvis, then bend the chest forward again. Rotate that same link
+    // over the hips. Feet and hands still use the solved world targets.
+    const writing=studyPose==='writing',reading=studyPose==='reading';
+    const supported=cast&&ordinary&&atChair&&(resting||writing||reading);
+    let incline=0;
+    if(supported){
+     const hips=point(bones.Hips),length=center.distanceTo(hips);
+     const tilt=writing?.16:reading?.055:.035;
+     const up=V().set(0,Math.cos(tilt),Math.sin(tilt)).applyQuaternion(frame);
+     center.copy(hips).addScaledVector(up,length);
+     incline=writing?.088:reading?.107:.025;
+    }
+    spine.position.copy(spine.parent.worldToLocal(center));spine.updateWorldMatrix(false,true);
+    const headRotation=bones.Head.getWorldQuaternion(Q()),world=frame,parent=spine.parent.getWorldQuaternion(Q()),turn=Q().setFromAxisAngle(new T.Vector3(1,0,0).applyQuaternion(world),(.11*seatedBlend-.073*chairBlend)*upperSupport+(resting?(atChair?.164:.24):0)+.115*writingLean+.027*writingReach-incline);
     if(writingReach>.0001)turn.premultiply(Q().setFromAxisAngle(V().set(0,0,1).applyQuaternion(world),.055*writingReach));
     if(atChair&&studyPose==='listening'){
      // Let the shoulders follow a glance at the teacher while the pelvis

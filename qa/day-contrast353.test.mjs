@@ -82,10 +82,10 @@ test('the contact mask follows each chair foot through rotations and clears on m
    const desk={map:'classroom',deskX:0,deskZ:0,yaw,x:-Math.sin(yaw)*.84,z:-Math.cos(yaw)*.84};
    light.setSeats([desk]);
    const {data,width,height}=shader.uniforms.footContacts.value.image;
-   const read=(x,z)=>{
+   const read=(x,z,channel=0)=>{
     const i=Math.floor((x-CLASSROOM.minX)/(CLASSROOM.maxX-CLASSROOM.minX)*width);
     const j=Math.floor((z-CLASSROOM.minZ)/(CLASSROOM.maxZ-CLASSROOM.minZ)*height);
-    return data[j*width+i];
+    return data[2*(j*width+i)+channel];
    };
    for(const [x,z] of [[.563,-.394],[-.563,.394],[.225,-.84-.277],[-.225,-.84+.224]]){
     const a=x*Math.cos(yaw)+z*Math.sin(yaw),b=z*Math.cos(yaw)-x*Math.sin(yaw);
@@ -93,6 +93,14 @@ test('the contact mask follows each chair foot through rotations and clears on m
     assert.ok(read(a+.09,b)<15);
    }
    assert.equal(read(0,0),0);
+   assert.equal(data.length,width*height*2);
+   // The desk rotates but the broad source of light stays by the windows.
+   const foot=[.563,-.563].flatMap(x=>[.394,-.394].map(z=>[x*Math.cos(yaw)+z*Math.sin(yaw),z*Math.cos(yaw)-x*Math.sin(yaw)]))
+     .sort((a,b)=>b[0]-a[0])[0];
+   const [u,v]=foot;
+   assert.ok(read(u+.08,v-.03,1)>75);
+   assert.ok(read(u+.08,v-.03,1)>read(u-.08,v+.03,1));
+   assert.ok(read(u+.08,v-.03,0)<24);
    light.setSeats([{...desk,map:'cleanup',standing:true}]);
    assert.ok(data.every(v=>v===0));
   }

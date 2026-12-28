@@ -7,8 +7,8 @@ import {coachDistanceAt,COACH_BRAKE_SECONDS,ROAD_SECTION_LENGTH,sectionRandom} f
 import {createExcursionRoad} from './excursion-road91.js?v=campus-296&rev=347';
 import {END_ORIGIN} from './campus-ends.js?v=campus-101&rev=334';
 import {makeSchoolChair} from './school-furniture91.js?v=campus-283&rev=371';
-import {BUS,coachWindowBays,COACH_STORAGE,coachStorageFor,coachItemOffset,coachSeatAhead,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=371';
-import {coachFoot,coachPostOffset,coachLockerShell,coachLinerCenter,seatPads,stationBay,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-299&rev=371';
+import {BUS,coachWindowBays,COACH_STORAGE,coachStorageFor,coachItemOffset,coachSeatAhead,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=372';
+import {coachFoot,coachPostOffset,coachLockerShell,coachLinerCenter,seatPads,stationBay,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-299&rev=372';
 import {paintCityBays,paintFoliage} from './excursion-city93.js?v=campus-296&rev=322';
 import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=360';
 
@@ -29,6 +29,10 @@ export function coachPanelSpans(){
 export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationDoorModel,roleLocker,schoolBell,hallLamp,boardInk,stationFloor,fluorescents,finishes={}}){
  const group=new T.Group();group.name='excursion-ground-floor';scene.add(group);group.visible=false;
  const shells=[],chairs=new Map(),cabinets=new Map(),lockers=[],owned=new Set(),ownedTextures=[],leaves=[],wheels=[];
+ // Keep the four wooden table chairs and the driver outside the cloth mask.
+ const padIndex=new Map();
+ for(const seat of BUS_SEATS)if(seat.surface==='bus-seat')padIndex.set(seat.id,padIndex.size);
+ const occupied=new Float32Array(padIndex.size);
  const world=new T.Group(),vehicle=new T.Group();world.name='excursion-route-world';vehicle.name='excursion-moving-coach';group.add(world);world.add(vehicle);
  const liftDock=new T.Group();liftDock.name='station-lift-mount';
  let road=null,restroom=null;
@@ -881,20 +885,20 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
      // The rubber receives the actual moving shadow map. Retain the
      // narrow contact footprint even where the sun reaches under a seat.
      #ifdef USE_AOMAP
-      reflectedLight.directDiffuse*=mix(1.,ambientOcclusion,.55);
-      reflectedLight.directSpecular*=mix(1.,ambientOcclusion,.46);
+      reflectedLight.directDiffuse*=mix(1.,ambientOcclusion,.43);
+      reflectedLight.directSpecular*=mix(1.,ambientOcclusion,.38);
      #endif
      float aisle=1.-smoothstep(.42,2.47,across);
      if(height<1.){
-      reflectedLight.indirectDiffuse*=mix(vec3(.91,.934,.942),vec3(.945,.916,.868),aisle);
+      reflectedLight.indirectDiffuse*=mix(vec3(.815,.849,.865),vec3(.924,.905,.858),aisle);
       // Let the window highlights taper off before the sun
       // desaturates the rubber. Preserve the dark mounting points.
-      reflectedLight.directDiffuse*=vec3(.94,.886,.806);
+      reflectedLight.directDiffuse*=vec3(1.035,.952,.862);
       #ifdef USE_AOMAP
        // The floor AO already masks the sky. Return a little light
        // from the pale sidewall under the pan, away from the steel foot.
-       float footwell=smoothstep(.07,.36,ambientOcclusion)*(1.-smoothstep(.46,.88,ambientOcclusion));
-       reflectedLight.indirectDiffuse*=1.+footwell*vec3(.56,.52,.44);
+       float footwell=smoothstep(.01,.19,ambientOcclusion)*(1.-smoothstep(.23,.78,ambientOcclusion));
+       reflectedLight.indirectDiffuse*=1.+footwell*vec3(.73,.68,.58);
       #endif
       // The rubber picks up a broad reflection of the end windows when
       // looking down the aisle. Keep the contact shadow underneath the seats.
@@ -907,7 +911,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
      }else{
       // Yellow side panels warm the shaded rubber along the rail.
       float railReturn=smoothstep(1.47,2.48,across);
-      reflectedLight.indirectDiffuse*=vec3(.321,.311,.322)+vec3(.15,.147,.14)*railReturn;
+      reflectedLight.indirectDiffuse*=vec3(.346,.330,.329)+vec3(.15,.147,.14)*railReturn;
       reflectedLight.directDiffuse*=vec3(.385,.42,.445)*(1.-.21*railReturn);
       // An overcast sky reflection spreads across the deck at grazing angles.
       float graze=1.-clamp(dot(normalize(vViewPosition),normal),0.,1.);
@@ -990,6 +994,21 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
       `:''}
      }`}`);
     if(material===felt){
+     // Use seat-local coordinates so the contact follows the bus and the
+     // occupied seats. Empty seats and the uninstanced driver stay clear.
+     shader.uniforms.coachOccupied={value:occupied};
+     shader.vertexShader=`uniform float coachOccupied[${occupied.length}];
+      #ifdef USE_INSTANCING
+       attribute float coachIndex;
+      #endif
+      varying vec4 vCoachLap;
+     `+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+      #ifdef USE_INSTANCING
+       vCoachLap=vec4(position,coachOccupied[int(coachIndex)]);
+      #else
+       vCoachLap=vec4(position,0.);
+      #endif`);
+     shader.fragmentShader='varying vec4 vCoachLap;\n'+shader.fragmentShader;
      shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
       #ifdef USE_MAP
        // One extra, mip-filtered sample; tone variation dies away over
@@ -1025,15 +1044,23 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
        // and an umber side return. Keep the upholstery dye continuous
        // across the rolled edge, using the shape rather than mesh IDs.
        float squab=smoothstep(.36,.93,clothN.y)*(1.-headLip);
-       vec3 dye=mix(vec3(.73,.70,.69),vec3(.75,.85,.83),panel);
-       dye=mix(dye,vec3(.96,1.16,.84),squab);
+       vec3 dye=mix(vec3(.73,.70,.69),vec3(.74,.765,.79),panel);
+       dye=mix(dye,vec3(1.,1.065,.735),squab);
        outgoingLight*=dye;
-       outgoingLight*=1.-.56*rollBase;
+       outgoingLight*=1.-.68*rollBase;
        outgoingLight*=mix(vec3(1.),vec3(.39,.19,.29),lumbar*panel*(1.-.52*side));
-       outgoingLight*=mix(vec3(.98,.82,.91),vec3(.49,.52,.825),side);
+       outgoingLight*=mix(vec3(.98,.82,.91),vec3(.51,.61,.937),side);
        outgoingLight*=1.-.18*max(0.,-clothN.x);
        outgoingLight+=vec3(1.,.41,.095)*(.105*headLip+.044*max(0.,clothN.y))*napLight.r;
        outgoingLight+=vec3(1.,.71,.56)*(.013+.174*napLight.r)*roll*roll;
+       // Contact under the hips and each thigh. Fade across the rounded
+       // lip instead of leaving a black patch on the front of the pan.
+       vec2 lap=vCoachLap.xz;
+       vec2 leg=vec2(abs(lap.x)-.093,max(.0,.075-lap.y));
+       float hipShade=1.-smoothstep(.055,.236,length(lap-vec2(0.,.04)));
+       float thighShade=1.-smoothstep(.034,.144,length(leg));
+       float contact=max(.76*hipShade,.61*thighShade)*vCoachLap.w;
+       outgoingLight*=1.-contact*squab;
        #include <opaque_fragment>`);
     }
     if(material===doorLaminate){
@@ -1047,7 +1074,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
        float trough=1.-smoothstep(.004,.041,d.y);
        diffuseColor.rgb*=1.-trough*vec3(.074,.088,.11);
        // The pull shades the door underneath it even in the lower saloon.
-       vec2 gripDistance=max(abs(vMapUv-vec2(.5,.47))-vec2(.146,.014),vec2(0.));
+       vec2 gripDistance=max(abs(vMapUv-vec2(.5,.47))-vec2(.171,.021),vec2(0.));
        diffuseColor.rgb*=1.-.32*(1.-smoothstep(.0,.089,length(gripDistance)));
       #endif`);
     }
@@ -1074,10 +1101,10 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
     const z=cushion.centerZ+coachFoot.forward,post=coachPostOffset(s.z);
     // The flanges meet the centre post. Keep the whole pedestal within
     // the seat footprint and join its pieces in the existing hardware batch.
-    R(coachHardware,post,rise/2,z,.084,rise-.032,.088,.007,g);
-    R(coachHardware,post,.012,z,coachFoot.width,.024,coachFoot.length,.006,g);
-    R(coachHardware,post,.035,z,.110,.024,.115,.005,g);
-    R(coachHardware,post,rise-.010,z,.292,.020,.136,.006,g);
+    R(coachHardware,post,rise/2,z,.072,rise-.028,.079,.006,g);
+    R(coachHardware,post,.009,z,coachFoot.width,.018,coachFoot.length,.004,g);
+    R(coachHardware,post,.028,z,.094,.022,.094,.005,g);
+    R(coachHardware,post,rise-.009,z,.264,.018,.132,.005,g);
     bakeStatic(g);
    }
    // Seat-back lockers hang clear of the deck. The shallow drawer below a
@@ -1126,8 +1153,8 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
    if(tableSeat){
     R(coachHardware,0,grip,-.016,.166,.036,.009,.004,drawer);
    }else{
-    for(const side of [-1,1])B(coachHardware,side*.059,grip,-.022,.015,.018,.025,drawer);
-    R(coachHardware,0,grip,-.034,.137,.017,.016,.006,drawer);
+    for(const side of [-1,1])B(coachHardware,side*.070,grip,-.022,.016,.020,.025,drawer);
+    R(coachHardware,0,grip,-.034,.159,.021,.018,.006,drawer);
    }
    bakeStatic(drawer);
    // Three prop slots were authored in a 48 cm clear opening. Scale
@@ -1218,6 +1245,21 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   restroom.group.position.y=L;
   const furniture=[...chairs.values(),...[...cabinets.values()].map(c=>c.target)];
   shells.push(...furniture);batches=instanceRigidProps(furniture,vehicle);
+  // Match each instance to its actual deck-local anchor once. Geometry
+  // grouping may split the cloth across batches, each with its own indices.
+  const anchor=new T.Matrix4();
+  for(const batch of vehicle.children){
+   if(!batch.isInstancedMesh||batch.material!==felt)continue;
+   const indices=new Float32Array(batch.count);
+   for(let i=0;i<batch.count;i++){
+    batch.getMatrixAt(i,anchor);
+    const a=anchor.elements;
+    const seat=BUS_SEATS.find(s=>s.surface==='bus-seat'&&
+     Math.abs(s.x-a[12])<.001&&Math.abs(s.z-a[14])<.001&&Math.abs(s.supportHeight-a[13])<.001);
+    if(seat)indices[i]=padIndex.get(seat.id);
+   }
+   batch.geometry.setAttribute('coachIndex',new T.InstancedBufferAttribute(indices,1));
+  }
  }
  function setActive(active){if(active)build();else doorAmount=driverAmount=null;group.visible=active;if(active)batches?.sync();}
  function update(state,dt){
@@ -1243,7 +1285,19 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   stop.visible=Math.abs(stop.position.x-distance)<150;
   fluorescents?.setStationOffset(stop.position.x-distance);
   road.update(distance,state.busRouteSeed??state.layoutSeed??0,stop.position.x);
-  const openIds=new Set((state.students||[]).filter(p=>p.drawerOpen&&p.seated).map(p=>p.seatId));if(state.drawer?.open&&state.player?.seated)openIds.add(state.player.seatId);
+  const openIds=new Set();
+  occupied.fill(0);
+  for(const p of state.students||[]){
+   if(!p.seated)continue;
+   if(p.drawerOpen)openIds.add(p.seatId);
+   const index=padIndex.get(p.seatId);
+   if(index!==undefined&&p.visible!==false)occupied[index]=1;
+  }
+  if(state.player?.seated){
+   if(state.drawer?.open)openIds.add(state.player.seatId);
+   const index=padIndex.get(state.player.seatId);
+   if(index!==undefined)occupied[index]=1;
+  }
   let movingDrawer=false;
   for(const [id,rec]of cabinets){
    const target=openIds.has(id)?1:0;
