@@ -1,9 +1,9 @@
 import {pupilProjection} from './eye-projection350.js?v=campus-350&rev=350';
 import {bindTeacherFace} from './workshop-teacher-face312.js?v=campus-312&rev=312';
-import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=364';
-import {bindWorkshopUniform} from './workshop-uniform309.js?v=campus-334&rev=364';
+import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=365';
+import {bindWorkshopUniform} from './workshop-uniform309.js?v=campus-334&rev=365';
 import {BufferAttribute,Color,MathUtils,Matrix4,Quaternion,Vector3} from './vendor/three.module.js';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=364';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=365';
 
 // Fixed eye centers (x mirrored about the face, y, z) and student pupil
 // radii in authored head coordinates. Lenses are a separate opaque mesh.
@@ -119,8 +119,8 @@ function schoolGlasses(source){
 // the shared geometry, never by matching the lit colour of a pixel.
 const complexions={
  // Face and hair are half-open vertex ranges. Hair tones are linear daylight pigments.
- boy:     {face:[25,927], hair:[1735,2197], hairTone:[.086,.083,.067], brow:908, eye:[64,805,45,44], tone:[.986,.943,.914], palm:[1,.99,1.01]},
- glasses: {face:[24,974], hair:[1554,1965], hairTone:[.056,.051,.042], brow:869, eye:[66,805,55,54], tone:[.871,.854,.862], palm:[.99,1.01,1.04]},
+ boy:     {face:[25,927], hair:[1735,2197], hairTone:[.034,.032,.029], brow:908, eye:[64,805,45,44], tone:[.986,.943,.914], palm:[1,.99,1.01]},
+ glasses: {face:[24,974], hair:[1554,1965], hairTone:[.020,.018,.016], brow:869, eye:[66,805,55,54], tone:[.871,.854,.862], palm:[.99,1.01,1.04]},
  girl:    {face:[25,926], hair:[1734,2185], hairTone:[.245,.137,.254], brow:879, eye:[62,804,45,45], tone:[1.023,1.061,1.018], palm:[1.035,1.10,.98]},
  ponytail:{face:[25,929], hair:[1706,2346], hairTone:[.196,.125,.076], brow:880, eye:[63,807,44,44], tone:[.938,.875,.819], palm:[1.018,.977,.855]},
  male:    {face:[1773,2669], arms:[44,590], elbows:[4752,4796], brow:936, eye:[46,862,30,32], tone:[1.01,1.074,1.08]}
@@ -179,6 +179,8 @@ function complexionShader(shader,role,profile){
      if(gl_VertexID>=${profile.hair[0]}&&gl_VertexID<${profile.hair[1]})skinPoint.w=-1.;
     #endif`:''}`);
  if(profile.hair){
+  // The dark hair islands share a material with the face and uniform.
+  if(role==='boy'||role==='glasses')shader.fragmentShader='#define CAMPUS_DARK_HAIR (skinPoint.w<-.5)\n'+shader.fragmentShader;
   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    #ifdef CAMPUS_DAY_LIGHT
     if(skinPoint.w<-.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(${profile.hairTone.join(',')}),.88*(1.-max(0.,faceMask300.x)*castInk));
