@@ -1,7 +1,8 @@
+import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import * as T from './vendor/three.module.js';
 import {liftPlan as plan} from './campus-ends.js?v=campus-101&rev=376';
-import {campusFloor,ELEVATOR_ENABLED} from './classroom-layout.js?v=campus-334&rev=376';
-import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-334&rev=376';
+import {campusFloor,ELEVATOR_ENABLED} from './classroom-layout.js?v=campus-334&rev=377';
+import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-334&rev=377';
 
 // Local axes follow the school end rooms. The station docks the entire cabin,
 // including its controls and landing frame, in the same orientation.
@@ -28,38 +29,60 @@ export function buildLiftCabin({ends,offset,texture,assets,mat,mesh,box,floor,ma
   for(const [u,color] of stops)g.addColorStop(u,color);
   c.fillStyle=g;c.fillRect(0,0,w,h);
  }
- const corners=[[0,'#0e233e72'],[.035,'#0b254434'],[.16,'#13355200'],[.84,'#13355200'],[.965,'#0b254434'],[1,'#0e233e72']];
- function panelFinish(map){
-  const m=mat('#596169',{map,emissiveMap:map,emissive:'#ffffff',emissiveIntensity:.90,metalness:.045,roughness:.94});
-  // Sun shadow maps end inside the lift on some floors. Limit the external
-  // light contribution to avoid a sharp line through the key plate.
+ // Bake the falloff of the four diffusers onto their receiver UVs once.
+ // Broad pools of light overlap. The reveals and corners remain darker.
+ const lampX=.236,lampZ=.253,lampW=.334,lampD=.338;
+ const corners=[[0,'#0c182a85'],[.04,'#10213844'],[.24,'#1c355200'],[.76,'#1c355200'],[.96,'#10213844'],[1,'#0c182a85']];
+ function pool(c,x,y,rx,ry,strength){
+  c.save();c.translate(x,y);c.scale(rx,ry);
+  const light=c.createRadialGradient(0,0,0,0,0,1);
+  for(const [u,intensity] of [[0,1],[.35,.7],[.74,.16],[1,0]])
+   light.addColorStop(u,'rgba(211,239,248,'+intensity*strength+')');
+  c.fillStyle=light;c.fillRect(-1,-1,2,2);c.restore();
+ }
+ function panelFinish(map,finish='steel'){
+  const m=mat('#646c74',{map,emissiveMap:map,emissive:'#ffffff',emissiveIntensity:.9,metalness:.12,roughness:.68});
+  // External sunlight should not leave a hard shadow boundary down the car.
+  // Carry the material detail into the light supplied by the ceiling, too.
   m.onBeforeCompile=shader=>{
    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
-    'outgoingLight=mix(totalEmissiveRadiance,outgoingLight,.045);\n#include <opaque_fragment>');
+    'outgoingLight=mix(totalEmissiveRadiance,outgoingLight,.062)*(1.+finish330.r*.074);\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey=()=>'lift-diffuse-376';
-  return m;
+  m.customProgramCacheKey=()=>'lift-diffuse-377';
+  return surfaceDetail(m,finish,1,1.35);
  }
- const wall=panelFinish(texture(256,256,(c,w,h)=>{
-  wash(c,w,h,[[0,'#668098'],[.028,'#9eb6ce'],[.13,'#91a5b6'],[.39,'#7d91a6'],[.78,'#60768d'],[.96,'#506882'],[1,'#394f6a']]);
-  wash(c,w,h,corners,true);
- }));
+ function linedPanel(centres){
+  return panelFinish(texture(320,320,(c,w,h)=>{
+   wash(c,w,h,[[0,'#546e81'],[.06,'#879eb0'],[.29,'#748b9d'],[.57,'#698196'],[.91,'#596e7b'],[1,'#3f5161']]);
+   for(const offset of [-centres,centres])pool(c,w*(.5+offset),h*.045,w*.39,h*.55,.315);
+   wash(c,w,h,corners,true);
+  }));
+ }
+ const wall=linedPanel(lampZ),rear=linedPanel(lampX*width/(width+.4));
  const deck=panelFinish(texture(256,256,(c,w,h)=>{
-  wash(c,w,h,[[0,'#44607c'],[.06,'#6e8ba9'],[.25,'#778b9d'],[.68,'#798da0'],[.95,'#7692b0'],[1,'#59718f']]);
+  wash(c,w,h,[[0,'#425971'],[.07,'#698098'],[.42,'#76899b'],[.91,'#70849a'],[1,'#506478']]);
+  for(const i of [-1,1])for(const j of [-1,1])
+   pool(c,(.5+i*lampX)*w,(.5+j*lampZ)*h,w*.33,h*.29,.12);
   wash(c,w,h,corners,true);
- }));
+ }),'stone');
  const deckFloor=floor(left,right,back,front+.2,deck,lift);
  const {position,uv}=deckFloor.geometry.attributes;
  for(let i=0;i<uv.count;i++)uv.setXY(i,.5+position.getX(i)/width,.5+position.getZ(i)/(depth+.2));
- const ceiling=mat('#192030',{emissive:'#354961',roughness:.88});
+ const ceiling=mat('#26323a',{emissive:'#405263',roughness:.84});
  const reveal=mat('#172130',{emissive:'#10121a',metalness:.17,roughness:.69});
- const silver=mat('#656960',{metalness:.27,roughness:.56,emissive:'#30343c'});
+ const silver=surfaceDetail(mat('#747774',{metalness:.27,roughness:.52,emissive:'#4e504b'}),'steel');
  for(const x of [left-.1,right+.1])part('lift-cabin-side-wall',wall,[x,center,mid],[.2,height,depth]);
- part('lift-cabin-back-wall',wall,[cx,center,back-.1],[width+.4,height,.2]);
+ part('lift-cabin-back-wall',rear,[cx,center,back-.1],[width+.4,height,.2]);
  part('lift-cabin-ceiling',ceiling,[cx,height+.08,mid-.1],[width+.4,.16,depth+.2]);
- const lamp=mat('#18202c',{emissive:'#d6eaff',emissiveIntensity:.94,roughness:.94});
+ const diffuser=texture(96,96,(c,w,h)=>{
+  wash(c,w,h,[[0,'#afc9d6'],[.055,'#d8eef7'],[.48,'#e3f5fc'],[.94,'#dcf4fa'],[1,'#aec6d7']]);
+  wash(c,w,h,[[0,'#42648248'],[.075,'#42648200'],[.925,'#42648200'],[1,'#42648248']],true);
+ });
+ const lamp=mat('#141f2a',{emissiveMap:diffuser,emissive:'#ffffff',emissiveIntensity:1,roughness:.9});
  for(const i of [-1,1])for(const j of [-1,1]){
-  const o=part('lift-light',lamp,[cx+i*width*.238,height-.005,mid+j*depth*.245],[width*.32,.009,depth*.318]);
+  const x=cx+i*width*lampX,z=mid+j*depth*lampZ;
+  part('lift-diffuser-reveal',reveal,[x,height-.0045,z],[width*lampW+.048,.009,depth*lampD+.05]).castShadow=false;
+  const o=part('lift-light',lamp,[x,height-.013,z],[width*lampW,.009,depth*lampD]);
   o.castShadow=false;
  }
 
@@ -69,7 +92,7 @@ export function buildLiftCabin({ends,offset,texture,assets,mat,mesh,box,floor,ma
    c.fillStyle='rgba(12,24,47,.12)';c.fillRect(i,i,w-i*2,h-i*2);
   }
  });
- const shadeMat=mat('#151f33',{map:shade,transparent:true,opacity:.42,depthWrite:false,roughness:1});
+ const shadeMat=mat('#151f33',{map:shade,transparent:true,opacity:.55,depthWrite:false,roughness:1});
  function contact(name,x,y,z,w,h,angle){
   plane(name,shadeMat,[x,y-.025,z],w+.12,h+.13,angle);
  }
@@ -86,20 +109,20 @@ export function buildLiftCabin({ends,offset,texture,assets,mat,mesh,box,floor,ma
    part('lift-print-edge',ceiling,[x+dx*.011,y,z+dz*.011],dx?[.018,h+.014,w+.014]:[w+.014,h+.014,.018]).castShadow=false;
    x+=dx*.021;z+=dz*.021;
   }
-  plane('lift-'+name,m,[x,y,z],w,h,angle);
+  return plane('lift-'+name,m,[x,y,z],w,h,angle);
  }
- print('thanks',cx,1.78,back,1.81,1.02);
- print('science',left,1.89,mid-.45,.76,1.14,Math.PI/2);
- print('welcome',right,1.89,mid,1.05,1.575,-Math.PI/2);
+ print('thanks',cx,1.70,back,1.81,1.02);
+ print('science',left,1.81,mid-.45,.68,1.02,Math.PI/2);
+ print('welcome',right,1.87,mid-.05,1.025,1.538,-Math.PI/2);
 
  // A recess separates the clear opening from the graphite landing frame.
- const fascia=mat('#444740',{metalness:.19,roughness:.72});
+ const fascia=surfaceDetail(mat('#505248',{metalness:.19,roughness:.72,emissive:'#30342d'}),'steel');
  for(const [x,s] of [[left,-1],[right,1]]){
   part('lift-entry-steel-reveal',reveal,[x+s*.046,center,doorZ],[.10,height,.204]);
   part('lift-jamb-face',silver,[x+s*.125,1.79,doorZ+.117],[.24,3.58,.031]);
   part('lift-jamb-seal',reveal,[x+s*.017,center,doorZ+.137],[.033,height,.018]);
  }
- part('lift-entry-header-return',reveal,[cx,height+.027,doorZ],[width,.056,.204]);
+ part('lift-entry-header-return',ceiling,[cx,height+.027,doorZ],[width,.056,.204]);
  part('lift-lintel-face',fascia,[cx,3.35,doorZ+.116],[width+.01,.46,.03]);
  part('lift-lintel-seal',reveal,[cx,3.14,doorZ+.138],[width,.04,.016]);
  part('lift-cabin-sill',silver,[cx,.006,doorZ],[width,.012,.20]);
@@ -118,6 +141,9 @@ export function buildLiftCabin({ends,offset,texture,assets,mat,mesh,box,floor,ma
    for(let y=0;y<h;y+=5)c.fillRect(0,y,w,1);
   }));
   screen.emissiveMap=displays.get(number);
+  // The sill trim on the field return is higher than on the teaching floors.
+  landingArrow.position.y=number===1?1.545:1.23;
+  directionLabel.position.y=number===1?2.078:1.84;
  }
 
  // Split each leaf inside the pocket. The visible faces share the same
@@ -151,7 +177,7 @@ export function buildLiftCabin({ends,offset,texture,assets,mat,mesh,box,floor,ma
  const pitch=.143,column=.175,rows=Math.ceil(Math.max(...OPEN_CAMPUS_MAPS.map(campusFloor))/2);
  // Compare the five shared rows with the open portal from the back
  // of the cabin. Scale the plate, labels and selection meshes together.
- const panelScale=.82,panelY=1.30,panelZ=front-.54,bodyH=pitch*rows+.032;
+ const panelScale=.76,panelY=1.39,panelZ=front-.44,bodyH=pitch*rows+.032;
  liftPanel.scale.setScalar(panelScale);
  liftPanel.position.set(left,panelY,panelZ);lift.add(liftPanel);
  const casePaint=mat('#4c6176',{metalness:.22,roughness:.63,emissive:'#293649'});
@@ -201,8 +227,10 @@ export function buildLiftCabin({ends,offset,texture,assets,mat,mesh,box,floor,ma
  markDynamic(liftPanel);liftPanel.visible=ELEVATOR_ENABLED;
  // Landing direction plaque stays outside the in-car selection ray.
  const signX=left-.608;
- part('lift-landing-indicator',arrowPlate(false),[signX,1.23,doorZ+.123],[.307,.304,.038]);
- print('next',signX-.004,1.82,doorZ+.105,.756,.756,0,true);
+ const landingArrow=part('lift-landing-indicator',arrowPlate(false),[signX,1.23,doorZ+.123],[.307,.304,.038]);
+ landingArrow.userData.animated=true;
+ const directionLabel=print('next',signX-.004,1.84,doorZ+.105,.756,.756,0,true);
+ directionLabel.userData.animated=true;
 
  let lastFloor,lastChoice,confirmLit=false;
  function lightKeys(map,state){
