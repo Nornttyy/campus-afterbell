@@ -224,6 +224,10 @@ export function setCharacterNight(model,night=false,windowShadows=false){
         // reflection of the sky even when another student blocks the sun.
         float white=smoothstep(.31,.78,min(min(diffuseColor.r,diffuseColor.g),diffuseColor.b));
         float skyReturn=mix(.023,.061,roll)*(1.-.84*white);
+        #ifdef CAMPUS_DARK_HAIR
+         // Narrow the broad sky reflection while preserving lit tips.
+         if(CAMPUS_DARK_HAIR)skyReturn*=mix(.16,.42,roll*roll);
+        #endif
         if(actorCoachDeck>0.){
          // A shaded passenger catches cool side light, while the same
          // traveller on the open deck receives more of the sky.
