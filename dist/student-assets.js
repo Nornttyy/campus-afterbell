@@ -2,7 +2,7 @@ import {isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
 import {presentEnergyOrb} from './workshop-orbs309.js?v=campus-309&rev=309';
 import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-300&rev=300';
 import {fitRestingHands} from './student-rest-hands184.js?v=campus-334&rev=337';
-import {useViewHandShadows} from './view-hand-shading318.js?v=campus-318&rev=345';
+import {useViewHandShadows} from './view-hand-shading318.js?v=campus-318&rev=363';
 import {useStudentHandSkin,useTeacherWristSkin} from './first-person-skin112.js?v=campus-281&rev=281';
 import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=361';
 import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';

@@ -151,7 +151,16 @@ export function useViewHandShadows(mesh,teacher){
   function shade(source){
    const held=source.clone();
    held.customProgramCacheKey=()=>source.customProgramCacheKey()+'-finger-contact';
+   // A corridor start clones the geometry before the inventory finishes
+   // loading. Refresh that copy once the source receives the real material.
+   // Keep the fingertip shader and the view-only uniforms on this instance.
+   let sourceVersion=source.version;
    held.onBeforeRender=(renderer,scene,camera)=>{
+    if(sourceVersion!==source.version){
+     held.copy(source);
+     held.needsUpdate=true;
+     sourceVersion=source.version;
+    }
     for(let i=0;i<tips.length;i++){
      const {center,index}=tips[i];
      atEye[i].copy(center).applyMatrix4(mesh.skeleton.bones[index].matrixWorld).applyMatrix4(camera.matrixWorldInverse);

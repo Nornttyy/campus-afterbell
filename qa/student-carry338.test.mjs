@@ -85,6 +85,38 @@ test('view contact follows the fingers, clears on switch and never marks world c
  }
 });
 
+test('a staged inventory finish reaches the held copy without losing its finger shadows',()=>{
+ const {frame}=fixture(),camera=new PerspectiveCamera();
+ for(const kind of ['burger','lunch','drink']){
+  const {prop}=frame(kind);
+  const held=[prop.getObjectByProperty('isMesh',true).material].flat()[0];
+  const shared=[createDeskItem(kind).getObjectByProperty('isMesh',true).material].flat()[0];
+  const previous=shared.clone(),before=held.version;
+  try{
+   // Same copy + needsUpdate as CampusModelLoader.finishInventory.
+   const final=shared.clone();
+   final.map={name:'late-'+kind};
+   final.metalness=.02;
+   shared.copy(final);
+   shared.needsUpdate=true;
+   held.onBeforeRender(null,null,camera);
+   assert.equal(held.map,shared.map);
+   assert.equal(held.metalness,.02);
+   assert.notEqual(held,shared);
+   const shader={...ShaderLib.standard,uniforms:{}};
+   held.onBeforeCompile(shader);
+   assert.equal(shader.uniforms.gripTips.value.length,4);
+   assert.ok(held.version>before);
+   const after=held.version;
+   held.onBeforeRender(null,null,camera);
+   assert.equal(held.version,after,'no per-frame material uploads');
+  }finally{
+   shared.copy(previous);
+   shared.needsUpdate=true;
+  }
+ }
+});
+
 test('the actual snack wrist and twelve finger joints are preserved on pickup, item switches, and seated and standing carries',()=>{
  const {frame,view}=fixture();
  const snack=frame('snack');
