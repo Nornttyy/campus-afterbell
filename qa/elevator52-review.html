@@ -30,7 +30,7 @@ function render(){
  // Only yaw/pitch of the rendering copy change for QA view buttons. Position,
  // collision, passenger checks, clock and cabin doors remain authoritative.
  const cabin=s.map==='bus'?BUS.lift:LIFT;
- const target=view==='panel'?{x:cabin.maxX-.09,z:cabin.minZ+.40,y:1.50}:view==='red'?{x:cabin.maxX-.066,z:cabin.minZ+1.08,y:1.38}:view==='door'?{x:LIFT.x,z:cabin.minZ-.7,y:1.50}:null;
+ const target=view==='panel'?{x:cabin.maxX-.04018,z:cabin.minZ+.46825,y:1.47589}:view==='red'?{x:cabin.maxX-.01722,z:cabin.minZ+.80158,y:1.3533}:view==='door'?{x:LIFT.x,z:cabin.minZ-.7,y:1.50}:null;
  const shown=target?{...s,player:{...p,yaw:Math.atan2(target.x-p.x,target.z-p.z),pitch:Math.atan2(actorEyeHeight(p,s.map)-target.y,Math.hypot(target.x-p.x,target.z-p.z))}}:s;
  scene.setGameplay(shown);const hit=scene.getInteraction?.();
  $('state').textContent=`map: ${s.map}  / ${floorLabel(s.floor)} 层\nused: ${e.used}  phase: ${e.phase}\ninside: ${e.inside}/${e.total}  canTravel: ${e.canTravel}\nselected: ${e.selectedMap||'—'}\nremaining: ${e.remaining.toFixed(3)}  target: ${e.targetMap||'—'}\ndoorClosed: ${e.doorClosed}  paused: ${s.paused}\nposition: ${p.x.toFixed(3)}, ${p.z.toFixed(3)}\naim: ${hit?.kind||'—'} ${hit?.floor==null?'':floorLabel(hit.floor)}\nroute: ${route.length?'walking':'stopped'}`;

@@ -95,8 +95,8 @@ test('the same cabin docks at G and seals the closed doorway from an oblique pas
    for(let i=0;i<24;i++){
     campus.update({map,elevator:{doorClosed:true}},1/60);scene.updateMatrixWorld(true);
     const open=campus.liftDoors[0].userData.openAmount;
-    const innerEdge=1.29*open*open*(3-2*open);
-    for(const x of [bounds.minX+.004,bounds.minX+.625,center-.006,center+.006,bounds.maxX-.625,bounds.maxX-.004]){
+    const innerEdge=((bounds.maxX-bounds.minX)/2+.04)*open*open*(3-2*open);
+    for(const x of [bounds.minX+.004,bounds.minX+(bounds.maxX-bounds.minX)/4,center-.006,center+.006,bounds.maxX-(bounds.maxX-bounds.minX)/4,bounds.maxX-.004]){
      if(Math.abs(x-center)<innerEdge+.12&&open>0)continue;
      for(const eyeX of [bounds.minX+.2,bounds.maxX-.2])for(const y of [.007,.023,1.6,3.095,3.117]){
       from.set(eyeX,1.56,bounds.minZ+.50);to.set(x,y,plane);
@@ -107,5 +107,31 @@ test('the same cabin docks at G and seals the closed doorway from an oblique pas
     }
    }
   }
+ }finally{dispose();}
+});
+
+test('the lift has one back wall, four inset lights and three prints facing the passenger',()=>{
+ const {campus,scene,dispose}=campusScene(),lift=campus.lift;
+ try{
+  const faces=['thanks','science','welcome'].map(id=>lift.getObjectByName('lift-'+id));
+  const lamps=lift.getObjectsByProperty('name','lift-light');
+  assert.equal(lamps.length,4);
+  const corners=new Set();
+  for(const lamp of lamps){
+   const b=new T.Box3().setFromObject(lamp);
+   assert.ok(b.min.y>3.10&&b.max.y<=3.121);
+   assert.ok(b.min.x>LIFT.minX&&b.max.x<LIFT.maxX&&b.min.z>LIFT.minZ&&b.max.z<LIFT.maxZ);
+   const p=b.getCenter(new T.Vector3());
+   corners.add([Math.sign(p.x-LIFT.x),Math.sign(p.z-LIFT.z)].join());
+  }
+  assert.equal(corners.size,4);
+  const passenger=new T.Vector3(LIFT.x,1.53,LIFT.z);
+  assert.equal(lift.getObjectsByProperty('name','lift-cabin-back-wall').length,1);
+  for(const face of faces){
+   assert.ok(face.material.map.name.endsWith('376.webp'));
+   const direction=face.getWorldPosition(new T.Vector3()).sub(passenger).normalize();
+   assert.equal(new T.Raycaster(passenger,direction).intersectObject(lift,true)[0]?.object.name,face.name);
+  }
+  assert.ok(new T.Box3().setFromObject(campus.liftPanel).getSize(new T.Vector3()).y<1);
  }finally{dispose();}
 });

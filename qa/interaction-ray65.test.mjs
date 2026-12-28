@@ -62,6 +62,9 @@ test('the real lift panel distinguishes every floor and the red key, and lights 
   preview('night',false);assert.ok(lit(button('night')));assert.ok(!lit(confirm));
   preview('night',true);assert.ok(lit(confirm));
   preview('bus',true);assert.ok(!lit(button('night')));assert.ok(lit(button('bus')));
+  const here=button('classroom').material.emissive,there=button('bus').material.emissive;
+  assert.ok(here.r>0&&here.g>here.r*.5&&here.b<here.g*.2,'current floor stays yellow');
+  assert.ok(there.r>0&&there.g<there.r*.2&&there.b<there.r*.2,'only the chosen destination is red');
   preview(undefined,true);assert.ok(!lit(button('bus')));assert.ok(!lit(confirm));assert.ok(lit(button('classroom')));
  }finally{f.room.remove(scene);dispose();f.dispose();}
 });

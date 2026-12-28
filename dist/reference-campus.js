@@ -2,22 +2,22 @@ import {platformGeometry,platformFinish} from './teaching-platform336.js?v=campu
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {courtyardBlocks,createCampusSkyline} from './campus-skyline284.js?v=campus-284&rev=284';
 import {createWallFinish,drawWashroomTiles} from './wall-finish190.js?v=campus-296&rev=373';
-import {DORM_CORRIDOR_SOLIDS} from './dorm-layout70.js?v=campus-299&rev=334';
+import {DORM_CORRIDOR_SOLIDS} from './dorm-layout70.js?v=campus-299&rev=376';
 import {createBoardInk} from './board-ink93.js?v=campus-93&rev=196';
-import {makeOfficeFloor,fitOfficeInterior,staffroomFinish} from './staff-office92.js?v=campus-289&rev=334';
+import {makeOfficeFloor,fitOfficeInterior,staffroomFinish} from './staff-office92.js?v=campus-289&rev=376';
 import {cloneFurniture67,placeFurniture67} from './furniture-assets67.js?v=campus-99';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSnapshot} from './school-door-motion65.js?v=campus-92&rev=334';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
-import {createCampusWallProps} from './campus-wall-props54.js?v=campus-334&rev=375';
-import {buildDesktop55} from './computer-hardware55.js?v=campus-334&rev=375';
+import {createCampusWallProps} from './campus-wall-props54.js?v=campus-334&rev=376';
+import {buildDesktop55} from './computer-hardware55.js?v=campus-334&rev=376';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-270&rev=270';
 import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-290&rev=346';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=375';
-import {CLASS_TURN,turnedClass,hasWideCourtyard,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-334&rev=375';
-import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-334&rev=375';
-import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=334';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=376';
+import {FIELD_LANDING,CLASS_TURN,turnedClass,hasWideCourtyard,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-334&rev=376';
+import {buildLiftCabin} from './lift-cabin376.js?v=campus-376&rev=376';
+import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=376';
 const [OFFICE_DESK]=OFFICE_DESKS,[OFFICE_CHAIR]=OFFICE_CHAIRS;
 
 // Coordinates on the whole leaf, measured from the top. The clear opening
@@ -706,8 +706,9 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  }
  B(cream,[corridorWallX,wallY,outerWindowZ],[.20,wallHeight,.12],corridorSkin);
  // The posters follow the last exterior sash, before the elevator reveal.
+ const upperLiftPrints=new T.Group();upperLiftPrints.name='upper-landing-posters';
  for(const [i,key] of ['antibully','thanks'].entries()){
-  wallPrint('corridor-'+key,key,.60,.85,[CORRIDOR.maxX-.009,2.05,outerWindowZ+windowHalf+.50+i*.75],-Math.PI/2,corridorSkin);
+  wallPrint('corridor-'+key,key,.60,.85,[CORRIDOR.maxX-.009,2.05,outerWindowZ+windowHalf+.50+i*.75],-Math.PI/2,upperLiftPrints);
  }
  strip(CORRIDOR.maxX-.025,corridorMidZ,.05,corridorLength,corridorSkin);
  for(const [lo,hi] of [[CORRIDOR.minZ,CLASSROOM.minZ-.20],[CLASSROOM.maxZ+.22,entry.minZ],[entry.maxZ,CORRIDOR.maxZ+.20]]){
@@ -913,106 +914,71 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   if(role)bay.traverse(o=>{if(o.isMesh)o.userData.campusTarget={type:'locker',id:role,role};});
  }
  markDynamic(locker);targets.lockers.push({id:'role',object:locker,point:new T.Vector3(ROLE_LOCKER.x-.44,1.2,ROLE_LOCKER.z)});
- // The lift exposes the open floors. The server chooses the destination;
- // changing floors never randomly changes the building's room arrangement.
- const lift=new T.Group();lift.name='campus-lift';lift.position.z=liftOffset;ends.add(lift);
- const steelFinish=texture(256,192,(c,w,h)=>{
-  const wash=c.createLinearGradient(0,0,w,h*.28);
-  for(const [stop,color] of [[0,'#d1d8db'],[.28,'#edf1ef'],[.56,'#dce5e6'],[1,'#c3d0d5']])wash.addColorStop(stop,color);
-  c.fillStyle=wash;c.fillRect(0,0,w,h);
-  for(let y=0;y<h;y+=2){c.fillStyle=y%7<3?'rgba(255,255,255,.04)':'rgba(33,51,68,.025)';c.fillRect(0,y,w,1);}
+ const {lift,liftPanel,liftDoors,placeLiftDoors,lightKeys,displayFloor}=buildLiftCabin({
+  ends,offset:liftOffset,texture,assets,mat,mesh,box:B,floor,markDynamic
  });
- const liftBlue=mat('#647e95',{map:steelFinish,metalness:.16,roughness:.60});
- const liftInset=mat('#536c80',{map:steelFinish,metalness:.12,roughness:.63});
- floor(LIFT.minX,LIFT.maxX,LIFT.minZ-liftOffset,CLASSROOM.minZ,liftBlue,lift);
- // Butt the cabin panels against the masonry reveal at z=-10.20. The old
- // panels extended through the full wall and duplicated both its end face
- // and the lintel's underside, producing a flickering metal/plaster seam.
- for(const x of [8,10.7])B(liftBlue,[x,1.56,-11.60],[.20,3.12,2.80],lift).name='lift-cabin-side-wall';
- B(liftBlue,[9.35,1.56,-13.1],[2.9,3.12,.20],lift).name='lift-cabin-back-wall';
- B(liftBlue,[9.35,3.20,-11.70],[2.9,.16,3.00],lift).name='lift-cabin-ceiling';
- // Preserve the same 2.50m clear aperture used by authoritative collision.
- // The jamb sections sit in the existing wall thickness, not in the opening.
- for(const x of [LIFT.minX-.045,LIFT.maxX+.045]){
-  B(seal,[x,1.56,-10.1],[.07,3.12,.20],lift).name='lift-jamb-seal';
-  B(edge,[x,1.56,-9.98],[.09,3.12,.025],lift).name='lift-jamb-face';
- }
- B(edge,[9.35,3.165,-9.98],[2.68,.09,.025],lift).name='lift-lintel-face';
- B(cream,[9.35,(3.12+CEILING_HEIGHT)/2,-10.1+liftOffset],[2.5,CEILING_HEIGHT-3.12,.2],ends).name='lift-entry-lintel';
- // The steel returns are on the cabin side of the masonry. Their front
- // edges meet the moving leaves even when viewed along the jamb or sill.
- for(const x of [LIFT.minX-.046,LIFT.maxX+.046])
-  B(liftInset,[x,1.56,-10.10],[.10,3.12,.204],lift).name='lift-entry-steel-reveal';
- B(liftInset,[LIFT.x,3.146,-10.10],[2.5,.056,.204],lift).name='lift-cabin-header-return';
- B(liftInset,[LIFT.x,.006,-10.10],[2.5,.012,.20],lift).name='lift-cabin-sill';
- const leafSections=[];
- const liftDoors=[-1,1].map(side=>{const g=new T.Group();g.name=side<0?'lift-door-left':'lift-door-right';g.position.set(9.35+side*.625,0,-10.10);lift.add(g);for(let rank=0;rank<2;rank++){
-   const z=rank*.052,base=side*(rank-.5)*.625;
-   const meshes=[B(liftBlue,[base,1.56,z],[.625,3.122,.045],g),B(liftInset,[base,1.57,z-.028],[.566,2.95,.010],g),B(edge,[base-side*.301,1.56,z-.035],[.019,3.03,.010],g)];
-   // Each telescoping joint has a folded back edge. It closes oblique
-   // sightlines between the two staggered leaves without changing their travel.
-   if(rank===1)meshes.push(B(liftInset,[base-side*.3125,1.56,z-.025],[.036,3.122,.064],g));
-   if(rank===0&&side===-1)meshes.push(B(seal,[base+.3125,1.56,z+.024],[.028,3.122,.018],g));
-   for(const part of meshes)leafSections.push({part,x:part.position.x,travel:side*(rank===0?1.29:.67)});
+ box(cream,[LIFT.x,(3.12+CEILING_HEIGHT)/2,-10.1+liftOffset],
+  [LIFT.maxX-LIFT.minX,CEILING_HEIGHT-3.12,.2],null,ends).name='lift-entry-lintel';
+ // The 1F landing in the hall view has a lower tiled soffit and a
+ // green return up to the field gate. Keep the field-facing mesh intact.
+ const landing1=new T.Group();landing1.name='field-lift-landing';landing1.visible=false;
+ const {minZ:gateEnd,maxZ:landingEnd,minY:soffit}=FIELD_LANDING;
+ const run=landingEnd-gateEnd,landingZ=(gateEnd+landingEnd)/2;
+ const green=mat('#518548',{map:surfaces?.floor||plaster,roughness:.91,emissive:'#1c3219'}),rail=mat('#b35b25',{roughness:.66,emissive:'#622a13'});
+ const innerFace=new T.PlaneGeometry(run,soffit);assets.add(innerFace);
+ const lining=mesh(innerFace,cream,[CORRIDOR.minX+.016,soffit/2,landingZ],[1,1,1],[0,Math.PI/2,0],landing1);
+ lining.name='field-lift-wall-lining';
+ // A long joint and staggered cross joints on the underside only.
+ const tiles=texture(512,512,(c,w,h)=>{
+  c.fillStyle='#d1d0bd';c.fillRect(0,0,w,h);
+  c.fillStyle='#757f70';
+  for(let i=0;i<8;i++){
+   c.fillRect(i*w/8,0,1,h);
+   for(let j=0;j<4;j++)c.fillRect(i*w/8,(j+(i%2)*.5)*h/4,w/8,1);
   }
-  markDynamic(g);return g;});
- for(const x of [8.73,9.97]){B(liftInset,[x,1.57,-12.99],[1.18,2.94,.018],lift);B(edge,[x+.575,1.57,-12.975],[.018,2.92,.01],lift);}for(const x of [8.125,10.575])B(edge,[x,1.02,-11.6],[.03,.04,2.1],lift);
- const liftPanel=new T.Group();liftPanel.name='floor-selection';liftPanel.position.set(8.13,1.50,-10.85);lift.add(liftPanel);
- // Numbered floors occupy pairs, from 1/2 at the bottom to 9/10 at the top.
- const rowCount=1+Math.ceil(Math.max(...OPEN_CAMPUS_MAPS.map(campusFloor))/2);
- const stepY=.255,middle=(rowCount-1)*stepY/2,buttons=new Map();
- const keyFace=new T.PlaneGeometry(.202,.207);assets.add(keyFace);
- B(liftInset,[.008,0,.11],[.043,rowCount*stepY+.095,.66],liftPanel);
- for(const map of OPEN_CAMPUS_MAPS){
-  const floor=campusFloor(map),row=floor===0?0:1+Math.floor((floor-1)/2),col=floor===0?0:(floor-1)%2;
-  const y=row*stepY-middle,z=.11+(.5-col)*.28;
-  const label=texture(96,96,c=>{
-   const enamel=c.createLinearGradient(0,0,0,96);enamel.addColorStop(0,'#7792a8');enamel.addColorStop(1,'#49657d');
-   c.fillStyle=enamel;c.fillRect(0,0,96,96);c.strokeStyle='#c4d2d9';c.lineWidth=4;c.strokeRect(5,5,86,86);
-   c.fillStyle='#ffffff';c.textAlign='center';c.textBaseline='middle';c.font='600 63px sans-serif';c.fillText(floorLabel(floor),48,49);
-  });
-  const rim=mat('#b7c6d0',{metalness:.31,roughness:.5});
-  const button=B(rim,[.055,y,z],[.082,.228,.222],liftPanel);
-  const face=mat('#fff',{map:label,roughness:.57});
-  mesh(keyFace,face,[.098,y,z],[1,1,1],[0,Math.PI/2,0],liftPanel);
-  button.userData.floorMap=map;button.userData.floor=floor;
-  buttons.set(map,{rim,face});
- }
- const arrows=texture(128,96,c=>{
-  c.fillStyle='#7590a1';c.fillRect(0,0,128,96);c.fillStyle='#f43329';
-  for(const x of [13,115]){c.beginPath();c.moveTo(x,20);c.lineTo(64,48);c.lineTo(x,76);c.fill();}
  });
- const doorIndicator=mat('#ffffff',{map:arrows,emissiveMap:arrows,roughness:.64});
- const confirmButton=B(doorIndicator,[.036,-.12,-.43],[.024,.255,.37],liftPanel);
- confirmButton.name='lift-confirm';
- confirmButton.userData.liftConfirm=true;
- const lightCover=mat('#e8eee7',{emissive:'#becfc9',emissiveIntensity:.36,roughness:.87});
- for(const x of [8.80,9.90])for(const z of [-11.09,-12.17]){
-  B(liftInset,[x,3.106,z],[.94,.029,.90],lift);
-  B(lightCover,[x,3.081,z],[.82,.027,.78],lift);
+ const lid=mat('#cedcd2',{map:tiles,emissive:'#586976',roughness:.96});
+ B(lid,[corridorMidX,soffit+.054,landingZ],[corridorWidth,.108,run],landing1);
+ B(cream,[corridorMidX,(soffit+.108+CEILING_HEIGHT)/2,gateEnd+.055],
+  [corridorWidth,CEILING_HEIGHT-soffit-.108,.11],landing1);
+ B(skirting,[corridorMidX,soffit+.069,gateEnd-.012],[corridorWidth,.138,.025],landing1);
+ // Only this landing has the warm reflected light from the low ceiling.
+ const fieldBounce={value:false};
+ const greenHeight=.97;
+ for(const side of [-1,1]){
+  const x=corridorMidX+side*corridorWidth/2;
+  B(green,[x-side*.034,greenHeight/2,landingZ],[.032,greenHeight,run],landing1);
+  B(rail,[x-side*.073,greenHeight,landingZ],[.115,.113,run],landing1);
+  B(skirting,[x-side*.052,greenHeight-.071,landingZ],[.052,.036,run],landing1);
+  B(skirting,[x-side*.055,.061,landingZ],[.022,.122,run],landing1);
+  B(skirting,[x-side*.052,soffit-.088,landingZ],[.097,.176,run],landing1);
+  const span=(corridorWidth-(LIFT.maxX-LIFT.minX))/2-.246;
+  for(const [paint,y,h] of [[green,greenHeight/2,greenHeight],[rail,greenHeight,.113],[skirting,.061,.122],[skirting,soffit-.088,.176]]){
+   B(paint,[x-side*span/2,y,landingEnd-.019],[span,h,.041],landing1);
+  }
  }
- const floorDisplay=mat('#ffffff',{roughness:.68}),floorPaint=mat('#ffffff',{transparent:true,depthWrite:false,roughness:.95});
- const displayGeometry=new T.PlaneGeometry(.61,.24),paintGeometry=new T.PlaneGeometry(.52,.52);
- assets.add(displayGeometry);assets.add(paintGeometry);
- mesh(displayGeometry,floorDisplay,[9.35,3.30,-9.983],[1,1,1],null,lift);
+ wallPrint('field-landing-thanks','thanks',1.12,1.55,[CORRIDOR.maxX-.012,1.794,landingEnd-2.99],-Math.PI/2,landing1);
+ const floorPaint=mat('#ffffff',{transparent:true,depthWrite:false,roughness:.95});
+ const paintGeometry=new T.PlaneGeometry(.75,.75);assets.add(paintGeometry);
  const levelMark=mesh(paintGeometry,floorPaint,[entry.wallX+.012,2.13,pierStart+pierWidth/2],[1,1,1],[0,Math.PI/2,0],corridorSkin);
  levelMark.name='hall-floor-mark';
- levelMark.scale.setScalar(Math.min(1,(pierWidth-.04)/.52));
+ levelMark.scale.setScalar(Math.min(1,(pierWidth-.04)/.75));
  markDynamic(levelMark);
  const floorSigns=new Map();
  function showFloor(number){
+  displayFloor(number);
   if(!floorSigns.has(number)){
-   const caption=number===0?floorLabel(number):number+'F';
-   const display=texture(128,48,(c,w,h)=>{c.fillStyle='#151920';c.fillRect(0,0,w,h);c.fillStyle='#ff4940';c.textAlign='center';c.font='bold 36px monospace';c.fillText(caption,w/2,37);});
-   const paint=texture(128,128,c=>{c.strokeStyle=c.fillStyle='#597e92';c.lineWidth=4;c.beginPath();c.arc(64,64,55,0,Math.PI*2);c.stroke();c.font='bold 44px sans-serif';c.textAlign='center';c.fillText(caption,64,80);});
-   floorSigns.set(number,{display,paint});
+   const caption=number===0?'G':number+'F';
+   const paint=texture(192,192,c=>{
+    c.strokeStyle=c.fillStyle='#285672';c.lineWidth=6;
+    c.beginPath();c.arc(96,96,86,0,Math.PI*2);c.stroke();
+    c.font=number===1?'bold 93px sans-serif':'bold 72px sans-serif';c.textAlign='center';c.fillText(caption,96,120,148);
+   });
+   floorSigns.set(number,paint);
   }
-  const {display,paint}=floorSigns.get(number);
-  floorDisplay.map=display;floorPaint.map=paint;
+  floorPaint.map=floorSigns.get(number);
  }
  showFloor(campusFloor('classroom'));
- for(const dz of [-.082,-.025,.032,.088])B(liftInset,[9.35,.014,-10.1+dz],[2.46,.004,.013],lift);
- markDynamic(liftPanel);liftPanel.visible=ELEVATOR_ENABLED;
  // Two actual paper strips lie just in front of the closed leaves. Separate
  // depths prevent flicker where the strips cross; the door geometry stays intact.
  if(!ELEVATOR_ENABLED){
@@ -1024,7 +990,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   });
   const paper=mat('#fff',{map:sealInk,roughness:.97,metalness:0});
   for(const [i,angle]of [-.42,.42].entries()){
-   const strip=B(paper,[LIFT.x,1.62,-10.012+i*.009],[2.56,.255,.004],lift);
+   const strip=B(paper,[LIFT.x,1.62,-10.012+i*.009],[LIFT.maxX-LIFT.minX+.06,.255,.004],lift);
    strip.rotation.z=angle;strip.name='lift-paper-seal-'+i;
   }
  }
@@ -1257,6 +1223,17 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  for(const m of [blue,frameLip,frameGroove,skirting,sashPaint])daylight.bind(m,'frame');
  for(const m of [frostedGlass,upperGlass])daylight.bind(m,'glass');
  daylight.bind(floorMat,'floor');daylight.bind(ceilingMaterial,'ceiling');
+ const finishFloor=floorMat.onBeforeCompile,floorProgram=floorMat.customProgramCacheKey();
+ floorMat.onBeforeCompile=function(shader,renderer){
+  finishFloor.call(this,shader,renderer);
+  shader.uniforms.fieldLanding=fieldBounce;
+  shader.fragmentShader='uniform bool fieldLanding;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`if(fieldLanding && vCampusPosition88.x>=${CORRIDOR.minX.toFixed(3)}){
+    float underLid=smoothstep(${(gateEnd-1.4).toFixed(3)},${(gateEnd+.65).toFixed(3)},vCampusPosition88.z);
+    outgoingLight*=mix(vec3(1.),vec3(.949,.902,.72),underLid);
+   }
+   #include <opaque_fragment>`);
+ };
+ floorMat.customProgramCacheKey=()=>floorProgram+'-field-landing376';
  dayHallFixtures.visible=false;
  const officeLight=new T.PointLight('#fff5dc',0,17,1.6);officeLight.position.set(officeMidX,OFFICE.height-.72,officeMidZ);office.add(officeLight);
  // Keep the courtyard visible through genuinely transparent exterior panes.
@@ -1381,29 +1358,10 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  assets.add(distantBlocks.geometry);materials.add(distantBlocks.material);room.add(distantBlocks);
  const schoolDoorMotion=createSchoolDoorMotion();let schoolDoorSignature='';
  let officeLocked=false,rearDoorClosed=false,drawerOpen=false,liftAmount=ELEVATOR_ENABLED?1:0,liftTarget=ELEVATOR_ENABLED?1:0;const drawerAmounts=new Map();
- // Retract the leading door edge inside its pocket. Stopping precisely at
- // the clear opening left its blue end face coplanar with the plaster reveal.
- const placeLiftDoors=()=>{
-  const ease=liftAmount*liftAmount*(3-2*liftAmount);
-  for(const {part,x,travel} of leafSections)part.position.x=x+travel*ease;
-  for(const g of liftDoors)g.userData.openAmount=liftAmount;
- };placeLiftDoors();
+ placeLiftDoors(liftAmount);
  const placeSchoolDoors=()=>{for(const[id,leaf]of doors)leaf.rotation.y=schoolDoorMotion[id].amount?-Math.PI/2*schoolDoorMotion[id].amount:0;officeDoors.forEach((g,i)=>g.rotation.y=(i===0?-1:1)*Math.PI/2*schoolDoorMotion.office.amount);};
- let litFloor=null,confirmLit=false;
  const setDoors=state=>{
-  const preview=state?.elevator?.selectedMap;
-  const selection=state?.elevator?.targetMap||preview||state?.map||'classroom';
-  const ready=Boolean(preview&&state.elevator.canTravel);
-  if(ready!==confirmLit){
-   doorIndicator.emissive.setHex(ready?0xff3225:0);
-   confirmLit=ready;
-  }
-  if(selection!==litFloor){
-   const previous=buttons.get(litFloor),next=buttons.get(selection);
-   if(previous){previous.rim.emissive.setHex(0);previous.face.emissive.setHex(0);}
-   if(next){next.rim.emissive.setHex(0xd79b21);next.face.emissive.setHex(0x886310);}
-   litFloor=selection;
-  }
+  lightKeys(state?.map||'classroom',state?.elevator);
   officeLocked=!!state?.officeLocked;rearDoorClosed=!!state?.rearDoorClosed;liftTarget=!ELEVATOR_ENABLED||state?.elevator?.doorClosed?0:1;
   setSchoolDoorTargets(schoolDoorMotion,{rear:rearDoorClosed,front:!!state?.frontDoorClosed,office:!!(state?.officeDoorClosed??officeLocked)});
   if(state?.doorMotion){const signature=JSON.stringify(state.doorMotion);if(signature!==schoolDoorSignature){copySchoolDoorMotion(schoolDoorMotion,state.doorMotion);schoolDoorSignature=signature;}}
@@ -1441,7 +1399,8 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    bakeStatic(glazingTrim);dayWest.add(glazingTrim);
    posterBay.add(dayWest,sharedWest);
    for(const group of [cornice,extraClassFixtures,singleHallFixtures,dayHallFixtures,corridorLowerPanels])bakeStatic(group);
-   corridorSkin.add(corridorLowerPanels);
+   bakeStatic(landing1);bakeStatic(upperLiftPrints);
+   corridorSkin.add(corridorLowerPanels,upperLiftPrints);
    ceilingRig.add(cornice,extraClassFixtures);enclosure.add(singleHallFixtures,dayHallFixtures,ceilingRig,upperWalls,indoorEnclosure,corridorSkin);
   },
   daylight,setDaylight(active){
@@ -1455,7 +1414,13 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    sharedWest.visible=!dayWest.visible;
    for(const part of glazingTrim.children)part.castShadow=!dayWest.visible;
    alcove.visible=mapKind(map)!=='playground';
-   levelMark.position.y=alcove.visible?2.13:1.62;
+   // Keep the lining out of raycasts through the indoor alcove.
+   if(!alcove.visible&&!landing1.parent)corridorSkin.add(landing1);
+   if(alcove.visible&&landing1.parent)landing1.removeFromParent();
+   fieldBounce.value=landing1.visible=!alcove.visible;upperLiftPrints.visible=alcove.visible;
+   levelMark.position.set(entry.wallX+(alcove.visible?.012:.025),alcove.visible?2.13:2.66,
+    alcove.visible?pierStart+pierWidth/2:landingEnd-3.6);
+   levelMark.scale.setScalar(alcove.visible?Math.min(1,(pierWidth-.04)/.75):1.32);
    if(lift.parent!==liftDock)liftDock.add(lift);
    showFloor(campusFloor(map));finish.set(mapKind(map));teachingHeader.visible=mapKind(map)!=='exam';
    newspaperMaterial.map=['classroom','computer','toilet','exam','cleanup','cafeteria'].includes(mapKind(map))&&artwork.dayChalkboard?artwork.dayChalkboard:poster;
@@ -1513,7 +1478,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
     else studentTutorial.position.set(CORRIDOR.maxX-.004,2.05,CORRIDOR.minZ+7.8);
    }
    const raised=mapKind(map)==='tiered',outdoor=['playground','pool','bus'].includes(mapKind(map)),dorm=mapKind(map)==='dorm';room.visible=!outdoor&&!dorm;indoorEnclosure.visible=!outdoor&&!dorm;ceilingRig.visible=!outdoor&&!dorm;doors.get('front').visible=!dorm;doors.get('front').scale.y=map==='playground'?.66:1;doors.get('rear').visible=!dorm&&map!=='playground';dormDoorNumber.visible=false;corridorSkin.visible=!dorm;tiered.visible=raised;const variant=mapKind(map);posterBay.visible=hasWideCourtyard(variant);standardBay.visible=!posterBay.visible;facades[0].visible=!raised&&!outdoor&&!dorm&&variant!=='toilet'&&variant!=='hotpot';facades[1].visible=raised;facades[2].visible=variant==='toilet';facades[3].visible=variant==='hotpot';},
-  update(state,dt=1/60){boardInk.update(state?.teacher);setDoors(state);advanceSchoolDoors(schoolDoorMotion,dt);placeSchoolDoors();const step=Math.max(0,Math.min(.1,dt));liftAmount+=Math.sign(liftTarget-liftAmount)*Math.min(Math.abs(liftTarget-liftAmount),step*2.5);placeLiftDoors();drawerOpen=!!(state?.officeDeskOpen??state?.office?.open??drawerOpen);const openById=new Map((state?.officeDrawers||[]).map(d=>[d.id,d.open]));for(const[id,drawer]of officeDrawers){const open=openById.has(id)?openById.get(id):id===OFFICE_DESK.id?drawerOpen:false,old=drawerAmounts.get(id)||0,amount=old+((open?1:0)-old)*(1-Math.exp(-step*14));drawerAmounts.set(id,amount);drawer.position.z=-.08-amount*.52;}},
+  update(state,dt=1/60){boardInk.update(state?.teacher);setDoors(state);advanceSchoolDoors(schoolDoorMotion,dt);placeSchoolDoors();const step=Math.max(0,Math.min(.1,dt));liftAmount+=Math.sign(liftTarget-liftAmount)*Math.min(Math.abs(liftTarget-liftAmount),step*2.5);placeLiftDoors(liftAmount);drawerOpen=!!(state?.officeDeskOpen??state?.office?.open??drawerOpen);const openById=new Map((state?.officeDrawers||[]).map(d=>[d.id,d.open]));for(const[id,drawer]of officeDrawers){const open=openById.has(id)?openById.get(id):id===OFFICE_DESK.id?drawerOpen:false,old=drawerAmounts.get(id)||0,amount=old+((open?1:0)-old)*(1-Math.exp(-step*14));drawerAmounts.set(id,amount);drawer.position.z=-.08-amount*.52;}},
   setNight(night){distantBlocks.visible=!night;officeDay.value=!night;sky.color.set(night?'#0d172e':'#c9e8f5');officeLight.intensity=night?.12:0;lamp.emissiveIntensity=night?.01:1.55;}
  };
 }

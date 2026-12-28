@@ -48,17 +48,24 @@ test('standard classroom keeps the front window bank and a break in the back row
  }
 });
 
-test('the floor badge fits its pier below the field fence and returns to corridor height',()=>{
+test('the floor badge moves from the indoor pier to the lined field landing and back',()=>{
  const {campus,scene,dispose}=campusScene();
  try{
   const mark=scene.getObjectByName('hall-floor-mark');
   for(const map of ['classroom','playground','classroom']){
    campus.setMap(map);scene.updateMatrixWorld(true);
    const b=new T.Box3().setFromObject(mark);
-   assert.ok(b.min.z>CLASSROOM.maxZ+.22&&b.max.z<ALCOVE_ENTRY.minZ);
+   const foyer=campus.corridorSkin.getObjectByName('field-lift-landing');
+   assert.equal(Boolean(foyer?.visible),map==='playground');
    assert.equal(campus.corridorSkin.getObjectByName('indoor-lift-alcove').visible,map!=='playground');
-   if(map==='playground')assert.ok(b.max.y<2.08);
-   else assert.ok(mark.position.y>2);
+   if(map==='playground'){
+    const wall=new T.Box3().setFromObject(foyer.getObjectByName('field-lift-wall-lining'));
+    assert.ok(wall.min.z>7.8&&b.min.z>wall.min.z&&b.max.z<wall.max.z);
+    assert.ok(b.min.y>2.08&&b.max.y<wall.max.y&&b.min.x>wall.max.x);
+   }else{
+    assert.ok(b.min.z>CLASSROOM.maxZ+.22&&b.max.z<ALCOVE_ENTRY.minZ);
+    assert.ok(mark.position.y>2);
+   }
   }
  }finally{dispose();}
 });

@@ -5,10 +5,10 @@ import * as T from './vendor/three.module.js';
 import {instanceRigidProps} from './rigid-instances.js?v=campus-83';
 import {coachDistanceAt,COACH_BRAKE_SECONDS,ROAD_SECTION_LENGTH,sectionRandom} from './excursion-journey91.js?v=campus-93';
 import {createExcursionRoad} from './excursion-road91.js?v=campus-296&rev=347';
-import {END_ORIGIN} from './campus-ends.js?v=campus-101&rev=334';
+import {END_ORIGIN} from './campus-ends.js?v=campus-101&rev=376';
 import {makeSchoolChair} from './school-furniture91.js?v=campus-283&rev=371';
-import {BUS,coachWindowBays,COACH_STORAGE,coachStorageFor,coachItemOffset,coachSeatAhead,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=375';
-import {coachFoot,coachPostOffset,coachLockerShell,coachLinerCenter,seatPads,stationBay,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-299&rev=375';
+import {BUS,coachWindowBays,COACH_STORAGE,coachStorageFor,coachItemOffset,coachSeatAhead,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=376';
+import {coachFoot,coachPostOffset,coachLockerShell,coachLinerCenter,seatPads,stationBay,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-299&rev=376';
 import {paintCityBays,paintFoliage} from './excursion-city93.js?v=campus-296&rev=322';
 import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=375';
 
@@ -261,7 +261,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   for(const [a,b] of [[7.18,car.minX],[car.maxX,12.48]])
    wall((a+b)/2,hallTop/2,doorZ,b-a,hallTop,.20);
   wall(carX,(3.12+hallTop)/2,doorZ,carW,hallTop-3.12,.20);
-  sign(groundFloor,8.36,2.10,doorZ-.11,.65,.62,Math.PI);
+  sign(groundFloor,(7.18+car.minX-.25)/2,2.10,doorZ-.11,.65,.62,Math.PI);
   // The school cabin stays at full scale. This mount is the same end-room
   // frame on G, translated only along the corridor to meet the station wall.
   liftDock.position.set(END_ORIGIN.x,0,END_ORIGIN.z+BUS_LIFT_OFFSET);
