@@ -1,8 +1,17 @@
 import * as T from './vendor/three.module.js';
-import {BUS,BUS_SEATS,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,COACH_STORAGE,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=347';
+import {BUS,BUS_SEATS,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,COACH_STORAGE,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=360';
 import {sectionRandom} from './excursion-journey91.js?v=campus-93';
 
-export const coachFoot=Object.freeze({length:.337,width:.126});
+// The steel T foot sits under the front half of the seat, with its toe
+// just behind the front welt. Use the same offset in the deck contact map.
+export const coachFoot=Object.freeze({length:.324,width:.126,forward:.103});
+
+// The cabinet face and shelf keep their reach. Recess just the rear
+// liner to meet the reclined seat on the tighter lower-deck pitch.
+export function coachLinerCenter(depth,seatGap){
+ const nominal=depth*.5-.022;
+ return seatGap?Math.min(nominal,seatGap-.419):nominal;
+}
 
 // One continuous return around the locker mouth. The front lip, rounded
 // outer case and shaded interior follow the same opening and hinge plane.
@@ -140,7 +149,7 @@ function passengerPads({width,depth,top,centerZ,headTop,thickness}){
    return new T.Vector2(d.y,-d.x);
   };
   const edge=head?.019:.018;
-  const lanes=[half,half-.004,half-.010,half-edge,half-edge-.025,half-.093];
+  const lanes=[half,half-.004,half-.010,half-edge,half-edge-.018,half-.093];
   const columns=lanes.map(x=>-x).concat(0,lanes.slice().reverse());
   const stride=columns.length;
   let length=0;
@@ -207,11 +216,11 @@ function passengerPads({width,depth,top,centerZ,headTop,thickness}){
  // lumbar insert. Keep both hip anchors planar and clear of the rounded lip.
  wrap([
   [tip,-.041,.86,.52],[tip-.002,-.012,1.02,.47,true],[tip-.018,-.002,1.28,1.36],
-  [tip-.065,0,1.62,1.70],[.052,0,1.56,1.70],[-.052,0,1.49,1.64],[-.135,.001,1.03,.94],
-  [-.195,.012,.33,-.39],[-.193,.104,.49,-.53],[-.179,.214,.82,-.28],[-.213,.364,1.08,-.06],
-  [-.259,.554,1.19,.06],[-.272,.628,1.21,.13,true],[-.279,.647,1.12],
-  [-.355,.647,.89],[-.378,.628,.79],[-.388,.561,.76],[-.356,.212,.71],
-  [-.326,.008,.64],[-.304,-.056,.57],[-.244,-.111,.48],[-.178,-thickness,.41],
+  [tip-.065,0,1.62,1.70],[.052,0,1.56,1.70],[-.052,0,1.49,1.64],[-.116,.001,1.03,.94],
+  [-.155,.012,.33,-.39],[-.151,.104,.49,-.53],[-.145,.214,.82,-.28],[-.205,.364,1.08,-.06],
+  [-.265,.554,1.19,.06],[-.276,.628,1.21,.13,true],[-.283,.647,1.12],
+  [-.372,.647,.89],[-.390,.628,.79],[-.393,.561,.76],[-.356,.212,.71],
+  [-.324,.008,.64],[-.296,-.056,.57],[-.234,-.111,.48],[-.163,-thickness,.41],
   [tip-.034,-thickness,.41],[tip-.01,-thickness+.008,.54],[tip,-thickness+.025,.83,.72]
  ],width);
  // A narrow six-sided roll with softened corners and a broad front panel.
@@ -359,7 +368,7 @@ export function coachFloorOcclusion(c,w,h,deck){
    // The back blocks the brightest part of the sky. Pool its shade
    // around the base, with a wider and softer penumbra on the aisle side.
    shade(x-.09,s.z,pad.depth*.80,pad.width*.89,.69,deck?.51:.57);
-   shade(x,s.z,coachFoot.length,coachFoot.width,.092,.87);
+   shade(x+coachFoot.forward,s.z,coachFoot.length,coachFoot.width,.092,.87);
    shade(s.deskX+.04,s.deskZ,COACH_STORAGE.depth*.81,COACH_STORAGE.width*.86,.65,.42);
   }else{
    const dx=Math.round(Math.sin(s.yaw)),dz=Math.round(Math.cos(s.yaw));

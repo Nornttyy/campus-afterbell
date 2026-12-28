@@ -16,8 +16,10 @@ const schoolSeatFits={
 // The new uniform needs a shallower thigh angle to clear the curved front
 // lip. Adjust the pelvis and ankle together to preserve the desk reach.
 const castChairFits={
- boy:{lift:.027,ankleLift:.130,paperLift:.022},girl:{lift:.020,ankleLift:.160,paperLift:.029,paperReach:.155},
- glasses:{lift:.035,ankleLift:.160,paperLift:.031},ponytail:{lift:.017,ankleLift:.150,paperLift:.035}
+ boy:     {lift:.027,ankleLift:.130,paperLift:.022,readLean:1.72,writeLean:1.42,seatBack:.046},
+ girl:    {lift:.020,ankleLift:.160,paperLift:.029,readLean:2.24,writeLean:1.78,seatBack:.052,paperReach:.155},
+ glasses: {lift:.035,ankleLift:.160,paperLift:.031,readLean:1.99,writeLean:1.72,seatBack:.042},
+ ponytail:{lift:.017,ankleLift:.150,paperLift:.035,readLean:2.08,writeLean:1.82,seatBack:.049}
 };
 // Sitting at a standard desk: support the thigh behind the curved lip
 // of the seat. Let the shins hang down from there without stretching them.
@@ -140,7 +142,10 @@ export function createStudentSize(group,model,bones,variant){
    const fit=cast&&atChair&&resting&&restDesk.top===classroomDesk.top&&restDesk.wristZ===classroomDesk.wristZ
     ?seatedRestFit[variant]:null;
    const hipLift=seatFit.lift+(fit?.lift??0);
-   const seatForward=(seatFit.forward+(fit?.forward??0))*chairBlend;
+   // Keep the same hip support through pen, reading and writing cuts.
+   // The calibrated desk-rest pose already includes its own seat offset.
+   const seatBack=atChair&&!fit?(seatFit.seatBack??0):0;
+   const seatForward=(seatFit.forward+(fit?.forward??0)-seatBack)*chairBlend;
    model.position.y+=(.063+hipLift)*chairBlend;
    model.position.z+=seatForward;
    armRoots.forEach((b,i)=>b.scale.copy(armScales[i]).multiplyScalar(1/factor));model.updateMatrixWorld(true);

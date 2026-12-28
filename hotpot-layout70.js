@@ -6,7 +6,10 @@ function diningLayout(rows,pattern,screenZ){
  for(const [row,[z,places]] of rows.entries())for(const [col,[x,perSide]] of places.entries()){
   const id=tables.length,size=perSide===2?HOTPOT_TABLE_SIZE:2.48,half=size/2;
   const sides=perSide*4,cut=sides===8?half*(2-Math.SQRT2):.022;
-  tables.push(Object.freeze({id,x,z,row,col,size,perSide,sides,cut}));
+  // 26:10, 28:20. Keep the bowl at about half the tabletop width,
+  // including the small square plan. The pedestal follows the same ratio.
+  const centreScale=Math.min(1,size/3);
+  tables.push(Object.freeze({id,x,z,row,col,size,perSide,sides,cut,centreScale}));
   function part(name,cx,cz,w,d,low,high){solids.push(volume('hotpot-'+name+'-'+id,cx-w/2,cx+w/2,cz-d/2,cz+d/2,low,high));}
   // Share the clipped tabletop footprint with walking and dropped items.
   // Axis-aligned strips follow the diagonal edges to within 3 cm.
@@ -23,8 +26,10 @@ function diningLayout(rows,pattern,screenZ){
     top('table-'+sign+'-'+i,z+sign*(half-cut+offset),size-2*offset,depth+.00001);
    }
   }
-  part('pot',x,z,1.55,1.55,.875,1.16);
-  part('foot',x,z,1.416,1.416,.003,.119);part('pedestal',x,z,1.28,1.28,.10,.64);part('cap',x,z,.996,.996,.622,.778);part('support',x,z,.84,.84,.775,.827);
+  for(const [name,width,low,high] of [
+   ['pot',1.55,.875,1.16],['foot',1.416,.003,.119],['pedestal',1.28,.10,.64],
+   ['cap',.996,.622,.778],['support',.84,.775,.827]
+  ])part(name,x,z,width*centreScale,width*centreScale,low,high);
   walk.push(solids.find(s=>s.id==='hotpot-foot-'+id));
   for(let side=0;side<sides;side++){
    const yaw=(sides===8?Math.PI/4:0)-side*2*Math.PI/sides;

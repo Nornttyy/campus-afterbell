@@ -98,7 +98,17 @@ export function createStudentViewPose(){
    // model scale and lens distance, even when a larger prop fills the palm.
    const inset=Math.min(.267,width*.32);
    const trayZ=Math.max(-.235,centerZ+depth*(this.ordinary&&!drawer?.examCards ? .343 : .25));
-   restingWrist.set(centerX-inset+.018,lip-eyeHeight+.051,trayZ);
+   // A raised hand projects farther sideways than a snack in the tray.
+   // Park both wrists at the near corners, outside the occupied slots.
+   // Leave narrow cabinets, handle travel and exam cards on their own rails.
+   const wideTray=drawer&&!drawer.examCards&&width>=.88&&width<=1&&this.ordinary;
+   const edge=wideTray?MathUtils.smoothstep(slide,.81,1):0;
+   const span=MathUtils.smoothstep(drawer?.aspect??1.6,.95,1.64);
+   const corner=inset+edge*MathUtils.lerp(-.072,.126,span);
+   // A portrait viewport has less room by the side rails. Keep the
+   // entire grip just in front of the tray instead of clipping the palm.
+   const nearZ=trayZ+edge*MathUtils.lerp(.198,.105,span);
+   restingWrist.set(centerX-corner+.018,lip-eyeHeight+.051,nearZ);
    if(!pose&&kind){
     // The avatar's throwing/serving mount must not take over the drawer wrist.
     if(seated&&prop&&kind!=='pen'&&!using){
@@ -213,10 +223,10 @@ export function createStudentViewPose(){
     hand.relaxUpright?.((shortWrist ? .68 : .84)*release);
     hand.aimThumb?.(target.set(-side*.105,.052,.014),.61*release);
     const lateral=drawer.examCards?width*.5-.046:
-      this.ordinary&&i===0?Math.min(.327,width*.37):inset;
+      this.ordinary&&i===0?Math.min(.327,width*.37):corner;
     // After unhooking, leave the short wrist just inside the drawer.
     // The moving handle and all held-item sockets stay in their own frame.
-    const handZ=i?trayZ:Math.max(-.235,centerZ+depth*(shortWrist ? .270 : .425));
+    const handZ=i?nearZ:Math.max(-.235,centerZ+depth*(shortWrist ? .270 : .425));
     target.set(centerX+side*lateral,lip-eyeHeight+(i ? .051 : -.011),handZ);
     target.sub(group.position).applyQuaternion(inverse);
     const pitch=shortWrist?(i?-1.68:-1.54):(i?-1.55:-1.43);

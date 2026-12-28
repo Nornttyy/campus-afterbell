@@ -1,13 +1,14 @@
 import {createPageContact} from './desk-hand-shadows108.js?v=campus-285&rev=353';
-import {DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-334&rev=347';
+import {DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-334&rev=360';
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
-import {createDeskItem} from './game-actors.js?v=campus-334&rev=353';
-import {CORRIDOR,CLASSROOM,CLASS_TURN,turnedClass} from './classroom-layout.js?v=campus-334&rev=347';
+import {createDeskItem} from './game-actors.js?v=campus-334&rev=360';
+import {CORRIDOR,CLASSROOM,CLASS_TURN,turnedClass} from './classroom-layout.js?v=campus-334&rev=360';
 import {restDeskItem} from './prop-assets.js?v=campus-83';
 import {SERVING_BELTS,SERVING_LAP,MEAL_COUNT,mealPortion,mealInReach,EXAM_QUESTIONS,EXAM_CARD_SLOTS} from './upper-floors85.js?v=campus-296&rev=296';
 
-const paperWidth=.93,paperDepth=.634,paperY=.887;
+// Exam, 39:00. Keep the red-pen strip beyond the top edge of each sheet.
+const paperWidth=.94,paperDepth=.596,paperY=.887;
 const printWidth=1200,printHeight=760,answerStart=58,answerSize=24,answerBaseline=53;
 function sheetRelief(x,y){
  const fold=.0018*Math.max(0,1-Math.abs(x)*4)*(1-.35*y*y);
@@ -114,11 +115,19 @@ export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,
    for(const part of [long,arm]){
     const x=(part.minX+part.maxX)/2,z=(part.minZ+part.maxZ)/2;
     const w=part.maxX-part.minX,d=part.maxZ-part.minZ;
-    box(lip,[x,b.top-.065,z],[w,.13,d],null,fixed);
-    box(cream,[x,b.top/2+.02,z],[w-.072,b.top-.30,d-.072],null,fixed);
+    // 32:50–33:00. The belt has a thin rolled apron, a recessed
+    // carcass and visible clearance beneath it. The two long rails sit
+    // on corner posts with a low stretcher at each exposed end.
+    const apronHeight=.085,carcassBase=.235,under=b.top-apronHeight;
+    box(lip,[x,b.top-apronHeight/2,z],[w,apronHeight,d],null,fixed);
+    box(cream,[x,(under+carcassBase)/2,z],[w-.098,under-carcassBase,d-.098],null,fixed);
+    const dx=w/2-.072,dz=d/2-.072;
     for(const sx of [-1,1])for(const sz of [-1,1]){
-     const px=x+sx*(w/2-.064),pz=z+sz*(d/2-.064);
-     box(steel,[px,.47,pz],[.059,.94,.059],null,fixed);
+     box(steel,[x+sx*dx,under/2,z+sz*dz],[.052,under,.052],null,fixed);
+    }
+    for(const sign of [-1,1]){
+     if(part===long)box(steel,[x,.103,z+sign*dz],[dx*2-.052,.031,.031],null,fixed);
+     else box(steel,[x+sign*dx,.103,z],[.031,.031,dz*2-.052],null,fixed);
     }
    }
    const top=surface(fixed,own(runnerGeometry(run,b.width-.12)),beltMat,0,b.top+.001,0);

@@ -4,11 +4,11 @@ import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-300
 import {fitRestingHands} from './student-rest-hands184.js?v=campus-334&rev=337';
 import {useViewHandShadows} from './view-hand-shading318.js?v=campus-318&rev=345';
 import {useStudentHandSkin,useTeacherWristSkin} from './first-person-skin112.js?v=campus-281&rev=281';
-import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=359';
+import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=360';
 import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
 import {servingFrames} from './serving-pose206.js?v=campus-206&rev=206';
 import {setHeldDish} from './hotpot-food94.js?v=campus-94&rev=206';
-import {createStudentSize} from './student-size73.js?v=campus-300&rev=337';
+import {createStudentSize} from './student-size73.js?v=campus-300&rev=360';
 import {createFacialEffects} from './facial-effects64.js?v=campus-300&rev=349';
 import {requireModelBudget} from './model-budget64.js';
 import {WRITING_PROPS} from './writing-props58.js?v=campus-83';
@@ -17,14 +17,14 @@ import {THIRD_PALM_PROFILES} from './third-palm-profiles55.js?v=campus-83';
 import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-337&rev=337';
 import {createCapturePose} from './capture-poses.js?v=campus-83&rev=306';
 import {createToiletSeatPose} from './toilet-seat78.js?v=campus-334&rev=337';
-import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-334&rev=348';
+import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-334&rev=360';
 import {createBedPose} from './bed-pose78.js?v=campus-334&rev=337';
-import {createMapActivityPose} from './map-activity-pose77.js?v=campus-334&rev=347';
+import {createMapActivityPose} from './map-activity-pose77.js?v=campus-334&rev=360';
 import * as T from './vendor/three.module.js';
-import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-334&rev=353';
+import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-334&rev=360';
 import {propContact} from './prop-assets.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-270&rev=270';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=359';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=360';
 import {createCrawlPose} from './crawl-pose.js?v=campus-334&rev=337';
 import {createStudentGestures} from './student-gestures.js?v=campus-334&rev=337';
 import {createSeatedHandClearance} from './seated-hand-clearance.js?v=campus-249&rev=249';
@@ -50,8 +50,9 @@ const castHands={
  glasses: {size:.79,pen:[-.002,.001,-.002]},
  ponytail:{size:.88,pen:[-.001,0,-.001],thumbClearance:{drink:.00194,burger:.0008}}
 };
-// Resting gaze above an upright book, fitted to each rig’s brow and glasses.
-const readingPitch={boy:.22,girl:.26,glasses:.24,ponytail:.27};
+// Rest the gaze on the upright page. The fringe and the taller frames
+// need a different nod, independently of the spine and the user's camera.
+const readingPitch={boy:.32,girl:.49,glasses:.39,ponytail:.45};
 export function normalizeStudentVariant(value,{glasses=false}={}){
  if(glasses&&(value===undefined||value==='boy'))return 'glasses';
  return Object.hasOwn(STUDENT_ASSETS,value)?value:'boy';

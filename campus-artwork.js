@@ -4,7 +4,7 @@ export const CAMPUS_ARTWORK_SOURCES=Object.freeze({
  hotpotGreens:'./assets/posters/vegetables190.webp',
  hotpotVegetables:'./assets/posters/hotpot-vegetables85.webp',
  classroomAward:'./assets/posters/classroom-award72-lossless93.webp',
- dayChalkboard:'./assets/posters/classroom-gratitude90.webp',
+ dayChalkboard:'./assets/posters/classroom-gratitude360.webp',
  chalkNewspaper:'./assets/posters/chalk-newspaper72-ref-lossless93.webp',
  teacherTutorial:'./assets/posters/teacher-guide247.webp',
  studentTutorial:'./assets/posters/student-guide247.webp',

@@ -42,7 +42,7 @@ export function coachWindowBays(boardingSide){
 }
 // Heights are above each deck. The lip ends behind the passenger's shins.
 export const COACH_CUSHION=Object.freeze({
- 'bus-seat':Object.freeze({top:.345,width:.794,depth:.57,centerZ:-.062,headTop:1.25,thickness:.154}),
+ 'bus-seat':Object.freeze({top:.345,width:.81,depth:.57,centerZ:-.062,headTop:1.295,thickness:.154}),
  'bus-table':Object.freeze({top:.421,width:.548,depth:.481,centerZ:.024})
 });
 const within=(r,x,z,p=0)=>x>=r.minX+p&&x<=r.maxX-p&&z>=r.minZ+p&&z<=r.maxZ-p;
@@ -71,13 +71,14 @@ function seat(x,z,yaw,deck,surface,reach){
 const middle=(body.minZ+body.maxZ)/2;
 // The paired seats line up with the side windows. Leave the open centre
 // lane in full view from the boarding steps through to the rear flight.
-const outer=1.943,inner=1.122;
+const outer=1.957,inner=1.125;
 const leftPair=[middle-outer,middle-inner],rightPair=[middle+inner,middle+outer];
 // From the entry (00:57.5–00:58.5) the near bulkhead comes first.
 // On the reverse view (01:02.5–01:03) the window-side bank reaches
-// almost to the side cubicle. Preserve the original seat IDs and pitch.
+// almost to the side cubicle. In the 01:02.5 side view the centre pair
+// of pedestals is about one backrest height apart in projection.
 for(let row=0;row<4;row++){
- const pitch=row*1.47;
+ const pitch=row*1.413;
  for(const z of leftPair)seat(BUS.speaker.x+pitch,z,Math.PI/2,0,'bus-seat',.943);
  for(const z of rightPair)seat(.11+pitch,z,Math.PI/2,0,'bus-seat',.943);
 }
@@ -164,7 +165,9 @@ export function busFootprint(x,z,r=0,deck=0){
   (z>BUS.stationDoor.minZ+r&&z<BUS.stationDoor.maxZ-r&&Math.abs(x-BUS.stationDoor.x)<r+.10)||
   (x>=BUS.lift.minX+r&&x<=BUS.lift.maxX-r&&z>stationEndZ-.2-r&&z<BUS.lift.minZ+r+.01);
 }
-export const COACH_STORAGE=Object.freeze({width:.465,depth:.263,bottom:.397,shelf:.456,top:.846,inset:0,
+// The 01:02.5 side view puts the cabinet at about half the chair height.
+// Raise the hinge with the top edge so the folding door clears a seated knee.
+export const COACH_STORAGE=Object.freeze({width:.494,depth:.263,bottom:.39,shelf:.506,top:.913,inset:0,
  endWidth:outer-inner,endDepth:.048,faceDepth:.012,faceInset:.002});
 // The underside of the solid tabletop also closes all four trays.
 const tableTray=Object.freeze({width:.81,depth:.34,bottom:.588,shelf:.588,top:BUS.table.top-BUS.table.thickness,inset:.218});

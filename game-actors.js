@@ -553,6 +553,10 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
       servingPoseMatrix.compose(servingOffset.fromArray(base.position),servingRotation.fromArray(base.orientation),servingScale.fromArray(base.scale));
       servingPropMatrix.copy(prop.parent.matrixWorld).invert().multiply(palm.matrixWorld).multiply(servingPoseMatrix).decompose(prop.position,prop.quaternion,prop.scale);
     }
+    // The retired editor stored offsets against a different skeleton.
+    // Its per-finger corrections detach the 317 hand from its fitted prop.
+    // Keep explicit preview overrides and the authored hotpot presets.
+    if(!gripForItem&&studentView&&wholeGrips[index].viewMount?.(id))return;
     layer.apply(id,prop);if(prop)propLayers[index].apply(id,prop);
   }
   const articulation=arms.map((arm,i)=>createFirstPersonHandMotion(arm.hand,i?1:-1));
