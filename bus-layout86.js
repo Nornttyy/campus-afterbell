@@ -63,7 +63,7 @@ const seats=[];
 function seat(x,z,yaw,deck,surface,reach){
  const id=seats.length,dx=Math.sin(yaw),dz=Math.cos(yaw),table=surface==='bus-table';
  seats.push(Object.freeze({id,x,z,yaw,busDeck:deck,supportHeight:deck?high:low,
-  exitX:x+dx*(table?-.48:.48),exitZ:z+dz*(table?-.48:.48),
+  exitX:x+dx*(table?-.61:.48),exitZ:z+dz*(table?-.61:.48),
   deskX:x+dx*reach,deskZ:z+dz*reach,row:Math.floor(id/4),col:id%4,pattern:'coach',map:'bus',surface,hideBook:!table,hidePen:!table}));
 }
 // Centre the aisle on the shell. Allow room for the upholstered back and
@@ -202,13 +202,14 @@ const fixedFurniture=BUS_SEATS.map(s=>{
  const cushion=COACH_CUSHION[s.surface],half=cushion.width/2,table=s.surface==='bus-table';
  const a=table?.35:cushion.backExtent,b=table?.265:cushion.centerZ+cushion.depth/2;
  const id=(s.busDeck?'upper-chair-':'coach-chair-')+s.id;
- // Physical chair bounds are used for item contacts and rays. Chairs stay
- // passable for pedestrians, including at the two stair landings.
+ // Item contacts use the full cushion. The walking hull only rounds off
+ // its soft edge, keeping the footwell in front of each pair accessible.
  const dx=Math.round(Math.sin(s.yaw)),dz=Math.round(Math.cos(s.yaw));
  const cx=s.x+dx*(b-a)/2,cz=s.z+dz*(b-a)/2;
  const hx=dx?(a+b)/2:half,hz=dz?(a+b)/2:half;
  return wall(id,cx-hx,cx+hx,cz-hz,cz+hz,s.busDeck,table?.99:cushion.headTop);
 });
+const chairs=fixedFurniture.slice(); // indexed by passenger seat ID
 for(const s of BUS_SEATS.filter(s=>s.surface==='bus-seat')){
  const {width,depth,bottom,top}=COACH_STORAGE;
  const y=s.busDeck?high:low;
@@ -234,7 +235,16 @@ for(let i=1;i<cuts.length;i++){
 }
 export const BUS_DECK_SLABS=Object.freeze(slabs);
 const decks=[0,1].map(deck=>[...BUS_WALLS,...BUS_FURNITURE].filter(s=>!/^(coach-chair-|upper-chair-|driver-seat$)/.test(s.id)&&(deck?s.minY>=high:s.minY<high)));
-const touches=(s,x,z,r)=>x>s.minX-r&&x<s.maxX+r&&z>s.minZ-r&&z<s.maxZ+r;
+// Grid-aligned steps may land a few ulps to either side of the stair rail.
+const touches=(s,x,z,r)=>x>s.minX-r+1e-9&&x<s.maxX+r-1e-9&&z>s.minZ-r+1e-9&&z<s.maxZ+r-1e-9;
+const chairDecks=[0,1].map(d=>chairs.filter(f=>f.minY===(d?high:low)));
+// A brief stun or a dropped carrier may leave someone overlapping their
+// original chair. Permit walking off that chair, never entering another.
+const chairPadding=r=>Math.max(0,r-.055);
+function chairBlocks(x,z,r,deck,ox,oz){
+ const padding=chairPadding(r);
+ return chairDecks[deck===1?1:0].some(f=>touches(f,x,z,padding)&&(ox===undefined||!touches(f,ox,oz,padding)));
+}
 function stationDoorClosed(ctx){return (ctx.doorMotion?.rear?.amount??(ctx.rearDoorClosed?0:1))<.64;}
 function atShutStationDoor(x,z,r,ctx){
  const door=BUS.stationDoor;
@@ -252,7 +262,7 @@ export function coachDoorVolumes(ctx={}){
  if(stationDoorClosed(ctx))doors.push(volume('station-door',7.13,7.23,BUS.stationDoor.minZ,BUS.stationDoor.maxZ,0,3.68));
  return doors;
 }
-export function busBlocked(x,z,r=.18,deck=0,ctx={},crawling=false){
+export function busBlocked(x,z,r=.18,deck=0,ctx={},crawling=false,ox,oz){
  if(ctx.busDeparted&&!within(body,x,z,r))return true;
  if(!busFootprint(x,z,r,deck))return true;
  if(!deck&&atShutStationDoor(x,z,r,ctx))return true;
@@ -260,6 +270,7 @@ export function busBlocked(x,z,r=.18,deck=0,ctx={},crawling=false){
  if(!deck&&cabClosed(ctx)&&touches(cabGate,x,z,r))return true;
  if(!deck&&passengerDoorBlocks(ctx)&&x>9.12-r&&x<10.99+r&&Math.abs(z-body.maxZ)<r+.06)return true;
  if(!deck&&(ctx.furnitureDynamicSolids??closedRestroom).some(s=>touches(s,x,z,r)))return true;
+ if(chairBlocks(x,z,r,deck,ox,oz))return true;
  return decks[deck===1?1:0].some(s=>!(crawling&&s.id.startsWith('upper-table-'))&&touches(s,x,z,r));
 }
 // Restrict the original sight samples to the section of the segment inside
@@ -317,7 +328,14 @@ function transition(x,z,nx,nz,deck){
 export function moveOnBus(pos,dx,dz,r=.18,ctx={}){
  let {x,z}=pos,deck=pos.busDeck===1?1:0;
  const n=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dz))/.075));
- for(let i=0;i<n;i++){for(const [a,b]of [[dx/n,0],[0,dz/n]]){if(!a&&!b)continue;const nx=x+a,nz=z+b,d=transition(x,z,nx,nz,deck);if(d>=0&&!(d===0&&pos.isPlayer===false&&!pos.networkHuman&&insideRestroom(nx,nz,r))&&!busBlocked(nx,nz,r,d,ctx,pos.crouched&&pos.id!==-1)){x=nx;z=nz;deck=d;}}}return{x,z,busDeck:deck};
+ for(let i=0;i<n;i++)for(const [a,b]of [[dx/n,0],[0,dz/n]]){
+  if(!a&&!b)continue;
+  const nx=x+a,nz=z+b,d=transition(x,z,nx,nz,deck);
+  if(d<0||d===0&&pos.isPlayer===false&&!pos.networkHuman&&insideRestroom(nx,nz,r))continue;
+  if(busBlocked(nx,nz,r,d,ctx,pos.crouched&&pos.id!==-1,x,z))continue;
+  x=nx;z=nz;deck=d;
+ }
+ return{x,z,busDeck:deck};
 }
 // A small two-level grid is shared by all arrivals at this door state. The
 // only graph edge between decks lies inside the flight of stairs.
@@ -332,19 +350,51 @@ function grid(radius,ctx){
  for(let i=0;i<pass.length;i++)if(pass[i]){const a=point(i);for(const [k,off]of offsets.entries()){const j=(i%N)+off;if(j<0||j>=N||Math.abs(j%W-i%W)>1)continue;const b=point(j),d=transition(a.x,a.z,b.x,b.z,a.busDeck);if(d<0||!pass[j+d*N])continue;const end=moveOnBus(a,b.x-a.x,b.z-a.z,radius,ctx);if(end.busDeck===d&&Math.hypot(end.x-b.x,end.z-b.z)<.001)edges[i*4+k]=j+d*N;}}
  const g={pass,edges,point};if(cache.size>14)cache.clear();cache.set(key,g);return g;
 }
+// Cross the open apron diagonally and step onto the boarding ramp at its
+// foot. Two perpendicular grid detours left the last arrivals in the aisle
+// when the departure timer moved them to their seats automatically.
+function boardingPath(a,b,r,ctx){
+ if(a.busDeck||a.z<BUS.lift.minZ||!onBus(b.x,b.z))return [];
+ const d=BUS.stationDoor,apronX=d.x-r-.12,stepX=BUS.entry.minX+r+.08;
+ const route=[
+  {x:d.x+r+.12,z:d.maxZ-r-.12,busDeck:0},
+  {x:apronX,z:d.minZ+r+.12,busDeck:0},
+  {x:apronX,z:BUS.apron.maxZ-r-.08,busDeck:0},
+  {x:stepX,z:BUS.entry.maxZ,busDeck:0},
+  {x:stepX,z:BUS.body.maxZ-r-.12,busDeck:0}
+ ];
+ return route.every((q,i)=>straight(i?route[i-1]:a,q,r,ctx))?route:[];
+}
 export function busRoute(a,b,r=.18,ctx={}){
  if(!b.busDeck&&!a.isPlayer&&!a.networkHuman&&insideRestroom(b.x,b.z,r))return [];
  const g=grid(r,ctx);
+ // An occupied cushion can be a target, but a teacher must approach it from
+ // the footwell rather than aim their walking route into the seat itself.
+ const target=BUS_SEATS.find(s=>s.busDeck===(b.busDeck??0)&&touches(chairs[s.id],b.x,b.z,chairPadding(r)));
+ if(target)b={x:target.exitX,z:target.exitZ,busDeck:target.busDeck};
+ // A 28 cm navigation cell does not always fit between two seat rows.
+ // Bring window-side destinations through their own footwell from the aisle.
+ const sidePoint=p=>{
+  const s=BUS_SEATS.find(q=>q.surface==='bus-seat'&&q.busDeck===(p.busDeck??0)&&Math.abs(q.exitX-p.x)<.001&&Math.abs(q.exitZ-p.z)<.001);
+  if(!s)return null;
+  const q={x:s.exitX,z:middle+Math.sign(s.z-middle)*.34,busDeck:s.busDeck};
+  return straight(p,q,r,ctx)?q:null;
+ };
+ const entry=boardingPath(a,b,r,ctx),origin=entry.at(-1)??a;
+ const from=sidePoint(origin),to=sidePoint(b);
  function nearest(p){const col=Math.round((p.x-x0)/step),row=Math.round((p.z-z0)/step);let id=-1,best=Infinity;
  for(let j=-4;j<=4;j++)for(let i=-4;i<=4;i++){const x=col+i,z=row+j;if(x<0||x>=W||z<0||z>=H)continue;const q=x+z*W+(p.busDeck===1?N:0);if(!g.pass[q])continue;const t=g.point(q),d=Math.hypot(t.x-p.x,t.z-p.z);if(d<best){const v=moveOnBus(p,t.x-p.x,t.z-p.z,r,ctx);if(Math.hypot(v.x-t.x,v.z-t.z)<.003){id=q;best=d;}}}return id;}
- const start=nearest(a),end=nearest(b);if(start<0||end<0)return[];
+ const start=nearest(from??origin),end=nearest(to??b);if(start<0||end<0)return[];
  const prev=new Int32Array(2*N);prev.fill(-1);prev[start]=start;const queue=new Int32Array(2*N);queue[0]=start;let tail=1;
  for(let h=0;h<tail&&prev[end]<0;h++){const q=queue[h];for(let k=0;k<4;k++){const v=g.edges[q*4+k];if(v>=0&&prev[v]<0){prev[v]=q;queue[tail++]=v;}}}
  if(prev[end]<0)return[];const path=[];for(let q=end;q!==start;q=prev[q])path.push(g.point(q));path.push(g.point(start));path.reverse();
- const out=[];for(let i=0;i<path.length;i++){const p=path[i],l=path[i-1],n=path[i+1];if(!l||!n||l.busDeck!==n.busDeck||(l.x!==p.x||p.x!==n.x)&&(l.z!==p.z||p.z!==n.z))out.push(p);}out.push({...b});
+ const out=[];for(let i=0;i<path.length;i++){const p=path[i],l=path[i-1],n=path[i+1];if(!l||!n||l.busDeck!==n.busDeck||(l.x!==p.x||p.x!==n.x)&&(l.z!==p.z||p.z!==n.z))out.push(p);}
+ if(from)out.unshift(from);
+ if(to)out.push(to);
+ out.push({...b});
  // Remove grid corners only when a swept actor can follow the diagonal
  // without sliding. This keeps a normal-speed procession inside the bell.
- const smooth=[];let prevPoint=a;
+ const smooth=entry;let prevPoint=origin;
  for(let j=0;j<out.length;j++){while(j+1<out.length&&out[j].busDeck===out[j+1].busDeck&&out[j].busDeck===prevPoint.busDeck&&straight(prevPoint,out[j+1],r,ctx))j++;smooth.push(out[j]);prevPoint=out[j];}
  return smooth;
 }
@@ -352,4 +402,11 @@ export function busRoute(a,b,r=.18,ctx={}){
 function straight(a,b,r,ctx){
  const n=Math.max(1,Math.ceil(Math.hypot(a.x-b.x,a.z-b.z)/.14)),dx=(b.x-a.x)/n,dz=(b.z-a.z)/n;
  let p=a;for(let i=1;i<=n;i++){p=moveOnBus(p,dx,dz,r,ctx);if(Math.hypot(p.x-a.x-i*dx,p.z-a.z-i*dz)>.002||p.busDeck!==b.busDeck)return false;}return true;
+}
+
+// Lateral variations are confined to level ground and the passenger aisles.
+export function busArrivalClear(a,b,ctx){
+ if(a.busDeck!==b.busDeck||onBusStair(a.x,a.z)||onBusStair(b.x,b.z))return false;
+ if(a.z<BUS.station.minZ&&(a.z>BUS.body.maxZ||b.z>BUS.body.maxZ))return false;
+ return straight(a,b,.21,ctx);
 }

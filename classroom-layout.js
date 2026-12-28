@@ -1,6 +1,6 @@
-import {cleaningBins} from './cleanup215.js?v=campus-337&rev=387';
+import {cleaningBins} from './cleanup215.js?v=campus-337&rev=388';
 import {POOL_HALL,POOL_SEATS,POOL_BOARD,POOL_POSTS,POOL_WALLS,POOL_FIXTURES,poolFloor} from './pool-layout.js?v=campus-117&rev=180';
-import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,moveOnBus} from './bus-layout86.js?v=campus-299&rev=387';
+import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,busArrivalClear,moveOnBus} from './bus-layout86.js?v=campus-299&rev=388';
 import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-296&rev=296';
 import {STUDENT_PROPORTIONS} from './student-proportions73.js?v=campus-83';
 import {hotpotLayout,diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=360';
@@ -161,7 +161,10 @@ function makeLectureFloor(key){
    for(const [j,z] of [-4.03,.07,5.49].entries()){
     const count=[[2,4,2],[4,4,4],[2,4,4]][j][i];
     const level=[[0,0,3],[3,0,4],[9,6,6]][j][i];
-    if(level) island(x,z,level,count===4?1.76:1.29,j===2?6:0);
+    // The window-side pupil needs a path around the occupied aisle chair.
+    // Extend the landing and its treads together, leaving a level strip
+    // behind the chair backs without changing any of the riser heights.
+    if(level) island(x,z,level,count===4?2.30:(j===2?1.48:1.29),j===2?6:0);
     if(count===4){bank(x,z-.444,2,0,true);bank(x,z+.444,2);}
     else bank(x,z-.34,2);
    }
@@ -368,12 +371,17 @@ export function createSeatLayout(seed=73,arrangement=null,map='classroom'){
   }
  }else if(pattern==='single'||pattern==='pairs'){
   const xs=pattern==='single'?[-5.90,-3.55,-1.20,1.20,3.55,5.90]:[-5.80,-4.52,-.64,.64,4.07,5.35];
-  const rowDepths=regularDay?[-6.74,-3.93,-1.12,1.69,4.50]:
+  const rowDepths=regularDay&&pattern==='pairs'?[-6.74,-4.02,-1.30,1.42,4.90]:regularDay?[-6.74,-3.93,-1.12,1.69,4.50]:
    kind==='computer'?[-7.44,-4.49,-1.54,1.41,4.36]:
    kind==='night'?[-7.10,-4.22,-1.34,1.54,4.42]:[-7.10,-4.42,-1.74,.94,3.62];
   const spacing=regularDay?3.94:4.45;
   for(const z of rowDepths){
-   if(standard&&pattern==='pairs')for(const bank of [-1,0,1])pair(midX+bank*spacing,z);
+   if(standard&&pattern==='pairs'){
+    // Joined desks in the double rows, two separate desks opposite
+    // the podium with a clear approach between them (seating clip 00:57).
+    const front=regularDay&&z===rowDepths.at(-1);
+    for(const bank of [-1,0,1])pair(midX+bank*(front?3.99:spacing),z,0,front&&bank===0?1.12:.604);
+   }
    else if(kind==='computer'&&pattern==='pairs'){
     // Balance the two window-side passages. A station is 1.22 m wide,
     // including the aluminium strips on either side of the terminal.
@@ -939,7 +947,7 @@ export function studyStops(ctx){
  }
  return ctx.studyStops=stops;
 }
-export function studyWalk(start,end,ctx){
+function studyNavigation(ctx){
  // Door and drawer changes replace walkSolids. Never reuse the old grid
  // after a door closes, or share the teacher grid with a returning pupil.
  let nav=ctx.studyNavigation;
@@ -948,15 +956,93 @@ export function studyWalk(start,end,ctx){
   nav=ctx.studyNavigation={map:ctx.map,tierPlan:ctx.tierPlan,source:ctx.walkSolids,
    routeGrids:new Map(),walkSolids:ctx.walkSolids.concat(chairs)};
  }
+ return nav;
+}
+// The bell uses one chair-aware grid for the whole class. Only the final
+// step may enter a seat, and only through that pupil's own chair.
+export function seatArrival(start,seat,ctx){
+ if(!isStudyRoom(ctx.map)||seat.standing)return arrivalPath(start,walkRoute(start,seat,.2,ctx),ctx);
+ const nav=studyNavigation(ctx),chairs=studyChairs(ctx),own=chairs[seat.id];
+ const occupied=chairs.filter(b=>b!==own&&!(start.x>b.minX-.20&&start.x<b.maxX+.20&&start.z>b.minZ-.20&&start.z<b.maxZ+.20));
+ const landing={...nav,walkSolids:ctx.walkSolids.concat(occupied)};
+ if(Math.hypot(start.x-seat.x,start.z-seat.z)<1&&walkSegmentClear(start,seat,.2,landing))return [{x:seat.x,z:seat.z}];
+ const aisle=occupied.length===chairs.length-1?nav:{...landing,routeGrids:new Map()};
+ const c=Math.cos(seat.yaw),s=Math.sin(seat.yaw);
+ let best=null,cost=Infinity;
+ for(const [side,back] of [[-.58,0],[.58,0],[0,.66]]){
+  const entry={x:seat.x+side*c-back*s,z:seat.z-side*s-back*c};
+  if(blocked(entry.x,entry.z,.2,aisle)||!walkSegmentClear(entry,seat,.2,landing))continue;
+  const path=arrivalPath(start,walkRoute(start,entry,.2,aisle),aisle);
+  if(!path.length)continue;
+  path.push({x:seat.x,z:seat.z});
+  const length=path.reduce((n,p,i)=>{const a=i?path[i-1]:start;return n+Math.hypot(p.x-a.x,p.z-a.z);},0);
+  if(length<cost){best=path;cost=length;}
+ }
+ return best||[];
+}
+export function studyWalk(start,end,ctx){
+ let nav=studyNavigation(ctx);
  // A prior catch may have left the teacher beside a seat. Allow exiting
  // that footprint without removing all the other chairs from the route.
  if(blocked(start.x,start.z,.23,nav)){
-  const keep=studyChairs(ctx).filter(b=>!(start.x>b.minX-.23&&start.x<b.maxX+.23&&start.z>b.minZ-.23&&start.z<b.maxZ+.23));
-  nav={...nav,routeGrids:new Map(),walkSolids:ctx.walkSolids.concat(keep)};
+  // Several candidate posts may be evaluated from a single catch. Cache
+  // just the most recent exit grid and invalidate it with its parent nav.
+  const exit=nav.exit;
+  if(!exit||exit.x!==start.x||exit.z!==start.z){
+   const keep=studyChairs(ctx).filter(b=>!(start.x>b.minX-.23&&start.x<b.maxX+.23&&start.z>b.minZ-.23&&start.z<b.maxZ+.23));
+   nav.exit={x:start.x,z:start.z,map:ctx.map,tierPlan:ctx.tierPlan,routeGrids:new Map(),walkSolids:ctx.walkSolids.concat(keep)};
+  }
+  nav=nav.exit;
  }
  return arrivalPath(start,walkRoute(start,end,.23,nav),nav);
 }
 
+// Pick a line through each open space once per pupil. Retain all the
+// navigation turn points, including the landings, door approach and chair.
+export function fanOutArrival(start,route,ctx,random,extra){
+ if(extra<.04||!route.length||start.x<CORRIDOR.minX)return route;
+ const coach=ctx.map==='bus',across=coach?1:route.findIndex(p=>p.x<CORRIDOR.minX);
+ if(across<1)return route;
+ const turn=route[across-1],span=start.z-turn.z;
+ if(span<8||turn.x>CORRIDOR.maxX)return route;
+ const nav=isStudyRoom(ctx.map)?studyNavigation(ctx):ctx;
+ const clear=(a,b)=>coach?busArrivalClear(a,b,ctx):walkSegmentClear(a,b,.21,nav);
+ const len=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+ let direct=0,previous=start;
+ for(let i=0;i<across;i++){direct+=len(previous,route[i]);previous=route[i];}
+ const lateral=3.2*(random()-.5),drift=1.1*(random()-.5);
+ const enter=.18+random()*.1,leave=.64+random()*.15;
+ let path=route.slice(0,across);
+ for(const scale of [1,.55,.23]){
+  const at=(t,dx)=>({x:start.x+(turn.x-start.x)*t+dx*scale,z:start.z-span*t,...(coach?{busDeck:0}:{})});
+  const bends=[at(enter,lateral*.76),at((enter+leave)/2,lateral+drift*.55),at(leave,lateral*.75+drift),turn];
+  let a=start,length=0;
+  for(const b of bends){
+   if(!clear(a,b)){length=Infinity;break;}
+   length+=len(a,b);a=b;
+  }
+  if(length<=direct+Math.min(extra,coach?.13:.20)){path=bends;extra-=length-direct;break;}
+ }
+ // Spread across the width of the doorway, then let each pupil favour
+ // one side of a long aisle. Never perturb the last approach to a seat.
+ const side=random()-.5;
+ for(let i=across;i<route.length;i++){
+  const a=route[i-1],b=route[i],length=len(a,b);
+  if(length>2.65&&i<route.length-1&&extra>.01&&(!coach||a.busDeck===b.busDeck)){
+   const gate=i===across&&!coach;
+   const t=gate?Math.min(.86,(a.x-CLASSROOM.maxX+.16)/(a.x-b.x)):.48;
+   const offset=gate?.39+side*.86:side*.75;
+   for(const scale of [1,.48]){
+    const p={x:a.x+(b.x-a.x)*t-(b.z-a.z)/length*offset*scale,
+     z:a.z+(b.z-a.z)*t+(b.x-a.x)/length*offset*scale,...(coach?{busDeck:a.busDeck}:{})};
+    const cost=len(a,p)+len(p,b)-length;
+    if(cost<=extra&&clear(a,p)&&clear(p,b)){path.push(p);extra-=cost;break;}
+   }
+  }
+  path.push(b);
+ }
+ return path;
+}
 function walkSegmentClear(a,b,radius,context){
   // Exact swept point against expanded solids. Sampling alone missed short
   // diagonal corner crossings between an actor and its nearest grid cell.
