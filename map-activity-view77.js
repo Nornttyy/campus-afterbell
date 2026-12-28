@@ -4,7 +4,7 @@ import {TOILET_STALLS} from './toilet-layout70.js?v=campus-299&rev=378';
 import {toiletBowl} from './map-activities77.js?v=campus-334&rev=384';
 import {broomPalm,shaftContact,activityHandTargets,plungerPose,plungerOrigin} from './map-activity-pose77.js?v=campus-334&rev=384';
 import {handFrame} from './hand-motion.js?v=campus-337&rev=337';
-import {createDeskItem,setWasteModel} from './game-actors.js?v=campus-334&rev=385';
+import {createDeskItem,setWasteModel} from './game-actors.js?v=campus-334&rev=386';
 import {BUS_RESTROOM} from './bus-layout86.js?v=campus-299&rev=380';
 import {POOL_SEATS} from './pool-layout.js?v=campus-117&rev=180';
 import {setDish} from './hotpot-food94.js?v=campus-94&rev=206';

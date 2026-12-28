@@ -1,4 +1,4 @@
-import {canisterModel} from './canister-models385.js?v=campus-385&rev=385';
+import {canisterModel} from './canister-models385.js?v=campus-385&rev=386';
 import {createStudentPenGrip} from './pen-grip352.js?v=campus-352&rev=352';
 import {isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
 import {createEnergyOrb,presentEnergyOrb} from './workshop-orbs309.js?v=campus-309&rev=309';
@@ -18,7 +18,7 @@ import * as THREE from './vendor/three.module.js';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
 import {clonePropAsset,propContact} from './prop-assets.js?v=campus-83';
 import {createFirstPersonHandMotion,sampleFoodGesture,fitFirstPersonSurface,firstPersonBookContacts} from './first-person-hand-motion.js?v=campus-281&rev=341';
-import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-334&rev=385';
+import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-334&rev=386';
 export {loadPropAssets} from './prop-assets.js?v=campus-83';
 
 // Independent gameplay actors. Teacher coordinates: ground y=0, front +Z.
@@ -575,6 +575,7 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
   if(!arms[0].hand.group.userData.ponytailGrip&&!wholeGrips[0].viewMount?.('gum'))grips.gum.rotation.copy(grips.chips.rotation);
   const packetPalm=wholeGrips[0].palmUp||carryView(-2.25,.10,-.72);
   const lowHandRotation=new THREE.Quaternion();
+  const canisterLift=v(-.032,.155,.108),liftLocal=v();
   // The wrist enters from the bottom-left corner, leaving the thumb free to
   // reach across the glass while the long fingers support the back.
   if(!arms[0].hand.group.userData.ponytailGrip){
@@ -1085,9 +1086,15 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
         hand.quaternion.slerp(lowHandRotation,weight);
       }
       // The standing idle clip points the relaxed hand down. Give a carried
-      // item the same wrist as at the desk, keeping locomotion translations.
+      // item its fitted wrist, keeping locomotion translations.
       if(studentView?.carryPalm&&hand.userData.viewHand===317&&!crouched&&!caught&&!pouring&&!eating){
-        hand.quaternion.copy(group.quaternion).invert().multiply(studentView.carryPalm);
+        hand.quaternion.copy(group.quaternion).invert();
+        // Bring the grip in towards the chest when on foot. Retain the
+        // player's authored walking displacement and the original hand scale.
+        if(!seated&&(active==='smoke'||active==='flash')){
+          hand.position.add(liftLocal.copy(canisterLift).applyQuaternion(hand.quaternion));
+        }
+        hand.quaternion.multiply(studentView.wristFor(active,seated));
       }
       if(!authored)articulation[0].restore();
       left.setCurl(.76);
@@ -1096,6 +1103,17 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
       attachToGrip(prop,hand,grips[active]);
       arms[1].group.visible=!(active==='phone'&&usePressed);
     }
+    if(studentView&&!caught&&!computer&&!typing&&!answerCard&&(!bookBlend||oneHandedBook)&&!releasing&&!crouched&&!pouring){
+      const held=engaged&&props[active].visible;
+      const using=eating||(active==='phone'&&holding);
+      if((seated&&drawerContact&&deskSurface&&!coachSeat)||(!seated&&held&&using)){
+        studentView.apply({group,arms,prop:held?props[active]:null,kind:held?active:null,
+          drawer:seated&&(!held||active!=='pen')?drawerContact:null,eyeHeight,seated,using,progress:p,
+          oneHandedBook,pickupAge:time-pickedUpAt,viewMount:wholeGrips[0].viewMount?.(active)});
+      }
+    }
+    // Record the final posed wrist after the tray anchor. Releasing a
+    // projectile must start at the same point the player just saw.
     if(engaged&&throwable){
       group.updateMatrix();
       const hand=arms[0].hand.group;
@@ -1108,15 +1126,6 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
       hand.position.copy(lastThrowGrip.position).lerp(target,t).addScaledVector(v(.055,.08,-.145),stroke).applyMatrix4(group.matrix.clone().invert());
       hand.quaternion.copy(group.quaternion).invert().multiply(lastThrowGrip.rotation.clone().slerp(rotation,t)).multiply(packetAngle.setFromAxisAngle(v(1,0,0),-.64*stroke));
     }else lastThrowGrip=null;
-    if(studentView&&!caught&&!computer&&!typing&&!answerCard&&(!bookBlend||oneHandedBook)&&!releasing&&!crouched&&!pouring){
-      const held=engaged&&props[active].visible;
-      const using=eating||(active==='phone'&&holding);
-      if((seated&&drawerContact&&deskSurface&&!coachSeat)||(!seated&&held&&using)){
-        studentView.apply({group,arms,prop:held?props[active]:null,kind:held?active:null,
-          drawer:seated&&(!held||active!=='pen')?drawerContact:null,eyeHeight,seated,using,progress:p,
-          oneHandedBook,pickupAge:time-pickedUpAt,viewMount:wholeGrips[0].viewMount?.(active)});
-      }
-    }
     if(!studentPen&&studentView&&writing&&!examPen&&arms[1].hand.group.userData.ponytailGrip){
       studentView.fitWritingHand(arms[1].hand.group,props.pen);
     }
