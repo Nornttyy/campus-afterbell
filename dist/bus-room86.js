@@ -10,7 +10,7 @@ import {makeSchoolChair} from './school-furniture91.js?v=campus-283&rev=371';
 import {BUS,coachWindowBays,COACH_STORAGE,coachStorageFor,coachItemOffset,coachSeatAhead,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=373';
 import {coachFoot,coachPostOffset,coachLockerShell,coachLinerCenter,seatPads,stationBay,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-299&rev=373';
 import {paintCityBays,paintFoliage} from './excursion-city93.js?v=campus-296&rev=322';
-import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=373';
+import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=374';
 
 // Adjacent lockers share a single framed panel on the aisle side. Keep their
 // seat IDs, moving drawers and collision volumes independent.

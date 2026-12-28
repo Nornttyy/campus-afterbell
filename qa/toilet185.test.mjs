@@ -4,6 +4,7 @@ import * as T from '../dist/vendor/three.module.js';
 import {toiletCrossing,stallFrontZ,plungerHome,toiletPlan,stallPoint,TOILET_CABINET,toiletCabinetDoorSolids} from '../dist/toilet-layout70.js';
 import {BUS,BUS_RESTROOM,coachDoorSolids} from '../dist/bus-layout86.js';
 import {createToiletRoom} from '../dist/toilet-room70.js';
+import {instanceRigidProps} from '../dist/rigid-instances.js';
 import {hotpotHelpers} from './hotpot70-helpers.mjs';
 import {createSeatLayout,createLayoutContext,clearWallSegment,blocked,floorHeight} from '../dist/classroom-layout.js';
 import {advanceLoose,spawnLoose,GROUND_ITEM_SCALE} from '../dist/field-items116.js';
@@ -186,4 +187,31 @@ test('the toilet platform supports players on the landing and front step and blo
  assert.equal(floorHeight(0,-7.61,'toilet'),.08);
  assert.equal(floorHeight(0,-7.22,'toilet'),0);
  assert.ok(blocked(1.25,-8,.18,walk));
+});
+
+test('a slow notice image leaves the door visible until all 28 inside prints are ready',t=>{
+ const helpers=hotpotHelpers(new T.Group());
+ const pending=[];
+ t.mock.method(T.TextureLoader.prototype,'load',(url,loaded)=>{
+  assert.ok(url.endsWith('/toilet-notice185.webp'));
+  pending.push(loaded);return new T.Texture();
+ });
+ const before=['document','Image'].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]);
+ const room=(()=>{
+  try{
+   globalThis.document={};globalThis.Image=class {};
+   return createToiletRoom({...helpers,batchHardware:instanceRigidProps});
+  }finally{
+   for(const [key,desc] of before)if(desc)Object.defineProperty(globalThis,key,desc);else delete globalThis[key];
+  }
+ })();
+ t.after(()=>{room.dispose();helpers.dispose();});
+ const leaf=room.doors.get(0),mat=leaf.hinge.getObjectByName('toilet-notice-0').material;
+ const batch=room.group.children.find(m=>m.isInstancedMesh&&m.material===mat);
+ assert.equal(batch.count,28);
+ assert.ok(leaf.panel.material.visible);
+ assert.equal(batch.material.visible,false);
+ assert.equal(pending.length,1);
+ pending[0]();
+ assert.equal(batch.material.visible,true);
 });

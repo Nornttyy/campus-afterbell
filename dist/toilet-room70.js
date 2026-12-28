@@ -241,9 +241,14 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
   sliderGeo=own(new T.ExtrudeGeometry(shell,{depth:.026,bevelEnabled:false,curveSegments:8}));
   sliderMat=material('#c98228',{roughness:.57});
  }
- const posterMap=typeof document==='undefined'||typeof Image==='undefined'?new T.Texture():new T.TextureLoader().load(new URL('./assets/toilet-notice185.webp',import.meta.url).href);
+ // A pending texture samples black. Leave the door surface visible until
+ // the image arrives, including when all signs share an instanced material.
+ const canLoadNotice=typeof document!=='undefined'&&typeof Image!=='undefined';
+ const posterMat=material('#fff',{roughness:.92,visible:coach||!canLoadNotice});
+ const posterMap=canLoadNotice?new T.TextureLoader().load(new URL('./assets/toilet-notice185.webp',import.meta.url).href,
+  ()=>{posterMat.visible=true;}):new T.Texture();
  posterMap.colorSpace=T.SRGBColorSpace;textures.add(posterMap);
- const posterMat=material('#fff',{map:posterMap,roughness:.92});
+ posterMat.map=posterMap;
  // Centre the full-size sign in the unobstructed part of the inside face.
  // The hinge-local X axis already follows either door handedness.
  // The coach uses a sphere and the school uses a turned handle. Both
