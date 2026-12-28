@@ -21,7 +21,7 @@ const mapDay={
  classroom:{ambient:4.04,fog:'#f1e6ce',mistStart:2,mistEnd:65,sky:'#f0f8fa',ground:'#f9e9d5',fill:.46,teaching:.51,sunColor:'#fff4de',ceiling:'#ebe6e2',direct:6.69,exposure:1.51},
  tiered:{ambient:4.30,sky:'#f6faff',ground:'#e1dfd8',fill:.30,teaching:.43,sunColor:'#fff9f1',ceiling:'#f5f8f7',direct:4.77,exposure:1.40},
  computer:{ambient:3.86,sky:'#e9f6ff',ground:'#d8d7d4',fill:.35,teaching:.48,sunColor:'#fff9ed',ceiling:'#e6e6e3',direct:4.88,exposure:1.37},
- toilet:{ambient:3.84,sky:'#f2f7fc',ground:'#c7cdd1',fill:.27,teaching:.37,sunColor:'#fff1e5',ceiling:'#d3d6de',direct:6.1,exposure:1.25},
+ toilet:{ambient:3.84,sky:'#f2f7fc',ground:'#c7cdd1',fill:.27,teaching:.37,sunColor:'#fff1e5',ceiling:'#d0d3dd',direct:4.65,exposure:1.25},
  hotpot:{ambient:3.84,sky:'#fff6ec',ground:'#d7c6b5',fill:.38,teaching:.42,sunColor:'#ffe8c7',ceiling:'#eee7db',direct:5.37,exposure:1.33},
  exam:{ambient:4.13,sky:'#f7f9fd',ground:'#e1dfdb',fill:.41,teaching:.51,sunColor:'#fff7ec',ceiling:'#f4f5f1',direct:5.06,exposure:1.37},
  cafeteria:{ambient:4.16,sky:'#f4f6f8',ground:'#e2d9c8',fill:.39,teaching:.44,sunColor:'#fff3d9',ceiling:'#f2f1e9',direct:5.32,exposure:1.39},
@@ -66,7 +66,7 @@ export function placeCampusSun(map,sun,track){
   else if(map==='toilet'){
    // The high windows look straight through the break between the two banks.
    // Clear the end screen and centre the light on the transverse walk.
-   sun.position.set(-17,9.92,-1.676);
+   sun.position.set(-17,10.96,-1.626);
   }else if(map==='tiered')sun.position.set(-17,8.36,1.18);
   else sun.position.set(-17,7.4,.4);
   if(map==='classroom'){

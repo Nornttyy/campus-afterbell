@@ -160,7 +160,7 @@ export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInV
       u.clock.value=s.age;u.life.value=s.remaining;u.density.value=s.density??1;u.seedOffset.value=s.id*3.137;
     }
   }
-  function render(scene,camera,quality='high',beams=null,daylight=false){
+  function render(scene,camera,quality='high',beams=null,daylight=false,shadowStrength=1){
     camera.updateMatrixWorld();
     const frost=Boolean(glassInView?.(camera)),low=quality==='low';
     const showBeams=beams?.visibleFrom(camera),hasVolume=active>0||showBeams;
@@ -179,7 +179,7 @@ export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInV
     composite.uniforms.projectionInverse.value.copy(camera.projectionMatrixInverse);composite.uniforms.projection.value.copy(camera.projectionMatrix);composite.uniforms.screenSize.value.copy(size);composite.uniforms.smokeActive.value=hasVolume?1:0;
     // Deepen narrow contacts at fixtures and furniture without widening
     // the sampling radius or lifting the existing occlusion cap.
-    composite.uniforms.contactStrength.value=low?0:daylight?.76:.52;
+    composite.uniforms.contactStrength.value=low?0:(daylight?.76:.52)*shadowStrength;
     for(const mesh of pool)if(mesh.visible)mesh.material.uniforms.resolution.value.set(w,h);
     const target=renderer.getRenderTarget(),face=renderer.getActiveCubeFace?.()||0,mip=renderer.getActiveMipmapLevel?.()||0,auto=renderer.autoClear,alpha=renderer.getClearAlpha();renderer.getClearColor(clearColor);
     try{

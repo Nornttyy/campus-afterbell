@@ -2,8 +2,8 @@ import {drawWashroomTiles} from './wall-finish190.js?v=campus-296&rev=373';
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {placeFurniture67} from './furniture-assets67.js?v=campus-99';
-import {TOILET_BOUNDS,stallPoint,stallFrontZ,stallHeight,stallDoorHeight,hasLeftPanel,hasRightPanel,stallWidth,stallDoor,stallPiers,toiletPlanForSeats,toiletDoorPose,TOILET_STALL_SIZE,TOILET_CABINET,TOILET_SHELVES,TOILET_TRACK,toiletCabinetDoorPose,toiletDoorSolids,toiletCabinetDoorSolids} from './toilet-layout70.js?v=campus-299&rev=373';
-export * from './toilet-layout70.js?v=campus-299&rev=373';
+import {TOILET_BOUNDS,stallPoint,stallFrontZ,stallHeight,stallDoorHeight,hasLeftPanel,hasRightPanel,stallWidth,stallDoor,stallPiers,toiletPlanForSeats,toiletDoorPose,TOILET_STALL_SIZE,TOILET_CABINET,toiletCabinetDoorPose,toiletDoorSolids,toiletCabinetDoorSolids} from './toilet-layout70.js?v=campus-299&rev=375';
+export * from './toilet-layout70.js?v=campus-299&rev=375';
 
 function ellipseRing(outerX,outerZ,innerX,innerZ,height){
  const shape=new T.Shape();shape.absellipse(0,0,outerX,outerZ,0,Math.PI*2,false);const hole=new T.Path();hole.absellipse(0,0,innerX,innerZ,0,Math.PI*2,true);shape.holes.push(hole);
@@ -49,9 +49,12 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
  const own=g=>(geometries.add(g),g),material=(c,o={})=>{const m=mat(c,o);materials.add(m);return m;};
  const render=(g,m,p,root=fixed,r=null)=>{const mesh=new T.Mesh(g,m);mesh.position.set(...p);if(r)mesh.rotation.set(...r);mesh.castShadow=mesh.receiveShadow=true;root.add(mesh);return mesh;};
  const leaf=stallDoor(plan.stalls[0]);
+ const jambX=(a,b)=>a<0?b-.005:a+.005;
+ const footPosition=(a,b)=>jambX(a,b)+(a<0?-.042:.02);
  const coach=plan.pattern==='coach-washroom';
  // Only the height gradient uses panel UVs. The finish below is metered
  // independently so the speckle stays round on the full-width back wall.
+ let floorSurface,doorShade,shadowPlane;
  const compactLaminate=texture(1,256,(c,w,h)=>{
   // BV18CWa6iE7r 00:36 and 01:21. Daylight already shades the lower
   // panels so keep the laminate pale all the way down to its bottom edge.
@@ -79,7 +82,18 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
  // keep their own glaze, normals and roughness in both washrooms.
  surfaceDetail(porcelain,'ceramic');
  surfaceDetail(seatMat,'polymer',.55);
- const woodMap=texture(256,512,(c,w,h)=>{c.fillStyle='#c7bda8';c.fillRect(0,0,w,h);for(let i=0;i<85;i++){const x=(i*43.271)%w;c.strokeStyle=i%3?'rgba(101,77,45,.024)':'rgba(255,241,196,.13)';c.lineWidth=.5+(i%3)*.35;c.beginPath();c.moveTo(x,0);c.bezierCurveTo(x+Math.sin(i)*3,h*.3,x+Math.cos(i)*3,h*.7,x,h);c.stroke();}});textures.add(woodMap);const wood=material('#fff',{map:woodMap,bumpMap:woodMap,bumpScale:.0014,roughness:.60}),shelf=material('#786443',{roughness:.76});
+ function cabinetGrain(ctx,w,h){
+  ctx.fillStyle=coach?'#c7bda8':'#d2c1a8';ctx.fillRect(0,0,w,h);
+  for(let i=0;i<85;i++){
+   const x=(i*43.271)%w;
+   ctx.strokeStyle=i%3?'rgba(101,77,45,.024)':'rgba(255,241,196,.13)';
+   ctx.lineWidth=.5+(i%3)*.35;ctx.beginPath();ctx.moveTo(x,0);
+   ctx.bezierCurveTo(x+Math.sin(i)*3,h*.3,x+Math.cos(i)*3,h*.7,x,h);ctx.stroke();
+  }
+ }
+ const woodMap=texture(256,512,cabinetGrain);textures.add(woodMap);
+ const wood=material('#fff',{map:woodMap,bumpMap:woodMap,bumpScale:.0014,roughness:.60});
+ const shelf=material(coach?'#786443':'#332219',{roughness:.76});
  if(standaloneFloor){
   // BV1LsWj6eEEU 23:00, 25:00. Small cool tiles with a low-contrast
   // mineral joint. Keep the channel-packed relief registered to the glaze.
@@ -108,10 +122,11 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
     const end=stallFrontZ(s);
     stamp(-.18,-.48,.61,.35);
     stamp(-.18,-.48,.315,.70);
-    for(const x of [-.415,.80])stamp(x,end,.17,.52);
+    // No phantom spot underneath the open edge of a joined bay.
     // The fixed jambs lift clear of the tiles. Keep the opening free
     // of a painted shadow when its moving door swings into the aisle.
     for(const [a,b] of stallPiers(s)){
+     if(a<0||!hasRightPanel(s))stamp(footPosition(a,b),end,.14,.29);
      const shadow=c.createLinearGradient(0,end-.32,0,end+.32);
      shadow.addColorStop(0,'#0000');shadow.addColorStop(.5,'#0005');shadow.addColorStop(1,'#0000');
      c.fillStyle=shadow;c.fillRect(a,end-.32,b-a,.64);
@@ -122,7 +137,7 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
      const strip=c.createLinearGradient(x-.32,0,x+.32,0);
      strip.addColorStop(0,'rgba(0,0,0,0)');strip.addColorStop(.5,'rgba(0,0,0,.21)');strip.addColorStop(1,'rgba(0,0,0,0)');
      c.fillStyle=strip;c.fillRect(x-.32,-1.19,.64,end+1.19);
-     for(const z of [-1.19,end])stamp(x,z,.16,.56);
+     for(const z of [-1.19,end])stamp(x,z,.14,.32);
     }
     c.restore();
    }
@@ -130,7 +145,24 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
   contact.colorSpace=T.NoColorSpace;textures.add(contact);
   const joints=tile(true);
   const floor=material('#c6c5c6',{map:tile(false),bumpMap:joints,bumpScale:.00057,roughnessMap:joints,roughness:.83,aoMap:contact});
-  floor.userData.campusReflection=.14;
+  floorSurface=floor;
+  floor.userData.campusReflection=.085;
+  // A single instanced, hinge-local penumbra for the raised doors. Its
+  // end falloff meets the jambs without following the feet down the aisle.
+  const penumbra=texture(128,64,(ctx,w,h)=>{
+   const g=ctx.createLinearGradient(0,0,0,h);
+   for(const [stop,alpha] of [[0,0],[.18,.22],[.39,.87],[.5,1],[.61,.87],[.82,.22],[1,0]])
+    g.addColorStop(stop,'rgba(0,0,0,'+alpha+')');
+   ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+   const fade=ctx.createLinearGradient(0,0,w,0);
+   for(const [stop,alpha] of [[0,0],[.08,.30],[.21,1],[.79,1],[.92,.30],[1,0]])
+    fade.addColorStop(stop,'rgba(0,0,0,'+alpha+')');
+   ctx.globalCompositeOperation='destination-in';ctx.fillStyle=fade;ctx.fillRect(0,0,w,h);
+  });
+  textures.add(penumbra);
+  shadowPlane=own(new T.PlaneGeometry(leaf.width+.34,.94));
+  doorShade=new T.MeshBasicMaterial({map:penumbra,transparent:true,opacity:.21,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+  materials.add(doorShade);
   daylight?.bind(floor,'toiletFloor');
   const floorMesh=render(own(new T.PlaneGeometry(width,depth)),floor,[(maxX+minX)/2,.007,(maxZ+minZ)/2],fixed,[-Math.PI/2,0,0]);
   floorMesh.name='toilet-tiled-floor';floorMesh.castShadow=false;
@@ -141,7 +173,19 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
   latchGeo=coach?null:own(new T.CylinderGeometry(.055,.055,.057,16).rotateX(Math.PI/2)),hingeGeo=own(new T.CylinderGeometry(.018,.018,.10,10));
  // Register the hardware shade in leaf UVs, so its occlusion follows
  // both faces of a swinging door. The inside faces away from the aisle.
- let doorFinish,leafGeometry,backFinish,waterLabel,sideLabel;
+ const aisleSides=new Map();
+ let doorFinish,leafGeometry,backFinish,waterLabel,sideLabel,sideFinish,sideGeometry;
+ // One network request per print, shared across all stalls. Never submit
+ // an opaque black rectangle while the browser is decoding a texture.
+ function printMaterial(file){
+  const load=typeof document!=='undefined'&&typeof Image!=='undefined';
+  const m=material('#fff',{roughness:.92,visible:!load});
+  const t=load?new T.TextureLoader().load(new URL('./assets/'+file,import.meta.url).href,
+    ()=>{m.visible=true;}):new T.Texture();
+  t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;t.name=file;
+  textures.add(t);m.map=t;
+  return m;
+ }
  if(!coach){
   // Keep the two faces on separate halves of the tile. U runs from hinge
   // to latch on both faces, so there is exactly one knob shadow per side.
@@ -154,8 +198,8 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
   const map=texture(512,320,(c,w,h)=>{
    for(let i=0;i<2;i++){
     const g=c.createLinearGradient(0,0,0,h);
-    g.addColorStop(0,i?'#e0e6ed':'#ffffff');
-    g.addColorStop(.26,i?'#c6cdd4':'#fafbfd');g.addColorStop(1,i?'#919da7':'#f1f4f7');
+    g.addColorStop(0,i?'#d5dfe7':'#fbfdff');
+    g.addColorStop(.32,i?'#9caab6':'#f8f9fd');g.addColorStop(.62,i?'#748290':'#f3f5f8');g.addColorStop(1,i?'#b3bfcb':'#e6eaef');
     c.fillStyle=g;c.fillRect(i*w/2,0,w/2,h);
     const x=(i+leaf.handleX/leaf.width)*w/2,y=h*(1-(1.05-leaf.bottom)/leaf.height)+3;
     const shadow=c.createRadialGradient(x,y,2,x,y,21);
@@ -170,37 +214,41 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
   // row coordinates so different banks have the same reflection scale.
   const backMap=texture(192,256,(c,w,h)=>{
    const g=c.createLinearGradient(0,0,0,h);
-   g.addColorStop(0,'#e3ebef');g.addColorStop(.22,'#cad2d9');g.addColorStop(.81,'#a3aebc');g.addColorStop(1,'#85919e');
+   g.addColorStop(0,'#e3ebef');g.addColorStop(.22,'#cad2d9');g.addColorStop(.68,'#8f9db0');g.addColorStop(1,'#778392');
    c.fillStyle=g;c.fillRect(0,0,w,h);
    const edge=c.createLinearGradient(0,0,w,0);
-   for(const [at,alpha] of [[0,.20],[.095,.03],[.28,0],[.72,0],[.915,.03],[1,.20]])edge.addColorStop(at,'rgba(35,49,63,'+alpha+')');
+   for(const [at,alpha] of [[0,.43],[.095,.16],[.31,0],[.69,0],[.905,.16],[1,.43]])edge.addColorStop(at,'rgba(35,49,63,'+alpha+')');
    c.fillStyle=edge;c.fillRect(0,0,w,h);
   });
   textures.add(backMap);backFinish=material('#e0e2e3',{map:backMap,roughness:.78});
   daylight?.bind(backFinish,'toiletPanel');surfaceDetail(backFinish,'enamel',.38);
-  // Small in-world prints on the cistern wall and the inside return.
-  function enamelSign(w,h,draw){
-   const t=texture(w,h,draw);textures.add(t);
-   return material('#e3e7ee',{map:t,roughness:.85});
+  waterLabel=printMaterial('posters/toilet-water375.webp');
+  sideLabel=printMaterial('posters/toilet-care375.webp');
+  // Keep the rear corners shaded while the leading edge sees the aisle.
+  // Each long face runs in the opposite UV direction, so address both
+  // from the same local Z instead of mirroring the lighting.
+  const shade=texture(128,128,(c,w,h)=>{
+   const wash=c.createLinearGradient(0,0,0,h);
+   wash.addColorStop(0,'#f4f7fa');wash.addColorStop(.48,'#e1e7ef');wash.addColorStop(1,'#aeb8c7');
+   c.fillStyle=wash;c.fillRect(0,0,w,h);
+   const edge=c.createLinearGradient(0,0,w,0);
+   edge.addColorStop(0,'#101728a6');edge.addColorStop(.09,'#1d29475a');
+   edge.addColorStop(.34,'#283d5a18');edge.addColorStop(.74,'#283d5a00');edge.addColorStop(1,'#29304216');
+   c.fillStyle=edge;c.fillRect(0,0,w,h);
+  });
+  textures.add(shade);
+  sideFinish=material('#dbe0e1',{map:shade,roughness:.71});
+  daylight?.bind(sideFinish,'toiletPanel');surfaceDetail(sideFinish,'enamel',.57);
+  sideGeometry=own(new T.BoxGeometry());
+  const attrs=sideGeometry.attributes;
+  for(let i=0;i<attrs.uv.count;i++)attrs.uv.setX(i,.5+attrs.position.getZ(i));
+  // Only the inner face has a rear corner. Share one outward-facing UV variant per side.
+  for(const sign of [-1,1]){
+   const outer=own(sideGeometry.clone()),a=outer.attributes;
+   for(let i=0;i<a.uv.count;i++)if(a.normal.getX(i)*sign>.5)a.uv.setXY(i,.75,.66+.34*a.uv.getY(i));
+   aisleSides.set(sign,outer);
   }
-  waterLabel=enamelSign(240,92,(c,w,h)=>{
-   c.fillStyle='#1f98bc';c.fillRect(0,0,w,h);
-   c.fillStyle='#ecf9ff';c.fillRect(5,5,w-10,h-10);
-   c.fillStyle='#0989c2';c.beginPath();c.moveTo(43,11);c.bezierCurveTo(41,21,19,44,19,57);c.arc(43,57,24,Math.PI,0,true);c.lineTo(43,11);c.fill();
-   c.fillStyle='#194c77';c.font='bold 29px sans-serif';c.fillText('节约用水',90,42);
-   c.font='21px sans-serif';c.fillText('请随手冲水',94,70);
-  });
-  sideLabel=enamelSign(192,288,(c,w,h)=>{
-   c.fillStyle='#f4fafb';c.fillRect(0,0,w,h);c.textAlign='center';c.fillStyle='#162e46';c.font='bold 26px sans-serif';
-   c.fillText('文明如厕',96,35);c.fillText('爱护公物',96,66);
-   c.fillStyle='#34bbcd';c.fillRect(16,81,96,179);c.fillStyle='#d6eff7';c.fillRect(23,88,82,165);
-   c.fillStyle='#14375a';c.fillRect(108,183,45,55);c.fillRect(105,230,16,33);c.fillRect(135,230,16,33);
-   c.fillStyle='#4da0e8';c.fillRect(105,175,48,48);c.fillRect(77,183,37,14);
-   for(const [x,y,r,color] of [[127,148,38,'#242932'],[122,158,33,'#efb17e'],[107,158,7,'white'],[126,158,7,'white'],[105,158,3,'#212531'],[124,158,3,'#212531']]){
-    c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
-   }
-   c.fillStyle='#4d9e67';c.fillRect(0,258,w,30);c.fillStyle='#fff';c.font='bold 18px sans-serif';c.fillText('共建美好校园',96,280);
-  });
+
  }
  const plate=coach?null:own(new T.PlaneGeometry(.385,.148));
  const print=coach?null:own(new T.PlaneGeometry(.435,.653));
@@ -241,14 +289,7 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
   sliderGeo=own(new T.ExtrudeGeometry(shell,{depth:.026,bevelEnabled:false,curveSegments:8}));
   sliderMat=material('#c98228',{roughness:.57});
  }
- // A pending texture samples black. Leave the door surface visible until
- // the image arrives, including when all signs share an instanced material.
- const canLoadNotice=typeof document!=='undefined'&&typeof Image!=='undefined';
- const posterMat=material('#fff',{roughness:.92,visible:coach||!canLoadNotice});
- const posterMap=canLoadNotice?new T.TextureLoader().load(new URL('./assets/toilet-notice185.webp',import.meta.url).href,
-  ()=>{posterMat.visible=true;}):new T.Texture();
- posterMap.colorSpace=T.SRGBColorSpace;textures.add(posterMap);
- posterMat.map=posterMap;
+ const posterMat=printMaterial('toilet-notice185.webp');
  // Centre the full-size sign in the unobstructed part of the inside face.
  // The hinge-local X axis already follows either door handedness.
  // The coach uses a sphere and the school uses a turned handle. Both
@@ -264,28 +305,54 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
  // All cubicles use the same pair of recessed guides and folded black pull.
  // Construct each section in the XZ plane and run it vertically. The back
  // of the pull is open so only its two returns touch the sliding leaf.
- function cabinetSection(points,height){
+ function cabinetSection(points,height,bevel=0){
   const path=new T.Shape(points.map(([x,z])=>new T.Vector2(x,-z)));
   path.closePath();
-  const geo=own(new T.ExtrudeGeometry(path,{depth:height,bevelEnabled:false}));
+  const geo=own(new T.ExtrudeGeometry(path,{depth:height,bevelEnabled:bevel>0,bevelThickness:bevel,bevelSize:bevel,bevelSegments:2}));
   geo.rotateX(-Math.PI/2);
   return geo;
  }
- const c=TOILET_CABINET,track=TOILET_TRACK,edgeX=c.width/2-c.shelfThickness;
+ const c=plan.cabinet||TOILET_CABINET,track=c.track,edgeX=c.width/2-c.shelfThickness;
  const slot=c.doorThickness/2+.001;
- const guides=[-1,1].map(side=>cabinetSection([
+ const rail=coach?[
   [.012,-.017],[0,-.017],[0,.021],[.007,.021],[.012,.016],
   [.012,slot],[.001,slot],[.001,-slot],[.012,-slot]
- ].map(([inset,z])=>[side*(edgeX-inset),track.z+z]),c.height-c.shelfThickness));
- const pull=cabinetSection([
+ ]:[
+  [.006,-.011],[0,-.011],[0,.013],[.006,.011],
+  [.006,slot],[.001,slot],[.001,-slot],[.006,-slot]
+ ];
+ const guides=[-1,1].map(side=>cabinetSection(rail.map(([inset,z])=>[side*(edgeX-inset),track.z+z]),coach?c.height-c.shelfThickness:c.height));
+ const pull=coach?cabinetSection([
   [-.072,.006],[-.072,.015],[-.064,.021],[.064,.021],[.072,.015],[.072,.006],
   [.059,.006],[.059,.013],[-.059,.013],[-.059,.006]
- ],.025);
+ ],.025):cabinetSection([
+  [-.094,.008],[-.094,.019],[-.089,.024],[.089,.024],[.094,.019],[.094,.008],
+  [.077,.008],[.077,.017],[-.077,.017],[-.077,.008]
+ ],.028,.0025);
+ const grip=coach?edge:material('#151211',{roughness:.67});
+ // The contact shadow is part of the moving leaf, including when dynamic
+ // shadow maps are disabled. Its bounds follow the centred pull at 00:16.
+ let doorWood=wood,slidingFace;
+ if(!coach){
+  // A standard box repeats its texture on all six faces. Keep the pull
+  // shadow off the edge and off the back when the door rises into view.
+  slidingFace=own(new T.BoxGeometry(1,1,1));
+  const {normal,uv}=slidingFace.attributes;
+  for(let i=0;i<uv.count;i++)if(normal.getZ(i)<.5)uv.setX(i,uv.getX(i)*.20);
+  const map=texture(256,384,(ctx,w,h)=>{
+   cabinetGrain(ctx,w,h);
+   const pw=.193*w/track.width,ph=.033*h/c.doorHeight;
+   ctx.shadowColor='rgba(40,16,6,.6)';ctx.shadowBlur=9;ctx.shadowOffsetY=5;
+   ctx.fillStyle='#412d20';ctx.fillRect((w-pw)/2+3,(h-ph)/2+2,pw-6,ph-4);
+  });
+  textures.add(map);
+  doorWood=material('#fff',{map,bumpMap:woodMap,bumpScale:.001,roughness:.68});
+ }
  // Dark recess behind each shelf. This is cavity shading, so it stays on
  // the inside wall and does not move along with the sliding door.
  const cubbyMap=texture(128,64,(ctx,w,h)=>{
   const fill=ctx.createLinearGradient(0,0,0,h);
-  fill.addColorStop(0,'#483321');fill.addColorStop(.6,'#826443');fill.addColorStop(1,'#59402b');
+  fill.addColorStop(0,coach?'#483321':'#130d0c');fill.addColorStop(.6,coach?'#826443':'#2f1d16');fill.addColorStop(1,coach?'#59402b':'#211410');
   ctx.fillStyle=fill;ctx.fillRect(0,0,w,h);
   const edge=ctx.createLinearGradient(0,0,w,0);
   edge.addColorStop(0,'#29190888');edge.addColorStop(.14,'#29190800');
@@ -293,7 +360,34 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
   ctx.fillStyle=edge;ctx.fillRect(0,0,w,h);
  });textures.add(cubbyMap);
  const cubbyBack=material('#fff',{map:cubbyMap,roughness:.81});
+ const shelfBack=coach?-.175:-c.depth/2+c.shelfThickness;
+ const foodCenter=coach?0:(shelfBack+track.shelfFront)/2;
+ // Light falls off towards the back of both bays. The shelf floor and
+ // side walls share one gradient, with V pointing into the cupboard.
+ let lining,baseBoard,liners;
+ if(!coach){
+  const map=texture(128,128,(ctx,w,h)=>{
+   const depth=ctx.createLinearGradient(0,0,0,h);
+   depth.addColorStop(0,'#241710');depth.addColorStop(.64,'#725338');depth.addColorStop(1,'#b49a77');
+   ctx.fillStyle=depth;ctx.fillRect(0,0,w,h);
+   const edge=ctx.createLinearGradient(0,0,w,0);
+   edge.addColorStop(0,'#180e0788');edge.addColorStop(.18,'#180e0700');
+   edge.addColorStop(.82,'#180e0700');edge.addColorStop(1,'#180e0788');
+   ctx.fillStyle=edge;ctx.fillRect(0,0,w,h);
+  });
+  textures.add(map);lining=material('#fff',{map,roughness:.85});
+  baseBoard=own(new T.BoxGeometry(1,1,1));
+  const {normal,uv}=baseBoard.attributes;
+  for(let i=0;i<uv.count;i++)if(normal.getY(i)<.5)uv.setXY(i,.5,0);
+  liners=[-1,1].map(side=>{
+   const g=own(new T.PlaneGeometry(track.shelfFront-shelfBack,c.shelves[1]-c.shelfThickness));
+   const uv=g.attributes.uv;
+   for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getY(i),side>0?1-uv.getX(i):uv.getX(i));
+   return {side,g};
+  });
+ }
  surfaceDetail(wood,'enamel',.8,.85);
+ if(!coach)surfaceDetail(doorWood,'enamel',.8,.85);
  for(const m of [shelf,cubbyBack])surfaceDetail(m,'oak',1.1,.68);
  for(const [index,s] of plan.stalls.entries()){
   const seat=plan.seats[index],point=(x,y,z)=>{const p=stallPoint(s,x,z);return [p.x,y,p.z];};
@@ -303,7 +397,11 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
   const halfWidth=stallWidth(s)/2;
   const sideEnd=stallFrontZ(s),sideZ=(sideEnd-1.19)/2,sideLength=sideEnd+1.19;
   for(const x of [...(hasLeftPanel(s)?[-halfWidth]:[]),...(hasRightPanel(s)?[halfWidth]:[])]){
-   box(panel,[x,sideMiddle,sideZ],[.045,height,sideLength],null,stall);
+   const side=box(sideFinish??panel,[x,sideMiddle,sideZ],[.045,height,sideLength],null,stall);
+   if(sideGeometry){
+    const outer=x<0||!plan.stalls[index+1]||hasLeftPanel(plan.stalls[index+1]);
+    side.geometry=outer?aisleSides.get(Math.sign(x)):sideGeometry;
+   }
    for(const z of[-1.19,sideEnd]){
     box(edge,[x,sideMiddle,z],[.06,height,.055],null,stall);
     box(feet,[x,coach ? .115 : .1025,z],[.065,coach ? .18 : .205,.07],null,stall);
@@ -335,9 +433,9 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
     box(edge,[(start+end)/2,sideTop-cap/2,sideEnd],[end-start,cap,.051],null,stall);
     // A slim return at the jamb preserves the closed seam without
     // creating a sight line through the join or widening the collider.
-    const jamb=a<0?b-.005:a+.005;
+    const jamb=jambX(a,b);
     // Pairs of short, tapered feet under every leaf, even in shared stalls.
-    const footX=jamb+(a<0?-.042:.02);
+    const footX=footPosition(a,b);
     if(a<0||!hasRightPanel(s)){
      render(footGeo,feet,[footX,.107,sideEnd],stall);
     }
@@ -357,6 +455,11 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
   {
   const hinge=new T.Group();hinge.name='toilet-door-hinge-'+s.id;const closed=toiletDoorPose(s,0);
   hinge.position.set(closed.x,0,closed.z);hinge.rotation.y=closed.angle;group.add(hinge);
+  if(doorShade){
+   const shade=render(shadowPlane,doorShade,[leaf.width/2,.009,0],hinge,[-Math.PI/2,0,0]);
+   shade.castShadow=shade.receiveShadow=false;shade.name='toilet-door-shade-'+s.id;
+   shade.raycast=()=>{};
+  }
   const outside=s.hingeAtEnd?-1:1;
   const door=box(coach?panel:doorFinish,[leaf.width/2,leaf.bottom+doorHeight/2,0],[leaf.width,doorHeight,leaf.depth],null,hinge);door.name='toilet-door-'+s.id;door.userData={animated:true,seatId:s.id,doorId:s.id,interaction:'cubicle-door'};
   if(!coach)door.geometry=leafGeometry;
@@ -382,28 +485,42 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
   doors.set(s.id,{group:hinge,hinge,panel:door,target:hinge,open:0,openness:0,occupied:false,solids:()=>toiletDoorSolids(s,doors.get(s.id).open)});
   }
   const cabinet=new T.Group();cabinet.name='toilet-cabinet-'+s.id;cabinet.position.set(seat.cabinetX,c.bottom,seat.cabinetZ);cabinet.rotation.y=seat.cabinetYaw;fixed.add(cabinet);
-  box(wood,[0,c.height/2,-.16],[c.width,c.height,.028],null,cabinet);
-  for(const x of[-.202,.202])box(wood,[x,c.height/2,0],[.026,c.height,c.depth],null,cabinet);
-  for(const [index,y] of TOILET_SHELVES.entries()){
-   const front=index===2?c.depth/2:TOILET_TRACK.shelfFront,depth=c.depth/2+front;
-   box(index===1?shelf:wood,[0,y+c.shelfThickness/2,front-depth/2],[.405,c.shelfThickness,depth],null,cabinet);
+  const t=c.shelfThickness;
+  for(const side of[-1,1])box(wood,[side*(c.width-t)/2,c.height/2,0],[t,c.height,c.depth],null,cabinet);
+  for(const [index,y] of c.shelves.entries()){
+   const front=coach&&index===2?c.depth/2:track.shelfFront;
+   const floor=!coach&&index===0;
+   const board=box(floor?lining:index===1?shelf:wood,[0,y+t/2,(front-c.depth/2)/2],[coach?.405:2*edgeX,t,front+c.depth/2],null,cabinet);
+   if(floor)board.geometry=baseBoard;
   }
-  const backingHeight=c.height-c.shelfThickness-c.doorHeight;
-  box(wood,[0,c.doorHeight+backingHeight/2,TOILET_TRACK.shelfFront-.007],[.378,backingHeight,.014],null,cabinet);
-  for(const guide of guides)render(guide,shelf,[0,0,0],cabinet).name='toilet-cabinet-guide';
-  for(const [bottom,top] of [[c.shelfThickness,TOILET_SHELVES[1]],[TOILET_SHELVES[1]+c.shelfThickness,c.doorHeight]]){
-   box(cubbyBack,[0,(bottom+top)/2,-.138],[.378,top-bottom,.012],null,cabinet);
+  if(coach){
+   box(wood,[0,c.height/2,-.16],[c.width,c.height,.028],null,cabinet);
+   const backingHeight=c.height-t-c.doorHeight;
+   box(wood,[0,c.doorHeight+backingHeight/2,track.shelfFront-.007],[.378,backingHeight,.014],null,cabinet);
+  }
+  for(const guide of guides)render(guide,coach?shelf:wood,[0,0,0],cabinet).name='toilet-cabinet-guide';
+  for(const [bottom,top] of [[t,c.shelves[1]],[c.shelves[1]+t,c.travel]]){
+   const middle=(bottom+top)/2;
+   box(cubbyBack,[0,middle,coach?-.138:shelfBack-t/2],[2*edgeX,top-bottom,coach?.012:t],null,cabinet);
+   if(liners)for(const {side,g} of liners){
+    const face=render(g,lining,[side*(edgeX-.0005),middle,foodCenter],cabinet,[0,-side*Math.PI/2,0]);
+    face.castShadow=false;
+   }
   }
   const slider=new T.Group();slider.name='toilet-cabinet-slider-'+s.id;
   const hingePose=toiletCabinetDoorPose(s);slider.position.set(hingePose.x,hingePose.y,hingePose.z);
   slider.rotation.set(0,hingePose.yaw,0,'YXZ');group.add(slider);
-  const cabinetDoor=box(wood,[0,-c.doorHeight/2,0],[TOILET_TRACK.width,c.doorHeight,c.doorThickness],null,slider);
+  const cabinetDoor=box(doorWood,[0,-c.doorHeight/2,0],[track.width,c.doorHeight,c.doorThickness],null,slider);
+  if(slidingFace)cabinetDoor.geometry=slidingFace;
   cabinetDoor.userData={seatId:s.id,interaction:'cabinet',animated:true};cabinetDoor.name='toilet-cabinet-door-'+s.id;
-  render(pull,edge,[-.064,-c.doorHeight*.37,0],slider).name='toilet-cabinet-pull';
+  render(pull,grip,coach?[-.064,-c.doorHeight*.37,0]:[0,-c.doorHeight/2-.014,0],slider).name='toilet-cabinet-pull';
   slider.traverse(o=>o.userData.animated=true);
-  const foodAnchor=new T.Group();foodAnchor.name='toilet-food-anchor-'+s.id;foodAnchor.position.set(seat.cabinetX,c.bottom+.04,seat.cabinetZ);foodAnchor.rotation.y=seat.cabinetYaw;group.add(foodAnchor);
-  const foodAnchors=TOILET_SHELVES.slice(0,-1).map((y,i)=>{const anchor=new T.Object3D();anchor.name='toilet-food-shelf-'+s.id+'-'+i;anchor.position.set(0,y,0);foodAnchor.add(anchor);return anchor;});
-  cabinets.set(s.id,{group:cabinet,door:slider,panel:cabinetDoor,target:cabinetDoor,foodAnchor,foodAnchors,open:0,openness:0,solids:()=>toiletCabinetDoorSolids(s,cabinets.get(s.id).open)});
+  const foodAnchor=new T.Group();foodAnchor.name='toilet-food-anchor-'+s.id;
+  foodAnchor.position.set(seat.cabinetX,c.bottom+(coach?.04:t),seat.cabinetZ);foodAnchor.rotation.y=seat.cabinetYaw;
+  foodAnchor.translateZ(foodCenter);group.add(foodAnchor);
+  const foodAnchors=c.shelves.slice(0,-1).map((y,i)=>{const anchor=new T.Object3D();anchor.name='toilet-food-shelf-'+s.id+'-'+i;anchor.position.set(0,y,0);foodAnchor.add(anchor);return anchor;});
+  const shelfSpace=coach?null:{width:2*edgeX,depth:track.shelfFront-shelfBack,height:c.shelves[1]-t};
+  cabinets.set(s.id,{shelfSpace,group:cabinet,door:slider,panel:cabinetDoor,target:cabinetDoor,foodAnchor,foodAnchors,open:0,openness:0,solids:()=>toiletCabinetDoorSolids(s,cabinets.get(s.id).open)});
  }
  // Remember helper-owned meshes before batching, so disposal never frees a
  // geometry still shared with the main classroom or another map.
@@ -415,9 +532,16 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
  for(const c of cabinets.values())fittings.push(...c.door.children);
  const batch=batchHardware?.(fittings,group);
  let disposed=false,batchReady=false;
+ // An instanced contact must never intercept the interaction ray.
+ for(const m of group.children)if(m.isInstancedMesh&&m.material===doorShade)m.raycast=()=>{};
  return{group,seats,cabinets,doors,solids:plan.solids,pattern:plan.pattern,
   update(state={},dt=0){
    if(disposed)return;const people=[...(state.students||[]),...(state.player?[state.player]:[])];const occupied=new Set(people.filter(p=>p.seated&&!p.caught&&!p.officeChair).map(p=>p.seatId));
+   if(doorShade){
+    const strength=daylight?.shadowStrength?.value??1;
+    doorShade.opacity=.21*strength;
+    floorSurface.aoMapIntensity=Math.min(1.1,strength);
+   }
    let moved=!batchReady;
    for(const[id,d]of doors){const doorState=getState(state.toiletDoors,id);d.open=typeof doorState==='number'?doorState:damp(d.open,doorState?1:0,dt);if(d.open!==d.openness)moved=true;d.openness=d.open;d.hinge.rotation.y=toiletDoorPose(stallsById.get(id),d.open).angle;const isOccupied=occupied.has(id);if(isOccupied!==d.occupied){d.occupied=isOccupied;d.hinge.traverse(o=>{if(o.name.startsWith('toilet-occupancy-'))o.material=signMaps[Number(isOccupied)];});}}
    for(const[id,c]of cabinets){const local=state.player?.seated&&state.player.seatId===id&&state.drawer?.open,remote=people.some(p=>p.seated&&p.seatId===id&&(p.drawerOpen??p.drawer?.open));const cabinetState=getState(state.toiletCabinets,id,local||remote);c.open=typeof cabinetState==='number'?cabinetState:damp(c.open,cabinetState?1:0,dt);if(c.open!==c.openness)moved=true;c.openness=c.open;c.door.position.y=toiletCabinetDoorPose(stallsById.get(id),c.open).y;}

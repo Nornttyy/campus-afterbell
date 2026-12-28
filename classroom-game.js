@@ -1,27 +1,27 @@
 import {field,text,attribute} from './hud-write337.js?v=campus-337&rev=337';
-import {createWorkshopPicker} from './workshop-pick320.js?v=campus-320&rev=373';
-import {createWorkshopHUD} from './workshop-menu309.js?v=campus-312&rev=373';
+import {createWorkshopPicker} from './workshop-pick320.js?v=campus-320&rev=375';
+import {createWorkshopHUD} from './workshop-menu309.js?v=campus-312&rev=375';
 import {isEnergy,ENERGY_VALUES,ENERGY_LABELS} from './workshop-items309.js?v=campus-309&rev=309';
-import {resolveTeacherAppearance,activeTeacherSnapshot} from './teacher-roster304.js?v=campus-337&rev=373';
+import {resolveTeacherAppearance,activeTeacherSnapshot} from './teacher-roster304.js?v=campus-337&rev=375';
 import {COMPUTER_GAMES,computerControls} from './computer-rules55.js?v=campus-287&rev=287';
-import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-334&rev=373';
-import {campusFloor} from './classroom-layout.js?v=campus-334&rev=373';
-import {inElevator} from './elevator-session.js?v=campus-334&rev=373';
-import {createLiftSelection} from './lift-selection351.js?v=campus-351&rev=373';
+import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-334&rev=375';
+import {campusFloor} from './classroom-layout.js?v=campus-334&rev=375';
+import {inElevator} from './elevator-session.js?v=campus-334&rev=375';
+import {createLiftSelection} from './lift-selection351.js?v=campus-351&rev=375';
 import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-299&rev=334';
 import {dishLabels} from './hotpot-food94.js?v=campus-94&rev=206';
 import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus-271&rev=271';
 import {readControls,actionForCode,keyLabel} from './control-settings64.js?v=campus-249&rev=364';
-import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=373';
-import {interactionIntent} from './interaction-intent54.js?v=campus-334&rev=373';
-import {createSessionUI} from './session-ui.js?v=campus-334&rev=373';
+import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=375';
+import {interactionIntent} from './interaction-intent54.js?v=campus-334&rev=375';
+import {createSessionUI} from './session-ui.js?v=campus-334&rev=375';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createVisionEffects} from './vision-effects.js?v=campus-111&rev=337';
 
-import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-334&rev=373';
+import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-334&rev=375';
 import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
-import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-334&rev=373';
+import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-334&rev=375';
 const liftKey=target=>target?.kind==='lift'||target?.kind==='lift-confirm';
 const liftFloorLabel=map=>floorLabel(campusFloor(map))+' 层';
 function liftPrompt(s,target){
@@ -182,11 +182,11 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
   function jumpOrStand(){
     if(!canInput())return;
     const p=round.player;
-    // Consume the posture before standing. A held Shift or a latched touch
-    // button must not put the player back under a bed on the following frame.
     if(p.id!==-1&&(p.crouched||keys.has('crawl')||session.axes().crawl)){
+      // A crawl input can arrive before the next movement tick. Only consume
+      // it when leaving a seat or bed, never to interrupt a crawl.
+      if(!p.seated)return false;
       keys.delete('crawl');session.clearCrawl?.();
-      if(!p.seated)return setPosture(false);
     }
     if((computerStation!=null||session.computer)&&round.snapshot().player.computer?.active)return leaveComputer(true);
     if(p.seated)return applyIntent('Space',round.snapshot(),null);

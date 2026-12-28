@@ -1,11 +1,11 @@
 import {watchPadLayout} from './pad-layout337.js?v=campus-337&rev=337';
 import {text,field,attribute} from './hud-write337.js?v=campus-337&rev=337';
 import {touchIcon,setTouchFace,stickAxes} from './touch-pad336.js?v=campus-336&rev=364';
-import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=373';
-import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-337&rev=373';
-import {useVerb} from './round-guide287.js?v=campus-334&rev=373';
+import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=375';
+import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-337&rev=375';
+import {useVerb} from './round-guide287.js?v=campus-334&rev=375';
 import {computerControls} from './computer-rules55.js?v=campus-287&rev=287';
-import {createRadioUI} from './radio-player93.js?v=campus-334&rev=373';
+import {createRadioUI} from './radio-player93.js?v=campus-334&rev=375';
 import {RULE_FIELDS,tuningForm,readTuning} from './round-tuning93.js?v=campus-271&rev=271';
 import {readControls,applyTouchStyle,actionForCode,usesTouchControls} from './control-settings64.js?v=campus-249&rev=364';
 // Browser input and presentation only; score, inventory and Snake live on the server.
@@ -252,10 +252,11 @@ export function createSessionUI({root,commands}){
     if(pc)setTouchFace($('#touch-q'),'q',pc.back);
     field($('#touch-use'),'hidden',!!pc&&!pc.primary);
     setTouchFace($('#touch-use'),'use',pc?.primary||useVerb(s));
-    field($('#touch-jump'),'hidden',computer&&!s.player.seated);
-    const posture=$('#touch-crawl');
+    const jump=$('#touch-jump'),posture=$('#touch-crawl');
+    field(jump,'hidden',computer&&!s.player.seated);
+    field(jump,'disabled',!!s.player.crouched&&!s.player.seated);
     field(posture,'hidden',computer);
     setTouchFace(posture,'crawl',s.player.onBed?(s.player.lying?'坐起':'躺下'):s.role==='teacher'?'奔跑':s.player.crouched?'起身':'爬行');
-    setTouchFace($('#touch-jump'),'jump',s.player.seated||s.player.crouched?(s.player.onBed?'下床':'起身'):'跳跃');
+    setTouchFace(jump,'jump',s.player.seated?(s.player.onBed?'下床':'起身'):'跳跃');
     const skillButton=$('#touch-skill');field(skillButton,'hidden',computer||s.role!=='teacher'||s.stage!=='class');field(skillButton,'disabled',(s.teacher?.skillCooldown||0)>0);setTouchFace(skillButton,'skill',(resolveTeacherAppearance(s.teacher?.variant)==='doubao'?'竖劈':'黑板擦')+(skillButton.disabled?' '+Math.ceil(s.teacher.skillCooldown)+'秒':''));paused=!!s.paused;field($('#touch-controls'),'hidden',!touch||paused);},reset(){radio?.reset();clearTouchInput();settingsDraft.clear();settingsOwner=null;settingsStage=null;settingsEditable=true;settingsAllowed=false;settingsButton.hidden=true;microphoneError='';$('#session-mic').title='';touchSide=touchForward=0;crawl=false;stickId=lookId=null;lookPoint=null;stick.firstElementChild.style.transform='';$('#touch-crawl').setAttribute('aria-pressed','false');computer=false;host.querySelectorAll('dialog[open]').forEach(d=>d.close());},dispose(){padLayout.dispose();radio?.dispose();clearTouchInput();cleanups.forEach(f=>f());settingsButton.remove();host.remove();}};
 }

@@ -6,12 +6,19 @@ const COACH_DOOR=Object.freeze({width:1.04,depth:.045,bottom:.24,hingeX:-.25,han
 export const stallDoor=s=>s.panelHeight!=null?COACH_DOOR:TOILET_DOOR;
 export const stallWidth=s=>s.panelHeight!=null?1.68:TOILET_STALL_SIZE.width;
 export const TOILET_DOOR=Object.freeze({width:1.24,depth:.045,height:1.53,bottom:.425,hingeX:-.4,hingeZ:.69,handleX:1.134,angle:-Math.PI*.475});
-export const TOILET_CABINET=Object.freeze({x:-.625,z:.4925,width:.43,depth:.35,height:.94,bottom:.46,yaw:Math.PI,doorHeight:.45,doorThickness:.014,shelfThickness:.026});
-const cabinet=TOILET_CABINET;
-export const TOILET_SHELVES=Object.freeze([0,(cabinet.doorHeight-cabinet.shelfThickness)/2,cabinet.height-cabinet.shelfThickness]);
-// The single leaf runs between the side cheeks, ahead of the fixed upper backing and under the cap.
-export const TOILET_TRACK=Object.freeze({z:cabinet.depth/2-.028,width:cabinet.width-2*cabinet.shelfThickness-.004,
- shelfFront:cabinet.depth/2-.054});
+// At 00:15–16 the entire school cupboard is two bays. Its leaf rises
+// above the top board, with the lower edge still in the side guides.
+// The coach retains its taller, enclosed sliding mechanism.
+function cabinetProfile(spec){
+ const {width,depth,height,doorHeight,shelfThickness:t}=spec;
+ return Object.freeze({...spec,yaw:Math.PI,doorThickness:.014,
+  shelves:Object.freeze([0,(doorHeight-t)/2,height-t]),
+  track:Object.freeze({z:depth/2-.028,width:width-2*t-.004,shelfFront:depth/2-(height===doorHeight ? .039 : .054)})});
+}
+export const TOILET_CABINET=cabinetProfile({x:-.625,z:.5375,width:.43,depth:.26,height:.56,bottom:.35,doorHeight:.56,travel:.548,shelfThickness:.012});
+const coachCabinet=cabinetProfile({x:-.55,z:.4925,width:.43,depth:.35,height:.94,bottom:.46,doorHeight:.45,travel:.45,shelfThickness:.026});
+const cabinetFor=s=>s.panelHeight==null?TOILET_CABINET:coachCabinet;
+export const {shelves:TOILET_SHELVES,track:TOILET_TRACK}=TOILET_CABINET;
 // All placement, ray targets and collision bounds share this local stall frame.
 export function stallPoint(s,x,z){
  const c=Math.round(Math.cos(s.yaw)),t=Math.round(Math.sin(s.yaw));
@@ -26,13 +33,13 @@ export const hasRightPanel=s=>s.lastInGroup??((s.col+1)%s.groupSize===0);
 export const STALL_PIERS=Object.freeze([[-.89,TOILET_DOOR.hingeX],[TOILET_DOOR.hingeX+TOILET_DOOR.width,.89]]);
 const coachPiers=[[-.84,COACH_DOOR.hingeX],[COACH_DOOR.hingeX+COACH_DOOR.width,.84]];
 export const stallPiers=s=>s.panelHeight==null?STALL_PIERS:coachPiers;
-const cabinetX=s=>s.panelHeight==null?TOILET_CABINET.x:-.55;
+const cabinetX=s=>cabinetFor(s).x;
 // A coach cubicle uses the same back wall, bowl and fittings. Only the
 // front assembly moves inward so the rear glazing stays visible from the aisle.
 export const stallFrontZ=s=>s.front??TOILET_DOOR.hingeZ;
 export const stallHeight=s=>s.panelHeight??TOILET_STALL_SIZE.height;
 export const stallDoorHeight=s=>s.panelHeight==null?TOILET_DOOR.height:s.panelHeight-.18;
-const cabinetZ=s=>TOILET_CABINET.z+(stallFrontZ(s)-TOILET_DOOR.hingeZ);
+const cabinetZ=s=>cabinetFor(s).z+(stallFrontZ(s)-TOILET_DOOR.hingeZ);
 function seatFor(s,pattern){
  const bowl=stallPoint(s,-.18,-.48),cab=stallPoint(s,cabinetX(s),cabinetZ(s));
  const exit=stallPoint(s,.25,stallFrontZ(s)+.56);
@@ -46,7 +53,7 @@ function localBox(s,part,x1,x2,z1,z2,y1,y2){
  return volume('toilet-'+part+'-'+s.id,Math.min(a.x,b.x),Math.max(a.x,b.x),Math.min(a.z,b.z),Math.max(a.z,b.z),y1,y2);
 }
 function cabinetBox(s,part,x1,x2,z1,z2,y1,y2){
- const c=TOILET_CABINET;
+ const c=cabinetFor(s);
  return localBox(s,'cabinet-'+part,cabinetX(s)-x2,cabinetX(s)-x1,cabinetZ(s)-z2,cabinetZ(s)-z1,c.bottom+y1,c.bottom+y2);
 }
 export function buildPlan(pattern,positions,columns=8,firstId=0){
@@ -60,13 +67,14 @@ export function buildPlan(pattern,positions,columns=8,firstId=0){
    ...stallPiers(s).map(([a,b],i)=>localBox(s,'pier-'+i,a,b,front-.0225,front+.0225,.18,top)),
    localBox(s,'bowl',-.437,.077,-.822,-.174,0,.365),localBox(s,'tank',-.437,.077,-1.073,-.687,0,.75)];
  });
- const c=TOILET_CABINET;
+ const c=cabinetFor(stalls[0]),half=c.width/2,depth=c.depth/2,inner=half-c.shelfThickness;
+ const coach=c===coachCabinet,front=c.track.shelfFront;
  const solids=Object.freeze([...fixed,...stalls.flatMap(s=>[
-  cabinetBox(s,'back',-.215,.215,-.174,-.146,0,c.height),cabinetBox(s,'left',-.215,-.189,-.175,.175,0,c.height),
-  cabinetBox(s,'right',.189,.215,-.175,.175,0,c.height),
-  cabinetBox(s,'slide-back',-.189,.189,TOILET_TRACK.shelfFront-.014,TOILET_TRACK.shelfFront,c.doorHeight,c.height-c.shelfThickness),
-  ...TOILET_SHELVES.map((y,i)=>cabinetBox(s,'shelf-'+i,-.2025,.2025,-.175,i===2?.175:TOILET_TRACK.shelfFront,y,y+c.shelfThickness))])]);
- return {pattern,columns,stalls,seats,solids,walk:Object.freeze([...fixed,...stalls.map(s=>cabinetBox(s,'footprint',-.215,.215,-.175,.175,0,c.height))])};
+  cabinetBox(s,'back',-half,half,coach?-.174:-depth,coach?-.146:-depth+c.shelfThickness,0,c.height),
+  cabinetBox(s,'left',-half,-inner,-depth,depth,0,c.height),cabinetBox(s,'right',inner,half,-depth,depth,0,c.height),
+  ...(coach?[cabinetBox(s,'slide-back',-inner,inner,front-.014,front,c.doorHeight,c.height-c.shelfThickness)]:[]),
+  ...c.shelves.map((y,i)=>cabinetBox(s,'shelf-'+i,coach?-.2025:-inner,coach?.2025:inner,-depth,coach&&i===2?depth:front,y,y+c.shelfThickness))])]);
+ return {pattern,columns,stalls,seats,solids,cabinet:c,walk:Object.freeze([...fixed,...stalls.map(s=>cabinetBox(s,'footprint',-half,half,-depth,depth,0,c.height))])};
 }
 // Two banks against the walls, two on the island. The transverse walk
 // (23:00 / 00:53) runs all the way through the island. Locally +X always
@@ -136,15 +144,15 @@ export function toiletDoorSolids(id,openness=0){
  return leafVolumes('toilet-door-'+s.id,p.x,p.z,door.width,door.depth,p.angle,door.bottom,door.bottom+stallDoorHeight(s));
 }
 export function toiletCabinetDoorPose(id,openness=0){
- const s=stallFor(id);if(!s)return null;const c=TOILET_CABINET;
+ const s=stallFor(id);if(!s)return null;const c=cabinetFor(s);
  const amount=clamp(openness);
- return {...stallPoint(s,cabinetX(s),cabinetZ(s)-TOILET_TRACK.z),y:c.bottom+c.doorHeight*(1+amount),
+ return {...stallPoint(s,cabinetX(s),cabinetZ(s)-c.track.z),y:c.bottom+c.doorHeight+c.travel*amount,
   yaw:s.yaw+c.yaw,openness:amount};
 }
 export function toiletCabinetDoorSolids(id,openness=0){
  const s=stallFor(id),p=toiletCabinetDoorPose(s,openness);if(!p||p.openness>0&&p.openness<1)return[];
- const c=TOILET_CABINET,lift=c.doorHeight*p.openness;
- return [cabinetBox(s,'door',-TOILET_TRACK.width/2,TOILET_TRACK.width/2,TOILET_TRACK.z-c.doorThickness/2,TOILET_TRACK.z+c.doorThickness/2,lift,c.doorHeight+lift)];
+ const c=cabinetFor(s),lift=c.travel*p.openness,t=c.track;
+ return [cabinetBox(s,'door',-t.width/2,t.width/2,t.z-c.doorThickness/2,t.z+c.doorThickness/2,lift,c.doorHeight+lift)];
 }
 export function toiletDynamicSolids(doorStates={},cabinetStates={},stalls=TOILET_STALLS){
  const value=(states,id)=>{const v=states instanceof Map?states.get(id):states?.[id];return typeof v==='object'&&v?Number(v.openness??v.open):Number(v??0);};

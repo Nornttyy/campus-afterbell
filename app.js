@@ -3,7 +3,7 @@ import {RULE_FIELDS,validTuning,tuningForm,readTuning} from './round-tuning93.js
 import {setupControlSettings} from './control-settings64.js?v=campus-249&rev=364';
 import {prefersMobileRendering,initialQuality} from './render-budget67.js?v=campus-83&rev=351';
 import {playCampusFoley,warmCampusFoley,syncEatingFoley,finishEatingFoley} from './foley-audio54.js?v=campus-271&rev=271';
-import {setupWorkshop} from './workshop-menu309.js?v=campus-312&rev=373';
+import {setupWorkshop} from './workshop-menu309.js?v=campus-312&rev=375';
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const KEY = 'campus-afterbell-settings-v1';
@@ -15,6 +15,10 @@ let saved = {};
 try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch {}
 const volume = (value, fallback) => Number.isFinite(+value) ? Math.min(100,Math.max(0,+value)) : fallback;
 const settings = { ...defaults,crosshairSize:Number.isInteger(saved.crosshairSize)?Math.max(2,Math.min(20,saved.crosshairSize)):5,sfx:volume(saved.sfx,55), muted:typeof saved.muted==='boolean'?saved.muted:false, quality:initialQuality(saved.quality,mobileRendering), motion:typeof saved.motion==='boolean'?saved.motion:defaults.motion };
+const pictureLimits={brightness:[50,150],saturation:[0,180],shadowStrength:[0,150]};
+for(const [name,[min,max]] of Object.entries(pictureLimits)){
+  settings[name]=Number.isFinite(saved[name])?Math.round(Math.min(max,Math.max(min,saved[name]))):100;
+}
 let scene, game, sceneReady=false, worldPromise=null, disposed=false, openingButton=null, entryCharacter='boy',entryMode='online',entryRequest=0,roomConnecting=null;
 let roundOptions={duration:Number.isFinite(saved.duration)&&saved.duration>0?saved.duration:600,target:Number.isFinite(saved.target)&&saved.target>0?saved.target:120,role:'student',map:'classroom',chalkStamina:saved.chalkStamina===true,maxPlayers:Number.isInteger(saved.maxPlayers)&&saved.maxPlayers>=2&&saved.maxPlayers<=8?saved.maxPlayers:8};
 Object.assign(settings,{duration:roundOptions.duration,target:roundOptions.target,chalkStamina:roundOptions.chalkStamina,maxPlayers:roundOptions.maxPlayers});
@@ -60,7 +64,27 @@ function applyCrosshairSize(){
   $('#crosshair-size').value=size;$('#crosshair-output').textContent=size+' px';
   for(const dot of [$('#crosshair'),$('#crosshair-preview')]){dot.style.width=size+'px';dot.style.height=size+'px';}
 }
+function applyPicture(){
+  for(const name of Object.keys(pictureLimits)){
+    const value=settings[name];
+    $('#'+name).value=value;
+    $('#'+name+'-output').textContent=value+'%';
+    $('#'+name).setAttribute('aria-valuetext',value+'%');
+  }
+  // Apply colour to the world alone. The HUD and notebook retain their ink.
+  $('#classroom').style.filter=settings.saturation===100?'':'saturate('+settings.saturation+'%)';
+  scene?.setPicture?.(settings.brightness/100,settings.shadowStrength/100);
+}
+for(const name of Object.keys(pictureLimits))$('#'+name).addEventListener('input',event=>{
+  settings[name]=Number(event.target.value);
+  applyPicture();persist();
+});
+$('#picture-reset').addEventListener('click',()=>{
+  for(const name of Object.keys(pictureLimits))settings[name]=100;
+  applyPicture();persist();
+});
 function applySettings(){
+  applyPicture();
   applyCrosshairSize();
   $('#sfx-volume').value=settings.sfx;$('#sfx-output').textContent=settings.sfx+'%';$('#motion-toggle').checked=settings.motion;
   $$('[data-quality]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.quality===settings.quality)));
@@ -77,6 +101,15 @@ function randomStudent(){
   if(settings.workshop&&settings.workshopStudent)return settings.workshopStudent;
   const names=Object.keys(characterNames);return names[Math.floor(Math.random()*names.length)];}
 const controlSettings=setupControlSettings();
+const preferenceTabs=$$('#settings-dialog .preference-tabs button');
+for(const button of preferenceTabs)button.addEventListener('click',()=>{
+  for(const tab of preferenceTabs){
+    tab.setAttribute('aria-pressed',String(tab===button));
+    $('#'+tab.getAttribute('aria-controls')).hidden=tab!==button;
+  }
+  $('#picture-reset').hidden=$('#settings-image').hidden;
+  $('#settings-dialog .settings-content').scrollTop=0;
+});
 function openSheet(id,button){
   if(game?.active)return;for(const open of $$('dialog[open]'))open.close();openingButton=button;const dialog=$(id);
   dialog.showModal();
@@ -219,7 +252,7 @@ $('#room-enter').addEventListener('click',async()=>{
     const prepared=ensureWorld();
     prepared.then(world=>{if(!world)connection.abort();});
     entryCharacter=randomStudent();
-    const {connectPeerRoom:connectCampusRoom}=await import('./peer-room79.js?v=campus-337&rev=373');
+    const {connectPeerRoom:connectCampusRoom}=await import('./peer-room79.js?v=campus-337&rev=375');
     const online=await connectCampusRoom({code,name:$('#room-name').value.trim()||'同学',character:entryCharacter,rolePreference:roundOptions.role,map:roundOptions.map,maxPlayers:roundOptions.maxPlayers,settings:{...(!joining&&settings.workshop?{workshop:settings.workshop}:{}),title:$('#create-room-title').value.trim()||($('#room-name').value.trim()||'同学')+'的房间',bellAccess:$('#create-bell-access').value,visibility:$('#create-visibility').value,duration:roundOptions.duration,target:roundOptions.target,chalkStamina:roundOptions.chalkStamina,tuning:roundOptions.tuning},signal:connection.signal,onRetry:()=>{if(roomConnecting===connection)button.textContent='正在重连…';},onError:e=>toast(typeof e==='string'?e:e.message)});
     let released=false;
     const release=()=>{if(!released){released=true;online.leave();}};
@@ -263,7 +296,7 @@ function ensureWorld(){
   worldPromise=(async()=>{
     let prepared=null;
     try{
-      const [module,controller]=await Promise.all([import('./classroom.js?v=campus-337&rev=374'),import('./classroom-game.js?v=campus-334&rev=373')]);
+      const [module,controller]=await Promise.all([import('./classroom.js?v=campus-337&rev=375'),import('./classroom-game.js?v=campus-334&rev=375')]);
       if(disposed)return null;
       loadStep(38,'正在加载场景与同学');prepared=await module.createClassroom($('#classroom'),{active:false,snapEntry:true,onProgress:(fraction,label)=>loadStep(38+Math.round(55*fraction),label)});
       if(disposed){prepared.dispose();return null;}
