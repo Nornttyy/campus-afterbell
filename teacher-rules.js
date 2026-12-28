@@ -1,13 +1,13 @@
 import {chalkStaminaCost,canThrowWithStamina} from './round-settings55.js?v=campus-271&rev=309';
-import {deploySurveillance,viewSurveillance,closeSurveillance} from './surveillance54.js?v=campus-334&rev=367';
-import {ClassroomRound,chalkHit} from './classroom-rules.js?v=campus-337&rev=367';
+import {deploySurveillance,viewSurveillance,closeSurveillance} from './surveillance54.js?v=campus-334&rev=371';
+import {ClassroomRound,chalkHit} from './classroom-rules.js?v=campus-337&rev=371';
 import {teacherViewHeight} from './camera-height58.js?v=campus-83';
-import {DETENTION,teacherSpawnFor,TEACHER_SPAWN,BOARD,mapKind,OFFICE_CHAIR,clearWallSegment,actorFloorHeight} from './classroom-layout.js?v=campus-334&rev=367';
+import {DETENTION,teacherSpawnFor,TEACHER_SPAWN,BOARD,mapKind,OFFICE_CHAIR,clearWallSegment,actorFloorHeight} from './classroom-layout.js?v=campus-334&rev=371';
 // Shared with the AI teacher: a visible projectile must hit before it can stun.
-export {chalkHit,segmentBox} from './classroom-rules.js?v=campus-337&rev=367';
+export {chalkHit,segmentBox} from './classroom-rules.js?v=campus-337&rev=371';
 import {PLAYGROUND_BOARD} from './playground-layout70.js?v=campus-299&rev=299';
 import {BOARD_SECONDS} from './board-lesson93.js?v=campus-93&rev=196';
-import {castTeacherAttack} from './teacher-attacks129.js?v=campus-334&rev=367';
+import {castTeacherAttack} from './teacher-attacks129.js?v=campus-334&rev=371';
 export class TeacherRound extends ClassroomRound{
   reset(seed){
     super.reset(seed);
@@ -44,7 +44,7 @@ export class TeacherRound extends ClassroomRound{
   releaseUse(){this.holding=false;return false;}
   setDrawerOpen(){return false;} setBookRaised(){return false;}
   toggleDrawer(){return false;} toggleBook(){return false;} takeSlot(){return false;}
-  returnItem(){return false;} interact(seatId=null){if(this.player.seated)return super.interact();return typeof seatId==='string'&&seatId.endsWith('chair')?this.sitOfficeChair(seatId):false;} startComputer(){return false;}
+  returnItem(){return false;} interact(seatId=null){if(this.player.seated)return super.interact(seatId);return typeof seatId==='string'&&seatId.endsWith('chair')?this.sitOfficeChair(seatId):false;} startComputer(){return false;}
   _perceive(){} // The human observes. No evidence meter, memory-based aim or auto-capture.
   _hear(){} // Sound cues stay spatial; they must not reveal hidden identity to the UI.
   teacherSkill(){

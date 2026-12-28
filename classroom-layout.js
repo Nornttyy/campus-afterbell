@@ -1,6 +1,6 @@
-import {cleaningBins} from './cleanup215.js?v=campus-337&rev=367';
+import {cleaningBins} from './cleanup215.js?v=campus-337&rev=371';
 import {POOL_HALL,POOL_SEATS,POOL_BOARD,POOL_POSTS,POOL_WALLS,POOL_FIXTURES,poolFloor} from './pool-layout.js?v=campus-117&rev=180';
-import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,moveOnBus} from './bus-layout86.js?v=campus-299&rev=360';
+import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,moveOnBus} from './bus-layout86.js?v=campus-299&rev=371';
 import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-296&rev=296';
 import {STUDENT_PROPORTIONS} from './student-proportions73.js?v=campus-83';
 import {hotpotLayout,diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=360';
@@ -294,7 +294,7 @@ export function createSeatLayout(seed=73,arrangement=null,map='classroom'){
  // A paired desktop is 1.20m across. Centre pairs as a unit so a lateral
  // correction to an outer bank cannot pull adjoining edges apart.
  const halfPair=.625,midX=CLASS_TURN.x/2;
- const standard=kind==='classroom'||kind==='night';
+ const regularDay=kind==='classroom',standard=regularDay||kind==='night';
  const pair=(x,z,yaw=0,halfWidth=halfPair)=>{
   for(const side of [-1,1])raw.push({deskX:x+side*halfWidth,deskZ:z,yaw});
  };
@@ -323,16 +323,18 @@ export function createSeatLayout(seed=73,arrangement=null,map='classroom'){
   // The rear wall has three islands facing along the length of the
   // room. The middle one is the end of the aisle. Keep its seat IDs
   // (24..27), and leave room at both sides for the two post approaches.
-  const halfDepth=.428,halfWidth=.604,back=-6.54;
+  const halfDepth=.428,halfWidth=.604,back=-6.38;
   for(const side of [-1,1])for(const bank of [-1,1]){
-   pair(midX+bank*3.58,back+side*halfDepth,side<0?0:Math.PI,halfWidth);
+   pair(midX+bank*4.03,back+side*halfDepth,side<0?0:Math.PI,halfWidth);
   }
   // Turn the remaining four groups across the room. The long edge of
   // each pair runs parallel to the aisle. The two inner chairs facing
   // away from the aisle leave space for a teacher passing between them.
-  for(const row of [-2.85,1.02]){
+  // Keep the two cross aisles similar in depth and leave room for
+  // the teacher to pass across the front of the first bank.
+  for(const row of [-1.94,2.32]){
    for(const end of [1,-1])for(const bank of [-1,1])for(const side of (row<0?[-bank,bank]:[-1,1])){
-    raw.push({deskX:midX+bank*2.63+side*halfDepth,deskZ:row+end*halfWidth,yaw:-side*Math.PI/2});
+    raw.push({deskX:midX+bank*2.65+side*halfDepth,deskZ:row+end*halfWidth,yaw:-side*Math.PI/2});
    }
   }
   pair(midX,back-halfDepth,0,halfWidth);
@@ -365,17 +367,23 @@ export function createSeatLayout(seed=73,arrangement=null,map='classroom'){
   }
  }else if(pattern==='single'||pattern==='pairs'){
   const xs=pattern==='single'?[-5.90,-3.55,-1.20,1.20,3.55,5.90]:[-5.80,-4.52,-.64,.64,4.07,5.35];
-  const rowDepths=kind==='computer'?[-7.44,-4.49,-1.54,1.41,4.36]:standard?[-7.10,-4.22,-1.34,1.54,4.42]:[-7.10,-4.42,-1.74,.94,3.62];
+  const rowDepths=regularDay?[-6.74,-3.93,-1.12,1.69,4.50]:
+   kind==='computer'?[-7.44,-4.49,-1.54,1.41,4.36]:
+   kind==='night'?[-7.10,-4.22,-1.34,1.54,4.42]:[-7.10,-4.42,-1.74,.94,3.62];
+  const spacing=regularDay?3.94:4.45;
   for(const z of rowDepths){
-   if(standard&&pattern==='pairs')for(const dx of [-4.45,0,4.45])pair(midX+dx,z);
+   if(standard&&pattern==='pairs')for(const bank of [-1,0,1])pair(midX+bank*spacing,z);
    else if(kind==='computer'&&pattern==='pairs')for(const x of [-4.71,0,4.71])pair(x,z);
    else for(const x of xs)add(x,z);
   }
  }else{
   // In the standard room leave a cross aisle at the stage and an
   // approach to the rear display. Place islands by centre, like pairs.
-  const blockRows=kind==='computer'?[-6.50,-1.65,3.20]:standard?[-6.22,-1.10,4.02]:[-6.22,-1.65,2.92];
-  const banks=standard?[midX-4.45,midX,midX+4.45]:[-4.75,0,4.75];
+  const blockRows=regularDay?[-6.32,-1.35,3.62]:
+   kind==='computer'?[-6.50,-1.65,3.20]:
+   kind==='night'?[-6.22,-1.10,4.02]:[-6.22,-1.65,2.92];
+  const spread=regularDay?4.06:4.45;
+  const banks=standard?[midX-spread,midX,midX+spread]:[-4.75,0,4.75];
   const blocks=blockRows.flatMap(z=>banks.map(x=>({x,z})));
   // 7 four-seat islands + one pair, or 6 islands + three pairs = 30 places.
   const counts=pattern==='quads'?(standard?[4,0,4,4,4,4,4,4,2]:[4,4,4,4,4,4,4,2,0]):[4,2,4,2,4,4,4,2,4];

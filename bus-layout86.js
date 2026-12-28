@@ -42,7 +42,7 @@ export function coachWindowBays(boardingSide){
 }
 // Heights are above each deck. The lip ends behind the passenger's shins.
 export const COACH_CUSHION=Object.freeze({
- 'bus-seat':Object.freeze({top:.345,width:.81,depth:.57,centerZ:-.062,headTop:1.295,thickness:.154}),
+ 'bus-seat':Object.freeze({top:.365,width:.828,depth:.632,centerZ:-.095,headTop:1.274,thickness:.157,backExtent:.43}),
  'bus-table':Object.freeze({top:.421,width:.548,depth:.481,centerZ:.024})
 });
 const within=(r,x,z,p=0)=>x>=r.minX+p&&x<=r.maxX-p&&z>=r.minZ+p&&z<=r.maxZ-p;
@@ -71,23 +71,26 @@ function seat(x,z,yaw,deck,surface,reach){
 const middle=(body.minZ+body.maxZ)/2;
 // The paired seats line up with the side windows. Leave the open centre
 // lane in full view from the boarding steps through to the rear flight.
-const outer=1.957,inner=1.125;
+const outer=1.965,inner=1.125;
 const leftPair=[middle-outer,middle-inner],rightPair=[middle+inner,middle+outer];
 // From the entry (00:57.5–00:58.5) the near bulkhead comes first.
 // On the reverse view (01:02.5–01:03) the window-side bank reaches
 // almost to the side cubicle. In the 01:02.5 side view the centre pair
 // of pedestals is about one backrest height apart in projection.
+// Keep the two stair landings clear. Both banks use the same pitch,
+// with the centre of each locker .49 behind the next chair.
+const rowPitch=1.514,reach=rowPitch-.49;
 for(let row=0;row<4;row++){
- const pitch=row*1.413;
- for(const z of leftPair)seat(BUS.speaker.x+pitch,z,Math.PI/2,0,'bus-seat',.943);
- for(const z of rightPair)seat(.11+pitch,z,Math.PI/2,0,'bus-seat',.943);
+ const pitch=row*rowPitch;
+ for(const z of leftPair)seat(BUS.speaker.x+pitch,z,Math.PI/2,0,'bus-seat',reach);
+ for(const z of rightPair)seat(-.108+pitch,z,Math.PI/2,0,'bus-seat',reach);
 }
 for(const yaw of [0,Math.PI/2,Math.PI,-Math.PI/2]){
  const {x,z}=BUS.table;
  seat(x-Math.sin(yaw)*BUS.table.chairDistance,z-Math.cos(yaw)*BUS.table.chairDistance,yaw,1,'bus-table',.78);
 }
-for(const [x,zs] of [[-4.78,leftPair],[-3.15,leftPair],[-1.52,leftPair],[-.78,rightPair],
- [6.48,rightPair],[8.15,rightPair],[9.83,rightPair],[11.51,[...leftPair,...rightPair]]]){
+for(const [x,zs] of [[-4.63,leftPair],[-3.04,leftPair],[-1.45,leftPair],[-.78,rightPair],
+ [6.74,rightPair],[8.33,rightPair],[9.92,rightPair],[11.51,[...leftPair,...rightPair]]]){
  for(const z of zs)seat(x,z,Math.PI/2,1,'bus-seat',1.078);
 }
 export const BUS_SEATS=Object.freeze(seats);
@@ -167,7 +170,7 @@ export function busFootprint(x,z,r=0,deck=0){
 }
 // The 01:02.5 side view puts the cabinet at about half the chair height.
 // Raise the hinge with the top edge so the folding door clears a seated knee.
-export const COACH_STORAGE=Object.freeze({width:.494,depth:.263,bottom:.39,shelf:.506,top:.913,inset:0,
+export const COACH_STORAGE=Object.freeze({width:.512,depth:.298,bottom:.417,shelf:.537,top:.964,inset:0,
  endWidth:outer-inner,endDepth:.048,faceDepth:.012,faceInset:.002});
 // The underside of the solid tabletop also closes all four trays.
 const tableTray=Object.freeze({width:.81,depth:.34,bottom:.588,shelf:.588,top:BUS.table.top-BUS.table.thickness,inset:.218});
@@ -187,7 +190,7 @@ export function hasCoachBulkhead(s){
 }
 const fixedFurniture=BUS_SEATS.map(s=>{
  const cushion=COACH_CUSHION[s.surface],half=cushion.width/2,table=s.surface==='bus-table';
- const a=table?.35:.41,b=table?.265:cushion.centerZ+cushion.depth/2;
+ const a=table?.35:cushion.backExtent,b=table?.265:cushion.centerZ+cushion.depth/2;
  const id=(s.busDeck?'upper-chair-':'coach-chair-')+s.id;
  // Physical chair bounds are used for item contacts and rays. Chairs stay
  // passable for pedestrians, including at the two stair landings.

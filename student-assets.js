@@ -4,7 +4,7 @@ import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-300
 import {fitRestingHands} from './student-rest-hands184.js?v=campus-334&rev=337';
 import {useViewHandShadows} from './view-hand-shading318.js?v=campus-318&rev=363';
 import {useStudentHandSkin,useTeacherWristSkin} from './first-person-skin112.js?v=campus-281&rev=281';
-import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=369';
+import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=371';
 import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
 import {servingFrames} from './serving-pose206.js?v=campus-206&rev=206';
 import {setHeldDish} from './hotpot-food94.js?v=campus-94&rev=206';
@@ -17,14 +17,14 @@ import {THIRD_PALM_PROFILES} from './third-palm-profiles55.js?v=campus-83';
 import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-337&rev=337';
 import {createCapturePose} from './capture-poses.js?v=campus-83&rev=306';
 import {createToiletSeatPose} from './toilet-seat78.js?v=campus-334&rev=337';
-import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-334&rev=360';
+import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-334&rev=371';
 import {createBedPose} from './bed-pose78.js?v=campus-334&rev=337';
-import {createMapActivityPose} from './map-activity-pose77.js?v=campus-334&rev=367';
+import {createMapActivityPose} from './map-activity-pose77.js?v=campus-334&rev=371';
 import * as T from './vendor/three.module.js';
 import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-334&rev=362';
 import {propContact} from './prop-assets.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-270&rev=270';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=367';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=371';
 import {createCrawlPose} from './crawl-pose.js?v=campus-334&rev=337';
 import {createStudentGestures} from './student-gestures.js?v=campus-334&rev=337';
 import {createSeatedHandClearance} from './seated-hand-clearance.js?v=campus-249&rev=249';
@@ -346,13 +346,20 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
  function poseHeadLook(dt,reset,study){
   const yaw=headTarget.yaw??0;
   const basePitch=Number.isFinite(headTarget.pitch)?headTarget.pitch:0;
-  const pitch=study==='reading'?Math.max(basePitch,readingPitch[variant]??readingPitch.boy):study==='writing'?Math.max(basePitch,variant==='glasses'?.31:variant==='boy'?.34:.36):basePitch-(isSeated?.08*(weights.Phone||0):0);
+  // On a drawer-to-reading cut the previous gaze can still be aimed at
+  // the lap (1.18 rad). Keep the visible head behind the raised book, even
+  // on the first frame. The local camera and the player's aim stay free.
+  const pagePitch=readingPitch[variant]??readingPitch.boy;
+  const pitch=study==='reading'?T.MathUtils.clamp(basePitch,pagePitch,pagePitch+.05):
+   study==='writing'?Math.max(basePitch,variant==='glasses'?.31:variant==='boy'?.34:.36):
+   basePitch-(isSeated?.08*(weights.Phone||0):0);
   const difference=Math.atan2(Math.sin(yaw-headLook.yaw),Math.cos(yaw-headLook.yaw));
   const span=Math.max(Math.abs(difference),Math.abs(pitch-headLook.pitch));
   // A short mouse stroke ends on its target, with no exponential drift.
   const mouseTurn=isSeated&&!onBed&&captivity==='free'&&!mapActivity;
   const alpha=reset||span===0?1:mouseTurn?Math.min(1,dt*12/span):1-Math.exp(-16*dt);
   headLook.yaw+=difference*alpha;headLook.pitch=T.MathUtils.lerp(headLook.pitch,pitch,alpha);
+  if(study==='reading')headLook.pitch=Math.min(headLook.pitch,pagePitch+.05);
   const character=group.getWorldQuaternion(new T.Quaternion());
   // Each upper joint shares the inclination from the collar. The writer
   // looks a little across the page towards the nib in the right hand.

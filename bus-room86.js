@@ -6,9 +6,9 @@ import {instanceRigidProps} from './rigid-instances.js?v=campus-83';
 import {coachDistanceAt,COACH_BRAKE_SECONDS,ROAD_SECTION_LENGTH,sectionRandom} from './excursion-journey91.js?v=campus-93';
 import {createExcursionRoad} from './excursion-road91.js?v=campus-296&rev=347';
 import {END_ORIGIN} from './campus-ends.js?v=campus-101&rev=334';
-import {makeSchoolChair} from './school-furniture91.js?v=campus-283&rev=367';
-import {BUS,coachWindowBays,COACH_STORAGE,coachStorageFor,coachItemOffset,coachSeatAhead,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=360';
-import {coachFoot,coachLockerShell,coachLinerCenter,seatPads,stationBay,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-299&rev=367';
+import {makeSchoolChair} from './school-furniture91.js?v=campus-283&rev=371';
+import {BUS,coachWindowBays,COACH_STORAGE,coachStorageFor,coachItemOffset,coachSeatAhead,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=371';
+import {coachFoot,coachPostOffset,coachLockerShell,coachLinerCenter,seatPads,stationBay,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-299&rev=371';
 import {paintCityBays,paintFoliage} from './excursion-city93.js?v=campus-296&rev=322';
 import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=360';
 
@@ -124,7 +124,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
    }
   });
   grain.wrapS=grain.wrapT=T.RepeatWrapping;
-  const asphalt=C('#fff',.96,{map:grain}),floor=C('#677d8e',.89),deck=C('#828c90',.91);
+  const asphalt=C('#fff',.96,{map:grain}),floor=C('#798d9c',.89),deck=C('#828c90',.91);
   // The two decks use continuous metric UVs. Keep the rubber grain subtle
   // at eye height; light, not a grid of bright studs, defines the floor.
   const tread=texture(256,256,(c,w,h)=>{
@@ -324,8 +324,8 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   // both inside and outside. The upper area remains clear enough to see out.
   const tint=texture(32,256,(c,w,h)=>{
    const grad=c.createLinearGradient(0,0,0,h);
-   for(const [t,value] of [[0,'rgba(8,46,88,.37)'],[.18,'rgba(5,52,104,.42)'],
-    [.42,'rgba(15,38,116,.61)'],[.59,'rgba(21,25,90,.75)'],
+   for(const [t,value] of [[0,'rgba(15,40,74,.56)'],[.18,'rgba(17,42,89,.61)'],
+    [.42,'rgba(26,33,101,.705)'],[.59,'rgba(26,22,85,.79)'],
     [.81,'rgba(33,21,88,.79)'],[1,'rgba(56,36,91,.80)']])grad.addColorStop(t,value);
    c.fillStyle=grad;c.fillRect(0,0,w,h);
   });
@@ -343,7 +343,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
     // The lower laminate reflects the bright opposite sill. Keep this
     // in the glazing only, so the pavement still moves behind it.
     float sillBand=1.-smoothstep(.17,.35,vMapUv.y);
-    outgoingLight+=vec3(.052,.035,.085)*sillBand;
+    outgoingLight+=vec3(.034,.026,.072)*sillBand;
     outgoingLight+=vec3(.008,.049,.088)*coachFresnel*skyBand;
     diffuseColor.a+=.19*coachFresnel*(1.-diffuseColor.a);
     #include <opaque_fragment>`);
@@ -515,7 +515,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
 
   });
   linerPrint.wrapS=T.RepeatWrapping;
-  const liner=C('#fffefd',.91,{map:linerPrint});
+  const liner=C('#eae8de',.91,{map:linerPrint});
   const cove=C('#626465',.76),returnLip=C('#f7f1e6',.64,{emissive:'#fff3df',emissiveIntensity:.13});
   const seam=C('#b5ad9e',.75),hatch=C('#cabfb0',.86);
   for(const slab of BUS_DECK_SLABS){
@@ -889,7 +889,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
       reflectedLight.indirectDiffuse*=mix(vec3(.91,.934,.942),vec3(.945,.916,.868),aisle);
       // Let the window highlights taper off before the sun
       // desaturates the rubber. Preserve the dark mounting points.
-      reflectedLight.directDiffuse*=vec3(.63,.56,.50);
+      reflectedLight.directDiffuse*=vec3(.94,.886,.806);
       #ifdef USE_AOMAP
        // The floor AO already masks the sky. Return a little light
        // from the pale sidewall under the pan, away from the steel foot.
@@ -907,7 +907,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
      }else{
       // Yellow side panels warm the shaded rubber along the rail.
       float railReturn=smoothstep(1.47,2.48,across);
-      reflectedLight.indirectDiffuse*=vec3(.285,.30,.34)+vec3(.15,.147,.14)*railReturn;
+      reflectedLight.indirectDiffuse*=vec3(.321,.311,.322)+vec3(.15,.147,.14)*railReturn;
       reflectedLight.directDiffuse*=vec3(.385,.42,.445)*(1.-.21*railReturn);
       // An overcast sky reflection spreads across the deck at grazing angles.
       float graze=1.-clamp(dot(normalize(vViewPosition),normal),0.,1.);
@@ -961,7 +961,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
        // rubber-floor bounce below. Their vertical backs face the cushions.
        vec3 caseN=normal*mat3(viewMatrix);
        float casing=smoothstep(.27,.94,height);
-       reflectedLight.indirectDiffuse*=mix(vec3(.58,.619,.705),vec3(1.05,1.00,.971),casing);
+       reflectedLight.indirectDiffuse*=mix(vec3(.63,.659,.697),vec3(.997,1.01,1.035),casing);
        float upright=1.-abs(caseN.y);
        float shade=1.-smoothstep(.54,1.45,across);
        // Shade the end grain against the seat, keeping the top edge
@@ -1025,12 +1025,12 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
        // and an umber side return. Keep the upholstery dye continuous
        // across the rolled edge, using the shape rather than mesh IDs.
        float squab=smoothstep(.36,.93,clothN.y)*(1.-headLip);
-       vec3 dye=mix(vec3(.73,.70,.69),vec3(.84,1.02,.96),panel);
-       dye=mix(dye,vec3(1.,1.17,.94),squab);
+       vec3 dye=mix(vec3(.73,.70,.69),vec3(.75,.85,.83),panel);
+       dye=mix(dye,vec3(.96,1.16,.84),squab);
        outgoingLight*=dye;
        outgoingLight*=1.-.56*rollBase;
        outgoingLight*=mix(vec3(1.),vec3(.39,.19,.29),lumbar*panel*(1.-.52*side));
-       outgoingLight*=mix(vec3(.98,.82,.91),vec3(.47,.67,.95),side);
+       outgoingLight*=mix(vec3(.98,.82,.91),vec3(.49,.52,.825),side);
        outgoingLight*=1.-.18*max(0.,-clothN.x);
        outgoingLight+=vec3(1.,.41,.095)*(.105*headLip+.044*max(0.,clothN.y))*napLight.r;
        outgoingLight+=vec3(1.,.71,.56)*(.013+.174*napLight.r)*roll*roll;
@@ -1071,13 +1071,13 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
     const cushion=COACH_CUSHION[s.surface];
     for(const [part,geo] of Object.entries(pads))shape(geo,padFabric[part],0,0,0,g);
     const rise=cushion.top-cushion.thickness;
-    const z=cushion.centerZ+coachFoot.forward;
+    const z=cushion.centerZ+coachFoot.forward,post=coachPostOffset(s.z);
     // The flanges meet the centre post. Keep the whole pedestal within
     // the seat footprint and join its pieces in the existing hardware batch.
-    B(coachHardware,0,rise/2,z,.09,rise-.032,.105,g);
-    R(coachHardware,0,.012,z,coachFoot.width,.024,coachFoot.length,.006,g);
-    B(coachHardware,0,.035,z,.107,.022,.126,g);
-    B(coachHardware,0,rise-.012,z,.32,.024,.164,g);
+    R(coachHardware,post,rise/2,z,.084,rise-.032,.088,.007,g);
+    R(coachHardware,post,.012,z,coachFoot.width,.024,coachFoot.length,.006,g);
+    R(coachHardware,post,.035,z,.110,.024,.115,.005,g);
+    R(coachHardware,post,rise-.010,z,.292,.020,.136,.006,g);
     bakeStatic(g);
    }
    // Seat-back lockers hang clear of the deck. The shallow drawer below a

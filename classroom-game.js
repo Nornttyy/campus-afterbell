@@ -1,27 +1,27 @@
 import {field,text,attribute} from './hud-write337.js?v=campus-337&rev=337';
-import {createWorkshopPicker} from './workshop-pick320.js?v=campus-320&rev=367';
-import {createWorkshopHUD} from './workshop-menu309.js?v=campus-312&rev=367';
+import {createWorkshopPicker} from './workshop-pick320.js?v=campus-320&rev=371';
+import {createWorkshopHUD} from './workshop-menu309.js?v=campus-312&rev=371';
 import {isEnergy,ENERGY_VALUES,ENERGY_LABELS} from './workshop-items309.js?v=campus-309&rev=309';
-import {resolveTeacherAppearance,activeTeacherSnapshot} from './teacher-roster304.js?v=campus-337&rev=367';
+import {resolveTeacherAppearance,activeTeacherSnapshot} from './teacher-roster304.js?v=campus-337&rev=371';
 import {COMPUTER_GAMES,computerControls} from './computer-rules55.js?v=campus-287&rev=287';
-import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-334&rev=367';
-import {campusFloor} from './classroom-layout.js?v=campus-334&rev=367';
-import {inElevator} from './elevator-session.js?v=campus-334&rev=367';
-import {createLiftSelection} from './lift-selection351.js?v=campus-351&rev=367';
+import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-334&rev=371';
+import {campusFloor} from './classroom-layout.js?v=campus-334&rev=371';
+import {inElevator} from './elevator-session.js?v=campus-334&rev=371';
+import {createLiftSelection} from './lift-selection351.js?v=campus-351&rev=371';
 import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-299&rev=334';
 import {dishLabels} from './hotpot-food94.js?v=campus-94&rev=206';
 import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus-271&rev=271';
 import {readControls,actionForCode,keyLabel} from './control-settings64.js?v=campus-249&rev=364';
-import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=367';
-import {interactionIntent} from './interaction-intent54.js?v=campus-334&rev=367';
-import {createSessionUI} from './session-ui.js?v=campus-334&rev=367';
+import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=371';
+import {interactionIntent} from './interaction-intent54.js?v=campus-334&rev=371';
+import {createSessionUI} from './session-ui.js?v=campus-334&rev=371';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createVisionEffects} from './vision-effects.js?v=campus-111&rev=337';
 
-import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-334&rev=367';
+import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-334&rev=371';
 import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
-import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-334&rev=367';
+import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-334&rev=371';
 const liftKey=target=>target?.kind==='lift'||target?.kind==='lift-confirm';
 const liftFloorLabel=map=>floorLabel(campusFloor(map))+' 层';
 function liftPrompt(s,target){
@@ -181,8 +181,15 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
   }
   function jumpOrStand(){
     if(!canInput())return;
-    if(computerStation!=null||session.computer)return leaveComputer(true);
-    if(round.player.seated)return applyIntent('Space',round.snapshot(),null);
+    const p=round.player;
+    // Consume the posture before standing. A held Shift or a latched touch
+    // button must not put the player back under a bed on the following frame.
+    if(p.id!==-1&&(p.crouched||keys.has('crawl')||session.axes().crawl)){
+      keys.delete('crawl');session.clearCrawl?.();
+      if(!p.seated)return setPosture(false);
+    }
+    if((computerStation!=null||session.computer)&&round.snapshot().player.computer?.active)return leaveComputer(true);
+    if(p.seated)return applyIntent('Space',round.snapshot(),null);
     return round.jump();
   }
   function computerStick(side,forward){
@@ -640,7 +647,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
       else if(e.code==='Enter'||e.code==='NumpadEnter'||action==='use'||action==='interact')computerClick(true);
       return;
     }
-    if(action){e.preventDefault();physicalKeys.set(e.code,action);keys.add(action);if(e.repeat)return;if(action==='crawl'&&round.snapshot().player.onBed){if(canInput())round.setBedLying(!round.player.lying);}else if(action==='skill'){if(canInput()&&round.snapshot().role==='teacher')round.teacherSkill?.();}else if(action==='jump')jumpOrStand();else if(action==='interact')take();else if(action==='return')putBack();else if(action==='use'){lock();hold('keyboard',true);}}
+    if(action){e.preventDefault();if(e.repeat)return;physicalKeys.set(e.code,action);keys.add(action);if(action==='crawl'&&round.snapshot().player.onBed){if(canInput())round.setBedLying(!round.player.lying);}else if(action==='skill'){if(canInput()&&round.snapshot().role==='teacher')round.teacherSkill?.();}else if(action==='jump')jumpOrStand();else if(action==='interact')take();else if(action==='return')putBack();else if(action==='use'){lock();hold('keyboard',true);}}
   });
   document.addEventListener('keyup',e=>{const action=physicalKeys.get(e.code)||actionForCode(e.code,controls);physicalKeys.delete(e.code);if(![...physicalKeys.values()].includes(action))keys.delete(action);if(action==='crawl')setPosture(keys.has('crawl'));if(action==='use')hold('keyboard',false);if(action==='interact'&&!keys.has('interact'))endInteraction();});
   window.addEventListener('blur',()=>{

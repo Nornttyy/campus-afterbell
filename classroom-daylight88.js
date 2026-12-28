@@ -1,9 +1,9 @@
-import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-297&rev=359';
+import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-297&rev=371';
 import * as T from './vendor/three.module.js';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=360';
 import {SERVING_SOLIDS} from './upper-floors85.js?v=campus-296&rev=296';
 import {toiletPlanForSeats,TOILET_STALL_SIZE,stallPoint} from './toilet-layout70.js?v=campus-299&rev=334';
-import {CLASSROOM,CLASS_TURN,PODIUM,CORRIDOR,OFFICE,teachingRoomHeight,hasWideCourtyard,floorTiles} from './classroom-layout.js?v=campus-334&rev=367';
+import {CLASSROOM,CLASS_TURN,PODIUM,CORRIDOR,OFFICE,teachingRoomHeight,hasWideCourtyard,floorTiles} from './classroom-layout.js?v=campus-334&rev=371';
 // The three colour channels store window bounce near the floor, window bounce
 // at eye height, and light near the suspended tubes in each room. One bilinear
 // lookup covers the architecture on both desktop and touch devices.
@@ -174,17 +174,18 @@ function makeSeatShade(assets){
      if(map==='classroom'){
       // The tray is lower than the writing surface. The stool sits lower
       // still, so its occlusion falls off over a much shorter distance.
-      panel(seat.deskX,seat.deskZ,yaw,.57,.387,.635,.61);
+      panel(seat.deskX,seat.deskZ,yaw,.58,.397,.76,.39);
+      panel(seat.deskX,seat.deskZ,yaw,.49,.30,.586,.343);
      }else{
       footprint(seat.deskX,seat.deskZ,yaw,.43,.24,.45,seat.standing ? .27 : .42);
       footprint(seat.deskX,seat.deskZ,yaw,.35,.16,.53,.28);
      }
     }else footprint(seat.deskX,seat.deskZ,yaw,.40,.19,.63,.30);
-    supports.push([seat.deskX,seat.deskZ,.532,[-.325,.325]]);
+    supports.push([seat.deskX,seat.deskZ,.563,[-.394,.394]]);
    }
    // During cleanup the chair rests upside down on the desk.
    if(!seat.standing){
-    if(map==='classroom')panel(seat.x,seat.z,yaw,.244,.217,.431,.51);
+    if(map==='classroom')panel(seat.x,seat.z,yaw,.249,.221,.45,.515);
     else footprint(seat.x,seat.z,yaw,.42,.40,.55);
     // The tubular chair is slightly deeper behind the seat centre.
     supports.push([seat.x,seat.z,.225,flat?[-.277,.224]:[-.25,.25]]);
@@ -367,7 +368,7 @@ const finishes={
     // the returns the floor contributes a warmer, weaker secondary light.
     float rim=1.-smoothstep(.08,.52,min(abs(p88.x-${f(CLASSROOM.minX)}),abs(p88.x-${f(CLASSROOM.maxX)})));
     float reveal=rim*(1.-smoothstep(.14,.94,abs(p88.y-3.64)));
-    diffuseColor.rgb*=mix(vec3(.84,.86,.875),vec3(.715,.812,.86),reveal);
+    diffuseColor.rgb*=mix(vec3(.86,.875,.88),vec3(.742,.846,.892),reveal);
     cove=max(cove,1.-smoothstep(.19,1.22,schoolCeilingY-p88.y));
    }
    if(classroomDay){
@@ -375,7 +376,7 @@ const finishes={
     // Reflected window light fades into each return. The small strip
     // above the skirting stays a little darker than the upper plaster.
     float lowWall=1.-smoothstep(.10,1.06,p88.y);
-    diffuseColor.rgb*=mix(vec3(1.),vec3(.87,.84,.78),lowWall);
+    diffuseColor.rgb*=mix(vec3(1.),vec3(.94,.916,.88),lowWall);
     diffuseColor.rgb*=mix(vec3(1.07,1.00,.944),vec3(1.02,1.02,1.01),day88);
     diffuseColor.rgb*=mix(vec3(.948,.904,.87),vec3(1.,1.,1.01),day88)*mix(.95,1.02,floorBounce);
    }
@@ -434,7 +435,7 @@ const finishes={
      if(dayRoom)sizeContrast+=.24*belowDesk;
      // Keep small dark aggregate legible on the shaded side of the aisle.
      float chip=1.-smoothstep(-.19,-.10,dot(fleck,vec3(.27,.60,.13)));
-     float detail=dayRoom?mix(.20,.49,sizeContrast)+.14*chip:mix(.155,.38,sizeContrast)+.095*chip;
+     float detail=dayRoom?mix(.15,.43,sizeContrast)+.12*chip:mix(.155,.38,sizeContrast)+.095*chip;
      diffuseColor.rgb=max(vec3(.065),cement+fleck*detail);
     }
     float grey=dot(diffuseColor.rgb,vec3(.27,.60,.13));
@@ -807,7 +808,7 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[])
         float reach=1.-smoothstep(3.,6.,length(vViewPosition));
         fill*=1.+.32*smoothstep(.714,.850,grazing)*reach;
         returnedLight*=mix(vec3(1.62,1.647,1.435),vec3(1.735,1.53,1.43),openFloor)*fill;
-        reflectedLight.directDiffuse*=mix(.082,.24,openFloor*openFloor);
+        reflectedLight.directDiffuse*=mix(.11,.27,openFloor*openFloor);
         reflectedLight.directSpecular*=.16;
         // Rough stone picks up a broad, faint reflection of the side
         // windows. Project the eye ray onto the glass independently of the

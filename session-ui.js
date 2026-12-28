@@ -1,11 +1,11 @@
 import {watchPadLayout} from './pad-layout337.js?v=campus-337&rev=337';
 import {text,field,attribute} from './hud-write337.js?v=campus-337&rev=337';
 import {touchIcon,setTouchFace,stickAxes} from './touch-pad336.js?v=campus-336&rev=364';
-import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=367';
-import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-337&rev=367';
-import {useVerb} from './round-guide287.js?v=campus-334&rev=367';
+import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=371';
+import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-337&rev=371';
+import {useVerb} from './round-guide287.js?v=campus-334&rev=371';
 import {computerControls} from './computer-rules55.js?v=campus-287&rev=287';
-import {createRadioUI} from './radio-player93.js?v=campus-334&rev=367';
+import {createRadioUI} from './radio-player93.js?v=campus-334&rev=371';
 import {RULE_FIELDS,tuningForm,readTuning} from './round-tuning93.js?v=campus-271&rev=271';
 import {readControls,applyTouchStyle,actionForCode,usesTouchControls} from './control-settings64.js?v=campus-249&rev=364';
 // Browser input and presentation only; score, inventory and Snake live on the server.
@@ -134,12 +134,13 @@ export function createSessionUI({root,commands}){
   function releaseCapture(element,id){if(id!==null&&element.hasPointerCapture?.(id))element.releasePointerCapture(id);}
   // Clear ownership before releasing capture: browsers emit lostpointercapture
   // after a normal pointerup too. That notification must not cancel another hand.
+  function clearCrawl(){crawl=false;$('#touch-crawl').setAttribute('aria-pressed','false');}
   function clearTouchInput(){
     const oldStick=stickId,oldLook=lookId,actions=[...actionPointers];
     stickId=lookId=null;lookPoint=stickRect=aim=liftTap=null;
     for(const [element] of actions)element.removeAttribute?.('data-held');
     stick.removeAttribute?.('data-held');actionPointers.clear();touchSide=touchForward=0;
-    crawl=false;$('#touch-crawl').setAttribute('aria-pressed','false');
+    clearCrawl();
     stick.firstElementChild.style.transform='';
     releaseCapture(stick,oldStick);releaseCapture(look,oldLook);
     for(const[element,id]of actions)releaseCapture(element,id);
@@ -219,8 +220,8 @@ export function createSessionUI({root,commands}){
   if(document.addEventListener)listen(document,'visibilitychange',()=>{if(document.hidden)clearTouchInput();});
   tap('#touch-skill',()=>{if(touch&&!computer)commands.skill?.();});
   tap('#touch-jump',()=>{if(touch)commands.jump?.();});
-  tap('#touch-crawl',()=>{if(commands.bedPosture?.()){crawl=false;$('#touch-crawl').setAttribute('aria-pressed','false');return;}crawl=!crawl;$('#touch-crawl').setAttribute('aria-pressed',String(crawl));});
-  return{get touch(){return touch;},startBell,openSettings,setActionLabels(open,close){setTouchFace($('#touch-e'),'e',open?.label||'交互');if(!computer)setTouchFace($('#touch-q'),'q',close?.label||'返回');},get modal(){return $('#session-settings').open;},setMicrophoneError(message){microphoneError=String(message||'');$('#session-mic').title=microphoneError;},axes:()=>({side:touchSide,forward:touchForward,crawl}),get computer(){return computer;},update(s,round){
+  tap('#touch-crawl',()=>{if(commands.bedPosture?.()){clearCrawl();return;}crawl=!crawl;$('#touch-crawl').setAttribute('aria-pressed',String(crawl));});
+  return{get touch(){return touch;},clearCrawl,startBell,openSettings,setActionLabels(open,close){setTouchFace($('#touch-e'),'e',open?.label||'交互');if(!computer)setTouchFace($('#touch-q'),'q',close?.label||'返回');},get modal(){return $('#session-settings').open;},setMicrophoneError(message){microphoneError=String(message||'');$('#session-mic').title=microphoneError;},axes:()=>({side:touchSide,forward:touchForward,crawl}),get computer(){return computer;},update(s,round){
   padLayout.workshop(!!s.workshop&&s.stage==='class');
   if(s.radio||s.map==='playground'&&['seating','class'].includes(s.stage))ensureRadio().update(s);else radio?.update(s);
   if(s.paused&&!paused)clearTouchInput();const r=round.room;
@@ -255,6 +256,6 @@ export function createSessionUI({root,commands}){
     const posture=$('#touch-crawl');
     field(posture,'hidden',computer);
     setTouchFace(posture,'crawl',s.player.onBed?(s.player.lying?'坐起':'躺下'):s.role==='teacher'?'奔跑':s.player.crouched?'起身':'爬行');
-    setTouchFace($('#touch-jump'),'jump',s.player.seated?(s.player.onBed?'下床':'起身'):'跳跃');
+    setTouchFace($('#touch-jump'),'jump',s.player.seated||s.player.crouched?(s.player.onBed?'下床':'起身'):'跳跃');
     const skillButton=$('#touch-skill');field(skillButton,'hidden',computer||s.role!=='teacher'||s.stage!=='class');field(skillButton,'disabled',(s.teacher?.skillCooldown||0)>0);setTouchFace(skillButton,'skill',(resolveTeacherAppearance(s.teacher?.variant)==='doubao'?'竖劈':'黑板擦')+(skillButton.disabled?' '+Math.ceil(s.teacher.skillCooldown)+'秒':''));paused=!!s.paused;field($('#touch-controls'),'hidden',!touch||paused);},reset(){radio?.reset();clearTouchInput();settingsDraft.clear();settingsOwner=null;settingsStage=null;settingsEditable=true;settingsAllowed=false;settingsButton.hidden=true;microphoneError='';$('#session-mic').title='';touchSide=touchForward=0;crawl=false;stickId=lookId=null;lookPoint=null;stick.firstElementChild.style.transform='';$('#touch-crawl').setAttribute('aria-pressed','false');computer=false;host.querySelectorAll('dialog[open]').forEach(d=>d.close());},dispose(){padLayout.dispose();radio?.dispose();clearTouchInput();cleanups.forEach(f=>f());settingsButton.remove();host.remove();}};
 }

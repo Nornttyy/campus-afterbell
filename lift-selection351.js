@@ -1,5 +1,5 @@
-import {inElevator} from './elevator-session.js?v=campus-334&rev=367';
-import {playableCampusMap} from './campus-destinations.js?v=campus-334&rev=367';
+import {inElevator} from './elevator-session.js?v=campus-334&rev=371';
+import {playableCampusMap} from './campus-destinations.js?v=campus-334&rev=371';
 
 // A floor key previews the destination locally. Only the red door key sends
 // a trip request, which still has to pass the round's departure checks.
