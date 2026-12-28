@@ -1,10 +1,11 @@
+import {createSchoolDoorLeaf} from './school-door-leaf393.js?v=campus-393&rev=393';
 import {createWallFinish} from './wall-finish190.js?v=campus-296&rev=373';
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {HALL} from './campus-ends.js?v=campus-101&rev=380';
-import {DORM_FOUNTAIN} from './dorm-layout70.js?v=campus-299&rev=392';
-import {DORM_BUNKS,DORM_BEDS,DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_PILLOW,DORM_CABINET,DORM_RUNGS,DORM_SHELVES,DORM_ROOM_BOUNDS,DORM_ROOMS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,DORM_HALL_CABINETS,DORM_TABLE_Z,DORM_BUNK_ROWS,dormDoorPose,dormDoorSolids,dormPoint,dormCabinetDoorPose,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-299&rev=392';
-export * from './dorm-layout70.js?v=campus-299&rev=392';
+import {DORM_FOUNTAIN} from './dorm-layout70.js?v=campus-299&rev=393';
+import {DORM_BUNKS,DORM_BEDS,DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_PILLOW,DORM_CABINET,DORM_RUNGS,DORM_SHELVES,DORM_ROOM_BOUNDS,DORM_ROOMS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,DORM_HALL_CABINETS,DORM_TABLE_Z,DORM_BUNK_ROWS,dormDoorPose,dormDoorSolids,dormPoint,dormCabinetDoorPose,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-299&rev=393';
+export * from './dorm-layout70.js?v=campus-299&rev=393';
 
 const stateValue=(source,id,fallback)=>{const entry=source instanceof Map?source.get(id):source?.[id];return entry==null?fallback:typeof entry==='number'?Math.max(0,Math.min(1,entry)):typeof entry==='object'?!!entry.open:!!entry;};
 const damp=(a,b,dt)=>a+(b-a)*(1-Math.exp(-10*Math.max(0,Math.min(.1,Number.isFinite(dt)?dt:0))));
@@ -14,22 +15,35 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
  const geometries=new Set(),materials=new Set(),textures=new Set(),borrowed=new Set();
  const own=g=>(geometries.add(g),g),material=(c,o={})=>{const m=mat(c,o);materials.add(m);return m;};
  const render=(g,m,p,root=fixed,r=null)=>{const o=new T.Mesh(g,m);o.position.set(...p);if(r)o.rotation.set(...r);o.castShadow=o.receiveShadow=true;root.add(o);return o;};
- // BV1KPCyzhEmT 06:41, 07:29. The bed frames are pale beside the warmer tabletop.
- const woodMap=texture(256,512,(c,w,h)=>{
-  c.fillStyle='#e6e1d6';c.fillRect(0,0,w,h);
-  for(let i=0;i<108;i++){
-   const x=(i*37.71)%w;
-   c.strokeStyle=i%4?'rgba(74,44,21,.12)':'rgba(255,245,224,.27)';
-   c.lineWidth=i%9 ? .7+(i%3)*.4 : 4.2;
-   c.beginPath();c.moveTo(x,0);
-   c.bezierCurveTo(x+Math.sin(x*.07)*6,h*.3,x+Math.cos(x*.09)*8,h*.7,x,h);c.stroke();
-  }
- });
- textures.add(woodMap);woodMap.wrapS=woodMap.wrapT=T.MirroredRepeatWrapping;
- woodMap.repeat.set(2,1);woodMap.anisotropy=4;
- const plaidMap=finishes.cloth||texture(512,512,(c,w,h)=>{c.fillStyle='#839699';c.fillRect(0,0,w,h);for(let i=0;i<4;i++){const n=i*128;c.fillStyle='rgba(204,204,180,.42)';c.fillRect(n+8,0,49,h);c.fillRect(0,n+8,w,49);c.fillStyle='rgba(25,46,53,.68)';c.fillRect(n+72,0,24,h);c.fillRect(0,n+72,w,24);c.fillStyle='rgba(9,27,36,.80)';c.fillRect(n+101,0,5,h);c.fillRect(0,n+101,w,5);c.fillStyle='rgba(220,221,198,.72)';c.fillRect(n+111,0,3,h);c.fillRect(0,n+111,w,3);}for(let y=0;y<h;y+=4){c.fillStyle=y%8?'rgba(230,230,213,.045)':'rgba(15,34,38,.055)';c.fillRect(0,y,w,1);}});if(!finishes.cloth)textures.add(plaidMap);
- const tableWood=material('#a2765a',{map:finishes.veneer||woodMap,roughness:.48});
- const wood=material('#e6dbc8',{map:woodMap,roughness:.62}),cupboardWood=material('#af9674',{map:woodMap,roughness:.66}),endWood=material('#927b63',{roughness:.71}),bracket=material('#55594f',{metalness:.38,roughness:.55});
+ // Stream one set for all four rooms when this floor is first prepared.
+ // Keep the fallback if a request fails. Never change the source of a
+ // cloned fallback, since the other maps still share it.
+ let disposed=false;
+ const loader=typeof Image!=='undefined'&&typeof document!=='undefined'?new T.ImageLoader():null;
+ function tile(file,color,u,v,fallback){
+  const map=fallback?.clone()||texture(2,2,c=>{c.fillStyle=color;c.fillRect(0,0,2,2);});
+  textures.add(map);
+  map.name=file;map.colorSpace=T.SRGBColorSpace;
+  map.wrapS=map.wrapT=T.MirroredRepeatWrapping;
+  map.offset.set(0,0);map.repeat.set(u,v);map.anisotropy=4;
+  loader?.load(new URL('./assets/materials/'+file,import.meta.url).href,image=>{
+   if(disposed)return;
+   // A fallback might already be resident with a different texture size.
+   // Upload to new storage and swap every user of this tile together.
+   const next=new T.Texture(image);
+   next.name=map.name;next.colorSpace=map.colorSpace;
+   next.wrapS=map.wrapS;next.wrapT=map.wrapT;
+   next.repeat.copy(map.repeat);next.anisotropy=map.anisotropy;
+   for(const m of materials)if(m.map===map)m.map=next;
+   next.needsUpdate=true;
+   textures.add(next);textures.delete(map);map.dispose();
+  });
+  return map;
+ }
+ const woodMap=tile('dorm-ash393.webp','#d9cbb4',1.46,.81);
+ const plaidMap=tile('dorm-linen393.webp','#aba79d',1,1,finishes.cloth);
+ const tableWood=material('#a56f53',{map:woodMap,roughness:.44});
+ const wood=material('#efe3d7',{map:woodMap,roughness:.56}),cupboardWood=material('#bba58a',{map:woodMap,roughness:.6}),endWood=material('#927b63',{roughness:.71}),bracket=material('#55594f',{metalness:.38,roughness:.55});
  // The frame rails share their local Y axis with the posts even when
  // rotated. Author their UVs in metres before the room is batched. Cache
  // one UV layout per section without touching the global unit box.
@@ -64,11 +78,9 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
  });
  textures.add(pillowFabric);pillowFabric.wrapS=pillowFabric.wrapT=T.RepeatWrapping;pillowFabric.repeat.set(3,3);
  const mattressMat=material('#fffdf6',{map:plaidMap,roughness:.94,vertexColors:true}),pillowMat=material('#dad9d1',{map:pillowFabric,roughness:.98,vertexColors:true}),lampMat=material('#dbdad0',{roughness:.98});
- if(!finishes.cloth)plaidMap.wrapS=plaidMap.wrapT=T.RepeatWrapping;
- // A separate enclosed dormitory, not the classroom shell with beds pasted in.
- const floorMap=finishes.floor?.clone()||texture(512,512,(c,w,h)=>{c.fillStyle='#a6a7a1';c.fillRect(0,0,w,h);let seed=801;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);for(let i=0;i<2400;i++){const x=rand()*w,y=rand()*h,size=1+rand()*3;c.fillStyle=['#b7bdb8','#748282','#c4c6bc','#818d8b'][i%4];c.beginPath();c.moveTo(x,y);c.lineTo(x+size,y+.4);c.lineTo(x+size*.4,y+size);c.closePath();c.fill();}c.strokeStyle='#7e8988';c.lineWidth=1;c.strokeRect(.5,.5,w-1,h-1);});textures.add(floorMap);floorMap.wrapS=floorMap.wrapT=T.RepeatWrapping;floorMap.offset.set(0,0);
- const plasterMap=texture(256,256,(c,w,h)=>{c.fillStyle='#dfdaca';c.fillRect(0,0,w,h);for(let i=0;i<1800;i++){c.fillStyle=i%2?'rgba(95,95,81,.035)':'rgba(255,255,245,.05)';c.fillRect((i*83.7)%w,(i*37.41)%h,1+i%3,1);}});textures.add(plasterMap);
- const plaster=material('#fff',{map:plasterMap,roughness:.92}),trim=material('#5b7f79',{roughness:.72}),paint=material('#a8bdb9',{roughness:.62}),steel=material('#a2b0a6',{metalness:.28,roughness:.55}),blue=material('#497d83',{roughness:.68}),curtainMat=material('#43878b',{roughness:.96,side:T.DoubleSide});
+ const floorMap=tile('dorm-floor393.webp','#aba79d',4,6,finishes.floor);
+ const plasterMap=tile('dorm-plaster393.webp','#dfdaca',1,1);
+ const plaster=material('#f9fcff',{map:plasterMap,roughness:.92}),trim=material('#5b7f79',{roughness:.72}),paint=material('#a8bdb9',{roughness:.62}),steel=material('#a2b0a6',{metalness:.28,roughness:.55}),blue=material('#497d83',{roughness:.68}),curtainMat=material('#43878b',{roughness:.96,side:T.DoubleSide});
  const doors=new Map();
  const signalPlate=material('#b4241b',{roughness:.53}),shadowTrim=material('#32484b',{roughness:.75});
  const curtainGeo=own(new T.PlaneGeometry(.61,2.48,36,6));
@@ -87,9 +99,37 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
  const xs=DORM_ROOMS.map(room=>room.x),zs=DORM_ROOMS.map(room=>room.z);
  const rowX=Math.abs(DORM_BUNKS[0].z-DORM_ROOMS[0].z);
  const portals=new T.Vector4(Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs));
+ // Compress only the direct beam on close surfaces. Scale by incident
+ // light, before the final tone curve, so the pale grain and the dark
+ // lines inside the same pool of light stay distinguishable.
+ const torchResponse=`
+    float incident=reflectedLight.directDiffuse.g/max(.045,diffuseColor.g);
+    float falloff=1./(1.+.75*max(0.,incident-.55));
+    reflectedLight.directDiffuse*=falloff;
+    reflectedLight.directSpecular*=falloff;`;
  function roomBounce(surface,table=false){
   surface.onBeforeCompile=shader=>{
    shader.uniforms.dormPortals={value:portals};
+   if(surface===plaster){
+    // Project the limewash continuously in metres across unequal wall
+    // sections. All four rooms are axis-aligned after static batching.
+    shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
+     vec4 wp=vec4(position,1.);
+     vec3 wn=normal;
+     #ifdef USE_INSTANCING
+      wp=instanceMatrix*wp;
+      wn=mat3(instanceMatrix)*wn;
+     #endif
+     vec3 xyz=(modelMatrix*wp).xyz;
+     vec3 axis=abs(normalize(mat3(modelMatrix)*wn));
+     vMapUv=(axis.y>.5?xyz.xz:(axis.x>.5?xyz.zy:xyz.xy))*.78;`);
+   }
+   if(surface===wood||surface===cupboardWood||table){
+    // Varnish is slightly duller in the pores. Keep this response tied
+    // to the same grain sample even as the cupboard slides up.
+    shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+     roughnessFactor=clamp(roughnessFactor+(.56-sampledDiffuseColor.g)*.46,.32,.84);`);
+   }
    shader.vertexShader='varying vec3 dormLocal; uniform vec4 dormPortals;\n'+shader.vertexShader.replace('#include <worldpos_vertex>',`#include <worldpos_vertex>
     vec4 vertex=vec4(transformed,1.);
     #ifdef USE_INSTANCING
@@ -105,26 +145,18 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
     // the sides, with a narrow darker welt and blue checks on top.
     shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
      float belowTop=min(abs(dormLocal.y-${DORM_BEDS[0].supportHeight}),abs(dormLocal.y-${DORM_BEDS[1].supportHeight}));
-     // Preserve the woven flannel grain. The navy bands are grouped
-     // around the warp/weft lines, leaving a wide ivory field between.
-     vec2 weave=vMapUv*4.-.215;
-     vec2 q=abs(fract(weave+.5)-.5);
-     vec2 aa=clamp(fwidth(weave)*.55,.003,.18);
-     vec2 ink=(1.-smoothstep(.045-aa,.045+aa,q))*.91
-             +(1.-smoothstep(.018-aa,.018+aa,abs(q-.079)))*.72
-             +(1.-smoothstep(.012-aa,.012+aa,abs(q-.126)))*.66
-             +(1.-smoothstep(.009-aa,.009+aa,abs(q-.45)))*.36;
-     float coverage=1.-(1.-min(1.,ink.x))*(1.-min(1.,ink.y));
+     // Keep the actual yarn crossings and dyed checks. Only the side
+     // ticking and edge binding differ from the printed upper sheet.
      float yarn=dot(diffuseColor.rgb,vec3(.24,.61,.15));
-     vec3 check=mix(vec3(.82,.802,.725),vec3(.01,.026,.064),coverage);
-     check*=.72+.64*yarn;
+     vec3 check=diffuseColor.rgb*vec3(.86,.93,1.08);
      float sideBand=smoothstep(.025,.055,belowTop);
      float piping=1.-smoothstep(.002,.007,abs(belowTop-.029));
-     vec3 linen=vec3(.60,.60,.575)*(.80+.40*yarn-.19*ink.x);
+     vec3 linen=vec3(.55,.57,.56)*(.64+.41*yarn);
      diffuseColor.rgb=mix(mix(check,linen,sideBand),vec3(.012,.021,.025),piping);
      diffuseColor.rgb*=1.-.72*smoothstep(.214,.246,belowTop);`);
    }
    shader.fragmentShader='varying vec3 dormLocal;\n'+shader.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
+    ${torchResponse}
     float upwards=clamp(dot(normal,viewMatrix[1].xyz),0.,1.);
     float windowSide=smoothstep(.7,${d},dormLocal.z);
     float high=smoothstep(.18,1.92,dormLocal.y)*(1.-smoothstep(2.9,3.48,dormLocal.y));
@@ -200,6 +232,7 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
  }
  for(const surface of [wood,cupboardWood,endWood,mattressMat,pillowMat,lampMat,plaster,paint,curtainMat])roomBounce(surface);
  roomBounce(tableWood,true);
+ roomBounce(bracket);
  const glassMap=texture(64,128,(c,w,h)=>{
   const sky=c.createLinearGradient(0,0,0,h);
   sky.addColorStop(0,'#334b58');sky.addColorStop(.26,'#72949e');sky.addColorStop(.86,'#506e81');sky.addColorStop(1,'#2a4752');
@@ -209,7 +242,7 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
   c.fillStyle=edge;c.fillRect(0,0,w,h);
  });textures.add(glassMap);
  const sashMat=material('#385567',{roughness:.47});
- const floorGeo=own(new T.PlaneGeometry(w,d)),floorMat=material('#fff',{map:floorMap,roughness:.88}),ceilingMat=material('#748380',{roughness:.96}),pane=material('#cedee8',{map:glassMap,roughness:.34,transparent:true,opacity:.83,depthWrite:false,emissive:'#526d8e',emissiveMap:glassMap,emissiveIntensity:.16});
+ const floorGeo=own(new T.PlaneGeometry(w,d)),floorMat=material('#e6effc',{map:floorMap,roughness:.78}),ceilingMat=material('#748380',{roughness:.96}),pane=material('#cedee8',{map:glassMap,roughness:.34,transparent:true,opacity:.83,depthWrite:false,emissive:'#526d8e',emissiveMap:glassMap,emissiveIntensity:.16});
  // Cool, indirect window return on the unlit ceiling above the timber.
  ceilingMat.onBeforeCompile=shader=>{
   shader.fragmentShader=shader.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
@@ -217,9 +250,10 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
  };
  ceilingMat.customProgramCacheKey=()=> 'dorm-ceiling-return';
  // Use room-local metres for the feet of the table and the two opposing bunk rows.
- floorMap.repeat.set(4,6);
+
  floorMat.onBeforeCompile=shader=>{
   shader.fragmentShader=shader.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
+   ${torchResponse}
    vec2 roomUV=vMapUv/vec2(4.,6.);
    vec2 localXZ=vec2(abs(roomUV.x-.5)*${w},(1.-roomUV.y)*${d});
    vec2 desk=vec2(localXZ.x,abs(localXZ.y-${DORM_TABLE_Z}));
@@ -259,6 +293,7 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
    shader.fragmentShader=`varying vec3 dormPoint378;
     float dormEdge(vec2 pos,vec4 rect){return length(max(abs(pos-rect.xy)-rect.zw,vec2(0.)));}
     `+shader.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
+    ${torchResponse}
     vec3 pDorm=dormPoint378;
     float edgeDistance=${(hallWidth*.5).toFixed(3)}-abs(pDorm.x-${midX});
     float heightGlow=smoothstep(.01,1.20,pDorm.y)*(1.-smoothstep(2.58,4.50,pDorm.y));
@@ -400,28 +435,25 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
   cloth.setXYZ(i,x,y-.036*(1-(x/.24)**2),(.009+.008*v)*Math.cos(x*38+v)+.028*Math.exp(-((v-.09)**2)/.002));
  }
  towelGeo.computeVertexNormals();
- const doorPaint=material('#aec6c6',{roughness:.7}),doorDark=material('#466e75',{roughness:.68}),doorMetal=material('#b2beb6',{roughness:.44,metalness:.5}),numberGeo=own(new T.PlaneGeometry(.69,.69));
- // Both faces share a single night pane. Cut the vision opening through
- // the paint and trim so a closed leaf still shows the dim space beyond.
- function piercedPanel(width,height,depth,centreY,holeW,holeH){
-  const outline=new T.Shape(),hole=new T.Path(),x=width/2,y=height/2;
-  outline.moveTo(-x,-y);outline.lineTo(-x,y);outline.lineTo(x,y);outline.lineTo(x,-y);outline.closePath();
-  const u=holeW/2,a=centreY-holeH/2,b=centreY+holeH/2;
-  hole.moveTo(-u,a);hole.lineTo(u,a);hole.lineTo(u,b);hole.lineTo(-u,b);hole.closePath();
-  outline.holes.push(hole);
-  return own(new T.ExtrudeGeometry(outline,{depth,bevelEnabled:false}).translate(0,0,-depth/2));
- }
- const doorLeaf=piercedPanel(1.6,3.04,.05,.6,1.07,1.14),doorBead=piercedPanel(1.08,1.15,.076,0,.94,1.01);
- for(const panel of [doorPaint,doorDark,doorMetal,blue])hallReturn(panel,'door');
- // Keep the night bounce on painted metal and fabric, including the
- // thermos and towel. Their detail follows the existing lighting shader.
- for(const m of [doorPaint,doorDark,paint,trim,sashMat,blue,enamel,aqua,...cups])surfaceDetail(m,'enamel');
- for(const m of [bracket,steel,doorMetal])surfaceDetail(m,'steel',1,.72);
+ const doorMetal=material('#b2beb6',{roughness:.44,metalness:.5}),numberGeo=own(new T.PlaneGeometry(.69,.69));
+ // Preserve the room's own night reflections through both openings.
+ const edge=material('#aabdbb',{metalness:.18,roughness:.49}),seal=material('#455c5a',{roughness:.8});
+ const {schoolDoorLeaf,leafEnamel,schoolJamb}=createSchoolDoorLeaf({
+  texture,mat:material,assets:geometries,rounded,seal,edge,frostedGlass:pane,thickness:.05,
+  B:(m,p,s,parent)=>box(m,p,s,null,parent),
+  mesh:(g,m,p,s,r,parent)=>{const part=render(g,m,p,parent,r);part.scale.set(...s);return part;}
+ });
+ textures.add(leafEnamel.map);
+ for(const panel of [leafEnamel,schoolJamb,seal,edge,doorMetal,blue])hallReturn(panel,'door');
+ surfaceDetail(leafEnamel,'enamel',.34);
+ surfaceDetail(seal,'rubber',.8);
+ for(const m of [paint,trim,sashMat,blue,enamel,aqua,...cups])surfaceDetail(m,'enamel');
+ for(const m of [bracket,steel,doorMetal,edge])surfaceDetail(m,'steel',1,.72);
  for(const m of [hallWood,inset])surfaceDetail(m,'oak',.50,.43);
  surfaceDetail(endWood,'oak',1.16,.86);
  for(const m of [wood,cupboardWood,tableWood])surfaceDetail(m,'polymer',.6);
  surfaceDetail(curtainMat,'fabric',1.15);
- surfaceDetail(mattressMat,'fabric',.72);
+ surfaceDetail(mattressMat,'fabric',.38);
  surfaceDetail(pillowMat,'fabric',.65);
  for(const room of DORM_ROOMS){
   const interior=new T.Group();interior.name='dorm-interior-'+room.id;interior.position.set(room.x,0,room.z);interior.rotation.y=room.yaw;fixed.add(interior);
@@ -431,10 +463,14 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
   for(const x of[-3.085,3.085])box(trim,[x,.09,d/2],[.03,.18,d],null,interior);
   box(trim,[0,.09,d-.015],[w,.18,.03],null,interior);
   for(const x of[-1.95,1.95]){box(trim,[x,.09,.015],[2.3,.18,.03],null,interior);}
-  for(const x of[-.835,.835])box(blue,[x,1.53,-.1],[.07,3.06,.25],null,interior);box(blue,[0,3.065,-.1],[1.74,.07,.25],null,interior);
-  for(const x of[-.77,.77])box(blue,[x,3.27,-.10],[.06,.36,.20],null,interior);
-  box(blue,[0,3.417,-.10],[1.48,.066,.20],null,interior);
-  const transom=box(pane,[0,3.242,-.10],[1.48,.284,.012],null,interior);
+  // Match the classroom metal returns but keep the dorm's lower ceiling,
+  // 1.60 m clear opening, fixed transom and existing hinge clearance.
+  // Cover 4 mm of each reveal so the wall cannot flicker through the jamb.
+  for(const x of[-.8235,.8235])box(schoolJamb,[x,1.53,-.1],[.055,3.06,.24],null,interior);
+  box(schoolJamb,[0,3.095,-.1],[1.702,.07,.24],null,interior);
+  for(const x of[-.77,.77])box(schoolJamb,[x,3.255,-.10],[.06,.25,.16],null,interior);
+  box(schoolJamb,[0,3.415,-.10],[1.60,.07,.16],null,interior);
+  const transom=box(pane,[0,3.255,-.10],[1.48,.25,.03],null,interior);
   transom.name='dorm-transom-'+room.id;transom.castShadow=false;
   for(const x of[-3.075,3.075])box(trim,[x,3.402,d/2],[.05,.096,d],null,interior);
   for(const z of[.026,d-.026])box(trim,[0,3.402,z],[6.10,.096,.052],null,interior);
@@ -482,13 +518,10 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
   const numberMap=texture(256,256,(c,w,h)=>{c.clearRect(0,0,w,h);c.strokeStyle=c.fillStyle='#fcfff6';c.beginPath();c.arc(w/2,h/2,116,0,Math.PI*2);c.lineWidth=8;c.stroke();c.font='bold 166px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(String(room.id),w/2,h/2+5);});textures.add(numberMap);
   render(numberGeo,hallReturn(material('#fff',{map:numberMap,transparent:true,roughness:.84,depthWrite:false}),'number'),[room.id===2?-1.22:1.22,2.33,-.214],interior,[0,Math.PI,0]).name='dorm-number-'+room.id;
   const pose=dormDoorPose(room.id),hinge=new T.Group();hinge.name='dorm-room-door-hinge-'+room.id;hinge.position.set(pose.x,pose.y,pose.z);hinge.rotation.y=pose.angle;group.add(hinge);
-  const panel=render(doorLeaf,doorPaint,[.8,1.52,0],hinge);panel.name='dorm-room-door-'+room.id;
-  render(doorBead,doorDark,[.8,2.12,0],hinge);
-  box(pane,[.8,2.12,0],[.94,1.01,.012],null,hinge).castShadow=false;
-  for(const side of[-1,1]){
-   box(doorDark,[.8,.53,side*.029],[1.19,.57,.016],null,hinge);box(doorPaint,[.8,.53,side*.042],[1.06,.44,.012],null,hinge);
-   rounded(doorMetal,[1.42,1.12,side*.063],[.06,.25,.06],.012,null,hinge);rounded(doorDark,[1.34,1.16,side*.10],[.2,.035,.04],.009,null,hinge);
-  }
+  // The shared leaf runs along local +Z. The dorm opens along +X.
+  const leaf=new T.Group();leaf.rotation.y=Math.PI/2;hinge.add(leaf);
+  const panel=schoolDoorLeaf(leaf,1.60,3.04);
+  panel.name='dorm-room-door-'+room.id;
   hinge.traverse(o=>{o.userData.animated=true;o.userData.interaction='dorm-door';o.userData.roomId=room.id;});
   doors.set(room.id,{group:hinge,panel,target:hinge,open:1});
  }
@@ -511,7 +544,7 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
     pos.push(x,y,z);
     // Continue the plaid down the vertical faces in metres, so the same
     // check keeps its size across the top, the rolled rim and the side.
-    const repeat=width>1?.80:1;
+    const repeat=width>1?1.63:1;
     uv.push(repeat*(x+nx*(top-y)),repeat*(z+nz*(top-y)));
     colors.push(tone,tone,tone);
     if(row){
@@ -595,6 +628,7 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
   const pose=dormCabinetDoorPose(bed.id),door=new T.Group();
   door.name='dorm-cabinet-slide-'+bed.id;door.position.set(pose.x,pose.y,pose.z);door.rotation.y=pose.angle;group.add(door);
   const panel=timberBox([0,c.height/2,0],[c.width,c.height,c.doorDepth],null,door,cupboardWood);
+  panel.geometry=own(panel.geometry.clone());
   panel.name='dorm-cabinet-door-'+bed.id;
   panel.userData={animated:true,bedId:bed.id,seatId:bed.id,cabinetId:bed.id,interaction:'cabinet'};
   // Keep the pull at a fixed offset above the moving lower edge.
@@ -615,7 +649,6 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
  }
  fixed.traverse(o=>{if(o.isMesh&&!geometries.has(o.geometry))borrowed.add(o.geometry);});
  if(bakeStatic){bakeStatic(fixed);fixed.traverse(o=>{if(o.isMesh&&!borrowed.has(o.geometry))geometries.add(o.geometry);});}
- let disposed=false;
  return{group,beds,seats:beds,cabinets,doors,solids:DORM_SOLIDS,walkSolids:DORM_WALK_SOLIDS,
   update(state={},dt=0){
    if(disposed)return;const people=[...(state.students||[]),...(state.player?[state.player]:[])];
@@ -628,7 +661,15 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
     const pose=dormCabinetDoorPose(id,c.open);
     c.door.position.y=pose.y;
     c.panel.position.y=pose.height/2;
-    c.panel.scale.y=pose.height;
+    if(c.panel.scale.y!==pose.height){
+     // The shutter retracts into a track. Crop the grain along with the
+     // top of the board rather than compressing it on the moving front.
+     c.panel.scale.y=pose.height;
+     const {uv,normal,position}=c.panel.geometry.attributes;
+     for(let i=0;i<uv.count;i++)if(Math.abs(normal.getY(i))<.5)
+      uv.setY(i,(position.getY(i)+.5)*pose.height);
+     uv.needsUpdate=true;
+    }
    }
   },
   dynamicSolids(){return[...[...cabinets].flatMap(([id,c])=>dormCabinetDoorSolids(id,c.open)),...[...doors].flatMap(([id,d])=>dormDoorSolids(id,d.open))];},
