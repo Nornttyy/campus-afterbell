@@ -1,18 +1,27 @@
 import * as T from './vendor/three.module.js';
 import {GROUND_ITEM_ANCHOR} from './ground-item-size191.js?v=campus-274&rev=274';
-import {coolerPoint,GROUND_ITEM_SCALE} from './field-items116.js?v=campus-337&rev=372';
+import {coolerPoint,GROUND_ITEM_SCALE} from './field-items116.js?v=campus-337&rev=373';
 import {createDeskItem,setWasteModel} from './game-actors.js?v=campus-334&rev=362';
 import {restDeskItem} from './prop-assets.js?v=campus-83';
 import {setDish} from './hotpot-food94.js?v=campus-94&rev=206';
 
-function stockModel(kind,dish,onGround=false){
+function stockModel(kind,dish,onGround=false,scale=GROUND_ITEM_SCALE){
  const mesh=createDeskItem(kind);
  if(kind==='foodWaste'){setWasteModel(mesh,dish);kind=dish==='banana'?'bananaPeel':mesh.userData.wasteKind;}
  if(mesh.userData.foodStyle&&dish)setDish(mesh,dish);
  if(['gum','chips','noodles'].includes(kind))mesh.rotation.x=Math.PI/2;
  else if(!['plunger','burger','lunch','hotpotPlate','hotpotBite'].includes(kind))mesh.rotation.x=-Math.PI/2;
  if(onGround){
-  mesh.scale.multiplyScalar(GROUND_ITEM_SCALE);
+  mesh.scale.multiplyScalar(scale);
+  if(kind==='plunger'&&scale===1){
+   // Show the outside of the rubber bell, including the thin flared lip.
+   const bell=mesh.children.find(o=>o.geometry?.type==='LatheGeometry');
+   if(bell){
+    bell.material=bell.material.clone();
+    bell.material.side=T.DoubleSide;
+    bell.material.color.set('#cb393c');
+   }
+  }
   mesh.updateMatrixWorld(true);
   const bounds=new T.Box3().setFromObject(mesh,true);
   mesh.position.x-=(bounds.min.x+bounds.max.x)/2;mesh.position.z-=(bounds.min.z+bounds.max.z)/2;
@@ -26,15 +35,17 @@ export function looseItemView(scene,lightModel){
  const roots=new Map(),templates=new Map(),group=new T.Group();scene.add(group);
  return {
   get:id=>roots.get(id)?.root,
-  update(items=[]){
+  update(items=[],map){
    const present=new Set();
    for(const item of items){
     present.add(item.id);
-    const key=item.action+':'+(item.dish||'');let record=roots.get(item.id);
+    // Mounted school plungers already have the dimensions of the hand tool.
+    const scale=map==='toilet'&&item.action==='plunger'?1:GROUND_ITEM_SCALE;
+    const key=item.action+':'+(item.dish||'')+':'+scale;let record=roots.get(item.id);
     if(record?.key!==key){
      record?.root.removeFromParent();
      if(!templates.has(key)){
-      const template=stockModel(item.action,item.dish,true);lightModel?.(template);templates.set(key,template);
+      const template=stockModel(item.action,item.dish,true,scale);lightModel?.(template);templates.set(key,template);
      }
      const root=new T.Group();root.name='loose-'+item.action;root.add(templates.get(key).clone(true));group.add(root);
      record={root,key};roots.set(item.id,record);

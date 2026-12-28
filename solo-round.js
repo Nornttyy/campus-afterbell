@@ -1,9 +1,9 @@
-import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-337&rev=372';
-import {ClassroomRound} from './classroom-rules.js?v=campus-337&rev=372';
-import {TeacherRound} from './teacher-rules.js?v=campus-337&rev=372';
-import {playableCampusMap} from './campus-destinations.js?v=campus-334&rev=372';
-import {updateLayoutDoors,campusFloor} from './classroom-layout.js?v=campus-334&rev=372';
-import {transferLiftPose,createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-334&rev=372';
+import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-337&rev=373';
+import {ClassroomRound} from './classroom-rules.js?v=campus-337&rev=373';
+import {TeacherRound} from './teacher-rules.js?v=campus-337&rev=373';
+import {playableCampusMap} from './campus-destinations.js?v=campus-334&rev=373';
+import {updateLayoutDoors,campusFloor} from './classroom-layout.js?v=campus-334&rev=373';
+import {transferLiftPose,createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-334&rev=373';
 const elevatorRound=Base=>class extends Base{
  reset(seed){
   const appearance=this.teacher?.appearance;

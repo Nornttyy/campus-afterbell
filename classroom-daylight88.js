@@ -1,9 +1,9 @@
-import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-297&rev=372';
+import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-297&rev=373';
 import * as T from './vendor/three.module.js';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=360';
 import {SERVING_SOLIDS} from './upper-floors85.js?v=campus-296&rev=296';
-import {toiletPlanForSeats,TOILET_STALL_SIZE,stallPoint} from './toilet-layout70.js?v=campus-299&rev=334';
-import {CLASSROOM,CLASS_TURN,PODIUM,CORRIDOR,OFFICE,teachingRoomHeight,hasWideCourtyard,floorTiles} from './classroom-layout.js?v=campus-334&rev=372';
+import {toiletPlanForSeats,TOILET_STALL_SIZE,stallPoint} from './toilet-layout70.js?v=campus-299&rev=373';
+import {CLASSROOM,CLASS_TURN,PODIUM,CORRIDOR,OFFICE,teachingRoomHeight,hasWideCourtyard,floorTiles} from './classroom-layout.js?v=campus-334&rev=373';
 // The three colour channels store window bounce near the floor, window bounce
 // at eye height, and light near the suspended tubes in each room. One bilinear
 // lookup covers the architecture on both desktop and touch devices.
@@ -155,14 +155,14 @@ function makeSeatShade(assets){
     // A joined enclosure has one area of soft shade. Overlapping one
     // footprint per bowl would imply partitions through the shared space.
     if(s.id!==s.groupStart)continue;
-    const center=stallPoint(s,(s.groupSize-1)*TOILET_STALL_SIZE.width/2,0);
-    footprint(center.x,center.z,s.yaw,TOILET_STALL_SIZE.width*(s.groupSize*.5-.08),TOILET_STALL_SIZE.depth*.36,.23,.59);
+    const center=stallPoint(s,(s.groupSize-1)*TOILET_STALL_SIZE.width/2,-.25);
+    footprint(center.x,center.z,s.yaw,TOILET_STALL_SIZE.width*(s.groupSize*.5-.08),TOILET_STALL_SIZE.depth*.36,.23,.49);
    }
    for(const part of plan.solids){
     if(part.minY>.2)continue;
     const atFloor=part.minY===0;
     footprint((part.minX+part.maxX)*.5,(part.minZ+part.maxZ)*.5,0,
-     (part.maxX-part.minX)*.5,(part.maxZ-part.minZ)*.5,atFloor?.60:.32,atFloor?.19:.44);
+     (part.maxX-part.minX)*.5,(part.maxZ-part.minZ)*.5,atFloor?.60:.32,atFloor?.19:.34);
    }
    texture.needsUpdate=true;
    return;
@@ -373,8 +373,8 @@ const finishes={
   roughnessFactor=.48;`,
  toiletFloor:`vec2 tileUV=(p88.xz-vec2(${f(CLASSROOM.minX)},${f(CLASSROOM.minZ)}))/vec2(${f(CLASSROOM.maxX-CLASSROOM.minX)},${f(CLASSROOM.maxZ-CLASSROOM.minZ)});
   float underPanel=texture2D(seatShade,tileUV).r;
-  diffuseColor.rgb*=mix(vec3(.89,.907,.977),vec3(1.04,1.04,1.05),day88)*(1.-.89*underPanel);`,
- toiletPanel:`float rim=smoothstep(.22,1.98,p88.y);
+  diffuseColor.rgb*=mix(vec3(.92,.95,1.015),vec3(1.04,1.04,1.08),day88)*(1.-.78*underPanel);`,
+ toiletPanel:`float rim=smoothstep(.22,2.24,p88.y);
   diffuseColor.rgb*=mix(vec3(.72,.76,.815),vec3(1.14,1.15,1.175),rim)*mix(.9,1.04,day88);`,
  fixture:`float aperture=windowTransmission94(p88,2.8);
   float facesWindow=max(0.0,dot(normal,mat3(viewMatrix)*directionToSun));

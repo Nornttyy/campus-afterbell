@@ -1,7 +1,7 @@
 import {platformGeometry,platformFinish} from './teaching-platform336.js?v=campus-336&rev=347';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {courtyardBlocks,createCampusSkyline} from './campus-skyline284.js?v=campus-284&rev=284';
-import {createWallFinish} from './wall-finish190.js?v=campus-296&rev=296';
+import {createWallFinish,drawWashroomTiles} from './wall-finish190.js?v=campus-296&rev=373';
 import {DORM_CORRIDOR_SOLIDS} from './dorm-layout70.js?v=campus-299&rev=334';
 import {createBoardInk} from './board-ink93.js?v=campus-93&rev=196';
 import {makeOfficeFloor,fitOfficeInterior,staffroomFinish} from './staff-office92.js?v=campus-289&rev=334';
@@ -10,13 +10,13 @@ import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSnapshot} from './school-door-motion65.js?v=campus-92&rev=334';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
-import {createCampusWallProps} from './campus-wall-props54.js?v=campus-334&rev=372';
-import {buildDesktop55} from './computer-hardware55.js?v=campus-334&rev=372';
+import {createCampusWallProps} from './campus-wall-props54.js?v=campus-334&rev=373';
+import {buildDesktop55} from './computer-hardware55.js?v=campus-334&rev=373';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-270&rev=270';
 import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-290&rev=346';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=372';
-import {CLASS_TURN,turnedClass,hasWideCourtyard,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-334&rev=372';
-import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-334&rev=372';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=373';
+import {CLASS_TURN,turnedClass,hasWideCourtyard,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-334&rev=373';
+import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-334&rev=373';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=334';
 const [OFFICE_DESK]=OFFICE_DESKS,[OFFICE_CHAIR]=OFFICE_CHAIRS;
 
@@ -120,7 +120,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  });
  const seal=mat('#455c5a',{roughness:.8}),recess=mat('#879b95',{roughness:.82}),skirting=mat('#667d6c',{roughness:.72});
  const wallGreen=mat('#e3e2d3',{roughness:.78});addWallContact(cream);addWallContact(wallGreen);
- const finish=createWallFinish(assets,{minX:CLASSROOM.minX-.12,maxX:CORRIDOR.maxX+.02,minZ:CORRIDOR.minZ,maxZ:CORRIDOR.maxZ});finish.bind(cream);finish.bind(wallGreen);
+ const finish=createWallFinish(assets,{minX:CLASSROOM.minX-.12,maxX:CORRIDOR.maxX+.02,minZ:CORRIDOR.minZ,maxZ:CORRIDOR.maxZ},CLASSROOM);finish.bind(cream);finish.bind(wallGreen);
  // The apron and header meet the piers on the same plane, with the
  // same plaster coordinates. Only the narrow reveal falls into shade.
  const revealPaint=mat(cream.color,{map:cream.map??null,bumpMap:cream.bumpMap,bumpScale:cream.bumpScale,
@@ -151,6 +151,8 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  }
  const ceilingMaterial=new T.MeshStandardMaterial({color:'#dfd2c7',roughness:.93});materials.add(ceilingMaterial);
  const curtains=[],openings=[],hallLampCenters=[],sky=new T.MeshBasicMaterial({color:'#c9e8f5'});materials.add(sky);
+ const washGlass=mat('#50d6e0',{emissive:'#2fbfc7',emissiveIntensity:.22,transparent:true,opacity:.71,depthWrite:false,roughness:.26});
+ const washSteel=mat('#293f46',{roughness:.51,metalness:.1});
  const facades=[new T.Group(),new T.Group(),new T.Group(),new T.Group()];facades[0].name='high-classroom-windows';facades[1].name='tiered-low-classroom-windows';scene.add(...facades);facades[2].name='toilet-clerestory-windows';facades[3].name='hotpot-window-piers';for(const facade of facades.slice(1))facade.visible=false;
  // Kept detached until the caller has baked the common enclosure. They are
  // baked separately, then attached back to it so its menu cutaway still works.
@@ -262,6 +264,15 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   windowWall(parent,x,z,width,0,bottom-.036,inward,true);
   windowWall(parent,x,z,width,top+.036,CEILING_HEIGHT,inward,false);
   const pitch=width/lights;
+  // These short fixed panes have one dark crossbar and a narrow transom.
+  // Keep the same clear opening and daylight mask as the wall above the stalls.
+  if(clerestory){
+   for(let i=0;i<=lights;i++)B(washSteel,[x+.073,mid,z-width/2+i*pitch],[.087,height+.072,.043],parent);
+   for(const y of [bottom,transom,top])B(washSteel,[x+.069,y,z],[.086,.049,width+.044],parent);
+   const pane=B(washGlass,[x+.048,mid,z],[.012,height,width],parent);
+   pane.castShadow=false;pane.name='clear-exterior-pane';
+   return;
+  }
   // The transmission mask already contains these meeting rails. Keep
   // their visible extrusions, but do not cast a second, solid grid on
   // top of the filtered one. Outer jambs still cast onto the reveals.
@@ -270,8 +281,8 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   for(const y of [bottom,transom,top])profile(x,y,z,width+.11,false,inward,y===transom?dividers:parent);
   // Alternate pairs share one sill and header. Offset the
   // sliding tracks in depth so their overlap and seals are readable obliquely.
-  const slim=regular||clerestory;
-  const rail=clerestory?.045:slim?.068:.10,offset=slim?.060:.085,upperInset=slim?.060:.080;
+  const slim=regular;
+  const rail=slim?.068:.10,offset=slim?.060:.085,upperInset=slim?.060:.080;
   const rows=[[bottom+offset,transom-upperInset,false],[transom+offset,top-upperInset,true]];
   for(let i=0;i<lights;i++)for(const [low,high,isTop]of rows){
    const bay=i%2,zz=z-width/2+(i+.5)*pitch;
@@ -289,7 +300,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
     B(sashPaint,[px-inward*.0025,y,zz],[.052,rail,paneWidth-rail],trim);
    }
    const pane=B(side===1?(isTop?upperGlass:frostedGlass):glass,[px-inward*.010,cy,zz],[.012,paneHeight-rail+.004,paneWidth-rail+.004],parent);pane.castShadow=false;pane.name=side===1?'pale-blue-interior-pane':'clear-exterior-pane';
-   if(!isTop&&!clerestory){rounded(frameGroove,[px+inward*.052,cy-.07,zz+(bay===0?1:-1)*(paneWidth/2-.07)],[.030,.13,.022],.005,null,parent);for(const track of [-.025,.025])B(frameGroove,[x+inward*(.035+track),bottom+.034,zz],[.008,.008,paneWidth],parent);}
+   if(!isTop){rounded(frameGroove,[px+inward*.052,cy-.07,zz+(bay===0?1:-1)*(paneWidth/2-.07)],[.030,.13,.022],.005,null,parent);for(const track of [-.025,.025])B(frameGroove,[x+inward*(.035+track),bottom+.034,zz],[.008,.008,paneWidth],parent);}
   }
   // Continuous folded sill with a rolled leading edge. Join each jamb to
   // its narrow reveal instead of leaving the sliding track inside the wall.
@@ -406,6 +417,20 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  strip(westWallX,-.59,.20,19.22,room,true,ceilingRig);
  // Pale blue internal panes read as glass without opening an unreal sightline
  // through every lower panel. Masonry sections include the interaction bell.
+ const railPaint=mat('#157668',{roughness:.63}),basePaint=mat('#7d8d85',{roughness:.78});
+ // The rail returns into the door jambs. Stop the top edge at each actual
+ // sill on the corridor wall so the low glazing and the bell remain usable.
+ function tileTrim(x,z,length,side,cap=true,base=true){
+  const strip=(material,y,height,depth)=>B(material,[x,y,z],
+   side?[depth,height,length]:[length,height,depth],facades[2]);
+  if(cap){
+   strip(railPaint,1.203,.13,.079).name='washroom-dado-rail';
+   strip(railPaint,1.259,.013,.091);
+  }
+  if(base)strip(basePaint,.069,.135,.083).name='washroom-skirt';
+ }
+ for(const end of [CLASSROOM.minZ+.006,CLASSROOM.maxZ-.006])tileTrim(classMidX,end,classWidth,false);
+ tileTrim(CLASSROOM.minX+.004,noticeZ,CLASSROOM.maxZ-CLASSROOM.minZ-.09,true);
  for(const p of PARTITIONS){
   const windows=p.minZ<bellZ&&p.maxZ>bellZ?[[p.minZ+.28,bellZ-1.46],[bellZ+1.05,p.maxZ-.44]]:[];
   let edgeZ=p.minZ;
@@ -417,6 +442,14 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   B(cream,[7.30,wallY,(edgeZ+p.maxZ)/2],[.20,wallHeight,p.maxZ-edgeZ],enclosure);
   // A real surface lip, not a second face exactly on the plaster plane.
   B(skirting,[7.30,.065,(p.minZ+p.maxZ)/2],[.224,.13,p.maxZ-p.minZ],enclosure).name='partition-base-trim';
+  let start=Math.max(CLASSROOM.minZ+.045,p.minZ+.055);
+  const end=Math.min(CLASSROOM.maxZ-.045,p.maxZ-.055);
+  tileTrim(CLASSROOM.maxX,(start+end)/2,end-start,true,false);
+  const panes=openings.filter(o=>o.side===1&&o.facade===2&&o.minZ>start&&o.maxZ<end);
+  for(const {minZ:lo,maxZ:hi} of [...panes,{minZ:end,maxZ:end}]){
+   tileTrim(CLASSROOM.maxX,(start+lo)/2,lo-start,true,true,false);
+   start=hi;
+  }
  }
  strip(7.30,-.59,.20,19.22,enclosure,false,ceilingRig);
  const markDynamic=g=>g.traverse(o=>{if(o.isMesh)o.userData.animated=true;});
@@ -611,7 +644,31 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  const stageGrain=platformFinish(mat('#efdbc5',{map:surfaces?.veneer||woodGrain,roughness:.65,vertexColors:true}),PODIUM,LECTERN,false,classPane);
  const stageGeo=platformGeometry(PODIUM);
  assets.add(stageGeo);
- mesh(stageGeo,stageGrain,[0,0,0],[1,1,1],null,teachingFixtures).name='classroom-maple-landing';
+ const landing=mesh(stageGeo,stageGrain,[0,0,0],[1,1,1],null,teachingFixtures);
+ landing.name='classroom-maple-landing';
+ markDynamic(landing);
+ // The washroom steps in the 02:06 view have the same small tiles as
+ // the aisle and a dark nosing. Retain the actual podium profile and its
+ // walkable height. Replace only the UVs and the maple board colours.
+ const tileSteps=stageGeo.clone();assets.add(tileSteps);
+ const stepTiles=texture(256,256,drawWashroomTiles);
+ stepTiles.wrapS=stepTiles.wrapT=T.RepeatWrapping;
+ const stepFinish=mat('#c6c5c6',{map:stepTiles,roughness:.83,vertexColors:true});
+ const {position:stepP,uv:stepUV,normal:stepN,color:stepC}=tileSteps.attributes;
+ for(let i=0;i<stepP.count;i++){
+  const x=stepP.getX(i),y=stepP.getY(i),z=stepP.getZ(i);
+  const flat=stepN.getY(i)>.99;
+  // Keep the 250 mm grid in register when the teaching end turns.
+  const u=!flat&&Math.abs(stepN.getX(i))>.5?CLASS_TURN.z-z-CLASSROOM.minZ:CLASS_TURN.x-x-CLASSROOM.minX;
+  stepUV.setXY(i,u/2,flat?(z-CLASS_TURN.z+CLASSROOM.maxZ)/2:y/2);
+  // Each quad of the stepped profile has independent corners. Give the
+  // whole bevel a single tone, regardless of the original plank stain.
+  const q=i-i%4,cy=(stepP.getY(q)+stepP.getY(q+2))*.5,cz=(stepP.getZ(q)+stepP.getZ(q+2))*.5;
+  const border=flat?cy>PODIUM.height-.001&&cz<PODIUM.front+.04:
+    cy%(PODIUM.height/2)>(PODIUM.height/2)-.02;
+  const shade=border?.14:flat?1:.69;
+  stepC.setXYZ(i,shade,shade,shade);
+ }
  const lx=(LECTERN.minX+LECTERN.maxX)/2,lz=(LECTERN.minZ+LECTERN.maxZ)/2;
  const lectern=placeFurniture67(teachingFixtures,'cabinet',lx,0,lz);
  if(lectern)lectern.traverse(o=>{
@@ -1189,6 +1246,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  for(const m of [...books,cardboard])surfaceDetail(m,'paper',1.18,1.45);
  surfaceDetail(riser,'stone',.91);
  const daylight=createClassroomDaylight(openings,hallLampCenters,assets,classroomLamps);
+ daylight.bind(stepFinish,'toiletFloor');
  assets.add(daylight.seatShade);assets.add(daylight.sky);assets.add(daylight.afternoonSky);assets.add(daylight.fieldSky);assets.add(daylight.coachSky);assets.add(daylight.coolSky);
  for(const m of [cream,wallGreen,revealPaint])daylight.bind(m,'wall');
  daylight.bind(doorPane,'glass');
@@ -1426,7 +1484,10 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    mural.scale.set(ordinary ? .92 : 1,ordinary ? .88 : 1,1);
    mural.position.set(ordinary ? -.106 : 0,ordinary ? .22 : 0,0);
    certificates.position.set(ordinary ? -.015 : 0,ordinary ? -.148 : 0,0);
-   endDado.visible=!ordinary;
+   const washroom=mapKind(map)==='toilet';
+   endDado.visible=!ordinary&&!washroom;
+   landing.geometry=washroom?tileSteps:stageGeo;
+   landing.material=washroom?stepFinish:stageGrain;
    campusWallProps.ordinaryFront.visible=ordinary;
    // The slab still casts sunlight onto the room. Its indoor face is lit by
    // window bounce and the tubes; sampling its own sun shadow made it ripple.
