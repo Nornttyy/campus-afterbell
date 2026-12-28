@@ -246,18 +246,46 @@ function complexionShader(shader,role,profile){
   #ifdef CAMPUS_DAY_LIGHT
    ${hairLight(role,profile)}
    ${adult?`
-    if(abs(skinPoint.w)<.5 && skinPoint.y>400. && skinPoint.y<700.){
-     float collar=smoothstep(607.,688.,skinPoint.y)*(1.-smoothstep(19.,94.,abs(skinPoint.x)));
-     vec3 shirtN=normalize(classroomNormalV);
-     float key=dot(shirtN,mat3(viewMatrix)*campusActorSunDir)+.26*dot(shirtN,viewMatrix[1].xyz);
-     vec3 clothLight=mix(vec3(.48,.53,.60),vec3(.79,.81,.84),smoothstep(-.75,.95,key));
-     outgoingLight*=mix(vec3(1.),clothLight*(1.-.33*collar),smoothstep(400.,440.,skinPoint.y));
+    if(abs(skinPoint.w)<.5 && skinPoint.y>105. && skinPoint.y<700.){
+     if(skinPoint.y>400.){
+      float collar=smoothstep(607.,688.,skinPoint.y)*(1.-smoothstep(19.,94.,abs(skinPoint.x)));
+      vec3 shirtN=normalize(classroomNormalV);
+      float key=dot(shirtN,mat3(viewMatrix)*campusActorSunDir)+.26*dot(shirtN,viewMatrix[1].xyz);
+      vec3 clothLight=mix(vec3(.48,.53,.60),vec3(.79,.81,.84),smoothstep(-.75,.95,key));
+      outgoingLight*=mix(vec3(1.),clothLight*(1.-.33*collar),smoothstep(400.,440.,skinPoint.y));
+     }
+     // Neutral cotton and cooler charcoal trousers. Only the light
+     // panels receive the cotton tint, leaving the tie and pen alone.
+     float cotton=smoothstep(.20,.50,diffuseColor.g);
+     vec3 tint=mix(vec3(.74,.87,1.01),vec3(.855,.895,.925),cotton);
+     outgoingLight*=mix(vec3(1.),tint,max(cotton,1.-smoothstep(445.,480.,skinPoint.y)));
     }`:`
     if(pattern300.w>0.){
      float shoulder=smoothstep(510.,619.,skinPoint.y)*(1.-smoothstep(44.,115.,abs(skinPoint.x)));
-     float facing=dot(normalize(classroomNormalV),mat3(viewMatrix)*campusActorSunDir);
-     float sky=smoothstep(-.84,1.,facing+.32*dot(normalize(classroomNormalV),viewMatrix[1].xyz));
+     vec3 clothNormal=normalize(classroomNormalV);
+     float facing=dot(clothNormal,mat3(viewMatrix)*campusActorSunDir);
+     float clothUp=dot(clothNormal,viewMatrix[1].xyz);
+     float sky=smoothstep(-.84,1.,facing+.32*clothUp);
      outgoingLight*=mix(vec3(.63,.68,.79),vec3(1.05,1.06,1.045),sky)*(1.-.3*shoulder);
+     // The pattern moves with the garment. Keep the ankle trim, shoes
+     // and workshop costumes out of the daylight fabric adjustment.
+     float school=(1.-clubJacket)*(1.-max(0.,faceMask300.x)*castInk)*smoothstep(118.,123.,pattern300.y*640.);
+     float windowShare=actorWindowsOn?1.:(actorCoachDeck>0. ? .42 : 0.);
+     vec3 dye=diffuseColor.rgb/max(pattern300.w,.001);
+     float blue=smoothstep(.49,.78,dye.b-dye.r);
+     float ivory=smoothstep(.23,.53,dye.r);
+     // Sky reflected off the terrazzo softens dark patches at the desk.
+     // Leave the cuffs darker and keep directional contrast outdoors.
+     float fold=smoothstep(.025,.53,cavity);
+     float under=smoothstep(.22,.90,-clothUp);
+     vec3 bounce=daySkyTint*mix(vec3(1.),localWindowFill,.15)*(.86+.22*sky);
+     bounce*=1.-.41*fold-.34*under;
+     vec3 blueLight=mix(outgoingLight*vec3(.56,.77,.93),
+       mix(outgoingLight,bounce*vec3(.077,.469,.984),vec3(.88,.59,.61)),windowShare);
+     vec3 whiteLight=mix(outgoingLight*vec3(.91,.88,.84),
+       mix(outgoingLight*vec3(1.016,.970,.920),bounce*vec3(.78,.738,.722),.28),windowShare);
+     outgoingLight=mix(outgoingLight,blueLight,blue*school);
+     outgoingLight=mix(outgoingLight,whiteLight,ivory*school);
     }`}
   #endif
   if(skinPoint.w>.5){
@@ -525,7 +553,7 @@ export function prepareCast300(model){
   if(eye)owned.push(bindWorkshopHead({mesh,model,role,castUnit,head,lids,ink}));
   material.defaultAttributeValues={campusOcclusion:[0]};
   material.userData.sceneDaylight=true;
-  material.customProgramCacheKey=()=>source.customProgramCacheKey()+'-cast368-'+role;
+  material.customProgramCacheKey=()=>source.customProgramCacheKey()+'-cast369-'+role;
   material.onBeforeCompile=(shader,renderer)=>{
    source.onBeforeCompile(shader,renderer);
    shader.uniforms.castLids=lids;shader.uniforms.castInk=ink;
