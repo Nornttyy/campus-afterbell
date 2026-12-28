@@ -41,8 +41,17 @@ function diningLayout(rows,pattern,screenZ){
  const screens=[];
  for(const x of [-3.1,3.20])for(const [i,off] of [-1.5,-.5,.5,1.5].entries()){
   const p=Object.freeze({id:screens.length,x:x+off*.84*Math.cos(.52),z:screenZ,yaw:(i%2?1:-1)*.52,width:.84,height:2.36,depth:.065});
-  screens.push(p);const dx=(Math.abs(Math.cos(p.yaw))*p.width+Math.abs(Math.sin(p.yaw))*p.depth)/2,dz=(Math.abs(Math.sin(p.yaw))*p.width+Math.abs(Math.cos(p.yaw))*p.depth)/2;
-  const bound=volume('hotpot-screen-'+p.id,p.x-dx,p.x+dx,p.z-dz,p.z+dz,0,p.height);walk.push(bound);solids.push(bound);
+  screens.push(p);
+  // Follow the folds across the two banks. A single bounding box per
+  // leaf closed the triangular pockets next to the rear table seats.
+  const bands=8,width=p.width/bands,c=Math.cos(p.yaw),s=Math.sin(p.yaw);
+  const dx=(Math.abs(c)*width+Math.abs(s)*p.depth)/2,dz=(Math.abs(s)*width+Math.abs(c)*p.depth)/2;
+  for(let band=0;band<bands;band++){
+   const offset=(band+.5)*width-p.width/2,cx=p.x+c*offset,cz=p.z-s*offset;
+   const id='hotpot-screen-'+p.id+(band?'-'+band:'');
+   const bound=volume(id,cx-dx,cx+dx,cz-dz,cz+dz,0,p.height);
+   walk.push(bound);solids.push(bound);
+  }
  }
  return Object.freeze({pattern,tables:Object.freeze(tables),seats:Object.freeze(seats),screens:Object.freeze(screens),solids:Object.freeze(solids),walk:Object.freeze(walk)});
 }

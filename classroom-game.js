@@ -1,27 +1,27 @@
 import {field,text,attribute} from './hud-write337.js?v=campus-337&rev=337';
-import {createWorkshopPicker} from './workshop-pick320.js?v=campus-320&rev=389';
-import {createWorkshopHUD} from './workshop-menu309.js?v=campus-312&rev=389';
+import {createWorkshopPicker} from './workshop-pick320.js?v=campus-320&rev=390';
+import {createWorkshopHUD} from './workshop-menu309.js?v=campus-312&rev=390';
 import {isEnergy,ENERGY_VALUES,ENERGY_LABELS} from './workshop-items309.js?v=campus-309&rev=309';
-import {resolveTeacherAppearance,activeTeacherSnapshot} from './teacher-roster304.js?v=campus-337&rev=389';
-import {COMPUTER_GAMES,computerControls} from './computer-rules55.js?v=campus-287&rev=287';
-import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-334&rev=389';
-import {campusFloor} from './classroom-layout.js?v=campus-334&rev=389';
-import {inElevator} from './elevator-session.js?v=campus-334&rev=389';
-import {createLiftSelection} from './lift-selection351.js?v=campus-351&rev=389';
+import {resolveTeacherAppearance,activeTeacherSnapshot} from './teacher-roster304.js?v=campus-337&rev=390';
+import {COMPUTER_GAMES,computerControls} from './computer-rules55.js?v=campus-287&rev=390';
+import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-334&rev=390';
+import {campusFloor} from './classroom-layout.js?v=campus-334&rev=390';
+import {inElevator} from './elevator-session.js?v=campus-334&rev=390';
+import {createLiftSelection} from './lift-selection351.js?v=campus-351&rev=390';
 import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-299&rev=380';
 import {dishLabels} from './hotpot-food94.js?v=campus-94&rev=206';
 import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus-271&rev=271';
 import {readControls,actionForCode,keyLabel} from './control-settings64.js?v=campus-249&rev=364';
-import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=389';
-import {interactionIntent} from './interaction-intent54.js?v=campus-334&rev=389';
-import {createSessionUI} from './session-ui.js?v=campus-334&rev=389';
+import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=390';
+import {interactionIntent} from './interaction-intent54.js?v=campus-334&rev=390';
+import {createSessionUI} from './session-ui.js?v=campus-334&rev=390';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createVisionEffects} from './vision-effects.js?v=campus-111&rev=337';
 
-import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-334&rev=389';
+import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-334&rev=390';
 import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
-import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-334&rev=389';
+import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-334&rev=390';
 const liftKey=target=>target?.kind==='lift'||target?.kind==='lift-confirm';
 const liftFloorLabel=map=>floorLabel(campusFloor(map))+' 层';
 function liftPrompt(s,target){
@@ -196,10 +196,11 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     if(!session.computer||round.paused||Math.max(Math.abs(side),Math.abs(forward))<.42){stickDirection=null;return;}
     const next=Math.abs(side)>Math.abs(forward)?(side>0?'right':'left'):(forward>0?'up':'down');
     const time=performance.now();
+    const app=round.player.computer?.app||round.player._computerApp;
     if(next!==stickDirection){
-      stickDirection=next;repeatAfter=time+330;chooseComputerDirection(next);
-    }else if(time>=repeatAfter&&next!=='up'&&(round.player.computer?.app||round.player._computerApp)==='tetris'){
-      repeatAfter=time+115;chooseComputerDirection(next);
+      stickDirection=next;repeatAfter=time+(app==='bricks'?120:330);chooseComputerDirection(next);
+    }else if(time>=repeatAfter&&next!=='up'&&(app==='bricks'||app==='tetris')){
+      repeatAfter=time+(app==='bricks'?75:115);chooseComputerDirection(next);
     }
   }
   let queuedBell=null;
@@ -389,8 +390,8 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     }
     else if(s.exam?.mode==='paper')actionText=s.exam.hint!=null?'对准试卷 · 按住左键答第'+(s.exam.hint+1)+'题':s.exam.complete?'试卷已完成 · Q 放下红笔':'Q 放下红笔';
     else if(target?.kind==='toilet-bowl'&&target.blocked&&!openIntent)actionText=s.toiletClogs[target.id]?'马桶堵塞':'正在冲水';
-    else if(target?.kind==='hotpot'&&s.selected==='hotpotPlate'&&drawer.drawnSlot!=null)actionText='左键 下食材';
-    else if(s.selected==='hotpotPlate'&&drawer.drawnSlot!=null)actionText='对准锅口下食材';
+    else if(target?.kind==='hotpot'&&s.selected==='hotpotPlate'&&openIntent)actionText='E '+openIntent.label;
+    else if(s.selected==='hotpotPlate'&&drawer.drawnSlot!=null)actionText='对准火锅下菜';
     else if(target?.kind==='hotpot'&&target.cooking&&drawer.drawnSlot==null)actionText='正在煮';
     else if(drawer.drawnSlot!=null&&isEnergy(s.selected)&&!openIntent)actionText=(s.workshop?.energy>=100?'咒力已满':(session.touch?'按住使用':'按住左键')+'吸收 '+ENERGY_LABELS[s.selected]+' +'+ENERGY_VALUES[s.selected]);
     else if(drawer.drawnSlot!=null&&s.selected==='hotpotBite')actionText='低头按住左键 食用';

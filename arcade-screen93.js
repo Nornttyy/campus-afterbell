@@ -1,3 +1,5 @@
+import {BRICK_BOARD as B} from './classroom-arcade93.js?v=campus-93&rev=390';
+const rainbow=['#ff7594','#ffa76c','#ffe37e','#bce97b','#68dfc8','#78bcff','#c499f3'];
 // Artwork is drawn directly on the classroom monitor at its native 768 × 432.
 const tiles=['','#f5c649','#58ced7','#bc8ed9','#578de1','#eba466','#77c38d','#e27876'];
 function polygon(c,points,fill) {
@@ -21,7 +23,13 @@ function claw(c,x,y,a,amount){
 }
 export function arcadeIcon(c,app,x,y,size){
  c.save();c.translate(x,y);c.scale(size/54,size/54);
- if(app==='miner'){
+ if(app==='bricks'){
+  c.fillStyle='#101c30';c.fillRect(0,0,54,54);
+  for(let j=0;j<4;j++)for(let i=0;i<4;i++){
+   c.fillStyle=rainbow[j*2];c.fillRect(4+i*12,6+j*6,10,4);
+  }
+  c.fillStyle='#fff';c.fillRect(14,45,26,4);c.beginPath();c.arc(32,36,3,0,Math.PI*2);c.fill();
+ }else if(app==='miner'){
   c.fillStyle='#754626';c.fillRect(1,1,52,52);c.fillStyle='#b17843';c.fillRect(3,3,48,48);gem(c,24,33,15,'gold');
   c.strokeStyle='#28383b';c.lineWidth=3;c.beginPath();c.moveTo(42,3);c.lineTo(34,22);c.stroke();claw(c,34,22,-.44,2);
  }else{
@@ -74,4 +82,23 @@ function blocks(c,g){
  caption(c,'左右移动　向上旋转',498,263,18,'#b9cbd5');caption(c,'向下加速　确认到底',498,296,18,'#b9cbd5');
  if(!g.alive)result(c,'方块堆满了');
 }
-export function drawArcade(c,app,game){if(app==='tetris')blocks(c,game);else miner(c,game);}
+function bricks(c,g){
+ c.save();c.fillStyle='#0a0d15';c.fillRect(0,0,768,432);
+ caption(c,'剩余生命  '+g.lives+'       剩余砖块  '+g.remaining,384,28,22,'#f8fbff','center');
+ c.strokeStyle='#a1b8d2';c.lineWidth=2;c.beginPath();c.moveTo(B.left,B.bottom);
+ c.lineTo(B.left,B.top);c.lineTo(B.right,B.top);c.lineTo(B.right,B.bottom);c.stroke();
+ g.rows.forEach((bits,j)=>{
+  for(let i=0;i<B.cols;i++)if(bits&(1<<i)){
+   const x=B.firstX+i*B.dx,y=B.firstY+j*B.dy;
+   c.fillStyle=rainbow[j];c.fillRect(x,y,B.w,B.h);
+   c.fillStyle='#ffffff66';c.fillRect(x,y,B.w,3);
+   c.fillStyle='#070c2533';c.fillRect(x,y+B.h-3,B.w,3);
+  }
+ });
+ c.fillStyle='#f7fcff';c.fillRect(g.paddle-B.half,B.paddleY,B.half*2,9);
+ if(g.alive){c.beginPath();c.arc(g.x,g.y,B.r,0,2*Math.PI);c.fill();}
+ else caption(c,g.phase==='won'?'全部击破！':'挑战结束',384,296,32,'#fff','center');
+ caption(c,(g.phase==='ready'?'E 发射      ':g.alive?'':'E 重玩      ')+'A/D 移动      Q 返回桌面',384,418,21,'#e6efff','center');
+ c.restore();
+}
+export function drawArcade(c,app,game){if(app==='bricks')bricks(c,game);else if(app==='tetris')blocks(c,game);else miner(c,game);}

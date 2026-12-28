@@ -1,20 +1,20 @@
-import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-337&rev=389';
-import {cleanupKey} from './cleanup215.js?v=campus-337&rev=389';
+import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-337&rev=390';
+import {cleanupKey} from './cleanup215.js?v=campus-337&rev=390';
 import {nextStudentAppearance} from './class-dismissal92.js?v=campus-102';
 import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=334';
 import {MEAL_COUNT,QUESTION_COUNT,validCardSlot} from './upper-floors85.js?v=campus-296&rev=296';
-import {reachesSchoolDoor} from './door-interaction54.js?v=campus-334&rev=389';
+import {reachesSchoolDoor} from './door-interaction54.js?v=campus-334&rev=390';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
-import {validComputerPlayback} from './computer-rules55.js?v=campus-287&rev=287';
+import {validComputerPlayback} from './computer-rules55.js?v=campus-287&rev=390';
 import {DEFAULT_ROUND_SETTINGS,validRoundSettings} from './round-settings55.js?v=campus-271&rev=309';
 import {movementScale,groundMoveSpeed} from './movement55.js?v=campus-299&rev=380';
 const randomToken=()=>Array.from(globalThis.crypto.getRandomValues(new Uint8Array(24)),n=>n.toString(16).padStart(2,'0')).join('');
 const newMemberId=()=>globalThis.crypto.randomUUID?.()??randomToken();
-import {ClassroomRound,CLASSROOM_ACTIONS,AI_WALK_SPEEDS} from './classroom-rules.js?v=campus-337&rev=389';
-import {TeacherRound} from './teacher-rules.js?v=campus-337&rev=389';
-import * as Layout from './classroom-layout.js?v=campus-334&rev=389';
-import {playableCampusMap} from './campus-destinations.js?v=campus-334&rev=389';
-import {transferLiftPose,createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-334&rev=389';
+import {ClassroomRound,CLASSROOM_ACTIONS,AI_WALK_SPEEDS} from './classroom-rules.js?v=campus-337&rev=390';
+import {TeacherRound} from './teacher-rules.js?v=campus-337&rev=390';
+import * as Layout from './classroom-layout.js?v=campus-334&rev=390';
+import {playableCampusMap} from './campus-destinations.js?v=campus-334&rev=390';
+import {transferLiftPose,createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-334&rev=390';
 const finite=n=>typeof n==='number'&&Number.isFinite(n);
 const variants=new Set(['boy','girl','glasses','ponytail']);
 const cleanName=value=>String(value||'同学').replace(/[\u0000-\u001f<>]/g,'').slice(0,16)||'同学';
@@ -226,7 +226,7 @@ export class CampusRoom{
   if(command==='roomSocial')return this.social(member,...args);
   member.lastInput=Date.now();member.lastSeen=Date.now();
   // Focus/pause cleanup is intentionally role-agnostic in the controller.
-  if(command==='toggleDormDoor'&&(!Number.isInteger(args[0])||args[0]<1||args[0]>3))throw new RoomError(400,'无效宿舍');
+  if(command==='toggleDormDoor'&&(args.length!==1||!Number.isInteger(args[0])||!Object.hasOwn(this.sim.dormDoors,args[0])))throw new RoomError(400,'无效宿舍');
   if(command==='toggleToiletDoor'&&(!Number.isInteger(args[0])||args[0]<0||args[0]>=this.sim.seats.length))throw new RoomError(400,'无效隔间');
   if(command==='startMapActivity'&&(!['hang','plunge'].includes(args[0])||(args[0]==='hang'?typeof args[1]!=='string':!Number.isInteger(args[1]))))throw new RoomError(400,'无效场景互动');
   if(command==='setFixtureUse'&&(args.length!==1||args[0]!==null&&args[0]!=='radio'&&!cleanupKey(args[0])&&!/^playground-vending-[0-2]$/.test(args[0])))throw new RoomError(400,'无效按钮');

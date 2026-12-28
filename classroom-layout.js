@@ -1,10 +1,10 @@
-import {cleaningBins} from './cleanup215.js?v=campus-337&rev=389';
+import {cleaningBins} from './cleanup215.js?v=campus-337&rev=390';
 import {POOL_HALL,POOL_SEATS,POOL_BOARD,POOL_POSTS,POOL_WALLS,POOL_FIXTURES,poolFloor} from './pool-layout.js?v=campus-117&rev=180';
-import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,busArrivalClear,moveOnBus} from './bus-layout86.js?v=campus-299&rev=388';
+import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,busArrivalClear,moveOnBus} from './bus-layout86.js?v=campus-299&rev=390';
 import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-296&rev=296';
 import {STUDENT_PROPORTIONS} from './student-proportions73.js?v=campus-83';
-import {hotpotLayout,diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=360';
-import {toiletPlan,toiletPlanForSeats,toiletDynamicSolids,stallPoint} from './toilet-layout70.js?v=campus-299&rev=378';
+import {hotpotLayout,diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=390';
+import {toiletPlan,toiletPlanForSeats,toiletDynamicSolids,stallPoint} from './toilet-layout70.js?v=campus-299&rev=390';
 import {DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_BOUNDS,DORM_ROOMS,DORM_ROOM_RECTS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,dormDoorSolids,DORM_WATCH,DORM_POSTS,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-299&rev=380';
 import {hurdleSolids,playgroundForPlayers,PLAYGROUND_SEATS,PLAYGROUND_LAYOUT,PLAYGROUND_SOLIDS,PLAYGROUND_BOARD,PLAYGROUND_POSTS,playgroundFloorHeight,playgroundWalkable} from './playground-layout70.js?v=campus-299&rev=380';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSegments,schoolDoorSnapshot,SCHOOL_DOOR_IDS} from './school-door-motion65.js?v=campus-92&rev=334';
@@ -277,6 +277,7 @@ const roomPatterns=Object.freeze({
  computer:['pairs','lab-islands','lab-cross'],
  cleanup:['cleanup-aisle']
 });
+export const LAB_DIVIDER=Object.freeze({width:1.22,joint:.004,side:.593,depth:.80,thickness:.026,bottom:.864,top:1.59});
 // Pure per-room data. Never replace the exported default array: a server can
 // run rooms with different layouts in the same JavaScript process safely.
 export function createSeatLayout(seed=73,arrangement=null,map='classroom'){
@@ -302,6 +303,10 @@ export function createSeatLayout(seed=73,arrangement=null,map='classroom'){
   for(const side of [-1,1])raw.push({deskX:x+side*halfWidth,deskZ:z,yaw});
  };
  const add=(x,z,yaw=0)=>raw.push({deskX:mapKind(map)==='tiered'?(x< -3?x+.15:x):x< -3?x+.45:x,deskZ:z,yaw});
+ // Workstations at right angles, face to face and side by side all
+ // share one joint. Keep bank centrelines and through-aisles fixed.
+ const labPitch=LAB_DIVIDER.width+LAB_DIVIDER.joint;
+ const labBack=(LAB_DIVIDER.depth+LAB_DIVIDER.joint)/2;
  if(pattern==='lab-islands'){
   // End-facing terminal beside a back-to-back pair, with a continuous
   // passage at the windows (BV1LsWj6eEEU 22:30, 22:40).
@@ -310,17 +315,17 @@ export function createSeatLayout(seed=73,arrangement=null,map='classroom'){
   // chairs, dividers and drawer targets all follow their island.
   const halfPassage=.91;
   for(const z of [-6.36,-1.56,3.24])for(const side of [-1,1]){
-   const x=midX+side*(halfPair+.61+halfPassage);
-   pair(x,z-.402);
-   pair(x,z+.402,Math.PI);
-   raw.push({deskX:x+side*1.68,deskZ:z,yaw:-side*Math.PI/2});
+   const x=midX+side*(labPitch/2+LAB_DIVIDER.width/2+halfPassage);
+   pair(x,z-labBack,0,labPitch/2);
+   pair(x,z+labBack,Math.PI,labPitch/2);
+   raw.push({deskX:x+side*(labPitch+labBack),deskZ:z,yaw:-side*Math.PI/2});
   }
  }else if(pattern==='lab-cross'){
   // Side-facing runs. Leave an uninterrupted transverse gap between the
   // groups and space behind the window seats (BV1bU1SzXEBm 11:53).
   for(const x of [midX-3.93,midX,midX+3.93]){
-   for(const z of [-5.46,-4.21,-.02,1.23,2.48])for(const side of [-1,1]){
-    raw.push({deskX:x+side*.402,deskZ:z,yaw:-side*Math.PI/2});
+   for(const z of [-4.835-labPitch/2,-4.835+labPitch/2,1.23-labPitch,1.23,1.23+labPitch])for(const side of [-1,1]){
+    raw.push({deskX:x+side*labBack,deskZ:z,yaw:-side*Math.PI/2});
    }
   }
  }else if(pattern==='cleanup-aisle'){
@@ -385,7 +390,7 @@ export function createSeatLayout(seed=73,arrangement=null,map='classroom'){
    else if(kind==='computer'&&pattern==='pairs'){
     // Balance the two window-side passages. A station is 1.22 m wide,
     // including the aluminium strips on either side of the terminal.
-    for(const bank of [-1,0,1])pair(midX+bank*4.71,z,0,.617);
+    for(const bank of [-1,0,1])pair(midX+bank*4.71,z,0,labPitch/2);
    }
    else for(const x of xs)add(x,z);
   }
@@ -736,7 +741,6 @@ export function schoolSeatPitch(seat){
  const m=LAB_MONITOR,distance=Math.hypot(seat.deskX-seat.x,seat.deskZ-seat.z)+m.forward+m.screenZ*m.scale;
  return Math.atan2(1.43-m.deskTop-m.screenY*m.scale,distance)-.105;
 }
-export const LAB_DIVIDER=Object.freeze({side:.593,depth:.80,thickness:.026,bottom:.864,top:1.59});
 function labDividers(seats){
  if(mapKind(seats[0]?.map)!=='computer')return [];
  const d=LAB_DIVIDER;
@@ -753,7 +757,7 @@ export function deskSolids(seats=SEATS){
  if(['hotpot','toilet','dorm','playground','pool'].includes(mapKind(seats[0]?.map)))return [];
  return seats.map(s=>{
   const lab=mapKind(s.map)==='computer';
-  return {...orientedVolume(s.deskX,s.deskZ,s.yaw,lab?1.22:1.20,lab?LAB_DIVIDER.depth:.85,0,.875),crawlUnder:true};
+  return {...orientedVolume(s.deskX,s.deskZ,s.yaw,lab?LAB_DIVIDER.width:1.20,lab?LAB_DIVIDER.depth:.85,0,.875),crawlUnder:true};
  });
 }
 export function chairBackSolids(seats=SEATS){if(seats[0]?.map==='bus')return [];const noChairs=['cleanup','toilet','dorm','playground','pool'].includes(mapKind(seats[0]?.map));return [...(noChairs?[]:seats.map(s=>orientedVolume(s.x-Math.sin(s.yaw||0)*.325,s.z-Math.cos(s.yaw||0)*.325,s.yaw,.562,.114,.42,.99))),...OFFICE_CHAIRS.map(c=>{const back=officeOffset(c,0,-.30);return orientedVolume(back.x,back.z,c.yaw,.70,.12,.45,1.13);})];}

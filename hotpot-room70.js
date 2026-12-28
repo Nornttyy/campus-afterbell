@@ -1,11 +1,11 @@
-import {POT_MOUTH} from './hotpot-rules94.js?v=campus-334&rev=389';
+import {POT_MOUTH,POUR_PROFILE} from './hotpot-rules94.js?v=campus-334&rev=390';
 import {hotpotFood,setDish} from './hotpot-food94.js?v=campus-94&rev=206';
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 
-import {CORRIDOR,ROLE_LOCKER} from './classroom-layout.js?v=campus-334&rev=389';
-import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=360';
-export {HOTPOT_TABLE_SIZE,HOTPOT_TABLE_HEIGHT,HOTPOT_TABLES,HOTPOT_SEATS,HOTPOT_SCREENS,HOTPOT_SOLIDS} from './hotpot-layout70.js?v=campus-298&rev=360';
+import {CORRIDOR,ROLE_LOCKER} from './classroom-layout.js?v=campus-334&rev=390';
+import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=390';
+export {HOTPOT_TABLE_SIZE,HOTPOT_TABLE_HEIGHT,HOTPOT_TABLES,HOTPOT_SEATS,HOTPOT_SCREENS,HOTPOT_SOLIDS} from './hotpot-layout70.js?v=campus-298&rev=390';
 // Trace each joinery section around the cut corners. The top's UVs are
 // distances from its centre in metres. Uprights carry the grain lengthwise.
 function moulding(w,d,cut,profile,upright=false){
@@ -213,11 +213,12 @@ export function createHotpotRoom({daylight,parent,box,mat,texture,bakeStatic,fin
  ]));
  const bowlGeo=ownGeometry(bowlGeometry()),rimGeo=ownGeometry(new T.TorusGeometry(.753,.016,8,64)),soupGeo=ownGeometry(new T.CircleGeometry(.730,64));
  const steamGeo=ownGeometry(new T.PlaneGeometry(.65,1.18,1,1));const steamMaterial=new T.ShaderMaterial({transparent:true,depthWrite:false,depthTest:true,side:T.DoubleSide,uniforms:{uTime:{value:0}},vertexShader:steamVertex,fragmentShader:steamFragment});ownedMaterials.add(steamMaterial);
- const steam=[],targets=[],pieces=new Map();
+ const steam=[],targets=[],pourTargets=[],pieces=new Map();
  // Align the four seat axes with the middle of a triangle. A ray exactly
  // on a radial edge can miss both neighbours after the world transform.
  const pickGeometry=ownGeometry(new T.CircleGeometry(POT_MOUTH.radius,48,Math.PI/48));
- const pickMaterial=new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false,side:T.DoubleSide});ownedMaterials.add(pickMaterial);
+ const hull=ownGeometry(new T.LatheGeometry([[0,POUR_PROFILE[0][1]],...POUR_PROFILE,[0,0]].map(([r,y])=>new T.Vector2(r,y)),48,Math.PI/48));
+ const pickMaterial=new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false,side:T.DoubleSide});pickMaterial.visible=false;ownedMaterials.add(pickMaterial);
  for(const t of plan.tables){
   const shade=render(shades.get(t.size),shadeMaterial,[t.x,.003,t.z]);shade.castShadow=shade.receiveShadow=false;
   const table=new T.Group();table.name='hotpot-table-'+t.id;table.position.set(t.x,0,t.z);fixed.add(table);
@@ -227,6 +228,8 @@ export function createHotpotRoom({daylight,parent,box,mat,texture,bakeStatic,fin
   const pot=new T.Group();pot.name='hotpot-pot-'+t.id;pot.position.y=.875;pot.scale.set(scale,1,scale);table.add(pot);
   render(bowlGeo,potSteel,[0,0,0],pot);render(rimGeo,silver,[0,.276,0],pot,[Math.PI/2,0,0]);const soup=render(soupGeo,broth,[0,.214,0],pot,[-Math.PI/2,0,0]);soup.userData.animated=true;
   const target=render(pickGeometry,pickMaterial,[t.x,POT_MOUTH.height,t.z],group,[-Math.PI/2,0,0]);target.scale.set(scale,scale,1);target.castShadow=target.receiveShadow=false;targets.push(target);
+  const pour=render(hull,pickMaterial,[t.x,POT_MOUTH.height,t.z],group);
+  pour.scale.set(scale,1,scale);pour.castShadow=pour.receiveShadow=false;pourTargets.push(pour);
   const plume=render(steamGeo,steamMaterial,[t.x,1.70,t.z],group);plume.name='hotpot-steam-'+t.id;plume.castShadow=false;plume.receiveShadow=false;plume.userData.animated=true;plume.renderOrder=2;steam.push(plume);
  }
  buildScreens(plan,fixed,render,ownGeometry,screenWood,screenLight,silver);
@@ -267,5 +270,5 @@ export function createHotpotRoom({daylight,parent,box,mat,texture,bakeStatic,fin
   }
   for(const [key,mesh] of pieces)if(!seen.has(key)){mesh.removeFromParent();pieces.delete(key);}
  }
- return{group,targets,update(time,pots=[]){if(disposed)return;const t=Number.isFinite(time)?time:0;soupTime.value=t;steamMaterial.uniforms.uTime.value=t;showPieces(pots,t);},dispose(){if(disposed)return;disposed=true;group.removeFromParent();for(const g of ownedGeometries)g.dispose();for(const m of ownedMaterials)m.dispose();for(const t of ownedTextures)t.dispose();},tables:plan.tables,seats:plan.seats,solids:plan.solids,pattern:plan.pattern};
+ return{group,targets,pourTargets,update(time,pots=[]){if(disposed)return;const t=Number.isFinite(time)?time:0;soupTime.value=t;steamMaterial.uniforms.uTime.value=t;showPieces(pots,t);},dispose(){if(disposed)return;disposed=true;group.removeFromParent();for(const g of ownedGeometries)g.dispose();for(const m of ownedMaterials)m.dispose();for(const t of ownedTextures)t.dispose();},tables:plan.tables,seats:plan.seats,solids:plan.solids,pattern:plan.pattern};
 }

@@ -2,8 +2,8 @@ import {drawWashroomTiles} from './wall-finish190.js?v=campus-296&rev=373';
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {placeFurniture67} from './furniture-assets67.js?v=campus-99';
-import {HALL_BASIN,TOILET_BOUNDS,stallPoint,stallFrontZ,stallHeight,stallDoorHeight,hasLeftPanel,hasRightPanel,stallWidth,stallDoor,stallPiers,toiletPlanForSeats,toiletDoorPose,TOILET_STALL_SIZE,TOILET_CABINET,toiletCabinetDoorPose,toiletDoorSolids,toiletCabinetDoorSolids} from './toilet-layout70.js?v=campus-299&rev=378';
-export * from './toilet-layout70.js?v=campus-299&rev=378';
+import {HALL_BASIN,TOILET_BOUNDS,bowlX,stallPoint,stallFrontZ,stallHeight,stallDoorHeight,hasLeftPanel,hasRightPanel,stallWidth,stallDoor,stallPiers,toiletPlanForSeats,toiletDoorPose,TOILET_STALL_SIZE,TOILET_CABINET,toiletCabinetDoorPose,toiletDoorSolids,toiletCabinetDoorSolids} from './toilet-layout70.js?v=campus-299&rev=390';
+export * from './toilet-layout70.js?v=campus-299&rev=390';
 
 function ellipseRing(outerX,outerZ,innerX,innerZ,height){
  const shape=new T.Shape();shape.absellipse(0,0,outerX,outerZ,0,Math.PI*2,false);const hole=new T.Path();hole.absellipse(0,0,innerX,innerZ,0,Math.PI*2,true);shape.holes.push(hole);
@@ -120,8 +120,8 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
    for(const s of plan.stalls){
     c.save();c.translate(s.x,s.z);c.rotate(-s.yaw);
     const end=stallFrontZ(s);
-    stamp(-.18,-.48,.61,.35);
-    stamp(-.18,-.48,.315,.70);
+    stamp(bowlX(s),-.48,.61,.35);
+    stamp(bowlX(s),-.48,.315,.70);
     // No phantom spot underneath the open edge of a joined bay.
     // The fixed jambs lift clear of the tiles. Keep the opening free
     // of a painted shadow when its moving door swings into the aisle.
@@ -453,7 +453,7 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
   }
   if(!coach){
    if(!s.sharedBack)box(backFinish,[0,sideMiddle,-1.198],[2*halfWidth,height,.045],null,stall);
-   const label=render(plate,waterLabel,[-.18,1.10,-1.171],stall);
+   const label=render(plate,waterLabel,[bowlX(s),1.10,-1.171],stall);
    label.castShadow=false;label.name='toilet-cistern-label';
    if(hasRightPanel(s)){
     const note=render(print,sideLabel,[halfWidth-.026,1.20,-.535],stall,[0,-Math.PI/2,0]);
@@ -485,14 +485,14 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
     box(edge,[jamb,leaf.bottom+doorHeight/2,sideEnd],[.009,doorHeight,.049],null,stall);
    }
   }
-  const fixture=new T.Group();fixture.name='toilet-fixture-'+s.id;fixture.position.set(-.18,0,-.48);stall.add(fixture);
+  const fixture=new T.Group();fixture.name='toilet-fixture-'+s.id;fixture.position.set(bowlX(s),0,-.48);stall.add(fixture);
   placeFixture(fixture);
   // Non-rendered anchors survive baking; callers raycast/seat against these
   // specific fixture targets rather than an ordinary chair or desktop.
   const seatTarget=new T.Object3D();seatTarget.name='toilet-seat-target-'+s.id;seatTarget.position.set(seat.x,.36,seat.z);group.add(seatTarget);
   const exitTarget=new T.Object3D();exitTarget.position.set(seat.exitX,0,seat.exitZ);group.add(exitTarget);
-  const pick=render(seatPick,interactionMaterial,point(-.18,.188,-.49),group);pick.rotation.y=s.yaw;render(tankPick,interactionMaterial,[0,.19,-.40],pick);pick.name='toilet-seat-pick-'+s.id;pick.userData={animated:true,seatId:s.id,interaction:'sit',kind:'toilet'};
-  const mouth=render(bowlMouth,interactionMaterial,point(-.18,.50,-.38),group);
+  const pick=render(seatPick,interactionMaterial,point(bowlX(s),.188,-.49),group);pick.rotation.y=s.yaw;render(tankPick,interactionMaterial,[0,.19,-.40],pick);pick.name='toilet-seat-pick-'+s.id;pick.userData={animated:true,seatId:s.id,interaction:'sit',kind:'toilet'};
+  const mouth=render(bowlMouth,interactionMaterial,point(bowlX(s),.50,-.38),group);
   mouth.scale.set(1.22,1,1.22);mouth.name='toilet-bowl-opening-'+s.id;mouth.castShadow=mouth.receiveShadow=false;
   seats.set(s.id,{group:stall,toilet:pick,target:pick,fixture,mouth,seatTarget,exitTarget,...seat});
   {

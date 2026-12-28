@@ -15,7 +15,7 @@ function cabinetProfile(spec){
   shelves:Object.freeze([0,(doorHeight-t)/2,height-t]),
   track:Object.freeze({z:depth/2-.028,width:width-2*t-.004,shelfFront:depth/2-(height===doorHeight ? .039 : .054)})});
 }
-export const TOILET_CABINET=cabinetProfile({x:-.625,z:.5375,width:.43,depth:.26,height:.56,bottom:.35,doorHeight:.56,travel:.548,shelfThickness:.012});
+export const TOILET_CABINET=cabinetProfile({x:-.625,z:.4875,width:.43,depth:.36,height:.56,bottom:.35,doorHeight:.56,travel:.548,shelfThickness:.012});
 const coachCabinet=cabinetProfile({x:-.55,z:.4925,width:.43,depth:.35,height:.94,bottom:.46,doorHeight:.45,travel:.45,shelfThickness:.026});
 const cabinetFor=s=>s.panelHeight==null?TOILET_CABINET:coachCabinet;
 export const {shelves:TOILET_SHELVES,track:TOILET_TRACK}=TOILET_CABINET;
@@ -25,7 +25,10 @@ export function stallPoint(s,x,z){
  return {x:s.x+c*x+t*z,z:s.z-t*x+c*z};
 }
 // The red cup rests just inside the door, clear of its sweep and the side wall.
-export const plungerHome=seat=>stallPoint(seat,.833,.952);
+export const plungerHome=seat=>stallPoint(seat,.695,.97);
+// The front view at 00:37 shows the bowl centred between the two returns.
+// Keep the offset on the coach, where the side panel is closer.
+export const bowlX=s=>s.panelHeight==null?0:-.18;
 // Each uninterrupted bank owns one back. The reverse bank shares that
 // panel. Never bridge a cross-aisle with a hidden wall or a contact shadow.
 export const hasLeftPanel=s=>s.col===0||!!s.runLength;
@@ -41,7 +44,7 @@ export const stallHeight=s=>s.panelHeight??TOILET_STALL_SIZE.height;
 export const stallDoorHeight=s=>s.panelHeight==null?TOILET_DOOR.height:s.panelHeight-.18;
 const cabinetZ=s=>cabinetFor(s).z+(stallFrontZ(s)-TOILET_DOOR.hingeZ);
 function seatFor(s,pattern){
- const bowl=stallPoint(s,-.18,-.48),cab=stallPoint(s,cabinetX(s),cabinetZ(s));
+ const bowl=stallPoint(s,bowlX(s),-.48),cab=stallPoint(s,cabinetX(s),cabinetZ(s));
  const exit=stallPoint(s,.25,stallFrontZ(s)+.56);
  return Object.freeze({...bowl,id:s.id,row:s.row,col:s.col,y:.36,yaw:s.yaw,
   deskX:cab.x,deskZ:cab.z,cabinetX:cab.x,cabinetZ:cab.z,cabinetYaw:s.yaw+TOILET_CABINET.yaw,
@@ -67,7 +70,7 @@ export function buildPlan(pattern,positions,columns=8,firstId=0){
    ...(hasRightPanel(s)?[localBox(s,'right',half-.03,half+.03,-1.22,front+.03,.18,top)]:[]),
    ...(hasLeftPanel(s)&&!s.sharedBack?[localBox(s,'rear',-half,w*((s.runLength||columns)-.5),-1.22,-1.16,.18,top)]:[]),
    ...stallPiers(s).map(([a,b],i)=>localBox(s,'pier-'+i,a,b,front-.0225,front+.0225,.18,top)),
-   localBox(s,'bowl',-.437,.077,-.822,-.174,0,.365),localBox(s,'tank',-.437,.077,-1.073,-.687,0,.75)];
+   localBox(s,'bowl',bowlX(s)-.257,bowlX(s)+.257,-.822,-.174,0,.365),localBox(s,'tank',bowlX(s)-.257,bowlX(s)+.257,-1.073,-.687,0,.75)];
  });
  const c=cabinetFor(stalls[0]),half=c.width/2,depth=c.depth/2,inner=half-c.shelfThickness;
  const coach=c===coachCabinet,front=c.track.shelfFront;
@@ -84,7 +87,10 @@ export function buildPlan(pattern,positions,columns=8,firstId=0){
 // goes to the next unit, including the pair facing the board at 00:54.
 const columns=7, pitch=TOILET_STALL_SIZE.width;
 const midX=(TOILET_BOUNDS.minX+TOILET_BOUNDS.maxX)/2;
-const crossStart=-7.05+4*pitch,crossEnd=crossStart+1.54;
+// Keep the transverse walk centred on the original route. Expand both
+// ends equally so the end corridors remain open even at full door travel.
+const crossCentre=.84,crossHalf=pitch*.60;
+const crossStart=crossCentre-crossHalf,crossEnd=crossCentre+crossHalf;
 export const toiletCrossing=Object.freeze({minZ:crossStart,maxZ:crossEnd});
 function sharedRows(pattern,groups){
  const positions=[];

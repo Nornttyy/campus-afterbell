@@ -1,8 +1,8 @@
 import * as T from './vendor/three.module.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
-import {cameraOptics,mountFloor,restAngles,surveillanceMounts} from './surveillance54.js?v=campus-334&rev=389';
-import {projectileVolumes} from './smoke-physics.js?v=campus-334&rev=389';
-import {createCameraBeamPass} from './camera-light-volume272.js?v=campus-334&rev=389';
+import {cameraOptics,mountFloor,restAngles,surveillanceMounts} from './surveillance54.js?v=campus-334&rev=390';
+import {projectileVolumes} from './smoke-physics.js?v=campus-334&rev=390';
+import {createCameraBeamPass} from './camera-light-volume272.js?v=campus-334&rev=390';
 
 export function createCameraFixtures(scene,layout){
  const root=new T.Group(),beams=createCameraBeamPass();root.name='classroom-surveillance';scene.add(root);
@@ -35,7 +35,7 @@ export function createCameraFixtures(scene,layout){
   const base=mountFloor(m,map),device=new T.Group(),bracket=new T.Group(),head=new T.Group();
   device.name='surveillance-camera-'+m.id;device.position.set(m.x,base+m.y,m.z);bracket.rotation.y=m.wallYaw;head.rotation.order='YXZ';device.add(bracket,head);root.add(device);
   const led=box(head,off,.065,.101,.238,.014,.011,.009);
-  const panel=new T.Group();panel.name='surveillance-control-'+m.id;panel.rotation.y=m.wallYaw;panel.position.set(m.panel.x,base+m.panel.y,m.panel.z);root.add(panel);
+  const panel=new T.Group();panel.name='surveillance-control-'+m.id;panel.rotation.y=m.panelYaw??m.wallYaw;panel.position.set(m.panel.x,base+m.panel.y,m.panel.z);root.add(panel);
   box(panel,plate,0,0,-.012,.17,.23,.052);box(panel,face,0,.015,.022,.12,.125,.025);
   const indicator=box(panel,off,0,-.073,.022,.04,.012,.009);
   const cone=beams.add(m.id);

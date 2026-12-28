@@ -13,8 +13,63 @@ function oreField(s){
  }));
  s.length=0;s.phase='swing';s.cargo=-1;
 }
+// The room owns the ball and the seven 10-bit rows. The monitor only
+// reads these dimensions and snapshots. Never accept a client hit or score.
+export const BRICK_BOARD=Object.freeze({left:56,right:712,top:39,bottom:391,
+ cols:10,rows:7,firstX:67,firstY:77,dx:64,dy:21,w:58,h:15,
+ paddleY:360,half:58,r:6});
+const B=BRICK_BOARD;
+function dockBall(s){
+ s.phase='ready';s.paddle=(B.left+B.right)/2;
+ s.x=s.paddle;s.y=B.paddleY-B.r;s.vx=s.vy=0;
+}
+function brickInput(s,dir){
+ if(dir==='confirm'&&s.phase==='ready'){
+  s.phase='playing';s.vx=112;s.vy=-276;return true;
+ }
+ if(dir!=='left'&&dir!=='right')return false;
+ s.paddle=Math.max(B.left+B.half,Math.min(B.right-B.half,s.paddle+(dir==='left'?-28:28)));
+ if(s.phase==='ready')s.x=s.paddle;
+ return true;
+}
+function brickStep(s,t){
+ const {x,y}=s;
+ s.x+=s.vx*t;s.y+=s.vy*t;
+ if(s.x<B.left+B.r||s.x>B.right-B.r){
+  s.x=Math.max(B.left+B.r,Math.min(B.right-B.r,s.x));s.vx=-s.vx;
+ }
+ if(s.y<B.top+B.r){s.y=B.top+B.r;s.vy=Math.abs(s.vy);}
+ if(s.vy>0&&y+B.r<=B.paddleY&&s.y+B.r>=B.paddleY&&Math.abs(s.x-s.paddle)<B.half+B.r){
+  const angle=Math.max(-1,Math.min(1,(s.x-s.paddle)/B.half))*1.04;
+  s.y=B.paddleY-B.r;s.vx=300*Math.sin(angle);s.vy=-300*Math.cos(angle);
+ }
+ if(s.y-B.r>B.bottom){
+  dockBall(s);if(--s.lives===0){s.alive=false;s.phase='lost';}return;
+ }
+ // Only visit the cells overlapped by the ball, and resolve one contact
+ // per step, even when its centre lies in the seam between two bricks.
+ const firstRow=Math.max(0,Math.floor((s.y-B.r-B.firstY)/B.dy));
+ const firstCol=Math.max(0,Math.floor((s.x-B.r-B.firstX)/B.dx));
+ for(let j=firstRow;j<B.rows&&B.firstY+j*B.dy<=s.y+B.r;j++){
+  for(let i=firstCol;i<B.cols&&B.firstX+i*B.dx<=s.x+B.r;i++){
+   if(!(s.rows[j]&(1<<i)))continue;
+   const left=B.firstX+i*B.dx,top=B.firstY+j*B.dy;
+   const dx=Math.max(0,left-s.x,s.x-left-B.w),dy=Math.max(0,top-s.y,s.y-top-B.h);
+   if(dx*dx+dy*dy>B.r*B.r)continue;
+   if(y+B.r<=top||y-B.r>=top+B.h||dy>=dx){s.vy=-s.vy;s.y=y;}
+   else{s.vx=-s.vx;s.x=x;}
+   s.rows[j]&=~(1<<i);s.score++;
+   if(--s.remaining===0){s.alive=false;s.phase='won';}
+   return;
+  }
+ }
+}
 export function createArcade(app,seed){
  const s={app,seed:seed>>>0,score:0,earned:0,alive:true};
+ if(app==='bricks'){
+  Object.assign(s,{lives:3,remaining:B.cols*B.rows,rows:Array(B.rows).fill((1<<B.cols)-1)});
+  dockBall(s);return s;
+ }
  if(app==='miner'){
   Object.assign(s,{time:60,wave:1,angle:0,clock:0});oreField(s);
  }else if(app==='tetris'){
@@ -80,6 +135,7 @@ function drop(s){
 }
 export function arcadeInput(s,dir){
  if(!s?.alive)return false;
+ if(s.app==='bricks')return brickInput(s,dir);
  if(s.app==='miner'){
   if((dir!=='confirm'&&dir!=='down')||s.phase!=='swing')return false;
   s.phase='cast';return true;
@@ -99,7 +155,11 @@ export function arcadeInput(s,dir){
 export function advanceArcade(s,dt){
  if(!s)return 0;
  if(s.alive){
-  if(s.app==='miner'){
+  if(s.app==='bricks'){
+   // Three lives and 70 bricks are visible at 13:48. Keep the count
+   // separate from class points, whose conversion isn't shown.
+   while(dt>0&&s.phase==='playing'){const t=Math.min(dt,1/120);brickStep(s,t);dt-=t;}
+  }else if(s.app==='miner'){
    // Substeps keep a fast hook from tunnelling through a small gem on a slow tick.
    while(dt>0&&s.alive){const step=Math.min(dt,1/30);advanceMiner(s,step);dt-=step;}
   }else{
@@ -111,6 +171,7 @@ export function advanceArcade(s,dt){
 }
 export function arcadeSnapshot(s){
  if(!s)return null;
+ if(s.app==='bricks')return {alive:s.alive,score:s.score,phase:s.phase,lives:s.lives,remaining:s.remaining,rows:s.rows.slice(),paddle:s.paddle,x:Math.round(s.x),y:Math.round(s.y)};
  if(s.app==='miner')return{score:s.score,wave:s.wave,alive:s.alive,time:Math.ceil(s.time),angle:Math.round(s.angle*512)/512,length:Math.round(s.length*2)/2,ore:s.ore.filter((o,i)=>!o.gone&&i!==s.cargo).map(({kind,x,y,r})=>({kind,x,y,r})),cargo:s.cargo<0?null:s.ore[s.cargo].kind,phase:s.phase};
  let ghost=s.y;if(s.alive)while(!occupied(s,s.shape,s.x,ghost+1))ghost++;
  return {score:s.score,alive:s.alive,lines:s.lines,rows:[...s.rows],x:s.x,y:s.y,ghost,type:s.type,shape:s.shape,next:pieces[s.next].split('/'),nextType:s.next};
