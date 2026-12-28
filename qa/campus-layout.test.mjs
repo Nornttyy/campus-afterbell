@@ -264,6 +264,12 @@ test('the central classroom aisle is centred on the rear table and both post app
    assert.equal(pupil.homeSeatId,Math.floor(pupil.id*seats.length/students.length));
   }
   const mid=seats.slice(24).reduce((sum,s)=>sum+s.deskX,0)/4;
+  for(const row of [0,8,16]){
+   const occupied=seats.slice(row,row+8).filter(s=>homes.has(s.id));
+   const count=side=>occupied.filter(s=>Math.sign(s.x-mid)===side).length;
+   assert.equal(count(1),row===16?2:3);
+   assert.equal(count(-1),count(1));
+  }
   for(const s of seats.slice(0,24)){
    assert.ok(seats.some(t=>Math.abs(t.deskX+s.deskX-2*mid)<1e-6&&t.deskZ===s.deskZ));
    assert.ok(Math.abs(s.x-mid)>1.4);
