@@ -39,8 +39,14 @@ export function cleanDuration(id,tuning={}){
  if(id?.startsWith('bin-'))return tuning.binSeconds??cleanupRules.binSeconds;
  return 2;
 }
+// Finish the shared attempt in one step, even with immediate replenishment.
+function clearAttempts(round,id){
+ for(const [actor,use] of round.fixtureUses)if(use.id===id)round.fixtureUses.delete(actor);
+}
 export function removeLitter(round,item){
- if(item?.litterSite)item.litterSite.next=round._sessionElapsed+(round.tuning?.litterRespawn??cleanupRules.litterRespawn);
+ if(!item?.litterSite)return;
+ clearAttempts(round,'sweep-'+item.id);
+ item.litterSite.next=round._sessionElapsed+(round.tuning?.litterRespawn??cleanupRules.litterRespawn);
 }
 export function restockLitter(round){
  for(const site of round.cleanup.sites){
@@ -65,10 +71,10 @@ function hitsFixture(p,point,eye,parts,segmentBox){
  const to={x:from.x+h*Math.sin(yaw),y:from.y-fixtureReach*Math.sin(pitch),z:from.z+h*Math.cos(yaw)};
  return parts.some(box=>segmentBox(from,to,box)!==null);
 }
-function lookingAt(p,point,eye,slack){
+function lookingAt(p,point,eye,slack,reachable){
  const x=point.x-eye.x,y=point.y-eye.y,z=point.z-eye.z,d=Math.hypot(x,y,z);
  const pitch=p.pitch||0,c=Math.cos(pitch);
- return d<=fixtureReach&&(x*Math.sin(p.yaw)*c-y*Math.sin(pitch)+z*Math.cos(p.yaw)*c)/Math.max(d,.001)>slack;
+ return (reachable??d<=fixtureReach)&&(x*Math.sin(p.yaw)*c-y*Math.sin(pitch)+z*Math.cos(p.yaw)*c)/Math.max(d,.001)>slack;
 }
 function binReady(round,i){
  const last=round.cleanup.bins[i];
@@ -82,13 +88,15 @@ export function cleanupSnapshot(round){
   ready:bins.map((_,i)=>binReady(round,i)),
   drawers:Object.fromEntries(Object.entries(drawers).map(([k,v])=>[k,{...v}]))};
 }
-export function cleanupTarget(round,p,id,eye,segmentBox){
+export function cleanupTarget(round,p,id,eye,segmentBox,withinPickupReach){
  if(!round.cleanup||p.id<0||!round._inputAllowed()||round.stage==='dismissal'||p.seated||round._restrained(p))return null;
  if(id==='return-broom'){if(p.broomHook==null)return null;id='hook-'+p.broomHook;}
  const index=Number(id.split('-').at(-1));
- let point,parts,slack=.88;
+ let point,parts,reachable,slack=.88;
  if(id.startsWith('sweep-')){
   point=round.groundItems.get(index);if(p.broomHook==null||p._drawnSlot!=null||!point?.litterSite)return null;
+  // The on-screen pickup and sweep actions target the same packet surface.
+  reachable=withinPickupReach(p,round.map,point);
   slack=.975;
  }else if(id.startsWith('bin-')){
   if(!binReady(round,index))return null;
@@ -104,29 +112,42 @@ export function cleanupTarget(round,p,id,eye,segmentBox){
  }else return null;
  // Preserve aim tolerance at the anchor. Also accept a direct hit on a
  // visible end of the tool or near face of the bin, using the same reach.
- if(!point||!(lookingAt(p,point,eye,slack)||parts&&hitsFixture(p,point,eye,parts,segmentBox)))return null;
+ if(!point||!(lookingAt(p,point,eye,slack,reachable)||parts&&hitsFixture(p,point,eye,parts,segmentBox)))return null;
  return round._clearWallSegment(p,point)?point:null;
 }
 export function setCleanupTool(p,id){
  if(id==='return-broom'||p.broomHook!=null){p.broomHook=null;return true;}
  p.broomHook=Number(id.slice(5));return true;
 }
+function binFind(round,bin,reward){
+ const s=Math.sin(bin.yaw),c=Math.cos(bin.yaw);
+ const front={x:bin.x+.55*s,z:bin.z+.55*c};
+ // Leave the original pickup spot first in line. A full packet spans up
+ // to 39 cm diagonally, and replenishment must not bury an earlier find.
+ for(const side of [0,-.41,.41]){
+  const pt={x:front.x+side*c,z:front.z-side*s};
+  if(round._blocked(pt.x,pt.z,.2))continue;
+  if([...round.groundItems.values()].some(i=>i.y<.4&&Math.hypot(i.x-pt.x,i.z-pt.z)<.4))continue;
+  return floorItem(round,pt,reward);
+ }
+ // Full row: let normal loose-item physics settle the next drop.
+ return Object.assign(floorItem(round,front,reward),{age:0,y:.72,vx:s*.9,vy:0,vz:c*.9,settled:false});
+}
 export function finishCleaning(round,p,id,point){
  const bin=id.startsWith('bin-');
- if(bin){round.cleanup.bins[Number(id.slice(4))]=round._sessionElapsed;}
+ if(bin){clearAttempts(round,id);round.cleanup.bins[Number(id.slice(4))]=round._sessionElapsed;}
  else{if(!round.groundItems.delete(point.id))return;removeLitter(round,point);round.cleanup.cleaned++;}
  const points=round.tuning?.scorePerBag??cleanupRules.scorePerBag;
  if(!bin&&points>0&&round.stage==='class'&&round._team.has(p.id)){
   round._creditScore(p,points);
   if(round.score>=round.target)round._finish('won','mischief');
  }
- const where=bin?{x:point.x+.55*Math.sin(point.yaw),z:point.z+.55*Math.cos(point.yaw)}:point;
  // Keep the one-in-four drink chance. A new packet should be visibly
  // different from the wrapper that was just removed at the same position.
  const packets=bin?wrappers:wrappers.filter(kind=>kind!==point.dish);
  const roll=round._random();
  const reward=roll<.25?'drink':packets[Math.floor((roll-.25)/.75*packets.length)];
- const find=floorItem(round,where,reward);
+ const find=bin?binFind(round,point,reward):floorItem(round,point,reward);
  if(!p.isPlayer&&!p.networkHuman&&!p.isTeammate)find.sharedDiscovery=true;
  if(p.isPlayer||p.networkHuman)round._events.push({type:bin?'cleanup-bin':'cleanup-find',recipientId:p.id});
  return find;

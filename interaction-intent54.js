@@ -1,8 +1,8 @@
 import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=334';
-import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-337&rev=384';
-import {withinSeatReach,withinOfficeReach,OFFICE_CHAIRS,officeChairForDesk} from './classroom-layout.js?v=campus-334&rev=384';
-import {reachesSchoolDoor} from './door-interaction54.js?v=campus-334&rev=384';
-import {withinPickupReach,coolerPoint} from './field-items116.js?v=campus-337&rev=384';
+import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-337&rev=387';
+import {withinSeatReach,withinOfficeReach,OFFICE_CHAIRS,officeChairForDesk} from './classroom-layout.js?v=campus-334&rev=387';
+import {reachesSchoolDoor} from './door-interaction54.js?v=campus-334&rev=387';
+import {withinPickupReach,coolerPoint} from './field-items116.js?v=campus-337&rev=387';
 
 function canSit(s,id){
  const seat=s.seats?.[id],p=s.player;
@@ -20,7 +20,7 @@ const intent=(method,args,label,hold=false)=>({method,args,label,hold});
 export function interactionIntent(s,target,key){
  const p=s.player,d=s.drawer||{},carrying=d.drawnSlot!=null,teacher=s.role==='teacher',doorId=target?.doorId||target?.id||'rear';
  const stallSeat=s.map==='toilet'||s.seats?.[p.seatId]?.surface==='toilet';
- const storageDoor=(stallSeat||s.map==='dorm')&&!p.officeChair;
+ const storageDoor=(stallSeat||s.map==='dorm'||s.seats?.[p.seatId]?.surface==='bus-seat')&&!p.officeChair;
  if(s.paused||s.status!=='playing'||s.elevator?.phase==='travel')return null;
  // Stand is independent of the crosshair. A delayed second request must
  // never trigger the nearest-seat lookup used by an unqualified interact.
@@ -70,11 +70,7 @@ export function interactionIntent(s,target,key){
   if(target?.kind==='dorm-door')return s.stage!=='gathering'&&s.stage!=='dismissal'&&target.open?intent('toggleDormDoor',[target.id],'关门'):null;
   if(target?.kind==='toilet-door'&&(!p.seated||target.open))return s.stage!=='gathering'&&s.stage!=='dismissal'&&target.open?intent('toggleToiletDoor',[target.id],'关门'):null;
   if(target?.kind==='rear-door')return null;
-  if(target?.kind==='book')return p.bookRaised?intent('setBookRaised',[false],'放下书本'):null;
-  if(['desk','office-desk'].includes(target?.kind)){
-   if(d.open)return intent(p.officeChair?'setOfficeDrawerOpen':'setDrawerOpen',[false],storageDoor?'关闭柜门':'关闭抽屉');
-   if(!p.onBed&&!(stallSeat&&p.seated))return null;
-  }
+  if(target?.kind==='book'&&p.bookRaised)return intent('setBookRaised',[false],'放下书本');
   if(d.open)return intent(p.officeChair?'setOfficeDrawerOpen':'setDrawerOpen',[false],storageDoor?'关闭柜门':'关闭抽屉');
   if(p.bookRaised)return intent('setBookRaised',[false],'放下书本');
   return null;
@@ -128,6 +124,6 @@ export function interactionIntent(s,target,key){
  if(target?.kind==='book')return !p.bookRaised?intent('setBookRaised',[true],'竖起书本'):null;
  if(target?.kind==='pen')return intent('takePen',[],'拿起笔');
  if(target?.kind==='computer')return null;
- if(target?.kind==='item')return d.open&&d.slots?.[target.slot]?.action?intent('takeSlot',[target.slot],'拿取'):null;
+ if(target?.kind==='item')return d.open&&!(p.onBed&&p.lying)&&d.slots?.[target.slot]?.action?intent('takeSlot',[target.slot],'拿取'):null;
  return null;
 }

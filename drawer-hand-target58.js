@@ -1,5 +1,5 @@
-import {coachStorageFor,coachItemOffset} from './bus-layout86.js?v=campus-299&rev=380';
-import {mapKind,OFFICE_DESKS} from './classroom-layout.js?v=campus-334&rev=384';
+import {coachStorageFor,coachItemOffset,coachPanelPose} from './bus-layout86.js?v=campus-299&rev=387';
+import {mapKind,OFFICE_DESKS} from './classroom-layout.js?v=campus-334&rev=387';
 export const DESK_DRAWER_TRAVEL=.40;
 export const LAB_DRAWER_TRAVEL=.36;
 export const DRAWER_LOOK_PITCH=1.18;
@@ -31,8 +31,14 @@ export function drawerHandTarget({player,drawer,seats,map,amount=0,geometry=null
  const dx=(office?desk.x:desk.deskX)+Math.cos(yaw)*trayX+Math.sin(yaw)*localZ-player.x;
  const dz=(office?desk.z:desk.deskZ)-Math.sin(yaw)*trayX+Math.cos(yaw)*localZ-player.z;
  const bodyYaw=(player.seatYaw||0)+Math.PI,c=Math.cos(bodyYaw),s=Math.sin(bodyYaw);
- return {amount:a,centerX:c*dx-s*dz,centerZ:s*dx+c*dz,
+ const target={amount:a,centerX:c*dx-s*dz,centerZ:s*dx+c*dz,
   floor:coach?coach.shelf+.016:office?(geometry?.floor??.57):computer?.620:.659,
   lip:coach?coach.top-.016:office?(geometry?.lip??.82):computer?.770:.811,
   width:coach?coach.width-.06:office?(geometry?.width??1.38):computer?.51:.93*scale,depth:coach?coach.depth:office?(geometry?.depth??.70):.60*scale};
+ if(coach&&desk.surface==='bus-seat'){
+  const {gripY,gripZ}=coachPanelPose(a);
+  // Let go at knee height. The captive panel finishes its descent on rails.
+  target.handle={slide:Math.min(1,a/.65),y:gripY,z:target.centerZ+localZ-gripZ};
+ }
+ return target;
 }
