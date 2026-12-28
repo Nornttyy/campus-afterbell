@@ -1,8 +1,8 @@
 import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=334';
-import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-337&rev=361';
-import {withinSeatReach,withinOfficeReach,OFFICE_CHAIRS,officeChairForDesk} from './classroom-layout.js?v=campus-334&rev=361';
-import {reachesSchoolDoor} from './door-interaction54.js?v=campus-334&rev=361';
-import {withinPickupReach,coolerPoint} from './field-items116.js?v=campus-337&rev=361';
+import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-337&rev=364';
+import {withinSeatReach,withinOfficeReach,OFFICE_CHAIRS,officeChairForDesk} from './classroom-layout.js?v=campus-334&rev=364';
+import {reachesSchoolDoor} from './door-interaction54.js?v=campus-334&rev=364';
+import {withinPickupReach,coolerPoint} from './field-items116.js?v=campus-337&rev=364';
 
 function canSit(s,id){
  const seat=s.seats?.[id],p=s.player;
@@ -22,6 +22,12 @@ export function interactionIntent(s,target,key){
  const stallSeat=s.map==='toilet'||s.seats?.[p.seatId]?.surface==='toilet';
  const storageDoor=(stallSeat||s.map==='dorm')&&!p.officeChair;
  if(s.paused||s.status!=='playing'||s.elevator?.phase==='travel')return null;
+ // Stand is independent of the crosshair. A delayed second request must
+ // never trigger the nearest-seat lookup used by an unqualified interact.
+ if(key==='Space'){
+  if(!p.seated||s.stage==='dismissal'||p.caught||p.mapActivity||p.still||p.hiddenInShadow||p.stunLeft>0||['stunned','carried','bound'].includes(p.captivity))return null;
+  return intent('interact',['stand'],p.onBed?'下床':'起身');
+ }
  if(key==='E'){
   if(s.stage==='dismissal'||p.caught||p.computerActive||p.mapActivity||s.exam?.mode||['stunned','carried','bound'].includes(p.captivity))return null;
   if(target?.kind==='ground-item'&&s.groundItems&&!withinPickupReach(p,s.map,s.groundItems.find(item=>item.id===target.id)))return null;
@@ -71,7 +77,6 @@ export function interactionIntent(s,target,key){
   }
   if(d.open)return intent(p.officeChair?'setOfficeDrawerOpen':'setDrawerOpen',[false],storageDoor?'关闭柜门':'关闭抽屉');
   if(p.bookRaised)return intent('setBookRaised',[false],'放下书本');
-  if(p.seated)return intent('interact',[],p.onBed?'下床':'起身');
   return null;
  }
  if(key!=='E')return null;
@@ -100,8 +105,7 @@ export function interactionIntent(s,target,key){
  }
  if(target?.kind==='vending-food'&&!teacher&&!carrying&&target.ready)return intent('collectVendingFood',[target.id],'拿取');
  if(target?.kind==='surveillance'&&teacher)return target.installed?intent('viewSurveillance',[target.id],'查看监控'):target.ready?intent('deploySurveillance',[target.id],'启用监控'):null;
- if(carrying&&p.seated&&target?.kind==='chair'&&target.id===p.seatId)return intent('interact',[],'拿着起身');
- if(carrying&&s.selected==='pen'&&p.seated)return p.officeChair?intent('interact',[],'拿着起身'):intent('togglePenMode',[],p.penWriting?'转笔':'写字');
+ if(carrying&&s.selected==='pen'&&p.seated)return p.officeChair?null:intent('togglePenMode',[],p.penWriting?'转笔':'写字');
  if(target?.kind==='rear-door')return !p.seated&&canOpenSchoolDoor(s.stage,s,doorId)&&reachesSchoolDoor(p,s,doorId)?intent('setDoorUse',target?.doorId?[true,false,doorId]:[true,false],'开门',true):null;
  if(target?.kind==='office-chair'){
   const chair=OFFICE_CHAIRS.find(c=>c.id===(target.id||'office-chair'));
@@ -116,7 +120,7 @@ export function interactionIntent(s,target,key){
   if(target?.kind==='student'&&target.grabReady&&!p.seated)return intent('grabStudent',[target.id],'抓住同学');
  }
  if(!teacher&&target?.kind==='rescue')return intent('setRescue',[target.id],'释放',true);
- if(carrying)return p.seated?intent('interact',[],'拿着起身'):null;
+ if(carrying)return null;
  if(s.stage!=='class')return null;
  if(target?.kind==='office-desk')return !d.open&&canUseOffice(s,officeChairForDesk(target.id))?intent('setOfficeDrawerOpen',[true,target.id],'打开抽屉'):null;
  if(teacher||!p.seated)return null;

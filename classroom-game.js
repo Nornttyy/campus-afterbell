@@ -1,27 +1,27 @@
 import {field,text,attribute} from './hud-write337.js?v=campus-337&rev=337';
-import {createWorkshopPicker} from './workshop-pick320.js?v=campus-320&rev=361';
-import {createWorkshopHUD} from './workshop-menu309.js?v=campus-312&rev=361';
+import {createWorkshopPicker} from './workshop-pick320.js?v=campus-320&rev=364';
+import {createWorkshopHUD} from './workshop-menu309.js?v=campus-312&rev=364';
 import {isEnergy,ENERGY_VALUES,ENERGY_LABELS} from './workshop-items309.js?v=campus-309&rev=309';
-import {resolveTeacherAppearance,activeTeacherSnapshot} from './teacher-roster304.js?v=campus-337&rev=361';
+import {resolveTeacherAppearance,activeTeacherSnapshot} from './teacher-roster304.js?v=campus-337&rev=364';
 import {COMPUTER_GAMES,computerControls} from './computer-rules55.js?v=campus-287&rev=287';
-import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-334&rev=361';
-import {campusFloor} from './classroom-layout.js?v=campus-334&rev=361';
-import {inElevator} from './elevator-session.js?v=campus-334&rev=361';
-import {createLiftSelection} from './lift-selection351.js?v=campus-351&rev=361';
+import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-334&rev=364';
+import {campusFloor} from './classroom-layout.js?v=campus-334&rev=364';
+import {inElevator} from './elevator-session.js?v=campus-334&rev=364';
+import {createLiftSelection} from './lift-selection351.js?v=campus-351&rev=364';
 import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-299&rev=334';
 import {dishLabels} from './hotpot-food94.js?v=campus-94&rev=206';
 import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus-271&rev=271';
-import {readControls,actionForCode,keyLabel} from './control-settings64.js?v=campus-249&rev=344';
-import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=361';
-import {interactionIntent} from './interaction-intent54.js?v=campus-334&rev=361';
-import {createSessionUI} from './session-ui.js?v=campus-334&rev=361';
+import {readControls,actionForCode,keyLabel} from './control-settings64.js?v=campus-249&rev=364';
+import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=364';
+import {interactionIntent} from './interaction-intent54.js?v=campus-334&rev=364';
+import {createSessionUI} from './session-ui.js?v=campus-334&rev=364';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createVisionEffects} from './vision-effects.js?v=campus-111&rev=337';
 
-import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-334&rev=361';
+import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-334&rev=364';
 import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
-import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-334&rev=361';
+import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-334&rev=364';
 const liftKey=target=>target?.kind==='lift'||target?.kind==='lift-confirm';
 const liftFloorLabel=map=>floorLabel(campusFloor(map))+' 层';
 function liftPrompt(s,target){
@@ -170,7 +170,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     if(!canInput())return false;
     const p=round.snapshot().player,pc=p.computer;
     if(!pc?.active||stand&&!p.seated)return false;
-    const result=stand?round.interact():round.computerBack();
+    const result=stand?round.interact('stand'):round.computerBack();
     if(result===false)return false;
     if(stand||pc.app==='desktop'){
       releasedStation=pc.stationId??p.seatId;
@@ -182,6 +182,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
   function jumpOrStand(){
     if(!canInput())return;
     if(computerStation!=null||session.computer)return leaveComputer(true);
+    if(round.player.seated)return applyIntent('Space',round.snapshot(),null);
     return round.jump();
   }
   function computerStick(side,forward){
@@ -571,9 +572,10 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     }
     // Cancel consumption without releasing a charged throwable. Then perform
     // precisely one semantic command; a false result never falls through.
-    if(key==='Q')release();
-    const result=key==='E'&&round.sendInteraction?round.sendInteraction(intent):round[intent.method]?.(...intent.args);
-    if(key==='E'){
+    if(key==='Q'||key==='Space'&&(inputs.size||heldInteraction||s.holding||s.exam?.using||s.fixtureUse))release();
+    const primary=key==='E'||key==='Space';
+    const result=primary&&round.sendInteraction?round.sendInteraction(intent):round[intent.method]?.(...intent.args);
+    if(primary){
       if(result===false)interactionFailed(intent.method);
       else if(intent.hold)heldInteraction=intent.method;
     }
