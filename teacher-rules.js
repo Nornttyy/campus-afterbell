@@ -1,13 +1,13 @@
 import {chalkStaminaCost,canThrowWithStamina} from './round-settings55.js?v=campus-271&rev=309';
-import {deploySurveillance,viewSurveillance,closeSurveillance} from './surveillance54.js?v=campus-334&rev=383';
-import {ClassroomRound,chalkHit} from './classroom-rules.js?v=campus-337&rev=383';
+import {deploySurveillance,viewSurveillance,closeSurveillance} from './surveillance54.js?v=campus-334&rev=384';
+import {ClassroomRound,chalkHit} from './classroom-rules.js?v=campus-337&rev=384';
 import {teacherViewHeight} from './camera-height58.js?v=campus-83&rev=372';
-import {DETENTION,teacherSpawnFor,TEACHER_SPAWN,BOARD,mapKind,OFFICE_CHAIR,clearWallSegment,actorFloorHeight} from './classroom-layout.js?v=campus-334&rev=383';
+import {DETENTION,teacherSpawnFor,TEACHER_SPAWN,BOARD,mapKind,OFFICE_CHAIR,clearWallSegment,actorFloorHeight} from './classroom-layout.js?v=campus-334&rev=384';
 // Shared with the AI teacher: a visible projectile must hit before it can stun.
-export {chalkHit,segmentBox} from './classroom-rules.js?v=campus-337&rev=383';
+export {chalkHit,segmentBox} from './classroom-rules.js?v=campus-337&rev=384';
 import {PLAYGROUND_BOARD} from './playground-layout70.js?v=campus-299&rev=380';
 import {BOARD_SECONDS} from './board-lesson93.js?v=campus-93&rev=196';
-import {castTeacherAttack} from './teacher-attacks129.js?v=campus-334&rev=383';
+import {castTeacherAttack} from './teacher-attacks129.js?v=campus-334&rev=384';
 export class TeacherRound extends ClassroomRound{
   reset(seed){
     super.reset(seed);
@@ -33,7 +33,7 @@ export class TeacherRound extends ClassroomRound{
     s.teacher.seated=s.player.seated;s.teacher.seatYaw=s.player.seatYaw;
     s.role='teacher';const aim=this.aimedStudent();s.teacherAim=aim?{id:aim.id,grabReady:!this.player.seated&&!this._writing&&this.teacher.carriedId==null&&!this._restrained(this.player)&&Math.hypot(aim.x-this.player.x,aim.z-this.player.z)<1.55&&aim.captivity==='stunned'}:null;s.bindPost=this.bindTarget()?.id??null;s.chalks=this.chalks.map(c=>({...c}));s.throwAge=this._sessionElapsed-this._lastThrow;
     if(this._workshop&&!this.player.seated&&!this._writing&&this.teacher.carriedId==null&&!this._restrained(this.player)&&this._workshop.cloneInReach(this.player))s.teacherAim={id:-2,grabReady:true};
-    s.wrongGrabs=this.wrongGrabs;s.writeBoardAvailable=this.canWriteBoard();s.releaseStudent=this.releaseTarget()?.id??null;
+    s.wrongGrabs=this.wrongGrabs;s.writeBoardAvailable=this.canWriteBoard();s.releaseStudent=this.releaseTarget(aim)?.id??null;
     s.students=s.students.map(p=>({...p,chalked:this.elapsed<(this.students[p.id]._chalkUntil||0)}));
     return s;
   }
@@ -62,9 +62,9 @@ export class TeacherRound extends ClassroomRound{
     this.chalks.push({id:this._chalkId++,throwerId:p.id,x:p.x,y:actorFloorHeight(p,this.map)+teacherViewHeight(p),z:p.z,vx:d.x*28.8,vy:d.y*28.8,vz:d.z*28.8,age:0});
     this.teacher.stamina=Math.max(0,this.teacher.stamina-chalkStaminaCost(this));this._lastThrow=this._sessionElapsed;this._nextThrow=this._sessionElapsed+this.tuning.chalkInterval/1000;this._events.push({type:'chalk-throw',x:this.player.x,z:this.player.z});return true;
   }
-  aimedStudent(range=9){
+  aimedStudent(range=9,eyeDrop=0){
     if(this.stage!=='class')return null;
-    const p=this.player,a={x:p.x,y:actorFloorHeight(p,this.map)+teacherViewHeight(p),z:p.z},cp=Math.cos(p.pitch);
+    const p=this.player,a={x:p.x,y:actorFloorHeight(p,this.map)+teacherViewHeight(p)-eyeDrop,z:p.z},cp=Math.cos(p.pitch);
     const rayRange=Math.hypot(range,teacherViewHeight(p));
     const b={x:a.x+Math.sin(p.yaw)*cp*rayRange,y:a.y-Math.sin(p.pitch)*rayRange,z:a.z+Math.cos(p.yaw)*cp*rayRange};
     const hit=chalkHit(a,b,this.students,this.books,this.map,this.layout);
@@ -104,10 +104,17 @@ export class TeacherRound extends ClassroomRound{
   }
   dropStudent(expectedId){if(!this._classInputAllowed()||expectedId!==undefined&&this.teacher.carriedId!==expectedId)return false;const s=this.students[this.teacher.carriedId];if(!s)return false;this._release(s);return true;}
   // Binding feedback and stamina use the shared AI/human implementation.
-  releaseTarget(){
-    if(this.teacher.carriedId!==null)return null;
+  releaseTarget(aim=this.aimedStudent()){
     const p=this.player;
-    return this.students.filter(s=>s.captivity==='bound'&&Math.hypot(s.x-p.x,s.z-p.z)<1.65&&clearWallSegment(p,s,this.layout)&&Math.abs(Math.atan2(Math.sin(Math.atan2(s.x-p.x,s.z-p.z)-p.yaw),Math.cos(Math.atan2(s.x-p.x,s.z-p.z)-p.yaw)))<.62).sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0]||null;
+    if(p.id!==-1||this.stage!=='class'||this.teacher.carriedId!==null||this._restrained(p))return null;
+    const reach=1.65,nearBound=s=>s?.captivity==='bound'&&Math.hypot(s.x-p.x,s.z-p.z)<reach;
+    // A pupil directly under the crosshair takes precedence over nearby posts.
+    // At level gaze the teacher's eye is 19 cm above the student's hitbox.
+    // Use a parallel ray just below it, with the same wall and smoke checks.
+    if(!aim&&p.pitch>=-.025&&p.pitch<.4&&this.students.some(nearBound)){
+      aim=this.aimedStudent(reach,.24);
+    }
+    return nearBound(aim)&&!this._workshop?.cloneInReach(p)?aim:null;
   }
   releaseBoundStudent(expectedId){
     const s=this.releaseTarget();

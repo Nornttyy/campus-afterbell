@@ -1,27 +1,27 @@
 import {field,text,attribute} from './hud-write337.js?v=campus-337&rev=337';
-import {createWorkshopPicker} from './workshop-pick320.js?v=campus-320&rev=383';
-import {createWorkshopHUD} from './workshop-menu309.js?v=campus-312&rev=383';
+import {createWorkshopPicker} from './workshop-pick320.js?v=campus-320&rev=384';
+import {createWorkshopHUD} from './workshop-menu309.js?v=campus-312&rev=384';
 import {isEnergy,ENERGY_VALUES,ENERGY_LABELS} from './workshop-items309.js?v=campus-309&rev=309';
-import {resolveTeacherAppearance,activeTeacherSnapshot} from './teacher-roster304.js?v=campus-337&rev=383';
+import {resolveTeacherAppearance,activeTeacherSnapshot} from './teacher-roster304.js?v=campus-337&rev=384';
 import {COMPUTER_GAMES,computerControls} from './computer-rules55.js?v=campus-287&rev=287';
-import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-334&rev=383';
-import {campusFloor} from './classroom-layout.js?v=campus-334&rev=383';
-import {inElevator} from './elevator-session.js?v=campus-334&rev=383';
-import {createLiftSelection} from './lift-selection351.js?v=campus-351&rev=383';
+import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-334&rev=384';
+import {campusFloor} from './classroom-layout.js?v=campus-334&rev=384';
+import {inElevator} from './elevator-session.js?v=campus-334&rev=384';
+import {createLiftSelection} from './lift-selection351.js?v=campus-351&rev=384';
 import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-299&rev=380';
 import {dishLabels} from './hotpot-food94.js?v=campus-94&rev=206';
 import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus-271&rev=271';
 import {readControls,actionForCode,keyLabel} from './control-settings64.js?v=campus-249&rev=364';
-import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=383';
-import {interactionIntent} from './interaction-intent54.js?v=campus-334&rev=383';
-import {createSessionUI} from './session-ui.js?v=campus-334&rev=383';
+import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=384';
+import {interactionIntent} from './interaction-intent54.js?v=campus-334&rev=384';
+import {createSessionUI} from './session-ui.js?v=campus-334&rev=384';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createVisionEffects} from './vision-effects.js?v=campus-111&rev=337';
 
-import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-334&rev=383';
+import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-334&rev=384';
 import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
-import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-334&rev=383';
+import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-334&rev=384';
 const liftKey=target=>target?.kind==='lift'||target?.kind==='lift-confirm';
 const liftFloorLabel=map=>floorLabel(campusFloor(map))+' 层';
 function liftPrompt(s,target){
@@ -472,7 +472,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
   function start(nextOptions){
     liftSelection.clear();
     picker?.reset();
-    if(nextOptions?.role)options={workshop:nextOptions.workshop==='curse'?'curse':undefined,teacherAppearance:resolveTeacherAppearance(nextOptions.teacherAppearance),role:nextOptions.role==='teacher'?'teacher':'student',map:playableCampusMap(nextOptions.map)??'classroom',duration:nextOptions.duration||600,target:nextOptions.target||120,chalkStamina:nextOptions.chalkStamina===true,tuning:nextOptions.tuning,character:nextOptions.character||options.character};
+    if(nextOptions?.role)options={soloTeammates:nextOptions.soloTeammates,workshop:nextOptions.workshop==='curse'?'curse':undefined,teacherAppearance:resolveTeacherAppearance(nextOptions.teacherAppearance),role:nextOptions.role==='teacher'?'teacher':'student',map:playableCampusMap(nextOptions.map)??'classroom',duration:nextOptions.duration||600,target:nextOptions.target||120,chalkStamina:nextOptions.chalkStamina===true,tuning:nextOptions.tuning,character:nextOptions.character||options.character};
     else if(active)options={...options,...round.snapshot().settings};
     // The first solo lobby is random. Continue the round sequence for
     // restarts; multiplayer and elevators keep the host's existing seed.
