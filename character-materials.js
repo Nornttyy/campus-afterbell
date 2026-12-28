@@ -1,5 +1,5 @@
 import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-297&rev=378';
-import {CLASSROOM} from './classroom-layout.js?v=campus-334&rev=391';
+import {CLASSROOM} from './classroom-layout.js?v=campus-334&rev=392';
 import {handSkinShading} from './first-person-skin112.js?v=campus-281&rev=281';
 import * as T from './vendor/three.module.js';
 

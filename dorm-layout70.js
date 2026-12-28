@@ -16,7 +16,7 @@ export const DORM_PILLOW=Object.freeze({x:-.84,z:0,width:.49,depth:.94,height:.1
 export const DORM_REST_VIEW=Object.freeze({yawOffset:Math.PI/6,pitch:.055,roll:-Math.PI/2});
 // 29:09 and 30:30, BV1LsWj6eEEU. Independent wall cupboards over
 // each mattress; keep the hinge away from the seated occupant's shoulder.
-export const DORM_CABINET=Object.freeze({x:0,z:-.72,width:.48,depth:.38,height:.58,bottom:DORM_BED_SIZE.lower+.04,levelStep:DORM_BED_SIZE.upper-DORM_BED_SIZE.lower,yaw:0,doorAngle:Math.PI*.48});
+export const DORM_CABINET=Object.freeze({x:0,z:-.72,width:.48,depth:.38,height:.58,bottom:DORM_BED_SIZE.lower+.04,levelStep:DORM_BED_SIZE.upper-DORM_BED_SIZE.lower,yaw:0,doorDepth:.028});
 export const DORM_SHELVES=Object.freeze([0,(DORM_CABINET.height-.034)/2,DORM_CABINET.height-.034]);
 export const DORM_RUNGS=Object.freeze([.33,.85,1.37,1.89,2.41]);
 export const DORM_TABLE_Z=2.42;
@@ -36,7 +36,7 @@ export const DORM_BUNK_ROWS=Object.freeze([3.20,6.08]);
 export const DORM_BUNKS=Object.freeze(DORM_ROOMS.flatMap((room,ri)=>DORM_BUNK_ROWS.flatMap((z,row)=>[-2.19,2.19].map((x,col)=>Object.freeze({id:ri*4+row*2+col,roomId:room.id,row,col,...dormPoint(room,x,z),yaw:room.yaw+(col?-Math.PI/2:Math.PI/2)})))));
 export const DORM_BEDS=Object.freeze(DORM_BUNKS.flatMap(b=>[0,1].map(level=>{
  const id=b.id*2+level,supportHeight=level?DORM_BED_SIZE.upper:DORM_BED_SIZE.lower;
- const sit=dormPoint(b,-.55,.37),head=dormPoint(b,DORM_PILLOW.x,DORM_PILLOW.z),desk=dormPoint(b,DORM_CABINET.x,DORM_CABINET.z+DORM_CABINET.depth/2+.1),cab=dormPoint(b,DORM_CABINET.x,DORM_CABINET.z),exit=dormPoint(b,.20,1.12),ladder=dormPoint(b,.92,.79);
+ const sit=dormPoint(b,-.30,.095),head=dormPoint(b,DORM_PILLOW.x,DORM_PILLOW.z),desk=dormPoint(b,DORM_CABINET.x,DORM_CABINET.z+.075),cab=dormPoint(b,DORM_CABINET.x,DORM_CABINET.z),exit=dormPoint(b,.20,1.12),ladder=dormPoint(b,.92,.79);
  return Object.freeze({id,bedId:id,seatId:id,bunkId:b.id,roomId:b.roomId,row:b.row,col:b.col,level,...sit,y:supportHeight,supportHeight,yaw:b.yaw+Math.PI,bunkYaw:b.yaw,
  lieX:b.x,lieZ:b.z,lieYaw:b.yaw,headX:head.x,headZ:head.z,
  deskX:desk.x,deskZ:desk.z,cabinetYaw:b.yaw+DORM_CABINET.yaw,cabinetId:id,cabinetX:cab.x,cabinetZ:cab.z,cabinetY:DORM_CABINET.bottom+level*DORM_CABINET.levelStep,
@@ -121,14 +121,21 @@ export const DORM_SOLIDS=Object.freeze([...DORM_HALL_CABINETS,...DORM_FOUNTAIN,.
  return volumes.map(v=>rotateVolume(v,world));
 }),...tableSolids]);
 const clamp=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
+// 30:20–30:21, BV1LsWj6eEEU. The shutter uncovers the lower shelf first.
+// Its upper end retracts into the track before reaching the bunk above.
+// Use the same exposed length for drawing, sight lines and item collision.
 export function dormCabinetDoorPose(id,openness=0){
- const s=DORM_BEDS.find(b=>b.id===Number(id));if(!s)return null;
- const p=dormPoint({x:s.cabinetX,z:s.cabinetZ,yaw:s.cabinetYaw},DORM_CABINET.width/2,DORM_CABINET.depth/2+.017);return{...p,y:s.cabinetY,angle:s.cabinetYaw+DORM_CABINET.doorAngle*clamp(openness),openness:clamp(openness)};
+ const bed=DORM_BEDS[Number(id)];if(!bed)return null;
+ const c=DORM_CABINET,amount=clamp(openness),lift=(c.height-.012)*amount;
+ const top=bed.level?DORM_ROOM_BOUNDS.height:DORM_BED_SIZE.upper-.27;
+ const pos=dormPoint({x:bed.cabinetX,z:bed.cabinetZ,yaw:bed.cabinetYaw},0,(c.depth+c.doorDepth)/2+.002);
+ const y=bed.cabinetY+lift;
+ return {...pos,y,angle:bed.cabinetYaw,height:Math.min(c.height,top-y-.014),openness:amount};
 }
 export function dormCabinetDoorSolids(id,openness=0){
- const p=dormCabinetDoorPose(id,openness);if(!p||openness>0&&openness<1)return[];
- const count=8,width=DORM_CABINET.width,depth=.035,step=width/count,c=Math.cos(p.angle),s=Math.sin(p.angle),rx=Math.abs(c)*step/2+Math.abs(s)*depth/2,rz=Math.abs(s)*step/2+Math.abs(c)*depth/2;
- return Array.from({length:count},(_,i)=>{const along=-(i+.5)*step,x=p.x+c*along,z=p.z-s*along;return volume(`dorm-cabinet-door-${id}-${i}`,x-rx,x+rx,z-rz,z+rz,p.y,p.y+DORM_CABINET.height);});
+ const p=dormCabinetDoorPose(id,openness);if(!p)return [];
+ const w=DORM_CABINET.width/2,d=DORM_CABINET.doorDepth/2;
+ return [rotateVolume(volume('dorm-cabinet-door-'+id+'-panel',-w,w,-d,d,p.y,p.y+p.height),{...p,yaw:p.angle})];
 }
 
 // Align feet-to-head along the bed length, even when opposite wall bunks turn.
