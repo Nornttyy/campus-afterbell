@@ -145,7 +145,9 @@ export function dormBodyOffset(yaw,lying,variant='boy'){const height={boy:.23,gl
 export function dormDoorPose(id,openness=1){
  const room=DORM_ROOMS.find(r=>r.id===Number(id));if(!room)return null;
  const p=dormPoint(room,-.8,-.1),angle=room.yaw-Math.PI/2*clamp(openness);
- return {...p,y:.02,angle,openness:clamp(openness),handle:{x:p.x+Math.cos(angle)*1.42,z:p.z-Math.sin(angle)*1.42,y:1.14}};
+ // Centre of the corridor door's printed pull on the 1.60 × 3.04 m leaf.
+ const reach=1.60*.929;
+ return {...p,y:.02,angle,openness:clamp(openness),handle:{x:p.x+Math.cos(angle)*reach,z:p.z-Math.sin(angle)*reach,y:.02+3.04*(1-.542)}};
 }
 export function dormDoorSolids(id,openness=1){
  const p=dormDoorPose(id,openness);if(!p||openness>0&&openness<1)return[];
