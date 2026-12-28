@@ -21,7 +21,7 @@ import {readFileSync} from 'node:fs';
 import * as T from '../dist/vendor/three.module.js';
 import {campusScene} from './campus-geometry54-helpers.mjs';
 function fixture({map='classroom',teacher=false,scene={},lift=false}={}){
- const saved=new Map(),nodes=new Map(),frames=new Map();let now=0,nextFrame=0,target=null,commands,rendered=null,computer=false,touchCrawl=false,lockerOpens=0;
+ const saved=new Map(),nodes=new Map(),frames=new Map();let now=0,nextFrame=0,target=null,commands,rendered=null,computer=false,touchSide=0,touchCrawl=false,lockerOpens=0;
  class Element extends EventTarget{
   constructor(){super();this.dataset={};this.style={};this.attrs={};this.open=false;this.classList={add(){},remove(){},toggle(){}};}
   setAttribute(k,v){this.attrs[k]=v;}removeAttribute(k){delete this.attrs[k];}focus(){}showModal(){this.open=true;}close(){this.open=false;}
@@ -31,11 +31,11 @@ function fixture({map='classroom',teacher=false,scene={},lift=false}={}){
  const canvas=doc.querySelector('#classroom');doc.pointerLockElement=canvas;doc.exitPointerLock=()=>doc.pointerLockElement=null;canvas.requestPointerLock=()=>doc.pointerLockElement=canvas;
  for(const[name,value]of Object.entries({document:doc,window:win,performance:{now:()=>now},requestAnimationFrame:fn=>{frames.set(++nextFrame,fn);return nextFrame;},cancelAnimationFrame:id=>frames.delete(id)})){saved.set(name,Object.getOwnPropertyDescriptor(globalThis,name));Object.defineProperty(globalThis,name,{value,writable:true,configurable:true});}
  const round=lift?createSoloRound({map,role:teacher?'teacher':'student'}):new (teacher?TeacherRound:ClassroomRound)({map,target:100000});round._advanceTeacher=()=>{};round._perceive=()=>{};round._hear=()=>{};
- const game=createClassroomGame({round,scene:{setGameplay:s=>rendered=s,getInteraction:()=>typeof target==='function'?target():target,playFeedback(){},...scene},audio:{apply(){},start(){},effect(){},click(){}},sessionFactory:options=>{commands=options.commands;return{touch:false,openLocker(){lockerOpens++;return true;},setActionLabels(open){doc.querySelector('#touch-e').label=open?.label;doc.querySelector('#touch-e').prompt=open?.text;},get computer(){return computer;},axes:()=>({side:0,forward:0,crawl:touchCrawl}),clearCrawl(){touchCrawl=false;},update:s=>computer=!!s.player.computerActive,reset(){computer=false;},dispose(){}};}});game.start();round.reset(73);round.start();
+ const game=createClassroomGame({round,scene:{setGameplay:s=>rendered=s,getInteraction:()=>typeof target==='function'?target():target,playFeedback(){},...scene},audio:{apply(){},start(){},effect(){},click(){}},sessionFactory:options=>{commands=options.commands;return{touch:false,openLocker(){lockerOpens++;return true;},setActionLabels(open){doc.querySelector('#touch-e').label=open?.label;doc.querySelector('#touch-e').prompt=open?.text;},get computer(){return computer;},axes:()=>({side:touchSide,forward:0,crawl:touchCrawl}),clearCrawl(){touchCrawl=false;},update:s=>computer=!!s.player.computerActive,reset(){computer=false;},dispose(){}};}});game.start();round.reset(73);round.start();
  for(const s of round.students)s._decisionAt=Infinity;round.teacher.x=round.teacher.z=40;
  const send=(type,props={})=>{const e=new Event(type,{cancelable:true});for(const[k,v]of Object.entries(props))Object.defineProperty(e,k,{value:v});doc.dispatchEvent(e);};
  const advance=seconds=>{for(let left=seconds;left>1e-9;){const dt=Math.min(1/60,left);left-=dt;now+=dt*1000;const pending=[...frames.values()];frames.clear();for(const fn of pending)fn(now);}};
- return{game,round,commands,setTouchCrawl(value){touchCrawl=value;},get lockerOpens(){return lockerOpens;},get rendered(){return rendered;},element:doc.querySelector,advance,mouse:pressed=>send(pressed?'mousedown':'mouseup',{button:0}),down:code=>send('keydown',{code}),repeat:code=>send('keydown',{code,repeat:true}),up:code=>send('keyup',{code}),key:code=>{send('keydown',{code});send('keyup',{code});},target:t=>target=t,
+ return{game,round,commands,setTouchSide(value){touchSide=value;},setTouchCrawl(value){touchCrawl=value;},get lockerOpens(){return lockerOpens;},get rendered(){return rendered;},element:doc.querySelector,advance,mouse:pressed=>send(pressed?'mousedown':'mouseup',{button:0}),down:code=>send('keydown',{code}),repeat:code=>send('keydown',{code,repeat:true}),up:code=>send('keyup',{code}),key:code=>{send('keydown',{code});send('keyup',{code});},target:t=>target=t,
   rebind(keys){const e=new Event('campus-controls-change');e.detail={keys};win.dispatchEvent(e);},
   take(kind){round.player._slots[0]={id:0,action:kind,progress:0,readyAt:0};round.player._selectedSlot=0;round.player._drawnSlot=null;round.selected=round.player.action=kind;target={kind:'desk'};if(!round.player._drawerOpen)this.key('KeyE');target={kind:'item',slot:0};this.key('KeyE');target=null;assert.equal(round.snapshot().drawer.drawnSlot,0);},
   close(){game.dispose();for(const[name,descriptor]of saved){if(descriptor)Object.defineProperty(globalThis,name,descriptor);else delete globalThis[name];}}
@@ -450,7 +450,7 @@ test('computer E opens the hovered icon and fires, Q returns to desktop then rel
   f.key('KeyQ');assert.equal(p._computerApp,'desktop');assert.ok(p.seated&&p._computerActive);
   f.key('KeyQ');f.advance(.6);assert.equal(p._computerActive,false);assert.ok(p.seated);
   f.key('KeyE');assert.ok(p._computerActive);assert.equal(p._computerApp,'desktop');
-  f.key('KeyS');f.key('KeyS');f.key('KeyD');f.key('KeyE');
+  f.key('KeyS');f.key('KeyS');f.key('KeyS');f.key('KeyS');f.key('KeyE');
   assert.equal(p._computerApp,'tetris','keyboard selection takes priority over hover');
   const before=[p.x,p.z];f.down('KeyA');f.advance(.1);f.up('KeyA');f.key('KeyE');
   assert.ok(p._arcades.tetris.rows.some(Boolean));assert.deepEqual([p.x,p.z],before);
@@ -516,5 +516,16 @@ test('menu solo entry can detach the room and start successive rounds without lo
     previous=next;
    }
   }
+ }finally{f.close();}
+});
+
+test('bricks on touch: hold the stick to move the paddle, tap to serve and back out',()=>{
+ const f=fixture({map:'computer'});try{
+  const p=f.round.player,id=p.seatId;
+  f.target({kind:'computer',id,app:'bricks'});f.advance(.14);f.commands.interact();f.advance(.1);
+  assert.equal(p._computerApp,'bricks');const s=p._arcades.bricks;
+  f.setTouchSide(-1);f.advance(.6);assert.ok(s.paddle<356);assert.equal(s.x,s.paddle);
+  f.setTouchSide(0);f.commands.interact();f.advance(.1);assert.equal(s.phase,'playing');assert.ok(s.y<354);
+  f.commands.return();f.commands.returnEnd();assert.equal(p._computerApp,'desktop');assert.ok(p.seated);
  }finally{f.close();}
 });

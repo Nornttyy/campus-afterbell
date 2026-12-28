@@ -330,7 +330,16 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
  const capGeo=turned([[.074,.322],[.083,.331],[.083,.347],[.066,.35],[.062,.373],[.048,.383],[.048,.397],[.044,.405],[0,.405]]);
  const enamel=material('#c9d6cf',{roughness:.33}),aqua=material('#337ca5',{roughness:.42,metalness:.12});
  for(const surface of [enamel,aqua,...cups])roomBounce(surface);
- const handle=own(new T.TorusGeometry(.07,.012,5,12,Math.PI)),cupGeo=own(new T.CylinderGeometry(.046,.038,.073,12,1,true)),cupBaseGeo=own(new T.CylinderGeometry(.037,.037,.006,12));
+ const handle=own(new T.TorusGeometry(.07,.012,5,12,Math.PI));
+ // BV1otWu6EEu9 00:15–17: a pair of tall cups at the far side of the table,
+ // and a cloth hanging from the wall-side rail above the lower pillow.
+ const cupGeo=turned([[0,0],[.05,0],[.055,.005],[.062,.163],[.059,.17],[.055,.169],[.049,.012],[0,.012]]);
+ const towelGeo=own(new T.PlaneGeometry(.48,.57,16,12)),cloth=towelGeo.attributes.position;
+ for(let i=0;i<cloth.count;i++){
+  const x=cloth.getX(i),y=cloth.getY(i),v=(.285-y)/.57;
+  cloth.setXYZ(i,x,y-.036*(1-(x/.24)**2),(.009+.008*v)*Math.cos(x*38+v)+.028*Math.exp(-((v-.09)**2)/.002));
+ }
+ towelGeo.computeVertexNormals();
  const doorPaint=material('#aec6c6',{roughness:.7}),doorDark=material('#466e75',{roughness:.68}),doorMetal=material('#b2beb6',{roughness:.44,metalness:.5}),numberGeo=own(new T.PlaneGeometry(.69,.69));
  // Both faces share a single night pane. Cut the vision opening through
  // the paint and trim so a closed leaf still shows the dim space beyond.
@@ -378,10 +387,10 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
   rounded(tableWood,[0,.7575,0],[1.02,.045,1.44],.009,null,table);
   for(const x of[-.445,.445])for(const z of[-.65,.65])box(paint,[x,.3675,z],[.044,.735,.044],null,table);
   for(const x of[-.445,.445])box(paint,[x,.19,0],[.04,.035,1.30],null,table);
-  render(bottleGeo,enamel,[-.24,.78,-.28],table);
+  render(bottleGeo,enamel,[-.24,.78,-.28],table).name='dorm-thermos-'+room.id;
   render(capGeo,aqua,[-.24,.78,-.28],table);
   render(handle,aqua,[-.325,.98,-.28],table,[0,0,Math.PI/2]);
-  for(const [i,x] of [.12,.30].entries()){render(cupGeo,cups[i],[x,.817,-.17],table);render(cupBaseGeo,cups[i],[x,.784,-.17],table);}
+  for(const [i,x] of [.12,.30].entries())render(cupGeo,cups[i],[x,.78,.40-i*.08],table).name='dorm-cup-'+room.id+'-'+i;
   rounded(paint,[-2.96,3.26,DORM_BUNK_ROWS[0]],[.25,.32,1.16],.03,null,interior).name='dorm-air-conditioner-'+room.id;
   for(let k=0;k<5;k++)box(trim,[-2.827,3.16+k*.019,DORM_BUNK_ROWS[0]],[.012,.009,.94],null,interior);
   for(const x of[-1.03,1.03]){box(paint,[x,3.405,d/2],[.23,.07,1.29],null,interior);box(lampMat,[x,3.362,d/2],[.115,.016,1.12],null,interior);}
@@ -478,7 +487,7 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
   }
   for(const x of[.63,1.14])render(upright,wood,[x,1.43,.745],frame);
   for(const y of DORM_RUNGS)render(tread,wood,[.885,y,.745],frame);
-  if(b.row!==1){const towelGeo=own(new T.PlaneGeometry(.35,.53,8,10)),p=towelGeo.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,.014*Math.cos(p.getX(i)*38)+.01*Math.sin(p.getY(i)*10));towelGeo.computeVertexNormals();render(towelGeo,curtainMat,[-.74,2.13,.70],frame);}
+  if(b.row===0)render(towelGeo,curtainMat,[DORM_PILLOW.x,1.979,-.598],frame).name='dorm-towel-'+b.id;
   for(const z of[-.705,.705])for(const x of[-1.22,1.22])for(const y of[1.015,2.265,2.785])render(screwGeo,bracket,[x,y,z],frame,[Math.PI/2,0,0]);
  }
  for(const bed of DORM_BEDS){

@@ -92,10 +92,10 @@ test('production mouse release clears a partly eaten meal, raised head pauses, a
 test('WASD, Enter and the touch stick operate a focused monitor without moving the player',()=>{
  const f=fixture({map:'computer'});try{
   const screen={kind:'computer'};f.target(screen);f.advance(.12);const before={x:f.round.player.x,z:f.round.player.z};
-  f.key('KeyD');f.key('Enter');assert.equal(f.round.snapshot().player.computer.app,'unity');
+  f.key('KeyS');f.key('Enter');assert.equal(f.round.snapshot().player.computer.app,'unity');
   f.key('KeyQ');assert.equal(f.round.player._computerApp,'desktop');assert.equal(f.round.player._computerActive,true);
   f.target(null);f.advance(.12);f.target(screen);f.advance(.12);
-  f.setAxes({forward:-1});f.advance(.12);f.setAxes({forward:0});f.advance(.12);f.key('KeyD');
+  f.setAxes({forward:-1});f.advance(.12);f.setAxes({forward:0});f.advance(.12);f.key('KeyS');
   f.commands.hold(true);f.commands.hold(false);assert.equal(f.round.snapshot().player.computer.app,'valorant');
   f.advance(1);assert.equal(f.round.score,0);assert.deepEqual({x:f.round.player.x,z:f.round.player.z},before);
   f.target(null);f.advance(.12);assert.equal(f.round.player._computerActive,false);

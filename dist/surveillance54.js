@@ -1,10 +1,10 @@
 import {teacherViewHeight} from './camera-height58.js?v=campus-83&rev=372';
-import {actorEyePosition,blocked,clearWallSegment,floorHeight,mapKind,segmentBox,teachingRoomHeight,CLASSROOM} from './classroom-layout.js?v=campus-334&rev=389';
-import {BUS} from './bus-layout86.js?v=campus-299&rev=388';
-import {DORM_ROOMS,dormPoint} from './dorm-layout70.js?v=campus-299&rev=380';
-import {COMPUTER_GAMES} from './computer-rules55.js?v=campus-287&rev=287';
+import {actorEyePosition,blocked,clearWallSegment,floorHeight,mapKind,segmentBox,teachingRoomHeight,CLASSROOM} from './classroom-layout.js?v=campus-334&rev=390';
+import {BUS} from './bus-layout86.js?v=campus-299&rev=390';
+import {DORM_ROOMS,DORM_ROOM_BOUNDS,dormPoint} from './dorm-layout70.js?v=campus-299&rev=380';
+import {COMPUTER_GAMES} from './computer-rules55.js?v=campus-287&rev=390';
 import {ITEM50_TUNING} from './item-rules50.js?v=campus-117';
-import {projectileVolumes} from './smoke-physics.js?v=campus-334&rev=389';
+import {projectileVolumes} from './smoke-physics.js?v=campus-334&rev=390';
 
 const rad=Math.PI/180,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const CAMERA_TRAP=Object.freeze({sweep:75*rad,speed:20*rad,rest:5,trackSpeed:120*rad,alarm:5,check:.5,halfAngle:15*rad,range:12});
@@ -32,8 +32,11 @@ export const SURVEILLANCE_MOUNTS=classroomSideMounts('classroom');
 const mountsByMap={
  ...Object.fromEntries(['night','tiered','computer','hotpot','cafeteria','exam','cleanup'].map(map=>[map,classroomSideMounts(map)])),
  dorm:DORM_ROOMS.map(room=>{
-  const wall=dormPoint(room,0,0),target=dormPoint(room,0,7.3);
-  return wallMount('dorm-'+room.id,wall.x,wall.z,room.yaw,3.13,{...target,y:1.3},1.02);
+  // BV1LsWj6eEEU 31:20: the lens scans from the end window towards
+  // the aisle. Keep the existing controls by the entrance, facing in.
+  const end=DORM_ROOM_BOUNDS.maxZ,wall=dormPoint(room,0,end-.253),target=dormPoint(room,0,end-7.3);
+  const camera=wallMount('dorm-'+room.id,wall.x,wall.z,room.yaw+Math.PI,3.13,{...target,y:1.3});
+  return Object.freeze({...camera,panel:Object.freeze({...dormPoint(room,1.02,.04),y:1.65}),panelYaw:room.yaw});
  }),
  bus:[wallMount('front',6.55,BUS.body.maxZ-.115,Math.PI,2.12,{x:-1,y:1.1,z:-14.4},0,0),
       wallMount('back',-5.85,BUS.body.maxZ-.154,Math.PI,1.66,{x:3.1,y:.98,z:-13.9},0,1,1.20)],
@@ -43,7 +46,7 @@ const mountsByMap={
 };
 export const surveillanceMounts=map=>mountsByMap[mapKind(map)]||SURVEILLANCE_MOUNTS;
 export function cameraControlApproach(m,layout){
- const nx=Math.sin(m.wallYaw),nz=Math.cos(m.wallYaw);
+ const yaw=m.panelYaw??m.wallYaw,nx=Math.sin(yaw),nz=Math.cos(yaw);
  for(const [inward,along] of [[1.05,0],[.62,0],[.72,.72],[.72,-.72]]){
   const at={x:m.panel.x+nx*inward+nz*along,z:m.panel.z+nz*inward-nx*along,busDeck:m.busDeck};
   if(!blocked(at.x,at.z,.23,layout,m.busDeck)&&clearWallSegment(at,{...m.panel,busDeck:m.busDeck},layout))return at;

@@ -41,7 +41,7 @@ test('tetrominoes use a seven bag, respect the walls and credit completed lines 
 
 test('classroom computers credit the correct student, preserve the game on Q and expose it to the room',()=>{
  const r=createSoloRound({map:'computer',role:'student',seed:11});r.start();assert.ok(r.startComputer());
- for(const dir of ['down','down','right'])assert.ok(r.computerSelect(dir));assert.ok(r.computerConfirm());
+ for(const dir of ['down','down','down','down'])assert.ok(r.computerSelect(dir));assert.ok(r.computerConfirm());
  const p=r.player,s=p._arcades.tetris;assert.equal(r.snapshot().player.computer.app,'tetris');
  Object.assign(s,{x:3,y:0,type:2,shape:['1111']});s.rows[19]='1110000111';
  assert.ok(r.computerConfirm());r.step(.12);assert.equal(r.score,1);assert.equal(p._earnedPoints,1);
