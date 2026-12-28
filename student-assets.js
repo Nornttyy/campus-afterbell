@@ -4,7 +4,7 @@ import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-300
 import {fitRestingHands} from './student-rest-hands184.js?v=campus-334&rev=337';
 import {useViewHandShadows} from './view-hand-shading318.js?v=campus-318&rev=363';
 import {useStudentHandSkin,useTeacherWristSkin} from './first-person-skin112.js?v=campus-281&rev=281';
-import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=365';
+import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=366';
 import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
 import {servingFrames} from './serving-pose206.js?v=campus-206&rev=206';
 import {setHeldDish} from './hotpot-food94.js?v=campus-94&rev=206';
