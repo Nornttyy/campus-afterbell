@@ -1,22 +1,22 @@
-import {createCleanupView} from './cleanup-view215.js?v=campus-334&rev=353';
-import {createBusRoom} from './bus-room86.js?v=campus-299&rev=359';
-import {createPoolRoom} from './pool-room.js?v=campus-299&rev=347';
+import {createCleanupView} from './cleanup-view215.js?v=campus-334&rev=360';
+import {createBusRoom} from './bus-room86.js?v=campus-299&rev=360';
+import {createPoolRoom} from './pool-room.js?v=campus-299&rev=360';
 import {VisibleGroup} from './visible-group158.js?v=campus-117&rev=158';
-import {mountCooler} from './field-fixtures116.js?v=campus-334&rev=353';
-import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-334&rev=359';
-import {createUpperFloorView} from './upper-floor-view85.js?v=campus-334&rev=353';
-import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=347';
+import {mountCooler} from './field-fixtures116.js?v=campus-334&rev=360';
+import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-334&rev=360';
+import {createUpperFloorView} from './upper-floor-view85.js?v=campus-334&rev=360';
+import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=360';
 import {createDormRoom} from './dorm-room70.js?v=campus-299&rev=347';
-import {createPlaygroundRoom} from './playground-room70.js?v=campus-334&rev=353';
-import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=298';
-import {createHotpotRoom} from './hotpot-room70.js?v=campus-334&rev=347';
+import {createPlaygroundRoom} from './playground-room70.js?v=campus-334&rev=360';
+import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=360';
+import {createHotpotRoom} from './hotpot-room70.js?v=campus-334&rev=360';
 import {placeFurniture67,hasComputer67,MONITOR67} from './furniture-assets67.js?v=campus-99';
 import * as T from './vendor/three.module.js';
-import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-334&rev=347';
-import {buildLaptop55,buildComputerDrawer55,computerDrawerMaterials} from './computer-hardware55.js?v=campus-334&rev=347';
+import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-334&rev=360';
+import {buildLaptop55,buildComputerDrawer55,computerDrawerMaterials} from './computer-hardware55.js?v=campus-334&rev=360';
 import {createComputerChair} from './computer-chair273.js?v=campus-273&rev=330';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
-import {CLASSROOM,SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,BOARD,LAB_LAPTOP,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-334&rev=347';
+import {CLASSROOM,SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,BOARD,LAB_LAPTOP,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-334&rev=360';
 // Static baking puts the divider strips and writing surface in workstation
 // coordinates. Reuse those coordinates across all instances and seat layouts.
 function labBounce(material,desk,imported=false){
@@ -169,8 +169,8 @@ export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeS
   // remain visible between the milky bands, including across paired desks.
   // Keep depth testing against the solid desk, frame and monitor. Writing
   // depth here would hide further strips submitted in the same instance batch.
-  const frost=surfaceDetail(mat('#c1bbb3',{transparent:true,opacity:.78,roughness:.71,depthWrite:false}),'polymer',.55);
-  const stripe=mat('#806f5d',{transparent:true,opacity:.35,roughness:.31,depthWrite:false});
+  const frost=surfaceDetail(mat('#cdc8be',{transparent:true,opacity:.88,roughness:.71,depthWrite:false}),'polymer',.55);
+  const stripe=mat('#806f5d',{transparent:true,opacity:.24,roughness:.31,depthWrite:false});
   for(const m of [top,trim,base,frost,stripe,endPanel])daylight?.bind(m,'fixture');
   frost.userData.campusReflection=.22;stripe.userData.campusReflection=.35;
   const imported=hasComputer67();
@@ -185,23 +185,25 @@ export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeS
    const chair=chairModel.group.clone(true);chair.name=`computer-chair-${s.id}`;chairs.set(s.id,chair);group.add(chair);bakeStatic(chair);
    // Lab furniture replaces the ordinary yellow desktop, not a monitor pasted
    // over books. School desks keep their designed physical dimensions.
-   rounded(top,[0,.83,0],[1.22,.065,.80],.018,null,hardware);box(trim,[0,.789,0],[1.18,.025,.77],null,hardware);
+   rounded(top,[0,.83,0],[1.22,.065,LAB_DIVIDER.depth],.018,null,hardware);box(trim,[0,.789,0],[1.18,.025,.77],null,hardware);
    for(const x of[-.53,.53]){rounded(base,[x,.41,.15],[.045,.78,.46],.008,null,hardware);rounded(shadow,[x,.024,.15],[.08,.045,.47],.008,null,hardware);}box(base,[0,.22,.33],[1.05,.04,.045],null,hardware);
    // 11:53 side view, 11:58 from the seat: four frosted bands with
    // clear margins at both ends. Only the uprights reach the top.
    const d=LAB_DIVIDER,bands=9,band=(d.top-d.bottom)/bands;
    for(const side of [-1,1]){
     const x=side*d.side;
-    box(endPanel,[x,.425,0],[d.thickness,.78,d.depth],null,hardware);
-    for(let i=0;i<bands;i++)box(i%2?frost:stripe,[x,d.bottom+(i+.5)*band,0],[d.thickness,band,d.depth],null,hardware);
-    box(rail,[x,.844,0],[.04,.054,d.depth+.013],null,hardware);
-    // The channel wraps the glass edges. A flush front face used to
-    // flicker against the ends of the transparent strips when walking by.
-    for(const z of [-d.depth/2,d.depth/2])box(frame,[x,(d.bottom+d.top)/2,z],[d.thickness+.005,d.top-d.bottom+.002,.019],null,hardware);
+    // 22:30 and 22:40. Paired end panels read as one blue return.
+    // Recess both channels inside the desk depth. Even the opposed backs
+    // with a 4 mm joint must not share cap faces or overlap their glass.
+    const post=.019;
+    box(endPanel,[x,.414,0],[d.thickness,.806,d.depth],null,hardware);
+    for(let i=0;i<bands;i++)box(i%2?frost:stripe,[x,d.bottom+(i+.5)*band,0],[d.thickness,band,d.depth-2*post],null,hardware);
+    box(rail,[x,.844,0],[.04,.054,d.depth],null,hardware);
+    for(const z of [-(d.depth-post)/2,(d.depth-post)/2])box(frame,[x,(d.bottom+d.top)/2,z],[d.thickness+.005,d.top-d.bottom+.002,post],null,hardware);
    }
    const backZ=(d.depth-d.thickness)/2,backWidth=2*d.side-d.thickness;
    for(let i=0;i<bands;i++)box(i%2?frost:stripe,[0,d.bottom+(i+.5)*band,backZ],[backWidth,band,d.thickness],null,hardware);
-   box(rail,[0,.844,backZ],[backWidth,.054,.04],null,hardware);
+   box(rail,[0,.844,(d.depth-.04)/2],[2*d.side-.04,.054,.04],null,hardware);
    const m=LAB_MONITOR,display=new T.Group();display.position.set(0,m.deskTop,m.forward);display.scale.setScalar(m.scale);hardware.add(display);
    if(imported){
     placeFurniture67(hardware,'computer-tower',.35,.002,0);placeLabMonitor(display);

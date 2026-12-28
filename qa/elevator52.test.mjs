@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createSoloRound} from '../dist/solo-round.js';
 import {CampusRoom} from '../server/room-simulation.js';
-import {LIFT,moveInRoom} from '../dist/classroom-layout.js';
+import {LIFT,moveInRoom,createSeatLayout} from '../dist/classroom-layout.js';
 import {elevatorDuration} from '../dist/elevator-session.js';
 import {createLiftSelection} from '../dist/lift-selection351.js';
 import {readFileSync} from 'node:fs';
@@ -56,7 +56,9 @@ for(const role of ['student','teacher'])test(`solo ${role}: no server, all-human
  assert.equal(r.setMovement(0,1),true);r.step(.2);assert.ok(r.player.z>pose.z,'passenger walks during transit');assert.equal(r.setLook(.6,.2),true);r.setMovement(0,0);pose.x=r.player.x;pose.z=r.player.z;assert.equal(r.interact(0),false);assert.equal(r.startBell(),false);assert.equal(r.travelFloor('computer'),false);
  r.step(2.79);assert.equal(r.layout.elevatorClosed,true);assert.equal(r.map,'classroom');assert.ok(r.elevator.remaining>0);
  assert.deepEqual({x:r.player.x,z:r.player.z},pose);assert.equal(r.snapshot().elevator.doorAmount,0);
- r.step(.01);assert.equal(r.map,'night');assert.equal(r.seed,seed);assert.deepEqual(r.seats,seats.map(s=>({...s,map:'night'})));
+ r.step(.01);assert.equal(r.map,'night');assert.equal(r.seed,seed);assert.equal(r.seats[0].pattern,seats[0].pattern);
+ // The night room retains its own spacing for the same seating pattern.
+ assert.deepEqual(r.seats,createSeatLayout(seed,seats[0].pattern,'night'));
  assert.deepEqual({x:r.player.x,z:r.player.z},pose);assert.equal(r.layout.elevatorClosed,false);assert.equal(r.snapshot().elevator.doorAmount,1);
  assert.equal(r.elevator.used,true);assert.equal(r.travelFloor('computer'),false);assert.equal(r.snapshot().role,role);
  r._finish('won','mischief');r.returnToGathering();assert.equal(r.elevator.used,false);assert.equal(r.map,'night');

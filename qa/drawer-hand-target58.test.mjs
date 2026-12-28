@@ -26,7 +26,10 @@ test('both bus decks track the cabinet anchor, with a separate shallow drawer fo
    const unit=coachStorageFor(s),forward=Math.hypot(s.deskX-s.x,s.deskZ-s.z);
    assert.ok(Math.abs(target.centerX)<1e-8);
    assert.ok(Math.abs(-target.centerZ-(forward-unit.inset+coachItemOffset(amount)))<1e-8);
-   assert.ok(Math.abs(target.floor-(s.surface==='bus-table'?.604:.472))<1e-8);
+   // The locker shelf and table drawer floor are centred on the hinge.
+   // Probe the actual panel top so a taller locker cannot bury the target.
+   const panelTop=unit.shelf+(s.surface==='bus-table'?.031:.025)/2;
+   assert.ok(target.floor>panelTop&&target.floor-panelTop<.004);
    assert.ok(Math.abs(target.floor-unit.shelf-.016)<1e-8);
    assert.ok(target.floor<target.lip&&target.lip<unit.top);
   }

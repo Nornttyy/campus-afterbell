@@ -160,7 +160,18 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
   });
   textures.add(map);return material('#fff',{map,roughness:.75,side:T.FrontSide,alphaTest:coach?0:.46});
  });
- const signGeo=own(coach?new T.PlaneGeometry(.43,.134):new T.PlaneGeometry(.47,.17));
+ // 23:40 and 24:30. The slider is centred just below the top of
+ // the leaf, with an amber capsule projecting into the aisle.
+ const signGeo=own(coach?new T.PlaneGeometry(.43,.134):new T.PlaneGeometry(.48,.19));
+ let sliderGeo,sliderMat;
+ if(!coach){
+  const shell=new T.Shape();
+  shell.absarc(-.145,0,.095,Math.PI/2,Math.PI*1.5);
+  shell.absarc(.145,0,.095,-Math.PI/2,Math.PI/2);
+  shell.closePath();
+  sliderGeo=own(new T.ExtrudeGeometry(shell,{depth:.026,bevelEnabled:false,curveSegments:8}));
+  sliderMat=material('#c98228',{roughness:.57});
+ }
  const posterMap=typeof document==='undefined'||typeof Image==='undefined'?new T.Texture():new T.TextureLoader().load(new URL('./assets/toilet-notice185.webp',import.meta.url).href);
  posterMap.colorSpace=T.SRGBColorSpace;textures.add(posterMap);
  const posterMat=material('#fff',{map:posterMap,roughness:.92});
@@ -270,7 +281,10 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
    const grip=render(knobGeo,edge,[TOILET_DOOR.handleX,handleY,side*(coach?.048:.027)],hinge,coach||side===1?null:[0,Math.PI,0]);
    grip.name='toilet-grip-'+s.id+'-'+side;
   }
-  const plaque=render(signGeo,signMaps[0],[TOILET_DOOR.width*.56,doorHeight-.06,.027*outside],hinge,[0,s.hingeAtEnd?Math.PI:0,0]);
+  const signX=TOILET_DOOR.width*(coach?.56:.5),signY=coach?doorHeight-.06:TOILET_DOOR.bottom+doorHeight-.139;
+  const facing=[0,s.hingeAtEnd?Math.PI:0,0];
+  if(!coach)render(sliderGeo,sliderMat,[signX,signY,.0225*outside],hinge,facing);
+  const plaque=render(signGeo,signMaps[0],[signX,signY,(coach?.027:.050)*outside],hinge,facing);
   plaque.name='toilet-occupancy-'+s.id;
   const notice=render(posterGeo,posterMat,[noticeX,TOILET_DOOR.bottom+doorHeight*.5+.005,-.027*outside],hinge,[0,s.hingeAtEnd?0:Math.PI,0]);
   notice.name='toilet-notice-'+s.id;

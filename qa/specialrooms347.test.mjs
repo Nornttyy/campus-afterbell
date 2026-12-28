@@ -4,7 +4,8 @@ import * as T from '../dist/vendor/three.module.js';
 import {createDormRoom,DORM_BEDS} from '../dist/dorm-room70.js';
 import {createHotpotRoom} from '../dist/hotpot-room70.js';
 import {hotpotLayout} from '../dist/hotpot-layout70.js';
-import {POT_MOUTH} from '../dist/hotpot-rules94.js';
+import {actorEyeHeight} from '../dist/classroom-layout.js';
+import {makeCookingRound,pointingAtPot,POT_MOUTH} from '../dist/hotpot-rules94.js';
 import {createToiletRoom,toiletPlan} from '../dist/toilet-room70.js';
 import {BUS_RESTROOM} from '../dist/bus-layout86.js';
 import {hotpotHelpers} from './hotpot70-helpers.mjs';
@@ -62,5 +63,43 @@ test('mattress welt follows both bunk support levels and leaves the pillow touch
   const mattress=bounds('mattress'),pillow=bounds('pillow');
   assert.ok(Math.abs(mattress.max.y-bed.supportHeight)<1e-5);
   assert.ok(pillow.min.y<mattress.max.y&&pillow.max.y>mattress.max.y);
+ }
+});
+
+test('both sizes of pot share the same visible edge, picking disc and cooking radius in either room direction',t=>{
+ for(const turn of [false,true]){
+  const plan=hotpotLayout(74,turn),room=roomFor(t,createHotpotRoom,{seats:plan.seats}),pots=makeCookingRound(plan.seats);
+  room.group.updateMatrixWorld(true);
+  for(const table of room.tables){
+   const {id,x,z,size,centreScale}=table;
+   const pot=room.group.getObjectByName('hotpot-pot-'+id),disc=room.targets[id];
+   const physical=room.solids.find(v=>v.id==='hotpot-pot-'+id);
+   const radius=POT_MOUTH.radius*centreScale;
+   assert.ok(2*radius/size>.45&&2*radius/size<.50);
+   assert.ok(Math.abs(physical.maxX-x-.775*centreScale)<1e-6);
+   const stock=pot.children.find(m=>m.geometry.type==='CircleGeometry');
+   assert.ok(Math.abs(stock.geometry.parameters.radius*pot.scale.x-radius)<1e-6);
+   for(const angle of [0,Math.PI/2,Math.PI,Math.PI*1.5])for(const delta of [-.02,.02]){
+    const r=radius+delta;
+    const actor={x:x+r*Math.cos(angle),z:z+r*Math.sin(angle)-1.7,yaw:0,seated:true};
+    const eye=actorEyeHeight(actor,'hotpot');
+    actor.pitch=Math.atan((eye-POT_MOUTH.height)/1.7);
+    const ray=new T.Raycaster(new T.Vector3(actor.x,eye,actor.z),new T.Vector3(0,-Math.sin(actor.pitch),Math.cos(actor.pitch)));
+    assert.equal(ray.intersectObject(disc,false).length>0,delta<0);
+    assert.equal(pointingAtPot(actor,table),delta<0);
+    assert.equal(pointingAtPot(actor,pots[id]),delta<0);
+   }
+  }
+ }
+});
+
+test('school stall indicators sit just under the lintel on the outside face of each door',t=>{
+ const room=roomFor(t,createToiletRoom,{plan:toiletPlan(73)});
+ for(const [id,{panel,hinge}] of room.doors){
+  const sign=hinge.getObjectByName('toilet-occupancy-'+id);
+  assert.equal(sign.position.x,panel.position.x);
+  const gap=panel.position.y+.5*panel.scale.y-(sign.position.y+sign.geometry.parameters.height/2);
+  assert.ok(gap>.03&&gap<.055);
+  assert.ok(Math.abs(sign.position.z)>panel.scale.z*.5+.024);
  }
 });

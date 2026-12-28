@@ -10,13 +10,13 @@ import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSnapshot} from './school-door-motion65.js?v=campus-92&rev=334';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
-import {createCampusWallProps} from './campus-wall-props54.js?v=campus-334&rev=359';
-import {buildDesktop55} from './computer-hardware55.js?v=campus-334&rev=347';
+import {createCampusWallProps} from './campus-wall-props54.js?v=campus-334&rev=360';
+import {buildDesktop55} from './computer-hardware55.js?v=campus-334&rev=360';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-270&rev=270';
 import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-290&rev=346';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=359';
-import {CLASS_TURN,turnedClass,hasWideCourtyard,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-334&rev=347';
-import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-334&rev=347';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=360';
+import {CLASS_TURN,turnedClass,hasWideCourtyard,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-334&rev=360';
+import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-334&rev=360';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=334';
 const [OFFICE_DESK]=OFFICE_DESKS,[OFFICE_CHAIR]=OFFICE_CHAIRS;
 
@@ -460,7 +460,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  const endDado=new T.Group();endDado.name='end-wall-dado';
  B(wallGreen,[classMidX,.57,-9.983],[classWidth-.02,1.14,.025],endDado);
  B(edge,[classMidX,1.145,-9.966],[classWidth-.02,.025,.030],endDado);
- B(wallGreen,[classMidX,.57,8.785],[classWidth,1.14,.025],enclosure);B(edge,[classMidX,1.145,8.768],[classWidth,.025,.030],enclosure);
+ B(wallGreen,[classMidX,.57,8.785],[classWidth,1.14,.025],endDado);B(edge,[classMidX,1.145,8.768],[classWidth,.025,.030],endDado);
  strip(classMidX,-9.98,classWidth,.04,room,true,ceilingRig);strip(classMidX,8.78,classWidth,.04,enclosure,true,ceilingRig);
  const lesson=texture(1024,512,(c,w,h)=>{
   drawBoardSurface(c,w,h,surfaces?.board);
@@ -498,16 +498,17 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  const poster=artwork.chalkNewspaper||texture(1024,512,(c,w,h)=>{drawBoardSurface(c,w,h,surfaces?.board);c.fillStyle='#eee6ba';c.textAlign='center';c.font='bold 66px "Kaiti SC",serif';c.fillText('迎接新世纪',w/2,105);c.strokeStyle='#c9d4b8';c.lineWidth=3;for(const x of [45,355,665]){c.strokeRect(x,160,280,300);c.font='30px "Kaiti SC",serif';c.fillText(['团结友爱','认真学习','文明班级'][(x-45)/310],x+140,220);for(let j=0;j<7;j++){c.fillStyle='#b5c7b3';c.fillRect(x+25,255+j*22,230-j%3*32,3);}}});
  // Recessed chalk surface, real corner joints and a hollow lower tray. Keep
  // the original wall position/extent; the detail does not alter navigation.
- B(frameGroove,[0,2.5,-9.958],[5.50,2.4,.046],rearDisplays);
+ const mural=new T.Group();mural.name='rear-chalk-panel';rearDisplays.add(mural);
+ B(frameGroove,[0,2.5,-9.958],[5.50,2.4,.046],mural);
  const newspaperMaterial=mat('#fff',{map:poster,roughness:.96});
- const newspaper=B(newspaperMaterial,[0,2.5,-9.925],[5.38,2.28,.012],rearDisplays);
+ const newspaper=B(newspaperMaterial,[0,2.5,-9.925],[5.38,2.28,.012],mural);
  const newspaperScale=newspaper.scale.x;
- for(const x of[-2.735,2.735])rounded(edge,[x,2.5,-9.898],[.055,2.40,.07],.009,null,rearDisplays);
- for(const y of[1.32,3.68])rounded(edge,[0,y,-9.898],[5.43,.04,.07],.007,null,rearDisplays);
- B(frameGroove,[0,1.286,-9.82],[5.51,.018,.18],rearDisplays);
- rounded(edge,[0,1.276,-9.82],[5.56,.022,.20],.005,null,rearDisplays);
- rounded(edge,[0,1.302,-9.723],[5.56,.034,.014],.004,null,rearDisplays);
- for(const x of[-2.77,2.77])rounded(edge,[x,1.302,-9.82],[.026,.034,.20],.004,null,rearDisplays);
+ for(const x of[-2.735,2.735])rounded(edge,[x,2.5,-9.898],[.055,2.40,.07],.009,null,mural);
+ for(const y of[1.32,3.68])rounded(edge,[0,y,-9.898],[5.43,.04,.07],.007,null,mural);
+ B(frameGroove,[0,1.286,-9.82],[5.51,.018,.18],mural);
+ rounded(edge,[0,1.276,-9.82],[5.56,.022,.20],.005,null,mural);
+ rounded(edge,[0,1.302,-9.723],[5.56,.034,.014],.004,null,mural);
+ for(const x of[-2.77,2.77])rounded(edge,[x,1.302,-9.82],[.026,.034,.20],.004,null,mural);
  // Positions are measured in a 960 by 640 design area. Preserve each sheet's printed aspect.
  const notices=[
   [8,50,229,214,'duty'],
@@ -574,12 +575,14 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  wallPrint('classroom-pillar-notice','daily',.71,1.16,[7.185,2.44,bellZ],-Math.PI/2,posterBay);
  wallPrint('classroom-window-notice','study',.71,1.16,[westWallX+.107,2.44,noticeZ],Math.PI/2,posterBay);
  wallPrint('corridor-conduct-poster','nospar',.70,.99,[7.407,2.30,DOORS.find(d=>d.id==='front').maxZ+.60],Math.PI/2,enclosure);
+ const certificates=new T.Group();
+ certificates.name='classroom-rear-certificates';rearDisplays.add(certificates);
  const award=artwork.classroomAward||texture(768,512,(c,w,h)=>{
   c.fillStyle='#ead4a1';c.fillRect(0,0,w,h);c.strokeStyle='#bd473b';c.lineWidth=16;c.strokeRect(14,14,w-28,h-28);c.lineWidth=3;c.strokeRect(37,37,w-74,h-74);c.fillStyle='#b43f33';c.textAlign='center';c.font='bold 90px "Kaiti SC",serif';c.fillText('奖 状',w/2,147);c.fillStyle='#66513c';c.font='41px "Kaiti SC",serif';c.fillText('文明班级',w/2,268);c.font='27px "Kaiti SC",serif';c.fillText('团结 · 友爱 · 进步',w/2,345);c.strokeStyle='#b43f33';c.lineWidth=4;c.beginPath();c.arc(621,415,45,0,Math.PI*2);c.stroke();c.font='20px sans-serif';c.fillText('学校',621,422);
  });
  const awardMaterial=mat('#ffffff',{map:award,roughness:.92}),awardGeometry=new T.PlaneGeometry(.89,.593);assets.add(awardGeometry);
  for(let row=0;row<3;row++)for(let col=0;col<3;col++){
-  const sheet=mesh(awardGeometry,awardMaterial,[3.20+col*.94,3.00-row*.63,-9.94],[1,1,1],null,rearDisplays);sheet.name='classroom-red-award';
+  const sheet=mesh(awardGeometry,awardMaterial,[3.20+col*.94,3.00-row*.63,-9.94],[1,1,1],null,certificates);sheet.name='classroom-red-award';
  }
  const campusWallProps=createCampusWallProps({parent:enclosure,teachingWall:teachingHeader,mat,box,rounded,mesh,texture,assets});
  // Two independent generated chalk decals, following the visible margin-doodle
@@ -1359,7 +1362,10 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   attachUpperArchitecture(){
    bakeStatic(endDado);room.add(endDado);
    bakeStatic(alcove);alcove.add(darkness);corridorSkin.add(alcove);
-   bakeStatic(classroomCabinet);classroomCabinet.removeFromParent();bakeStatic(rearFixtures);rearFixtures.add(classroomCabinet);bakeStatic(teachingFixtures);room.add(rearFixtures);indoorEnclosure.add(teachingFixtures);
+   bakeStatic(classroomCabinet);classroomCabinet.removeFromParent();rearDisplays.removeFromParent();
+   certificates.removeFromParent();mural.removeFromParent();
+   bakeStatic(certificates);bakeStatic(mural);bakeStatic(rearDisplays);rearDisplays.add(certificates,mural);
+   bakeStatic(rearFixtures);rearFixtures.add(classroomCabinet,rearDisplays);bakeStatic(teachingFixtures);room.add(rearFixtures);indoorEnclosure.add(teachingFixtures);
    bakeStatic(teachingHeader);teachingFixtures.add(teachingHeader);
    bakeStatic(campusWallProps.ordinaryFront);teachingFixtures.add(campusWallProps.ordinaryFront);
    for(const group of [posterBay,standardBay]){bakeStatic(group);facades[0].add(group);}
@@ -1385,7 +1391,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    if(lift.parent!==liftDock)liftDock.add(lift);
    showFloor(campusFloor(map));finish.set(mapKind(map));teachingHeader.visible=mapKind(map)!=='exam';
    newspaperMaterial.map=['classroom','computer','toilet','exam','cleanup','cafeteria'].includes(mapKind(map))&&artwork.dayChalkboard?artwork.dayChalkboard:poster;
-   newspaper.scale.x=newspaperScale*fitPrint(5.38,2.28,newspaperMaterial.map===artwork.dayChalkboard?1060/450:1881/836)[0]/5.38;
+   newspaper.scale.x=newspaperScale*fitPrint(5.38,2.28,newspaperMaterial.map===artwork.dayChalkboard?1921/819:1881/836)[0]/5.38;
    const turn=turnedClass(map);
    sashPaint.color.set(['classroom','cleanup','tiered','computer','exam','hotpot'].includes(mapKind(map))?'#67898a':'#748e8f');
    for(const group of [teachingFixtures,rearFixtures]){
@@ -1401,6 +1407,14 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    for(const {decal,z} of marginNotes)decal.position.z=stepped?Math.min(CLASS_TURN.z-z,TIER_STEPS[0].minZ-.5):z;
    classroomCabinet.visible=['classroom','cleanup'].includes(mapKind(map));
    const ordinary=mapKind(map)==='classroom';
+   // The rear mural spans about a third of the back wall in the
+   // classroom. Keep air between the frame and the three certificate rows.
+   const printScale=ordinary ? .785 : .95;
+   rearDisplays.scale.set(printScale,printScale,1);
+   rearDisplays.position.set(.16,.02,0);
+   mural.scale.set(ordinary ? .90 : 1,ordinary ? .90 : 1,1);
+   mural.position.set(ordinary ? -.15 : 0,ordinary ? .34 : 0,0);
+   certificates.position.x=ordinary ? -.015 : 0;
    endDado.visible=!ordinary;
    campusWallProps.ordinaryFront.visible=ordinary;
    // The slab still casts sunlight onto the room. Its indoor face is lit by

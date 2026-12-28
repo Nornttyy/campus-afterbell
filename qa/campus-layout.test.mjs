@@ -230,6 +230,9 @@ test('computer workstations have clear approaches, drawers in front and solid en
    const end=ctx.furnitureVolumes.find(v=>v.id==='lab-divider-'+s.id+'-1-base');
    assert.ok(end.minY<.05&&end.maxY>.80&&ctx.walkSolids.includes(end));
    const a=ctx.desks[s.id];
+   const sideOn=Math.abs(Math.sin(s.yaw))>.5;
+   const depth=sideOn?a.maxX-a.minX:a.maxZ-a.minZ;
+   assert.ok(Math.abs(depth-.80)<1e-6,'the lab footprint must end at the actual 80 cm desktop edge');
    for(const b of ctx.desks.slice(s.id+1)){
     assert.ok(a.minX>=b.maxX||a.maxX<=b.minX||a.minZ>=b.maxZ||a.maxZ<=b.minZ,'workstation footprint overlap');
    }
@@ -243,4 +246,33 @@ test('each dorm room has a route past its table to every bed and to the end wind
  const posts=detentionForMap('dorm');
  assert.equal(posts.filter(p=>p.x<7||p.x>13).length,4);
  for(const p of posts)validRoute(hall,postApproach(p,'dorm'),.23,ctx);
+});
+
+test('the central classroom aisle is centred on the rear table and both post approaches stay accessible',async()=>{
+ // Check the student roster before teacher practice randomly assigns opponents.
+ const {ClassroomRound}=await import('../dist/classroom-rules.js');
+ for(const seed of [2,74,78]){
+  const round=new ClassroomRound({map:'classroom',seed});
+  round.start();
+  const {seats,students}=round;
+  assert.equal(seats[0].pattern,'facing-aisle');
+  assert.deepEqual(seats.map(s=>s.id),Array.from({length:28},(_,i)=>i));
+  const homes=new Set(students.map(s=>s.homeSeatId));
+  assert.equal(homes.size,students.length);
+  for(const s of seats.slice(24))assert.ok(homes.has(s.id));
+  for(const pupil of students.filter(s=>s.isPlayer||s.isTeammate)){
+   assert.equal(pupil.homeSeatId,Math.floor(pupil.id*seats.length/students.length));
+  }
+  const mid=seats.slice(24).reduce((sum,s)=>sum+s.deskX,0)/4;
+  for(const s of seats.slice(0,24)){
+   assert.ok(seats.some(t=>Math.abs(t.deskX+s.deskX-2*mid)<1e-6&&t.deskZ===s.deskZ));
+   assert.ok(Math.abs(s.x-mid)>1.4);
+  }
+  const ctx=createLayoutContext(seats);
+  for(const post of DETENTION.slice(-2)){
+   assert.equal(post.height,2.34);
+   assert.ok(blocked(post.x,post.z,.20,ctx));
+   validRoute({x:mid,z:-2},postApproach(post,'classroom'),.23,ctx);
+  }
+ }
 });

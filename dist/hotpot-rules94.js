@@ -1,11 +1,11 @@
-import {actorEyeHeight} from './classroom-layout.js?v=campus-334&rev=347';
-import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=298';
+import {actorEyeHeight} from './classroom-layout.js?v=campus-334&rev=360';
+import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=360';
 export const HOTPOT_RECIPES=Object.freeze({beef:3,cabbage:3,meatball:2,lotus:3,luncheon:1,shiitake:3});
 export const COOK_SECONDS=10;
 const dishes=Object.keys(HOTPOT_RECIPES);
 export function drawIngredient(draw){return dishes[Math.min(dishes.length-1,Math.floor(draw*dishes.length))];}
 export function makeCookingRound(seats){
- return diningPlanForSeats(seats).tables.map(t=>({id:t.id,x:t.x,z:t.z,nextPiece:0,pieces:[]}));
+ return diningPlanForSeats(seats).tables.map(t=>({id:t.id,x:t.x,z:t.z,centreScale:t.centreScale,nextPiece:0,pieces:[]}));
 }
 function inReach(round,actor,pot){
  return pot&&Math.hypot(actor.x-pot.x,actor.z-pot.z)<POT_MOUTH.reach&&round._clearWallSegment(actor,pot);
@@ -21,7 +21,7 @@ export function pointingAtPot(actor,pot){
  const run=(eye-POT_MOUTH.height)/slope;
  if(run<0)return false;
  const x=actor.x+Math.sin(actor.yaw||0)*run,z=actor.z+Math.cos(actor.yaw||0)*run;
- return Math.hypot(x-pot.x,z-pot.z)<=POT_MOUTH.radius+.001;
+ return Math.hypot(x-pot.x,z-pot.z)<=POT_MOUTH.radius*(pot.centreScale??1)+.001;
 }
 export function aimedPot(round,actor){
  if(round.map!=='hotpot'||round._restrained(actor))return null;

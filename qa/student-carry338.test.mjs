@@ -367,3 +367,56 @@ test('size relationships hold on the equipped meshes after their model-specific 
   assert.ok(bag.x>snack.x&&bag.y>drink.y);
  }
 });
+
+test('legacy hand editor data cannot twist a fitted palm or detach a packet',async()=>{
+ const {readGrips}=await import('../dist/item-grips.js?v=campus-117&rev=206');
+ const {items}=readGrips(),saved={...items};
+ const {frame,left}=fixture();
+ const pose=kind=>{
+  for(let i=0;i<6;i++)frame(kind);
+  const {prop}=frame(kind),values=[...prop.matrixWorld.elements,...left.group.matrixWorld.elements];
+  left.group.traverse(b=>{if(b.isBone)values.push(...b.matrixWorld.elements);});
+  return values;
+ };
+ try{
+  for(const kind of ['chips','gum','snack','drink','phone']){
+   const clean=pose(kind);
+   items[kind]={left:{rotation:[0,60,-36],position:[64,-30,15],joints:{Index1:[0,30,0]}},
+    prop:{rotation:[0,0,-25],position:[0,90,0],scale:1.4}};
+   assert.ok(pose(kind).every((v,i)=>Math.abs(v-clean[i])<1e-6),kind);
+  }
+ }finally{
+  for(const kind of Object.keys(items))delete items[kind];
+  Object.assign(items,saved);
+ }
+});
+
+test('looking down at a full drawer leaves both outside snack slots visible when holding gum',()=>{
+ const {frame,left,hands}=fixture();
+ for(const aspect of [16/9,2.69,.63]){
+  const camera=new PerspectiveCamera(aspect<1?81:56,aspect,.08,100);
+  camera.rotation.x=-1.285;camera.updateMatrixWorld(true);
+  const project=v=>v.clone().project(camera);
+  for(let i=0;i<6;i++)frame('gum',{eyeHeight:1.43,drawer:{...drawer,width:.93,depth:.60,aspect}});
+  const bounds=obj=>{
+   const b=new Box3();
+   obj.traverseVisible(mesh=>{
+    if(!mesh.isMesh)return;
+    mesh.skeleton?.update();
+    for(let i=0;i<mesh.geometry.attributes.position.count;i++){
+     const point=mesh.getVertexPosition(i,new Vector3()).applyMatrix4(mesh.matrixWorld);
+     b.expandByPoint(project(point));
+    }
+   });
+   return b;
+  };
+  const grip=bounds(left.group).union(bounds(hands.getProp('gum')));
+  const spare=bounds(hands.getHand('right').group);
+  for(const [hand,x] of [[grip,-.28],[spare,.28]]){
+   const slot=project(new Vector3(x,.700-1.43,-.30));
+   assert.ok(slot.x<hand.min.x||slot.x>hand.max.x||slot.y>hand.max.y,'covered slot '+x+' at '+aspect);
+   const centre=hand.getCenter(new Vector3());
+   assert.ok(Math.abs(centre.x)<1&&Math.abs(centre.y)<1,'lost hand at '+aspect);
+  }
+ }
+});

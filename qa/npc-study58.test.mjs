@@ -28,6 +28,13 @@ for(const [variant,{file}]of Object.entries(STUDENT_ASSETS))test(`${variant}: re
   }
  }
  assert.ok(headGap>.012,'the face must stay behind the desk-supported book: '+headGap);
+ // A reader reaches with the upper body, without sliding the hips to the
+ // front lip or simply scaling the head up to close the gap to the page.
+ const forward=part=>actor.group.worldToLocal(actor.bones[part].getWorldPosition(V())).z;
+ const pelvis=forward('Hips'),shoulders=(forward('LeftArm')+forward('RightArm'))*.5;
+ assert.ok(pelvis>0&&pelvis<.11,'pelvis stays supported near the middle of the seat');
+ assert.ok(shoulders>pelvis+.07&&forward('Head')>shoulders+.035,'the torso and neck both incline toward the book');
+ assert.ok(headGap<.18,'reader remains too far behind the book: '+headGap);
  assert.ok(worstSideGap<.008,`one reading hand floats away during breath ${worstSideGap}`);
  actor.setMood('computer-idle');for(let n=0;n<180;n++){actor.update(time+=1/60);assert.equal(actor.group.getObjectByName('held-writing-pencil').visible,false,'computer idle shows a pencil while changing pose');}assert.equal(actor.studyBookVisible(),false);for(const [bone,p] of lengths)assert.ok(bone.position.distanceTo(p)<.00002,'arm extension carried over into keyboard pose');assert.ok(actor.diagnostics().weights.Write<1e-8);assert.ok(actor.diagnostics().weights.Sit>.9999);
  actor.setMood('computer');for(let n=0;n<180;n++)actor.update(time+=1/60);assert.ok(actor.diagnostics().gestures.typingTips);actor.setMood('computer-idle');for(let n=0;n<180;n++)actor.update(time+=1/60);assert.equal(actor.diagnostics().gestures.typingTips,null);

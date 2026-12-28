@@ -7,10 +7,10 @@ import {coachDistanceAt,COACH_BRAKE_SECONDS,ROAD_SECTION_LENGTH,sectionRandom} f
 import {createExcursionRoad} from './excursion-road91.js?v=campus-296&rev=347';
 import {END_ORIGIN} from './campus-ends.js?v=campus-101&rev=334';
 import {makeSchoolChair} from './school-furniture91.js?v=campus-283&rev=346';
-import {BUS,coachWindowBays,COACH_STORAGE,coachStorageFor,coachItemOffset,coachSeatAhead,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=347';
-import {coachFoot,coachLockerShell,seatPads,stationBay,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-299&rev=347';
+import {BUS,coachWindowBays,COACH_STORAGE,coachStorageFor,coachItemOffset,coachSeatAhead,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=360';
+import {coachFoot,coachLockerShell,coachLinerCenter,seatPads,stationBay,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-299&rev=360';
 import {paintCityBays,paintFoliage} from './excursion-city93.js?v=campus-296&rev=322';
-import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=347';
+import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=360';
 
 // Adjacent lockers share a single framed panel on the aisle side. Keep their
 // seat IDs, moving drawers and collision volumes independent.
@@ -1050,13 +1050,13 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
     const cushion=COACH_CUSHION[s.surface];
     for(const [part,geo] of Object.entries(pads))shape(geo,padFabric[part],0,0,0,g);
     const rise=cushion.top-cushion.thickness;
-    const z=cushion.centerZ;
+    const z=cushion.centerZ+coachFoot.forward;
     // The flanges meet the centre post. Keep the whole pedestal within
     // the seat footprint and join its pieces in the existing hardware batch.
-    B(coachHardware,0,rise/2,z,.079,rise-.032,.091,g);
+    B(coachHardware,0,rise/2,z,.09,rise-.032,.105,g);
     R(coachHardware,0,.012,z,coachFoot.width,.024,coachFoot.length,.006,g);
-    B(coachHardware,0,.035,z,.096,.022,.106,g);
-    B(coachHardware,0,rise-.015,z,.39,.03,.21,g);
+    B(coachHardware,0,.035,z,.107,.022,.126,g);
+    B(coachHardware,0,rise-.012,z,.32,.024,.164,g);
     bakeStatic(g);
    }
    // Seat-back lockers hang clear of the deck. The shallow drawer below a
@@ -1068,23 +1068,23 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
    const bulkhead=hasCoachBulkhead(s);
    // Stop the shelves at the end panel, keeping the drawer face aligned.
    const insetBack=bulkhead?COACH_STORAGE.endDepth:0;
+   const gap=tableSeat||bulkhead?0:Math.round((coachSeatAhead(s).x-s.deskX)*1000)/1000;
    if(tableSeat){
     for(const side of [-1,1])B(cab,side*(width/2-.015),(bottom+top+.0155)/2,0,.03,height-.0155,depth,cabinet);
     B(cab,0,bottom,0,width,.031,depth,cabinet);
    }else{
     // Each row pitch has its own fitted shell. Quantise the measurement to
     // keep rows on the same pitch in one instance batch.
-    const gap=bulkhead?0:Math.round((coachSeatAhead(s).x-s.deskX)*1000)/1000;
     if(!lockerShells.has(gap))lockerShells.set(gap,coachLockerShell(COACH_STORAGE,insetBack,gap));
     shape(lockerShells.get(gap),cab,0,0,0,cabinet);
    }
    if(!bulkhead){
     const rearTop=tableSeat?top:top-.0155,rearBottom=bottom+.0155;
-    B(cab,0,(rearTop+rearBottom)/2,depth/2-.022,width-.06,rearTop-rearBottom,.028,cabinet);
+    B(cab,0,(rearTop+rearBottom)/2,coachLinerCenter(depth,gap),width-.06,rearTop-rearBottom,.028,cabinet);
    }
    if(!tableSeat){
     B(cab,0,shelf,-insetBack/2,width-.06,.025,depth-.04-insetBack,cabinet);
-    B(cab,0,(shelf+bottom)/2,face+.016,width-.06,shelf-bottom-.028,.028,cabinet);
+    B(cab,0,(shelf+bottom)/2,face+.003,width-.046,shelf-bottom-.019,.028,cabinet);
    }
    bakeStatic(cabinet);
    const drawer=new T.Group();drawer.position.set(0,shelf,face);cabinet.add(drawer);
@@ -1106,7 +1106,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
     R(coachHardware,0,grip,-.016,.166,.036,.009,.004,drawer);
    }else{
     for(const side of [-1,1])B(coachHardware,side*.070,grip,-.024,.021,.022,.027,drawer);
-    R(coachHardware,0,grip,-.039,.161,.022,.021,.009,drawer);
+    R(coachHardware,0,grip,-.039,.161,.018,.019,.008,drawer);
    }
    bakeStatic(drawer);
    // Three prop slots were authored in a 48 cm clear opening. Scale

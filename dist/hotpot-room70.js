@@ -1,11 +1,11 @@
-import {POT_MOUTH} from './hotpot-rules94.js?v=campus-334&rev=347';
+import {POT_MOUTH} from './hotpot-rules94.js?v=campus-334&rev=360';
 import {hotpotFood,setDish} from './hotpot-food94.js?v=campus-94&rev=206';
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 
-import {CORRIDOR} from './classroom-layout.js?v=campus-334&rev=347';
-import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=298';
-export {HOTPOT_TABLE_SIZE,HOTPOT_TABLE_HEIGHT,HOTPOT_TABLES,HOTPOT_SEATS,HOTPOT_SCREENS,HOTPOT_SOLIDS} from './hotpot-layout70.js?v=campus-298&rev=298';
+import {CORRIDOR} from './classroom-layout.js?v=campus-334&rev=360';
+import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=360';
+export {HOTPOT_TABLE_SIZE,HOTPOT_TABLE_HEIGHT,HOTPOT_TABLES,HOTPOT_SEATS,HOTPOT_SCREENS,HOTPOT_SOLIDS} from './hotpot-layout70.js?v=campus-298&rev=360';
 // Trace each joinery section around the cut corners. The top's UVs are
 // distances from its centre in metres. Uprights carry the grain lengthwise.
 function moulding(w,d,cut,profile,upright=false){
@@ -38,24 +38,25 @@ function moulding(w,d,cut,profile,upright=false){
  for(const [key,data,size] of [['position',points,3],['color',colors,3],['uv',uvs,2]])g.setAttribute(key,new T.Float32BufferAttribute(data,size));
  g.setIndex(indices);g.computeVertexNormals();return g;
 }
-// Folding panels have recessed transoms. The two sets of upright slats
-// terminate at different rails. Each shared hinge belongs to one leaf.
+// Folding panels have recessed transoms and one hinge per joint.
 function buildScreens(plan,root,render,own,frame,slats,metal){
  const {width:w,height:h,depth:d}=plan.screens[0],border=.036,inner=w-2*border,inset=h*.126;
  const rail=(width,depth,length)=>own(moulding(width,depth,.004,[
   [0,.002,.54],[.003,0,.76],[.035,0,1],[length-.035,0,1],[length-.003,0,.76],[length,.002,.54]
  ],true));
  const post=rail(border,d,h),cap=rail(border,d-.005,inner),cross=rail(.019,.026,inner);
- const short=rail(.036,.032,h-2*inset),long=rail(.036,.032,h-2*border);
+ const barStart=inset+.019/2,slat=rail(.036,.032,h-2*barStart);
  const pin=own(new T.CylinderGeometry(.012,.012,.095,8));
  for(const p of plan.screens){
   const leaf=new T.Group();leaf.name='hotpot-screen-'+p.id;
   leaf.position.set(p.x,0,p.z);leaf.rotation.y=p.yaw;root.add(leaf);
   for(const sign of [-1,1])render(post,frame,[sign*(w-border)/2,0,0],leaf);
-  for(const y of [border/2,inset,h/2,h-inset,h-border/2]){
-   render(y===inset||y===h/2||y===h-inset?cross:cap,frame,[-inner/2,y,0],leaf,[0,0,-Math.PI/2]);
+  // The long bars in the aisle view run uninterrupted between
+  // two short transoms. Leave the centre of each leaf open.
+  for(const y of [border/2,inset,h-inset,h-border/2]){
+   render(y===inset||y===h-inset?cross:cap,frame,[-inner/2,y,0],leaf,[0,0,-Math.PI/2]);
   }
-  for(let i=1;i<=6;i++)render(i<=3?short:long,slats,[inner*(i/7-.5),i<=3?inset:border,0],leaf);
+  for(let i=1;i<=5;i++)render(slat,slats,[inner*(i/6-.5),barStart,0],leaf);
   if(p.id%4!==3)for(const y of [inset,h-inset]){
    const side=Math.sign(Math.sin(p.yaw));
    render(pin,metal,[w/2-.019,y,-side*.033],leaf);
@@ -64,15 +65,15 @@ function buildScreens(plan,root,render,own,frame,slats,metal){
 }
 // A narrow contact band follows the foot. The wider gradient is the
 // tabletop's diffuse occlusion on the floor. Both share a single draw call.
-function floorShade(size,cut){
+function floorShade(size,cut,centreScale){
  // The square tops throw light round their corners differently from
  // the larger octagons. Use distance to each edge, including the chamfer.
  const radius=size/2,corner=2*radius-cut;
- const g=new T.RingGeometry(.56,Math.hypot(radius,radius-cut)+.48,48,14).rotateX(-Math.PI/2);
+ const g=new T.RingGeometry(.56*centreScale,Math.hypot(radius,radius-cut)+.48,48,14).rotateX(-Math.PI/2);
  const pos=g.attributes.position,color=new T.BufferAttribute(new Float32Array(pos.count*4),4);
  for(let i=0;i<pos.count;i++){
   const x=Math.abs(pos.getX(i)),z=Math.abs(pos.getZ(i));
-  const contact=Math.max(x-.71,z-.71,(x+z-1.17)*Math.SQRT1_2);
+  const contact=Math.max(x-.71*centreScale,z-.71*centreScale,(x+z-1.17*centreScale)*Math.SQRT1_2);
   const top=Math.max(x-radius,z-radius,(x+z-corner)*Math.SQRT1_2);
   const ambient=.51*(1-T.MathUtils.smoothstep(top,-.76,.32));
   const edge=.38*(1-T.MathUtils.smoothstep(contact,-.03,.17));
@@ -189,8 +190,8 @@ export function createHotpotRoom({daylight,parent,box,mat,texture,bakeStatic,fin
  const shadeMaterial=new T.MeshBasicMaterial({color:'#291f17',vertexColors:true,transparent:true,depthWrite:false});
  ownedMaterials.add(shadeMaterial);
  const tops=new Map(),shades=new Map();
- for(const {size,cut} of plan.tables)if(!tops.has(size)){
-  shades.set(size,ownGeometry(floorShade(size,cut)));
+ for(const {size,cut,centreScale} of plan.tables)if(!tops.has(size)){
+  shades.set(size,ownGeometry(floorShade(size,cut,centreScale)));
   // The shallow lower rebate stays above the drawer at full travel.
   tops.set(size,ownGeometry(moulding(size,size,cut,[
    [.819,.015,.45],[.823,.006,.67],[.829,.005,.83],[.831,.005,.56],
@@ -213,14 +214,19 @@ export function createHotpotRoom({daylight,parent,box,mat,texture,bakeStatic,fin
  const bowlGeo=ownGeometry(bowlGeometry()),rimGeo=ownGeometry(new T.TorusGeometry(.753,.016,8,64)),soupGeo=ownGeometry(new T.CircleGeometry(.730,64));
  const steamGeo=ownGeometry(new T.PlaneGeometry(.65,1.18,1,1));const steamMaterial=new T.ShaderMaterial({transparent:true,depthWrite:false,depthTest:true,side:T.DoubleSide,uniforms:{uTime:{value:0}},vertexShader:steamVertex,fragmentShader:steamFragment});ownedMaterials.add(steamMaterial);
  const steam=[],targets=[],pieces=new Map();
- const pickGeometry=ownGeometry(new T.CircleGeometry(POT_MOUTH.radius,48)),pickMaterial=new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false,side:T.DoubleSide});ownedMaterials.add(pickMaterial);
+ // Align the four seat axes with the middle of a triangle. A ray exactly
+ // on a radial edge can miss both neighbours after the world transform.
+ const pickGeometry=ownGeometry(new T.CircleGeometry(POT_MOUTH.radius,48,Math.PI/48));
+ const pickMaterial=new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false,side:T.DoubleSide});ownedMaterials.add(pickMaterial);
  for(const t of plan.tables){
   const shade=render(shades.get(t.size),shadeMaterial,[t.x,.003,t.z]);shade.castShadow=shade.receiveShadow=false;
   const table=new T.Group();table.name='hotpot-table-'+t.id;table.position.set(t.x,0,t.z);fixed.add(table);
   render(tops.get(t.size),wood,[0,0,0],table);
-  for(const geometry of [footGeo,neckGeo,capGeo])render(geometry,pedestal,[0,0,0],table);
-  const pot=new T.Group();pot.name='hotpot-pot-'+t.id;pot.position.y=.875;table.add(pot);render(bowlGeo,potSteel,[0,0,0],pot);render(rimGeo,silver,[0,.276,0],pot,[Math.PI/2,0,0]);const soup=render(soupGeo,broth,[0,.214,0],pot,[-Math.PI/2,0,0]);soup.userData.animated=true;
-  const target=render(pickGeometry,pickMaterial,[t.x,POT_MOUTH.height,t.z],group,[-Math.PI/2,0,0]);target.castShadow=target.receiveShadow=false;targets.push(target);
+  const scale=t.centreScale;
+  for(const geometry of [footGeo,neckGeo,capGeo])render(geometry,pedestal,[0,0,0],table).scale.set(scale,1,scale);
+  const pot=new T.Group();pot.name='hotpot-pot-'+t.id;pot.position.y=.875;pot.scale.set(scale,1,scale);table.add(pot);
+  render(bowlGeo,potSteel,[0,0,0],pot);render(rimGeo,silver,[0,.276,0],pot,[Math.PI/2,0,0]);const soup=render(soupGeo,broth,[0,.214,0],pot,[-Math.PI/2,0,0]);soup.userData.animated=true;
+  const target=render(pickGeometry,pickMaterial,[t.x,POT_MOUTH.height,t.z],group,[-Math.PI/2,0,0]);target.scale.set(scale,scale,1);target.castShadow=target.receiveShadow=false;targets.push(target);
   const plume=render(steamGeo,steamMaterial,[t.x,1.70,t.z],group);plume.name='hotpot-steam-'+t.id;plume.castShadow=false;plume.receiveShadow=false;plume.userData.animated=true;plume.renderOrder=2;steam.push(plume);
  }
  buildScreens(plan,fixed,render,ownGeometry,screenWood,screenLight,silver);
@@ -245,7 +251,7 @@ export function createHotpotRoom({daylight,parent,box,mat,texture,bakeStatic,fin
    const table=plan.tables[pot.id];if(!table)continue;
    // At 00:07 the stock is clear. By 00:19 the servings gather in the
    // middle, with a free ring of broth even around the larger slices.
-   const spread=Math.min(.44,.10+.055*Math.sqrt(pot.pieces.length));
+   const spread=Math.min(.44,.10+.055*Math.sqrt(pot.pieces.length))*table.centreScale;
    for(const p of pot.pieces){
     const key=pot.id+':'+p.id;seen.add(key);let mesh=pieces.get(key);
     const style=p.readyAt<=time+1e-6?'cooked':'raw';

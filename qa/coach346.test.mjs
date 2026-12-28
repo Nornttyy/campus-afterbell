@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.module.js';
-import {COACH_CUSHION,COACH_STORAGE} from '../dist/bus-layout86.js';
-import {coachFoot,coachLockerShell,seatPads} from '../dist/coach-finish93.js';
+import {BUS_SEATS,coachSeatAhead,COACH_CUSHION,COACH_STORAGE} from '../dist/bus-layout86.js';
+import {coachFoot,coachLockerShell,coachLinerCenter,seatPads} from '../dist/coach-finish93.js';
 
 const pad=COACH_CUSHION['bus-seat'];
 
@@ -45,6 +45,31 @@ test('both cabinet reveals clear the front leaf and return to full depth at the 
    assert.ok(clear[0].point.z+depth/2>.012,'front leaf does not overlap the rim');
    assert.ok(clear[0].point.z+depth/2<.035,'return meets shelf');
    assert.equal(sample(.032).length,0,'centre remains open');
+  }
+ }
+});
+
+test('the lower and upper locker liners hide the reclined back without shortening the folding tray',t=>{
+ const pads=seatPads(pad);
+ const {depth,bottom,shelf,top,width}=COACH_STORAGE;
+ const forward=new T.Vector3(0,0,1);
+ const material=new T.MeshBasicMaterial({side:T.DoubleSide});
+ const shell=new T.Mesh(pads.back,material);
+ t.after(()=>{for(const g of Object.values(pads))g.dispose();material.dispose();});
+ assert.ok(coachFoot.forward+coachFoot.length*.5<pad.depth*.5);
+ assert.ok((top-bottom)/pad.headTop>.39);
+ for(const seat of BUS_SEATS.filter(s=>s.surface==='bus-seat')){
+  const reach=seat.deskX-seat.x-depth*.5;
+  assert.ok(reach-(top-shelf)>.39,'open leaf stays forward of the knee');
+  const front=coachSeatAhead(seat);
+  if(!front)continue;
+  const gap=front.x-seat.deskX;
+  const liner=coachLinerCenter(depth,gap);
+  assert.ok(liner-.014>.025,'preserves the space behind the stored item');
+  for(const x of [0,.20,width/2-.031])for(const y of [shelf+.02,(top+shelf)/2,top-.016]){
+   const foam=new T.Raycaster(new T.Vector3(x,y,-1),forward).intersectObject(shell);
+   assert.ok(foam.length>0);
+   assert.ok(liner+.014<gap+foam[0].point.z,'no orange fabric through the inner back panel');
   }
  }
 });
