@@ -84,28 +84,36 @@ test('no low wall or wire covers the field corridor, while the other perimeter s
  }finally{field.dispose()}
 });
 
+const trackPrints=[-16.37,-10.46,-.7,11]; // office, then three solid bays
+function fieldWithPrints(t){
+ // Keep the actual image URLs but let the test control both load orders.
+ const pending=[];
+ const loader=t.mock.method(T.TextureLoader.prototype,'load',url=>Object.assign(new T.Texture(),{name:url}));
+ const before=['document','Image'].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]);
+ try{
+  globalThis.document={createElement:()=>({getContext:()=>({fillText(){},fillRect(){}})})};
+  globalThis.Image=class {constructor(){pending.push(this)}};
+  const field=createPlaygroundRoom({includeBackground:false,includeSky:false});
+  t.after(()=>field.dispose());
+  return {field,pending};
+ }finally{
+  loader.mock.restore();
+  for(const [k,desc] of before)if(desc)Object.defineProperty(globalThis,k,desc);else delete globalThis[k];
+ }
+}
+
 test('from the track, four landscape prints sit on solid wall clear of both doors and window bays',t=>{
  const {campus,scene,dispose}=campusScene();t.after(dispose);
  campus.setMap('playground');
  campus.setDoors({map:'playground',frontDoorClosed:true,rearDoorClosed:true,doorMotion:pose(0)});
- // Keep the image URLs in the node scene, where the loader normally returns no print.
- t.mock.method(T.TextureLoader.prototype,'load',url=>Object.assign(new T.Texture(),{name:url}));
- const before=Object.getOwnPropertyDescriptor(globalThis,'document');
- let field;
- try{
-  globalThis.document={createElement:()=>({getContext:()=>({fillText(){},fillRect(){}})})};
-  field=createPlaygroundRoom({includeBackground:false,includeSky:false});
- }finally{
-  if(before)Object.defineProperty(globalThis,'document',before);else delete globalThis.document;
- }
- t.after(()=>field.dispose());
+ const {field}=fieldWithPrints(t);
  scene.add(field.group);scene.updateMatrixWorld(true);
  const meshes=[];
  scene.traverseVisible(o=>{if(o.isMesh)meshes.push(o)});
  const openings=meshes.filter(o=>o.name==='pale-blue-interior-pane').map(o=>new T.Box3().setFromObject(o));
  openings.push(...Array.from(campus.doors.values(),o=>new T.Box3().setFromObject(o)));
  assert.equal(openings.length,10);
- for(const z of [-16.37,-10.46,-.7,11]){
+ for(const z of trackPrints){
   const [hit,wall]=across(z,1.9,-1).intersectObjects(meshes,false);
   assert.equal(hit?.object.material.userData.printAspect,3,'missing field-facing poster at '+z);
   assert.match(hit.object.material.map.name,/\/assets\/posters\/.+\.webp$/);
@@ -116,6 +124,29 @@ test('from the track, four landscape prints sit on solid wall clear of both door
   const size=bounds.getSize(new T.Vector3());
   assert.ok(Math.abs(size.z/size.y-3)<.001,'stretched artwork at '+z);
   for(const box of openings)assert.ok(bounds.max.z<box.min.z||bounds.min.z>box.max.z,'poster covers an opening at '+z);
+ }
+});
+
+test('the office and corridor prints show inline previews but a late preview cannot replace the full artwork',t=>{
+ for(const fullFirst of [false,true]){
+  const {field,pending}=fieldWithPrints(t);
+  field.group.updateMatrixWorld(true);
+  const maps=trackPrints.map(z=>across(z,1.9,-1).intersectObject(field.group,true)[0].object.material.map);
+  assert.equal(new Set(maps).size,4);
+  const full={width:1080,height:360};
+  if(fullFirst)for(const map of maps){map.image=full;map.needsUpdate=true}
+  const versions=maps.map(m=>m.version);
+  for(const image of pending)image.onload();
+  for(const [i,map] of maps.entries()){
+   if(fullFirst){
+    assert.equal(map.image,full,map.name);
+    assert.equal(map.version,versions[i],map.name);
+   }else{
+    assert.ok(pending.includes(map.image),map.name);
+    assert.match(map.image.src,/^data:image\/webp;base64,UklGR/);
+    assert.ok(map.version>versions[i],map.name);
+   }
+  }
  }
 });
 
