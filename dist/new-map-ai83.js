@@ -1,10 +1,10 @@
-import {takeLoose,takeCooler,setCoolerOpen,coolerPoint} from './field-items116.js?v=campus-337&rev=388';
+import {takeLoose,takeCooler,setCoolerOpen,coolerPoint} from './field-items116.js?v=campus-337&rev=389';
 import {PLAYGROUND_LAYOUT} from './playground-layout70.js?v=campus-299&rev=380';
 import {DORM_ROOMS,DORM_BUNK_ROWS,dormRoomPoint} from './dorm-layout70.js?v=campus-299&rev=380';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=360';
 import {toiletPlanForSeats,stallPoint} from './toilet-layout70.js?v=campus-299&rev=378';
 import {normalWalkSpeed} from './movement55.js?v=campus-299&rev=380';
-import {releaseMapActivity} from './map-activities77.js?v=campus-334&rev=388';
+import {releaseMapActivity} from './map-activities77.js?v=campus-334&rev=389';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export const vendingApproach=v=>({x:v.x+Math.sin(v.yaw)*.94+Math.cos(v.yaw)*.51,z:v.z+Math.cos(v.yaw)*.94-Math.sin(v.yaw)*.51});
 // Locations come from the existing reference-based furnishings. Delays and
@@ -66,11 +66,6 @@ function chooseExercise(round,a){
  if(fieldVisit(round,a)){a._fieldVisits=(a._fieldVisits||0)+1;return true;}
  return roam(round,a);
 }
-// Stable per match, independent of the stream used to pick activities.
-export function pupilWalkSpeed(round,a){
- const mix=Math.imul((round.seed||0)+a.id*37,0x9e3779b1)>>>0;
- return normalWalkSpeed(a,round.map)*(.85+.14*(mix/4294967296));
-}
 export function startFieldWalkers(round){
  const occupied=round.students.filter(a=>a.isPlayer||a.networkHuman);
  for(const a of round.students){
@@ -89,7 +84,7 @@ export function startFieldWalkers(round){
 export function walkFieldBeforeClass(round,a,dt){
  if(a.isPlayer||a.networkHuman||round._restrained(a))return;
  if(!a._outdoorGoal)chooseExercise(round,a);
- if(a._outdoorGoal&&round._follow(a,a._outdoorGoal.route,pupilWalkSpeed(round,a),dt,.2))a._outdoorGoal=null;
+ if(a._outdoorGoal&&round._follow(a,a._outdoorGoal.route,normalWalkSpeed(a,round.map),dt,.2))a._outdoorGoal=null;
  a.mood='walking';
 }
 function stop(a){a.holding=false;a._drawerOpen=false;a._computerActive=false;a.studyBookHeld=false;}
@@ -145,7 +140,7 @@ export function advancePlaygroundPupil(round,a,dt){
  stop(a);
  if(a._outdoorGoal){
   const g=a._outdoorGoal;
-  if(round._follow(a,g.route,pupilWalkSpeed(round,a),dt,.2)){
+  if(round._follow(a,g.route,normalWalkSpeed(a,round.map),dt,.2)){
    a._outdoorGoal=null;
    if(g.grass&&!a.isTeammate){
     a._outdoorAt=round.elapsed+round._range(1.3,4.5);
@@ -177,12 +172,17 @@ export function advancePlaygroundPupil(round,a,dt){
  a.mood='standing';return true;
 }
 
+// Stable per match, independent of the stream used to pick activities.
+export function poolWalkSpeed(round,a){
+ const mix=Math.imul((round.seed||0)+a.id*37,0x9e3779b1)>>>0;
+ return normalWalkSpeed(a,round.map)*(.85+.14*(mix/4294967296));
+}
 export function advancePoolPupil(round,p,dt){
  if(p.isPlayer||p.networkHuman||p.seated||p._returnRoute||p._heldSource||p.mapActivity)return false;
  if(round.stage!=='class')return true;
  const trip=p._poolTrip;
  if(trip){
-  if(round._follow(p,trip.route,pupilWalkSpeed(round,p),dt,.2)){
+  if(round._follow(p,trip.route,poolWalkSpeed(round,p),dt,.2)){
    p._poolTrip=null;
    if(trip.item!=null)takeLoose(round,trip.item,p);
    p._poolWalkAt=round.elapsed+round._range(3,9);

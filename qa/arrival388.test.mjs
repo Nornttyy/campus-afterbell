@@ -1,8 +1,9 @@
+import {PLAYGROUND_LAYOUT} from '../dist/playground-layout70.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createSoloRound} from '../dist/solo-round.js';
 import {DOORS,CLASSROOM} from '../dist/classroom-layout.js';
-import {pupilWalkSpeed} from '../dist/new-map-ai83.js';
+import {poolWalkSpeed,walkFieldBeforeClass,advancePlaygroundPupil} from '../dist/new-map-ai83.js';
 import {NORMAL_WALK_SPEEDS} from '../dist/movement55.js';
 
 function bell(seed){
@@ -53,10 +54,23 @@ for(const seed of [72,73,74,75])test('classroom '+seed+': slower walking, separa
  assert.ok(Math.max(...door)-Math.min(...door)>.45);
  assert.equal(r.students.filter(s=>s.seated).length,20);
 });
-test('individual casual paces persist between decisions without consuming round randomness',()=>{
+test('individual poolside paces persist between decisions without consuming round randomness',()=>{
  const round={seed:73,map:'pool'};
- const speeds=Array.from({length:20},(_,id)=>pupilWalkSpeed(round,{id}));
+ const speeds=Array.from({length:20},(_,id)=>poolWalkSpeed(round,{id}));
  assert.ok(speeds.every(v=>v<1.8&&v>=1.53));
  assert.ok(new Set(speeds).size>10);
- assert.equal(pupilWalkSpeed(round,{id:3}),speeds[3]);
+ assert.equal(poolWalkSpeed(round,{id:3}),speeds[3]);
+});
+
+test('poolside variation leaves playground walking and track running at the regular speeds',()=>{
+ const speeds=[];
+ const round={map:'playground',seed:73,_restrained:()=>false,_follow:(a,path,speed)=>{speeds.push(speed);return false;}};
+ const a={id:5,x:0,z:0,_outdoorGoal:{route:[]},_slots:[]};
+ walkFieldBeforeClass(round,a,1/60);
+ advancePlaygroundPupil(round,a,1/60);
+ const t=PLAYGROUND_LAYOUT.track;
+ Object.assign(a,{x:t.cx+t.innerRadius+.7,z:t.cz});
+ walkFieldBeforeClass(round,a,1/60);
+ advancePlaygroundPupil(round,a,1/60);
+ assert.deepEqual(speeds,[1.8,1.8,3.1,3.1]);
 });
