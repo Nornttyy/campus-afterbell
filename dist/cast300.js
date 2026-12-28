@@ -1,3 +1,6 @@
+import {shapeBody366} from './cast-body366.js?v=campus-366&rev=366';
+import {shapeHair366} from './cast-hair366.js?v=campus-366&rev=366';
+import {castCavities} from './cast-cavities366.js?v=campus-366&rev=366';
 import {pupilProjection} from './eye-projection350.js?v=campus-350&rev=350';
 import {bindTeacherFace} from './workshop-teacher-face312.js?v=campus-312&rev=312';
 import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=365';
@@ -29,8 +32,8 @@ function garmentShader(role){
     vec3 rib=${boy?'vec3(.001,.061,.326)':male?'vec3(.002,.091,.495)':'vec3(.002,.192,.616)'};
     vec3 white=${boy?'vec3(.672,.687,.716)':'vec3(.98,.971,.953)'};
     #ifdef CAMPUS_DAY_LIGHT
-     blue=vec3(.055,.447,.941);
-     white=vec3(.644,.635,.645);
+     blue=vec3(.001,.253,.803);
+     white=vec3(.555,.554,.574);
      rib=vec3(.009,.137,.49);
     #endif
     vec3 cloth;
@@ -38,7 +41,7 @@ function garmentShader(role){
       vec3 sole=${boy?'vec3(.776,.761,.73)':'vec3(.964,.925,.91)'};
       vec3 shoe=${boy?'vec3(.61,.0075,.023)':male?'vec3(.716,.012,.025)':'vec3(.001,.25,.193)'};
       #ifdef CAMPUS_DAY_LIGHT
-       shoe=${male?'vec3(.83,.038,.054)':'vec3(.032,.415,.348)'};
+       shoe=${male?'vec3(.639,.005,.017)':'vec3(.032,.415,.348)'};
       #endif
       ${male?`
       float side=54.-z+.25*(y-13.);
@@ -53,8 +56,8 @@ function garmentShader(role){
     }else{
       // One continuous yoke across the chest, back and sleeve.
       float front=smoothstep(1.,40.,z);
-      float shoulder=${male?'554.-9.*smoothstep(69.,110.,x)':'mix(552.,505.+min(x,78.)*.62,front)'};
-      float yoke=min(y-shoulder,176.-x+.10*z);
+      float shoulder=${male?'564.-9.*smoothstep(69.,110.,x)':'mix(552.,505.+min(x,78.)*.62,front)'};
+      float yoke=min(y-shoulder,166.-x+.10*z);
       cloth=mix(blue,white,panel300(yoke));
       cloth=mix(cloth,rib,panel300(x-287.));
       ${male?`
@@ -119,20 +122,28 @@ function schoolGlasses(source){
 // the shared geometry, never by matching the lit colour of a pixel.
 const complexions={
  // Face and hair are half-open vertex ranges. Hair tones are linear daylight pigments.
- boy:     {face:[25,927], hair:[1735,2197], hairTone:[.034,.032,.029], brow:908, eye:[64,805,45,44], tone:[.986,.943,.914], palm:[1,.99,1.01]},
+ boy:     {face:[25,927], hair:[1735,2197], hairTone:[.014,.013,.012], brow:908, eye:[64,805,45,44], tone:[.986,.943,.914], palm:[1,.99,1.01]},
  glasses: {face:[24,974], hair:[1554,1965], hairTone:[.020,.018,.016], brow:869, eye:[66,805,55,54], tone:[.871,.854,.862], palm:[.99,1.01,1.04]},
- girl:    {face:[25,926], hair:[1734,2185], hairTone:[.245,.137,.254], brow:879, eye:[62,804,45,45], tone:[1.023,1.061,1.018], palm:[1.035,1.10,.98]},
- ponytail:{face:[25,929], hair:[1706,2346], hairTone:[.196,.125,.076], brow:880, eye:[63,807,44,44], tone:[.938,.875,.819], palm:[1.018,.977,.855]},
- male:    {face:[1773,2669], arms:[44,590], elbows:[4752,4796], brow:936, eye:[46,862,30,32], tone:[1.01,1.074,1.08]}
+ girl:    {face:[25,926], hair:[1734,2185], hairTone:[.197,.085,.186], brow:879, eye:[62,804,45,45], tone:[1.023,1.061,1.018], palm:[1.035,1.10,.98]},
+ ponytail:{face:[25,929], hair:[1706,2346], hairTone:[.162,.087,.044], brow:880, eye:[63,807,44,44], tone:[.938,.875,.819], palm:[1.018,.977,.855]},
+ male:    {face:[1773,2669], arms:[44,590], elbows:[4752,4796], hair:[1253,1609], hairTone:[.021,.009,.007], brow:936, eye:[46,862,30,32], tone:[.98,.945,.949]}
 };
 
-function bindComplexion(geometry,profile){
+function bindComplexion(geometry,profile,role){
  if(geometry.hasAttribute('castSkin'))return;
  const mask=new Uint8Array(geometry.attributes.position.count);
  mask.fill(1,...profile.face);
  if(profile.arms)mask.fill(1,...profile.arms);
  if(profile.elbows)mask.fill(1,...profile.elbows);
  geometry.setAttribute('castSkin',new BufferAttribute(mask,1));
+ // One normalized byte per vertex. A rest-pose bake is shared by the entire
+ // class. Never reuse an occlusion buffer on a replacement with a new topology.
+ const data=castCavities[role];
+ if(data?.length===mask.length){
+  const ao=new Uint8Array(data.length);
+  for(let i=0;i<data.length;i++)ao[i]=Math.round((data.charCodeAt(i)-48)*(mask[i]?3.12:3.84));
+  geometry.setAttribute('campusOcclusion',new BufferAttribute(ao,1,true));
+ }
 }
 
 // Use the map's shaded result, including real occlusion and the blackout.
@@ -147,19 +158,46 @@ const softSkin=`
   float skinWrap=smoothstep(-.87,1.04,skinKey+.39*skinUp);
   // Upward planes catch sky, while the reflected colour is softer under
   // the cheeks. Both responses use the floor's actual window and sun mask.
-  vec3 skinSky=skyLight*mix(vec3(1.43,1.66,1.65),vec3(1.53,1.72,1.66),skinWrap);
+  vec3 skinSky=skyLight*mix(vec3(.96,1.02,1.05),vec3(1.62,1.77,1.72),skinWrap);
   vec3 skinSun=daySunTint*(1.-skyShare)*sunVisibility*skinWrap;
   vec3 softDiffuse=diffuseColor.rgb*(skinSky+vec3(1.65,1.48,1.29)*skinSun);
   // Warm bounce from the floor is strongest on the unlit cheek.
-  softDiffuse+=skyLight*vec3(.245,.211,.143)*(1.-.61*skinWrap)*smoothstep(.01,.2,diffuseColor.r);
+  softDiffuse+=skyLight*vec3(.145,.088,.059)*(1.-.61*skinWrap)*smoothstep(.01,.2,diffuseColor.r);
   outgoingLight=mix(outgoingLight,softDiffuse,.55);
-  outgoingLight*=castSkinTone*mix(vec3(1.13,1.186,1.17),vec3(1.016,1.05,1.055),skinWrap);
-  outgoingLight*=mix(vec3(1.),vec3(.91,.845,.82),smoothstep(.10,.99,-skinUp));
+  outgoingLight*=castSkinTone*mix(vec3(1.04,.985,.957),vec3(1.026,1.047,1.04),skinWrap);
+  outgoingLight*=mix(vec3(1.),vec3(.82,.695,.618),smoothstep(.10,.99,-skinUp));
   // Keep warm sunlight without tinting both lit and shaded skin solid orange.
   float lateSun=smoothstep(.25,.54,daySunTint.r-daySunTint.b);
   outgoingLight*=mix(vec3(1.),vec3(.90,1.112,1.29),lateSun);
  #endif
 `;
+// Soft grooves in the bangs, evaluated in the same deformed hair
+// coordinates as the crown. Only compile the fringe for the current cut.
+function hairLight366(role){
+ const grooves={
+  glasses:'abs(p.x-(skinPoint.x<0.?45.:41.)+4.*rise)',
+  ponytail:'min(abs(p.x-(skinPoint.x<0.?35.:38.)+4.*rise),abs(p.x-(skinPoint.x<0.?87.:97.)+5.*rise))',
+  girl:'skinPoint.x<0.?min(abs(p.x-37.),abs(p.x-72.)):abs(p.x-47.)'
+ };
+ const v=grooves[role];
+ const start=role==='glasses'?869:879;
+ return `if(skinPoint.w<-.5){
+   vec3 p=vec3(abs(skinPoint.x),skinPoint.yz);
+   float top=smoothstep(${role==='male'?'900.,989.':role==='boy'?'893.,982.':'862.,967.'},p.y);
+   // Preserve reflected light along the crown, quiet the flat sky fill
+   // on the side walls and underneath the overhang.
+   outgoingLight*=mix(${role==='girl'?'vec3(.34,.23,.32)':role==='boy'?'vec3(.27,.23,.22)':'vec3(.40,.35,.32)'},${role==='girl'?'vec3(.72,.64,.76)':role==='ponytail'?'vec3(.75,.705,.65)':'vec3(.91)'},top);
+   ${v?`
+   float rise=smoothstep(${start}.,${start+70}.,p.y);
+   float groove=${v};
+   float aa=clamp(.5*fwidth(groove),.45,2.2);
+   float width=mix(5.1,1.15,rise);
+   float seam=(1.-smoothstep(width-aa,width+aa+1.9,groove))*smoothstep(92.,119.,p.z)*(1.-rise*rise);
+   outgoingLight*=1.-.91*seam;
+   `:''}
+  }`;
+}
+
 function complexionShader(shader,role,profile){
  const adult=role==='male',bangs=role==='girl'||role==='ponytail';
  const [x,y,w,h]=profile.eye;
@@ -180,18 +218,42 @@ function complexionShader(shader,role,profile){
     #endif`:''}`);
  if(profile.hair){
   // The dark hair islands share a material with the face and uniform.
-  if(role==='boy'||role==='glasses')shader.fragmentShader='#define CAMPUS_DARK_HAIR (skinPoint.w<-.5)\n'+shader.fragmentShader;
+  if(role==='boy'||role==='glasses'||adult)shader.fragmentShader='#define CAMPUS_DARK_HAIR (skinPoint.w<-.5)\n'+shader.fragmentShader;
   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    #ifdef CAMPUS_DAY_LIGHT
     if(skinPoint.w<-.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(${profile.hairTone.join(',')}),.88*(1.-max(0.,faceMask300.x)*castInk));
    #endif`);
  }
  shader.fragmentShader=varying+orbit+'uniform vec3 castSkinTone;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+  #ifdef CAMPUS_DAY_LIGHT
+   ${hairLight366(role)}
+   ${adult?`
+    if(abs(skinPoint.w)<.5 && skinPoint.y>400. && skinPoint.y<700.){
+     float collar=smoothstep(607.,688.,skinPoint.y)*(1.-smoothstep(19.,94.,abs(skinPoint.x)));
+     vec3 shirtN=normalize(classroomNormalV);
+     float key=dot(shirtN,mat3(viewMatrix)*campusActorSunDir)+.26*dot(shirtN,viewMatrix[1].xyz);
+     vec3 clothLight=mix(vec3(.48,.53,.60),vec3(.79,.81,.84),smoothstep(-.75,.95,key));
+     outgoingLight*=mix(vec3(1.),clothLight*(1.-.33*collar),smoothstep(400.,440.,skinPoint.y));
+    }`:`
+    if(pattern300.w>0.){
+     float shoulder=smoothstep(510.,619.,skinPoint.y)*(1.-smoothstep(44.,115.,abs(skinPoint.x)));
+     float facing=dot(normalize(classroomNormalV),mat3(viewMatrix)*campusActorSunDir);
+     float sky=smoothstep(-.84,1.,facing+.32*dot(normalize(classroomNormalV),viewMatrix[1].xyz));
+     outgoingLight*=mix(vec3(.63,.68,.79),vec3(1.05,1.06,1.045),sky)*(1.-.3*shoulder);
+    }`}
+  #endif
   if(skinPoint.w>.5){
    ${softSkin}
    // Local coordinates follow the head, even as it turns or nods. The
    // temples and ears lose light where the hair actually overlaps them.
    vec3 p=vec3(abs(skinPoint.x),skinPoint.yz);
+   ${adult?`
+   #ifdef CAMPUS_DAY_LIGHT
+    // The edge of the short sleeve stays at x=178 in T-pose space.
+    // Carry its narrow contact shadow with the upper arm as it swings.
+    float cuff=(1.-smoothstep(175.,203.,p.x))*smoothstep(125.,154.,p.x);
+    outgoingLight*=1.-cuff*vec3(.25,.31,.34);
+   #endif`:''}
    if(p.y>${adult?'680.':'590.'}){
     float front=smoothstep(${adult?'25.,66.':'48.,110.'},p.z);
     float fringe=smoothstep(${profile.brow-(adult?20:37)}.,${profile.brow+4}.,p.y)*front;
@@ -200,20 +262,26 @@ function complexionShader(shader,role,profile){
     float ear=(1.-smoothstep(${adult?'4.,16.,abs(p.x-84.)':'7.,29.,abs(p.x-137.)'}))*
      (1.-front)*smoothstep(${adult?'772.,817.':'716.,764.'},p.y);
     vec2 delta=eyeSocket300(p.xy);
-    float socket=(1.-smoothstep(.86,1.26,length(delta)))*front;
+    float socket=(1.-smoothstep(.91,1.21,length(delta)))*front;
     float shade=max(max(fringe,.75*temple),.62*ear);
     float side=smoothstep(${adult?'32.,86.':'55.,137.'},p.x)*front;
     float cheek=side*(1.-smoothstep(.12,1.58,abs(delta.y+1.10)));
     float jaw=(1.-smoothstep(${adult?'706.,761.':'642.,707.'},p.y))*front;
-    vec3 pigments=vec3(1.)-shade*vec3(.31,.425,.447);
-    pigments*=1.-socket*vec3(.105,.149,.166);
+    vec3 pigments=vec3(1.)-shade*vec3(.405,.55,.59);
+    pigments*=1.-socket*vec3(.216,.317,.368);
     #ifdef CAMPUS_DAY_LIGHT
      // Cast a little more shade below the shell, fading out on the cheek.
+     // Local shadow falls across the throat under the projecting chin,
+     // with a warm return toward the collar. The neck is behind the jaw.
+     float throat=(1.-smoothstep(${adult?'27.,64.':'57.,105.'},p.z))
+      *smoothstep(${adult?'673.,727.':'601.,646.'},p.y)
+      *(1.-smoothstep(${adult?'733.,754.':'659.,695.'},p.y));
+     pigments*=1.-throat*vec3(.31,.445,.48);
      float underEye=1.-smoothstep(-.85,.47,delta.y);
      pigments*=1.-socket*underEye*vec3(.12,.22,.24)*(1.-castLids);
     #endif
-    pigments*=1.-jaw*${adult?'vec3(.032,.072,.091)':'vec3(.086,.145,.159)'};
-    pigments*=1.-side*vec3(.125,.148,.168)+cheek*vec3(.063,.041,.043);
+    pigments*=1.-jaw*${adult?'vec3(.089,.152,.194)':'vec3(.098,.17,.198)'};
+    pigments*=1.-side*vec3(.182,.216,.245)+cheek*vec3(.063,.041,.043);
     outgoingLight*=mix(vec3(1.),pigments,1.-castInk);
    }
   }
@@ -230,7 +298,7 @@ function complexionShader(shader,role,profile){
     vec3 eyeLight=skyLight*eyeSky+
      daySunTint*(1.-skyShare)*sunVisibility*(.09+.91*eyeWrap);
     vec2 rim=eyeSocket300(skinPoint.xy);
-    eyeLight*=1.-vec3(.08,.135,.17)*smoothstep(.57,1.,dot(rim,rim));
+    eyeLight*=1.-vec3(.136,.19,.227)*smoothstep(.57,1.,dot(rim,rim));
     outgoingLight=mix(outgoingLight,diffuseColor.rgb*eyeLight,
      .81*(1.-castLids)*(1.-castInk));
    }
@@ -423,8 +491,13 @@ export function prepareCast300(model){
   const center=eye??(role==='male'?teacherEye:null);
   variant=role;
   const profile=complexions[role];
-  if(profile)bindComplexion(mesh.geometry,profile);
+
   castUnit=mesh.userData.unitScale*(eye ? .00145 : role==='male' ? .00182 : .0018);
+  if(profile){
+   shapeBody366(mesh.geometry,role,castUnit);
+   shapeHair366(mesh.geometry,role,castUnit);
+   bindComplexion(mesh.geometry,profile,role);
+  }
   const joint=mesh.skeleton.bones.findIndex(b=>b.name.endsWith('Head'));
   head={bone:mesh.skeleton.bones[joint],inverse:mesh.skeleton.boneInverses[joint]};
   // An actor owns its status uniforms but reuses geometry and the compiled program.
@@ -434,7 +507,7 @@ export function prepareCast300(model){
   if(eye)owned.push(bindWorkshopHead({mesh,model,role,castUnit,head,lids,ink}));
   material.defaultAttributeValues={campusOcclusion:[0]};
   material.userData.sceneDaylight=true;
-  material.customProgramCacheKey=()=>source.customProgramCacheKey()+'-cast306-'+role;
+  material.customProgramCacheKey=()=>source.customProgramCacheKey()+'-cast366-'+role;
   material.onBeforeCompile=(shader,renderer)=>{
    source.onBeforeCompile(shader,renderer);
    shader.uniforms.castLids=lids;shader.uniforms.castInk=ink;
