@@ -35,7 +35,7 @@ function fixture({map='classroom',teacher=false,scene={},lift=false}={}){
  for(const s of round.students)s._decisionAt=Infinity;round.teacher.x=round.teacher.z=40;
  const send=(type,props={})=>{const e=new Event(type,{cancelable:true});for(const[k,v]of Object.entries(props))Object.defineProperty(e,k,{value:v});doc.dispatchEvent(e);};
  const advance=seconds=>{for(let left=seconds;left>1e-9;){const dt=Math.min(1/60,left);left-=dt;now+=dt*1000;const pending=[...frames.values()];frames.clear();for(const fn of pending)fn(now);}};
- return{game,round,commands,get lockerOpens(){return lockerOpens;},get rendered(){return rendered;},element:doc.querySelector,advance,mouse:pressed=>send(pressed?'mousedown':'mouseup',{button:0}),down:code=>send('keydown',{code}),up:code=>send('keyup',{code}),key:code=>{send('keydown',{code});send('keyup',{code});},target:t=>target=t,
+ return{game,round,commands,get lockerOpens(){return lockerOpens;},get rendered(){return rendered;},element:doc.querySelector,advance,mouse:pressed=>send(pressed?'mousedown':'mouseup',{button:0}),down:code=>send('keydown',{code}),repeat:code=>send('keydown',{code,repeat:true}),up:code=>send('keyup',{code}),key:code=>{send('keydown',{code});send('keyup',{code});},target:t=>target=t,
   rebind(keys){const e=new Event('campus-controls-change');e.detail={keys};win.dispatchEvent(e);},
   take(kind){round.player._slots[0]={id:0,action:kind,progress:0,readyAt:0};round.player._selectedSlot=0;round.player._drawnSlot=null;round.selected=round.player.action=kind;target={kind:'desk'};if(!round.player._drawerOpen)this.key('KeyE');target={kind:'item',slot:0};this.key('KeyE');target=null;assert.equal(round.snapshot().drawer.drawnSlot,0);},
   close(){game.dispose();for(const[name,descriptor]of saved){if(descriptor)Object.defineProperty(globalThis,name,descriptor);else delete globalThis[name];}}
@@ -102,8 +102,50 @@ test('keyboard and touch open a seated drawer only when the crosshair hits it',(
 test('Q returns a pen over the drawer without opening it or standing; E can open only on the next action',()=>{
  const f=fixture();try{f.target({kind:'pen'});f.key('KeyE');f.target({kind:'desk'});assert.equal(f.round.player._drawerOpen,false);f.key('KeyQ');assert.equal(f.round.player._drawerOpen,false);assert.equal(f.round.player._drawnSlot,null);assert.equal(f.round.player.seated,true);f.key('KeyE');assert.equal(f.round.player._drawerOpen,true);}finally{f.close();}
 });
-test('E carries food out of the chair; Q returns at the original desk without forcing a seat',()=>{
- const f=fixture();try{f.take('burger');const origin=f.round.player.seatId;f.round.books[origin].raised=false;f.target({kind:'desk'});f.key('KeyE');assert.equal(f.round.player._drawnSlot,0);assert.equal(f.round.player.seated,false);assert.equal(f.round.player._drawerOpen,false);f.key('KeyQ');assert.equal(f.round.player._drawnSlot,null);assert.equal(f.round.player._drawerOpen,false);assert.equal(f.round.player.seated,false);f.target({kind:'chair',id:origin});f.key('KeyE');assert.equal(f.round.player.seated,true);f.target({kind:'desk'});f.key('KeyE');assert.equal(f.round.player._drawerOpen,true);f.key('KeyQ');assert.equal(f.round.player._drawerOpen,false);assert.equal(f.round.player.seated,true);f.target({kind:'chair',id:origin});f.key('KeyQ');assert.equal(f.round.player.seated,false);}finally{f.close();}
+test('Space keeps the item, closes the drawer and stands once, E and Q stay contextual',()=>{
+ const f=fixture();try{
+  f.take('burger');const p=f.round.player,origin=p.seatId;
+  f.round.books[origin].raised=false;f.target({kind:'desk'});f.key('KeyE');assert.ok(p.seated);
+  f.down('Space');f.repeat('Space');f.up('Space');
+  assert.equal(p._drawnSlot,0);assert.equal(p.seated,false);assert.equal(p._drawerOpen,false);assert.equal(p.jumpSpeed,undefined);
+  f.key('KeyQ');assert.equal(p._drawnSlot,null);assert.equal(p._drawerOpen,false);assert.equal(p.seated,false);
+  f.target({kind:'chair',id:origin});f.key('KeyE');assert.equal(p.seated,true);
+  f.target({kind:'desk'});f.key('KeyE');assert.equal(p._drawerOpen,true);
+  f.key('KeyQ');assert.equal(p._drawerOpen,false);assert.equal(p.seated,true);
+  f.target({kind:'chair',id:origin});f.key('KeyQ');assert.equal(p.seated,true);
+  f.target(null);f.key('Space');assert.equal(p.seated,false);f.key('Space');assert.ok(p.jumpSpeed>0);
+ }finally{f.close();}
+});
+test('the rebound jump key leaves a seat even while reading, without targeting the chair',()=>{
+ const f=fixture();try{
+  f.target({kind:'book'});f.key('KeyE');assert.ok(f.round.snapshot().player.bookRaised);
+  f.rebind({jump:'KeyJ'});f.key('Space');assert.ok(f.round.player.seated);
+  f.key('KeyJ');assert.equal(f.round.player.seated,false);assert.equal(f.round.player.jumpSpeed,undefined);
+ }finally{f.close();}
+});
+test('the touch jump action leaves the teacher office chair without a jump',()=>{
+ const f=fixture({teacher:true});try{
+  const p=f.round.player;Object.assign(p,{x:OFFICE_CHAIR.x,z:OFFICE_CHAIR.z});
+  f.target({kind:'office-chair',id:OFFICE_CHAIR.id});f.key('KeyE');assert.ok(p.seated);
+  f.target(null);f.key('KeyQ');assert.ok(p.seated);f.commands.jump();assert.equal(p.seated,false);assert.equal(p.jumpSpeed,undefined);
+ }finally{f.close();}
+});
+test('Space leaves an exam desk without keeping the paper open or losing the next jump',()=>{
+ const f=fixture({map:'exam'});try{
+  const r=f.round;assert.equal(r.setExamMode('paper'),true);f.key('Space');
+  assert.equal(r.player.seated,false);assert.equal(r.player._examMode,null);assert.equal(r.player.jumpSpeed,undefined);
+  f.key('Space');assert.ok(r.player.jumpSpeed>0);
+ }finally{f.close();}
+});
+test('the stand shortcut does not bypass movement locks or pause',()=>{
+ const f=fixture();try{
+  const s=f.round.snapshot();assert.ok(s.player.seated);
+  for(const lock of [{caught:true},{still:true},{stunLeft:.2},{captivity:'bound'},{mapActivity:{kind:'plunge'}}]){
+   assert.equal(interactionIntent({...s,player:{...s.player,...lock}},null,'Space'),null);
+  }
+  assert.equal(interactionIntent({...s,paused:true},null,'Space'),null);
+  assert.equal(interactionIntent({...s,elevator:{phase:'travel'}},null,'Space'),null);
+ }finally{f.close();}
 });
 test('book E/Q are explicit, and holding a pen makes E change only pen mode',()=>{
  const f=fixture();try{f.target({kind:'book'});f.key('KeyE');assert.equal(f.round.snapshot().player.bookRaised,true);f.key('KeyE');assert.equal(f.round.snapshot().player.bookRaised,true);f.key('KeyQ');assert.equal(f.round.snapshot().player.bookRaised,false);f.target({kind:'pen'});f.key('KeyE');assert.equal(f.round.snapshot().player.penTwirling,true);f.target({kind:'book'});f.key('KeyE');assert.equal(f.round.snapshot().player.penWriting,true);assert.equal(f.round.snapshot().player.bookRaised,false);f.key('KeyE');assert.equal(f.round.snapshot().player.penTwirling,true);assert.equal(f.round.score,0);}finally{f.close();}
@@ -230,17 +272,17 @@ test('locker sends only the chosen role to the room and rejects invalid or late 
 });
 
 
-test('pen E still changes mode, while targeting its own chair uses the same E action to stand carrying it',()=>{
- const f=fixture();try{f.target({kind:'pen'});f.key('KeyE');f.key('KeyE');assert.equal(f.round.snapshot().player.penWriting,true);f.target({kind:'chair',id:f.round.player.seatId});f.key('KeyE');assert.equal(f.round.player.seated,false);assert.equal(f.round.snapshot().player.penTwirling,true);assert.equal(f.round.snapshot().player.penWriting,false);f.key('KeyQ');assert.equal(f.round.player._drawnSlot,null);}finally{f.close();}
+test('E only switches pen mode even over the chair, Space stands with the pen',()=>{
+ const f=fixture();try{f.target({kind:'pen'});f.key('KeyE');f.key('KeyE');assert.equal(f.round.snapshot().player.penWriting,true);f.target({kind:'chair',id:f.round.player.seatId});f.key('KeyE');assert.ok(f.round.player.seated);assert.ok(f.round.snapshot().player.penTwirling);f.key('KeyE');assert.ok(f.round.snapshot().player.penWriting);f.key('Space');assert.equal(f.round.player.seated,false);assert.equal(f.round.snapshot().player.penTwirling,true);assert.equal(f.round.snapshot().player.penWriting,false);f.key('KeyQ');assert.equal(f.round.player._drawnSlot,null);}finally{f.close();}
 });
 
 
 test('carrying a pen into the office cannot trap a pupil in the chair or write on a missing book',()=>{
  const f=fixture();try{
-  const p=f.round.player,source=p.seatId;f.target({kind:'pen'});f.key('KeyE');f.target({kind:'chair',id:source});f.key('KeyE');assert.equal(p.seated,false);
+  const p=f.round.player,source=p.seatId;f.target({kind:'pen'});f.key('KeyE');f.target({kind:'chair',id:source});f.key('Space');assert.equal(p.seated,false);
   Object.assign(p,{x:OFFICE_CHAIR.x,z:OFFICE_CHAIR.z});f.target({kind:'office-chair',id:OFFICE_CHAIR.id});f.key('KeyE');assert.equal(p.seated,true);assert.equal(p._officeChair,true);assert.equal(f.round.snapshot().drawer.canReturn,false);
   assert.equal(f.round.togglePenMode(),false,'there is no classroom book at the office chair');assert.equal(f.round.snapshot().player.penTwirling,true);
-  f.target({kind:'office-desk',id:p._officeDeskId});f.key('KeyE');assert.equal(p.seated,false,'E must offer a way out while Q cannot reach the original desk');assert.equal(p._penTaken,true);assert.equal(p._penSeatId,source);assert.equal(f.round.score,0);
+  f.target({kind:'office-desk',id:p._officeDeskId});f.key('KeyE');assert.ok(p.seated);f.key('Space');assert.equal(p.seated,false);assert.equal(p._penTaken,true);assert.equal(p._penSeatId,source);assert.equal(f.round.score,0);
  }finally{f.close();}
 });
 

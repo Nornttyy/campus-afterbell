@@ -15,8 +15,9 @@ function take(r,kind='burger'){
  const p=r.player;Object.assign(p._slots[0],{action:kind,progress:0,readyAt:0});assert.equal(r.setDrawerOpen(true),true);assert.equal(r.takeSlot(0),true);return p._slots[0];
 }
 function sit(r,id){const s=r.seats[id];Object.assign(r.player,{x:s.x,z:s.z});assert.equal(r.interact(id),'seated');}
-for(const map of ['classroom','computer7'])test(`${map}: carrying exits with E, walking alone is quiet, low-head eating consumes the original slot and refills it after three seconds`,()=>{
- const r=quiet(map),p=r.player,origin=p.seatId,slots=p._slots,item=take(r),intent=interactionIntent(r.snapshot(),{kind:'desk'},'E');
+for(const map of ['classroom','computer7'])test(`${map}: carrying exits with Space, walking alone is quiet, low-head eating consumes the original slot and refills it after three seconds`,()=>{
+ const r=quiet(map),p=r.player,origin=p.seatId,slots=p._slots,item=take(r),intent=interactionIntent(r.snapshot(),{kind:'desk'},'Space');
+ assert.equal(interactionIntent(r.snapshot(),{kind:'desk'},'E'),null);
  assert.equal(intent.method,'interact');assert.equal(r[intent.method](...intent.args),'stood');assert.equal(p._slots,slots);assert.equal(p._drawnSlot,0);assert.equal(item.heldBy,p.id);assert.equal(p._drawerOpen,false);
  const observed=r.snapshot().students.find(student=>student.id===p.id);
  assert.equal(observed.carrying,true);assert.equal(observed.heldAction,'burger','a walking observer sees the item that was actually taken');
@@ -42,7 +43,7 @@ test('office lunch keeps the office source when carried to a classroom, and the 
 });
 
 test('a carried pen keeps its original desk, twirls while walking, and cannot be taken twice',()=>{
- const r=quiet(),p=r.player,source=p.seatId;assert.equal(r.takePen(),true);assert.equal(r.togglePenMode(),true);const intent=interactionIntent(r.snapshot(),{kind:'chair',id:source},'E');assert.equal(intent.method,'interact');r.interact();
+ const r=quiet(),p=r.player,source=p.seatId;assert.equal(r.takePen(),true);assert.equal(r.togglePenMode(),true);const intent=interactionIntent(r.snapshot(),{kind:'chair',id:source},'Space');assert.equal(intent.method,'interact');assert.equal(r[intent.method](...intent.args),'stood');
  assert.equal(r.snapshot().player.penWriting,false);assert.equal(r.snapshot().player.penTwirling,true);assert.equal(r.snapshot().player.penTaken,true);assert.equal(r.snapshot().player.penSeatId,source);assert.equal(r.togglePenMode(),false);r.step(3);assert.equal(r.score,0);
  const other=r.students[0];r.player=other;Object.assign(other,{x:r.seats[source].x,z:r.seats[source].z});assert.equal(r.interact(source),'seated');assert.equal(r.takePen(),false);r.interact();r.player=p;
  Object.assign(p,{x:r.seats[source].x,z:r.seats[source].z});assert.equal(r.returnItem(),true);assert.equal(r.penOwners.has(source),false);assert.equal(p._slots.some(s=>s.temporary),false);
@@ -58,7 +59,11 @@ for(const map of ['classroom','computer7'])test(`${map}: two authenticated pupil
  const room=new CampusRoom({code:'590001',seed:59,map,target:10000}),host=room.join({rolePreference:'teacher'}),a=room.join({name:'甲'}),b=room.join({name:'乙'});room.begin(host);for(let i=0;i<301;i++)room.tick(.1);
  room.sim._seatingRoutes.clear();for(const s of room.sim.students)if(!s.networkHuman)Object.assign(s,{visible:false,seated:false,seatId:null,x:-50-s.id,z:-50});
  const seat=room.sim.seats[9],first=a.context.player,second=b.context.player;Object.assign(first,{x:seat.x,z:seat.z});assert.equal(room.command(a,'interact',[seat.id]),'seated');Object.assign(first._slots[0],{action:'burger',readyAt:0,progress:0});
- room.command(a,'setDrawerOpen',[true]);assert.equal(room.command(a,'takeSlot',[0]),true);const item=first._slots[0];room.command(a,'interact');Object.assign(first,{x:8.8,z:2});Object.assign(second,{x:seat.x,z:seat.z});assert.equal(room.command(b,'interact',[seat.id]),'seated');room.command(b,'setDrawerOpen',[true]);
+ room.command(a,'setDrawerOpen',[true]);assert.equal(room.command(a,'takeSlot',[0]),true);const item=first._slots[0];
+ const leave=interactionIntent(room.snapshot(a),null,'Space');
+ assert.equal(room.command(a,leave.method,leave.args),'stood');
+ assert.equal(room.command(a,leave.method,leave.args),false);assert.equal(first.seated,false);
+ Object.assign(first,{x:8.8,z:2});Object.assign(second,{x:seat.x,z:seat.z});assert.equal(room.command(b,'interact',[seat.id]),'seated');room.command(b,'setDrawerOpen',[true]);
  assert.equal(second._slots,first._slots);assert.equal(room.command(b,'takeSlot',[0]),false);assert.equal(room.snapshot(b).drawer.slots[0].action,null);assert.equal(room.snapshot(b).students.find(s=>s.id===a.studentId).heldAction,'burger');
  room.disconnect(a);room.tick(.5);assert.equal(item.heldBy,first.id);assert.equal(room.command(b,'takeSlot',[0]),false);room.reconnect(a);room.command(a,'setLook',[0,1.20]);room.command(a,'hold',[true]);for(let i=0;i<120;i++)room.tick(DT);
  assert.equal(item.action,null);assert.equal(first._drawnSlot,null);checkFoodScore(room.snapshot(a).score,'burger');assert.equal(room.snapshot(b).drawer.slots[0].readyIn,3);for(let i=0;i<180;i++)room.tick(DT);assert.ok(item.action);assert.equal(room.command(b,'takeSlot',[0]),true);

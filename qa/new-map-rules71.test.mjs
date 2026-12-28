@@ -71,7 +71,7 @@ test('boarding a bunk replaces the downward ladder gaze with a view toward the f
  }
 });
 
-test('Q first closes the bedside cupboard, then gets up while still looking at its closed door',()=>{
+test('Q closes the bedside cupboard, Space gets up even when still facing its door',()=>{
  const r=quiet('dorm'),target={kind:'desk',id:r.player.bedId};
  assert.equal(r.setDrawerOpen(true),false);assert.equal(interactionIntent(r.snapshot(),target,'E'),null);assert.equal(r.setBedLying(false),true);
  assert.equal(r.setDrawerOpen(true),true);
@@ -80,7 +80,8 @@ test('Q first closes the bedside cupboard, then gets up while still looking at i
  r[close.method](...close.args);
  assert.equal(r.player.lying,false);
  assert.equal(interactionIntent(r.snapshot(),{kind:'bed',id:r.player.bedId},'E'),null);
- const leave=interactionIntent(r.snapshot(),target,'Q');
+ assert.equal(interactionIntent(r.snapshot(),target,'Q'),null);
+ const leave=interactionIntent(r.snapshot(),target,'Space');assert.equal(leave.label,'下床');
  assert.equal(r[leave.method](...leave.args),'stood');
 });
 

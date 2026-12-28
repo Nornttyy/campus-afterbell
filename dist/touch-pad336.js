@@ -27,7 +27,7 @@ const glyphs={
 export function actionGlyph(key,label){
  if(key==='skill')return 'eraser';
  if(key==='crawl')return ({奔跑:'run',起身:'lift',坐起:'sit',躺下:'bed'})[label]||'crawl';
- if(key==='jump')return label==='起身'?'lift':'jump';
+ if(key==='jump')return label==='起身'||label==='下床'?'lift':'jump';
  if(/起身|站起/.test(label))return 'lift';
  if(key==='q')return 'back';
  if(/抽屉|柜门|书包|储物/.test(label))return 'bag';
