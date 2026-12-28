@@ -122,11 +122,11 @@ function schoolGlasses(source){
 // the shared geometry, never by matching the lit colour of a pixel.
 const complexions={
  // Face and hair are half-open vertex ranges. Hair tones are linear daylight pigments.
- boy:     {face:[25,927], hair:[1735,2197], hairTone:[.014,.013,.012], brow:908, eye:[64,805,45,44], tone:[.986,.943,.914], palm:[1,.99,1.01]},
- glasses: {face:[24,974], hair:[1554,1965], hairTone:[.020,.018,.016], brow:869, eye:[66,805,55,54], tone:[.871,.854,.862], palm:[.99,1.01,1.04]},
- girl:    {face:[25,926], hair:[1734,2185], hairTone:[.197,.085,.186], brow:879, eye:[62,804,45,45], tone:[1.023,1.061,1.018], palm:[1.035,1.10,.98]},
- ponytail:{face:[25,929], hair:[1706,2346], hairTone:[.162,.087,.044], brow:880, eye:[63,807,44,44], tone:[.938,.875,.819], palm:[1.018,.977,.855]},
- male:    {face:[1773,2669], arms:[44,590], elbows:[4752,4796], hair:[1253,1609], hairTone:[.021,.009,.007], brow:936, eye:[46,862,30,32], tone:[.98,.945,.949]}
+ boy:     {face:[25,927], hair:[1735,2197], hairTone:[.015,.014,.012], windowTint:[.252,.247,.180], brow:908, eye:[64,805,45,44], tone:[.986,.943,.914], palm:[1,.99,1.01]},
+ glasses: {face:[24,974], hair:[1554,1965], hairTone:[.034,.027,.021], windowTint:[.197,.176,.139], brow:869, eye:[66,805,55,54], tone:[.871,.854,.862], palm:[.99,1.01,1.04]},
+ girl:    {face:[25,926], hair:[1734,2185], hairTone:[.245,.136,.239], windowTint:[.254,.161,.232], brow:879, eye:[62,804,45,45], tone:[1.023,1.061,1.018], palm:[1.035,1.10,.98]},
+ ponytail:{face:[25,929], hair:[1706,2346], hairTone:[.184,.114,.068], windowTint:[.196,.147,.087], brow:880, eye:[63,807,44,44], tone:[.938,.875,.819], palm:[1.018,.977,.855]},
+ male:    {face:[1773,2669], arms:[44,590], elbows:[4752,4796], hair:[1253,1609], hairTone:[.021,.014,.011], windowTint:[.025,.023,.022], brow:936, eye:[46,862,30,32], tone:[.98,.945,.949]}
 };
 
 function bindComplexion(geometry,profile,role){
@@ -173,7 +173,7 @@ const softSkin=`
 `;
 // Soft grooves in the bangs, evaluated in the same deformed hair
 // coordinates as the crown. Only compile the fringe for the current cut.
-function hairLight366(role){
+function hairLight(role,profile){
  const grooves={
   glasses:'abs(p.x-(skinPoint.x<0.?45.:41.)+4.*rise)',
   ponytail:'min(abs(p.x-(skinPoint.x<0.?35.:38.)+4.*rise),abs(p.x-(skinPoint.x<0.?87.:97.)+5.*rise))',
@@ -184,9 +184,27 @@ function hairLight366(role){
  return `if(skinPoint.w<-.5){
    vec3 p=vec3(abs(skinPoint.x),skinPoint.yz);
    float top=smoothstep(${role==='male'?'900.,989.':role==='boy'?'893.,982.':'862.,967.'},p.y);
-   // Preserve reflected light along the crown, quiet the flat sky fill
-   // on the side walls and underneath the overhang.
-   outgoingLight*=mix(${role==='girl'?'vec3(.34,.23,.32)':role==='boy'?'vec3(.27,.23,.22)':'vec3(.40,.35,.32)'},${role==='girl'?'vec3(.72,.64,.76)':role==='ponytail'?'vec3(.75,.705,.65)':'vec3(.91)'},top);
+   // The window return wraps around the cut, but does not reach
+   // beneath the fringe. Keep the response fixed to the surface as
+   // the camera moves, and leave the unlit and night shaders alone.
+   float upHair=dot(normalize(classroomNormalV),viewMatrix[1].xyz);
+   float exposed=smoothstep(-.95,.35,upHair);
+   float crown=.58*exposed+.42*top;
+   float room=actorWindowsOn?1.:(actorCoachDeck>0. ? .26 : 0.);
+   float fringe=smoothstep(${role==='male'?'12.,74.':'16.,128.'},p.z);
+   float edge=smoothstep(${role==='girl'?'668.,742.':role==='male'?'795.,910.':'714.,802.'},p.y);
+   float diffuse=mix(.31,.83,crown);
+   // A narrow overhang stays dark when the top catches window light.
+   float spread=(.52+.48*exposed)*(.18+.82*edge);
+   spread*=1.-fringe*${role==='boy'||role==='glasses'?'.88':'.28'};
+   outgoingLight*=vec3(1.,.95,.97)*diffuse;
+   vec3 windowColor=skyLight*vec3(${profile.windowTint.join(',')});
+   outgoingLight+=windowColor*room*spread*(1.-castInk);
+   ${role==='girl'||role==='ponytail'?`
+   // Keep the sunlit side from turning pink or straw-coloured.
+   float high=smoothstep(.16,.62,outgoingLight.r);
+   outgoingLight*=1.-.31*high;
+   `:''}
    ${v?`
    float rise=smoothstep(${start}.,${start+70}.,p.y);
    float groove=${v};
@@ -226,7 +244,7 @@ function complexionShader(shader,role,profile){
  }
  shader.fragmentShader=varying+orbit+'uniform vec3 castSkinTone;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
   #ifdef CAMPUS_DAY_LIGHT
-   ${hairLight366(role)}
+   ${hairLight(role,profile)}
    ${adult?`
     if(abs(skinPoint.w)<.5 && skinPoint.y>400. && skinPoint.y<700.){
      float collar=smoothstep(607.,688.,skinPoint.y)*(1.-smoothstep(19.,94.,abs(skinPoint.x)));
@@ -507,7 +525,7 @@ export function prepareCast300(model){
   if(eye)owned.push(bindWorkshopHead({mesh,model,role,castUnit,head,lids,ink}));
   material.defaultAttributeValues={campusOcclusion:[0]};
   material.userData.sceneDaylight=true;
-  material.customProgramCacheKey=()=>source.customProgramCacheKey()+'-cast366-'+role;
+  material.customProgramCacheKey=()=>source.customProgramCacheKey()+'-cast368-'+role;
   material.onBeforeCompile=(shader,renderer)=>{
    source.onBeforeCompile(shader,renderer);
    shader.uniforms.castLids=lids;shader.uniforms.castInk=ink;
