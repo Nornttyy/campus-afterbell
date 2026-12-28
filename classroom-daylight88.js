@@ -3,7 +3,7 @@ import * as T from './vendor/three.module.js';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=360';
 import {SERVING_SOLIDS} from './upper-floors85.js?v=campus-296&rev=296';
 import {toiletPlanForSeats,TOILET_STALL_SIZE,stallPoint} from './toilet-layout70.js?v=campus-299&rev=375';
-import {CLASSROOM,CLASS_TURN,PODIUM,CORRIDOR,OFFICE,teachingRoomHeight,hasWideCourtyard,floorTiles} from './classroom-layout.js?v=campus-334&rev=376';
+import {CLASSROOM,CLASS_TURN,PODIUM,CORRIDOR,OFFICE,teachingRoomHeight,hasWideCourtyard,floorTiles} from './classroom-layout.js?v=campus-334&rev=377';
 // The three colour channels store window bounce near the floor, window bounce
 // at eye height, and light near the suspended tubes in each room. One bilinear
 // lookup covers the architecture on both desktop and touch devices.
@@ -609,7 +609,13 @@ const finishes={
    vec2 cell88=abs(fract(course88+.5)-.5),aa88=max(fwidth(course88),vec2(.00025));
    vec2 joint88=(1.0-smoothstep(vec2(0.0),aa88+vec2(.0045,.0012),cell88))*min(vec2(1.0),vec2(.015,.005)/aa88);
    diffuseColor.rgb*=vec3(.755,.746,.724)*mix(.82,1.25,.32*day88+.68*field88.b)*mix(.78,1.0,field88.a);
-   diffuseColor.rgb*=1.0-.18*max(joint88.x,joint88.y);
+   // The return over the dining landing reads as recessed, staggered slabs.
+   // Locally attenuate the hall fixtures; the dining room stays unchanged.
+   if(diningCounters){
+    float foyer=smoothstep(-1.0,11.0,p88.z);
+    diffuseColor.rgb*=mix(vec3(1.),vec3(.48,.55,.51),foyer);
+    diffuseColor.rgb*=1.-mix(.23,.56,foyer)*max(joint88.x,joint88.y);
+   }else diffuseColor.rgb*=1.0-.18*max(joint88.x,joint88.y);
   }else{
    if(classroomDay){
     float toWall=min(min(p88.x-${f(CLASSROOM.minX)},${f(CLASSROOM.maxX)}-p88.x),min(p88.z-${f(CLASSROOM.minZ)},${f(CLASSROOM.maxZ)}-p88.z));

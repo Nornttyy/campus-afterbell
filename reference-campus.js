@@ -1,3 +1,4 @@
+import {fitFieldLanding,bindLandingFloor} from './lift-landing377.js?v=campus-377&rev=377';
 import {platformGeometry,platformFinish} from './teaching-platform336.js?v=campus-336&rev=347';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {courtyardBlocks,createCampusSkyline} from './campus-skyline284.js?v=campus-284&rev=284';
@@ -10,13 +11,13 @@ import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSnapshot} from './school-door-motion65.js?v=campus-92&rev=334';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
-import {createCampusWallProps} from './campus-wall-props54.js?v=campus-334&rev=376';
-import {buildDesktop55} from './computer-hardware55.js?v=campus-334&rev=376';
+import {createCampusWallProps} from './campus-wall-props54.js?v=campus-334&rev=377';
+import {buildDesktop55} from './computer-hardware55.js?v=campus-334&rev=377';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-270&rev=270';
 import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-290&rev=346';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=376';
-import {FIELD_LANDING,CLASS_TURN,turnedClass,hasWideCourtyard,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-334&rev=376';
-import {buildLiftCabin} from './lift-cabin376.js?v=campus-376&rev=376';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=377';
+import {FIELD_LANDING,CLASS_TURN,turnedClass,hasWideCourtyard,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-334&rev=377';
+import {buildLiftCabin} from './lift-cabin376.js?v=campus-376&rev=377';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=376';
 const [OFFICE_DESK]=OFFICE_DESKS,[OFFICE_CHAIR]=OFFICE_CHAIRS;
 
@@ -90,7 +91,14 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
     vec3 sheen=mix(vec3(.30,.51,.55),vec3(.59,.76,.80),smoothstep(-.2,.45,up));
     outgoingLight=mix(outgoingLight,sheen,.75);
     diffuseColor.a=.30+.26*grazing*grazing;
-    if(classPane&&(cameraPosition-vViewPosition*mat3(viewMatrix)).x<0.){
+    vec3 windowPoint=cameraPosition-vViewPosition*mat3(viewMatrix);
+    if(windowPoint.x>${(CORRIDOR.maxX-.08).toFixed(3)} && windowPoint.z>4.69){
+     // The high panes take their colour from the sky. At eye level
+     // the glass reflects the opposite wall without losing the view.
+     outgoingLight=mix(vec3(.148,.303,.295),vec3(.27,.485,.58),smoothstep(1.67,3.55,windowPoint.y));
+     diffuseColor.a=.54+.17*grazing;
+    }
+    if(classPane&&windowPoint.x<0.){
      // The upper panes reflect the ceiling, the lower panes pick up the
      // soft green of the opposite wall. Keep the courtyard visible.
      float transom=smoothstep(-.04,.36,up);
@@ -100,7 +108,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    }
    #include <opaque_fragment>`);
  };
- glass.customProgramCacheKey=()=> 'courtyard-window327';
+ glass.customProgramCacheKey=()=> 'courtyard-window377';
  const officePaint=staffroomFinish(mat('#d7cfb6',{map:plaster,roughness:.91}),'wall',officeDay);
  const frostedGlass=mat('#a4d9eb',{transparent:true,opacity:.48,depthWrite:false,roughness:.55,metalness:0}),upperGlass=mat('#b2dce6',{transparent:true,opacity:.38,depthWrite:false,roughness:.38});
  const frameGroove=mat('#637a7b',{metalness:.10,roughness:.55}),frameLip=mat('#a6bfc4',{metalness:.18,roughness:.43}),windowCloth=mat('#467872',{side:T.DoubleSide,roughness:.95,vertexColors:true});
@@ -700,8 +708,9 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   B(wallGreen,[CORRIDOR.maxX-.014,.57,z],[.025,1.14,length],corridorLowerPanels);
   B(edge,[CORRIDOR.maxX-.032,1.145,z],[.030,.025,length],corridorLowerPanels);
  }
+ const upperSash=new T.Group();upperSash.name='upper-landing-sash';
  for(const offset of [-1,1]){
-  buildWindow(2,outerWindowZ+offset*1.35,2.58,corridorSkin);
+  buildWindow(2,outerWindowZ+offset*1.35,2.58,offset>0?upperSash:corridorSkin);
   B(cream,[corridorWallX,wallY,outerWindowZ+offset*2.68],[.20,wallHeight,.08],corridorSkin);
  }
  B(cream,[corridorWallX,wallY,outerWindowZ],[.20,wallHeight,.12],corridorSkin);
@@ -766,9 +775,9 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  darknessGeo.setAttribute('position',new T.Float32BufferAttribute(points,3));
  darknessGeo.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));darknessGeo.setIndex(indices);assets.add(darknessGeo);
  const darknessMat=new T.ShaderMaterial({
-  transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,toneMapped:false,
+  uniforms:{bayOpacity:{value:1}},transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,toneMapped:false,
   vertexShader:'varying float depth; void main(){depth=uv.y; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-  fragmentShader:'varying float depth; void main(){gl_FragColor=vec4(0.0,0.0,0.0,smoothstep(0.0,0.78,depth));}'
+  fragmentShader:'uniform float bayOpacity;varying float depth; void main(){gl_FragColor=vec4(0.0,0.0,0.0,bayOpacity*smoothstep(0.0,0.78,depth));}'
  });
  materials.add(darknessMat);
  const darkness=new T.Mesh(darknessGeo,darknessMat);darkness.name='lift-alcove-darkness';
@@ -924,40 +933,32 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  const landing1=new T.Group();landing1.name='field-lift-landing';landing1.visible=false;
  const {minZ:gateEnd,maxZ:landingEnd,minY:soffit}=FIELD_LANDING;
  const run=landingEnd-gateEnd,landingZ=(gateEnd+landingEnd)/2;
- const green=mat('#518548',{map:surfaces?.floor||plaster,roughness:.91,emissive:'#1c3219'}),rail=mat('#b35b25',{roughness:.66,emissive:'#622a13'});
+
  const innerFace=new T.PlaneGeometry(run,soffit);assets.add(innerFace);
  const lining=mesh(innerFace,cream,[CORRIDOR.minX+.016,soffit/2,landingZ],[1,1,1],[0,Math.PI/2,0],landing1);
  lining.name='field-lift-wall-lining';
  // A long joint and staggered cross joints on the underside only.
  const tiles=texture(512,512,(c,w,h)=>{
   c.fillStyle='#d1d0bd';c.fillRect(0,0,w,h);
-  c.fillStyle='#757f70';
+  const shade=c.createLinearGradient(0,0,0,h);
+  for(const [at,a] of [[0,.53],[.15,.08],[.86,.01],[1,.06]])shade.addColorStop(at,'rgba(30,47,30,'+a+')');
+  c.fillStyle=shade;c.fillRect(0,0,w,h);
+  c.fillStyle='#464f43';
   for(let i=0;i<8;i++){
    c.fillRect(i*w/8,0,1,h);
    for(let j=0;j<4;j++)c.fillRect(i*w/8,(j+(i%2)*.5)*h/4,w/8,1);
   }
  });
- const lid=mat('#cedcd2',{map:tiles,emissive:'#586976',roughness:.96});
+ const lid=mat('#bdcac2',{map:tiles,emissiveMap:tiles,emissive:'#8294a0',roughness:.96});
  B(lid,[corridorMidX,soffit+.054,landingZ],[corridorWidth,.108,run],landing1);
  B(cream,[corridorMidX,(soffit+.108+CEILING_HEIGHT)/2,gateEnd+.055],
   [corridorWidth,CEILING_HEIGHT-soffit-.108,.11],landing1);
  B(skirting,[corridorMidX,soffit+.069,gateEnd-.012],[corridorWidth,.138,.025],landing1);
- // Only this landing has the warm reflected light from the low ceiling.
  const fieldBounce={value:false};
- const greenHeight=.97;
- for(const side of [-1,1]){
-  const x=corridorMidX+side*corridorWidth/2;
-  B(green,[x-side*.034,greenHeight/2,landingZ],[.032,greenHeight,run],landing1);
-  B(rail,[x-side*.073,greenHeight,landingZ],[.115,.113,run],landing1);
-  B(skirting,[x-side*.052,greenHeight-.071,landingZ],[.052,.036,run],landing1);
-  B(skirting,[x-side*.055,.061,landingZ],[.022,.122,run],landing1);
-  B(skirting,[x-side*.052,soffit-.088,landingZ],[.097,.176,run],landing1);
-  const span=(corridorWidth-(LIFT.maxX-LIFT.minX))/2-.246;
-  for(const [paint,y,h] of [[green,greenHeight/2,greenHeight],[rail,greenHeight,.113],[skirting,.061,.122],[skirting,soffit-.088,.176]]){
-   B(paint,[x-side*span/2,y,landingEnd-.019],[span,h,.041],landing1);
-  }
- }
- wallPrint('field-landing-thanks','thanks',1.12,1.55,[CORRIDOR.maxX-.012,1.794,landingEnd-2.99],-Math.PI/2,landing1);
+ const landingStone=fitFieldLanding({group:landing1,box:B,mat,texture,assets,cream,skirting,veneer:surfaces?.veneer,
+  bounds:FIELD_LANDING,top:soffit,windowStart:outerWindowZ+.06,windowEnd:outerWindowZ+windowHalf-.08,
+  wallHeight,portalWidth:LIFT.maxX-LIFT.minX});
+ wallPrint('field-landing-thanks','thanks',1.00,1.25,[CORRIDOR.maxX-.012,1.995,landingEnd-3.35],-Math.PI/2,landing1);
  const floorPaint=mat('#ffffff',{transparent:true,depthWrite:false,roughness:.95});
  const paintGeometry=new T.PlaneGeometry(.75,.75);assets.add(paintGeometry);
  const levelMark=mesh(paintGeometry,floorPaint,[entry.wallX+.012,2.13,pierStart+pierWidth/2],[1,1,1],[0,Math.PI/2,0],corridorSkin);
@@ -1223,17 +1224,40 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  for(const m of [blue,frameLip,frameGroove,skirting,sashPaint])daylight.bind(m,'frame');
  for(const m of [frostedGlass,upperGlass])daylight.bind(m,'glass');
  daylight.bind(floorMat,'floor');daylight.bind(ceilingMaterial,'ceiling');
- const finishFloor=floorMat.onBeforeCompile,floorProgram=floorMat.customProgramCacheKey();
- floorMat.onBeforeCompile=function(shader,renderer){
-  finishFloor.call(this,shader,renderer);
+ bindLandingFloor(floorMat,fieldBounce,landingStone,FIELD_LANDING);
+ // Local wall return under the low field ceiling. The plaster adjacent to
+ // the lift and the raised trim darkens where it meets the steel and wood.
+ const wallFinish=cream.onBeforeCompile,wallKey=cream.customProgramCacheKey();
+ cream.onBeforeCompile=function(shader,renderer){
+  wallFinish.call(this,shader,renderer);
   shader.uniforms.fieldLanding=fieldBounce;
-  shader.fragmentShader='uniform bool fieldLanding;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`if(fieldLanding && vCampusPosition88.x>=${CORRIDOR.minX.toFixed(3)}){
-    float underLid=smoothstep(${(gateEnd-1.4).toFixed(3)},${(gateEnd+.65).toFixed(3)},vCampusPosition88.z);
-    outgoingLight*=mix(vec3(1.),vec3(.949,.902,.72),underLid);
+  shader.fragmentShader='uniform bool fieldLanding;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+   if(fieldLanding && vCampusPosition88.x>${(CORRIDOR.minX-.02).toFixed(3)} && vCampusPosition88.z>${gateEnd.toFixed(3)}){
+    vec3 p=vCampusPosition88;
+    float dc=${soffit.toFixed(3)}-p.y;
+    float endGap=${landingEnd.toFixed(3)}-p.z;
+    float up=smoothstep(.00,.52,dc);
+    float bounce=smoothstep(.0,3.85,endGap);
+    outgoingLight*=mix(vec3(1.26,1.19,1.14),vec3(1.45,1.43,1.34),bounce)*(.48+.52*up);
+    float reveal=smoothstep(.0,.12,min(abs(p.x-${CORRIDOR.minX.toFixed(3)}),abs(p.x-${CORRIDOR.maxX.toFixed(3)})));
+    outgoingLight*=.90+.10*max(reveal,smoothstep(.0,.24,endGap));
+    // Diffuse reflection off the pale floor fills the wall below the sign.
+    outgoingLight+=vec3(.026,.022,.018)*up*smoothstep(1.15,2.,p.y);
+   }else if(diningCounters && vCampusPosition88.x>${(CORRIDOR.minX-.02).toFixed(3)} && vCampusPosition88.z>0.){
+    // Keep the dining hall's ochre paint and break up the solid colour
+    // with the same fine plaster below, including the return by the sill.
+    vec3 p=vCampusPosition88;
+    float textureGrain=0.;
+    #ifdef USE_MAP
+     textureGrain=clamp((texture2D(map,vMapUv).g-.8)*.75,-.085,.08);
+    #endif
+    float lower=(1.-smoothstep(.95,1.23,p.y))*smoothstep(0.,3.,p.z);
+    float lip=1.-smoothstep(.0,.23,p.y);
+    outgoingLight*=mix(vec3(1.),vec3(.94,1.04,.97)*(.97+textureGrain-.20*lip),lower);
    }
    #include <opaque_fragment>`);
  };
- floorMat.customProgramCacheKey=()=>floorProgram+'-field-landing376';
+ cream.customProgramCacheKey=()=>wallKey+'-foyer377';
  dayHallFixtures.visible=false;
  const officeLight=new T.PointLight('#fff5dc',0,17,1.6);officeLight.position.set(officeMidX,OFFICE.height-.72,officeMidZ);office.add(officeLight);
  // Keep the courtyard visible through genuinely transparent exterior panes.
@@ -1384,7 +1408,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  }
  for(const child of enclosure.children)collectIndoor(child);
  for(const object of indoorObjects)indoorEnclosure.attach(object);
- return{boardInk,setLectureSurface,fluorescents,classroomLamps,alcoveDarkness:darkness,hallLamp:sharedHallLamp,roleLocker:locker,enclosure,indoorEnclosure,corridorSkin,ceilingMaterial,ceilingRig,upperWalls,curtains,tiered,lift,liftPanel,liftDoors,facades,doors,officeDoors,officeDrawer,officeDrawers,officeScreens,
+ return{boardInk,setLectureSurface,fluorescents,classroomLamps,alcoveDarkness:darkness,hallLamp:sharedHallLamp,roleLocker:locker,enclosure,indoorEnclosure,corridorSkin,landing1,ceilingMaterial,ceilingRig,upperWalls,curtains,tiered,lift,liftPanel,liftDoors,facades,doors,officeDoors,officeDrawer,officeDrawers,officeScreens,
   attachUpperArchitecture(){
    bakeStatic(endDado);room.add(endDado);
    bakeStatic(alcove);alcove.add(darkness);corridorSkin.add(alcove);
@@ -1399,8 +1423,8 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    bakeStatic(glazingTrim);dayWest.add(glazingTrim);
    posterBay.add(dayWest,sharedWest);
    for(const group of [cornice,extraClassFixtures,singleHallFixtures,dayHallFixtures,corridorLowerPanels])bakeStatic(group);
-   bakeStatic(landing1);bakeStatic(upperLiftPrints);
-   corridorSkin.add(corridorLowerPanels,upperLiftPrints);
+   bakeStatic(landing1);bakeStatic(upperLiftPrints);bakeStatic(upperSash);
+   corridorSkin.add(corridorLowerPanels,upperLiftPrints,upperSash);
    ceilingRig.add(cornice,extraClassFixtures);enclosure.add(singleHallFixtures,dayHallFixtures,ceilingRig,upperWalls,indoorEnclosure,corridorSkin);
   },
   daylight,setDaylight(active){
@@ -1414,12 +1438,15 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    sharedWest.visible=!dayWest.visible;
    for(const part of glazingTrim.children)part.castShadow=!dayWest.visible;
    alcove.visible=mapKind(map)!=='playground';
+   darknessMat.uniforms.bayOpacity.value=mapKind(map)==='cafeteria'?.24:1;
    // Keep the lining out of raycasts through the indoor alcove.
-   if(!alcove.visible&&!landing1.parent)corridorSkin.add(landing1);
-   if(alcove.visible&&landing1.parent)landing1.removeFromParent();
+   const bay=alcove.visible?upperSash:landing1;
+   const unused=alcove.visible?landing1:upperSash;
+   if(unused.parent)unused.removeFromParent();
+   if(!bay.parent)corridorSkin.add(bay);
    fieldBounce.value=landing1.visible=!alcove.visible;upperLiftPrints.visible=alcove.visible;
-   levelMark.position.set(entry.wallX+(alcove.visible?.012:.025),alcove.visible?2.13:2.66,
-    alcove.visible?pierStart+pierWidth/2:landingEnd-3.6);
+   levelMark.position.set(entry.wallX+(alcove.visible?.012:.025),alcove.visible?2.13:2.648,
+    alcove.visible?pierStart+pierWidth/2:landingEnd-3.64);
    levelMark.scale.setScalar(alcove.visible?Math.min(1,(pierWidth-.04)/.75):1.32);
    if(lift.parent!==liftDock)liftDock.add(lift);
    showFloor(campusFloor(map));finish.set(mapKind(map));teachingHeader.visible=mapKind(map)!=='exam';
