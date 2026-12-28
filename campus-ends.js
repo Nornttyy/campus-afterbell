@@ -10,7 +10,9 @@ const liftDoorZ=END_ORIGIN.z-HALL.maxZ;
 // their swept volumes are derived from these same two jambs.
 const doorCenter=9.20,leafWidth=1.28;
 export const officePlan=Object.freeze({minX:3.05,maxX:HALL.maxX,minZ:9.02,maxZ:16.94,height:3.92,corner:.32,doorX:doorCenter,doorMinX:doorCenter-leafWidth,doorMaxX:doorCenter+leafWidth});
-export const liftPlan=Object.freeze({minX:8.10,maxX:10.60,minZ:liftDoorZ-3,maxZ:liftDoorZ-.20,x:9.35,z:liftDoorZ-1.70});
+// The cabin, the station and the walkable portal share this clear width.
+const liftX=(HALL.minX+HALL.maxX)/2,halfOpening=1.54;
+export const liftPlan=Object.freeze({minX:liftX-halfOpening,maxX:liftX+halfOpening,minZ:liftDoorZ-3,maxZ:liftDoorZ-.20,x:liftX,z:liftDoorZ-1.70});
 
 // Desks, chairs, monitor collisions and drawer targets share the same local axes.
 export function officeOffset(origin,side,forward){

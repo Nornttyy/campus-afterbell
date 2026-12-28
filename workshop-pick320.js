@@ -1,5 +1,5 @@
-import {KITS} from './workshop-kits309.js?v=campus-309&rev=375';
-import {studentPortrait} from './workshop-menu309.js?v=campus-312&rev=375';
+import {KITS} from './workshop-kits309.js?v=campus-309&rev=376';
+import {studentPortrait} from './workshop-menu309.js?v=campus-312&rev=376';
 
 const students=['boy','glasses','girl','ponytail'];
 const roundId=s=>s.room?.seed??s.seed;

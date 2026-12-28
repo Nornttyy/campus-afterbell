@@ -1,11 +1,11 @@
-import {cleaningBins} from './cleanup215.js?v=campus-337&rev=375';
+import {cleaningBins} from './cleanup215.js?v=campus-337&rev=376';
 import {POOL_HALL,POOL_SEATS,POOL_BOARD,POOL_POSTS,POOL_WALLS,POOL_FIXTURES,poolFloor} from './pool-layout.js?v=campus-117&rev=180';
-import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,moveOnBus} from './bus-layout86.js?v=campus-299&rev=375';
+import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,moveOnBus} from './bus-layout86.js?v=campus-299&rev=376';
 import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-296&rev=296';
 import {STUDENT_PROPORTIONS} from './student-proportions73.js?v=campus-83';
 import {hotpotLayout,diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=360';
 import {toiletPlan,toiletPlanForSeats,toiletDynamicSolids,stallPoint} from './toilet-layout70.js?v=campus-299&rev=375';
-import {DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_BOUNDS,DORM_ROOMS,DORM_ROOM_RECTS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,dormDoorSolids,DORM_WATCH,DORM_POSTS,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-299&rev=334';
+import {DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_BOUNDS,DORM_ROOMS,DORM_ROOM_RECTS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,dormDoorSolids,DORM_WATCH,DORM_POSTS,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-299&rev=376';
 import {hurdleSolids,playgroundForPlayers,PLAYGROUND_SEATS,PLAYGROUND_LAYOUT,PLAYGROUND_SOLIDS,PLAYGROUND_BOARD,PLAYGROUND_POSTS,playgroundFloorHeight,playgroundWalkable} from './playground-layout70.js?v=campus-299&rev=299';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSegments,schoolDoorSnapshot,SCHOOL_DOOR_IDS} from './school-door-motion65.js?v=campus-92&rev=334';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
@@ -13,7 +13,7 @@ import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
 export const ELEVATOR_ENABLED=true;
 import {TEACHER_PROPORTIONS} from './teacher-proportions73.js?v=campus-83&rev=372';
 export const TEACHER_EYE_HEIGHT=TEACHER_PROPORTIONS.eyeHeight;
-import {HALL,END_ORIGIN,endPoint,endBounds,officePlan,liftPlan,officeDeskPlans,officeChairPlans,officeBoardPlan,officeBinPlan,officeShelfCenters,officeOffset} from './campus-ends.js?v=campus-101&rev=334';
+import {HALL,END_ORIGIN,endPoint,endBounds,officePlan,liftPlan,officeDeskPlans,officeChairPlans,officeBoardPlan,officeBinPlan,officeShelfCenters,officeOffset} from './campus-ends.js?v=campus-101&rev=376';
  // In the walkthrough a player leaving the lift for the office has the classroom on the left.
 export const CLASSROOM=Object.freeze({minX:-6.65,maxX:7.20,minZ:-10.00,maxZ:8.80});
 export const CORRIDOR=HALL;
@@ -551,6 +551,9 @@ const sealedLift=ELEVATOR_ENABLED?[]:[liftThreshold()];
 export const WALLS=Object.freeze([...baseWalls,...DOOR_LEAVES,...sealedLift]);
 export const WALL_VOLUMES=Object.freeze([...baseWalls.map(d=>V(d.minX,d.maxX,d.minZ,d.maxZ,d.minY??0,d.maxY??CEILING_HEIGHT)),...DOOR_LEAVES,...sealedLift,...headers]);
 const hallCeilings=Object.freeze([V(CORRIDOR.minX-.20,CORRIDOR.maxX+.20,CORRIDOR.minZ-.22,portalZ+.20,CEILING_HEIGHT,CEILING_HEIGHT+.16),V(OFFICE.minX-.20,OFFICE.maxX+.20,OFFICE.minZ-.20,OFFICE.maxZ,OFFICE.height,OFFICE.height+.16),V(LIFT.minX-.20,LIFT.maxX+.20,portalZ+.20,LIFT.maxZ+.20,3.12,3.28)]);
+// The dropped entrance ceiling begins at the field gate and stops at the sill.
+export const FIELD_LANDING=V(CORRIDOR.minX,CORRIDOR.maxX,PLAYGROUND_LAYOUT.entrance.maxZ+.006,portalZ,3.585,CEILING_HEIGHT);
+const fieldCeilings=Object.freeze([FIELD_LANDING,...hallCeilings]);
 const fixedCeilings=Object.freeze([V(LIFT_ALCOVE.minX-.20,LIFT_ALCOVE.maxX,LIFT_ALCOVE.minZ-.20,LIFT_ALCOVE.maxZ+.20,ALCOVE_ENTRY.height,ALCOVE_ENTRY.height+.16),...hallCeilings]);
 // Height to underside of each room ceiling. The hallway and office have their own slabs.
 const teachingHeights=Object.freeze({classroom:4.72,cleanup:4.10,night:4.10,computer:4.08,hotpot:4.18,toilet:4.04,cafeteria:4.25,exam:4.14,tiered:TIERED_CEILING_HEIGHT});
@@ -562,7 +565,7 @@ const upperWallsByMap=Object.fromEntries(Object.entries(teachingHeights).filter(
  V(west-.20,west,-10.20,9.02,CEILING_HEIGHT,h),V(7.20,7.40,-10.20,9.02,CEILING_HEIGHT,h),
  V(west,7.20,-10.20,-10.00,CEILING_HEIGHT,h),V(west,7.20,8.80,9.02,CEILING_HEIGHT,h)
 ])]));
-export function ceilingVolumes(map='classroom'){const kind=mapKind(map);return kind==='playground'?hallCeilings:kind==='pool'?poolCeilings:kind==='dorm'?dormCeilings:roomCeilings[kind]||fixedCeilings;}
+export function ceilingVolumes(map='classroom'){const kind=mapKind(map);return kind==='playground'?fieldCeilings:kind==='pool'?poolCeilings:kind==='dorm'?dormCeilings:roomCeilings[kind]||fixedCeilings;}
 // The teacher laptop is only present on computer floors. Separate base and
 // lid bounds avoid treating the air above its keyboard as a solid monitor.
 const labDesk=lecternForMap('computer');
@@ -589,7 +592,7 @@ function specialWalkSolids(map,seats){const kind=mapKind(map);return kind==='dor
 const outdoorFixedWalls=Object.freeze([...commonCorridorEdges,...endWalls]);
 const poolWalls=Object.freeze([...PARTITIONS,...corridorEdges,...endWalls,...POOL_WALLS]);
 const outdoorWalls=Object.freeze([...outdoorFixedWalls,...PLAYGROUND_SOLIDS.filter(s=>s.id.includes('-wall'))]);
-const outdoorHeaders=Object.freeze([...headers.slice(DOORS.length,-1),V(PLAYGROUND_LAYOUT.entrance.x-.02,PLAYGROUND_LAYOUT.entrance.x+.12,PLAYGROUND_LAYOUT.entrance.minZ-.07,PLAYGROUND_LAYOUT.entrance.maxZ+.07,2.05,2.15)]);
+const outdoorHeaders=Object.freeze([V(CORRIDOR.minX-.035,CORRIDOR.minX+.016,FIELD_LANDING.minZ,FIELD_LANDING.maxZ,2.08,FIELD_LANDING.minY),...headers.slice(DOORS.length,-1),V(PLAYGROUND_LAYOUT.entrance.x-.02,PLAYGROUND_LAYOUT.entrance.x+.12,PLAYGROUND_LAYOUT.entrance.minZ-.07,PLAYGROUND_LAYOUT.entrance.maxZ+.07,2.05,2.15)]);
 // The physical shaft is separate from the bind/rescue target at its centre.
 function postVolumes(map,seats){
  const kind=mapKind(map);
@@ -970,6 +973,12 @@ class RouteHeap{
 // a diagonal aisle crossing into two long detours. Shorten only clear spans
 // on regular desk maps, using the same doors and furniture as the search.
 export function arrivalPath(start,path,context){
+  // The dorm grid can put the first waypoint behind the pupil, sending
+  // them back through the lift queue before they clear the spawn point.
+  if(path.length>1&&mapKind(context.map)==='dorm'){
+    const [a,b]=path;
+    if((a.x-start.x)*(b.x-a.x)+(a.z-start.z)*(b.z-a.z)<0&&walkSegmentClear(start,b,.23,context))return path.slice(1);
+  }
   if(path.length<3||!['classroom','night','tiered','computer','exam','cleanup','cafeteria'].includes(mapKind(context.map)))return path;
   const turns=path.filter((b,i)=>{
     if(i===0||i===path.length-1)return true;
