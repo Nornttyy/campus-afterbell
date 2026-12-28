@@ -4,7 +4,7 @@ import {setWallSurfaceUV} from './surface-materials.js?v=campus-270&rev=270';
 // The outer sash beside the sports gate sits in a shorter, higher opening
 // than the teaching floors. Use the same wall thickness and pier endpoints.
 export function fitFieldLanding({group,box,mat,texture,assets,cream,skirting,veneer,
- bounds,gateReturn,top,windowStart,windowEnd,wallHeight,portalWidth}){
+ bounds,gateReturns,top,windowStart,windowEnd,wallHeight,portalWidth}){
  const {minX,maxX,minZ,maxZ}=bounds;
  const cap=1.31;
  const build=(name,m,p,s)=>{
@@ -56,11 +56,10 @@ export function fitFieldLanding({group,box,mat,texture,assets,cream,skirting,ven
    if(m===green)for(const panel of [sidePanel,back])setWallSurfaceUV(panel,assets,1.32);
   }
  }
- // Continue the corridor finish up to the latch side, below the exterior
- // fence. Keep the bell backplate clear of both the render and the dado.
- if(gateReturn){
-  const {start,end}=gateReturn,z=(start+end)/2,len=end-start;
-  build('landing-gate-lining',cream,[minX-.020,1.04,z],[.042,2.08,len]);
+ // Follow the classroom piers. The timber stops under the sill and
+ // terminates at both door jambs so it cannot span either opening.
+ for(const {minZ,maxZ} of gateReturns){
+  const z=(minZ+maxZ)/2,len=maxZ-minZ-.06;
   const dado=build('landing-gate-dado',green,[minX+.022,.5,z],[.044,1,len]);
   setWallSurfaceUV(dado,assets,1.32);
   build('landing-gate-cap',rail,[minX+.053,1,z],[.106,.118,len]);

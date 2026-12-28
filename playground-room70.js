@@ -2,12 +2,12 @@ import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {POST_RADIUS,postGeometry,postTexture} from './post-timber328.js?v=campus-328&rev=328';
 import {fieldBlocks,createCampusSkyline} from './campus-skyline284.js?v=campus-284&rev=284';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
-import {OFFICE,CLASSROOM} from './classroom-layout.js?v=campus-334&rev=378';
+import {OFFICE,CORRIDOR} from './classroom-layout.js?v=campus-334&rev=380';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {createDeskItem} from './game-actors.js?v=campus-334&rev=362';
-import {practiceHurdles,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-299&rev=299';
-export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-299&rev=299';
+import {practiceHurdles,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-299&rev=380';
+export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-299&rev=380';
 
 // The reference has an OPEN sports ground, not desks standing on a green floor.
 // The track, platform and vending machines share their placement with the rules.
@@ -184,7 +184,7 @@ function mouldedProfile(rows,corner=.24){
 // sky at its foot and in returns. Keep the entrance open to sky.
 function fieldPerimeter(material,layout){
  const {minX,maxX,minZ,maxZ}=layout.bounds;
- const gate=layout.entrance;
+ const [rear,front]=layout.entrances;
  const bases=layout.colliders
   .filter(c=>c.kind==='vending'||/^station-cart-|^ice-cream-cart$/.test(c.id))
   .map(c=>new T.Vector4((c.minX+c.maxX)*.5,(c.minZ+c.maxZ)*.5,(c.maxX-c.minX)*.5,(c.maxZ-c.minZ)*.5));
@@ -192,12 +192,13 @@ function fieldPerimeter(material,layout){
  material.onBeforeCompile=function(shader,renderer){
   prepare.call(this,shader,renderer);
   shader.uniforms.courtBounds={value:new T.Vector4(minX,minZ,maxX,maxZ)};
-  shader.uniforms.courtDoor={value:new T.Vector2(gate.z,gate.width*.5)};
+  shader.uniforms.courtDoor={value:new T.Vector4(rear.z,rear.width*.5,front.z,front.width*.5)};
   shader.uniforms.machineBases={value:bases};
-  shader.fragmentShader=`uniform vec4 courtBounds;uniform vec2 courtDoor;uniform vec4 machineBases[${bases.length}];\n`+shader.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
+  shader.fragmentShader=`uniform vec4 courtBounds;uniform vec4 courtDoor;uniform vec4 machineBases[${bases.length}];\n`+shader.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
    vec3 court=cameraPosition-vViewPosition*mat3(viewMatrix);
    vec2 distanceToEast=courtBounds.zw-court.xz;
-   distanceToEast.x=max(distanceToEast.x,courtDoor.y-abs(court.z-courtDoor.x));
+   vec2 gates=courtDoor.yw-abs(court.z-courtDoor.xz);
+   distanceToEast.x=max(distanceToEast.x,max(gates.x,gates.y));
    vec2 gap=max(vec2(0.),min(court.xz-courtBounds.xy,distanceToEast));
    float foot=1.-smoothstep(.02,.65,court.y);
    float atEdge=1.-smoothstep(.01,2.25,min(gap.x,gap.y));
@@ -453,11 +454,17 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  const centerCircle=new T.RingGeometry(1.36,1.42,64);add(centerCircle,fieldPaint,[t.cx,.009,t.cz],[-Math.PI/2,0,0]);centerCircle.dispose();
  // Painted straight start line on the track. All four lanes retain real width.
  box(white,[t.cx+t.innerRadius+(t.outerRadius-t.innerRadius)/2,.009,t.cz-t.straightHalf*.55],[t.outerRadius-t.innerRadius,.004,.075]);
- for(const gate of [layout.entrance])box(concrete,[b.maxX+.10,-.06,gate.z],[.20,.12,gate.width]);
- const wallSections=layout.colliders.filter(c=>c.id.includes('-wall'));
- const visibleWalls=wallSections.map(w=>w.id.startsWith('playground-east')?{...w,minX:w.minX-.065}:w);
- // The wire continues above the gate. Use the same world-space weave on
- // both returns and the lintel, so no half-diamonds jump at their joints.
+ // The hallway floor already meets the track at both sills. Keep the
+ // perimeter wall, coping and wire outside the school building only.
+ const builtStart=OFFICE.minZ-.20,builtEnd=CORRIDOR.maxZ+.20;
+ const visibleWalls=[];
+ for(const w of layout.colliders){
+  if(!w.id.includes('-wall'))continue;
+  if(!w.id.startsWith('playground-east')){visibleWalls.push(w);continue;}
+  for(const [lo,hi] of [[w.minZ,Math.min(w.maxZ,builtStart)],[Math.max(w.minZ,builtEnd),w.maxZ]]){
+   if(hi>lo)visibleWalls.push({...w,minX:w.minX-.065,minZ:lo,maxZ:hi});
+  }
+ }
  function wireRun(x,z,len,alongZ){
   const g=panel(fence,[x,3.12,z],len,2,alongZ?Math.PI/2:0,null,'fence');
   const {position,uv}=g.attributes;
@@ -482,33 +489,6 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   wireRun(px,pz,len,alongZ);
   const segments=Math.max(1,Math.ceil(len/1.80));
   for(let i=0;i<=segments;i++)box(steel,[px+(alongZ?0:(i/segments-.5)*len),3.13,pz+(alongZ?(i/segments-.5)*len:0)],[.052,2.14,.052]);
- }
- const gate=layout.entrance;
- const returnWall=visibleWalls.find(w=>w.id==='playground-east-wall-b');
- const lintelX=(returnWall.minX+returnWall.maxX)/2;
- box(coping,[lintelX,2.10,gate.z],[returnWall.maxX-returnWall.minX+.055,.10,gate.width-.055]);
- wireRun(lintelX,gate.z,gate.width,true);
- // 05:10, 08:10 and 09:30 show a single entrance with a divided fixed
- // window to its right. The closed bay remains solid for sight and physics.
- const paneWidth=Math.min(1.72,returnWall.maxZ-gate.maxZ-.24);
- if(paneWidth>.4){
-  const z=gate.maxZ+.16+paneWidth/2,x=returnWall.minX;
-  const bottom=.59,top=1.94,lightBar=1.60;
-  const pane=(m,depth,y,w,h,d,offset=0)=>box(m,[x-depth,y,z+offset],[d,h,w]);
-  // The masonry behind the glass already blocks sunlight. Keep the
-  // shallow pane out of its shadow map to avoid stripes at low settings.
-  const glazing=panel(white,[x-.027,(top+bottom)/2,z],paneWidth-.06,top-bottom-.06,-Math.PI/2,null,'glazing');
-  const frost=new T.Color('#bccacb'),skyLight=new T.Color('#9dbec8');
-  const {position,color}=glazing.attributes;
-  for(let i=0;i<color.count;i++){
-   const tint=position.getY(i)>lightBar?skyLight:frost;
-   color.setXYZ(i,tint.r,tint.g,tint.b);
-  }
-  for(const side of [-1,1])pane(steel,.039,(top+bottom)/2,.052,top-bottom,.077,side*(paneWidth-.052)/2);
-  for(const y of [top-.026,lightBar,bottom+.026])pane(steel,.039,y,paneWidth-.104,.052,.077);
-  pane(frame,.043,(top+lightBar)/2,.033,top-lightBar-.052,.061);
-  pane(frame,.043,(bottom+lightBar)/2,.033,lightBar-bottom-.052,.061);
-  pane(frame,.074,bottom-.019,paneWidth+.086,.038,.145);
  }
  const platform=fieldPlatform(layout.steps);
  add(platform,platformWhite,[deck.x,0,deck.z]);platform.dispose();
@@ -634,12 +614,11 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  wallPoster(stationPrint,[station.x,station.y,station.z],station.width,station.height,station.yaw);
  for(let i=0;i<12;i++){
   const z=b.minZ+3.2+i*(b.length-6.4)/11;
-  if(Math.abs(z-station.z)>station.width/2+2.05&&[layout.entrance].every(g=>z+1.7<g.minZ||z-1.7>g.maxZ+paneWidth+.30)){
-   // A single print needs one flat backing, including its two ends. Keep
-   // the print entirely on the field wall or entirely on the office wall.
+  if(Math.abs(z-station.z)>station.width/2+2.05){
+   // Use solid wall bays only. No decal may bridge a door or a sash.
    const bay=visibleWalls.find(w=>w.id.startsWith('playground-east')&&z>=w.minZ&&z<=w.maxZ)
-     ||{minX:b.maxX,minZ:OFFICE.minZ-.20,maxZ:CLASSROOM.minZ-.20};
-   if(bay.maxZ-bay.minZ>=3.52){
+     ||(z>builtStart&&z<CORRIDOR.minZ?{minX:b.maxX,minZ:builtStart,maxZ:CORRIDOR.minZ}:null);
+   if(bay&&bay.maxZ-bay.minZ>=3.52){
     const center=Math.max(bay.minZ+1.76,Math.min(bay.maxZ-1.76,z));
     wallPoster(colors[i%4],[bay.minX-.014,1.30,center],3.4,1.34,-Math.PI/2);
    }
@@ -798,7 +777,7 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   }
  }
  let disposed=false;
- return{group,layout,cartPrint,vendingTargets,postTarget,colliders:layout.colliders,posts:layout.posts,board:layout.board,boardTarget,entrance:layout.entrance,
+ return{group,layout,cartPrint,vendingTargets,postTarget,colliders:layout.colliders,posts:layout.posts,board:layout.board,boardTarget,entrances:layout.entrances,entrance:layout.entrance,
   floorHeight:(x,z)=>playgroundFloorHeight(x,z,layout),
   update(time,stock={},posts=layout.posts,seed=0){setFieldVariant(seed);if(disposed)return;setPosts(posts);group.userData.lastUpdate=Number.isFinite(time)?time:0;updateVending(group.userData.lastUpdate,stock);},
   diagnostics(){let triangles=0,meshes=0;group.traverse(o=>{if(o.isMesh){meshes++;triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;}});return{meshes,triangles,foodRulesDefined:false,seats:0,width:layout.bounds.width,length:layout.bounds.length,postCount:poles.count,sportsBars:layout.bars.length};},

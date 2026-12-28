@@ -1,5 +1,7 @@
 // Campus end rooms use the same world coordinates for rendering and movement.
 export const HALL=Object.freeze({minX:7.40,maxX:12.44,minZ:-12.20,maxZ:14.12});
+// The field and teaching rooms use the same pair of hallway openings.
+export const HALL_DOORS=Object.freeze([-8.00,7.00].map((center,i)=>Object.freeze({id:i===0?'rear':'front',center,minZ:center-.80,maxZ:center+.80})));
 // The end-room prefabs face each other. Turn them together to retain their
 // interior handedness, including the lift controls and the office furniture.
 export const END_ORIGIN=Object.freeze({x:HALL.minX+HALL.maxX,z:HALL.minZ+8.80});
