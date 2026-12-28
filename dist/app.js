@@ -3,7 +3,7 @@ import {RULE_FIELDS,validTuning,tuningForm,readTuning} from './round-tuning93.js
 import {setupControlSettings} from './control-settings64.js?v=campus-249&rev=364';
 import {prefersMobileRendering,initialQuality} from './render-budget67.js?v=campus-83&rev=351';
 import {playCampusFoley,warmCampusFoley,syncEatingFoley,finishEatingFoley} from './foley-audio54.js?v=campus-271&rev=271';
-import {setupWorkshop} from './workshop-menu309.js?v=campus-312&rev=383';
+import {setupWorkshop} from './workshop-menu309.js?v=campus-312&rev=384';
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const KEY = 'campus-afterbell-settings-v1';
@@ -15,6 +15,12 @@ let saved = {};
 try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch {}
 const volume = (value, fallback) => Number.isFinite(+value) ? Math.min(100,Math.max(0,+value)) : fallback;
 const settings = { ...defaults,crosshairSize:Number.isInteger(saved.crosshairSize)?Math.max(2,Math.min(20,saved.crosshairSize)):5,sfx:volume(saved.sfx,55), muted:typeof saved.muted==='boolean'?saved.muted:false, quality:initialQuality(saved.quality,mobileRendering), motion:typeof saved.motion==='boolean'?saved.motion:defaults.motion };
+const soloTeamSelect=$('#solo-teammates');
+settings.soloTeammates=Number.isInteger(saved.soloTeammates)&&saved.soloTeammates>=0&&saved.soloTeammates<=4?saved.soloTeammates:0;
+soloTeamSelect.value=String(settings.soloTeammates);
+soloTeamSelect.addEventListener('change',()=>{
+  settings.soloTeammates=Number(soloTeamSelect.value);persist();
+});
 const pictureLimits={brightness:[50,150],saturation:[0,180],shadowStrength:[0,150]};
 for(const [name,[min,max]] of Object.entries(pictureLimits)){
   settings[name]=Number.isFinite(saved[name])?Math.round(Math.min(max,Math.max(min,saved[name]))):100;
@@ -174,7 +180,7 @@ async function startSolo(){
   await ensureWorld();
   if(disposed||request!==entryRequest||entryMode!=='solo'||!$('#room-dialog').open||!sceneReady||!game)return;
   game.setRound(null);$('#room-dialog').close();$('#classroom').hidden=false;
-  entryCharacter=randomStudent();scene.setMap(roundOptions.map);scene.setCharacter(entryCharacter);scene.setActive(true);game.start({...roundOptions,character:entryCharacter,solo:true,...(settings.workshop?{workshop:settings.workshop}:{})});
+  entryCharacter=randomStudent();scene.setMap(roundOptions.map);scene.setCharacter(entryCharacter);scene.setActive(true);game.start({...roundOptions,character:entryCharacter,solo:true,soloTeammates:settings.soloTeammates,...(settings.workshop?{workshop:settings.workshop}:{})});
 }
 $('#exit-menu').addEventListener('click',()=>location.assign('./exit.html'));
 $('#enter-classroom').addEventListener('click',startGame);
@@ -252,7 +258,7 @@ $('#room-enter').addEventListener('click',async()=>{
     const prepared=ensureWorld();
     prepared.then(world=>{if(!world)connection.abort();});
     entryCharacter=randomStudent();
-    const {connectPeerRoom:connectCampusRoom}=await import('./peer-room79.js?v=campus-337&rev=383');
+    const {connectPeerRoom:connectCampusRoom}=await import('./peer-room79.js?v=campus-337&rev=384');
     const online=await connectCampusRoom({code,name:$('#room-name').value.trim()||'同学',character:entryCharacter,rolePreference:roundOptions.role,map:roundOptions.map,maxPlayers:roundOptions.maxPlayers,settings:{...(!joining&&settings.workshop?{workshop:settings.workshop}:{}),title:$('#create-room-title').value.trim()||($('#room-name').value.trim()||'同学')+'的房间',bellAccess:$('#create-bell-access').value,visibility:$('#create-visibility').value,duration:roundOptions.duration,target:roundOptions.target,chalkStamina:roundOptions.chalkStamina,tuning:roundOptions.tuning},signal:connection.signal,onRetry:()=>{if(roomConnecting===connection)button.textContent='正在重连…';},onError:e=>toast(typeof e==='string'?e:e.message)});
     let released=false;
     const release=()=>{if(!released){released=true;online.leave();}};
@@ -296,7 +302,7 @@ function ensureWorld(){
   worldPromise=(async()=>{
     let prepared=null;
     try{
-      const [module,controller]=await Promise.all([import('./classroom.js?v=campus-337&rev=383'),import('./classroom-game.js?v=campus-334&rev=383')]);
+      const [module,controller]=await Promise.all([import('./classroom.js?v=campus-337&rev=384'),import('./classroom-game.js?v=campus-334&rev=384')]);
       if(disposed)return null;
       loadStep(38,'正在加载场景与同学');prepared=await module.createClassroom($('#classroom'),{active:false,snapEntry:true,onProgress:(fraction,label)=>loadStep(38+Math.round(55*fraction),label)});
       if(disposed){prepared.dispose();return null;}

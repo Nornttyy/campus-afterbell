@@ -246,3 +246,13 @@ test('picture preferences load before the scene, apply live, persist separately 
  assert.equal(invalid.el('#saturation-output').textContent,'180%');
  assert.equal(invalid.el('#shadowStrength-output').textContent,'100%');
 });
+
+test('the solo team selector restores valid preferences and starts locally with the new choice',async()=>{
+  const f=fixture({soloTeammates:2}),select=f.el('#solo-teammates');
+  assert.equal(select.value,'2');
+  select.value='3';select.dispatchEvent(new Event('change'));
+  f.click('#enter-solo');await flush();f.pending[0].resolve();await flush();
+  assert.equal(f.calls.starts[0].soloTeammates,3);
+  assert.equal(f.calls.connections,0);
+  assert.equal(fixture({soloTeammates:9}).el('#solo-teammates').value,'0');
+});

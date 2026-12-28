@@ -348,6 +348,14 @@ html body #settings-dialog .settings-actions>.primary-button,html body #play-ent
  background:#ecf3d7;border-color:#a2b879;box-shadow:0 3px #98a878;font-size:20px;
  justify-content:center;gap:.6em;
 }
+#play-entry-dialog .solo-team{
+ display:flex;align-items:center;justify-content:space-between;gap:10px;
+ margin:0 0 8px;padding:0 2px 13px;border-bottom:1px dashed #cec8af;
+ color:#4f4b39;font-size:17px;text-align:left;
+}
+#play-entry-dialog .solo-team small{display:block;font-size:13px;line-height:1.45;color:#696451;margin-top:3px}
+#solo-teammates{flex:none;min-height:40px;padding:4px 8px;border:1px solid #c4c9a4;border-radius:10px;background:#fffdef;color:#485d31;font:inherit;font-size:16px}
+#solo-teammates:focus-visible{outline:2px solid #6d8645;outline-offset:2px}
 html body :is(#settings-dialog,#play-entry-dialog) button:focus-visible {outline:2px solid #6d8645;outline-offset:2px}
 @media(max-width:480px){
  #settings-dialog {--gutter:28px}

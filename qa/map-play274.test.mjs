@@ -98,7 +98,9 @@ test('field rescue overrides running and the freed pupil stays out of classroom 
  Object.assign(b,{x:post.x,z:post.z-.39,captivity:'bound',caught:true,postId:post.id,_boundAt:-5});
  r.step(.45);
  assert.equal(a._rescueTarget,b.id);assert.equal(a._outdoorGoal,null);
- r.step(1.4);
+ r.step(1.54);
+ assert.equal(b.captivity,'bound','a field rescue must take the full two seconds');
+ r.step(.01);
  assert.equal(b.captivity,'free');assert.equal(b.postId,null);
  for(const o of [a,b]){assert.ok(!o._returnRoute);assert.equal(o.seated,false);}
 });

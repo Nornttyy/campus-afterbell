@@ -1,4 +1,4 @@
-import {cleaningBins} from './cleanup215.js?v=campus-337&rev=383';
+import {cleaningBins} from './cleanup215.js?v=campus-337&rev=384';
 import {POOL_HALL,POOL_SEATS,POOL_BOARD,POOL_POSTS,POOL_WALLS,POOL_FIXTURES,poolFloor} from './pool-layout.js?v=campus-117&rev=180';
 import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,moveOnBus} from './bus-layout86.js?v=campus-299&rev=380';
 import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-296&rev=296';
@@ -331,12 +331,11 @@ export function createSeatLayout(seed=73,arrangement=null,map='classroom'){
   for(const side of [-1,1])for(const bank of [-1,1]){
    pair(midX+bank*4.03,back+side*halfDepth,side<0?0:Math.PI,halfWidth);
   }
-  // Keep the cross-facing tables in aligned banks along the centre
-  // aisle. Move each island as a unit so the joints, chair setback
-  // and drawer reach stay the same on either side.
-  for(const row of [(back+front)/2,front]){
+  // The front pair frames the aisle when looking back from the lectern.
+  // Move each four-desk island as one, including its chairs and drawers.
+  for(const [row,spread] of [[(back+front)/2,2.685],[front,2.49]]){
    for(const end of [1,-1])for(const bank of [-1,1])for(const side of (row<0?[-bank,bank]:[-1,1])){
-    raw.push({deskX:midX+bank*2.685+side*halfDepth,deskZ:row+end*halfWidth,yaw:-side*Math.PI/2});
+    raw.push({deskX:midX+bank*spread+side*halfDepth,deskZ:row+end*halfWidth,yaw:-side*Math.PI/2});
    }
   }
   pair(midX,back-halfDepth,0,halfWidth);
@@ -486,6 +485,10 @@ const cleanupPosts=Object.freeze([frontPosts[0],nearDoor,cornerPost,
 // Front corners and a single post by the rear display, clear of both aisles.
 const endDisplayPosts=Object.freeze([frontPosts[0],nearDoor,cornerPost,
  frontPosts[3],nearWindow,rearPost(5,.28)]);
+// Stall 21 occupies the side-wall mounting point. Keep the post on the
+// front wall beside post 0, leaving the corridor entrance clear.
+const washroomPosts=Object.freeze(endDisplayPosts.map(post=>post===nearDoor
+ ?wallPost(post.id,4.05,frontPosts[0].z,0):post));
 export function postApproach(post,map,distance=1.10){
  const yaw=post.yaw??(map==='bus'||turnedClass(map)?0:Math.PI);
  return {x:post.x+Math.round(Math.sin(yaw))*distance,z:post.z+Math.round(Math.cos(yaw))*distance,
@@ -497,7 +500,8 @@ export function detentionForMap(map='classroom'){
  switch(mapKind(map)){
   case 'classroom':return DETENTION;
   case 'computer':return computerPosts;
-  case 'hotpot':case 'toilet':return endDisplayPosts;
+  case 'hotpot':return endDisplayPosts;
+  case 'toilet':return washroomPosts;
   case 'tiered':return tieredPosts;
   case 'exam':return examPosts;
   case 'cafeteria':return diningPosts;

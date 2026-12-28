@@ -5,7 +5,15 @@ import * as T from './vendor/three.module.js';
 export function visibleClassmates(state) {
   const names = new Map();
   const room = state?.room;
-  if (!state?.network || !room) return names;
+  if (!state?.network) {
+    if (state?.soloTeammates && state.role === 'student' && state.stage !== 'gathering') {
+      for (const pupil of state.students) {
+        if (pupil.isTeammate && !pupil.isPlayer && pupil.visible !== false) names.set(pupil.id, pupil.name);
+      }
+    }
+    return names;
+  }
+  if (!room) return names;
   const roleOf = member => state.stage === 'gathering' ? member.rolePreference : member.role;
   const self = room.members.find(member => member.id === room.selfId);
   if (!self?.connected) return names;
@@ -87,7 +95,7 @@ export function createPlayerNames(scene) {
   }
   return {
     update(state, records, camera) {
-      if (!state?.network && !entries.size) return;
+      if (!state?.network && !state?.soloTeammates && !entries.size) return;
       const names = visibleClassmates(state);
       for (const [id,entry] of entries) if (names.get(id) !== entry.name) remove(id,entry);
       for (const [id,name] of names) {

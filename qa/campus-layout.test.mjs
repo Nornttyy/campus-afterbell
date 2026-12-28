@@ -280,7 +280,9 @@ test('the central classroom aisle is centred on the rear table and both post app
   }
   for(const s of seats.slice(0,24)){
    assert.ok(seats.some(t=>Math.abs(t.deskX+s.deskX-2*mid)<1e-6&&t.deskZ===s.deskZ));
-   assert.ok(Math.abs(s.x-mid)>1.4);
+   const fromAisle=Math.abs(s.x-mid);
+   if(s.id<16)assert.ok(fromAisle>1.4);
+   else assert.ok([1.282,3.698].some(expected=>Math.abs(fromAisle-expected)<1e-6));
   }
   const ctx=createLayoutContext(seats);
   for(const post of DETENTION.slice(-2)){
@@ -325,7 +327,12 @@ test('cross-facing seats let pupils stand, approach both rows and pass the chair
   const backs=ctx.chairBacks.slice(row,row+8);
   const right=Math.min(...backs.filter(b=>b.minX>mid).map(b=>b.minX));
   const left=Math.max(...backs.filter(b=>b.maxX<mid).map(b=>b.maxX));
-  assert.ok(Number.isFinite(right-left)&&right-left>=2.15);
+  const clearWidth=right-left;
+  assert.ok(Number.isFinite(clearWidth));
+  if(row===8)assert.ok(clearWidth>=2.15);
+  else assert.ok(clearWidth>=1.79&&clearWidth<=1.82);
+  // Two players can walk abreast without touching even the rendered backs.
+  for(const x of [mid-.55,mid+.55])assert.ok(x-.23>left&&x+.23<right);
   assert.ok(Math.abs((right+left)/2-mid)<.001);
  }
 });

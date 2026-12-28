@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="./style.css?v=campus-118&amp;rev=370">
   <link rel="stylesheet" href="./reference-hud54.css?v=campus-300&amp;rev=357">
   <link rel="stylesheet" href="./hud-font242.css?v=264">
-  <link rel="stylesheet" href="./notebook243.css?v=248&amp;rev=375">
+  <link rel="stylesheet" href="./notebook243.css?v=248&amp;rev=384">
   <link rel="stylesheet" href="./workshop309.css?v=campus-309&amp;rev=320">
   <link rel="stylesheet" href="./touch-pad336.css?v=campus-336&amp;rev=336">
   <link rel="stylesheet" href="./pad-editor337.css?v=campus-337&amp;rev=337">
@@ -70,6 +70,12 @@
 
   <dialog id="play-entry-dialog" class="sheet menu-options" aria-labelledby="mode-title">
     <div class="sheet-top"><h2 id="mode-title">开始游戏</h2><button class="icon-button close" aria-label="返回主菜单"><svg><use href="#i-close"/></svg></button></div>
+    <label class="solo-team" for="solo-teammates">
+      <span>人机队友<small>单人当学生时，一起得分、互相救援</small></span>
+      <select id="solo-teammates" aria-label="单人游戏的人机队友">
+        <option value="0">独自挑战</option><option value="1">1 人</option><option value="2">2 人</option><option value="3">3 人</option><option value="4">4 人</option>
+      </select>
+    </label>
     <button id="enter-solo" class="primary-button compact">单人游戏</button>
     <button id="enter-classroom" class="paper-button" aria-haspopup="dialog">多人联机</button>
   </dialog>
@@ -155,11 +161,11 @@
 <template id="peer-imports">
   <link rel="preconnect" href="https://0.peerjs.com">
   <link rel="modulepreload" href="./vendor/peerjs-1.5.5.min.js">
-  <link rel="modulepreload" href='./peer-room79.js?v=campus-337&amp;rev=383'>
+  <link rel="modulepreload" href='./peer-room79.js?v=campus-337&amp;rev=384'>
 </template>
 <template id="world-imports">
-  <link rel="modulepreload" href="./classroom.js?v=campus-337&amp;rev=383">
-  <link rel="modulepreload" href="./classroom-game.js?v=campus-334&amp;rev=383">
+  <link rel="modulepreload" href="./classroom.js?v=campus-337&amp;rev=384">
+  <link rel="modulepreload" href="./classroom-game.js?v=campus-334&amp;rev=384">
   <link rel="modulepreload" href="./vendor/three.core.js">
   <link rel="modulepreload" href="./vendor/three.module.js">
   <link rel="modulepreload" href="./vendor/addons/loaders/GLTFLoader.js">
@@ -169,5 +175,5 @@
   <link rel="preload" as="image" crossorigin="anonymous" fetchpriority="low" href="./assets/materials/classroom-board-print259.webp">
 </template>
 <script>if(location.hash==='#play')document.head.append(document.getElementById('world-imports').content);</script>
-<script type="module" src="./app.js?v=campus-337&amp;rev=383"></script>
+<script type="module" src="./app.js?v=campus-337&amp;rev=384"></script>
 </body></html>

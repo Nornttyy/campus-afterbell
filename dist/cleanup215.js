@@ -50,10 +50,25 @@ export function restockLitter(round){
   placeLitter(round,site);
  }
 }
+const fixtureReach=2.55;
+// Local dimensions of the mounted GLBs in cleanup-view215. Keep the narrow
+// handle separate from the bristles so a ray beside the shaft still misses.
+const rackParts=[
+ {minX:-.034,maxX:.034,minY:.29,maxY:1.403,minZ:-.034,maxZ:.034},
+ {minX:-.281,maxX:.281,minY:.023,maxY:.30,minZ:-.063,maxZ:.063}
+];
+const binParts=[{minX:-.372,maxX:.372,minY:0,maxY:1.052,minZ:-.32,maxZ:.32}];
+function hitsFixture(p,point,eye,parts,segmentBox){
+ const x=eye.x-point.x,z=eye.z-point.z,c=Math.cos(point.yaw),s=Math.sin(point.yaw);
+ const from={x:x*c-z*s,y:eye.y,z:x*s+z*c};
+ const yaw=p.yaw-point.yaw,pitch=p.pitch||0,h=fixtureReach*Math.cos(pitch);
+ const to={x:from.x+h*Math.sin(yaw),y:from.y-fixtureReach*Math.sin(pitch),z:from.z+h*Math.cos(yaw)};
+ return parts.some(box=>segmentBox(from,to,box)!==null);
+}
 function lookingAt(p,point,eye,slack){
  const x=point.x-eye.x,y=point.y-eye.y,z=point.z-eye.z,d=Math.hypot(x,y,z);
  const pitch=p.pitch||0,c=Math.cos(pitch);
- return d<=2.55&&(x*Math.sin(p.yaw)*c-y*Math.sin(pitch)+z*Math.cos(p.yaw)*c)/Math.max(d,.001)>slack;
+ return d<=fixtureReach&&(x*Math.sin(p.yaw)*c-y*Math.sin(pitch)+z*Math.cos(p.yaw)*c)/Math.max(d,.001)>slack;
 }
 function binReady(round,i){
  const last=round.cleanup.bins[i];
@@ -67,26 +82,30 @@ export function cleanupSnapshot(round){
   ready:bins.map((_,i)=>binReady(round,i)),
   drawers:Object.fromEntries(Object.entries(drawers).map(([k,v])=>[k,{...v}]))};
 }
-export function cleanupTarget(round,p,id,eye){
+export function cleanupTarget(round,p,id,eye,segmentBox){
  if(!round.cleanup||p.id<0||!round._inputAllowed()||round.stage==='dismissal'||p.seated||round._restrained(p))return null;
  if(id==='return-broom'){if(p.broomHook==null)return null;id='hook-'+p.broomHook;}
  const index=Number(id.split('-').at(-1));
- let point,slack=.88;
+ let point,parts,slack=.88;
  if(id.startsWith('sweep-')){
   point=round.groundItems.get(index);if(p.broomHook==null||p._drawnSlot!=null||!point?.litterSite)return null;
   slack=.975;
  }else if(id.startsWith('bin-')){
   if(!binReady(round,index))return null;
-  point=cleaningBins[index];
+  point=cleaningBins[index];parts=binParts;
  }else if(id.startsWith('hook-')){
   point=broomHooks[index];if(round.students.some(s=>s!==p&&s.broomHook===index)||p.broomHook!=null&&p.broomHook!==index)return null;
+  if(p.broomHook==null)parts=rackParts;
  }else if(id.startsWith('clean-drawer-')||id.startsWith('clean-stock-')){
   const seat=round.seats[index];if(!seat||p._drawnSlot!=null)return null;
   const drawer=round.cleanup.drawers[index],d=id.startsWith('clean-stock-')?.65:drawer?.open?.8:.40;
   if(id.startsWith('clean-stock-')&&(!drawer?.open||!drawer.stock))return null;
   point={x:seat.deskX-Math.sin(seat.yaw)*d,z:seat.deskZ-Math.cos(seat.yaw)*d,y:.71};
  }else return null;
- return point&&lookingAt(p,point,eye,slack)&&round._clearWallSegment(p,point)?point:null;
+ // Preserve aim tolerance at the anchor. Also accept a direct hit on a
+ // visible end of the tool or near face of the bin, using the same reach.
+ if(!point||!(lookingAt(p,point,eye,slack)||parts&&hitsFixture(p,point,eye,parts,segmentBox)))return null;
+ return round._clearWallSegment(p,point)?point:null;
 }
 export function setCleanupTool(p,id){
  if(id==='return-broom'||p.broomHook!=null){p.broomHook=null;return true;}
