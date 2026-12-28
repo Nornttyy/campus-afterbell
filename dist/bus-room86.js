@@ -7,8 +7,8 @@ import {coachDistanceAt,COACH_BRAKE_SECONDS,ROAD_SECTION_LENGTH,sectionRandom} f
 import {createExcursionRoad} from './excursion-road91.js?v=campus-296&rev=347';
 import {END_ORIGIN} from './campus-ends.js?v=campus-101&rev=380';
 import {makeSchoolChair} from './school-furniture91.js?v=campus-283&rev=371';
-import {BUS,coachWindowBays,COACH_STORAGE,coachStorageFor,coachItemOffset,coachSeatAhead,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=380';
-import {coachFoot,coachPostOffset,coachLockerShell,coachLinerCenter,seatPads,stationGlazing,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-299&rev=380';
+import {BUS,coachWindowBays,COACH_STORAGE,COACH_PANEL,coachPanelPose,coachStorageFor,coachItemOffset,coachSeatAhead,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=387';
+import {coachFoot,coachPostOffset,coachLockerShell,coachLinerCenter,seatPads,stationGlazing,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-299&rev=387';
 import {paintCityBays,paintFoliage} from './excursion-city93.js?v=campus-296&rev=322';
 import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=378';
 
@@ -871,6 +871,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
    }
   });
   const coachHardware=C('#39383b',.47,{metalness:.23});
+  const lockerBack=C('#604332',.89,{map:laminate});
   // Suspend the radio by its fixed rear plate, leaving room for the cone
   // and cabinet to pulse beneath the window header.
   const radio=BUS.speaker,drop=windowY+windowHeight/2-radio.y;
@@ -1099,7 +1100,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
        float trough=1.-smoothstep(.004,.041,d.y);
        diffuseColor.rgb*=1.-trough*vec3(.074,.088,.11);
        // The pull shades the door underneath it even in the lower saloon.
-       vec2 gripDistance=max(abs(vMapUv-vec2(.5,.47))-vec2(.204,.031),vec2(0.));
+       vec2 gripDistance=max(abs(vMapUv-vec2(.5,${COACH_PANEL.gripFraction}))-vec2(.204,.031),vec2(0.));
        diffuseColor.rgb*=1.-.32*(1.-smoothstep(.0,.089,length(gripDistance)));
       #endif`);
     }
@@ -1151,17 +1152,17 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
     if(!lockerShells.has(gap))lockerShells.set(gap,coachLockerShell(COACH_STORAGE,insetBack,gap));
     shape(lockerShells.get(gap),cab,0,0,0,cabinet);
    }
-   if(!bulkhead){
-    const rearTop=tableSeat?top:top-.0155,rearBottom=bottom+.0155;
-    B(cab,0,(rearTop+rearBottom)/2,coachLinerCenter(depth,gap),width-.06,rearTop-rearBottom,.028,cabinet);
-   }
+   const back=bulkhead?depth/2-insetBack:coachLinerCenter(depth,gap)-.014;
+   const rearTop=tableSeat?top:top-.0155,rearBottom=bottom+.0155;
+   const linerDepth=bulkhead?.005:.028;
+   B(tableSeat?cab:lockerBack,0,(rearTop+rearBottom)/2,back+linerDepth/2,width-.06,rearTop-rearBottom,linerDepth,cabinet);
    if(!tableSeat){
     B(cab,0,shelf,-insetBack/2,width-.06,.025,depth-.04-insetBack,cabinet);
     B(cab,0,(shelf+bottom)/2,face+.003,width-.046,shelf-bottom-.019,.028,cabinet);
    }
    bakeStatic(cabinet);
    const drawer=new T.Group();drawer.position.set(0,shelf,face);cabinet.add(drawer);
-   const doorHeight=top-shelf-(tableSeat?.012:.008);
+   const doorHeight=tableSeat?top-shelf-.012:COACH_PANEL.height;
    // Rounded extrusions supply signed model coordinates on the caps.
    // Remap both door sizes once, leaving the common geometry cache intact.
    const leafWidth=width-(tableSeat?.036:.045);
@@ -1174,22 +1175,30 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
     doorPanels.set(leaf.geometry,panel);owned.add(panel);
    }
    leaf.geometry=doorPanels.get(leaf.geometry);
-   const grip=tableSeat?doorHeight*.55:doorHeight*.49;
+   const grip=doorHeight*(tableSeat?.55:COACH_PANEL.gripFraction);
    if(tableSeat){
     R(coachHardware,0,grip,-.016,.166,.036,.009,.004,drawer);
    }else{
     const handle=leafWidth*.408;
     for(const side of [-1,1])B(coachHardware,side*(handle/2-.01),grip,-.022,.020,.025,.025,drawer);
-    R(coachHardware,0,grip,-.034,handle,.029,.022,.006,drawer);
+    R(coachHardware,0,grip,-COACH_PANEL.gripDepth,handle,.029,.022,.006,drawer);
    }
    bakeStatic(drawer);
-   // Three prop slots were authored in a 48 cm clear opening. Scale
-   // their pick meshes with the props, leaving the hinge travel unscaled.
    const anchor=new T.Group();anchor.visible=false;
-   const fit=tableSeat?1:Math.min(1,(width-.06)/.48);
-   anchor.scale.setScalar(fit);
-   anchor.position.set(0,shelf+.03*fit,coachItemOffset(0));cabinet.add(anchor);
-   cabinets.set(s.id,{target:cabinet,drawer,foodAnchor:anchor,open:0});
+   cabinet.add(anchor);
+   const rec={target:cabinet,drawer,foodAnchor:anchor,open:0};
+   if(tableSeat)anchor.position.set(0,shelf+.03,coachItemOffset(0));
+   else{
+    // Keep all three hit targets in separate bays on the shelf, even on
+    // the lower rows where the raked seat back limits available depth.
+    const front=face+.020,slotWidth=(width-.06)/3;
+    anchor.position.set(0,shelf+.0125,(back+front)/2);
+    rec.shelfSpace={width:slotWidth,depth:back-front,height:top-shelf-.028,maxScale:1};
+    rec.foodAnchors=[-1,0,1].map(i=>{
+     const level=new T.Object3D();level.position.x=i*slotWidth;anchor.add(level);return level;
+    });
+   }
+   cabinets.set(s.id,rec);
   }
   const table=BUS.table;
   const tableTop=R(desktop,table.x,U+table.top-table.thickness/2,table.z,table.size,table.thickness,table.size,.034);
@@ -1330,9 +1339,14 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
    if(rec.open===target)continue;
    const next=approach(rec.open,target,13);
    rec.open=Math.abs(target-next)<.001?target:next;
-   rec.drawer.rotation.x=-rec.open*Math.PI*.49;
+   if(rec.foodAnchors){
+    const {y,z}=coachPanelPose(rec.open);
+    rec.drawer.position.set(0,y,z);
+   }else{
+    rec.drawer.rotation.x=-rec.open*Math.PI*.49;
+    rec.foodAnchor.position.z=coachItemOffset(rec.open);
+   }
    rec.foodAnchor.visible=rec.open>0;
-   rec.foodAnchor.position.z=coachItemOffset(rec.open);
    movingDrawer=true;
   }
   if(movingDrawer)batches.sync();

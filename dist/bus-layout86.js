@@ -168,16 +168,26 @@ export function busFootprint(x,z,r=0,deck=0){
   (z>BUS.stationDoor.minZ+r&&z<BUS.stationDoor.maxZ-r&&Math.abs(x-BUS.stationDoor.x)<r+.10)||
   (x>=BUS.lift.minX+r&&x<=BUS.lift.maxX-r&&z>stationEndZ-.2-r&&z<BUS.lift.minZ+r+.01);
 }
-// The 01:02.5 side view puts the cabinet at about half the chair height.
-// Raise the hinge with the top edge so the folding door clears a seated knee.
-export const COACH_STORAGE=Object.freeze({width:.67,depth:.254,bottom:.432,shelf:.517,top:.969,inset:0,
+// The passenger lockers have a low pull and a stationary shelf. Only the
+// shallow trays under the four-seat table still fold out towards the sitter.
+export const COACH_STORAGE=Object.freeze({width:.67,depth:.254,bottom:.432,shelf:.517,top:.987,inset:0,
  endWidth:outer-inner,endDepth:.048,faceDepth:.012,faceInset:.002});
+// 02:05 and 06:20 in the coach sequence show the pull facing the passenger
+// in both states. Guide the panel out of its reveal before moving it down.
+export const COACH_PANEL=Object.freeze({height:COACH_STORAGE.top-COACH_STORAGE.shelf-.008,
+ gripFraction:.34,gripDepth:.034,clearance:.017});
+export function coachPanelPose(open){
+ const t=Math.max(0,Math.min(1,open));
+ const y=COACH_STORAGE.shelf-(COACH_PANEL.height+.012)*Math.max(0,(t-.12)/.88);
+ const z=-COACH_STORAGE.depth/2-COACH_PANEL.clearance*Math.min(1,t/.12);
+ return {y,z,gripY:y+COACH_PANEL.height*COACH_PANEL.gripFraction,gripZ:z-COACH_PANEL.gripDepth};
+}
 // The underside of the solid tabletop also closes all four trays.
 const tableTray=Object.freeze({width:.81,depth:.34,bottom:.588,shelf:.588,top:BUS.table.top-BUS.table.thickness,inset:.218});
 // Choose by furniture type: the upper deck has both kinds of storage.
 export const coachStorageFor=seat=>seat.surface==='bus-table'?tableTray:seat.surface==='bus-seat'?COACH_STORAGE:null;
-// Stow all three rows behind the closed leaf. Delay their forward travel
-// until the drop front has swung clear, including on a reversed animation.
+// Reach to the leading edge of a tray or just outside the cabinet mouth.
+// Locker contents stay behind that point until the player takes an item.
 export const coachItemOffset=open=>-.208*Math.max(0,Math.min(1,(open-.24)/.76));
 // Only the leading seats of each uninterrupted bank have a full bulkhead.
 // Keep the rendered panels, item contact and the walking clearance in sync.
