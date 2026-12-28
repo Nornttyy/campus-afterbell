@@ -1,5 +1,5 @@
 // The original spicy-strip grip on the 317 student hand, including thumb
-// abduction and opposition. Only the held copies use the mounts below.
+// abduction and opposition. Only the two cylinders change thumb opposition.
 const profile={
   Index: [-0.37822, 0.02002, 0.39415, 0.08429],
   Middle: [-0.15787, 0.18335, 0.30516, -0.0849],
@@ -9,15 +9,19 @@ const profile={
 
 // Palm-local metres and XYZ Euler radians. Depth is the thickness of
 // the held wrapper or phone. It never changes the hand or drawer copy.
-function mount(viewScale,position,rotation,depth=1){
-  return {viewScale,position,rotation,depth,profile};
+function mount(viewScale,position,rotation,depth=1,thumb){
+  return {viewScale,position,rotation,depth,profile:thumb?{...profile,Thumb:thumb}:profile};
 }
 export const studentCarryFits={
   snack: mount(.73, [.01202, .08582, -.05528], [3.055985, .026803, -2.044266]),
   drink: mount(1.034207, [-0.015265, 0.078143, -0.081726], [-0.422211, -0.347014, -1.024265]),
   ink: mount(0.674569, [0.015992, 0.10368, -0.083437], [2.346313, 0.346909, -2.026598]),
-  smoke: mount(0.785712, [0.025377, 0.120432, -0.0944], [2.680507, 0.14812, -2.379331]),
-  flash: mount(0.748869, [0.025377, 0.120432, -0.0944], [2.680507, 0.14812, -2.379331]),
+  // Roll the cylindrical mounts in the closed fingers. The pull rings
+  // and the printed face then remain visible above the thumb.
+  smoke: mount(0.785712, [0.025377, 0.120432, -0.0944], [0.8883014, 0.7855754, -1.3095767], 1,
+    [0.537997, -0.088093, 0.146664, 0.581987, 0.449033]),
+  flash: mount(0.748869, [0.025377, 0.120432, -0.0944], [0.8883014, 0.7855754, -1.3095767], 1,
+    [0.486491, -0.085647, 0.136129, 0.569829, 0.495499]),
   banana: mount(1.1549129, [0.0484869, 0.1152642, -0.1052429], [2.3254439, -0.234416, -2.0557733]),
   bananaPeel: mount(0.9615467, [0.0026237, 0.1111083, -0.0912928], [-1.1378143, -0.8949483, -1.722651]),
   chips: mount(0.756, [0.0082821, 0.0866576, -0.0582231], [3.0621728, 0.0672055, -2.1379435], 0.1259845),

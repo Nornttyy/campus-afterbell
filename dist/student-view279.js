@@ -1,4 +1,4 @@
-import {Euler,MathUtils,Quaternion,Vector3} from './vendor/three.module.js';
+import {Euler,MathUtils,Matrix4,Quaternion,Vector3} from './vendor/three.module.js';
 import {createMealView} from './meal-view316.js?v=campus-316&rev=343';
 import {isSnack,snackLift} from './snack-motion196.js?v=campus-300&rev=300';
 
@@ -31,10 +31,27 @@ export function createStudentViewPose(){
  // Use the prop's own socket for animation. A bite moves the whole
  // grasp and must not rotate the fingers to fit the face of the package.
  const restRotations={};
+ // At a desk the wrist turns across the drawer. Standing, the thumb
+ // points up along the can. Bake both rotations in body space so looking
+ // around changes the projection without spinning the prop inside the hand.
+ const canisterPalms={};
+ function canisterPalm(grip,angle,lean,roll){
+  const basis=new Quaternion().setFromAxisAngle(pitchAxis,-1.23);
+  const axis=new Vector3(Math.sin(angle),Math.cos(angle),lean).normalize();
+  const across=axis.clone().cross(new Vector3(.405,.19,.892)).normalize();
+  const front=across.clone().cross(axis);
+  const orientation=new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(across,axis,front));
+  return basis.multiply(orientation).multiply(new Quaternion().setFromAxisAngle(new Vector3(0,1,0),roll))
+   .multiply(grip.rotation.clone().invert());
+ }
+ function wristFor(kind,seated){
+  const pair=canisterPalms[kind];
+  return pair?(seated?pair.desk:pair.free):carryPalm;
+ }
  let seatedBefore=false,arrivedAt=-Infinity;
  return {
   // Derive the resting wrist from the actual spicy packet mount once per rig.
-  // Orient all items in the same palm frame.
+  // Use the packet as the default for items without their own wrist pose.
   fitCarry(grips,studentPalm=false){
    presentation.identity();
    const facing=pose=>turn.setFromEuler(angles.set(pose[3],pose[4],pose[5],'ZXY'));
@@ -50,6 +67,13 @@ export function createStudentViewPose(){
     for(const [kind,grip] of Object.entries(grips)){
      restRotations[kind]=carryPalm.clone().multiply(grip.rotation);
     }
+    for(const kind of ['smoke','flash']){
+     const mount=grips[kind];
+     canisterPalms[kind]={
+      desk:canisterPalm(mount,kind==='flash'?1.045:1.08,-.205,kind==='flash'?-.08:0),
+      free:canisterPalm(mount,.278,-.19,-.32)
+     };
+    }
     canRest.copy(restRotations.drink);
     const up=new Vector3(0,1,0).applyQuaternion(canRest);
     canRaised.setFromUnitVectors(up,new Vector3(.30,.91,-.28).normalize()).multiply(canRest);
@@ -60,7 +84,7 @@ export function createStudentViewPose(){
     for(const kind of ['ink','smoke','flash'])grips[kind].rotation.setFromEuler(angles.set(0,0,-Math.PI/2));
    }
   },
-  carryPalm,seatOpen:0,
+  carryPalm,wristFor,seatOpen:0,
   clearSeat(){seatedBefore=false;arrivedAt=-Infinity;this.seatOpen=0;},
   updateSeat(time,seated,eligible){
    if(!this.ordinary||!seated||!eligible||time<arrivedAt)arrivedAt=-Infinity;
@@ -104,8 +128,15 @@ export function createStudentViewPose(){
     if(seated&&prop&&kind!=='pen'&&!using){
      const hand=arms[0].hand.group;
      inverse.copy(group.quaternion).invert();
-     turn.copy(inverse).multiply(carryPalm).multiply(socket.copy(hand.quaternion).invert());
+     turn.copy(inverse).multiply(wristFor(kind,seated)).multiply(socket.copy(hand.quaternion).invert());
      if(hand.userData.viewHand===317){
+      // With the barrel lying across the palm, the lower rim hangs below
+      // the fingertips. Clear the moving drawer front as one rigid grasp.
+      if(canisterPalms[kind]){
+       restingWrist.y+=.133;
+       restingWrist.x+=edge*span*.104;
+       restingWrist.z-=edge*span*.067;
+      }
       target.copy(restingWrist).sub(group.position).applyQuaternion(inverse);
       target.add(offset.subVectors(prop.position,hand.position).applyQuaternion(turn));
      }else target.set(-.12,-.45,-.125).sub(group.position).applyQuaternion(inverse);

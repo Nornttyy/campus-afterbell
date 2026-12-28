@@ -18,6 +18,7 @@ assert.deepEqual(models.failed,[]);
 const skins=await Promise.all(['left','right'].map(side=>loadGeometry('student-hand-'+side+'-317.glb')));
 const drawer={amount:1,lip:.811,floor:.659,centerX:0,centerZ:-.30,handle:{slide:1}};
 const kinds=Object.keys(studentCarryFits);
+const canisters=['smoke','flash'];
 function fixture(){
  const view=createStudentViewPose();
  const hands=createDeskHands({studentView:view,createHand:(s,k)=>createRiggedPalm(skins[s<0?0:1],s,k)});
@@ -38,7 +39,7 @@ function fixture(){
   assert.equal(hands.getItemState().visible,true,action);
   return {prop:hands.getProp(action),wrist:rotation(palm),joint:rotation(bone),fingers:fingers.map(b=>b.quaternion.clone().normalize())};
  }
- return {hands,view,left,frame};
+ return {hands,view,left,frame,next:()=>t+=1/60};
 }
 function sameGrip(expected,actual,label){
  for(const key of ['wrist','joint'])assert.ok(expected[key].angleTo(actual[key])<1e-6,label+' '+key);
@@ -117,7 +118,7 @@ test('a staged inventory finish reaches the held copy without losing its finger 
  }
 });
 
-test('the actual snack wrist and twelve finger joints are preserved on pickup, item switches, and seated and standing carries',()=>{
+test('the snack and canister grips are preserved on pickup and item switches in each posture',()=>{
  const {frame,view}=fixture();
  const snack=frame('snack');
  const original=new Quaternion().setFromEuler(new Euler(-1.08,.24,.13,'ZXY'))
@@ -129,9 +130,10 @@ test('the actual snack wrist and twelve finger joints are preserved on pickup, i
   for(const state of [{drawer:{...drawer,pickup:{x:-.22,y:.716,z:-.21}}},{seated:false,drawer:null},{seated:true,drawer:null}]){
    const target=frame('snack',state);
    sameGrip(snack,target,'seated and standing grip must match');
+   const cylinders=Object.fromEntries(canisters.map(k=>[k,frame(k,state)]));
    for(const kind of [...kinds,'foodWaste','hotpotPlate','hotpotBite','energySmall','energyLarge']){
     const s={...state,mealDish:kind==='foodWaste'?'drink':'beef'};
-    for(let i=0;i<7;i++)sameGrip(target,frame(kind,s),kind);
+    for(let i=0;i<7;i++)sameGrip(cylinders[kind]??target,frame(kind,s),kind);
    }
   }
  }
@@ -141,11 +143,12 @@ test('changing the held object does not disturb the authored stride',t=>{
  const motion=createHandAnimationRuntime({fallbackDocument:PUBLISHED_HAND_ANIMATIONS,bodyRelativeStanding:true,storage:null,eventTarget:null});
  t.after(()=>motion.dispose());
  const {frame}=fixture();
+ const idle=Object.fromEntries(canisters.map(k=>[k,frame(k,{seated:false,drawer:null})]));
  for(let i=0;i<32;i++){
   const state={role:'student',character:'boy',seated:false,drawer:null,movement:1,walkPhase:i*.2,carrying:true,freeLook:true};
   state.animationPose=motion.sample(state,i/30);
   const expected=frame('snack',state);
-  for(const kind of kinds)sameGrip(expected,frame(kind,state),kind+' step '+i);
+  for(const kind of kinds)sameGrip(idle[kind]??expected,frame(kind,state),kind+' step '+i);
  }
 });
 
@@ -158,7 +161,7 @@ test('finger pads touch each visible prop without resizing the hand or world ite
   // Let the finger closure finish after pickup.
   for(let i=0;i<4;i++)frame(kind);
   const result=frame(kind),{prop}=result;
-  sameGrip(ref,result,kind);
+  if(!canisters.includes(kind))sameGrip(ref,result,kind);
   assert.ok(left.group.scale.equals(handScale),kind+' hand scale');
   assert.ok(bounds(createDeskItem(kind)).distanceTo(originals.get(kind))<1e-6,kind+' world model changed');
   // Ignore hidden submeshes. Sample in metres in the actual viewing frame.
@@ -192,7 +195,7 @@ test('the same authored size and mount survive item switches and changes of post
  }
 });
 
-test('actual wrist and finger bases stay at the same depth across all carried objects',()=>{
+test('ordinary items keep their rest depth and the canisters move all joint bases rigidly',()=>{
  const {left,hands,frame}=fixture();
  const right=hands.getHand('right').group;
  const anchors=[left.group];
@@ -204,9 +207,16 @@ test('actual wrist and finger bases stay at the same depth across all carried ob
  const equal=(a,b,what)=>a.forEach((p,i)=>assert.ok(p.distanceTo(b[i])<1e-6,what+' '+anchors[i].name));
  for(const state of [{seated:true,drawer},{seated:false,drawer:null}]){
   frame('snack',state);
-  const fixed=read();
+  const fixed=read(),base=left.group.getWorldQuaternion(new Quaternion()).invert();
   for(const kind of kinds){
    for(let n=0;n<6;n++)frame(kind,state);
+   if(canisters.includes(kind)){
+    const delta=left.group.getWorldQuaternion(new Quaternion()).multiply(base);
+    const actual=read();
+    equal(fixed.map(p=>p.clone().sub(fixed[0]).applyQuaternion(delta).add(actual[0])),actual,kind);
+    assert.ok(actual[0].y>fixed[0].y+.1,'wrist did not lift the canister');
+    continue;
+   }
    equal(fixed,read(),kind);
    if(state.seated){
     const other=right.getWorldPosition(new Vector3());
@@ -383,12 +393,54 @@ test('the peel stays outside the fingers even where a thin flap passes between s
  assert.ok(depth*prop.scale.x>-.001,'peel tip inside the hand');
 });
 
-test('bottle necks and grenade rings point up in the shared wrist frame',()=>{
+test('the ink bottle stays upright, while canisters tilt across the drawer and rise on foot',()=>{
  const {frame}=fixture();
  const up=new Vector3(0,Math.cos(1.285),-Math.sin(1.285));
- for(const kind of ['ink','flash','smoke']){
-  const axis=new Vector3(0,1,0).transformDirection(frame(kind).prop.matrixWorld);
-  assert.ok(axis.dot(up)>.9&&Math.abs(axis.x)<.16,kind+' tilted across palm');
+ const ink=new Vector3(0,1,0).transformDirection(frame('ink').prop.matrixWorld);
+ assert.ok(ink.dot(up)>.9&&Math.abs(ink.x)<.16);
+ const camera=new PerspectiveCamera(56,16/9,.08,100);
+ camera.rotation.x=-1.23;camera.updateMatrixWorld(true);
+ for(const kind of canisters)for(const seated of [true,false]){
+  const state={seated,drawer:seated?drawer:null,eyeHeight:1.43};
+  const {prop}=frame(kind,state);
+  const project=y=>new Vector3(0,y,0).applyMatrix4(prop.matrixWorld).project(camera);
+  const axis=project(.07).sub(project(-.07));
+  const angle=Math.atan2(axis.x*camera.aspect,axis.y)*180/Math.PI;
+  assert.ok(seated?angle>55&&angle<66:angle>14&&angle<22,kind+' projected angle '+angle);
+  if(seated)assert.ok(new Box3().setFromObject(prop,true).min.y>drawer.lip-state.eyeHeight,'clipped tray lip');
+ }
+});
+
+test('canister finger pads oppose the thumb, keep a fixed socket and release from the last visible wrist',()=>{
+ const {hands,left,frame,next}=fixture(),palm=left.group,skin=handSamplingRig(left,{samples:Infinity});
+ const wrist=()=>palm.getWorldPosition(new Vector3());
+ for(const kind of canisters){
+  let anchor;
+  for(const seated of [true,false,true]){
+   const state={seated,drawer:seated?drawer:null};
+   const {prop}=frame(kind,state);
+   const inv=prop.matrixWorld.clone().invert().multiply(palm.matrixWorld);
+   if(anchor)assert.ok(inv.elements.every((x,i)=>Math.abs(x-anchor.elements[i])<1e-5),'slipped in hand');
+   anchor=inv;
+   const surface=propSurface(prop);
+   for(const finger of ['Thumb','Index','Middle','Pinky','Palm']){
+    let closest,depth=0,gap=Infinity;
+    for(const p of skin.points(finger)){
+     const {signed,distance}=surface.query(p.applyMatrix4(inv));
+     depth=Math.min(depth,signed);
+     if(p.pad&&distance<gap){gap=distance;closest=p;}
+    }
+    assert.ok(depth*prop.scale.x>-.001,kind+'/'+finger+' penetration '+depth);
+    if(finger==='Thumb')assert.ok(closest.x>0&&closest.y<-.025&&closest.z>.02,'thumb misses lower front');
+    if(finger==='Index')assert.ok(closest.x<-.02&&closest.y>0,'index misses opposite edge');
+   }
+  }
+  const start=wrist(),rotation=palm.getWorldQuaternion(new Quaternion());
+  hands.update(next(),{seated:true,drawer,action:kind,carrying:false,throwAge:0});
+  hands.group.updateMatrixWorld(true);
+  assert.ok(!hands.getProp(kind).visible);
+  assert.ok(wrist().distanceTo(start)<1e-5,'wrist jumped on release');
+  assert.ok(rotation.angleTo(palm.getWorldQuaternion(new Quaternion()))<1e-5);
  }
 });
 

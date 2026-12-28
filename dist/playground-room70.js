@@ -5,7 +5,7 @@ import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import {OFFICE,CORRIDOR} from './classroom-layout.js?v=campus-334&rev=384';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
-import {createDeskItem} from './game-actors.js?v=campus-334&rev=385';
+import {createDeskItem} from './game-actors.js?v=campus-334&rev=386';
 import {practiceHurdles,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-299&rev=380';
 export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-299&rev=380';
 

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 const items=['snack','chips','noodles','gum','drink','banana','lunch','burger','phone','ink','smoke','flash','bananaPeel','plunger'];
 
-test('student props have individual mounts but share the original spicy strip finger pose',async()=>{
+test('student props share the spicy strip finger pose with independent thumbs on canisters',async()=>{
  const {studentCarryFits,servingFits}=await import('../dist/student-carry338.js');
  assert.deepEqual(Object.keys(studentCarryFits).sort(),[...items].sort());
  const original=studentCarryFits.snack.profile;
@@ -14,7 +14,10 @@ test('student props have individual mounts but share the original spicy strip fi
   Thumb:[.68065,-.07694,-.0493,.44252,.58395],
  });
  for(const [kind,fit] of Object.entries({...studentCarryFits,...servingFits})){
-  assert.equal(fit.profile,original,kind);
+  if(kind==='smoke'||kind==='flash'){
+   for(const digit of ['Index','Middle','Pinky'])assert.equal(fit.profile[digit],original[digit]);
+   assert.notDeepEqual(fit.profile.Thumb,original.Thumb);
+  }else assert.equal(fit.profile,original,kind);
   assert.ok(fit.rotation.length===3&&fit.rotation.every(Number.isFinite),kind);
   assert.ok(fit.depth>0&&Number.isFinite(fit.depth),kind);
   assert.ok(Number.isFinite(fit.viewScale)&&fit.viewScale>0,kind);

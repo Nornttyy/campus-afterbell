@@ -7,31 +7,33 @@ import {loadGeometry} from './gltf-geometry.mjs';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const names={smoke:'smoke-canister',flash:'flash-perforated-canister',ink:'ink-glass-bottle',bananaPeel:'banana-peel'};
 
-test('flash sleeve has actual apertures through to its recessed baffle',()=>{
- const prop=createDeskItem('flash');prop.updateMatrixWorld(true);
- const at=angle=>{const radial=V(Math.sin(angle),0,Math.cos(angle));const ray=new T.Raycaster(radial.clone().multiplyScalar(.13),radial.clone().negate());return ray.intersectObject(prop,true)[0]?.point.length();};
- for(let i=0;i<8;i++){
-  const hole=at((i+.5)/8*Math.PI*2),wall=at((i+.25)/8*Math.PI*2);
-  assert.ok(hole>.031&&hole<.037,`aperture ${i} is painted shut or has no baffle: ${hole}`);
-  assert.ok(wall>.041&&wall<.047,`sleeve wall ${i} missing: ${wall}`);
- }
-});
-
-test('all three flash rows reveal the inner tube, with continuous metal between neighbouring holes',()=>{
- const prop=createDeskItem('flash');
- for(const y of [-.046,0,.046])for(let i=0;i<8;i++){
+test('flash shell has two rows of four open ports and continuous metal between',()=>{
+ const prop=createDeskItem('flash'),sleeve=prop.getObjectByName('perforated-sleeve');
+ prop.updateMatrixWorld(true);
+ for(const y of [-.023,.023])for(let i=0;i<4;i++){
    for(const offset of [0,.23,.5,.77]){
-     const angle=(i+offset)*Math.PI/4,dir=V(Math.sin(angle),0,Math.cos(angle));
+     const angle=(i+offset)*Math.PI/2,dir=V(Math.sin(angle),0,Math.cos(angle));
      const origin=dir.clone().multiplyScalar(.13);origin.y=y;
-     // The strap crosses the upper seam on the +X side.
-     const target=offset===.5?prop:prop.getObjectByName('perforated-sleeve');
-     const [hit]=new T.Raycaster(origin,dir.negate()).intersectObject(target,true);
+     const [hit]=new T.Raycaster(origin,dir.negate()).intersectObject(offset===.5?prop:sleeve,true);
      assert.ok(hit,'gap in row '+y+', column '+i);
      const r=Math.hypot(hit.point.x,hit.point.z);
      if(offset===.5)assert.ok(Math.abs(r-.034)<.0003);
      else assert.ok(Math.abs(r-.0452)<.001);
    }
  }
+});
+
+test('the two-tone flash sleeve reads as olive at the base and mint towards the lever',()=>{
+ const shell=createDeskItem('flash').getObjectByName('perforated-sleeve');
+ const {color,position}=shell.geometry.attributes;
+ const hues=new Set();
+ for(let i=0;i<color.count;i++){
+   if(Math.hypot(position.getX(i),position.getZ(i))<.0451)continue;
+   const r=color.getX(i),g=color.getY(i),b=color.getZ(i);
+   if(position.getY(i)<-.001&&g>=r&&r>b)hues.add('olive');
+   if(position.getY(i)>.001&&g>b&&b>r)hues.add('mint');
+ }
+ assert.equal(hues.size,2);
 });
 
 test('canisters reuse the two meshes and rest flush on the side after a throw',()=>{

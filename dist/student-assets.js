@@ -21,7 +21,7 @@ import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-334&rev=
 import {createBedPose} from './bed-pose78.js?v=campus-334&rev=337';
 import {createMapActivityPose} from './map-activity-pose77.js?v=campus-334&rev=384';
 import * as T from './vendor/three.module.js';
-import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-334&rev=385';
+import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-334&rev=386';
 import {propContact} from './prop-assets.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-270&rev=270';
 import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=384';
@@ -75,10 +75,30 @@ const metricGrip={
  ponytail:{snack:[[.073171,.117963,-.090958],-.6],drink:[[.036152,.067442,-.066014],0],burger:[[.028923,.096505,-.083670],0],ink:[[.036282,.083803,-.050635],0]}
 };
 const metricSmallGrip={
- boy:{smoke:[[.070452,.138667,-.090442],0],flash:[[.076819,.108710,-.101287],0],phone:[[.065590,.108071,-.116576],.45]},
- girl:{smoke:[[.064968,.061000,-.074039],0],flash:[[.059902,.058719,-.067953],0],phone:[[.045670,.117387,-.081249],-.6]},
- glasses:{smoke:[[.060446,.061000,-.061745],0],flash:[[.053070,.058786,-.069772],0],phone:[[.034405,.075000,-.088908],0]},
- ponytail:{smoke:[[.037172,.061000,-.066628],0],flash:[[.042740,.063494,-.059682],0],phone:[[.032615,.101093,-.075035],-.6]}
+ boy:{phone:[[.065590,.108071,-.116576],.45]},
+ girl:{phone:[[.045670,.117387,-.081249],-.6]},
+ glasses:{phone:[[.034405,.075000,-.088908],0]},
+ ponytail:{phone:[[.032615,.101093,-.075035],-.6]}
+};
+// Positions and full XYZ rotations in the four imported left hand frames.
+// Fit the barrel across the finger pads instead of inside the palm.
+const canisterGrip={
+ boy:{
+  smoke:[[-0.02699,0.164531,-0.127319],[1.956705,-0.390599,2.025577]],
+  flash:[[-0.02903,0.163164,-0.128538],[2.323448,-0.202851,2.138615]]
+ },
+ girl:{
+  smoke:[[0.007978,0.074939,-0.124062],[2.558694,0.051645,2.370976]],
+  flash:[[0.007125,0.07532,-0.127254],[2.560701,0.036967,2.387453]]
+ },
+ glasses:{
+  smoke:[[-0.022743,0.074804,-0.111226],[-2.855199,0.354003,1.925598]],
+  flash:[[-0.027792,0.075699,-0.113527],[3.03931,0.195003,2.057926]]
+ },
+ ponytail:{
+  smoke:[[0.005339,0.070772,-0.127646],[1.927869,-0.436055,2.264201]],
+  flash:[[0.005102,0.07162,-0.131047],[1.537845,-0.672829,2.040298]]
+ },
 };
 // Each writing grip is fitted to the imported thumb/index skin, then the
 // unchanged pencil is aimed at the sloped page. These only apply alongside
@@ -104,7 +124,7 @@ function fitHeldSurface(prop,kind,variant,metric=false){
   kind='snack';
  }
  const whole=metric&&prop.userData.propAsset&&THIRD_PALM_PROFILES[variant]?.[kind];if(whole){prop.position.fromArray(whole.position);prop.rotation.fromArray(whole.rotation);return;}
- const novel=metric&&novelMetricGrip[variant]?.[kind];
+ const novel=metric&&(canisterGrip[variant]?.[kind]||novelMetricGrip[variant]?.[kind]);
  if(novel&&(!['banana','garlic'].includes(kind)||prop.userData.propAsset)){prop.position.fromArray(novel[0]);prop.rotation.fromArray(novel[1]);return;}
  const calibrated=metric&&(prop.userData.contactFit?metricGrip[variant]?.[kind]:metricSmallGrip[variant]?.[kind]);
  if(calibrated){prop.position.fromArray(calibrated[0]);prop.rotation.set(calibrated[1],Math.PI,0);return;}
