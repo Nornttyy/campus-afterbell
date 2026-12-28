@@ -2,7 +2,7 @@ import {isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
 import {presentEnergyOrb} from './workshop-orbs309.js?v=campus-309&rev=309';
 import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-300&rev=300';
 import {fitRestingHands} from './student-rest-hands184.js?v=campus-334&rev=337';
-import {useViewHandShadows} from './view-hand-shading318.js?v=campus-318&rev=363';
+import {useViewHandShadows} from './view-hand-shading318.js?v=campus-318&rev=385';
 import {useStudentHandSkin,useTeacherWristSkin} from './first-person-skin112.js?v=campus-281&rev=281';
 import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=384';
 import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
@@ -21,7 +21,7 @@ import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-334&rev=
 import {createBedPose} from './bed-pose78.js?v=campus-334&rev=337';
 import {createMapActivityPose} from './map-activity-pose77.js?v=campus-334&rev=384';
 import * as T from './vendor/three.module.js';
-import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-334&rev=362';
+import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-334&rev=385';
 import {propContact} from './prop-assets.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-270&rev=270';
 import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=384';

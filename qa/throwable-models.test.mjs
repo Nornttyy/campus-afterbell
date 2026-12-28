@@ -17,6 +17,44 @@ test('flash sleeve has actual apertures through to its recessed baffle',()=>{
  }
 });
 
+test('all three flash rows reveal the inner tube, with continuous metal between neighbouring holes',()=>{
+ const prop=createDeskItem('flash');
+ for(const y of [-.046,0,.046])for(let i=0;i<8;i++){
+   for(const offset of [0,.23,.5,.77]){
+     const angle=(i+offset)*Math.PI/4,dir=V(Math.sin(angle),0,Math.cos(angle));
+     const origin=dir.clone().multiplyScalar(.13);origin.y=y;
+     // The strap crosses the upper seam on the +X side.
+     const target=offset===.5?prop:prop.getObjectByName('perforated-sleeve');
+     const [hit]=new T.Raycaster(origin,dir.negate()).intersectObject(target,true);
+     assert.ok(hit,'gap in row '+y+', column '+i);
+     const r=Math.hypot(hit.point.x,hit.point.z);
+     if(offset===.5)assert.ok(Math.abs(r-.034)<.0003);
+     else assert.ok(Math.abs(r-.0452)<.001);
+   }
+ }
+});
+
+test('canisters reuse the two meshes and rest flush on the side after a throw',()=>{
+ for(const kind of ['flash','smoke']){
+   const a=createDeskItem(kind),b=createDeskItem(kind);
+   assert.equal(a.children.length,2);
+   for(const [i,part] of a.children.entries()){
+     assert.notEqual(part,b.children[i]);
+     assert.equal(part.geometry,b.children[i].geometry);
+     assert.equal(part.material,b.children[i].material);
+   }
+   a.visible=false;
+   assert.ok(b.visible);
+   const radius=a.userData.restRadius;
+   assert.ok(Math.abs(radius-(kind==='flash'?.047:.044))<1e-6);
+   for(const angle of [0,.43,1.07,2.81]){
+     a.rotation.set(Math.PI/2,0,angle);
+     a.position.y=radius;
+     assert.ok(Math.abs(new T.Box3().setFromObject(a,true).min.y)<1e-6);
+   }
+ }
+});
+
 test('ink has a translucent bottle surrounding a separate dark liquid volume',()=>{
  const ink=createDeskItem('ink'),smoke=createDeskItem('smoke');
  const glass=ink.children.find(m=>m.material?.isMeshPhysicalMaterial),liquid=ink.children.find(m=>m.material?.color?.getHex()===0x071b30);

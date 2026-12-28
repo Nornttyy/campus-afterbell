@@ -1,3 +1,4 @@
+import {canisterModel} from './canister-models385.js?v=campus-385&rev=385';
 import {createStudentPenGrip} from './pen-grip352.js?v=campus-352&rev=352';
 import {isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
 import {createEnergyOrb,presentEnergyOrb} from './workshop-orbs309.js?v=campus-309&rev=309';
@@ -17,7 +18,7 @@ import * as THREE from './vendor/three.module.js';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
 import {clonePropAsset,propContact} from './prop-assets.js?v=campus-83';
 import {createFirstPersonHandMotion,sampleFoodGesture,fitFirstPersonSurface,firstPersonBookContacts} from './first-person-hand-motion.js?v=campus-281&rev=341';
-import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-334&rev=362';
+import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-334&rev=385';
 export {loadPropAssets} from './prop-assets.js?v=campus-83';
 
 // Independent gameplay actors. Teacher coordinates: ground y=0, front +Z.
@@ -348,42 +349,6 @@ function phoneProp(){
   batch(group);return group;
 }
 
-function smokeProp(){
-  const group=new THREE.Group();group.name='smoke-canister';
-  const shell=mat('smokeShell','#aebbb0',.48,.25),band=mat('smokeBand','#f0d97b',.72),lid=mat('smokeLid','#4e6157',.5,.35);
-  mesh(group,new THREE.CylinderGeometry(.043,.043,.155,24,1),shell);
-  mesh(group,new THREE.CylinderGeometry(.044,.044,.040,24,1),band,[0,-.018,0]);
-  mesh(group,new THREE.CylinderGeometry(.035,.041,.020,20,1),lid,[0,.086,0]);
-  mesh(group,rounded(.020,.080,.012,.005),lid,[.026,.080,0],[1,1,1],[0,0,-.24]);
-  mesh(group,new THREE.TorusGeometry(.017,.0025,8,20),lid,[-.024,.100,0]);
-  batch(group);return group;
-}
-
-function flashProp(){
-  const group=new THREE.Group();group.name='flash-perforated-canister';
-  const metal=mat('flashBrushedSteel','#b8c2c6',.34,.82),rim=mat('flashEndCaps','#d8dedd',.27,.86),inside=mat('flashInnerBaffle','#303b40',.65,.32),lever=mat('flashLever','#59666c',.38,.75);
-  // Cut real apertures in an unwrapped sleeve, then wrap it around the baffle.
-  // Dark dots painted over the smoke body would not give the same silhouette.
-  const radius=.043,width=2*Math.PI*radius,height=.138,sleeve=new THREE.Shape();
-  sleeve.moveTo(0,-height/2);sleeve.lineTo(width,-height/2);sleeve.lineTo(width,height/2);sleeve.lineTo(0,height/2);sleeve.closePath();
-  for(let row=0;row<3;row++)for(let col=0;col<8;col++){
-    const hole=new THREE.Path();hole.absarc((col+.5)*width/8,(row-1)*.039,.0062,0,Math.PI*2,true);sleeve.holes.push(hole);
-  }
-  const shell=new THREE.ExtrudeGeometry(sleeve,{depth:.0022,bevelEnabled:false,curveSegments:8}),p=shell.attributes.position;
-  for(let i=0;i<p.count;i++){const angle=p.getX(i)/radius,r=radius+p.getZ(i);p.setXYZ(i,Math.sin(angle)*r,p.getY(i),Math.cos(angle)*r);}
-  shell.computeVertexNormals();mesh(group,shell,metal);
-  mesh(group,new THREE.CylinderGeometry(.034,.034,.140,24),inside);
-  for(const y of [-.077,.077]){
-    mesh(group,new THREE.CylinderGeometry(.047,.047,.016,32),rim,[0,y,0]);
-    mesh(group,new THREE.TorusGeometry(.043,.0022,6,32),lever,[0,y,0],[1,1,1],[Math.PI/2,0,0]);
-  }
-  mesh(group,new THREE.CylinderGeometry(.020,.026,.023,20),lever,[0,.096,0]);
-  mesh(group,rounded(.019,.095,.009,.003),lever,[.035,.052,0],[1,1,1],[0,0,-.13]);
-  mesh(group,new THREE.CylinderGeometry(.003,.003,.060,10),rim,[0,.107,0],[1,1,1],[0,0,Math.PI/2]);
-  mesh(group,new THREE.TorusGeometry(.017,.0024,8,24),rim,[-.032,.107,0]);
-  batch(group);group.userData.throwableKind='flash';return group;
-}
-
 function inkProp(){
   const group=new THREE.Group();group.name='ink-glass-bottle';
   const glass=new THREE.MeshPhysicalMaterial({color:'#365c78',roughness:.16,metalness:0,transparent:true,opacity:.47,depthWrite:false,clearcoat:.75,clearcoatRoughness:.14});
@@ -508,7 +473,7 @@ function plungerProp(){
 }
 const deskItemFactories=Object.freeze({
  plunger:plungerProp,
- foodWaste,hotpotPlate:()=>hotpotFood('plate'),hotpotBite:()=>hotpotFood('cooked'),chips:()=>printedPacket('chips'),noodles:()=>printedPacket('noodles'),snack:snackProp,phone:phoneProp,smoke:smokeProp,flash:flashProp,ink:inkProp,
+ foodWaste,hotpotPlate:()=>hotpotFood('plate'),hotpotBite:()=>hotpotFood('cooked'),chips:()=>printedPacket('chips'),noodles:()=>printedPacket('noodles'),snack:snackProp,phone:phoneProp,smoke:()=>canisterModel('smoke'),flash:()=>canisterModel('flash'),ink:inkProp,
  burger:burgerProp,banana:bananaProp,bananaPeel:()=>bananaProp(true),
  gum:gumProp,lunch:lunchProp,pen:penProp
 });

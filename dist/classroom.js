@@ -10,7 +10,7 @@ import {isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
 import {TEACHER_APPEARANCES,resolveTeacherAppearance,activeTeacherSnapshot} from './teacher-roster304.js?v=campus-337&rev=384';
 import {CARRY_LIFT,placeCarriedStudent,collarPoint,createBoardTracker,faceBoard,alignChalkInView,frameCarry,stageCarry,createCarryCuff} from './teacher-hand-pose278.js?v=campus-281&rev=317';
 import {BUS,busSight} from './bus-layout86.js?v=campus-299&rev=380';
-import {GROUND_ITEM_SCALE} from './ground-item-size191.js?v=campus-274&rev=274';
+import {GROUND_ITEM_SCALE,GROUND_ITEM_ANCHOR} from './ground-item-size191.js?v=campus-274&rev=274';
 import {deskRestSurface} from './desk-rest189.js?v=campus-281&rev=281';
 import {applyTeacherThrow} from './teacher-throw313.js?v=campus-313&rev=317';
 import {createStudentViewPose} from './student-view279.js?v=campus-300&rev=362';
@@ -29,7 +29,7 @@ import {TEXTBOOK,bookAngle,bookSpineHeight,setDeskBookReach,placeDeskPen,BOOK_PA
 import {pointingAtPot,POT_MOUTH} from './hotpot-rules94.js?v=campus-334&rev=384';
 import {setDish} from './hotpot-food94.js?v=campus-94&rev=206';
 import {CampusModelLoader} from './model-delivery93.js?v=campus-270&rev=270';
-import {looseItemView} from './field-fixtures116.js?v=campus-334&rev=384';
+import {looseItemView} from './field-fixtures116.js?v=campus-334&rev=385';
 import {broadcastBeat,broadcastScale,radioAvailable,reachesRadio} from './campus-radio93.js?v=campus-337&rev=384';
 import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=334';
 
@@ -57,7 +57,7 @@ import {createBubbleEffects} from './bubble-effects.js?v=campus-111';
 import {CAMPUS_ARTWORK_SOURCES,loadCampusArtwork,prepareEntryArtwork} from './campus-artwork.js?v=campus-249&rev=360';
 import {buildReferenceCampus} from './reference-campus.js?v=campus-334&rev=384';
 import {TEACHER_EYE_HEIGHT} from './classroom-layout.js?v=campus-334&rev=384';
-import {createRoomVariants} from './room-variants.js?v=campus-334&rev=384';
+import {createRoomVariants} from './room-variants.js?v=campus-334&rev=385';
 import {COMPUTER_GAMES,withinComputerReach} from './computer-rules55.js?v=campus-287&rev=287';
 import {createComputerScreenContent,desktopAppAtUV} from './computer-screen55.js?v=campus-287&rev=287';
 import * as THREE from './vendor/three.module.js';
@@ -65,11 +65,11 @@ import {CAMPUS_SURFACE_SOURCES,restoreOfficeBoardGrain,loadCampusSurfaces,surfac
 import {createSmokeEffects} from './smoke-effects.js?v=campus-294&rev=383';
 import {createItemOutline} from './item-outline.js?v=campus-280&rev=351';
 import {plungerPose} from './map-activity-pose77.js?v=campus-334&rev=384';
-import {createMapActivityView} from './map-activity-view77.js?v=campus-334&rev=384';
+import {createMapActivityView} from './map-activity-view77.js?v=campus-334&rev=385';
 import {dormBodyOffset,DORM_REST_VIEW} from './dorm-layout70.js?v=campus-299&rev=380';
 import {createSchoolMaterialFinish} from './school-material-finish77.js?v=campus-93&rev=212';
-import {createDeskHands,createDeskItem,FOOD_ITEM_KINDS,DESK_ITEM_KINDS,THROWABLE_ITEM_KINDS} from './game-actors.js?v=campus-334&rev=362';
-import {loadStudentAssets} from './student-assets.js?v=campus-337&rev=384';
+import {createDeskHands,createDeskItem,FOOD_ITEM_KINDS,DESK_ITEM_KINDS,THROWABLE_ITEM_KINDS} from './game-actors.js?v=campus-334&rev=385';
+import {loadStudentAssets} from './student-assets.js?v=campus-337&rev=385';
 import {CLASSROOM_PROP_SOURCES,restDeskItem} from './prop-assets.js?v=campus-83';
 import {createDrawerPickTarget,pickDrawerItem} from './drawer-picking.js?v=campus-83';
 import {loadDeskModel,loadTeacherModel} from './imported-actors.js?v=campus-337&rev=384';
@@ -1060,8 +1060,13 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
     while(thrownCanisters.length<projectiles.length){const model=new THREE.Group();for(const [kind,template]of throwableTemplates){const child=template.clone(true);child.userData.throwKind=kind;model.add(child);}scene.add(model);thrownCanisters.push(model);}
     for(let i=0;i<thrownCanisters.length;i++){
       const model=thrownCanisters[i],p=projectiles[i];model.visible=Boolean(p);if(!p)continue;
-      for(const child of model.children)child.visible=child.userData.throwKind===(p.kind||'smoke');
-      model.scale.setScalar(p.settled?GROUND_ITEM_SCALE:1);model.position.set(p.x,p.y+(p.settled?.075*(GROUND_ITEM_SCALE-1):0),p.z);model.rotation.set(p.settled?Math.PI/2:p.spinX||0,0,p.spinZ||0);
+      const kind=p.kind||'smoke';
+      for(const child of model.children)child.visible=child.userData.throwKind===kind;
+      // Physics reports the sphere centre. The resting mesh lies on its side.
+      const radius=throwableTemplates.get(kind)?.userData.restRadius??GROUND_ITEM_ANCHOR;
+      model.scale.setScalar(p.settled?GROUND_ITEM_SCALE:1);
+      model.position.set(p.x,p.y+(p.settled?radius*GROUND_ITEM_SCALE-GROUND_ITEM_ANCHOR:0),p.z);
+      model.rotation.set(p.settled?Math.PI/2:p.spinX||0,0,p.spinZ||0);
     }
     canvas.dataset.smokeDebug=JSON.stringify({projectiles:projectiles.map(p=>({id:p.id,kind:p.kind||'smoke',x:p.x,y:p.y,z:p.z,age:p.age,charge:p.charge,bounces:p.bounces,settled:p.settled,restTime:p.restTime})),clouds:(state?.smokes||[]).map(s=>({x:s.x,y:s.y,z:s.z,age:s.age,radius:s.radius,density:s.density}))});
   }
