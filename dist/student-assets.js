@@ -1,3 +1,4 @@
+import {roundStudentEyes} from './student-eyes408.js?v=campus-408&rev=408';
 import {isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
 import {presentEnergyOrb} from './workshop-orbs309.js?v=campus-309&rev=309';
 import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-300&rev=300';
@@ -152,6 +153,7 @@ export async function loadStudentAssets({corridorEntry=false}={}){
    const {fitStudentLids}=await import('./student-lids407.js?v=campus-407&rev=407');
    fitStudentLids(model.scene,variant);
   }
+  if(variant)roundStudentEyes(model.scene,variant);
   requireModelBudget(model,file);return model;
  }
  function prepare(variant){
