@@ -1,6 +1,6 @@
 import {shapeBody366} from './cast-body366.js?v=campus-366&rev=397';
 import {shapeHair366} from './cast-hair366.js?v=campus-366&rev=397';
-import {castCavities} from './cast-cavities366.js?v=campus-366&rev=402';
+import {castCavities} from './cast-cavities366.js?v=campus-366&rev=403';
 import {pupilProjection} from './eye-projection350.js?v=campus-350&rev=350';
 import {bindTeacherFace} from './workshop-teacher-face312.js?v=campus-312&rev=312';
 import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=402';
@@ -12,7 +12,7 @@ import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=4
 // radii in authored head coordinates. Lenses are a separate opaque mesh.
 const eyes={
  boy:[64.25,805,115,6.025], glasses:[64.25,802.4,110,4.2],
- girl:[62.25,804,115,8.1], ponytail:[62,807.,138.,11.68]
+ girl:[62.25,804,115,8.1], ponytail:[62,811.,132.5,11.37]
 };
 const teacherEye=[47.7,861.5,82];
 // Units are the Blender pattern coordinates, stored separately from the
@@ -54,14 +54,18 @@ function garmentShader(role){
       cloth=mix(cloth,rib,panel300(y-107.));
       cloth=mix(cloth,blue,panel300(y-118.));
     }else{
-      // The unfolded sleeve pattern runs across the upper arm at
-      // right angles to the chest. Cut the yoke in fitted bind space
-      // so the same edge crosses both pieces as the shoulders bend.
       float across=abs(skinPoint.x);
-      float arm=smoothstep(65.,151.,mix(across,x,${role==='ponytail'?'.68':'.31'}));
       float front=smoothstep(1.,45.,skinPoint.z);
       float shoulder=${male?'564.':'mix(554.,505.+min(across,67.)*.61,front)'};
-      float yoke=skinPoint.y-mix(shoulder,${role==='ponytail'?'500.':'514.'},arm);
+      ${role==='ponytail'||role==='glasses'?`
+      // The torso and upper arm overlap when seated. Measure the sleeve
+      // in its unfolded pattern so the underside cannot pick up a stray
+      // white patch from the yoke as the shoulder twists.
+      float onArm=smoothstep(109.,143.,x);
+      float fall=${role==='ponytail'?'94.':'89.'}*smoothstep(574.,624.,y);
+      float yoke=skinPoint.y-mix(shoulder,${role==='ponytail'?'549.':'561.'}-fall,onArm);`:`
+      float arm=smoothstep(65.,151.,mix(across,x,.31));
+      float yoke=skinPoint.y-mix(shoulder,514.,arm);`}
       cloth=mix(blue,white,panel300(yoke));
       cloth=mix(cloth,rib,panel300(x-287.));
       ${male?`
@@ -93,9 +97,17 @@ function schoolGlasses(source){
  pane.customProgramCacheKey=()=>source.customProgramCacheKey()+'-frosted-301';
  pane.onBeforeCompile=(shader,renderer)=>{
   source.onBeforeCompile(shader,renderer);
-  const vary='varying vec2 paneUV;\n';
+  const vary='varying vec2 paneUV; varying float frontPane;\n';
   shader.vertexShader=vary+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-   paneUV=uv-.5;`);
+   paneUV=uv-.5;`).replace('#include <project_vertex>',`#include <project_vertex>
+   // Both sides are opaque. Give the inward-facing surface its own
+   // reflected value. The two sides share a draw and a head bone.
+   #ifdef USE_SKINNING
+    vec3 paneAxis=mat3(modelViewMatrix*bindMatrixInverse*boneMatX*bindMatrix)[2];
+   #else
+    vec3 paneAxis=mat3(modelViewMatrix)[2];
+   #endif
+   frontPane=dot(normalize(paneAxis),normalize(-mvPosition.xyz));`);
   shader.fragmentShader=vary+shader.fragmentShader.replace('#include <opaque_fragment>',`
    #ifdef CAMPUS_DAY_LIGHT
     // Use the room's daylight, window bounce and any actual sun occlusion.
@@ -112,9 +124,15 @@ function schoolGlasses(source){
     float glint=1.-smoothstep(.018-spread,.018+spread,abs(offset+.138));
     float angle=smoothstep(.14,.90,abs(paneNormal.z));
     vec3 paneLight=frost*light*tint;
-    if(actorClassDay) paneLight*=vec3(1.165,1.079,1.033);
+    if(actorClassDay) paneLight*=vec3(1.134,1.064,1.021);
+    if(!actorWindowsOn&&actorCoachDeck<=0.){
+     // Translucent-looking ivory return on an opaque pane. The rim
+     // keeps its own dark material and can still be read from the side.
+     paneLight=mix(paneLight,frost*daySkyTint*vec3(1.04,1.032,.934),.49);
+    }
     paneLight+=light*(sheen*.061+glint*.018)*angle*(actorWindowsOn?1.:.38);
     outgoingLight=mix(outgoingLight,paneLight,.86);
+    outgoingLight*=mix(vec3(.334,.318,.261),vec3(1.),smoothstep(-.20,.13,frontPane));
    #endif
    #include <opaque_fragment>`);
  };
@@ -249,7 +267,7 @@ function hairLight(role,profile){
      // Diffuse charcoal on the crown with a modest warm return at the nape.
      float crownBand=smoothstep(865.,957.,p.y);
      float low=1.-smoothstep(708.,837.,p.y);
-     float fringeTop=smoothstep(34.,139.,p.z)*(1.-smoothstep(903.,964.,p.y));
+     float fringeTop=smoothstep(61.,139.,p.z)*(1.-smoothstep(903.,964.,p.y));
      outgoingLight*=.517-.059*crownBand-.082*fringeTop;
      outgoingLight+=key*(vec3(.035,.033,.027)+low*vec3(.045,.032,.018));
     `:`
@@ -271,16 +289,18 @@ function hairLight(role,profile){
    // Track arc length over the fringe instead of switching projections
    // at the temple. The two front divisions taper into the crown.
    float arc=atan(p.x+.001,p.z)*160.;
-   float base=878.+10.*smoothstep(57.,132.,-skinPoint.x)+.00050*min(arc,208.)*arc-4.3*clamp(skinPoint.x/120.,-1.,1.)*smoothstep(42.,111.,p.z);
+   float base=879.+10.*smoothstep(57.,132.,-skinPoint.x)+.00050*min(arc,208.)*arc-4.3*clamp(skinPoint.x/120.,-1.,1.)*smoothstep(42.,111.,p.z);
    float lift=clamp((p.y-base)/92.,0.,1.);
    float signedArc=sign(skinPoint.x)*arc;
-   float bend=10.*lift*lift+6.*lift;
+   float bend=8.*lift*lift+10.*lift;
    float part=min(abs(signedArc+94.-bend),abs(signedArc-16.+bend))
-              -mix(11.4,.15,lift);
+              -mix(9.6,.34,lift);
    float sideLift=clamp((p.y-base)/68.,0.,1.);
-   float split=abs(arc-(skinPoint.x<0.?184.:111.)+14.*sideLift)-mix(3.25,.3,sideLift);
-   float edgeCut=abs(arc-218.+15.*sideLift)-1.35;
-   float stroke=min(part,min(split,edgeCut));
+   float split=abs(arc-(skinPoint.x<0.?184.:111.)+14.*sideLift)-mix(4.25,.48,sideLift);
+   // The part wraps toward the ear on the lower, longer side.
+   float taper=abs(signedArc-165.-8.*sideLift)-mix(4.6,-.62,sideLift);
+   float edgeCut=abs(arc-218.+12.*sideLift)-mix(2.3,.56,sideLift);
+   float stroke=min(part,min(taper,min(split,edgeCut)));
    float aa=clamp(.54*fwidth(stroke),.62,2.9);
    float slit=1.-smoothstep(-aa,aa,stroke);
    float localRise=mix(lift,sideLift,smoothstep(93.,115.,arc));
@@ -299,24 +319,29 @@ function hairLight(role,profile){
     // sides. Stop the warm reflection where the hair turns skyward.
     float liftTop=smoothstep(889.,963.,p.y)*(1.-loose);
     vec3 tied=outgoingLight;
-    float roll=smoothstep(948.,979.,p.y)*(1.-smoothstep(-16.,72.,p.z));
-    vec3 returnLight=vec3(.058,.044,.038)*(.95-.46*liftTop);
+    float roll=smoothstep(938.,984.,p.y)*(1.-smoothstep(-38.,91.,p.z));
+    vec3 returnLight=vec3(.057,.042,.034)*(.94-.33*liftTop);
     outgoingLight*=vec3(.87,.86,.83)-vec3(.67,.58,.44)*liftTop;
-    outgoingLight+=skyLight*(returnLight+vec3(.147,.108,.065)*roll*exposed+vec3(.03,.013,.003)*edgeGlow)*(1.-castInk);
+    outgoingLight+=skyLight*(returnLight+vec3(.175,.116,.064)*roll*exposed+vec3(.03,.013,.003)*edgeGlow)*(1.-castInk);
     // Keep the light on the loose hair continuous as it curls back.
     float ball=smoothstep(-.6,.88,upHair);
-    vec3 tailLight=tied*.35+skyLight*vec3(.097,.074,.054)*(.35+.78*ball)*(1.-castInk);
+    vec3 tailLight=tied*.35+skyLight*vec3(.133,.08,.048)*(.25+.81*ball)*(1.-castInk);
     float knot=(1.-smoothstep(159.,229.,-p.z))*smoothstep(815.,882.,p.y);
-    outgoingLight=mix(outgoingLight,tailLight*(1.-.94*knot),loose);
+    outgoingLight=mix(outgoingLight,tailLight*(1.-.68*knot),loose);
     outgoingLight*=1.-.22*smoothstep(115.,143.,p.x)*(1.-smoothstep(45.,103.,p.z))*(1.-smoothstep(791.,884.,p.y));
    }else{
     outgoingLight*=1.-.22*smoothstep(865.,961.,p.y)-.08*browShadow;
+    if(!actorWindowsOn&&actorCoachDeck<=0.&&clubJacket<.5){
+     float loose=step(skinPoint.w,-1.5);
+     tieShadow*=1.-loose;
+     outgoingLight+=skyLight*vec3(.046,.032,.017)*(.36+.64*crown)*(1.-castInk);
+    }
    }
-   outgoingLight*=(1.-.965*max(slit*visible,.62*hem))*(1.-.91*tieShadow);
+   outgoingLight*=(1.-.979*max(slit*visible,.62*hem))*(1.-.79*tieShadow);
    `:role==='glasses'?`
    // The shorter inner part ends over the hinge. The longer one turns
    // at the level hem above the ear. Anchor both to the actual haircut.
-   float cutY=p.y-12.*smoothstep(-71.,-19.,p.z);
+   float cutY=p.y-10.*smoothstep(-71.,-19.,p.z);
    float rise=clamp((cutY-859.)/80.,0.,1.);
    float part=abs(p.z+12.-7.*rise*rise)-mix(3.3,1.25,rise);
    float split=abs(p.z-39.-4.*rise)-mix(4.3,.6,min(1.,rise*1.38));
@@ -328,14 +353,24 @@ function hairLight(role,profile){
    float turn=atan(p.x+.001,p.z)*160.;
    // The centre part and the two outside divisions live on the same
    // curved cap. Narrow them toward the crown, away from the hairline.
-   float mid=abs(skinPoint.x-3.+4.*rise)-mix(13.,1.2,rise);
+   float mid=abs(skinPoint.x-3.+4.*rise)-mix(10.7,1.12,rise);
    float front=min(abs(turn-109.-15.*rise*rise)-mix(7.5,.26,rise),
                    mix(40.,mid,smoothstep(86.,119.,p.z)));
    float aa=clamp(.5*fwidth(front),.5,2.5);
    seam=max(seam,(1.-smoothstep(-aa,aa,front))*(1.-smoothstep(.84,1.,rise)));
    if(actorClassDay&&clubJacket<.5){
-    float fill=smoothstep(35.,119.,p.z)*smoothstep(824.,869.,p.y);
-    outgoingLight+=skyLight*vec3(.16,.153,.149)*fill*mix(.1,1.,smoothstep(45.,129.,p.x));
+    float fill=smoothstep(34.,129.,p.z)*smoothstep(842.,916.,p.y);
+    outgoingLight+=skyLight*vec3(.082,.081,.069)*fill*mix(.34,1.,smoothstep(45.,129.,p.x))*(1.-castInk);
+    float fringeDrop=smoothstep(104.,134.,p.x)*smoothstep(21.,78.,p.z);
+    float curve=smoothstep(786.,886.,p.y)*(1.-smoothstep(886.,961.,p.y));
+    outgoingLight*=vec3(.968,.971,.931)*(1.-.20*fringeDrop*curve);
+   }else if(!actorWindowsOn&&actorCoachDeck<=0.&&clubJacket<.5){
+    float skyward=smoothstep(757.,963.,p.y)*(.57+.43*exposed);
+    // The outdoor highlight belongs to the upper fringe. A weak
+    // return at the back keeps the nape distinct from the lit scalp.
+    float rear=1.-smoothstep(-73.,112.,p.z);
+    outgoingLight+=skyLight*vec3(.218,.186,.136)*(.228+skyward)*(1.-castInk)*(1.-.53*rear);
+    outgoingLight*=1.-vec3(.15,.26,.21)*rear;
    }
    outgoingLight*=1.-.966*seam;
    `:role==='girl'?`
@@ -440,6 +475,11 @@ function complexionShader(shader,role,profile){
       if(pattern300.y*640.<100.&&clubJacket<.5)
        outgoingLight*=mix(vec3(1.),vec3(.22,.37,.354),step(diffuseColor.r,diffuseColor.g*.48));
      }
+     ${role==='glasses'||role==='ponytail'?`
+     if(!actorWindowsOn&&actorCoachDeck<=0.){
+      blueLight=mix(blueLight,bounce*vec3(.005,.321,.792),.32);
+      whiteLight=mix(whiteLight,bounce*vec3(.762,.721,.671),.32);
+     }`:''}
      outgoingLight=mix(outgoingLight,blueLight,blue*school);
      outgoingLight=mix(outgoingLight,whiteLight,ivory*school);
      ${role==='boy'||role==='glasses'?`
@@ -552,20 +592,20 @@ function complexionShader(shader,role,profile){
       float upper=smoothstep(-.18,.59,delta.y)*front;
       float root=(1.-smoothstep(.01,.069,abs(eyelid-1.025)))*upper;
       pigments*=1.-vec3(.097,.179,.151)*root;
-      float earEdge=smoothstep(117.,141.,p.x)*(1.-smoothstep(23.,49.,p.z))*smoothstep(733.,816.,p.y);
+      float earEdge=smoothstep(128.,151.,p.x)*(1.-smoothstep(23.,49.,p.z))*smoothstep(733.,816.,p.y);
       pigments*=1.-vec3(.13,.16,.15)*earEdge;
       // The ear ends just beneath the lock. A narrow shadow at its
       // attachment keeps the lobe distinct from the side of the jaw.
       float underLock=smoothstep(125.,152.,p.x)*(1.-smoothstep(158.,180.,p.x))*
         smoothstep(725.,782.,p.y)*(1.-smoothstep(810.,839.,p.y))*smoothstep(-8.,28.,p.z);
-      pigments*=1.-underLock*vec3(.48,.69,.72);
+      pigments*=1.-underLock*vec3(.247,.464,.486);
       pigments*=1.-rollOff*vec3(.08,.14,.165)*(.46+.54*smoothstep(-.7,.25,delta.y));
-      outgoingLight*=vec3(.92,1.015,1.02);
-      outgoingLight+=skyLight*vec3(.279,.148,.064)*(.60+1.03*sidePlane)*exposedFace;
-      outgoingLight*=1.-vec3(.127,.242,.291)*(1.-smoothstep(676.,756.,p.y));
+      outgoingLight*=vec3(.992,.935,.748);
+      outgoingLight+=skyLight*vec3(.285,.148,.045)*(.69+1.17*sidePlane)*exposedFace;
+      outgoingLight*=1.-vec3(.084,.124,.146)*(1.-smoothstep(661.,733.,p.y));
       `:`
-      pigments=mix(pigments,vec3(1.),.51*exposedFace);
-      outgoingLight*=vec3(.93,1.054,1.078);
+      pigments=mix(pigments,vec3(1.),.496*exposedFace);
+      outgoingLight*=vec3(.924,1.027,.987);
       float fold=1.-smoothstep(.22,1.2,length(vec2((p.z-13.)/17.,(p.y-771.)/28.)));
       fold*=smoothstep(141.,156.,p.x)*(1.-smoothstep(162.,186.,p.x));
       outgoingLight*=1.-vec3(.15,.32,.39)*fold;
@@ -573,7 +613,7 @@ function complexionShader(shader,role,profile){
       float inset=smoothstep(112.,135.,p.x)*(1.-smoothstep(137.,157.,p.x))*
         smoothstep(692.,740.,p.y)*(1.-smoothstep(29.,49.,p.z));
       pigments*=1.-vec3(.27,.4,.41)*inset;
-      outgoingLight+=skyLight*vec3(.292,.208,.122)*(.61+.39*exposedFace);
+      outgoingLight+=skyLight*vec3(.255,.214,.143)*(.61+.39*exposedFace);
       float earBack=(1.-smoothstep(-22.,26.,p.z))*smoothstep(75.,108.,p.x)*(1.-smoothstep(126.,153.,p.x));
       // Width, not camera angle, places the soft shadow at the root
       // of the ear. It fades before the lobe reaches the outer rim.
@@ -582,16 +622,37 @@ function complexionShader(shader,role,profile){
       float contact=smoothstep(113.,137.,p.x)*(1.-smoothstep(145.,177.,p.x))
         *(1.-smoothstep(-19.,9.,p.z))*smoothstep(693.,738.,p.y);
       float earTop=smoothstep(744.,791.,p.y)*smoothstep(130.,149.,p.x)*(1.-smoothstep(156.,187.,p.x))*(1.-smoothstep(18.,48.,abs(p.z)));
-      outgoingLight*=1.-.24*earBack-.18*join-.16*contact-.29*earTop;
-      outgoingLight+=skyLight*vec3(.305,.145,.086)*forehead;
+      outgoingLight*=1.-.18*earBack-.117*join-.212*contact-.261*earTop;
+      outgoingLight+=skyLight*vec3(.267,.173,.107)*forehead;
       outgoingLight*=1.-vec3(.046,.084,.111)*smoothstep(101.,149.,p.x)
         *(1.-smoothstep(13.,54.,p.z))*smoothstep(665.,711.,p.y);
       float lower=smoothstep(624.,654.,p.y)*(1.-smoothstep(683.,725.,p.y));
-      outgoingLight+=skyLight*vec3(.112,.061,.027)*lower;
+      outgoingLight+=skyLight*vec3(.138,.086,.049)*lower;
+      // The nape casts a soft band down the exposed skin behind the ear.
+      float rearPlane=1.-smoothstep(-60.,-2.,p.z);
+      float nape=smoothstep(636.,716.,p.y)*rearPlane;
+      pigments*=1.-nape*vec3(.29,.39,.43);
       `}`:''}
       // A shallow red return from the cheeks lights the neck below.
       outgoingLight+=vec3(.118,.071,.051)*skyLight*throat;
      }
+     ${role==='ponytail'||role==='glasses'?`
+     if(!actorWindowsOn&&actorCoachDeck<=0.&&clubJacket<.5){
+      // Skylight does not disappear when the wearer turns away from the sun.
+      float openShade=smoothstep(605.,702.,p.y)*(1.-.71*throat)*(1.-castInk);
+      outgoingLight+=skyLight*vec3(.464,.364,.204)*openShade*(1.-.50*skinWrap);
+      pigments=mix(pigments,vec3(1.),.22*openShade);
+      float napeShade=(1.-smoothstep(-44.,38.,p.z))*smoothstep(625.,712.,p.y);
+      outgoingLight*=1.-vec3(.095,.204,.268)*napeShade;
+     }`:''}
+     ${role==='glasses'?`
+     if(clubJacket<.5){
+      // Penumbra below both lens rims, projected in head space.
+      float ring=length((p.xy-vec2(67.,794.))/vec2(57.,54.));
+      float rimShade=smoothstep(41.,88.,p.z)*(1.-smoothstep(.52,1.29,ring));
+      float bridge=(1.-smoothstep(10.,25.,p.x))*(1.-smoothstep(4.,22.,abs(p.y-796.)));
+      pigments*=1.-vec3(.23,.33,.393)*max(rimShade,bridge*smoothstep(51.,99.,p.z));
+     }`:''}
     #endif`}
     ${role==='girl'?`
     // Contact follows the white when the head turns. The lower cheek
@@ -642,7 +703,7 @@ function complexionShader(shader,role,profile){
      float r2=dot(rim,rim);
      float outer=smoothstep(.68,.89,rim.x);
      float edge=smoothstep(.84-.104*outer,.968-.068*outer,r2)*smoothstep(-.19,.38,rim.y);
-     shell*=vec3(.991,.958,1.035)*(1.-vec3(.56,.76,.76)*edge);`:''}`}
+     shell*=vec3(.991,.958,1.035)*(1.-vec3(.161,.284,.258)*edge);`:''}`}
      eyeLight=mix(eyeLight,shell,.90);
     }`}
     outgoingLight=mix(outgoingLight,diffuseColor.rgb*eyeLight,
@@ -898,7 +959,7 @@ export function prepareCast300(model){
      float d=length(pupilRay300);
      ${role==='ponytail'?`
      #ifdef CAMPUS_DAY_LIGHT
-      if(actorClassDay&&clubJacket<.5)d=length(pupilRay300*vec2(.877,1.064));
+      if(actorClassDay&&clubJacket<.5)d=length(pupilRay300*vec2(.877,1.093));
      #endif`:''}
      ${role==='girl'?`
      #ifdef CAMPUS_DAY_LIGHT
