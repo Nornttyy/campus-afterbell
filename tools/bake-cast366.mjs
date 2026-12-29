@@ -75,6 +75,40 @@ function bake(mesh,role,palm=false){
   }
   return w ? .72*v+.28*sum/w:v;
  });
+ // On the school uniforms, bridge duplicate vertices along colour cuts.
+ // Dampen isolated occlusion peaks that reach across large shoulder faces.
+ // This is done once at export. Retain the original hand, shoe and head bakes.
+ if(pattern&&!palm&&role!=='male'){
+  const groups=new Map(),at=[];
+  for(let i=0;i<pts.length;i++){
+   if(!neighbors[i].size||pattern.getW(i)<=0||pts[i].y<140)continue;
+   const key=pts[i].toArray().join(',');
+   if(!groups.has(key))groups.set(key,{ids:[],near:new Set(),n:new Vector3(),value:0});
+   const g=groups.get(key);
+   at[i]=g;
+   g.ids.push(i);
+   g.n.add(new Vector3().fromBufferAttribute(normal,i));
+   g.value+=Math.min(filtered[i],.45);
+  }
+  for(const g of groups.values()){
+   g.n.normalize();
+   g.value/=g.ids.length;
+   for(const i of g.ids)for(const k of neighbors[i])if(at[k]&&at[k]!==g)g.near.add(at[k]);
+  }
+  for(let pass=0;pass<4;pass++){
+   for(const g of groups.values()){
+    let sum=0,total=0;
+    for(const b of g.near){
+     const d2=pts[g.ids[0]].distanceToSquared(pts[b.ids[0]]);
+     const w=(.22+.78*Math.max(0,g.n.dot(b.n)))/(1+d2/1764);
+     sum+=w*b.value;total+=w;
+    }
+    g.next=(.68*g.value+sum)/(.68+total);
+   }
+   for(const g of groups.values())g.value=g.next;
+  }
+  for(const g of groups.values())for(const i of g.ids)filtered[i]=g.value;
+ }
  // Split seams must keep identical visibility on both sides.
  const same=new Map();
  return filtered.map((v,i)=>{

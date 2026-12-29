@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=397';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=398';
 import {buildWorkshopHair} from './workshop-hair310.js?v=campus-310&rev=310';
 import {paintWorkshopFace,workshopFace} from './workshop-face310.js?v=campus-310&rev=350';
 
@@ -102,6 +102,36 @@ function schoolEyes(source,unit,role){
    normals.push(nx/length,ny/length,nz/length);
   }
   indices.push(ids.get(i));
+ }
+ // The classroom sockets share the skin edge. In the workshop they sit
+ // over a different face. Roll the cut edge behind it to close both temples.
+ if(role==='girl'){
+  const border=new Map();
+  for(let i=0;i<indices.length;i+=3){
+   for(let j=0;j<3;j++){
+    const a=indices[i+j],b=indices[i+(j+1)%3];
+    if(!border.delete(b+','+a))border.set(a+','+b,[a,b]);
+   }
+  }
+  let rim=Array.from(border.values());
+  for(const [shrink,depth] of [[.992,2],[.971,3],[.92,4],[.85,5]]){
+   const next=new Map(),loop=[];
+   for(const [a,b] of rim){
+    for(const id of [a,b])if(!next.has(id)){
+     const x=points[id*3],y=points[id*3+1],z=points[id*3+2];
+     const dx=x-Math.sign(x)*64,dy=y-776;
+     const factor=shrink;
+     next.set(id,points.length/3);
+     points.push(x+dx*(factor-1),y+dy*(factor-1),z-depth);
+     const nz=.95-depth*.32,len=Math.hypot(dx/45,dy/44,nz);
+     normals.push(dx/45/len,dy/44/len,nz/len);
+    }
+    const c=next.get(a),d=next.get(b);
+    indices.push(b,a,c,b,c,d);
+    loop.push([c,d]);
+   }
+   rim=loop;
+  }
  }
  const geo=new T.BufferGeometry();
  geo.setAttribute('position',new T.Float32BufferAttribute(points,3));
