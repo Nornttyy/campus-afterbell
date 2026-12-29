@@ -1,22 +1,22 @@
-import {createCleanupView} from './cleanup-view215.js?v=campus-334&rev=393';
+import {createCleanupView} from './cleanup-view215.js?v=campus-334&rev=394';
 import {createBusRoom} from './bus-room86.js?v=campus-299&rev=390';
 import {createPoolRoom} from './pool-room.js?v=campus-299&rev=390';
 import {VisibleGroup} from './visible-group158.js?v=campus-117&rev=158';
-import {mountCooler} from './field-fixtures116.js?v=campus-334&rev=393';
-import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-334&rev=393';
-import {createUpperFloorView} from './upper-floor-view85.js?v=campus-334&rev=393';
+import {mountCooler} from './field-fixtures116.js?v=campus-334&rev=394';
+import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-334&rev=394';
+import {createUpperFloorView} from './upper-floor-view85.js?v=campus-334&rev=394';
 import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=390';
-import {createDormRoom} from './dorm-room70.js?v=campus-299&rev=393';
-import {createPlaygroundRoom} from './playground-room70.js?v=campus-334&rev=393';
+import {createDormRoom} from './dorm-room70.js?v=campus-299&rev=394';
+import {createPlaygroundRoom} from './playground-room70.js?v=campus-334&rev=394';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=390';
-import {createHotpotRoom} from './hotpot-room70.js?v=campus-334&rev=393';
+import {createHotpotRoom} from './hotpot-room70.js?v=campus-334&rev=394';
 import {placeFurniture67,hasComputer67,MONITOR67} from './furniture-assets67.js?v=campus-99';
 import * as T from './vendor/three.module.js';
-import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-334&rev=393';
-import {buildLaptop55,buildComputerDrawer55,computerDrawerMaterials} from './computer-hardware55.js?v=campus-334&rev=393';
+import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-334&rev=394';
+import {buildLaptop55,buildComputerDrawer55,computerDrawerMaterials} from './computer-hardware55.js?v=campus-334&rev=394';
 import {createComputerChair} from './computer-chair273.js?v=campus-273&rev=330';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
-import {CLASSROOM,SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,BOARD,LAB_LAPTOP,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-334&rev=393';
+import {CLASSROOM,SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,BOARD,LAB_LAPTOP,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-334&rev=394';
 // Static baking puts the divider strips and writing surface in workstation
 // coordinates. Reuse those coordinates across all instances and seat layouts.
 function labBounce(material,desk,imported=false){
@@ -265,6 +265,25 @@ export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeS
   }
   for(const[id,chair]of chairs)chair.visible=active.has(id);for(const s of seats){const station=stations.get(s.id);if(!station)continue;const yaw=s.yaw||0,height=floorHeight(s.deskX,s.deskZ,currentMap);station.position.set(s.deskX,height,s.deskZ);station.rotation.y=yaw;const chair=chairs.get(s.id);chair.position.set(s.deskX-Math.sin(yaw)*.78,height,s.deskZ-Math.cos(yaw)*.78);chair.rotation.y=yaw;chair.updateMatrix();}}
  setSeats(seats);
+ // A linear radial intensity profile modulates the existing shadowed
+ // spotlight. One small lookup, shared by all views, no fullscreen pass.
+ let reflector=null;
+ function patrolProfile(){
+  if(reflector)return reflector;
+  const n=96,values=new Uint8Array(n*n*4);
+  for(let i=0;i<n*n;i++){
+   const u=(2*(i%n)+1)/n-1,v=(2*Math.floor(i/n)+1)/n-1;
+   const radius2=u*u+v*v;
+   const strength=.21+.79*Math.exp(-3.35*radius2);
+   values.fill(Math.round(255*strength),4*i,4*i+3);
+   values[4*i+3]=255;
+  }
+  reflector=new T.DataTexture(values,n,n);
+  reflector.name='dorm-reflector';
+  reflector.magFilter=reflector.minFilter=T.LinearFilter;
+  reflector.needsUpdate=true;
+  return reflector;
+ }
  const light=new T.SpotLight('#fff4d5',75,17,.43,.65,1.4);light.castShadow=true;light.shadow.mapSize.set(512,512);light.shadow.bias=-.001;scene.add(light,light.target);light.visible=false;
  // Faint spill from the high windows in the outage room (BV1LsWj6eEEU
  // 12:20). Use the middle of the two outer pairs of bays. Each falloff
@@ -306,14 +325,16 @@ export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeS
    if(kind==='playground'&&!fieldRadio)fieldRadio=mountFieldRadio(active.group,radioTools);
    if(kind==='playground'&&!coolers.length)coolers=active.layout.coolers.map((cart,id)=>mountCooler(active.group,radioTools,cart,id,active.cartPrint));
    windowSpill.visible=kind==='night';
-   // A tighter, more neutral beam for the dorm. The corridor between
-   // bunks needs a readable centre at range, without lighting both rows.
+   // The handheld beam has a small core and a long penumbra. Keep the
+   // outage classroom's eye-mounted torch independent of this profile.
    const patrol=kind==='dorm';
-   light.color.set(patrol?'#fff7ea':'#fff4d5');
-   light.angle=patrol?.36:.43;
-   light.penumbra=patrol?.54:.65;
-   light.decay=patrol?1.12:1.4;
-   light.intensity=patrol?56:75;
+   light.map=patrol?patrolProfile():null;
+   light.color.set(patrol?'#fff4e4':'#fff4d5');
+   light.angle=patrol?.426:.43;
+   light.penumbra=patrol?.93:.65;
+   light.decay=patrol?.905:1.4;
+   light.intensity=patrol?66:75;
+   light.shadow.normalBias=patrol?.008:0;
    upper.setMap(map);group.visible=kind==='computer';light.visible=kind==='night'||kind==='dorm';setSeats(seats);syncLab();
   },
   update(state,dt=0){
@@ -328,7 +349,23 @@ export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeS
     else active.update(state||{},dt);
    }
    screenContent?.update(state,group.visible?activeScreens:emptyScreens,group.visible?teacherScreen:null,officeScreens);
-   if(light.visible){const t=state?.teacher||{x:BOARD.x,z:BOARD.z,yaw:Math.PI},pitch=state?.role==='teacher'?state.player.pitch:(t.pitch??.08),height=TEACHER_EYE_HEIGHT+floorHeight(t.x,t.z,state?.map);light.position.set(t.x,height,t.z);light.target.position.set(t.x+Math.sin(t.yaw)*6,height-Math.tan(pitch)*6,t.z+Math.cos(t.yaw)*6);}
-  },dispose(){windowSpill.removeFromParent();radio.dispose();upper.dispose();for(const slot of Object.values(rooms)){slot.view?.dispose();slot.root.removeFromParent();}screenContent?.dispose();hardwareBatch?.dispose();chairModel?.dispose();labMonitorGeometry?.dispose();screenGeo?.dispose();cableGeometry?.dispose();laptop?.screen.geometry.dispose();light.shadow.map?.dispose();}
+   if(light.visible){
+    const t=state?.teacher||{x:BOARD.x,z:BOARD.z,yaw:Math.PI};
+    const pitch=state?.role==='teacher'?state.player.pitch:(t.pitch??.08);
+    const height=TEACHER_EYE_HEIGHT+floorHeight(t.x,t.z,state?.map);
+    const sx=Math.sin(t.yaw),sz=Math.cos(t.yaw);
+    if(currentMap==='dorm'){
+     // In the camera basis, a torch below and to the left throws a
+     // visible shadow beyond each post. Converge on the aisle at 3 m.
+     const cp=Math.cos(pitch),sp=Math.sin(pitch);
+     const forward=.20*cp-.14*sp;
+     light.position.set(t.x+.12*sz+forward*sx,height-.14*cp-.20*sp,t.z-.12*sx+forward*sz);
+     light.target.position.set(t.x+3*cp*sx,height-3*sp,t.z+3*cp*sz);
+    }else{
+     light.position.set(t.x,height,t.z);
+     light.target.position.set(t.x+sx*6,height-Math.tan(pitch)*6,t.z+sz*6);
+    }
+   }
+  },dispose(){windowSpill.removeFromParent();radio.dispose();upper.dispose();for(const slot of Object.values(rooms)){slot.view?.dispose();slot.root.removeFromParent();}screenContent?.dispose();hardwareBatch?.dispose();chairModel?.dispose();labMonitorGeometry?.dispose();screenGeo?.dispose();cableGeometry?.dispose();laptop?.screen.geometry.dispose();reflector?.dispose();light.shadow.map?.dispose();}
  };
 }

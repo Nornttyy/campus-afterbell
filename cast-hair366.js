@@ -16,8 +16,9 @@ function contour(role,tail,x,y,z){
   // and let the temples taper instead of raising each spike straight up.
   const front=ramp(96,150,z),top=ramp(913,976,y);
   const crest=Math.max(0,y-967)*front;
-  return [x*(1-.038*top*front),y+(11-18*front)*top-.20*crest,
-   z+top*front*(7+.17*crest)-4*top*(1-front)];
+  const lift=top*front*ramp(121,168,z);
+  return [x*(1-.026*top*front),y+(7-14*front)*top-.20*crest+lift*8,
+   z+top*front*(7+.17*crest)+lift*5-4*top*(1-front)];
  }
  if(role==='male'){
   // Break up both edges of the crew cut, preserving the ear and brow line.
@@ -37,8 +38,10 @@ function contour(role,tail,x,y,z){
   const curtain=ramp(87,140,a)*(1-ramp(798,903,y));
   const side=1-ramp(8,107,Math.abs(z));
   const fringe=ramp(108,139,z)*(1-ramp(883,939,y));
-  return [x+Math.sign(x)*curtain*((7+7*side)*(.77+.23*ramp(684,753,y))),
-   y+curtain*(3+5*side)-fringe*(1.7+.021*a)-4*ramp(955,985,y),
+  // A straighter side panel with the tips turned in under the ears.
+  const tip=1-ramp(669,730,y);
+  return [x+Math.sign(x)*curtain*((9+5*side)*(.83+.17*ramp(684,753,y))-6*tip),
+   y+curtain*(5+4*side)-fringe*(1.7+.021*a)-5*ramp(924,985,y),
    z+curtain*3+fringe*3];
  }
  // Continue the existing locks into the rounded crown. The root of each

@@ -1,8 +1,8 @@
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import * as T from './vendor/three.module.js';
 import {liftPlan as plan} from './campus-ends.js?v=campus-101&rev=380';
-import {campusFloor,ELEVATOR_ENABLED} from './classroom-layout.js?v=campus-334&rev=393';
-import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-334&rev=393';
+import {campusFloor,ELEVATOR_ENABLED} from './classroom-layout.js?v=campus-334&rev=394';
+import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-334&rev=394';
 
 // Local axes follow the school end rooms. The station docks the entire cabin,
 // including its controls and landing frame, in the same orientation.

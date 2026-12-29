@@ -3,7 +3,7 @@ import * as T from './vendor/three.module.js';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=390';
 import {SERVING_SOLIDS} from './upper-floors85.js?v=campus-296&rev=296';
 import {toiletPlanForSeats,TOILET_STALL_SIZE,stallPoint} from './toilet-layout70.js?v=campus-299&rev=390';
-import {CLASSROOM,CLASS_TURN,PODIUM,CORRIDOR,OFFICE,teachingRoomHeight,hasWideCourtyard,floorTiles} from './classroom-layout.js?v=campus-334&rev=393';
+import {CLASSROOM,CLASS_TURN,PODIUM,CORRIDOR,OFFICE,teachingRoomHeight,hasWideCourtyard,floorTiles} from './classroom-layout.js?v=campus-334&rev=394';
 // The three colour channels store window bounce near the floor, window bounce
 // at eye height, and light near the suspended tubes in each room. One bilinear
 // lookup covers the architecture on both desktop and touch devices.
@@ -467,7 +467,7 @@ const finishes={
        grain=texture2D(map,p88.xz*.068+vec2(.31,.66),3.4).rgb-vec3(.447,.425,.375);
       #endif
       float dark=1.-smoothstep(-.18,-.02,dot(fleck,vec3(.27,.60,.13)));
-      float stone=mix(.125,.57,dark)+.14*chip;
+      float stone=mix(.29,.68,dark)+.17*chip;
       float ochre=smoothstep(.072,.157,fleck.r-fleck.b);
       diffuseColor.rgb=max(vec3(.07),cement+fleck*stone+grain*.26+vec3(.14,.081,-.096)*ochre);
      }else diffuseColor.rgb=max(vec3(.065),cement+fleck*(mix(.155,.38,sizeContrast)+.095*chip));
@@ -830,7 +830,11 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[],
        ${finish==='floor'?`
         // The corridor provides a second, gentler strip of light.
         float hallReturn=1.-smoothstep(.52,2.30,${f(CLASSROOM.maxX)}-p88.x);
-        returnedLight=mix(vec3(.86,.862,.84),vec3(.685,.71,.732),inner);
+        // The narrow strip below the sill is in shadow even though
+        // the actual sun beam farther inside is bright.
+        float underSill=1.-smoothstep(1.28,4.30,p88.x-${f(CLASSROOM.minX)});
+        returnedLight=mix(vec3(.745,.758,.746),vec3(.653,.663,.65),inner);
+        returnedLight*=1.-.56*underSill;
         returnedLight+=vec3(.315,.305,.280)*hallReturn;
         // Only bounced light is occluded by the desk and seat above.
         // The grazing return of the stone remains softer than the overhead
@@ -852,9 +856,9 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[],
         // Rough aggregate diffuses the return with distance, so the
         // far wall stays distinct from the edge of the direct beam.
         float reach=1.-smoothstep(3.,6.,length(vViewPosition));
-        fill*=1.+.32*smoothstep(.714,.850,grazing)*reach;
+        fill*=1.+.235*smoothstep(.714,.850,grazing)*reach;
         returnedLight*=mix(vec3(1.62,1.647,1.435),vec3(1.74,1.562,1.488),openFloor)*fill;
-        reflectedLight.directDiffuse*=mix(.43,.285,openFloor);
+        reflectedLight.directDiffuse*=mix(.43,.285,openFloor)*(1.-.39*underSill);
         reflectedLight.directSpecular*=.16;
         // Rough stone picks up a broad, faint reflection of the side
         // windows. Project the eye ray onto the glass independently of the
@@ -874,10 +878,13 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[],
          // A satin top scatters the beam into the grain. Preserve the
          // difference between a sunlit desk and an adjacent white page.
          float upward=smoothstep(-.25,.80,dot(normal,viewMatrix[1].xyz));
-         returnedLight*=mix(1.06,1.27,upward);
+         returnedLight*=mix(.92,1.13,upward);
          reflectedLight.directDiffuse*=vec3(.79,.745,.66);
          reflectedLight.directSpecular*=.72;
         }
+       `:finish==='wall'?`
+        float baseStrip=smoothstep(.03,1.15,p88.y);
+        returnedLight*=vec3(1.00,.955,.89)*mix(.80,1.,baseStrip);
        `:finish==='ceiling'?`
         returnedLight=mix(returnedLight,vec3(1.01,.98,.96),.37);
        `:''}
@@ -959,7 +966,8 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[],
        float insidePane=vanish.x*vanish.y;
        float pane=textureLod(campusWindow94,glassUv,clamp(1.45+reach*.26,1.5,4.5)).r*insidePane;
        float along=abs(ray.x)*.46+.54;
-       float coat=west*pane*(dayRoom ? .235+.275*glancing : .23+.45*glancing);
+       float coat=west*pane*(dayRoom ? .112+.183*glancing : .23+.45*glancing);
+       if(dayRoom)outgoingLight*=mix(vec3(.95,.89,.79),vec3(1.,.87,.61),topFace);
        // Round the thin pressed lip with a glancing highlight just before
        // it turns down into the darker amber edge.
        float rim=smoothstep(.14,.62,topFace)*(1.-smoothstep(.64,1.,topFace));

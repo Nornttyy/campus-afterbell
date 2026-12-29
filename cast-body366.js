@@ -29,9 +29,10 @@ function fit(target,x,y,z,cut,torso){
  }
  // Lift the lower jaw slightly towards the mouth, fading out before
  // the collar and the eye rims. Keep all mouth layers on the same curve.
- if(cut===cuts.boy && y>612){
-  const lift=13*ease(614,652,y)*(1-ease(661,745,y))*ease(10,77,z);
-  return target.set(x,y+lift,z);
+ if((cut===cuts.boy||cut===cuts.girl) && y>612){
+  const lift=(cut===cuts.boy?13:10)*ease(614,652,y)*(1-ease(661,745,y))*ease(10,77,z);
+  const cheek=ease(643,684,y)*(1-ease(700,745,y))*ease(42,99,w);
+  return target.set(x*(1+.052*cheek),y+lift,z);
  }
  // Fade the refit in the folds compressed by the hip and shoulder
  // joints. Open jackets crease higher than the zipped uniforms.
@@ -46,8 +47,11 @@ function fit(target,x,y,z,cut,torso){
  const chest=ease(382,541,y)*(1-ease(584,625,y))*torso*ease(55,95,w);
  const leg=ease(127,202,y)*(1-ease(297,343,y));
  const waist=ease(314,365,y)*(1-ease(394,508,y))*torso;
+ // Let the jacket hang over the waistband. Leave the chair contact,
+ // shoulder seam and reaching sleeves at the authored coordinates.
+ const drape=torso*ease(312,394,y)*(1-ease(475,595,y));
  return target.set(x*(1+cut.chest*chest+cut.leg*leg-.028*waist),
-  y+cut.hem*hem+cut.shoulder*shoulder,z*(1-.050*waist+.024*leg)).lerp(rest.set(x,y,z),retain);
+  y+cut.hem*hem+cut.shoulder*shoulder,z*(1-.012*waist+.024*leg+.116*drape)).lerp(rest.set(x,y,z),retain);
 }
 
 export function shapeBody366(geometry,role,unit){
@@ -61,7 +65,7 @@ export function shapeBody366(geometry,role,unit){
  const h=.05;
  for(let i=0;i<p.count;i++){
   const x=p.getX(i)/unit,y=p.getY(i)/unit,z=p.getZ(i)/unit;
-  if(y<123||(adult?y>694||Math.abs(x)>=146:y>(cut===cuts.boy?746:638)))continue;
+  if(y<123||(adult?y>694||Math.abs(x)>=146:y>(cut===cuts.boy||cut===cuts.girl?746:638)))continue;
   // The students' sleeves already hang down in bind space. Identify
   // them by the unbent cutting pattern, independently of wrist height.
   const patternX=cloth?.getW(i)>0?Math.abs(640*cloth.getX(i)-320):Math.abs(x);
