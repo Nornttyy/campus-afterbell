@@ -81,13 +81,18 @@ function paintedTexture(kind){
  if(typeof document==='undefined')return null;
  const printFile={station:'./assets/posters/station190.webp',icecart:'./assets/posters/icecart190.webp',advance:'./assets/posters/advance190.webp',sun:'./assets/posters/sun190.webp',exercise:'./assets/posters/exercise190.webp',campus:'./assets/posters/campus190.webp',rules:'./assets/posters/rules190.webp',sports:'./assets/posters/playground-sports73-lossless93.webp','vending-shelf':'./assets/materials/playground-vending84.webp',campaigns:'./assets/posters/athletics-meet91.webp'}[kind];
  if(printFile){
-  const map=new T.TextureLoader().load(new URL(printFile,import.meta.url).href);
+  let preview=false;
+  const map=new T.TextureLoader().load(new URL(printFile,import.meta.url).href,full=>{
+   // The renderer allocates immutable storage when it first sees the mip.
+   // Drop that allocation before the larger print reaches the same Texture.
+   if(preview){preview=false;full.dispose();full.needsUpdate=true;}
+  });
   if(map){map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;}
   // Keep the loader's Texture and its UVs, even through a layout change.
   // A cached full resolution image always wins the race against the small one.
   if(map&&printMip[kind]&&typeof Image!=='undefined'&&!map.image){
    const small=new Image();
-   small.onload=()=>{if(!map.image){map.image=small;map.needsUpdate=true;}};
+   small.onload=()=>{if(!map.image){preview=true;map.image=small;map.needsUpdate=true;}};
    small.src='data:image/webp;base64,'+printMip[kind];
   }
   return map||null;

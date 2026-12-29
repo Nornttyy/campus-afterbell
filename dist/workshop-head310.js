@@ -87,21 +87,24 @@ function eyeWrap(part){
 // a little lower to clear the new hairline while retaining its depth.
 function schoolEyes(source,unit,role){
  const {position,normal,uv}=source.attributes,ids=new Map(),points=[],normals=[],indices=[];
- const cy={boy:805,girl:804,ponytail:821.5}[role],cx={boy:64.25,girl:62.25,ponytail:61.5}[role];
+ const cy={boy:805,girl:804,ponytail:826.1}[role],cx={boy:64.25,girl:62.25,ponytail:59.2}[role];
  // The workshop face has round sockets. Restore the height of the
  // shell fitted to the school bob's shallower eyelids before recentering.
  // Centre the revised classroom eyes on the original workshop sockets.
  // Undo the taller upper arch and extra depth of the ponytail's domes.
  const pony=role==='ponytail';
  const height=role==='girl'?1/.93:pony?.93:1;
- const width=pony?1.04:1,depth=pony?1/1.196:1;
+ // Fit the school shell back to the workshop's round socket. Account
+ // for the forward rim and keep its projection in front of the cheek.
+ const width=pony?1.075:1,depth=pony?1/1.196:1;
+ const baseZ=pony?108.4:100;
  for(const i of source.index.array){
   if(uv.getY(i)<=.5)continue;
   if(!ids.has(i)){
    ids.set(i,points.length/3);
    const x=position.getX(i)/unit,z=position.getZ(i)/unit;
    points.push(Math.sign(x)*(64+(Math.abs(x)-cx)*width),
-    776+(position.getY(i)/unit-cy)*height,96+(z-100)*depth);
+    776+(position.getY(i)/unit-cy)*height,96+(z-baseZ)*depth);
    const nx=normal.getX(i)/width,ny=normal.getY(i)/height,nz=normal.getZ(i)/depth;
    const length=Math.hypot(nx,ny,nz)||1;
    normals.push(nx/length,ny/length,nz/length);

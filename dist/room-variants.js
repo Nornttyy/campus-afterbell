@@ -7,7 +7,7 @@ import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-334&
 import {createUpperFloorView} from './upper-floor-view85.js?v=campus-334&rev=401';
 import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=390';
 import {createDormRoom} from './dorm-room70.js?v=campus-299&rev=394';
-import {createPlaygroundRoom} from './playground-room70.js?v=campus-334&rev=401';
+import {createPlaygroundRoom} from './playground-room70.js?v=campus-334&rev=404';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=390';
 import {createHotpotRoom} from './hotpot-room70.js?v=campus-334&rev=401';
 import {placeFurniture67,hasComputer67,MONITOR67} from './furniture-assets67.js?v=campus-99';
