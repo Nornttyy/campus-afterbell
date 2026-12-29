@@ -1,6 +1,6 @@
 import {shapeBody366} from './cast-body366.js?v=campus-366&rev=404';
 import {shapeHair366} from './cast-hair366.js?v=campus-366&rev=404';
-import {castCavities} from './cast-cavities366.js?v=campus-366&rev=404';
+import {castCavities} from './cast-cavities366.js?v=campus-366&rev=405';
 import {pupilProjection} from './eye-projection350.js?v=campus-350&rev=350';
 import {bindTeacherFace} from './workshop-teacher-face312.js?v=campus-312&rev=312';
 import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=404';
