@@ -7,6 +7,24 @@ import * as T from './vendor/three.module.js';
 // Share replacements across classmates without changing source GLB materials.
 const baseMaterials=new WeakMap();
 const nightMaterials=new WeakMap(),windowMaterials=new WeakMap(),dayMaterials=new WeakMap();
+// A character can occupy only a few shadow texels across a sleeve. Blend
+// comparisons over the depth of roughly two texels, so the PCF taps do
+// not pop one at a time as a curved surface turns through the light.
+// Only installed on the daylight actor receiver, never the world or caster.
+// Read the current map width at uniform upload. The graphics setting can
+// resize it without changing floors or recompiling the material.
+let actorShadow=null;
+const actorDepthSpan={
+ get value(){
+  const camera=actorShadow?.camera,width=actorShadow?.mapSize?.x;
+  if(!camera?.isOrthographicCamera||!(width>0&&camera.far>camera.near))return .0006;
+  const pitch=(camera.right-camera.left)/(camera.far-camera.near);
+  return T.MathUtils.clamp(2.45*pitch/width,.00005,.0016);
+ }
+};
+const actorShadows=T.ShaderChunk.shadowmap_pars_fragment
+ .replace('return step( compare, depth );','return smoothstep(-actorDepthSpan,actorDepthSpan,depth-compare);')
+ .replace('return step( depth, compare );','return smoothstep(-actorDepthSpan,actorDepthSpan,compare-depth);');
 const classroomDay={value:false};
 const daylightDirection={value:new T.Vector3(-17,6.75,2.4).normalize()};
 const daySkyTint={value:new T.Color(1,1,1)},dayGroundTint={value:new T.Color(1,1,1)},daySunTint={value:new T.Color(1,1,1)};
@@ -24,6 +42,7 @@ export function setCharacterClassroomDay(active,sun,sky,daylight=null,coach=null
   windowLight.actorCoachBounds.value.set(minX,minZ,maxX,maxZ);
  }
  classroomDay.value=Boolean(active);
+ actorShadow=active?sun?.shadow:null;
  windowLight.actorWindowsOn.value=Boolean(active&&daylight);
  windowLight.actorClassDay.value=Boolean(active&&daylight?.isClassroom);
  windowLight.actorWindowMap.value=active&&daylight?daylight.map:null;
@@ -166,8 +185,11 @@ export function setCharacterNight(model,night=false,windowShadows=false){
      day.onBeforeCompile.call(this,shader,renderer);
      shader.uniforms.daySkyTint=daySkyTint;shader.uniforms.dayGroundTint=dayGroundTint;shader.uniforms.daySunTint=daySunTint;shader.uniforms.skyShare=skyShare;
      shader.uniforms.campusActorSunDir=daylightDirection;
+     shader.uniforms.actorDepthSpan=actorDepthSpan;
+     const shadows=day.userData.smoothCastShadow?actorShadows:'#include <shadowmap_pars_fragment>';
      Object.assign(shader.uniforms,windowLight);
-     shader.fragmentShader=`uniform vec3 daySkyTint,dayGroundTint,daySunTint,campusActorSunDir;
+     shader.fragmentShader=`uniform float actorDepthSpan;
+      uniform vec3 daySkyTint,dayGroundTint,daySunTint,campusActorSunDir;
       uniform float skyShare;
       uniform bool actorWindowsOn,actorClassDay;
       uniform sampler2D actorWindowMap,actorLegShade;
@@ -200,7 +222,7 @@ export function setCharacterNight(model,night=false,windowShadows=false){
       vec3 campusHemisphereTint(float upward){
        return mix(dayGroundTint,daySkyTint,upward)*localWindowFill;
       }
-     `+shader.fragmentShader.replace('#include <shadowmap_pars_fragment>','#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>')
+     `+shader.fragmentShader.replace('#include <shadowmap_pars_fragment>',shadows+'\n#include <shadowmask_pars_fragment>')
       .replace('vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;',`float sunVisibility=getShadowMask();
        localWindowFill=actorWindowBounce(cameraPosition-vViewPosition*mat3(viewMatrix));
        vec3 skyLight=(.27+.69*skyShare)*vec3(.98,1.,1.07)*daySkyTint*localWindowFill;
@@ -242,7 +264,7 @@ export function setCharacterNight(model,night=false,windowShadows=false){
         vec3 outgoingLight=diffuseColor.rgb*(skyLight+${DAY_SUN_SCALE.toFixed(2)}*directLightOnCloth);
        #endif`);
     };
-    lit.customProgramCacheKey=()=>day.customProgramCacheKey()+'-map-day327-'+Boolean(day.userData.sceneDaylight);
+    lit.customProgramCacheKey=()=>day.customProgramCacheKey()+'-map-day327-'+Boolean(day.userData.sceneDaylight)+(day.userData.smoothCastShadow?'-cast409':'');
    }
    cache.set(day,lit);dayMaterials.set(lit,day);
    day.addEventListener('dispose',()=>{lit.dispose();cache.delete(day);dayMaterials.delete(lit);});

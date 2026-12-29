@@ -1,12 +1,13 @@
+import {finishCastSurface} from './cast-lighting409.js?v=campus-409&rev=409';
 import {shapeBody366} from './cast-body366.js?v=campus-366&rev=406';
 import {shapeHair366} from './cast-hair366.js?v=campus-366&rev=406';
 import {castCavities} from './cast-cavities366.js?v=campus-366&rev=406';
 import {pupilProjection} from './eye-projection350.js?v=campus-350&rev=350';
 import {bindTeacherFace} from './workshop-teacher-face312.js?v=campus-312&rev=312';
-import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=406';
-import {bindWorkshopUniform} from './workshop-uniform309.js?v=campus-334&rev=401';
+import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=409';
+import {bindWorkshopUniform} from './workshop-uniform309.js?v=campus-334&rev=409';
 import {BufferAttribute,Color,MathUtils,Matrix4,Quaternion,Vector3} from './vendor/three.module.js';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=401';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=409';
 
 // Fixed eye centers (x mirrored about the face, y, z) and student pupil
 // radii in authored head coordinates. Lenses are a separate opaque mesh.
@@ -20,6 +21,7 @@ const teacherEye=[47.7,861.5,82];
 // Each panel retains its baked occlusion. Only filter the edge over a pixel.
 function garmentShader(role){
  const boy=role==='boy',male=boy||role==='glasses';
+ const sleeveHeight={boy:518,glasses:511,girl:513,ponytail:495}[role];
  return `
   float panel300(float d){
     float aa=clamp(.55*fwidth(d),.45,4.);
@@ -56,8 +58,11 @@ function garmentShader(role){
     }else{
       // One continuous yoke across the chest, back and sleeve.
       float front=smoothstep(1.,40.,z);
+      // Blend between the flat chest pattern and the unposed sleeve
+      // height before filtering the painted edge at the armpit.
       float shoulder=${male?'564.-9.*smoothstep(69.,110.,x)':'mix(552.,505.+min(x,78.)*.62,front)'};
-      float yoke=min(y-shoulder,166.-x+.10*z);
+      float blend=smoothstep(61.,150.,x);
+      float yoke=mix(y-shoulder,skinPoint.y-${sleeveHeight}.+.10*z,blend);
       cloth=mix(blue,white,panel300(yoke));
       cloth=mix(cloth,rib,panel300(x-287.));
       ${male?`
@@ -71,9 +76,19 @@ function garmentShader(role){
       cloth=mix(cloth,shirt,panel300(min(min(2.2-strip,y-hem),z-17.)));`:`
       cloth=mix(cloth,vec3(.801,.926,.935),panel300(min(min(2.-x,y-341.),z-17.)));`}
     }
+    // The turned-down collar can intersect the shoulder. Continue
+    // its dye a little way under the fold instead of exposing a white gap.
+    float fold=skinPoint.y-${male?'610.':'606.'}-.00086*skinPoint.x*skinPoint.x;
+    ${male?'fold=min(fold,max(abs(skinPoint.x)-57.+.28*(skinPoint.y-611.),12.-z));':''}
+    cloth=mix(cloth,rib,panel300(fold));
     return cloth*patternCoord.w;
   }
  `;
+}
+
+function markCastMaterial(material){
+ material.userData.sceneDaylight=true;
+ material.userData.smoothCastShadow=true;
 }
 
 // The frame, lens and eye are separate meshes. A milky pane should block
@@ -85,7 +100,7 @@ function schoolGlasses(source){
  pane=source.clone();
  pane.defaultAttributeValues=source.defaultAttributeValues;
  pane.transparent=false;pane.opacity=1;pane.depthWrite=true;
- pane.userData.sceneDaylight=true;
+ markCastMaterial(pane);
  pane.customProgramCacheKey=()=>source.customProgramCacheKey()+'-frosted-301';
  pane.onBeforeCompile=(shader,renderer)=>{
   source.onBeforeCompile(shader,renderer);
@@ -215,13 +230,17 @@ function hairLight(role,profile){
     ${role==='boy'?`
      // Three uneven tips turn down across the forehead. Their roots
      // stay attached to the hair in head coordinates when looking down.
-     float tipHeight=clamp((p.y-923.)/60.,0.,1.);
+     // Project along the swept crest so the same cut cannot show up
+     // again as a thin disconnected line on the upper surface.
+     float tipHeight=clamp((p.y-921.-.69*(p.z-141.))/48.,0.,1.);
      float lockX=skinPoint.x+32.*tipHeight;
      float gap=min(min(abs(lockX-4.)*.68,abs(lockX+78.)),abs(lockX-81.));
-     float rootEdge=138.+30.*tipHeight;
-     float rake=1.-smoothstep(-1.1,1.1,gap-23.*(1.-tipHeight)+.8);
+     float rootEdge=138.+30.*clamp((p.y-923.)/60.,0.,1.);
+     float lockEdge=gap-23.*(1.-tipHeight)+.8;
+     float aa=clamp(.65*fwidth(lockEdge),2.6,8.);
+     float rake=(1.-smoothstep(-aa,aa,lockEdge))*(1.-smoothstep(.85,1.,tipHeight));
      float underside=smoothstep(rootEdge-7.,rootEdge+2.,p.z);
-     float brow=1.-smoothstep(934.,940.,p.y);
+     float brow=1.-smoothstep(930.,943.,p.y);
      float dark=max(underside*brow,rake*smoothstep(91.,127.,p.z));
      dark=max(dark,smoothstep(93.,119.,p.z)*brow);
      float crownKey=mix(.54,1.,smoothstep(836.,972.,p.y));
@@ -237,7 +256,10 @@ function hairLight(role,profile){
      outgoingLight*=${role==='girl'?'vec3(.371,.355,.348)':'vec3(.34,.275,.252)'}*(.81+.19*edge);
      outgoingLight+=crownLight*(.11+.43*litTop);
      ${role==='girl'?`
-     float bobSide=smoothstep(96.,146.,p.x)*(1.-smoothstep(806.,879.,p.y));
+     // Ease the side shade around the curved back of the bob. Two
+     // straight, independent fades made a rectangular patch at the corner.
+     float bobSide=smoothstep(53.,170.,p.x-.35*max(0.,p.y-758.))*
+       (1.-smoothstep(753.,897.,p.y+.17*(147.-p.x)));
      outgoingLight*=mix(vec3(1.),vec3(.16,.074,.068),bobSide);
      outgoingLight*=1.-.235*smoothstep(896.,965.,p.y);
      `:''}
@@ -254,6 +276,22 @@ function hairLight(role,profile){
   }`;
 }
 
+// The painted V and the bottom of the neck touch in bind space. Both
+// sides of that junction need the same falloff, even on a head turn.
+const throatShader=`void shadeThroat(float height,vec3 fillLight,float weight,
+ inout vec3 light,inout vec3 pigment,inout vec3 n){
+ vec3 tint=mix(vec3(.63,.293,.181),vec3(.385,.144,.092),smoothstep(580.,610.,height));
+ light=mix(light,tint*fillLight,weight);
+ // Ceiling lamps read the albedo and normal after this pass. The painted
+ // opening and the real neck should both reflect skin, with the upright
+ // normal of a throat. Project in world space so looking down cannot
+ // turn the highlight. Keep the existing neck shadow above the join.
+ pigment=mix(pigment,vec3(.827,.443,.293),weight);
+ vec3 up=viewMatrix[1].xyz;
+ vec3 around=n-up*dot(n,up);
+ n=mix(n,around*inversesqrt(max(.01,dot(around,around))),weight);
+}
+`;
 function complexionShader(shader,role,profile){
  const adult=role==='male',bangs=role==='girl'||role==='ponytail';
  const [x,y,w,h]=profile.eye;
@@ -280,7 +318,7 @@ function complexionShader(shader,role,profile){
     if(skinPoint.w<-.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(${profile.hairTone.join(',')}),.88*(1.-max(0.,faceMask300.x)*castInk));
    #endif`);
  }
- shader.fragmentShader=varying+orbit+'uniform vec3 castSkinTone;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+ shader.fragmentShader=varying+orbit+((role==='boy'||role==='glasses')?throatShader:'')+'uniform vec3 castSkinTone;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
   #ifdef CAMPUS_DAY_LIGHT
    ${hairLight(role,profile)}
    ${adult?`
@@ -314,7 +352,8 @@ function complexionShader(shader,role,profile){
      float ivory=smoothstep(.23,.53,dye.r);
      // Sky reflected off the terrazzo softens dark patches at the desk.
      // Leave the cuffs darker and keep directional contrast outdoors.
-     float fold=smoothstep(.025,.53,cavity);
+     float seam=smoothstep(539.,617.,skinPoint.y)*(1.-smoothstep(60.,117.,abs(skinPoint.x)));
+     float fold=max(smoothstep(.025,.53,cavity),.84*seam);
      float under=smoothstep(.22,.90,-clothUp);
      vec3 bounce=daySkyTint*mix(vec3(1.),localWindowFill,.15)*(.86+.22*sky);
      bounce*=1.-.41*fold-.34*under;
@@ -339,19 +378,21 @@ function complexionShader(shader,role,profile){
       whiteLight=mix(whiteLight,daySkyTint*localWindowFill*vec3(.57,.54,.508),.48);
       whiteLight*=1.-.39*fold-.16*under;
       if(pattern300.y*640.<100.&&clubJacket<.5)
-       outgoingLight*=mix(vec3(1.),vec3(.22,.37,.354),step(diffuseColor.r,diffuseColor.g*.48));
+       outgoingLight*=mix(vec3(1.),vec3(.22,.37,.354),smoothstep(-.045,.045,diffuseColor.g*.48-diffuseColor.r));
      }
      outgoingLight=mix(outgoingLight,blueLight,blue*school);
      outgoingLight=mix(outgoingLight,whiteLight,ivory*school);
+     outgoingLight*=1.-.19*seam*school;
      ${role==='boy'||role==='glasses'?`
      if(actorClassDay){
       vec3 cut=pattern300.xyz*640.-vec3(320.,0.,128.);
       float opening=cut.y-578.-abs(cut.x)*.63;
-      float cutout=min(min(opening,58.-abs(cut.x)),cut.z-37.);
+      float cutout=min(min(opening,58.-abs(cut.x)),cut.z-25.);
       float vNeck=panel300(cutout);
-      outgoingLight*=1.-.59*panel300(cutout+2.8)*school;
-      vec3 neckline=vec3(.63,.293,.181)*localWindowFill*(1.-.48*smoothstep(584.,628.,cut.y));
-      outgoingLight=mix(outgoingLight,neckline,vNeck*school);
+      // Fade the neckline into the base of the neck where the two meet.
+      float neckBase=smoothstep(593.,626.,cut.y);
+      outgoingLight*=1.-.59*panel300(cutout+2.8)*school*(1.-neckBase);
+      shadeThroat(skinPoint.y,localWindowFill,vNeck*school,outgoingLight,diffuseColor.rgb,normal);
      }`:''}
     }`}
   #endif
@@ -425,6 +466,13 @@ function complexionShader(shader,role,profile){
      }
     #endif`}
     outgoingLight*=mix(vec3(1.),pigments,1.-castInk);
+    ${role==='boy'||role==='glasses'?`
+    #ifdef CAMPUS_DAY_LIGHT
+     if(actorClassDay&&clubJacket<.5&&p.y<656.){
+      float blend=(1.-smoothstep(631.,656.,p.y))*smoothstep(-8.,15.,p.z);
+      shadeThroat(p.y,localWindowFill,blend*(1.-castInk),outgoingLight,diffuseColor.rgb,normal);
+     }
+    #endif`:''}
    }
   }
   #ifdef CAMPUS_DAY_LIGHT
@@ -462,7 +510,7 @@ function castPalms(source,profile){
  if(material)return material;
  material=source.clone();
  material.defaultAttributeValues=source.defaultAttributeValues;
- material.userData.sceneDaylight=true;
+ markCastMaterial(material);
  material.color.multiply(new Color(...profile.palm));
  material.customProgramCacheKey=()=>source.customProgramCacheKey()+'-cast-palms304';
  material.onBeforeCompile=(shader,renderer)=>{
@@ -641,7 +689,7 @@ export function prepareCast300(model){
    if(mesh.name==='Lenses'){
     mesh.material=schoolGlasses(mesh.material);
     mesh.castShadow=false;
-   }else if(mesh!==hands)mesh.material.userData.sceneDaylight=true;
+   }else if(mesh!==hands)markCastMaterial(mesh.material);
    return;
   }
   const role=mesh.userData.cast300,eye=eyes[role];
@@ -654,6 +702,7 @@ export function prepareCast300(model){
    shapeBody366(mesh.geometry,role,castUnit);
    shapeHair366(mesh.geometry,role,castUnit);
    bindComplexion(mesh.geometry,profile,role);
+   finishCastSurface(mesh.geometry,role,castUnit,profile);
   }
   const joint=mesh.skeleton.bones.findIndex(b=>b.name.endsWith('Head'));
   head={bone:mesh.skeleton.bones[joint],inverse:mesh.skeleton.boneInverses[joint]};
@@ -663,7 +712,7 @@ export function prepareCast300(model){
   owned.push(material);
   if(eye)owned.push(bindWorkshopHead({mesh,model,role,castUnit,head,lids,ink}));
   material.defaultAttributeValues={campusOcclusion:[0]};
-  material.userData.sceneDaylight=true;
+  markCastMaterial(material);
   material.customProgramCacheKey=()=>source.customProgramCacheKey()+'-cast369-'+role;
   material.onBeforeCompile=(shader,renderer)=>{
    source.onBeforeCompile(shader,renderer);
@@ -719,6 +768,7 @@ export function prepareCast300(model){
    const ao=Uint8Array.from(encoded,c=>Math.round((c.charCodeAt(0)-48)*255/63));
    g.setAttribute('campusOcclusion',new BufferAttribute(ao,1,true));
   }
+  finishCastSurface(g,variant,castUnit);
   hands.material=castPalms(hands.material,complexions[variant]);
  }
  return {
