@@ -4,7 +4,7 @@ import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-300
 import {fitRestingHands} from './student-rest-hands184.js?v=campus-334&rev=395';
 import {useViewHandShadows} from './view-hand-shading318.js?v=campus-318&rev=385';
 import {useStudentHandSkin,useTeacherWristSkin} from './first-person-skin112.js?v=campus-281&rev=281';
-import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=399';
+import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=400';
 import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
 import {servingFrames} from './serving-pose206.js?v=campus-206&rev=206';
 import {setHeldDish} from './hotpot-food94.js?v=campus-94&rev=206';
@@ -19,12 +19,12 @@ import {createCapturePose} from './capture-poses.js?v=campus-83&rev=395';
 import {createToiletSeatPose} from './toilet-seat78.js?v=campus-334&rev=395';
 import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-334&rev=395';
 import {createBedPose} from './bed-pose78.js?v=campus-334&rev=395';
-import {createMapActivityPose} from './map-activity-pose77.js?v=campus-334&rev=399';
+import {createMapActivityPose} from './map-activity-pose77.js?v=campus-334&rev=400';
 import * as T from './vendor/three.module.js';
 import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-334&rev=395';
 import {propContact} from './prop-assets.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-270&rev=270';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=399';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=400';
 import {createCrawlPose} from './crawl-pose.js?v=campus-334&rev=395';
 import {createStudentGestures} from './student-gestures.js?v=campus-334&rev=395';
 import {createSeatedHandClearance} from './seated-hand-clearance.js?v=campus-249&rev=249';
@@ -145,7 +145,7 @@ function cloneSkin(source){
 export async function loadStudentAssets({corridorEntry=false}={}){
  const loader=new GLTFLoader(),sources={},pending=new Map();
  async function load(file){
-  const version=file.endsWith('-317')?'mesh-352':file.endsWith('300')?'mesh-399':'mesh-64';
+  const version=file.endsWith('-317')?'mesh-352':file.endsWith('300')?'mesh-400':'mesh-64';
   const model=await loader.loadAsync(new URL(`./assets/models/${file}.glb?v=${version}`,import.meta.url).href);
   requireModelBudget(model,file);return model;
  }
