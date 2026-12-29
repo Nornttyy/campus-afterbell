@@ -1,5 +1,5 @@
 import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-297&rev=378';
-import {CLASSROOM} from './classroom-layout.js?v=campus-334&rev=393';
+import {CLASSROOM} from './classroom-layout.js?v=campus-334&rev=394';
 import {handSkinShading} from './first-person-skin112.js?v=campus-281&rev=281';
 import * as T from './vendor/three.module.js';
 
@@ -12,6 +12,7 @@ const daylightDirection={value:new T.Vector3(-17,6.75,2.4).normalize()};
 const daySkyTint={value:new T.Color(1,1,1)},dayGroundTint={value:new T.Color(1,1,1)},daySunTint={value:new T.Color(1,1,1)};
 const skyShare={value:.55};
 const windowLight={
+ actorClassDay:{value:false},
  actorCoachBounds:{value:new T.Vector4()},actorCoachDeck:{value:0},
  actorLegShade:{value:null},actorWindowsOn:{value:false},actorWindowMap:{value:null},actorWindowUV:{value:new T.Vector4()},
  actorRoom:{value:new T.Vector4(CLASSROOM.minX,CLASSROOM.minZ,CLASSROOM.maxX,CLASSROOM.maxZ)}
@@ -24,6 +25,7 @@ export function setCharacterClassroomDay(active,sun,sky,daylight=null,coach=null
  }
  classroomDay.value=Boolean(active);
  windowLight.actorWindowsOn.value=Boolean(active&&daylight);
+ windowLight.actorClassDay.value=Boolean(active&&daylight?.isClassroom);
  windowLight.actorWindowMap.value=active&&daylight?daylight.map:null;
  windowLight.actorLegShade.value=active&&daylight?daylight.legShade:null;
  if(active&&daylight)windowLight.actorWindowUV.value.copy(daylight.worldToUV);
@@ -167,7 +169,7 @@ export function setCharacterNight(model,night=false,windowShadows=false){
      Object.assign(shader.uniforms,windowLight);
      shader.fragmentShader=`uniform vec3 daySkyTint,dayGroundTint,daySunTint,campusActorSunDir;
       uniform float skyShare;
-      uniform bool actorWindowsOn;
+      uniform bool actorWindowsOn,actorClassDay;
       uniform sampler2D actorWindowMap,actorLegShade;
       uniform vec4 actorWindowUV,actorRoom,actorCoachBounds;
       uniform float actorCoachDeck;

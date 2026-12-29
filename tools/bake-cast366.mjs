@@ -30,10 +30,9 @@ const directions=Array.from({length:samples},(_,i)=>{
  return [r*Math.cos(a),r*Math.sin(a),Math.sqrt(1-r*r)];
 });
 const axisY=new Vector3(0,1,0),axisX=new Vector3(1,0,0);
-function bake(mesh,role){
- const geo=mesh.geometry,unit=mesh.userData.unitScale*(role==='male'?.00182:.00145);
- shapeBody366(geo,role,unit);
- shapeHair366(geo,role,unit);
+function bake(mesh,role,palm=false){
+ const geo=mesh.geometry,unit=palm?.001:mesh.userData.unitScale*(role==='male'?.00182:.00145);
+ if(!palm){shapeBody366(geo,role,unit);shapeHair366(geo,role,unit);}
  const {position,normal,uv}=geo.attributes,ids=geo.index.array;
  const pts=Array.from({length:position.count},(_,i)=>new Vector3().fromBufferAttribute(position,i).divideScalar(unit));
  // In the rest pose the sleeves hang beside the torso. Visibility across
@@ -48,13 +47,15 @@ function bake(mesh,role){
  }
  const core=tree(tris.filter(t=>!t.sleeve)),arms=pattern?tree(tris.filter(t=>t.sleeve)):null;
  const values=pts.map((p,i)=>{
-  if(!neighbors[i].size||uv.getY(i)>.5)return 0;
+  if(!neighbors[i].size||uv?.getY(i)>.5)return 0;
   const root=sleeves[i]?arms:core;
   const n=new Vector3().fromBufferAttribute(normal,i).normalize();
   const tx=new Vector3().crossVectors(Math.abs(n.y)<.95?axisY:axisX,n).normalize(),ty=new Vector3().crossVectors(n,tx);
-  ray.origin.copy(p).addScaledVector(n,1.8);
+  ray.origin.copy(p).addScaledVector(n,palm?.72:1.8);
   // Do not bake distant arm or leg shadows into the fabric when it moves.
-  const reach=role==='male'?(p.y>685?76:43):p.y>599?94:67;
+  // Hands are separate meshes in metres. Limit the bake to the nearby
+  // creases between fingers. Moving them must not reveal an old sleeve.
+  const reach=palm?38:role==='male'?(p.y>685?76:43):p.y>599?94:67;
   let blocked=0;
   for(const [u,v,z] of directions){
    ray.direction.copy(n).multiplyScalar(z).addScaledVector(tx,u).addScaledVector(ty,v);
@@ -63,7 +64,7 @@ function bake(mesh,role){
   }
   // Fine fabric self-intersections under the pocket and cuff should
   // not be as deep as the space between the neck and the chin.
-  const weight=role==='male'?(p.y>684?1:.57):(p.y>600?1:.75);
+  const weight=palm?1:role==='male'?(p.y>684?1:.57):(p.y>600?1:.75);
   return weight*blocked/samples;
  });
  const filtered=values.map((v,i)=>{
@@ -77,7 +78,7 @@ function bake(mesh,role){
  // Split seams must keep identical visibility on both sides.
  const same=new Map();
  return filtered.map((v,i)=>{
-  const p=pts[i],key=[p.x,p.y,p.z,uv.getY(i)>.5].map(Number).map(n=>n.toFixed(3)).join(',');
+  const p=pts[i],key=[p.x,p.y,p.z,uv?.getY(i)>.5].map(Number).map(n=>n.toFixed(3)).join(',');
   if(!same.has(key))same.set(key,v);
   return Math.round(Math.min(1,same.get(key))*63);
  });
@@ -88,8 +89,11 @@ for(const role of ['boy','glasses','girl','ponytail','male']){
  const bin=await readFile(new URL('../dist/assets/models/'+file+'300.glb',import.meta.url));
  const {scene}=await new GLTFLoader().parseAsync(bin.buffer.slice(bin.byteOffset,bin.byteOffset+bin.byteLength),'');
  const mesh=scene.getObjectsByProperty('isSkinnedMesh',true).find(m=>m.userData.cast300===role);
- const values=bake(mesh,role);
- console.log(role,values.length,Math.max(...values));
- output+=' '+role+":"+JSON.stringify(values.map(n=>String.fromCharCode(48+n)).join(''))+",\n";
+ function emit(name,values){
+  console.log(name,values.length,Math.max(...values));
+  output+=' '+name+":"+JSON.stringify(values.map(n=>String.fromCharCode(48+n)).join(''))+",\n";
+ }
+ emit(role,bake(mesh,role));
+ if(role!=='male')emit(role+'Palm',bake(scene.getObjectByName('Hands'),role,true));
 }
 await writeFile(new URL('../dist/cast-cavities366.js',import.meta.url),output+'};\n');

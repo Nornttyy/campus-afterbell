@@ -1,12 +1,12 @@
-import {shapeBody366} from './cast-body366.js?v=campus-366&rev=366';
-import {shapeHair366} from './cast-hair366.js?v=campus-366&rev=366';
-import {castCavities} from './cast-cavities366.js?v=campus-366&rev=366';
+import {shapeBody366} from './cast-body366.js?v=campus-366&rev=394';
+import {shapeHair366} from './cast-hair366.js?v=campus-366&rev=394';
+import {castCavities} from './cast-cavities366.js?v=campus-366&rev=394';
 import {pupilProjection} from './eye-projection350.js?v=campus-350&rev=350';
 import {bindTeacherFace} from './workshop-teacher-face312.js?v=campus-312&rev=312';
-import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=393';
-import {bindWorkshopUniform} from './workshop-uniform309.js?v=campus-334&rev=393';
+import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=394';
+import {bindWorkshopUniform} from './workshop-uniform309.js?v=campus-334&rev=394';
 import {BufferAttribute,Color,MathUtils,Matrix4,Quaternion,Vector3} from './vendor/three.module.js';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=393';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=394';
 
 // Fixed eye centers (x mirrored about the face, y, z) and student pupil
 // radii in authored head coordinates. Lenses are a separate opaque mesh.
@@ -205,11 +205,43 @@ function hairLight(role,profile){
    float high=smoothstep(.16,.62,outgoingLight.r);
    outgoingLight*=1.-.31*high;
    `:''}
+   ${role==='male'?'':`
+   if(actorClassDay&&clubJacket<.5){
+    // Separate the broad return across the crown from the undercut.
+    // Both move with the hair shell, independently of the viewing ray.
+    float skyward=smoothstep(-.14,.92,upHair);
+    float occluded=smoothstep(.04,.62,cavity);
+    vec3 key=skyLight*(1.-.46*occluded)*(1.-castInk);
+    ${role==='boy'?`
+     // Three uneven tips turn down across the forehead. Their roots
+     // stay attached to the hair in head coordinates when looking down.
+     float tipHeight=smoothstep(935.,985.,p.y);
+     float lockX=skinPoint.x+17.*tipHeight;
+     float gap=min(min(abs(lockX-4.)*.68,abs(lockX+78.)),abs(lockX-81.));
+     float rootEdge=138.+30.*tipHeight;
+     float rake=1.-smoothstep(1.,3.,gap-20.*(1.-.78*tipHeight));
+     float underside=smoothstep(rootEdge-7.,rootEdge+2.,p.z);
+     float brow=1.-smoothstep(937.,952.,p.y);
+     float dark=max(underside*brow,rake*smoothstep(105.,137.,p.z));
+     dark=max(dark,smoothstep(101.,136.,p.z)*brow);
+     float skyCut=(1.-dark)*mix(.10,.98,max(.86*skyward,tipHeight));
+     vec3 reflected=key*vec3(.26,.229,.178)*skyCut;
+     outgoingLight=outgoingLight*mix(.57,.16,dark)+reflected;
+    `:role==='glasses'?`
+     outgoingLight*=.64+.07*skyward;
+    `:`
+     // Preserve dark ear panels and the shadow under the fringe.
+     vec3 crownLight=key*${role==='girl'?'vec3(.127,.090,.122)':'vec3(.162,.116,.081)'};
+     float litTop=skyward*smoothstep(823.,934.,p.y);
+     outgoingLight*=${role==='girl'?'vec3(.371,.355,.348)':'vec3(.34,.275,.252)'}*(.81+.19*edge);
+     outgoingLight+=crownLight*(.11+.43*litTop);
+    `}
+   }`}
    ${v?`
    float rise=smoothstep(${start}.,${start+70}.,p.y);
    float groove=${v};
    float aa=clamp(.5*fwidth(groove),.45,2.2);
-   float width=mix(5.1,1.15,rise);
+   float width=mix(actorClassDay&&clubJacket<.5?6.1:5.1,1.15,rise);
    float seam=(1.-smoothstep(width-aa,width+aa+1.9,groove))*smoothstep(92.,119.,p.z)*(1.-rise*rise);
    outgoingLight*=1.-.91*seam;
    `:''}
@@ -284,8 +316,32 @@ function complexionShader(shader,role,profile){
        mix(outgoingLight,bounce*vec3(.077,.469,.984),vec3(.88,.59,.61)),windowShare);
      vec3 whiteLight=mix(outgoingLight*vec3(.91,.88,.84),
        mix(outgoingLight*vec3(1.016,.970,.920),bounce*vec3(.78,.738,.722),.28),windowShare);
+     if(actorClassDay){
+      // A cobalt base in shade, cyan on the parts of the sleeve that
+      // face the windows. The fabric keeps the baked shoulder contacts.
+      float skyFacing=smoothstep(-.36,1.,facing+.42*clothUp);
+      float sleeve=smoothstep(114.,174.,abs(pattern300.x*640.-320.));
+      float gloss=skyFacing*skyFacing*(.28+.72*sleeve);
+      vec3 fillLight=bounce*vec3(.003,.203,.537)*mix(.76,1.10,skyFacing);
+      vec3 bodyLight=outgoingLight*vec3(.035,.62,.74);
+      blueLight=mix(bodyLight,fillLight,.54);
+      blueLight+=bounce*vec3(.0,.116,.153)*gloss;
+      blueLight*=1.-.26*fold-.16*under;
+      whiteLight=mix(whiteLight,daySkyTint*localWindowFill*vec3(.57,.54,.508),.48);
+      whiteLight*=1.-.39*fold-.16*under;
+      if(pattern300.y*640.<100.&&clubJacket<.5)
+       outgoingLight*=mix(vec3(1.),vec3(.22,.37,.354),step(diffuseColor.r,diffuseColor.g*.48));
+     }
      outgoingLight=mix(outgoingLight,blueLight,blue*school);
      outgoingLight=mix(outgoingLight,whiteLight,ivory*school);
+     ${role==='boy'||role==='glasses'?`
+     if(actorClassDay){
+      vec3 cut=pattern300.xyz*640.-vec3(320.,0.,128.);
+      float opening=cut.y-572.-abs(cut.x)*.59;
+      float vNeck=panel300(min(min(opening,58.-abs(cut.x)),cut.z-37.));
+      vec3 neckline=vec3(.55,.242,.143)*localWindowFill*(1.-.48*smoothstep(584.,628.,cut.y));
+      outgoingLight=mix(outgoingLight,neckline,vNeck*school);
+     }`:''}
     }`}
   #endif
   if(skinPoint.w>.5){
@@ -328,6 +384,22 @@ function complexionShader(shader,role,profile){
     #endif
     pigments*=1.-jaw*${adult?'vec3(.089,.152,.194)':'vec3(.098,.17,.198)'};
     pigments*=1.-side*vec3(.182,.216,.245)+cheek*vec3(.063,.041,.043);
+    ${adult?'':`
+    #ifdef CAMPUS_DAY_LIGHT
+     if(actorClassDay&&clubJacket<.5){
+      // The small upper eyelid sits in warm shade. A broad bounce under
+      // the eye keeps the cheek continuous, even at a steep desk angle.
+      float upperLid=smoothstep(.06,.81,delta.y)*(1.-smoothstep(.87,1.23,length(delta)))*front;
+      pigments*=1.-vec3(.16,.32,.36)*upperLid;
+      pigments*=1.-vec3(.16,.22,.25)*max(shade,jaw);
+      ${role==='girl'?`
+      float bobEdge=max(smoothstep(65.,125.,p.x),smoothstep(826.,889.,p.y));
+      pigments*=1.-vec3(.17,.29,.38)*bobEdge*front;`:''}
+      outgoingLight*=${role==='girl'?'vec3(1.05,.944,.778)':'vec3(.979,.862,.782)'};
+      // A shallow red return from the cheeks lights the neck below.
+      outgoingLight+=vec3(.063,.025,.012)*skyLight*throat;
+     }
+    #endif`}
     outgoingLight*=mix(vec3(1.),pigments,1.-castInk);
    }
   }
@@ -345,8 +417,15 @@ function complexionShader(shader,role,profile){
      daySunTint*(1.-skyShare)*sunVisibility*(.09+.91*eyeWrap);
     vec2 rim=eyeSocket300(skinPoint.xy);
     eyeLight*=1.-vec3(.136,.19,.227)*smoothstep(.57,1.,dot(rim,rim));
+    ${adult?'':`
+    if(actorClassDay&&clubJacket<.5){
+     // Ivory sclera with a soft rim. Leave the pupil black and fixed.
+     vec3 shell=vec3(.641,.561,.486)*(.94+.06*eyeWrap)*localWindowFill;
+     shell*=1.-.064*smoothstep(.66,1.03,dot(rim,rim));
+     eyeLight=mix(eyeLight,shell,.90);
+    }`}
     outgoingLight=mix(outgoingLight,diffuseColor.rgb*eyeLight,
-     .81*(1.-castLids)*(1.-castInk));
+     ${adult?'.81':'(actorClassDay&&clubJacket<.5?.97:.81)'}*(1.-castLids)*(1.-castInk));
    }
   #endif
   #include <opaque_fragment>`);
@@ -365,7 +444,15 @@ function castPalms(source,profile){
  material.onBeforeCompile=(shader,renderer)=>{
   source.onBeforeCompile(shader,renderer);
   shader.uniforms.castSkinTone={value:new Color(...profile.tone)};
-  shader.fragmentShader='uniform vec3 castSkinTone;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',softSkin+'\n#include <opaque_fragment>');
+  shader.fragmentShader='uniform vec3 castSkinTone;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',softSkin+`
+   #ifdef CAMPUS_DAY_LIGHT
+    if(actorClassDay){
+     float crease=smoothstep(.065,.53,cavity);
+     outgoingLight*=mix(vec3(.80,.65,.57),vec3(1.12,1.10,1.01),smoothstep(-.28,.65,skinUp));
+     outgoingLight*=mix(vec3(1.),vec3(.41,.22,.17),crease);
+    }
+   #endif
+   #include <opaque_fragment>`);
  };
  palmMaterials.set(source,material);
  return material;
@@ -576,6 +663,10 @@ export function prepareCast300(model){
     if(faceMask300.y>.5){
      ${eye?`
      float d=length(pupilRay300);
+     ${role==='girl'?`
+     #ifdef CAMPUS_DAY_LIGHT
+      if(actorClassDay&&clubJacket<.5)d=length(pupilRay300*vec2(.846,1.15));
+     #endif`:''}
      float aa=max(.36,.55*fwidth(d));
      float pupil=1.-smoothstep(${eye[3].toFixed(4)}-aa,${eye[3].toFixed(4)}+aa,d);
      diffuseColor.rgb=mix(vec3(.93,.889,.875),vec3(.005,.003,.004),pupil);`:role==='male'?`
@@ -596,7 +687,16 @@ export function prepareCast300(model){
   };
   if(role==='male')bindTeacherFace(mesh);
  });
- if(hands&&complexions[variant]?.palm)hands.material=castPalms(hands.material,complexions[variant]);
+ if(hands&&complexions[variant]?.palm){
+  // The hands are separate skinned meshes and each student has their
+  // own topology. Share the bake across every instance of this mesh.
+  const g=hands.geometry,encoded=castCavities[variant+'Palm'];
+  if(!g.hasAttribute('campusOcclusion')&&encoded?.length===g.attributes.position.count){
+   const ao=Uint8Array.from(encoded,c=>Math.round((c.charCodeAt(0)-48)*255/63));
+   g.setAttribute('campusOcclusion',new BufferAttribute(ao,1,true));
+  }
+  hands.material=castPalms(hands.material,complexions[variant]);
+ }
  return {
   eyes:{
    diagnostics:()=>({enabled:!!head,fixed:true,gaze:[0,0]}),

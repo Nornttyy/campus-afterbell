@@ -119,12 +119,15 @@ export function createCapturePose(group,bones){
         rotateInCharacterSpace(group,bones.Spine2,-.055,0,struggle.roll*.6,weight);
         rotateInCharacterSpace(group,bones.Neck,struggle.pitch*.35,0,-struggle.roll*.18,weight);
       }
+      const bob=group.userData.character==='girl',tie=group.userData.character==='ponytail';
+      const lean=bob?.214:tie?.06:.10;
+      const neckTilt=bob?.16:0;
       if(bound){
         // The bob hair reaches lower than the other original meshes. A small
         // forward shoulder bend clears the wood without cutting hair or stretching bones.
-        const bob=group.userData.character==='girl';
-        rotateInCharacterSpace(group,bones.Spine1,bob?.07:.03,0,.012*Math.sin(age*2.3),weight);
-        rotateInCharacterSpace(group,bones.Spine2,bob?.09:.03,0,-.008*Math.sin(age*2.3),weight);
+        rotateInCharacterSpace(group,bones.Spine1,lean*.5,0,.012*Math.sin(age*2.3),weight);
+        rotateInCharacterSpace(group,bones.Spine2,lean*.5,0,-.008*Math.sin(age*2.3),weight);
+        if(bob)rotateInCharacterSpace(group,bones.Neck,neckTilt,0,0,weight);
       }
       if(recover){
         const settle=1-T.MathUtils.smoothstep(age,.05,.60);
@@ -170,7 +173,12 @@ export function createCapturePose(group,bones){
       }
       if(bones.Head){
         if(carried)rotateInCharacterSpace(group,bones.Head,struggle.pitch*.65,0,-struggle.roll*.12,weight);
-        else if(bound){rotateInCharacterSpace(group,bones.Head,.30,wave*.035,Math.sin(age*2.3)*.018,weight);}
+        else if(bound){
+          // Counter the forward lean that clears the post. The hands and
+          // the trunk stay planted while the resting gaze remains level.
+          // The tied ponytail needs extra clearance behind the head.
+          rotateInCharacterSpace(group,bones.Head,tie?.30:-lean-neckTilt+(bob?.01:-.025),wave*.035,Math.sin(age*2.3)*.018,weight);
+        }
         else if(help){rotateInCharacterSpace(group,bones.Head,.12,wave*.035,0,weight);}}
       // Blend the solved local joints across pose changes, including carried → bound.
       // The mixer remains the untouched base; previous IK never feeds back into it.
