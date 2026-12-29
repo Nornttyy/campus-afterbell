@@ -2,7 +2,7 @@ import * as T from './vendor/three.module.js';
 export const STANDING_SLEEVE_ANGLE=Object.freeze({boy:.17,girl:.152,glasses:.212,ponytail:.197});
 
 // Rotation needed to clear each tailored cuff as it passes the hip.
-const castSwing={boy:0.144,girl:0.227,glasses:0.321,ponytail:0.332};
+const castSwing={boy:0.225,girl:0.27,glasses:0.406,ponytail:0.389};
 const cuffReturn={boy:0.022,girl:0.157,glasses:0.292,ponytail:0.226};
 
 // Enlarge the existing gait in its own phase. Rotate real shoulder, elbow and

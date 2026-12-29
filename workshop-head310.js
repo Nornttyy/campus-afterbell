@@ -87,59 +87,16 @@ function eyeWrap(part){
 // a little lower to clear the new hairline while retaining its depth.
 function schoolEyes(source,unit,role){
  const {position,normal,uv}=source.attributes,ids=new Map(),points=[],normals=[],indices=[];
- const cy={boy:805,girl:804,ponytail:826.1}[role],cx={boy:64.25,girl:62.25,ponytail:59.2}[role];
- // The workshop face has round sockets. Restore the height of the
- // shell fitted to the school bob's shallower eyelids before recentering.
- // Centre the revised classroom eyes on the original workshop sockets.
- // Undo the taller upper arch and extra depth of the ponytail's domes.
- const pony=role==='ponytail';
- const height=role==='girl'?1/.93:pony?.93:1;
- // Fit the school shell back to the workshop's round socket. Account
- // for the forward rim and keep its projection in front of the cheek.
- const width=pony?1.075:1,depth=pony?1/1.196:1;
- const baseZ=pony?108.4:100;
+ const cy={boy:805,girl:804,ponytail:807}[role],cx={boy:64.25,girl:62.25,ponytail:63}[role];
  for(const i of source.index.array){
   if(uv.getY(i)<=.5)continue;
   if(!ids.has(i)){
    ids.set(i,points.length/3);
-   const x=position.getX(i)/unit,z=position.getZ(i)/unit;
-   points.push(Math.sign(x)*(64+(Math.abs(x)-cx)*width),
-    776+(position.getY(i)/unit-cy)*height,96+(z-baseZ)*depth);
-   const nx=normal.getX(i)/width,ny=normal.getY(i)/height,nz=normal.getZ(i)/depth;
-   const length=Math.hypot(nx,ny,nz)||1;
-   normals.push(nx/length,ny/length,nz/length);
+   const x=position.getX(i)/unit;
+   points.push(x+Math.sign(x)*(64-cx),position.getY(i)/unit+776-cy,position.getZ(i)/unit-4);
+   normals.push(normal.getX(i),normal.getY(i),normal.getZ(i));
   }
   indices.push(ids.get(i));
- }
- // The classroom sockets share the skin edge. In the workshop they sit
- // over a different face. Roll the cut edge behind it to close both temples.
- if(role==='girl'){
-  const border=new Map();
-  for(let i=0;i<indices.length;i+=3){
-   for(let j=0;j<3;j++){
-    const a=indices[i+j],b=indices[i+(j+1)%3];
-    if(!border.delete(b+','+a))border.set(a+','+b,[a,b]);
-   }
-  }
-  let rim=Array.from(border.values());
-  for(const [shrink,depth] of [[.992,2],[.971,3],[.92,4],[.85,5]]){
-   const next=new Map(),loop=[];
-   for(const [a,b] of rim){
-    for(const id of [a,b])if(!next.has(id)){
-     const x=points[id*3],y=points[id*3+1],z=points[id*3+2];
-     const dx=x-Math.sign(x)*64,dy=y-776;
-     const factor=shrink;
-     next.set(id,points.length/3);
-     points.push(x+dx*(factor-1),y+dy*(factor-1),z-depth);
-     const nz=.95-depth*.32,len=Math.hypot(dx/45,dy/44,nz);
-     normals.push(dx/45/len,dy/44/len,nz/len);
-    }
-    const c=next.get(a),d=next.get(b);
-    indices.push(b,a,c,b,c,d);
-    loop.push([c,d]);
-   }
-   rim=loop;
-  }
  }
  const geo=new T.BufferGeometry();
  geo.setAttribute('position',new T.Float32BufferAttribute(points,3));
