@@ -121,7 +121,7 @@ export function createCapturePose(group,bones){
       }
       const bob=group.userData.character==='girl',tie=group.userData.character==='ponytail';
       const lean=bob?.214:tie?.06:.10;
-      const neckTilt=bob?.16:0;
+      const neckTilt=bob?.285:0;
       if(bound){
         // The bob hair reaches lower than the other original meshes. A small
         // forward shoulder bend clears the wood without cutting hair or stretching bones.
@@ -177,7 +177,7 @@ export function createCapturePose(group,bones){
           // Counter the forward lean that clears the post. The hands and
           // the trunk stay planted while the resting gaze remains level.
           // The tied ponytail needs extra clearance behind the head.
-          rotateInCharacterSpace(group,bones.Head,tie?.30:-lean-neckTilt+(bob?.01:-.025),wave*.035,Math.sin(age*2.3)*.018,weight);
+          rotateInCharacterSpace(group,bones.Head,tie?.30:-lean-neckTilt-(bob?.215:.025),wave*.035,Math.sin(age*2.3)*.018,weight);
         }
         else if(help){rotateInCharacterSpace(group,bones.Head,.12,wave*.035,0,weight);}}
       // Blend the solved local joints across pose changes, including carried → bound.

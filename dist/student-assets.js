@@ -1,10 +1,10 @@
 import {isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
 import {presentEnergyOrb} from './workshop-orbs309.js?v=campus-309&rev=309';
 import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-300&rev=300';
-import {fitRestingHands} from './student-rest-hands184.js?v=campus-334&rev=394';
+import {fitRestingHands} from './student-rest-hands184.js?v=campus-334&rev=395';
 import {useViewHandShadows} from './view-hand-shading318.js?v=campus-318&rev=385';
 import {useStudentHandSkin,useTeacherWristSkin} from './first-person-skin112.js?v=campus-281&rev=281';
-import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=394';
+import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=395';
 import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
 import {servingFrames} from './serving-pose206.js?v=campus-206&rev=206';
 import {setHeldDish} from './hotpot-food94.js?v=campus-94&rev=206';
@@ -14,19 +14,19 @@ import {requireModelBudget} from './model-budget64.js';
 import {WRITING_PROPS} from './writing-props58.js?v=campus-83';
 import {WRITING_GRIPS,PAGE_GRIPS} from './writing-grips58.js?v=campus-83&rev=200';
 import {THIRD_PALM_PROFILES} from './third-palm-profiles55.js?v=campus-83';
-import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-337&rev=394';
-import {createCapturePose} from './capture-poses.js?v=campus-83&rev=394';
-import {createToiletSeatPose} from './toilet-seat78.js?v=campus-334&rev=394';
-import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-334&rev=394';
-import {createBedPose} from './bed-pose78.js?v=campus-334&rev=394';
-import {createMapActivityPose} from './map-activity-pose77.js?v=campus-334&rev=394';
+import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-337&rev=395';
+import {createCapturePose} from './capture-poses.js?v=campus-83&rev=395';
+import {createToiletSeatPose} from './toilet-seat78.js?v=campus-334&rev=395';
+import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-334&rev=395';
+import {createBedPose} from './bed-pose78.js?v=campus-334&rev=395';
+import {createMapActivityPose} from './map-activity-pose77.js?v=campus-334&rev=395';
 import * as T from './vendor/three.module.js';
-import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-334&rev=394';
+import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-334&rev=395';
 import {propContact} from './prop-assets.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-270&rev=270';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=394';
-import {createCrawlPose} from './crawl-pose.js?v=campus-334&rev=394';
-import {createStudentGestures} from './student-gestures.js?v=campus-334&rev=394';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=395';
+import {createCrawlPose} from './crawl-pose.js?v=campus-334&rev=395';
+import {createStudentGestures} from './student-gestures.js?v=campus-334&rev=395';
 import {createSeatedHandClearance} from './seated-hand-clearance.js?v=campus-249&rev=249';
 import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-300&rev=306';
 import {createSchoolPen,SCHOOL_PEN,createPenFingerContact,penTwirlQuaternion} from './pen-motion.js?v=campus-117&rev=191';
@@ -145,7 +145,7 @@ function cloneSkin(source){
 export async function loadStudentAssets({corridorEntry=false}={}){
  const loader=new GLTFLoader(),sources={},pending=new Map();
  async function load(file){
-  const version=file.endsWith('-317')?'mesh-352':file.endsWith('300')?'mesh-307':'mesh-64';
+  const version=file.endsWith('-317')?'mesh-352':file.endsWith('300')?'mesh-395':'mesh-64';
   const model=await loader.loadAsync(new URL(`./assets/models/${file}.glb?v=${version}`,import.meta.url).href);
   requireModelBudget(model,file);return model;
  }
