@@ -1,3 +1,4 @@
+import {fitStudentWrists} from './student-wrists409.js?v=campus-409&rev=409';
 import {roundStudentEyes} from './student-eyes408.js?v=campus-408&rev=408';
 import {isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
 import {presentEnergyOrb} from './workshop-orbs309.js?v=campus-309&rev=309';
@@ -5,7 +6,7 @@ import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-300
 import {fitRestingHands} from './student-rest-hands184.js?v=campus-334&rev=395';
 import {useViewHandShadows} from './view-hand-shading318.js?v=campus-318&rev=385';
 import {useStudentHandSkin,useTeacherWristSkin} from './first-person-skin112.js?v=campus-281&rev=281';
-import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=406';
+import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=409';
 import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
 import {servingFrames} from './serving-pose206.js?v=campus-206&rev=206';
 import {setHeldDish} from './hotpot-food94.js?v=campus-94&rev=206';
@@ -25,7 +26,7 @@ import * as T from './vendor/three.module.js';
 import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-334&rev=395';
 import {propContact} from './prop-assets.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-270&rev=270';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=401';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=409';
 import {createCrawlPose} from './crawl-pose.js?v=campus-334&rev=395';
 import {createStudentGestures} from './student-gestures.js?v=campus-334&rev=395';
 import {createSeatedHandClearance} from './seated-hand-clearance.js?v=campus-249&rev=249';
@@ -154,6 +155,7 @@ export async function loadStudentAssets({corridorEntry=false}={}){
    fitStudentLids(model.scene,variant);
   }
   if(variant)roundStudentEyes(model.scene,variant);
+  if(variant)fitStudentWrists(model.scene,variant);
   requireModelBudget(model,file);return model;
  }
  function prepare(variant){
