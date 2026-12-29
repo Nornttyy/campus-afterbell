@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=396';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=397';
 import {buildWorkshopHair} from './workshop-hair310.js?v=campus-310&rev=310';
 import {paintWorkshopFace,workshopFace} from './workshop-face310.js?v=campus-310&rev=350';
 
@@ -88,13 +88,18 @@ function eyeWrap(part){
 function schoolEyes(source,unit,role){
  const {position,normal,uv}=source.attributes,ids=new Map(),points=[],normals=[],indices=[];
  const cy={boy:805,girl:804,ponytail:807}[role],cx={boy:64.25,girl:62.25,ponytail:63}[role];
+ // The workshop face has round sockets. Restore the height of the
+ // shell fitted to the school bob's shallower eyelids before recentering.
+ const height=role==='girl'?1/.93:1;
  for(const i of source.index.array){
   if(uv.getY(i)<=.5)continue;
   if(!ids.has(i)){
    ids.set(i,points.length/3);
    const x=position.getX(i)/unit;
-   points.push(x+Math.sign(x)*(64-cx),position.getY(i)/unit+776-cy,position.getZ(i)/unit-4);
-   normals.push(normal.getX(i),normal.getY(i),normal.getZ(i));
+   points.push(x+Math.sign(x)*(64-cx),776+(position.getY(i)/unit-cy)*height,position.getZ(i)/unit-4);
+   const nx=normal.getX(i),ny=normal.getY(i)/height,nz=normal.getZ(i);
+   const length=Math.hypot(nx,ny,nz)||1;
+   normals.push(nx/length,ny/length,nz/length);
   }
   indices.push(ids.get(i));
  }

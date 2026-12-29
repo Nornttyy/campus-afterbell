@@ -25,17 +25,11 @@ function boyProfile(role,tail,x,y,z){
 function contour(role,tail,x,y,z){
  const a=Math.abs(x);
  if(role==='boy'){
-  // Draw the crown back from the tips and fold the side locks over the
-  // ear. The forward point tapers into the brow instead of a high ridge.
-  const front=ramp(96,150,z),top=ramp(913,976,y);
-  const crest=Math.max(0,y-967)*front;
-  const lift=top*front*ramp(121,168,z);
-  const temple=ramp(97,128,a)*(1-ramp(851,912,y));
-  const cut=temple*ramp(12,54,z),nape=ramp(41,108,-z);
-  const crown=top*(1-front)*(1-ramp(0,113,-z));
-  return [x*(1-.057*top*front-.019*temple),
-   y+(8-17*front)*top-.31*crest+lift*6+4*crown+3*cut-3*nape*(1-top),
-   z+top*front*(1+.14*crest)+lift*4-5*top*(1-front)+7*cut+4*temple+4*nape];
+  // The continuous hair mesh already carries the peak. Settle the cap
+  // down over the temples and tip it very slightly towards the forehead.
+  const crown=ramp(902,987,y),side=ramp(103,137,a);
+  const sweep=ramp(112,184,z)*crown;
+  return [x+2*sweep,y+2*crown-3*side*ramp(835,901,y),z+3*sweep];
  }
  if(role==='male'){
   // Break up both edges of the crew cut, preserving the ear and brow line.
