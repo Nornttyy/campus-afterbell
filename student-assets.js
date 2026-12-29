@@ -144,15 +144,20 @@ function cloneSkin(source){
 // the bind pose so the valleys remain joined to the hair through animation.
 export async function loadStudentAssets({corridorEntry=false}={}){
  const loader=new GLTFLoader(),sources={},pending=new Map();
- async function load(file){
+ const previewLids=new URLSearchParams(globalThis.location?.search).get('eyelids')==='1';
+ async function load(file,variant){
   const version=file.endsWith('-317')?'mesh-352':file.endsWith('300')?'mesh-406':'mesh-64';
   const model=await loader.loadAsync(new URL(`./assets/models/${file}.glb?v=${version}`,import.meta.url).href);
+  if(variant&&previewLids){
+   const {fitStudentLids}=await import('./student-lids407.js?v=campus-407&rev=407');
+   fitStudentLids(model.scene,variant);
+  }
   requireModelBudget(model,file);return model;
  }
  function prepare(variant){
   if(sources[variant])return Promise.resolve(sources[variant]);
   if(!pending.has(variant)){
-   const job=load(STUDENT_ASSETS[variant].file).then(model=>{
+   const job=load(STUDENT_ASSETS[variant].file,variant).then(model=>{
     sources[variant]=model;return model;
    }).finally(()=>pending.delete(variant));
    pending.set(variant,job);
@@ -161,7 +166,7 @@ export async function loadStudentAssets({corridorEntry=false}={}){
  }
  const variants=Object.keys(STUDENT_ASSETS);
  const [hands]=await Promise.all([
-  Promise.all(['student-hand-left-317','student-hand-right-317','teacher-hand-left-317','teacher-hand-right-317'].map(load)),
+  Promise.all(['student-hand-left-317','student-hand-right-317','teacher-hand-left-317','teacher-hand-right-317'].map(file=>load(file))),
   Promise.all((corridorEntry?[]:variants).map(prepare))
  ]);
  return {prepare,has:variant=>Boolean(sources[variant]),prepareAll:()=>Promise.all(variants.map(prepare)),
