@@ -1,12 +1,12 @@
 import {shapeBody366} from './cast-body366.js?v=campus-366&rev=397';
 import {shapeHair366} from './cast-hair366.js?v=campus-366&rev=397';
-import {castCavities} from './cast-cavities366.js?v=campus-366&rev=400';
+import {castCavities} from './cast-cavities366.js?v=campus-366&rev=401';
 import {pupilProjection} from './eye-projection350.js?v=campus-350&rev=350';
 import {bindTeacherFace} from './workshop-teacher-face312.js?v=campus-312&rev=312';
-import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=400';
-import {bindWorkshopUniform} from './workshop-uniform309.js?v=campus-334&rev=400';
+import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=401';
+import {bindWorkshopUniform} from './workshop-uniform309.js?v=campus-334&rev=401';
 import {BufferAttribute,Color,MathUtils,Matrix4,Quaternion,Vector3} from './vendor/three.module.js';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=400';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=401';
 
 // Fixed eye centers (x mirrored about the face, y, z) and student pupil
 // radii in authored head coordinates. Lenses are a separate opaque mesh.
@@ -188,13 +188,6 @@ const softSkin=`
 // Soft grooves in the bangs, evaluated in the same deformed hair
 // coordinates as the crown. Only compile the fringe for the current cut.
 function hairLight(role,profile){
- const grooves={
-  glasses:'abs(p.x-(skinPoint.x<0.?48.:44.)+12.*rise)',
-  ponytail:'min(abs(p.x-(skinPoint.x<0.?49.:56.)+11.*rise),abs(p.x-(skinPoint.x<0.?118.:124.)+18.*rise))',
-  girl:'skinPoint.x<0.?min(abs(p.x-63.+14.*rise),abs(p.x-103.+16.*rise)):min(abs(p.x-31.+17.*rise),abs(p.x-112.+20.*rise))'
- };
- const v=grooves[role];
- const start=role==='glasses'?869:role==='ponytail'?893:879;
  return `if(skinPoint.w<-.5){
    vec3 p=vec3(abs(skinPoint.x),skinPoint.yz);
    float top=smoothstep(${role==='male'?'900.,989.':role==='boy'?'893.,982.':'862.,967.'},p.y);
@@ -252,8 +245,8 @@ function hairLight(role,profile){
      vec3 bounced=key*vec3(.317,.261,.18)*sheen;
      outgoingLight=mix(.29*outgoingLight+bounced,.08*outgoingLight,dark);
     `:role==='glasses'?`
-     outgoingLight*=.68+.05*skyward;
-     outgoingLight+=key*vec3(.044,.041,.036)*(.45+.55*skyward);
+     outgoingLight*=.62+.04*skyward;
+     outgoingLight+=key*vec3(.052,.049,.043)*(.62+.20*skyward);
     `:`
      // Preserve dark ear panels and the shadow under the fringe.
      vec3 crownLight=key*${role==='girl'?'vec3(.127,.090,.122)':'vec3(.162,.116,.081)'};
@@ -269,30 +262,54 @@ function hairLight(role,profile){
      `:''}
     `}
    }`}
-   ${v?`
-   float rise=smoothstep(${start}.,${start+70}.,p.y);
-   float groove=${v};
+   ${role==='ponytail'?`
+   // Track arc length over the fringe instead of switching projections
+   // at the temple. The two front divisions taper into the crown.
+   float arc=atan(p.x+.001,p.z)*160.;
+   float base=871.+.00078*min(arc,208.)*arc-4.3*clamp(skinPoint.x/120.,-1.,1.)*smoothstep(42.,111.,p.z);
+   float lift=clamp((p.y-base)/69.,0.,1.);
+   float signedArc=sign(skinPoint.x)*arc;
+   float bend=18.*lift*lift+6.*lift;
+   float part=min(abs(signedArc+91.-bend),abs(signedArc-18.+bend))
+              -mix(8.4,.1,lift);
+   float sideLift=clamp((p.y-base)/50.,0.,1.);
+   float split=abs(arc-(skinPoint.x<0.?184.:111.)+14.*sideLift)-mix(3.25,.3,sideLift);
+   float edgeCut=abs(arc-218.+15.*sideLift)-1.35;
+   float stroke=min(part,min(split,edgeCut));
+   float aa=clamp(.54*fwidth(stroke),.62,2.9);
+   float slit=1.-smoothstep(-aa,aa,stroke);
+   float localRise=mix(lift,sideLift,smoothstep(93.,115.,arc));
+   float visible=smoothstep(-6.,0.,p.y-base)*(1.-smoothstep(.83,1.,localRise));
+   float hem=(1.-smoothstep(.95,3.2,abs(p.y-base)))*smoothstep(74.,151.,arc)*(1.-smoothstep(216.,220.,arc));
+   float tieShadow=smoothstep(96.,140.,-p.z)*smoothstep(852.,906.,p.y)*(1.-smoothstep(951.,986.,p.y));
+   float browShadow=smoothstep(62.,153.,p.z)*(1.-smoothstep(909.,961.,p.y));
+   outgoingLight*=(1.-.965*max(slit*visible,.62*hem))*(1.-.22*smoothstep(865.,961.,p.y)-.08*browShadow)*(1.-.84*tieShadow);
+   `:role==='glasses'?`
+   // The shorter inner part ends over the hinge. The longer one turns
+   // at the level hem above the ear. Anchor both to the actual haircut.
+   float rise=clamp((p.y-859.)/80.,0.,1.);
+   float part=abs(p.z+12.-7.*rise*rise)-mix(3.3,1.25,rise);
+   float split=abs(p.z-39.-4.*rise)-mix(4.3,.6,min(1.,rise*1.38));
+   float cut=min(part,split);
+   float fade=clamp(.54*fwidth(cut),.5,3.);
+   float hem=(1.-smoothstep(1.,4.,abs(p.y-859.)))*smoothstep(-16.,-10.,p.z)*(1.-smoothstep(69.,85.,p.z));
+   float side=(1.-smoothstep(-fade,fade,cut))*(1.-step(12.,p.z)*smoothstep(.57,.79,rise))*smoothstep(858.,861.,p.y)*(1.-smoothstep(.85,1.,rise));
+   float seam=smoothstep(102.,124.,p.x)*max(side,hem*.83);
+   float turn=atan(p.x+.001,p.z)*160.;
+   float front=abs(turn-110.-18.*rise*rise)-mix(8.6,.28,rise);
+   float aa=clamp(.5*fwidth(front),.5,2.5);
+   seam=max(seam,(1.-smoothstep(-aa,aa,front))*(1.-smoothstep(.84,1.,rise)));
+   if(actorClassDay&&clubJacket<.5){
+    float fill=smoothstep(35.,119.,p.z)*smoothstep(824.,869.,p.y);
+    outgoingLight+=skyLight*vec3(.084,.078,.061)*fill;
+   }
+   outgoingLight*=1.-.966*seam;
+   `:role==='girl'?`
+   float rise=smoothstep(879.,949.,p.y);
+   float groove=skinPoint.x<0.?min(abs(p.x-63.+14.*rise),abs(p.x-103.+16.*rise)):min(abs(p.x-31.+17.*rise),abs(p.x-112.+20.*rise));
    float aa=clamp(.5*fwidth(groove),.45,2.2);
    float width=mix(actorClassDay&&clubJacket<.5?4.9:5.1,1.15,rise);
    float seam=(1.-smoothstep(width-aa,width+aa+.74,groove))*smoothstep(92.,119.,p.z)*(1.-smoothstep(.6,1.,rise));
-   ${role==='glasses'?`
-   // Continue the bowl cut around the temples. Measuring along the
-   // depth axis keeps the short side locks readable in profile.
-   float part=min(abs(p.z+17.-7.*rise),abs(p.z-36.-5.*rise));
-   float fade=clamp(.54*fwidth(part),.5,3.);
-   float cut=1.-smoothstep(.62*width-fade,.62*width+fade+1.,part);
-   float hem=1.-smoothstep(1.,4.,abs(p.y-875.));
-   float corner=smoothstep(103.,130.,p.x)*smoothstep(-24.,-17.,p.z);
-   seam=max(seam,corner*max(cut*smoothstep(866.,875.,p.y)*(1.-rise),hem*.71));
-   `:''}
-   ${role==='ponytail'?`
-   float lock=abs(p.z-46.-21.*rise);
-   float fade=clamp(.54*fwidth(lock),.5,3.);
-   float gap=1.-smoothstep(1.9-fade,1.9+fade,lock);
-   float rim=1.-smoothstep(.75,3.,abs(p.y-891.));
-   float side=smoothstep(125.,143.,p.x)*smoothstep(40.,47.,p.z);
-   seam=max(seam,side*max(gap*smoothstep(882.,887.,p.y)*(1.-rise),rim*.66));
-   `:''}
    outgoingLight*=1.-.965*seam;
    `:''}
   }`;
@@ -474,6 +491,12 @@ function complexionShader(shader,role,profile){
       pigments*=1.-vec3(.01,.145,.21)*front*(1.-smoothstep(.28,1.,length(vec2(p.x/25.,(p.y-721.)/7.))));
       pigments*=1.-vec3(.08,.12,.145)*bobEdge*front;`:''}
       outgoingLight*=${role==='girl'?'vec3(1.03,.922,.765)':'vec3(.979,.862,.782)'};
+      ${role==='glasses'?`
+      float jawReturn=(1.-smoothstep(670.,744.,p.y))*smoothstep(608.,648.,p.y);
+      pigments=mix(pigments,vec3(1.),.35*jawReturn);
+      float cheekReturn=smoothstep(1.,46.,p.z)*(1.-smoothstep(73.,134.,p.z))*smoothstep(659.,737.,p.y);
+      pigments=mix(pigments,vec3(1.),.33*cheekReturn);
+      outgoingLight+=vec3(.22,.141,.114)*skyLight*(jawReturn+.42*cheekReturn);`:''}
       // A shallow red return from the cheeks lights the neck below.
       outgoingLight+=vec3(.118,.071,.051)*skyLight*throat;
      }
