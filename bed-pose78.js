@@ -1,12 +1,12 @@
 import * as T from './vendor/three.module.js';
-import {createFingerRig,handFrame} from './hand-motion.js?v=campus-337&rev=394';
+import {createFingerRig,handFrame} from './hand-motion.js?v=campus-337&rev=395';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Q=()=>new T.Quaternion();
 
 // Measured on each skinned body. The neck turns in radians. For the side
 // pose, local X points up from the mattress. Seated ankles use local Y.
 const bedFit300={
  boy:     {neck:-.67,kneeX:-.123,footX:0,   elbowX:.16, ankleLift:.064},
- girl:    {neck:-.69,kneeX:-.18, footX:0,   elbowX:.215,ankleLift:.04},
+ girl:    {neck:-.89,kneeX:-.18, footX:0,   elbowX:.215,ankleLift:.04},
  glasses: {neck:-.65,kneeX:-.083,footX:.028,elbowX:.16, ankleLift:.01},
  ponytail:{neck:-.63,kneeX:-.15, footX:0,   elbowX:.20, ankleLift:.05}
 };

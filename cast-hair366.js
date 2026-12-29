@@ -17,8 +17,8 @@ function contour(role,tail,x,y,z){
   const front=ramp(96,150,z),top=ramp(913,976,y);
   const crest=Math.max(0,y-967)*front;
   const lift=top*front*ramp(121,168,z);
-  return [x*(1-.026*top*front),y+(7-14*front)*top-.20*crest+lift*8,
-   z+top*front*(7+.17*crest)+lift*5-4*top*(1-front)];
+  return [x*(1-.026*top*front),y+(7-14*front)*top-.14*crest+lift*6,
+   z+top*front*(6+.14*crest)+lift*6-4*top*(1-front)];
  }
  if(role==='male'){
   // Break up both edges of the crew cut, preserving the ear and brow line.
@@ -38,11 +38,13 @@ function contour(role,tail,x,y,z){
   const curtain=ramp(87,140,a)*(1-ramp(798,903,y));
   const side=1-ramp(8,107,Math.abs(z));
   const fringe=ramp(108,139,z)*(1-ramp(883,939,y));
-  // A straighter side panel with the tips turned in under the ears.
+  // A wider, straight bob. Keep the roots on the scalp and open up
+  // the ends at cheek level. The centre notch stays above the eyes.
+  const brim=ramp(42,113,z)*ramp(803,862,y)*(1-ramp(900,977,y));
   const tip=1-ramp(669,730,y);
-  return [x+Math.sign(x)*curtain*((9+5*side)*(.83+.17*ramp(684,753,y))-6*tip),
-   y+curtain*(5+4*side)-fringe*(1.7+.021*a)-5*ramp(924,985,y),
-   z+curtain*3+fringe*3];
+  return [x*(1+.216*brim)+Math.sign(x)*curtain*(17+6*side+5*tip+6*ramp(724,780,y)*ramp(29,78,z)),
+   y+curtain*(3+3*side-8*tip)-fringe*(6+.021*a)-5*ramp(924,985,y),
+   z+curtain*4+fringe*2];
  }
  // Continue the existing locks into the rounded crown. The root of each
  // division is shallower than its tip, avoiding a hard ridge across the scalp.

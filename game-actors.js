@@ -1,5 +1,5 @@
 import {canisterModel} from './canister-models385.js?v=campus-385&rev=386';
-import {createStudentPenGrip} from './pen-grip352.js?v=campus-352&rev=394';
+import {createStudentPenGrip} from './pen-grip352.js?v=campus-352&rev=395';
 import {isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
 import {createEnergyOrb,presentEnergyOrb} from './workshop-orbs309.js?v=campus-309&rev=309';
 import {servingBase} from './serving-pose206.js?v=campus-206&rev=206';
@@ -18,7 +18,7 @@ import * as THREE from './vendor/three.module.js';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
 import {clonePropAsset,propContact} from './prop-assets.js?v=campus-83';
 import {createFirstPersonHandMotion,sampleFoodGesture,fitFirstPersonSurface,firstPersonBookContacts} from './first-person-hand-motion.js?v=campus-281&rev=341';
-import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-334&rev=394';
+import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-334&rev=395';
 export {loadPropAssets} from './prop-assets.js?v=campus-83';
 
 // Independent gameplay actors. Teacher coordinates: ground y=0, front +Z.
