@@ -91,7 +91,7 @@ export function shapeHair366(geometry,role,unit){
  shaped.add(geometry);
  // Tuck only the two ear rims inside the bob. Moving the side panels out
  // farther would make the silhouette balloon and leave a visible skin patch.
- if(role==='girl'){
+ if(role==='girl'&&!geometry.userData.fittedFace){
   const edge=134*unit,scale=.26;
   for(let i=25;i<926;i++){
    const x=p.getX(i),a=Math.abs(x);
@@ -101,7 +101,7 @@ export function shapeHair366(geometry,role,unit){
    if(len>1e-6)n.setXYZ(i,nx/len,ny/len,nz/len);
   }
  }
- const face=role==='boy'?boyProfile:role==='girl'?bobProfile:null;
+ const face=geometry.userData.fittedFace?null:role==='boy'?boyProfile:role==='girl'?bobProfile:null;
  const faceEnd=role==='boy'?927:926;
  for(let i=face?25:cut[0];i<cut[1];i++){
   if(i<cut[0]&&i>=faceEnd)continue;

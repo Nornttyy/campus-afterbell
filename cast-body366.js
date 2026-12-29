@@ -77,7 +77,24 @@ export function shapeBody366(geometry,role,unit){
    normal.setXYZ(i,n.x,n.y,n.z);
    continue;
   }
+  // Do not lift the chin or widen the face a second time at load time.
+  // The matching mouth, teeth and lower cheek were fitted together.
+  if(geometry.userData.fittedFace&&!cloth.getW(i))continue;
   if(y<123||(adult?y>694||Math.abs(x)>=146:y>(cut===cuts.boy||cut===cuts.girl?746:638)))continue;
+  // The shared student pattern was fitted to each rig before export.
+  // Use a single smooth hem allowance, measured along that pattern, so
+  // sleeve and trunk vertices cannot acquire different body proportions.
+  if(cloth?.getW(i)>0&&geometry.userData.uniform404){
+   const u=Math.abs(640*cloth.getX(i)-320),v=640*cloth.getY(i);
+   const scale=1+.028*(1-ease(120,146,u))*ease(302,362,v)*(1-ease(422,535,v));
+   if(scale!==1){
+    p.setXYZ(i,x*scale*unit,y*unit,z*scale*unit);
+    n.fromBufferAttribute(normal,i);
+    n.set(n.x/scale,n.y,n.z/scale).normalize();
+    normal.setXYZ(i,n.x,n.y,n.z);
+   }
+   continue;
+  }
   // The students' sleeves already hang down in bind space. Identify
   // them by the unbent cutting pattern, independently of wrist height.
   const patternX=cloth?.getW(i)>0?Math.abs(640*cloth.getX(i)-320):Math.abs(x);
