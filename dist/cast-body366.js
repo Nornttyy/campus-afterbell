@@ -65,6 +65,16 @@ export function shapeBody366(geometry,role,unit){
  const h=.05;
  for(let i=0;i<p.count;i++){
   const x=p.getX(i)/unit,y=p.getY(i)/unit,z=p.getZ(i)/unit;
+  // The collar is a separate shell. Seat it over the shoulders even
+  // as the arms rise. Keep the original skin weights and shoulder pattern.
+  if(!adult&&i>4000&&y>605&&y<646&&!cloth.getW(i)){
+   const edge=role==='ponytail'?1.085:1.05;
+   p.setXYZ(i,x*edge*unit,(y+(role==='ponytail'?5:3))*unit,z*edge*unit);
+   n.fromBufferAttribute(normal,i);
+   n.set(n.x/edge,n.y,n.z/edge).normalize();
+   normal.setXYZ(i,n.x,n.y,n.z);
+   continue;
+  }
   if(y<123||(adult?y>694||Math.abs(x)>=146:y>(cut===cuts.boy||cut===cuts.girl?746:638)))continue;
   // The students' sleeves already hang down in bind space. Identify
   // them by the unbent cutting pattern, independently of wrist height.
