@@ -1,9 +1,9 @@
 // Optional classroom rules. Only the simulation (solo or room host) resolves
 // aim, movement, costs and contacts. Clients send a skill index, never a hit.
-import {KITS} from './workshop-kits309.js?v=campus-309&rev=398';
-import {actorFloorHeight,clearWallSegment,moveInRoom} from './classroom-layout.js?v=campus-334&rev=398';
-import {dropLoose} from './field-items116.js?v=campus-337&rev=398';
-import {driveLoose} from './loose-rigid-body200.js?v=campus-334&rev=398';
+import {KITS} from './workshop-kits309.js?v=campus-309&rev=399';
+import {actorFloorHeight,clearWallSegment,moveInRoom} from './classroom-layout.js?v=campus-334&rev=399';
+import {dropLoose} from './field-items116.js?v=campus-337&rev=399';
+import {driveLoose} from './loose-rigid-body200.js?v=campus-334&rev=399';
 
 const dist=(a,b)=>Math.hypot(b.x-a.x,b.z-a.z);
 const forward=a=>({x:Math.sin(a.yaw||0),z:Math.cos(a.yaw||0)});
