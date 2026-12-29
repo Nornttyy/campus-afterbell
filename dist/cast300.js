@@ -4,10 +4,10 @@ import {shapeHair366} from './cast-hair366.js?v=campus-366&rev=406';
 import {castCavities} from './cast-cavities366.js?v=campus-366&rev=406';
 import {pupilProjection} from './eye-projection350.js?v=campus-350&rev=350';
 import {bindTeacherFace} from './workshop-teacher-face312.js?v=campus-312&rev=312';
-import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=409';
-import {bindWorkshopUniform} from './workshop-uniform309.js?v=campus-334&rev=409';
+import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=410';
+import {bindWorkshopUniform} from './workshop-uniform309.js?v=campus-334&rev=410';
 import {BufferAttribute,Color,MathUtils,Matrix4,Quaternion,Vector3} from './vendor/three.module.js';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=409';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=410';
 
 // Fixed eye centers (x mirrored about the face, y, z) and student pupil
 // radii in authored head coordinates. Lenses are a separate opaque mesh.
@@ -24,8 +24,15 @@ function garmentShader(role){
  const sleeveHeight={boy:518,glasses:511,girl:513,ponytail:495}[role];
  return `
   float panel300(float d){
-    float aa=clamp(.55*fwidth(d),.45,4.);
+    float aa=clamp(.74*fwidth(d),.76,18.);
     return smoothstep(-aa,aa,d);
+  }
+  // An edge on each side of the stripe keeps its pixel coverage stable
+  // even when the stripe is narrower than a pixel. Differentiate the
+  // signed coordinate before folding it down the centre of the garment.
+  float stitch300(float u,float width){
+    float aa=clamp(.74*fwidth(u),.76,30.);
+    return smoothstep(-aa,aa,u+width)-smoothstep(-aa,aa,u-width);
   }
   vec3 uniform300(vec4 patternCoord){
     vec3 p=patternCoord.xyz*640.-vec3(320.,0.,128.);
@@ -56,13 +63,18 @@ function garmentShader(role){
       cloth=mix(cloth,rib,panel300(y-107.));
       cloth=mix(cloth,blue,panel300(y-118.));
     }else{
-      // One continuous yoke across the chest, back and sleeve.
-      float front=smoothstep(1.,40.,z);
-      // Blend between the flat chest pattern and the unposed sleeve
-      // height before filtering the painted edge at the armpit.
-      float shoulder=${male?'564.-9.*smoothstep(69.,110.,x)':'mix(552.,505.+min(x,78.)*.62,front)'};
-      float blend=smoothstep(61.,150.,x);
-      float yoke=mix(y-shoulder,skinPoint.y-${sleeveHeight}.+.10*z,blend);
+      // The 2D sleeve chart is still in a T pose, while the stitched
+      // jacket hangs down. Share one stripe across the facing panels.
+      float front=smoothstep(-3.,45.,chartPoint.z);
+      float lateral=abs(chartPoint.x);
+      float shoulder=${male?'564.':'mix(552.,505.+min(lateral,77.)*.62,front)'};
+      float outer=smoothstep(${male?'62.':'75.'},149.,lateral);
+      float seam=mix(shoulder,${sleeveHeight}.,outer);
+      float seamBody=chartPoint.y-seam;
+      float cap=${male?'172.':'176.'}-x;
+      float blend=smoothstep(112.,174.,x)*smoothstep(12.,54.,abs(chartPoint.y-skinPoint.y));
+      float yoke=min(mix(seamBody,cap,blend),cap);
+      float level=mix(skinPoint.y,chartPoint.y,smoothstep(307.,351.,y)*(1.-smoothstep(394.,446.,y)));
       cloth=mix(blue,white,panel300(yoke));
       cloth=mix(cloth,rib,panel300(x-287.));
       ${male?`
@@ -71,10 +83,12 @@ function garmentShader(role){
         -4.*smoothstep(590.,625.,y)-24.*smoothstep(620.,642.,y);
       float strip=x-w;
       vec3 piping=vec3(.007,.046,.232);
-      vec3 shirt=mix(${boy?'vec3(.68,.672,.658)':'vec3(.911,.877,.844)'},piping,panel300(strip+2.2));
-      float hem=341.5+.00038*x*x;
-      cloth=mix(cloth,shirt,panel300(min(min(2.2-strip,y-hem),z-17.)));`:`
-      cloth=mix(cloth,vec3(.801,.926,.935),panel300(min(min(2.-x,y-341.),z-17.)));`}
+      float hem=385.+.00022*x*x;
+      float body=panel300(min(level-hem,z-17.));
+      cloth=mix(cloth,${boy?'vec3(.68,.672,.658)':'vec3(.911,.877,.844)'},body*panel300(-strip));
+      cloth=mix(cloth,piping,body*stitch300(strip,2.2));`:`
+      float body=panel300(min(level-371.,z-17.));
+      cloth=mix(cloth,vec3(.801,.926,.935),body*stitch300(p.x,2.));`}
     }
     // The turned-down collar can intersect the shoulder. Continue
     // its dye a little way under the fold instead of exposing a white gap.
@@ -713,17 +727,33 @@ export function prepareCast300(model){
   if(eye)owned.push(bindWorkshopHead({mesh,model,role,castUnit,head,lids,ink}));
   material.defaultAttributeValues={campusOcclusion:[0]};
   markCastMaterial(material);
-  material.customProgramCacheKey=()=>source.customProgramCacheKey()+'-cast369-'+role;
+  // Only the jacket uses moving seam anchors. Include joint indices
+  // in the key so the shader can be shared safely between skeletons.
+  const anchorIndex=name=>eye?mesh.skeleton.bones.findIndex(b=>b.name.endsWith(name)):-1;
+  const chest=anchorIndex('Spine2'),hips=anchorIndex('Hips');
+  material.customProgramCacheKey=()=>source.customProgramCacheKey()+'-cast369-'+role+'-cloth410-'+chest+'-'+hips;
   material.onBeforeCompile=(shader,renderer)=>{
    source.onBeforeCompile(shader,renderer);
    shader.uniforms.castLids=lids;shader.uniforms.castInk=ink;
    shader.uniforms.castUnit={value:castUnit};
-   const vary=(eye?'varying vec4 pattern300;\n':'')+'varying vec2 faceMask300; varying vec2 pupilRay300; varying float eyelidY300;\n';
+   const vary=(eye?'varying vec3 chartPoint; varying vec4 pattern300;\n':'')+'varying vec2 faceMask300; varying vec2 pupilRay300; varying float eyelidY300;\n';
    shader.vertexShader=pupilProjection+vary+(eye?'attribute vec4 _garment;\n':'')+'uniform float castUnit;\n'+shader.vertexShader.replace('#include <skinning_vertex>',`#include <skinning_vertex>
     faceMask300=uv;
     eyelidY300=position.y;
     pupilRay300=vec2(0.);
-    ${eye?'pattern300=_garment;':''}
+    ${eye?`pattern300=_garment;
+
+    chartPoint=skinPoint.xyz;
+    // Express the posed seam in chest or hip coordinates. Removing
+    // the anchor translation and rotation keeps a turn from moving the
+    // print. UV islands, joint weights and the silhouette stay intact.
+    #if defined(USE_SKINNING) && ${chest>=0&&hips>=0?1:0}
+     if(_garment.w>0.&&skinPoint.y>212.){
+      mat4 anchor=bindMatrixInverse*getBoneMatrix(_garment.y*640.>449.?${chest}.:${hips}.)*bindMatrix;
+      vec3 local=(transformed-anchor[3].xyz)*mat3(anchor);
+      chartPoint=local/(castUnit*max(dot(anchor[1].xyz,anchor[1].xyz),1.e-6));
+     }
+    #endif`:''}
     ${center?`
      if(uv.y>.5){
       vec3 center=vec3(${center[0].toFixed(3)}*sign(position.x),${center[1].toFixed(3)},${center[2].toFixed(3)});

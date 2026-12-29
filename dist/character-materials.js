@@ -22,9 +22,80 @@ const actorDepthSpan={
   return T.MathUtils.clamp(2.45*pitch/width,.00005,.0016);
  }
 };
-const actorShadows=T.ShaderChunk.shadowmap_pars_fragment
- .replace('return step( compare, depth );','return smoothstep(-actorDepthSpan,actorDepthSpan,depth-compare);')
- .replace('return step( depth, compare );','return smoothstep(-actorDepthSpan,actorDepthSpan,compare-depth);');
+const actorDepthMetres={
+ get value(){
+  const camera=actorShadow?.camera;
+  return camera?.isOrthographicCamera&&camera.far>camera.near?camera.far-camera.near:64;
+ }
+};
+const actorShadows=`
+// A single daylight key illuminates this cast. Both Lambert lighting and
+// the painted skin response use the same shadow. Do not run the filter
+// twice per fragment or introduce frame history on fast-moving limbs.
+#if defined(USE_SHADOWMAP) && defined(SHADOWMAP_TYPE_PCF_SOFT) && NUM_DIR_LIGHT_SHADOWS == 1 && NUM_SPOT_LIGHT_SHADOWS == 0 && NUM_POINT_LIGHT_SHADOWS == 0
+ #define CAST_SINGLE_SUN
+ uniform float actorDepthMetres;
+ float castVisibility=-1.;
+ vec3 castFilter;
+ float castDepth(float gap){
+  // Fade between a smooth, local response and actual blockers at
+  // full contrast, in metres rather than shadow-buffer coordinates.
+  float contact=1.-smoothstep(.044/actorDepthMetres,castFilter.x,gap);
+  return mix(smoothstep(-actorDepthSpan,actorDepthSpan,-gap),castFilter.y*contact,castFilter.z);
+ }
+#endif
+`+T.ShaderChunk.shadowmap_pars_fragment
+ .replace('float getShadow(', 'float sampleSceneShadow(')
+ .replace('return step( compare, depth );',`
+   #ifdef CAST_SINGLE_SUN
+    return castDepth(compare-depth);
+   #else
+    return smoothstep(-actorDepthSpan,actorDepthSpan,depth-compare);
+   #endif`)
+ .replace('return step( depth, compare );',`
+   #ifdef CAST_SINGLE_SUN
+    return castDepth(depth-compare);
+   #else
+    return smoothstep(-actorDepthSpan,actorDepthSpan,compare-depth);
+   #endif`)+`
+#ifdef USE_SHADOWMAP
+ #ifdef CAST_SINGLE_SUN
+ // Narrow window bars cross a walking character in less than a frame.
+ // On indoor high-resolution maps spread their edge over five texels.
+ // Keep the original PCF footprint on the field and on lower resolutions.
+ float windowCast(sampler2D depths,vec2 size,float strength,float bias,vec4 coord){
+  vec3 q=coord.xyz/coord.w;
+  if(any(lessThan(q.xy,vec2(0.)))||any(greaterThan(q,vec3(1.))))return 1.;
+  vec2 at=q.xy*size,origin=floor(at)+.5;
+  float sum=0.,weight=0.;
+  for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){
+   vec2 p=origin+vec2(float(x),float(y));
+   vec2 w=1.-smoothstep(vec2(1.50),vec2(2.50),abs(p-at));
+   float tap=w.x*w.y;
+   sum+=tap*texture2DCompare(depths,p/size,q.z+bias);
+   weight+=tap;
+  }
+  return mix(1.,sum/weight,strength);
+ }
+ #endif
+ float getShadow(sampler2D depthMap,vec2 size,float strength,float bias,float radius,vec4 coord){
+  #ifdef CAST_SINGLE_SUN
+   if(castVisibility<0.){
+    float pitch=actorDepthSpan*actorDepthMetres;
+    float coarse=smoothstep(.033,.137,pitch);
+    float facing=dot(normalize(classroomNormalV),mat3(viewMatrix)*campusActorSunDir);
+    castFilter=vec3((.225+.195*coarse)/actorDepthMetres,
+     .19+.81*smoothstep(-.72,.45,facing),mix(.75,.982,coarse));
+    castVisibility=pitch<.079?windowCast(depthMap,size,strength,bias,coord):
+     sampleSceneShadow(depthMap,size,strength,bias,radius,coord);
+   }
+   return castVisibility;
+  #else
+   return sampleSceneShadow(depthMap,size,strength,bias,radius,coord);
+  #endif
+ }
+#endif
+`;
 const classroomDay={value:false};
 const daylightDirection={value:new T.Vector3(-17,6.75,2.4).normalize()};
 const daySkyTint={value:new T.Color(1,1,1)},dayGroundTint={value:new T.Color(1,1,1)},daySunTint={value:new T.Color(1,1,1)};
@@ -186,9 +257,12 @@ export function setCharacterNight(model,night=false,windowShadows=false){
      shader.uniforms.daySkyTint=daySkyTint;shader.uniforms.dayGroundTint=dayGroundTint;shader.uniforms.daySunTint=daySunTint;shader.uniforms.skyShare=skyShare;
      shader.uniforms.campusActorSunDir=daylightDirection;
      shader.uniforms.actorDepthSpan=actorDepthSpan;
+     if(day.userData.smoothCastShadow){
+      shader.uniforms.actorDepthMetres=actorDepthMetres;
+     }
      const shadows=day.userData.smoothCastShadow?actorShadows:'#include <shadowmap_pars_fragment>';
      Object.assign(shader.uniforms,windowLight);
-     shader.fragmentShader=`uniform float actorDepthSpan;
+     shader.fragmentShader=(day.userData.smoothCastShadow?'#define CAMPUS_CAST_LIGHT 1\n':'')+`uniform float actorDepthSpan;
       uniform vec3 daySkyTint,dayGroundTint,daySunTint,campusActorSunDir;
       uniform float skyShare;
       uniform bool actorWindowsOn,actorClassDay;
@@ -206,7 +280,12 @@ export function setCharacterNight(model,night=false,windowShadows=false){
         float sky=smoothstep(actorCoachDeck-.64,actorCoachDeck+.48,p.y);
         vec3 cabin=mix(vec3(.94,.93,.98),vec3(1.32,1.29,1.19),sill);
         cabin+=sill*smoothstep(.3,2.22,side)*vec3(.035,.092,.15);
-        return mix(cabin,vec3(1.08,1.12,1.10),sky);
+        vec3 coach=mix(cabin,vec3(1.08,1.12,1.10),sky);
+        #ifdef CAMPUS_CAST_LIGHT
+         vec2 edge=min(p.xz-actorCoachBounds.xy,actorCoachBounds.zw-p.xz);
+         coach=mix(vec3(1.),coach,smoothstep(0.,.27,min(edge.x,edge.y)));
+        #endif
+        return coach;
        }
        if(!actorWindowsOn||any(lessThan(p.xz,actorRoom.xy))||any(greaterThan(p.xz,actorRoom.zw)))return vec3(1.);
        vec2 field=texture2D(actorWindowMap,p.xz*actorWindowUV.xy+actorWindowUV.zw).rg;
@@ -217,6 +296,10 @@ export function setCharacterNight(model,night=false,windowShadows=false){
         float below=1.-smoothstep(.43,.89,p.y-relief.g*(255./160.));
         bounced*=1.-.52*smoothstep(.035,.59,relief.r)*below;
        }
+       #ifdef CAMPUS_CAST_LIGHT
+        vec2 edge=min(p.xz-actorRoom.xy,actorRoom.zw-p.xz);
+        bounced=mix(vec3(1.),bounced,smoothstep(0.,.32,min(edge.x,edge.y)));
+       #endif
        return bounced;
       }
       vec3 campusHemisphereTint(float upward){
@@ -264,7 +347,7 @@ export function setCharacterNight(model,night=false,windowShadows=false){
         vec3 outgoingLight=diffuseColor.rgb*(skyLight+${DAY_SUN_SCALE.toFixed(2)}*directLightOnCloth);
        #endif`);
     };
-    lit.customProgramCacheKey=()=>day.customProgramCacheKey()+'-map-day327-'+Boolean(day.userData.sceneDaylight)+(day.userData.smoothCastShadow?'-cast409':'');
+    lit.customProgramCacheKey=()=>day.customProgramCacheKey()+'-map-day327-'+Boolean(day.userData.sceneDaylight)+(day.userData.smoothCastShadow?'-cast410':'');
    }
    cache.set(day,lit);dayMaterials.set(lit,day);
    day.addEventListener('dispose',()=>{lit.dispose();cache.delete(day);dayMaterials.delete(lit);});
