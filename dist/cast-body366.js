@@ -3,8 +3,6 @@ import {Matrix3,Vector3} from './vendor/three.module.js';
 // Tailor each shared bind mesh once. The garment pattern stays in its
 // original coordinates, so the shirt print and seam follow the cloth.
 const rest=new Vector3();
-// Cuff centre in the unposed sleeve, mirrored for left and right.
-const wrists={boy:[116,26],glasses:[113,15],girl:[105,22],ponytail:[84,17]};
 const cuts={
  boy:{hem:26,shoulder:14,chest:.064,leg:.065,armpit:.72,lap:.45,open:true},
  glasses:{hem:23,shoulder:13,chest:.057,leg:.061,armpit:.45,lap:.42,open:true},
@@ -67,48 +65,10 @@ export function shapeBody366(geometry,role,unit){
  const h=.05;
  for(let i=0;i<p.count;i++){
   const x=p.getX(i)/unit,y=p.getY(i)/unit,z=p.getZ(i)/unit;
-  // The collar is a separate shell. Seat it over the shoulders even
-  // as the arms rise. Keep the original skin weights and shoulder pattern.
-  if(!adult&&i>4000&&y>605&&y<646&&!cloth.getW(i)){
-   const edge=role==='ponytail'?1.085:1.05;
-   p.setXYZ(i,x*edge*unit,(y+(role==='ponytail'?5:3))*unit,z*edge*unit);
-   n.fromBufferAttribute(normal,i);
-   n.set(n.x/edge,n.y,n.z/edge).normalize();
-   normal.setXYZ(i,n.x,n.y,n.z);
-   continue;
-  }
-  // Do not lift the chin or widen the face a second time at load time.
-  // The matching mouth, teeth and lower cheek were fitted together.
-  if(geometry.userData.fittedFace&&!cloth.getW(i))continue;
   if(y<123||(adult?y>694||Math.abs(x)>=146:y>(cut===cuts.boy||cut===cuts.girl?746:638)))continue;
-  // The shared student pattern was fitted to each rig before export.
-  // Use a single smooth hem allowance, measured along that pattern, so
-  // sleeve and trunk vertices cannot acquire different body proportions.
-  if(cloth?.getW(i)>0&&geometry.userData.uniform404){
-   const u=Math.abs(640*cloth.getX(i)-320),v=640*cloth.getY(i);
-   const scale=1+.028*(1-ease(120,146,u))*ease(302,362,v)*(1-ease(422,535,v));
-   if(scale!==1){
-    p.setXYZ(i,x*scale*unit,y*unit,z*scale*unit);
-    n.fromBufferAttribute(normal,i);
-    n.set(n.x/scale,n.y,n.z/scale).normalize();
-    normal.setXYZ(i,n.x,n.y,n.z);
-   }
-   continue;
-  }
   // The students' sleeves already hang down in bind space. Identify
   // them by the unbent cutting pattern, independently of wrist height.
   const patternX=cloth?.getW(i)>0?Math.abs(640*cloth.getX(i)-320):Math.abs(x);
-  // Flare just the ribbing over the wrist so turning the hand
-  // doesn't push skin through the sleeve. Keep all hand weights.
-  if(!adult&&patternX>271&&cloth.getW(i)>0){
-   const [cx,cz]=wrists[role],rise=ease(271,302,patternX);
-   const scale=1+(role==='boy'?.18:.035)*rise;
-   p.setXYZ(i,(x+(x-Math.sign(x)*cx)*(scale-1))*unit,(y-(role==='boy'?10:0)*rise)*unit,(z+(z-cz)*(scale-1))*unit);
-   n.fromBufferAttribute(normal,i);
-   n.set(n.x/scale,n.y,n.z/scale).normalize();
-   normal.setXYZ(i,n.x,n.y,n.z);
-   continue;
-  }
   const torso=1-ease(133,164,patternX);
   if(!adult&&!torso)continue;
   fit(q,x,y,z,cut,torso);

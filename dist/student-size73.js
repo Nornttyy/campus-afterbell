@@ -2,7 +2,7 @@ import {createDeskSkinSupport,deskRestSurface} from './desk-rest189.js?v=campus-
 import * as T from './vendor/three.module.js';
 import {TEXTBOOK,writingPageY} from './study-book58.js?v=campus-281&rev=281';
 import {STUDENT_PROPORTIONS} from './student-proportions73.js?v=campus-83';
-import {STANDING_SLEEVE_ANGLE} from './walking-arm-pose.js?v=campus-300&rev=404';
+import {STANDING_SLEEVE_ANGLE} from './walking-arm-pose.js?v=campus-300&rev=406';
 const V=()=>new T.Vector3(),Q=()=>new T.Quaternion();
 // Retarget the accepted pose to a shorter body. Keep the furniture and held
 // objects in physical units, and preserve the calibrated arm and palm/finger size.
@@ -17,9 +17,9 @@ const schoolSeatFits={
 // lip. Adjust the pelvis and ankle together to preserve the desk reach.
 const castChairFits={
  boy:     {lift:.027,ankleLift:.130,paperLift:.022,readLean:1.72,writeLean:1.42,seatBack:.046},
- girl:    {lift:.024,ankleLift:.160,paperLift:.029,readLean:2.24,writeLean:1.78,seatBack:.052,paperReach:.155},
- glasses: {lift:.030,ankleLift:.160,ankleForward:.215,paperLift:.031,readLean:1.99,writeLean:1.72,seatBack:.042},
- ponytail:{lift:.017,ankleLift:.150,ankleForward:.202,paperLift:.035,readLean:2.08,writeLean:1.82,seatBack:.049}
+ girl:    {lift:.020,ankleLift:.160,paperLift:.029,readLean:2.24,writeLean:1.78,seatBack:.052,paperReach:.155},
+ glasses: {lift:.035,ankleLift:.160,paperLift:.031,readLean:1.99,writeLean:1.72,seatBack:.042},
+ ponytail:{lift:.017,ankleLift:.150,paperLift:.035,readLean:2.08,writeLean:1.82,seatBack:.049}
 };
 // Sitting at a standard desk: support the thigh behind the curved lip
 // of the seat. Let the shins hang down from there without stretching them.
@@ -27,8 +27,8 @@ const castChairFits={
 const seatedRestFit={
  boy:     {lift:.005,forward:-.051,ankleY:.260,ankleZ:.370},
  girl:    {lift:.016,forward:-.026,ankleY:.250,ankleZ:.355},
- glasses: {lift:.015,forward:0,ankleY:.240,ankleZ:.385},
- ponytail:{lift:.015,forward:-.026,ankleY:.250,ankleZ:.403}
+ glasses: {lift:.015,forward:0,ankleY:.240,ankleZ:.370},
+ ponytail:{lift:.015,forward:-.026,ankleY:.250,ankleZ:.385}
 };
 const classroomDesk=deskRestSurface('classroom');
 export function createStudentSize(group,model,bones,variant){
@@ -61,8 +61,8 @@ export function createStudentSize(group,model,bones,variant){
  });
  const armOffsets=armRoots.map(()=>V());let shouldersShifted=false;
  const spread=V(),shoulderWorld=V(),basis=Q(),outAxis=V(),armParent=Q(),outTurn=Q();
- const sleeveClearance=cast ? {boy:0.119,girl:0.092,glasses:0.104,ponytail:0.174}[variant] : STANDING_SLEEVE_ANGLE[variant]??0;
- const palmReturn=cast?{boy:-.012,girl:.002,glasses:.023,ponytail:.027}[variant]:0;
+ const sleeveClearance=cast ? {boy:0.161,girl:0.13,glasses:0.173,ponytail:0.215}[variant] : STANDING_SLEEVE_ANGLE[variant]??0;
+ const palmReturn=cast?{boy:0.03,girl:0.04,glasses:0.065,ponytail:0.068}[variant]:0;
  function save(b){if(!saved.has(b))saved.set(b,b.quaternion.clone());}
  // One pose owns the hierarchy until apply() returns. Read the joint
  // matrices directly after synchronizing it. getWorldPosition() would
@@ -160,7 +160,7 @@ export function createStudentSize(group,model,bones,variant){
      const relaxed=i===0?emptyLeft:emptyRight;
      // Match the low cuff of the wider walking jacket without moving grips.
      const lift=hasGlasses&&walking ? .022 : 0;
-     const back=cast ? (hasGlasses?-.011:variant==='ponytail'?-.017:0)*relaxed : 0;
+     const back=cast&&(hasGlasses||variant==='ponytail') ? -.017*relaxed : 0;
      spread.set(sign*(cast?shoulderFit[0]:.059),cast?shoulderFit[1]+lift:-.043,back)
       .multiplyScalar(1-seatedBlend).applyQuaternion(basis);
      mount.getWorldPosition(shoulderWorld).add(spread);

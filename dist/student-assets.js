@@ -4,11 +4,11 @@ import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-300
 import {fitRestingHands} from './student-rest-hands184.js?v=campus-334&rev=395';
 import {useViewHandShadows} from './view-hand-shading318.js?v=campus-318&rev=385';
 import {useStudentHandSkin,useTeacherWristSkin} from './first-person-skin112.js?v=campus-281&rev=281';
-import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=405';
+import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=406';
 import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
 import {servingFrames} from './serving-pose206.js?v=campus-206&rev=206';
 import {setHeldDish} from './hotpot-food94.js?v=campus-94&rev=206';
-import {createStudentSize} from './student-size73.js?v=campus-300&rev=404';
+import {createStudentSize} from './student-size73.js?v=campus-300&rev=406';
 import {createFacialEffects} from './facial-effects64.js?v=campus-300&rev=349';
 import {requireModelBudget} from './model-budget64.js';
 import {WRITING_PROPS} from './writing-props58.js?v=campus-83';
@@ -28,7 +28,7 @@ import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=4
 import {createCrawlPose} from './crawl-pose.js?v=campus-334&rev=395';
 import {createStudentGestures} from './student-gestures.js?v=campus-334&rev=395';
 import {createSeatedHandClearance} from './seated-hand-clearance.js?v=campus-249&rev=249';
-import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-300&rev=404';
+import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-300&rev=406';
 import {createSchoolPen,SCHOOL_PEN,createPenFingerContact,penTwirlQuaternion} from './pen-motion.js?v=campus-117&rev=191';
 import {createStudentFaceShape} from './student-face-shape75.js?v=campus-285&rev=285';
 import {createStudentEyes} from './student-eyes56.js?v=campus-297&rev=349';
@@ -145,7 +145,7 @@ function cloneSkin(source){
 export async function loadStudentAssets({corridorEntry=false}={}){
  const loader=new GLTFLoader(),sources={},pending=new Map();
  async function load(file){
-  const version=file.endsWith('-317')?'mesh-352':file.endsWith('300')?'mesh-405':'mesh-64';
+  const version=file.endsWith('-317')?'mesh-352':file.endsWith('300')?'mesh-406':'mesh-64';
   const model=await loader.loadAsync(new URL(`./assets/models/${file}.glb?v=${version}`,import.meta.url).href);
   requireModelBudget(model,file);return model;
  }
@@ -396,10 +396,7 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
    // The Sit and Write clips already bow the head. Set the final sight line
    // once so the fringe stays above the eyes and the eyes can reach the page.
    const writing=study==='writing';
-   // The seated ponytail's small resting tilt is a roll about the
-   // existing look axis. No change to aim, pupil target or camera.
-   const roll=writing?.040:activeDesk&&!study&&variant==='ponytail'?-.066:0;
-   const aim=new T.Quaternion().setFromEuler(new T.Euler(headLook.pitch,headLook.yaw-(writing?.085:0),roll,'YXZ'));
+   const aim=new T.Quaternion().setFromEuler(new T.Euler(headLook.pitch,headLook.yaw-(writing?.085:0),writing?.040:0,'YXZ'));
    head.quaternion.copy(head.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(character).multiply(aim).multiply(levelHead));
    head.updateWorldMatrix(false,true);
   }

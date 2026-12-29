@@ -9,27 +9,16 @@ function ramp(lo,hi,x){
  const t=Math.max(0,Math.min(1,(x-lo)/(hi-lo)));
  return t*t*(3-2*t);
 }
-// In head coordinates. The jaw deformation stops before the mouth
-// opening and the earlobe is supported by the existing ear attachment.
-function boyProfile(role,tail,x,y,z){
- const a=Math.abs(x);
- const ear=ramp(115,141,a)*(1-ramp(805,822,y))*(1-ramp(25,44,Math.abs(z)));
- const lower=1-ramp(734,771,y);
- const mouth=ramp(683,706,y)*(1-ramp(34,52,a));
- const jaw=ramp(626,666,y)*(1-ramp(693,732,y))*ramp(28,90,z)*(1-mouth);
- const chin=jaw*(1-ramp(695,707,y));
- return [x*(1-.048*jaw)-Math.sign(x)*ear*(3+2*lower),
-  y+ear*(.055*(y-760)-5*lower)-7*chin,
-  z+ear*(8+.20*z+12*lower)-2*chin];
-}
 function contour(role,tail,x,y,z){
  const a=Math.abs(x);
  if(role==='boy'){
-  // The continuous hair mesh already carries the peak. Settle the cap
-  // down over the temples and tip it very slightly towards the forehead.
-  const crown=ramp(902,987,y),side=ramp(103,137,a);
-  const sweep=ramp(112,184,z)*crown;
-  return [x+2*sweep,y+2*crown-3*side*ramp(835,901,y),z+3*sweep];
+  // A low, swept forehead. Keep the hairline fixed, fold the crest forward
+  // and let the temples taper instead of raising each spike straight up.
+  const front=ramp(96,150,z),top=ramp(913,976,y);
+  const crest=Math.max(0,y-967)*front;
+  const lift=top*front*ramp(121,168,z);
+  return [x*(1-.026*top*front),y+(7-14*front)*top-.14*crest+lift*6,
+   z+top*front*(6+.14*crest)+lift*6-4*top*(1-front)];
  }
  if(role==='male'){
   // Break up both edges of the crew cut, preserving the ear and brow line.
@@ -45,18 +34,17 @@ function contour(role,tail,x,y,z){
   return [x+7*free,y+free*(19-18*ramp(875,994,y)),z-free*12*(1-ramp(833,930,y))];
  }
  if(role==='girl'){
-  // Keep the angular centre part just above the raised upper lids.
-  // The cheek-height locks curl back in as they fall past the ears.
+  // A full bob along the ears, with straighter ends. Keep the clasp seated.
   const curtain=ramp(87,140,a)*(1-ramp(798,903,y));
   const side=1-ramp(8,107,Math.abs(z));
-  const fringe=ramp(94,135,z)*(1-ramp(883,939,y));
-  const brim=ramp(43,113,z)*ramp(803,862,y)*(1-ramp(900,977,y));
-  const tip=1-ramp(681,767,y);
-  const cheek=ramp(28,94,z)*ramp(640,720,y)*(1-ramp(816,866,y));
-  const edge=ramp(55,100,a)*(1-ramp(860,915,y));
-  return [x*(1+.282*brim)+Math.sign(x)*(curtain*(18+6*side-10*tip)+6*edge*cheek),
-   y+curtain*(3+3*side-6*tip)-fringe*(16+.019*a)-5*ramp(924,985,y),
-   z+curtain*2+fringe*2-14*cheek];
+  const fringe=ramp(108,139,z)*(1-ramp(883,939,y));
+  // A wider, straight bob. Keep the roots on the scalp and open up
+  // the ends at cheek level. The centre notch stays above the eyes.
+  const brim=ramp(42,113,z)*ramp(803,862,y)*(1-ramp(900,977,y));
+  const tip=1-ramp(669,730,y);
+  return [x*(1+.216*brim)+Math.sign(x)*curtain*(17+6*side+5*tip+6*ramp(724,780,y)*ramp(29,78,z)),
+   y+curtain*(3+3*side-8*tip)-fringe*(6+.021*a)-5*ramp(924,985,y),
+   z+curtain*4+fringe*2];
  }
  // Continue the existing locks into the rounded crown. The root of each
  // division is shallower than its tip, avoiding a hard ridge across the scalp.
@@ -70,17 +58,6 @@ function contour(role,tail,x,y,z){
  return [x*(1+.022*temple),y+front*(1.4*gap-2)-(specs?2:7)*ramp(894,978,y),
   z+front*(2-2.5*gap)+temple*3];
 }
-// Keep the mouth and the entire eye shell fixed. Add volume beneath
-// the cheekbone and at the outside of the temple, towards the side hair.
-function bobProfile(role,tail,x,y,z){
- const a=Math.abs(x);
- const outer=ramp(112,130,a)*ramp(718,773,y)*(1-ramp(847,893,y))*ramp(13,52,z);
- const lower=ramp(640,685,y)*(1-ramp(726,755,y))*ramp(0,74,z);
- const cheek=lower*ramp(27,87,a);
- const chin=ramp(635,663,y)*(1-ramp(680,711,y))*ramp(26,84,z);
- return [x+Math.sign(x)*(12*outer+5*cheek+6*chin*ramp(0,36,a)),
-  y-1.5*cheek-3*chin,z+10*outer+3*cheek+6*chin];
-}
 // Carry authored normals with the local surface, keeping the scalp smooth
 // across export splits. This runs once on shared geometry before skinning.
 export function shapeHair366(geometry,role,unit){
@@ -91,7 +68,7 @@ export function shapeHair366(geometry,role,unit){
  shaped.add(geometry);
  // Tuck only the two ear rims inside the bob. Moving the side panels out
  // farther would make the silhouette balloon and leave a visible skin patch.
- if(role==='girl'&&!geometry.userData.fittedFace){
+ if(role==='girl'){
   const edge=134*unit,scale=.26;
   for(let i=25;i<926;i++){
    const x=p.getX(i),a=Math.abs(x);
@@ -101,17 +78,12 @@ export function shapeHair366(geometry,role,unit){
    if(len>1e-6)n.setXYZ(i,nx/len,ny/len,nz/len);
   }
  }
- const face=geometry.userData.fittedFace?null:role==='boy'?boyProfile:role==='girl'?bobProfile:null;
- const faceEnd=role==='boy'?927:926;
- for(let i=face?25:cut[0];i<cut[1];i++){
-  if(i<cut[0]&&i>=faceEnd)continue;
-  const sculpt=i<cut[0]?face:contour;
+ for(let i=cut[0];i<cut[1];i++){
   const x=p.getX(i)/unit,y=p.getY(i)/unit,z=p.getZ(i)/unit;
   const tail=role==='ponytail'&&i>=2172;
-  const [X,Y,Z]=sculpt(role,tail,x,y,z);
-  if(i<cut[0]&&X===x&&Y===y&&Z===z)continue;
+  const [X,Y,Z]=contour(role,tail,x,y,z);
   p.setXYZ(i,unit*X,unit*Y,unit*Z);
-  const map=(a,b,c)=>sculpt(role,tail,x+a,y+b,z+c);
+  const map=(a,b,c)=>contour(role,tail,x+a,y+b,z+c);
   const A=map(1,0,0),B=map(0,1,0),C=map(0,0,1);
   const nx=n.getX(i),ny=n.getY(i),nz=n.getZ(i);
   const cofactor=(j,k,u,v)=>nx*((B[j]-u)*(C[k]-v)-(C[j]-u)*(B[k]-v))
