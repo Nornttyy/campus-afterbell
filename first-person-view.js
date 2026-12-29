@@ -4,7 +4,7 @@ import {TEACHER_RUN_SPEED} from './movement55.js?v=campus-299&rev=380';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
 import {HALL} from './campus-ends.js?v=campus-101&rev=380';
 import * as T from './vendor/three.module.js';
-import {setCharacterNight} from './character-materials.js?v=campus-334&rev=397';
+import {setCharacterNight} from './character-materials.js?v=campus-334&rev=398';
 // Hands follow horizontal body turns, never camera pitch. Seated/restrained
 // hands keep their body heading while the player looks around.
 export function sampleFirstPersonMotion(previous,player,time,cutAfterStop=false){
