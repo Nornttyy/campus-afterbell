@@ -205,12 +205,13 @@ test('the cheek rolls outward between the mouth and the ear on both sides',async
    triangles.push([points[index[k]],points[index[k+1]],points[index[k+2]]]);
   }
   const hit=new T.Vector3(),ray=new T.Ray(new T.Vector3(),new T.Vector3(0,0,-1));
-  for(const side of [-1,1])for(let y=692;y<=752;y+=5){
+  for(const side of [-1,1])for(let y=692;y<=752;y+=2){
    const slice=triangles.filter(([a,b,c])=>Math.min(a.y,b.y,c.y)<=y&&Math.max(a.y,b.y,c.y)>=y);
    const z=[];
    // The wide mouth of the ponytailed student ends at x=62.
-   const start=role==='ponytail'&&Math.abs(y-728)<4?66:54;
-   for(let x=start;x<=102;x+=3){
+   // Begin close enough to the mouth to catch the former diagonal under the lenses.
+   const start=role==='ponytail'&&Math.abs(y-728)<5?64:40;
+   for(let x=start;x<=102;x+=2){
     ray.origin.set(side*x,y,215);
     let nearest=-Infinity;
     for(const [a,b,c] of slice){

@@ -4,7 +4,7 @@ import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-300
 import {fitRestingHands} from './student-rest-hands184.js?v=campus-334&rev=395';
 import {useViewHandShadows} from './view-hand-shading318.js?v=campus-318&rev=385';
 import {useStudentHandSkin,useTeacherWristSkin} from './first-person-skin112.js?v=campus-281&rev=281';
-import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=404';
+import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=405';
 import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
 import {servingFrames} from './serving-pose206.js?v=campus-206&rev=206';
 import {setHeldDish} from './hotpot-food94.js?v=campus-94&rev=206';
@@ -145,7 +145,7 @@ function cloneSkin(source){
 export async function loadStudentAssets({corridorEntry=false}={}){
  const loader=new GLTFLoader(),sources={},pending=new Map();
  async function load(file){
-  const version=file.endsWith('-317')?'mesh-352':file.endsWith('300')?'mesh-404':'mesh-64';
+  const version=file.endsWith('-317')?'mesh-352':file.endsWith('300')?'mesh-405':'mesh-64';
   const model=await loader.loadAsync(new URL(`./assets/models/${file}.glb?v=${version}`,import.meta.url).href);
   requireModelBudget(model,file);return model;
  }

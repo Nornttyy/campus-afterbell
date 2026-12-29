@@ -500,6 +500,38 @@ def soften_jaw(role,attrs,tri,unit,morph):
     return np.asarray(parts,dtype='<u2')
 
 
+def retriangulate_cheeks(role,attrs,faces):
+    """Remove inward folds without moving any vertex or its rig weights.
+
+    With this fixed source topology, each pair is an interior diagonal
+    between two skin faces. Cross the cheek instead of connecting the eye
+    to the chin. The most pronounced fold was 135-527 under the glasses.
+    Preserve face and vertex order, winding, UV islands and seam vertices.
+    """
+    diagonals={
+        'boy':[(149,581),(158,698),(121,803),(392,653)],
+        'girl':[(149,539),(148,849),(102,873),(160,393)],
+        'glasses':[(135,527),(99,129),(428,669),(348,589)],
+        'ponytail':[(115,151),(426,774),(92,885),(115,547)]
+    }
+    for a,b in diagonals[role]:
+        # The two faces are oriented (a,b,c) and (b,a,d), up to cyclic order.
+        def opposite(i,j):
+            row,col=np.nonzero((faces==i)&(np.roll(faces,-1,axis=1)==j))
+            assert len(row)==1
+            return row[0],faces[row[0],(col[0]+2)%3]
+        left,c=opposite(a,b)
+        right,d=opposite(b,a)
+        assert not ((faces==c).any(1)&(faces==d).any(1)).any()
+        assert np.all(attrs['TEXCOORD_0'][[b,c,d]]==attrs['TEXCOORD_0'][a])
+        patch=np.array([[c,a,d],[c,d,b]])
+        xyz=attrs['POSITION'][patch]
+        outward=np.cross(xyz[:,1]-xyz[:,0],xyz[:,2]-xyz[:,0])
+        assert np.all(np.sum(outward[:,None,:]*attrs['NORMAL'][patch],axis=2)>0)
+        faces[[left,right]]=patch
+
+
+
 def spectacles(attrs,unit,morph):
     """Fit two circular rims and solid lenses in the same local planes.
     A separate back ring keeps its thickness at a grazing angle. Rebuild
@@ -688,6 +720,7 @@ def build(src, dst, role, rig):
     fit_student(role,attrs,faces,unit,morph)
     fitted=dress(role,attrs,faces,unit,morph,rig)
     fitted=soften_jaw(role,attrs,fitted,unit,morph)
+    retriangulate_cheeks(role,attrs,fitted)
     # Head, hair, hands, eyes, collar and lenses keep their original IDs.
     assert len(fitted)<=len(faces)
     faces[:len(fitted)]=fitted
