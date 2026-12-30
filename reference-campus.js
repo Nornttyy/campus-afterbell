@@ -1,4 +1,4 @@
-import {createAlcoveLight} from './daylight-picture415.js?v=campus-415&rev=415';
+import {createAlcoveLight} from './daylight-picture415.js?v=campus-415&rev=416';
 import {createSchoolDoorLeaf} from './school-door-leaf393.js?v=campus-393&rev=393';
 import {fitFieldLanding,bindLandingFloor} from './lift-landing377.js?v=campus-377&rev=380';
 import {platformGeometry,platformFinish} from './teaching-platform336.js?v=campus-336&rev=347';
@@ -709,7 +709,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  const bayTape=darkWood.clone(),bayFoot=cabinetBack.clone();
  materials.add(bayTape);materials.add(bayFoot);
  const cardboard=mat('#716246',{roughness:.98});
- const setAlcoveLight=createAlcoveLight([bayPlaster,bayFloor,baySkirt,cardboard,boards,bayTape,bayFoot]);
+ const setAlcoveLight=createAlcoveLight([bayPlaster,bayFloor,baySkirt,cardboard,boards,bayTape,bayFoot],entry,ALCOVE_STORAGE,bay.minX);
  for(const [x,y,z,w,h,d]of [[0,.35,0,.64,.70,.64],[-.03,.95,.05,.58,.50,.58],[.03,1.36,.08,.50,.32,.50]]){B(cardboard,[x,y,z],[w,h,d],clutter);B(bayTape,[x,y+h/2+.003,z],[w,.006,.04],clutter);}
  for(let i=0;i<3;i++){cylinder(boards,[-.21+i*.13,1.01,-.26],[.017,1.95,.017],[0,0,-.05+i*.045],clutter);B(bayFoot,[-.21+i*.13,.12,-.26],[.13,.15,.08],clutter);}
  // Office shares the north wall with the classroom and can actually be entered.
