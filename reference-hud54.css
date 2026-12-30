@@ -135,7 +135,6 @@
  opacity:0;transition:opacity .8s ease-in-out;animation:none!important;
 }
 #play-ui #round-feedback[data-kind=info]{
- background:transparent!important;
  text-shadow:0 1px 2px #19190f9c,0 0 4px #2c30214f;
 }
 #play-ui #round-feedback.pop{opacity:1;transition-duration:0s;transform:none!important;animation:none!important}

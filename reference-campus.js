@@ -1,3 +1,4 @@
+import {createAlcoveLight} from './daylight-picture415.js?v=campus-415&rev=415';
 import {createSchoolDoorLeaf} from './school-door-leaf393.js?v=campus-393&rev=393';
 import {fitFieldLanding,bindLandingFloor} from './lift-landing377.js?v=campus-377&rev=380';
 import {platformGeometry,platformFinish} from './teaching-platform336.js?v=campus-336&rev=347';
@@ -15,7 +16,7 @@ import * as T from './vendor/three.module.js';
 import {createCampusWallProps} from './campus-wall-props54.js?v=campus-334&rev=412';
 import {buildDesktop55} from './computer-hardware55.js?v=campus-334&rev=412';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-270&rev=270';
-import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-290&rev=378';
+import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-290&rev=415';
 import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=413';
 import {FIELD_LANDING,CLASS_TURN,turnedClass,hasWideCourtyard,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-334&rev=412';
 import {buildLiftCabin} from './lift-cabin376.js?v=campus-376&rev=412';
@@ -703,8 +704,14 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  for(let row=0;row<4;row++)for(let col=0;col<3;col++)B(edge,[.012+col*.035,.053-row*.035,.116],[.023,.019,.009],phone);
  tube([[-.096,-.168,.14],[-.115,-.29,.13],[-.065,-.32,.10],[-.025,-.21,.08]],.009,receiver,phone);
  const clutter=new T.Group();clutter.name='recessed-hall-storage';clutter.position.set(ALCOVE_STORAGE.x,0,ALCOVE_STORAGE.z);alcove.add(clutter);
- const cardboard=mat('#716246',{roughness:.98});for(const [x,y,z,w,h,d]of [[0,.35,0,.64,.70,.64],[-.03,.95,.05,.58,.50,.58],[.03,1.36,.08,.50,.32,.50]]){B(cardboard,[x,y,z],[w,h,d],clutter);B(darkWood,[x,y+h/2+.003,z],[w,.006,.04],clutter);}
- for(let i=0;i<3;i++){cylinder(boards,[-.21+i*.13,1.01,-.26],[.017,1.95,.017],[0,0,-.05+i*.045],clutter);B(cabinetBack,[-.21+i*.13,.12,-.26],[.13,.15,.08],clutter);}
+ // These finishes also occur in the office. Keep only the storage props
+ // on the same fixed light as the recess walls.
+ const bayTape=darkWood.clone(),bayFoot=cabinetBack.clone();
+ materials.add(bayTape);materials.add(bayFoot);
+ const cardboard=mat('#716246',{roughness:.98});
+ const setAlcoveLight=createAlcoveLight([bayPlaster,bayFloor,baySkirt,cardboard,boards,bayTape,bayFoot]);
+ for(const [x,y,z,w,h,d]of [[0,.35,0,.64,.70,.64],[-.03,.95,.05,.58,.50,.58],[.03,1.36,.08,.50,.32,.50]]){B(cardboard,[x,y,z],[w,h,d],clutter);B(bayTape,[x,y+h/2+.003,z],[w,.006,.04],clutter);}
+ for(let i=0;i<3;i++){cylinder(boards,[-.21+i*.13,1.01,-.26],[.017,1.95,.017],[0,0,-.05+i*.045],clutter);B(bayFoot,[-.21+i*.13,.12,-.26],[.13,.15,.08],clutter);}
  // Office shares the north wall with the classroom and can actually be entered.
  const office=new T.Group();office.name='walkable-teacher-office';ends.add(office);
  makeOfficeFloor(staffroomFinish(officeFloor,'floor',officeDay),assets,mesh,office);
@@ -1106,14 +1113,14 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  ],assets);
  // The door moves independently of the fixed frame. Apply the finish to
  // each original material before daylight and fluorescent light are bound.
- for(const m of [blue,sashPaint,skirting,baySkirt,cabinetEnamel,cabinetPaint,cabinetBack,lockerShell,lockerFace])surfaceDetail(m,'enamel');
+ for(const m of [blue,sashPaint,skirting,baySkirt,cabinetEnamel,cabinetPaint,cabinetBack,bayFoot,lockerShell,lockerFace])surfaceDetail(m,'enamel');
  surfaceDetail(leafEnamel,'enamel',.34);
  for(const m of [edge,frameLip,frameGroove,chairMetal])surfaceDetail(m,'steel');
  for(const m of [seal,receiver])surfaceDetail(m,'rubber',.8);
  surfaceDetail(phoneGreen,'polymer');
  surfaceDetail(windowCloth,'fabric',1.03,1.25);
  surfaceDetail(upholstery,'fabric');
- for(const m of [officeWood,darkWood,boards])surfaceDetail(m,'oak',.72);
+ for(const m of [officeWood,darkWood,bayTape,boards])surfaceDetail(m,'oak',.72);
  surfaceDetail(stageGrain,'oak',.22,.32);
  for(const m of [...books,cardboard])surfaceDetail(m,'paper',1.18,1.45);
  surfaceDetail(riser,'stone',.91);
@@ -1377,7 +1384,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  }
  for(const child of enclosure.children)collectIndoor(child);
  for(const object of indoorObjects)indoorEnclosure.attach(object);
- return{boardInk,setLectureSurface,fluorescents,classroomLamps,hallLamp:sharedHallLamp,roleLocker:locker,enclosure,indoorEnclosure,corridorSkin,landing1,ceilingMaterial,ceilingRig,upperWalls,curtains,tiered,lift,liftPanel,liftDoors,facades,doors,officeDoors,officeDrawer,officeDrawers,officeScreens,
+ return{boardInk,setAlcoveLight,setLectureSurface,fluorescents,classroomLamps,hallLamp:sharedHallLamp,roleLocker:locker,enclosure,indoorEnclosure,corridorSkin,landing1,ceilingMaterial,ceilingRig,upperWalls,curtains,tiered,lift,liftPanel,liftDoors,facades,doors,officeDoors,officeDrawer,officeDrawers,officeScreens,
   attachUpperArchitecture(){
    bakeStatic(endDado);room.add(endDado);
    bakeStatic(alcove);corridorSkin.add(alcove);

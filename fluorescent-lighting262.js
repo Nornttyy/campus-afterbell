@@ -136,6 +136,12 @@ export function createFluorescentLighting(campusRooms,assets){
   uniforms.schoolTubeHeights.value.z=(plan.rooms[2]?.height??0)+.035+suspensionDrop;
   uniforms.schoolClassOutput.value=map==='cleanup'?.29:map==='tiered'?.82:map==='computer'?.86:1;
   if(!plan.field){plan.field=bake(plan.rooms);assets.add(plan.field.texture);}
+  // The staffroom doors sit astride the last Z plane. On dark floors
+  // stop at their mid-plane so the corridor face receives no tube light.
+  // Recompute on day/night swaps even when the baked volume is shared.
+  const staff=plan.rooms[1];
+  bounds(uniforms.schoolTubeRoomB.value,staff);
+  if(uniforms.staffTubesOnly.value)uniforms.schoolTubeRoomB.value.w=staff.maxZ;
   if(plan===selected)return;
   selected=plan;
   const field=plan.field;uniforms.schoolTubeField.value=field.texture;
@@ -143,7 +149,7 @@ export function createFluorescentLighting(campusRooms,assets){
   uniforms.schoolTubeHeights.value.x=plan.rooms[0].height+.035;
   uniforms.schoolTubeHeights.value.y=(plan.rooms[1]?.height??0)+.035;
   uniforms.schoolStationOffset.value=0;
-  bounds(uniforms.schoolTubeRoomA.value,plan.rooms[0]);bounds(uniforms.schoolTubeRoomB.value,plan.rooms[1]);
+  bounds(uniforms.schoolTubeRoomA.value,plan.rooms[0]);
  }
  function bindMaterial(m){
   // A night rig only needs the volume on maps with an independently

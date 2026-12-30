@@ -419,7 +419,9 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
      hallLight=vec3(.203,.216,.209)*(.62+.38*heightGlow);`:`
      float ceilingShade=smoothstep(3.30,4.51,pDorm.y);
      hallLight*=1.-.63*ceilingShade;`}
-    reflectedLight.indirectDiffuse+=diffuseColor.rgb*hallLight;
+    // Unpowered corridor finishes can only modulate the night fill.
+    // Keep the stone texture and fixture contacts out of the direct beam.
+    reflectedLight.indirectDiffuse*=.80+1.65*hallLight;
     reflectedLight.indirectDiffuse*=mix(.36,1.,nightVision);`);
   };
   m.customProgramCacheKey=()=>key+'-dorm-hall-'+kind;
