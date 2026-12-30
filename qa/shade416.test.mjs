@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as T from '../dist/vendor/three.module.js';
-import {ALCOVE_ENTRY,ALCOVE_STORAGE,LIFT_ALCOVE} from '../dist/classroom-layout.js';
+import {ALCOVE_ENTRY,ALCOVE_STORAGE,LIFT_ALCOVE,createLayoutContext,createSeatLayout,enclosureVolumes,segmentBox} from '../dist/classroom-layout.js';
 import {createDayPicture} from '../dist/daylight-picture415.js';
 import {createSmokeEffects} from '../dist/smoke-effects.js';
 import {campusScene} from './campus-geometry54-helpers.mjs';
@@ -78,7 +78,9 @@ test('the open lift recess shades the entire bay at its world coordinates and ke
  for(const shader of all){
   const u=shader.uniforms;
   assert.deepEqual(u.alcoveOpening.value.toArray(),[wallX,minZ,maxZ,height]);
-  assert.deepEqual(u.alcoveBoxes.value.toArray(),[ALCOVE_STORAGE.x,ALCOVE_STORAGE.z,LIFT_ALCOVE.minX]);
+  assert.deepEqual(u.alcoveStand.value.toArray(),[ALCOVE_STORAGE.x,ALCOVE_STORAGE.z,LIFT_ALCOVE.minX]);
+  assert.deepEqual(u.alcoveForward.value.toArray(),[Math.sin(ALCOVE_STORAGE.yaw),Math.cos(ALCOVE_STORAGE.yaw)]);
+  assert.deepEqual(u.alcoveCasters.value.toArray(),[ALCOVE_STORAGE.roller,ALCOVE_STORAGE.post]);
   assert.ok(shader.fragmentShader.includes('cameraPosition-vViewPosition*mat3(viewMatrix)'));
   assert.ok(shader.fragmentShader.indexOf('if(alcoveDay)')>shader.fragmentShader.indexOf('#include <opaque_fragment>'));
  }
@@ -86,5 +88,77 @@ test('the open lift recess shades the entire bay at its world coordinates and ke
   const night=map==='night'||map==='dorm';
   campus.setMap(map);campus.setNight(night);campus.setAlcoveLight(sun,sky,night);
   for(const {uniforms} of all)assert.equal(uniforms.alcoveDay.value,!night);
+ }
+});
+
+test('the mobile board faces the lift hall and all four casters meet the recess floor',t=>{
+ const {scene,dispose}=campusScene();t.after(dispose);
+ const rack=scene.getObjectByName('recessed-hall-storage');
+ const {x,z,yaw,post,roller,width,bottom,height}=ALCOVE_STORAGE;
+ const close=(a,b)=>assert.ok(Math.abs(a-b)<.00001,a+' should equal '+b);
+ const bounds=o=>new T.Box3().setFromObject(o,true);
+ const face=rack.getObjectByName('whiteboard-enamel');
+ const panel=bounds(face);
+ const c=Math.cos(yaw),s=Math.sin(yaw);
+ assert.ok(c>.25&&s>.5,'park diagonally with the right foot nearer the hall');
+ close(rack.rotation.y,yaw);
+ close((panel.max.x+panel.min.x)/2,x);
+ close(panel.max.z-panel.min.z,(width-.066)*s+.064*c);
+ close((panel.max.y+panel.min.y)/2,bottom+height/2);
+ const all=bounds(rack);
+ assert.ok(all.min.x>LIFT_ALCOVE.minX&&all.max.x<ALCOVE_ENTRY.stopX);
+ assert.ok(all.min.z>LIFT_ALCOVE.minZ&&all.max.z<LIFT_ALCOVE.maxZ);
+ const positions=new Set();
+ const casters=rack.children.filter(c=>c.name==='whiteboard-caster');
+ assert.equal(casters.length,4);
+ for(const caster of casters){
+  const wheel=bounds(caster.getObjectByName('whiteboard-wheel'));
+  close(wheel.min.y,0);
+  const center=wheel.getCenter(new T.Vector3());
+  const u=(center.x-x)*c-(center.z-z)*s,v=(center.x-x)*s+(center.z-z)*c;
+  close(Math.abs(u),post);
+  close(Math.abs(v),roller);
+  positions.add([Math.sign(u),Math.sign(v)].join(','));
+ }
+ assert.equal(positions.size,4);
+});
+
+test('the board and alcove stay unlit by sky haze and self-emission across floor changes',t=>{
+ const {scene,campus,dispose}=campusScene();t.after(dispose);
+ const rack=scene.getObjectByName('recessed-hall-storage');
+ for(const map of ['classroom','night','computer','cleanup','night','classroom']){
+  campus.setMap(map);campus.setNight(map==='night');
+  const materials=new Set();
+  rack.traverse(o=>{if(o.isMesh)materials.add(o.material);});
+  assert.equal(materials.size,4);
+  scene.getObjectByName('indoor-lift-alcove').traverse(o=>{
+   if(o.material?.userData.fixedAlcove)materials.add(o.material);
+  });
+  assert.equal(materials.size,7);
+  for(const m of materials){
+   assert.equal(m.userData.fixedAlcove,true);
+   assert.equal(m.fog,false);
+   assert.equal(m.emissive.getHex(),0);
+  }
+ }
+});
+
+test('the board stops chalk at the panel, tray, brace and feet but leaves open space below it',()=>{
+ const {x,z,yaw,post,bottom,height}=ALCOVE_STORAGE;
+ const c=Math.cos(yaw),s=Math.sin(yaw);
+ const point=(u,v,y)=>({x:x+u*c+v*s,y,z:z-u*s+v*c});
+ for(const map of ['classroom','night','computer','toilet','tiered','hotpot','cafeteria','exam','cleanup']){
+  const context=createLayoutContext(createSeatLayout(73,null,map),{map});
+  for(const volumes of [enclosureVolumes(map),enclosureVolumes(map,context)]){
+   const hit=(y,u=0)=>volumes.some(v=>segmentBox(point(u,.45,y),point(u,-.20,y),v)!=null);
+   for(const u of [-.8,0,.8])assert.ok(hit(1.35,u),map);
+   for(const v of [-.26,.26]){
+    assert.ok(!volumes.some(b=>segmentBox(point(-.55,v,1.3),point(.55,v,1.3),b)!=null),map);
+   }
+   assert.ok(hit(bottom+height/2)&&hit(bottom-.016)&&hit(.42),map);
+   assert.ok(hit(.16,post)&&hit(.65,-post),map);
+   assert.ok(!volumes.some(b=>segmentBox({x:4.8,z:12.81,y:.64},{x:4.24,z:12.81,y:.64},b)!=null),'old box removed');
+   assert.ok(!hit(bottom+height+.1)&&!hit(.23)&&!hit(.63)&&!hit(.64,-.74),map);
+  }
  }
 });

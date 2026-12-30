@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {ALCOVE_ALPHA} from './daylight-picture415.js?v=campus-415&rev=416';
+import {ALCOVE_ALPHA} from './daylight-picture415.js?v=campus-415&rev=417';
 import {SHADED_FACE_ALPHA} from './surface-contact281.js?v=campus-294&rev=412';
 
 // Half-resolution volume integration, clipped by the real classroom depth.

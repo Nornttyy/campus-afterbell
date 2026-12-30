@@ -75,7 +75,8 @@ const alcoveLights=T.ShaderChunk.lights_fragment_begin
  .replace('directionalLight = directionalLights[ i ];',`$&
   #if UNROLLED_LOOP_INDEX == 0
    directionalLight.color=alcoveSun;
-  #endif`)
+  #endif
+  if(!alcoveDay)directionalLight.color*=.56;`)
  .replace('directionalLightShadow = directionalLightShadows[ i ];',`$&
   #if UNROLLED_LOOP_INDEX == 0
    directionalLightShadow.shadowIntensity=alcoveShadow;
@@ -85,52 +86,69 @@ const alcoveLights=T.ShaderChunk.lights_fragment_begin
 
 export function createAlcoveLight(materials,entry,storage,backX){
  // In the unlit recess the only daytime bounce is through its open
- // side. Use actual surface depth, even on instanced trim and boxes.
+ // side. Use actual surface depth, even on instanced trim and the whiteboard.
  const uniforms={alcoveDay:{value:true},
   alcoveOpening:{value:new T.Vector4(entry.wallX,entry.minZ,entry.maxZ,entry.height)},
-  alcoveBoxes:{value:new T.Vector3(storage.x,storage.z,backX)},
+  alcoveStand:{value:new T.Vector3(storage.x,storage.z,backX)},
+  alcoveForward:{value:new T.Vector2(Math.sin(storage.yaw),Math.cos(storage.yaw))},
+  alcoveCasters:{value:new T.Vector2(storage.roller,storage.post)},
   alcoveSun:{value:new T.Color()},alcoveSky:{value:new T.Color()},
   alcoveGround:{value:new T.Color()},alcoveShadow:{value:1}};
  for(const m of materials){
   m.userData.fixedAlcove=true;
+  // The exterior sky haze must not fill this enclosed space with distance.
+  m.fog=false;
   const previous=m.onBeforeCompile,key=m.customProgramCacheKey();
   m.onBeforeCompile=function(shader,renderer){
    previous.call(this,shader,renderer);
    Object.assign(shader.uniforms,uniforms);
-   shader.fragmentShader='uniform bool alcoveDay;\nuniform vec4 alcoveOpening;\nuniform vec3 alcoveBoxes;\nuniform vec3 alcoveSun,alcoveSky,alcoveGround;\nuniform float alcoveShadow;\n'+shader.fragmentShader
+   shader.fragmentShader='uniform bool alcoveDay;\nuniform vec4 alcoveOpening;\nuniform vec3 alcoveStand;\nuniform vec2 alcoveCasters,alcoveForward;\nuniform vec3 alcoveSun,alcoveSky,alcoveGround;\nuniform float alcoveShadow;\n'+shader.fragmentShader
     .replace('#include <lights_fragment_begin>',alcoveLights)
     .replace('#include <opaque_fragment>',`#include <opaque_fragment>
+     vec3 bayP=cameraPosition-vViewPosition*mat3(viewMatrix);
+     if(bayP.y<.29){
+      // The four wheels touch the floor independently. Keep the opening
+      // below the tray clear, with softer occlusion directly below the feet.
+      vec2 offsetBay=bayP.xz-alcoveStand.xy;
+      vec2 feetBay=abs(vec2(dot(offsetBay,alcoveForward),dot(offsetBay,vec2(alcoveForward.y,-alcoveForward.x))));
+      vec2 gapBay=abs(feetBay-alcoveCasters);
+      float wheelBay=1.-smoothstep(.02,.115,length(vec3(gapBay,bayP.y)));
+      float footBay=1.-smoothstep(.02,.29,length(vec3(max(0.,feetBay.x-alcoveCasters.x),gapBay.y,bayP.y)));
+      gl_FragColor.rgb*=1.-.24*footBay-.42*wheelBay;
+     }
      if(alcoveDay){
-      vec3 bayP=cameraPosition-vViewPosition*mat3(viewMatrix);
       float depthBay=max(0.,alcoveOpening.x-bayP.x);
-      float bounceBay=.091+.909/(1.+2.35*depthBay*depthBay);
+      // The ceiling cuts off almost all sky return after the first metre.
+      // Roll off steadily so looking in from the side never reveals a plane.
+      float d2=depthBay*depthBay;
+      float bounceBay=.017+.983/(1.+3.40*d2*(1.+.10*d2));
       float jambBay=min(bayP.z-alcoveOpening.y,alcoveOpening.z-bayP.z);
       float endBay=min(bayP.y,alcoveOpening.w-bayP.y);
-      float backBay=bayP.x-alcoveBoxes.z;
+      float backBay=bayP.x-alcoveStand.z;
       // Distance to the second nearest surface, so only a junction
       // receives the corner shade. A single flat wall stays continuous.
       float seamBay=min(max(jambBay,endBay),max(backBay,min(jambBay,endBay)));
       float jointBay=1.-smoothstep(.02,.43,seamBay);
-      vec2 boxGap=max(abs(bayP.xz-alcoveBoxes.xy)-vec2(.32),vec2(0.));
-      float footBay=1.-smoothstep(.02,.36,length(vec3(boxGap,bayP.y)));
       float veilBay=smoothstep(0.,1.6,depthBay);
       vec3 greyBay=vec3(dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722)));
-      gl_FragColor.rgb=mix(gl_FragColor.rgb,greyBay,.54*veilBay);
+      gl_FragColor.rgb=mix(gl_FragColor.rgb,greyBay,.80*veilBay);
       float radianceBay=max(max(gl_FragColor.r,gl_FragColor.g),gl_FragColor.b);
-      gl_FragColor.rgb*=bounceBay*(1.-veilBay*(.26*jointBay+.44*footBay))/
-       (1.+veilBay*2.30*max(0.,radianceBay-.26));
+      gl_FragColor.rgb*=bounceBay*(1.-veilBay*.34*jointBay)/
+       (1.+veilBay*1.04*max(0.,radianceBay-.26));
      }
      #ifndef TONE_MAPPING
       gl_FragColor.a=${ALCOVE_ALPHA.toFixed(7)};
      #endif`);
   };
-  m.customProgramCacheKey=()=>key+'-fixed-alcove416';
+  m.customProgramCacheKey=()=>key+'-fixed-alcove417';
  }
  return function setAlcoveLight(sun,sky,night=false){
   uniforms.alcoveDay.value=!night;
   uniforms.alcoveSun.value.copy(sun.color).multiplyScalar(sun.intensity);
   uniforms.alcoveShadow.value=sun.shadow.intensity;
-  uniforms.alcoveSky.value.copy(sky.color).multiplyScalar(sky.intensity);
-  uniforms.alcoveGround.value.copy(sky.groundColor).multiplyScalar(sky.intensity);
+  // Reduce the indirect moonlight only. A torch still lights the board.
+  const indirect=sky.intensity*(night?.56:1);
+  uniforms.alcoveSky.value.copy(sky.color).multiplyScalar(indirect);
+  uniforms.alcoveGround.value.copy(sky.groundColor).multiplyScalar(indirect);
  };
 }
