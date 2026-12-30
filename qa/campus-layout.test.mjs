@@ -125,8 +125,30 @@ test('ordinary pupils face the board with the hall to their right and can walk i
    assert.ok(blocked(mouth.stopX-.1,midZ,radius,ctx));
    assert.ok(moveInRoom(stop,0,-4,radius,ctx).z>=mouth.minZ+radius-.001);
    assert.ok(moveInRoom(stop,0,4,radius,ctx).z<=mouth.maxZ-radius+.001);
-   assert.ok(moveInRoom(stop,1,0,radius,ctx).x>mouth.wallX);
+   assert.ok(moveInRoom(stop,mouth.wallX-mouth.stopX,0,radius,ctx).x>mouth.wallX);
    assert.ok(blocked(8.10,CORRIDOR.maxZ+.10,radius,ctx),'former end-wall opening is closed');
+  }
+ }
+});
+
+test('the lift recess admits a full step behind the outer lip without changing the inner walls',()=>{
+ const {wallX:x,minZ:z,maxZ,rightWidth:w,rightDepth:d,stopX}=ALCOVE_ENTRY;
+ assert.equal(w,.80);assert.equal(d,.12);
+ assert.ok(Math.abs(maxZ-z-3.84)<1e-6);
+ assert.ok(Math.abs(x-stopX-1.25)<1e-6);
+ for(const map of CAMPUS_MAPS.filter(m=>!['bus','dorm','playground'].includes(m))){
+  const ctx=createLayoutContext(createSeatLayout(73,null,map),{map});
+  for(const [id,r,crouched] of [[0,.18,false],[0,.18,true],[-1,.23,false]]){
+   const step=(p,dx,dz)=>moveInRoom({...p,id,crouched},dx,dz,r,ctx);
+   const start={x:x+.55,z:z+w+.5};
+   const inside=step(start,-1.5,0);
+   assert.ok(Math.abs(inside.x-(x-.95))<1e-6,map);
+   const tucked=step(inside,0,-.90);
+   assert.ok(Math.abs(tucked.z-(z+.40))<1e-6,map);
+   assert.ok(!clearWallSegment(tucked,{x:start.x,z:tucked.z},ctx),map);
+   const stopped=step(tucked,2,0);
+   assert.ok(stopped.x<=x-d-r+1e-6&&stopped.x>x-d-r-.081,map);
+   assert.ok(step(step(stopped,0,.90),1,0).x>x+r,map);
   }
  }
 });

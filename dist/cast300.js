@@ -4,10 +4,10 @@ import {shapeHair366,PONYTAIL_START} from './cast-hair366.js?v=campus-366&rev=41
 import {castCavities} from './cast-cavities366.js?v=campus-366&rev=406';
 import {pupilProjection} from './eye-projection350.js?v=campus-350&rev=350';
 import {bindTeacherFace} from './workshop-teacher-face312.js?v=campus-312&rev=312';
-import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=419';
-import {bindWorkshopUniform} from './workshop-uniform309.js?v=campus-334&rev=419';
+import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=420';
+import {bindWorkshopUniform} from './workshop-uniform309.js?v=campus-334&rev=420';
 import {BufferAttribute,Color,MathUtils,Matrix4,Quaternion,Vector3} from './vendor/three.module.js';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=419';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=420';
 
 // Fixed eye centers (x mirrored about the face, y, z) and student pupil
 // radii in authored head coordinates. Lenses are a separate opaque mesh.
