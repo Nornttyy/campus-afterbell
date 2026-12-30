@@ -1,14 +1,14 @@
-import {printedPacket} from './snack-pack111.js?v=campus-113&rev=171';
+import {printedPacket,supplyPacketGeometry} from './snack-pack111.js?v=campus-113&rev=426';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {POST_RADIUS,postGeometry,postTexture} from './post-timber328.js?v=campus-328&rev=328';
 import {fieldBlocks,createCampusSkyline} from './campus-skyline284.js?v=campus-284&rev=284';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
-import {OFFICE,CORRIDOR} from './classroom-layout.js?v=campus-334&rev=425';
+import {OFFICE,CORRIDOR} from './classroom-layout.js?v=campus-334&rev=426';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
-import {createDeskItem} from './game-actors.js?v=campus-334&rev=424';
-import {VEND_WELL,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-299&rev=425';
-export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-299&rev=425';
+import {createDeskItem} from './game-actors.js?v=campus-334&rev=426';
+import {VEND_WELL,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-299&rev=426';
+export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-299&rev=426';
 
 // The reference has an OPEN sports ground, not desks standing on a green floor.
 // The track, platform and vending machines share their placement with the rules.
@@ -89,7 +89,7 @@ const printMip={
 };
 function paintedTexture(kind){
  if(typeof document==='undefined')return null;
- const printFile={station:'./assets/posters/station190.webp',icecart:'./assets/posters/icecart190.webp',advance:'./assets/posters/advance190.webp',sun:'./assets/posters/sun190.webp',exercise:'./assets/posters/exercise190.webp',campus:'./assets/posters/campus190.webp',rules:'./assets/posters/rules190.webp',sports:'./assets/posters/playground-sports73-lossless93.webp',campaigns:'./assets/posters/athletics-meet91.webp'}[kind];
+ const printFile={station:'./assets/posters/station190.webp',icecart426:'./assets/posters/cart-label426.webp',supply426:'./assets/posters/supply-sign426.webp',foam426:'./assets/materials/cooler-foam426.webp',wrappers426:'./assets/packets111/field-pouches426.webp',advance:'./assets/posters/advance190.webp',sun:'./assets/posters/sun190.webp',exercise:'./assets/posters/exercise190.webp',campus:'./assets/posters/campus190.webp',rules:'./assets/posters/rules190.webp',sports:'./assets/posters/playground-sports73-lossless93.webp',campaigns:'./assets/posters/athletics-meet91.webp'}[kind];
  if(printFile){
   let preview=false;
   const map=new T.TextureLoader().load(new URL(printFile,import.meta.url).href,full=>{
@@ -110,7 +110,7 @@ function paintedTexture(kind){
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=256;const c=canvas.getContext('2d');
  if(kind==='unlock'){
   c.fillStyle='#fff9e8';
-  c.font='bold 106px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('UNLOCK',256,136);
+  c.font='bold 117px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('UNLOCK',256,136);
 
  }
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;return map;
@@ -242,11 +242,18 @@ function fieldPerimeter(material,layout){
    // shadow of the long western wall. Only the seam is in contact.
    float pavement=step(.9,dot(geometryNormal,viewMatrix[1].xyz));
    blocked=mix(blocked,.36*(1.-smoothstep(.0,.22,min(gap.x,gap.y))),pavement);
-   if(pavement>.5&&gap.x<2.){
+   if(pavement>.5&&gap.x<7.){
+    float landing=0.;
     for(int i=0;i<${bases.length};i++){
      vec2 baseGap=max(abs(court.xz-machineBases[i].xy)-machineBases[i].zw*.90,vec2(0.));
-     blocked+=.65*(1.-smoothstep(.0,.21,length(baseGap)));
+     float r2=dot(baseGap,baseGap);
+     blocked+=.65*(1.-smoothstep(.0,.044,r2));
+     landing=max(landing,1.-smoothstep(5.,26.,r2));
     }
+    // Cooler aggregate in the two service bays, blended into the apron.
+    vec3 finish=mix(vec3(1.03,.955,.986),vec3(.963,.892,1.07),step(courtBounds.x+8.,court.x));
+    reflectedLight.indirectDiffuse*=mix(vec3(1.),finish,landing);
+    reflectedLight.directDiffuse*=mix(vec3(1.),vec3(.819,.752,.968),landing);
    }
    reflectedLight.indirectDiffuse*=1.-min(.96,blocked);
    reflectedLight.directDiffuse*=1.-atEdge*(.22*foot+.43*coping);
@@ -363,7 +370,7 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  receiveFieldSun(concrete,'paving');
  for(const surface of [concrete,wall])fieldPerimeter(surface,layout);
  const fence=createWireFence();materials.add(fence);
- const cabinetBlue=mat('#096fac',{roughness:.42,vertexColors:true});
+ const cabinetBlue=mat('#0569a3',{roughness:.42,vertexColors:true});
  const dark=mat('#263d46'),amber=mat('#e8b649'),blue=mat('#2799b7'),red=mat('#d84532'),yellow=mat('#d9bd3b');
  // Bake the colours of the plain satin surfaces into the static batch.
  // They share a finish. Painted metal, glass and printed sheets retain theirs.
@@ -591,7 +598,10 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  // The current posters are full 1080×360 or 2172×724 sheets. The ratios
  // of the old cropped previews squeezed the station lettering in particular.
  const print=key=>{const paper=mat('#e5e3db',{map:ownTexture(paintedTexture(key)),roughness:.85});paper.userData.printAspect=3;return paper;};
- const cartPrint=ownTexture(paintedTexture('icecart'));
+ const cartPrint=ownTexture(paintedTexture('icecart426'));
+ const coolerFoam=ownTexture(paintedTexture('foam426'));
+ if(coolerFoam)coolerFoam.wrapS=coolerFoam.wrapT=T.MirroredRepeatWrapping;
+ const supplyFace=mat('#fff7e6',{map:ownTexture(paintedTexture('supply426')),roughness:.8});
  const colors=[print('campus'),print('sun'),print('exercise'),print('sports')],rules=print('rules');
  const stationPrint=print('station');
  const originalPrints=colors.map(m=>m.map);
@@ -629,7 +639,13 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   panel(art,[x-.043,y,z],width,height,-Math.PI/2);
  }
  wallPoster(print('advance'),[b.minX+.023,1.30,bannerZ],4.55,1.35,Math.PI/2);
- wallPoster(stationPrint,[station.x,station.y,station.z],station.width,station.height,station.yaw);
+ // The tall station sign is mounted in front of the coping, on a rigid
+ // backing. Keep the narrow sponsor board on the grass a separate print.
+ box(white,[station.x-.041,station.y,station.z],[.022,station.height+.018,station.width+.018]);
+ panel(supplyFace,[station.x-.054,station.y,station.z],station.width,station.height,station.yaw);
+ const singleZ=layout.cooler.z;
+ box(white,[b.minX+.062,station.y,singleZ],[.022,station.height+.018,station.width+.018]);
+ panel(supplyFace,[b.minX+.075,station.y,singleZ],station.width,station.height,Math.PI/2);
  for(let i=0;i<12;i++){
   const z=b.minZ+3.2+i*(b.length-6.4)/11;
   if(Math.abs(z-station.z)>station.width/2+2.05){
@@ -640,7 +656,7 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
     wallPoster(colors[i%4],[bay.minX-.014,1.30,center],3.4,1.34,-Math.PI/2);
    }
   }
-  if(Math.abs(z+1.1-bannerZ)>3.9)wallPoster(colors[(i+1)%4],[b.minX+.011,1.30,z+1.1],3.2,1.34,Math.PI/2);
+  if(Math.abs(z+1.1-bannerZ)>3.9&&Math.abs(z+1.1-singleZ)>2.95)wallPoster(colors[(i+1)%4],[b.minX+.011,1.30,z+1.1],3.2,1.34,Math.PI/2);
  }
  // Keep the poster clear of the pole and its switch when read from the track.
  wallPoster(colors[3],[t.cx-3.45,1.30,b.minZ+.011],5.4,1.8,0);
@@ -651,27 +667,63 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  }
  const vendingTargets=new Map();
  const buttonGeometry=ownGeo(new T.LatheGeometry([
-  [0,-.034],[.086,-.034],[.086,.011],[.082,.018],[.073,.022],[0,.022]
- ].map(([x,y])=>new T.Vector2(x,y)),16).rotateX(Math.PI/2));
- const buttonRed=mat('#e01118',{roughness:.39});
- const controlBlue=mat('#096fac',{roughness:.44}),lining=mat('#17314e'),chute=mat('#0b2540');
- const label=mat('#ffffff',{map:ownTexture(paintedTexture('unlock')),alphaTest:.45});
- const slat=mat('#b2b6b1',{metalness:.23,roughness:.48}),trayBlue=mat('#194b72');
- for(const m of [controlBlue,lining,chute,slat,trayBlue])satinColours.add(m);
- // Reuse the actual snack wrappers. Only the front pane is transparent.
- // Shelf contents, inside reveals and the delivery well have real depth.
- const bags=new Map(['noodles','snack','chips'].map(kind=>[kind,printedPacket(kind).children[0]]));
- const glass=mat('#9bc2d2',{transparent:true,depthWrite:false,opacity:.145,roughness:.23});
+  [0,-.046],[.087,-.046],[.091,-.034],[.091,.012],[.087,.016],[.081,.017],[0,.016]
+ ].map(([x,y])=>new T.Vector2(x,y)),14).rotateX(Math.PI/2));
+ // The barrel remains dark at the base when the red cap moves inward.
+ const tint=[],bp=buttonGeometry.attributes.position;
+ for(let i=0;i<bp.count;i++){
+  const b=T.MathUtils.smoothstep(bp.getZ(i),-.014,.017);
+  tint.push(.38+.62*b,.2+.8*b,.27+.73*b);
+ }
+ buttonGeometry.setAttribute('color',new T.Float32BufferAttribute(tint,3));
+ const buttonRed=mat('#d50c11',{vertexColors:true,roughness:.61});
+ const controlBlue=mat('#0475b6',{roughness:.44}),lining=mat('#14314b'),chute=mat('#0b2540');
+ const label=mat('#fcf8f0',{map:ownTexture(paintedTexture('unlock')),alphaTest:.45});
+ const slat=mat('#8a8982',{metalness:.16,roughness:.55}),trayBlue=mat('#13416e');
+ const porcelain=mat('#f9f3e3'),sill=mat('#c4baa8'),lipShade=mat('#615e5c'),trimBlue=mat('#035486');
+ for(const m of [controlBlue,lining,chute,slat,trayBlue,porcelain,sill,lipShade,trimBlue])satinColours.add(m);
+ // One print sheet and one stock batch for all three machines. The shared
+ // pocket geometry also works in the carts without changing desk items.
+ const fieldPackets=new Map(),foilSheet=ownTexture(paintedTexture('wrappers426'));
+ const foil=mat('#fffaf0',{map:foilSheet,roughness:.48,metalness:.025});
+ // Low relief heat seals and a stronger clear-film reflection on the
+ // transparent part of the snack sleeve. The ink remains underneath.
+ foil.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+   #ifdef USE_MAP
+    vec2 bagUV=vec2(fract(vMapUv.x*3.),vMapUv.y);
+    float seal=1.-smoothstep(.018,.043,min(bagUV.y,1.-bagUV.y));
+    float ridges=.5+.5*cos(201.*bagUV.x);
+    ridges=mix(ridges,.5,smoothstep(.009,.028,fwidth(bagUV.x)));
+    float sleeve=step(.667,vMapUv.x)*smoothstep(.014,.064,bagUV.x)
+      *(1.-smoothstep(.94,.984,bagUV.x))*smoothstep(.061,.088,bagUV.y)
+      *(1.-smoothstep(.725,.766,bagUV.y));
+    float gloss=1.-clamp(dot(normal,geometryViewDir),0.,1.);
+    float roll=sin(bagUV.x*18.+bagUV.y*.89);
+    outgoingLight*=1.+seal*(ridges*.4-.16);
+    outgoingLight+=vec3(1.,.93,.86)*(.018+.21*sleeve)*(.53+gloss*gloss+.12*roll);
+   #endif
+   #include <opaque_fragment>`);
+ };
+ for(const kind of ['chips','noodles','snack']){
+  const source=printedPacket(kind).children[0];
+  const g=ownGeo(supplyPacketGeometry(source.geometry,kind));
+  const bag=new T.Mesh(g,foilSheet?foil:source.material);
+  bag.castShadow=bag.receiveShadow=true;bag.name='supply-'+kind;
+  fieldPackets.set(kind,bag);
+ }
+ const glass=mat('#6990a8',{transparent:true,depthWrite:false,opacity:.385,roughness:.37});
  glass.defines={...glass.defines,USE_UV:''};
  glass.onBeforeCompile=shader=>{
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
    vec2 edge=min(vUv,1.-vUv);
-   float jamb=1.-smoothstep(.0,.055,min(edge.x,edge.y*1.5));
+   float jamb=1.-smoothstep(.0,.068,min(edge.x,edge.y*1.5));
    float grazing=pow(1.-clamp(dot(normal,geometryViewDir),0.,1.),3.);
    vec3 ray=reflect(-geometryViewDir,normal)*mat3(viewMatrix);
-   outgoingLight*=1.-.67*jamb;
-   outgoingLight+=vec3(.48,.72,.97)*(.08+.32*smoothstep(-.16,.12,ray.y));
-   diffuseColor.a+=.085*jamb+.33*grazing;
+   float skylight=smoothstep(-.32,.65,ray.y);
+   outgoingLight=outgoingLight*.34+vec3(.14,.212,.239)*(.93+.67*skylight);
+   outgoingLight*=1.-.75*jamb;
+   diffuseColor.a+=.27*jamb+.19*grazing;
    #include <opaque_fragment>`);
  };
  // The small hatch and recycling marks are flat enamel on the front panel.
@@ -683,7 +735,7 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  for(const machine of layout.vending){
   const {x,z,yaw,width:w,height:h,depth:d}=machine,root=new T.Group();root.position.set(x,0,z);root.rotation.y=yaw;root.updateMatrixWorld(true);
   const pt=(a,b,c)=>new T.Vector3(a,b,c).applyMatrix4(root.matrixWorld).toArray(),mb=(m,p,dim)=>box(m,pt(...p),dim,[0,yaw,0]);
-  const f=d/2,side=w/2-.155,left=-w/2+.016,right=side-.14,centre=(left+right)/2;
+  const f=d/2,side=(w-machine.control)/2,left=-w/2+.016,right=w/2-machine.control,centre=(left+right)/2;
   const cavity=VEND_WELL.depth,back=d-cavity;
   const casing=mouldedProfile([
    [.032,w-.021,back-.018,.60],[.05,w,back,1],[h-.017,w,back,1],[h,w-.022,back-.016,1]
@@ -698,11 +750,11 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   function fascia(m,x1,x2,y1,y2){
    mb(m,[(x1+x2)/2,(y1+y2)/2,mid],[x2-x1,y2-y1,span]);
   }
-  const {offset:outlet,half:entry,low:lo,high:hi}=VEND_WELL,low=.606,high=h-.071;
-  fascia(white,left,right,.06,lo);
-  fascia(white,left,outlet-entry,lo,hi);fascia(white,outlet+entry,right,lo,hi);
-  fascia(white,left,right,hi,low);fascia(white,left,right,high,h-.032);
-  for(const edge of [left,right-.024])fascia(white,edge,edge+.024,low,high);
+  const {offset:outlet,half:entry,low:lo,high:hi}=VEND_WELL,low=.894,high=h-.071;
+  fascia(porcelain,left,right,.06,lo);
+  fascia(porcelain,left,outlet-entry,lo,hi);fascia(porcelain,outlet+entry,right,lo,hi);
+  fascia(porcelain,left,right,hi,low);fascia(porcelain,left,right,high,h-.032);
+  for(const edge of [left,right-.024])fascia(porcelain,edge,edge+.024,low,high);
   // Dark inside of the open well, with a short sloping metal floor.
   mb(chute,[outlet,(lo+hi)/2,inside+.012],[entry*2,hi-lo,.019]);
   for(const sign of [-1,1])mb(lining,[outlet+sign*(entry-.006),(lo+hi)/2,mid],[.014,hi-lo,span]);
@@ -711,36 +763,55 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   mb(lining,[centre,(low+high)/2,inside+.009],[right-left-.047,high-low,.018]);
   for(const edge of [left+.029,right-.029])mb(lining,[edge,(low+high)/2,mid],[.011,high-low,span]);
   const bay=right-left-.069;
-  for(const y of [low+.011,.995,1.382]){
-   mb(y<.7?lining:slat,[centre,y,mid-.014],[bay,.024,span-.04]);
-   mb(y<.7?chute:frame,[centre,y-.008,outer-.03],[bay,.012,.013]);
+  for(const y of [low+.011,1.415,1.863]){
+   const bottom=y<1;
+   mb(bottom?lining:slat,[centre,y,mid-.014],[bay,.028,span-.04]);
+   mb(bottom?chute:lipShade,[centre,y-.029,outer-.033],[bay,.042,.025]);
+   if(!bottom){
+    mb(slat,[centre,y-.012,outer-.023],[bay,.055,.02]);
+    mb(sill,[centre,y+.011,outer-.021],[bay,.005,.022]);
+   }
   }
   function bag(kind,dx,y,depth,scale,lean,turn,roll){
-   const mesh=bags.get(kind),g=mesh.geometry.clone();
-   g.scale(scale,scale,scale);g.rotateY(Math.PI);g.rotateX(lean);g.rotateZ(roll);g.rotateY(turn);
+   const mesh=fieldPackets.get(kind),g=mesh.geometry.clone();
+   const widthScale=kind==='snack'?1.074:1.097;
+   g.scale(scale*widthScale,scale,scale);g.rotateY(Math.PI);g.rotateX(lean);g.rotateZ(roll);g.rotateY(turn);
    g.computeBoundingBox();
    add(g,mesh.material,pt(centre+dx,y-g.boundingBox.min.y,f-depth),[0,yaw,0],[1,1,1],'stock');
    g.dispose();
   }
-  // A few pouches lie flat behind the upright rows.
-  bag('snack',-.184,.629,.158,1.10,-Math.PI/2,.02,-.16);
-  bag('chips',-.016,.629,.123,1.27,-.14,.12,-.055);
-  bag('chips',.166,.629,.139,1.28,-.09,-.1,.057);
-  for(let i=0;i<4;i++)bag('snack',(i-1.5)*.152,1.007,.109+i%2*.026,1.18,-.11,.094-i*.045,(i-1.5)*.025);
-  bag('noodles',-.224,1.394,.14,1.27,-.145,.11,-.035);
-  bag('noodles',-.042,1.394,.147,1.27,-.13,-.055,.083);
-  bag('chips',.166,1.394,.219,1.26,-.083,-.053,-.043);
-  bag('snack',.158,1.394,.102,1.10,-Math.PI/2,1.54,0);
+  // Open space on the lower left exposes the rear of the bay. Sealed
+  // packs are stacked end-on, with a flat bar in front of the top row.
+  bag('snack',-.314,.919,.198,1.35,-Math.PI/2,.03,-.13);
+  bag('chips',-.021,.919,.151,2.235,-.095,-.096,.075);
+  bag('chips',.281,.919,.165,2.19,-.075,-.052,.079);
+  for(let i=0;i<4;i++)bag('snack',(i-1.5)*.242,1.429,.133+i%2*.028,1.77,-.09,.04-i*.025,(i-1.5)*.017);
+  bag('noodles',-.337,1.877,.169,2.07,-.145,.11,-.04);
+  bag('noodles',-.045,1.877,.161,2.04,-.13,-.055,.035);
+  bag('chips',.255,1.877,.242,2.08,-.083,-.053,-.043);
+  bag('snack',.233,1.877,.092,1.72,-Math.PI/2,1.54,0);
   panel(glass,pt(centre,(low+high)/2,outer-.006),right-left-.048,high-low,yaw,null,'glazing');
   for(const sx of [-1,1])for(const sy of [-1,1]){
-   mb(white,[side+sx*.091,1.19+sy*.114,outer+.003],[.056,.009,.005]);
-   mb(white,[side+sx*.114,1.19+sy*.091,outer+.003],[.009,.056,.005]);
+   mb(porcelain,[side+sx*.1135,machine.buttonY+sy*.143,outer+.003],[.073,.014,.005]);
+   mb(porcelain,[side+sx*.143,machine.buttonY+sy*.1135,outer+.003],[.014,.073,.005]);
   }
-  mb(white,[side,1.19,outer+.024],[.20,.20,.049]);
-  panel(label,pt(side,1.355,outer+.002),.272,.123,yaw);
-  for(let i=-1;i<13;i++){
-   const x=i*.062,limit=right-left,clip=u=>Math.min(limit,Math.max(0,u));
-   const poly=[[x,.106],[x+.029,.106],[x+.121,0],[x+.092,0]];
+  mb(trimBlue,[side,machine.buttonY-.004,outer+.002],[.262,.262,.007]);
+  mb(sill,[side,machine.buttonY,outer+.018],[.246,.246,.036]);
+  mb(porcelain,[side,machine.buttonY,outer+.042],[.246,.246,.012]);
+  // Soft contact at the base of each plunger. Bake the ring into the
+  // shared satin batch, with no extra alpha plane over the button.
+  const seal=new T.RingGeometry(.073,.107,28);
+  const collar=add(seal,sill,pt(side,machine.buttonY-.003,outer+.049),[0,yaw,0]);
+  const colors=collar.attributes.color;
+  for(let i=0;i<colors.count;i++){
+   const tint=i<29?.22:1;
+   colors.setXYZ(i,tint*porcelain.color.r,tint*porcelain.color.g,tint*porcelain.color.b);
+  }
+  seal.dispose();
+  panel(label,pt(side,machine.buttonY+.234,outer+.002),.38,.167,yaw);
+  for(let i=-1;i<14;i++){
+   const x=i*.095,limit=right-left,clip=u=>Math.min(limit,Math.max(0,u));
+   const poly=[[x,.157],[x+.048,.157],[x+.184,0],[x+.136,0]];
    // Clip each diagonal at the ends of the cabinet, keeping the pitch.
    const pts=[];
    for(let j=0;j<4;j++){
@@ -748,11 +819,11 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
     if(a===clip(a))pts.push([a,b]);
     for(const edge of [0,limit])if((a-edge)*(c-edge)<0)pts.push([edge,b+(d-b)*(edge-a)/(c-a)]);
    }
-   if(pts.length>=3)marking(controlBlue,pt,left,.079,outer+.001,pts,yaw);
+   if(pts.length>=3)marking(controlBlue,pt,left,.070,outer+.001,pts,yaw);
   }
   for(let i=0;i<3;i++){
    const a=i*2*Math.PI/3,arrow=[[-.041,.055],[-.024,.075],[.018,.075],[.037,.043],[.052,.051],[.045,.012],[.007,.024],[.016,.03],[.001,.055]];
-   marking(white,pt,side,.207,outer+.002,arrow.map(([u,v])=>[u*Math.cos(a)-v*Math.sin(a),u*Math.sin(a)+v*Math.cos(a)]),yaw);
+   marking(white,pt,side,.228,outer+.002,arrow.map(([u,v])=>[1.64*(u*Math.cos(a)-v*Math.sin(a)),1.64*(u*Math.sin(a)+v*Math.cos(a))]),yaw);
   }
   const front=vendingPoint(machine,'button'),ground=vendingPoint(machine,'pickup');
   const button=new T.Mesh(buttonGeometry,buttonRed);button.name=machine.id+'-button';button.position.set(front.x,front.y,front.z);button.rotation.y=yaw;group.add(button);
@@ -821,18 +892,54 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   const mesh=new T.Mesh(geometry,material);mesh.name='playground-batch-'+bucket+'-'+material.uuid.slice(0,6);mesh.castShadow=material!==fence&&bucket!=='glazing';mesh.receiveShadow=mesh.castShadow;geometry.computeBoundingBox();geometry.computeBoundingSphere();group.add(mesh);
  }
  group.userData.layoutEvidence=layout.evidence;group.userData.independentOutdoor=true;
+ // The first-person actor is omitted from the colour pass. Use one
+ // low-cost shadow caster by the stations so the same sun can fall on
+ // the lid, the stock and the approach, without an extra shadow pass.
+ const parts=[new T.SphereGeometry(1,12,8).scale(.259,.25,.235).translate(0,1.445,0),
+  new T.CapsuleGeometry(.236,.392,3,10).scale(1,.91,.74).translate(0,.887,0)];
+ for(const side of [-1,1]){
+  parts.push(new T.SphereGeometry(.065,9,6).scale(.86,1.,.83).translate(side*.253,1.402,0));
+  parts.push(new T.CapsuleGeometry(.092,.51,3,7).translate(side*.114,.336,0));
+  parts.push(new T.CapsuleGeometry(.077,.38,3,7).rotateZ(side*.12).translate(side*.247,.895,0));
+ }
+ const invisible=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false});
+ materials.add(invisible);
+ const selfShadow=new T.Mesh(ownGeo(mergeGeometries(parts,false)),invisible);
+ for(const part of parts)part.dispose();
+ selfShadow.name='supply-visitor-shadow';selfShadow.castShadow=true;
+ selfShadow.visible=false;selfShadow.matrixAutoUpdate=false;selfShadow.raycast=()=>{};group.add(selfShadow);
+ const fixtures=[...layout.coolers,...layout.vending];
+ function updateVisitor(p){
+  selfShadow.visible=!!p&&!p.caught&&!p.seated&&!p.crouched&&
+   fixtures.some(f=>(p.x-f.x)**2+(p.z-f.z)**2<81);
+  if(!selfShadow.visible)return;
+  selfShadow.position.set(p.x,p.y||0,p.z);selfShadow.rotation.y=p.yaw||0;
+  selfShadow.updateMatrix();
+  // The east carts sit under their own high sign. Project the player's
+  // silhouette towards the facing wall there. Blend from the pavement
+  // to the nearer insert as the visitor approaches, keeping feet fixed.
+  const east=layout.coolers[1];
+  const dx=east.x-p.x,dz=p.z-layout.supplySign.z;
+  const eastLight=(1-T.MathUtils.smoothstep(Math.abs(dz),3.4,6.5))*
+   (1-T.MathUtils.smoothstep(dx,4.6,7.5))*T.MathUtils.smoothstep(dx,0,.45);
+  selfShadow.matrix.elements[6]=eastLight*(.50+.50*T.MathUtils.smoothstep(dx,.59,2.04));
+ }
  function updateVending(time,stock,use){
   for(const [id,entry] of vendingTargets){
    const item=stock[id],action=item?.action??null,age=time-(item?.pressedAt??-100);
-   const hold=use?.id===id?T.MathUtils.smoothstep(use.progress,0,.21):0;
+   // Ease the plunger back on a cancelled hold, too. The stock event
+   // stays authoritative and only the plunger travels during the hold.
+   const dt=Math.max(0,time-(entry.lastPressSample??time));entry.lastPressSample=time;
+   const hold=use?.id===id?T.MathUtils.smoothstep(use.progress,0,.16):0;
    const release=age>=0&&age<.26?1-T.MathUtils.smoothstep(age,.08,.26):0;
-   const press=.026*Math.max(hold,release),sin=Math.sin(entry.yaw),cos=Math.cos(entry.yaw);
+   entry.travel=Math.max(hold,release,(entry.travel||0)-dt/.113);
+   const press=.038*entry.travel,sin=Math.sin(entry.yaw),cos=Math.cos(entry.yaw);
    entry.button.position.set(entry.front.x-sin*press,entry.front.y,entry.front.z-cos*press);
    if(action!==entry.action){
     entry.pickup.clear();entry.action=action;entry.pickup.visible=Boolean(action);
     if(action){
      if(!entry.models.has(action)){
-      const model=createDeskItem(action);model.rotation.set(action==='burger' ? .05 : -1.24,0,-.14);model.updateMatrixWorld(true);
+      const model=fieldPackets.get(action)?.clone()||createDeskItem(action);model.rotation.set(action==='burger' ? .05 : -1.24,0,-.14);model.updateMatrixWorld(true);
       if(!model.userData.propAsset)model.traverse(o=>{if(o.isMesh)ownGeo(o.geometry);});
       const minY=new T.Box3().setFromObject(model,true).min.y;
       entry.models.set(action,{model,baseY:-minY});
@@ -847,9 +954,9 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   }
  }
  let disposed=false;
- return{group,layout,cartPrint,vendingTargets,postTarget,colliders:layout.colliders,posts:layout.posts,board:layout.board,boardTarget,entrances:layout.entrances,entrance:layout.entrance,
+ return{group,layout,cartPrint,coolerFoam,fieldPackets,vendingTargets,postTarget,colliders:layout.colliders,posts:layout.posts,board:layout.board,boardTarget,entrances:layout.entrances,entrance:layout.entrance,
   floorHeight:(x,z)=>playgroundFloorHeight(x,z,layout),
-  update(time,stock={},posts=layout.posts,seed=0,use=null){setFieldVariant(seed);if(disposed)return;setPosts(posts);group.userData.lastUpdate=Number.isFinite(time)?time:0;updateVending(group.userData.lastUpdate,stock,use);},
+  update(time,stock={},posts=layout.posts,seed=0,use=null,visitor=null){setFieldVariant(seed);if(disposed)return;setPosts(posts);updateVisitor(visitor);group.userData.lastUpdate=Number.isFinite(time)?time:0;updateVending(group.userData.lastUpdate,stock,use);},
   diagnostics(){let triangles=0,meshes=0;group.traverse(o=>{if(o.isMesh){meshes++;triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;}});return{meshes,triangles,foodRulesDefined:false,seats:0,width:layout.bounds.width,length:layout.bounds.length,postCount:poles.count,sportsBars:layout.bars.length};},
   dispose(){if(disposed)return;disposed=true;poles.dispose();group.removeFromParent();for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();group.clear();}
  };
