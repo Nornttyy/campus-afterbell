@@ -1,4 +1,4 @@
-import {drawWashroomTiles} from './wall-finish190.js?v=campus-296&rev=373';
+import {drawWashroomTiles} from './wall-finish190.js?v=campus-296&rev=422';
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {placeFurniture67} from './furniture-assets67.js?v=campus-99';
@@ -262,11 +262,6 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
   rounded(steel,[-.33,1.07,0],[.038,.056,.049],.008,null,wash);
   rounded(steel,[-.174,1.166,0],[.164,.027,.06],.01,null,wash);
   render(own(new T.PlaneGeometry(.94,1.41)),waterLabel,[-.011,2.15,1.76],wash,[0,-Math.PI/2,0]);
-  // Keep the rail on the solid section, below the existing telephone.
-  const green=material('#13846e',{roughness:.55});
-  for(const [y,height,depth] of [[1.115,.107,.045],[1.171,.012,.058]]){
-   box(green,[-depth/2,y,4.35],[depth,height,12.86],null,wash);
-  }
   // Keep the rear corners shaded while the leading edge sees the aisle.
   // Each long face runs in the opposite UV direction, so address both
   // from the same local Z instead of mirroring the lighting.
