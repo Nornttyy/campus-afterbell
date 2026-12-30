@@ -1,5 +1,9 @@
 # 我带过的最差一届
 
+**Unity 4.10.1**　[浏览器直接玩](https://nornttyy.github.io/campus-afterbell/unity/) · [Mac、Windows 和离线包](https://github.com/Nornttyy/campus-afterbell/releases/tag/unity-v4.10.1) · [工程与构建说明](unity/README.md)
+
+保留[原网页版](https://nornttyy.github.io/campus-afterbell/)。Unity 工程在 `unity/`，用 Unity 6000.3.20f1 打开。Windows 下载包通过 WebView2 运行 Unity WebGL，macOS 是通用应用。
+
 3D 校园游戏试玩，支持单人 AI 课堂和由房主设备主持的多人房间。在更衣柜选择学生或老师，多人通过六位房间号加入，不用填写服务器网址。电梯可到达 1 层操场、2 层普通教室、3 层停电教室、4 层阶梯教室、5 层微机房、6 层厕所教室、7 层火锅教室、8 层宿舍、9 层自助食堂、10 层考场和 11 层大扫除，G 层通往秋游校巴。
 
 在「开始游戏」里选择「人机队友」，再点「单人游戏」。当学生时默认独自挑战，也可以带 1～4 名队友。队友的名字显示在头顶，他们使用自己的物品赚取团队分数。有人被绑时，其他队友有机会前去营救。你也可以走到柱旁，对准队友按住 E 两秒。选择会保存在当前浏览器，不影响老师练习或联机房间。

@@ -1,0 +1,139 @@
+import {drawEnergy} from './workshop-items309.js?v=campus-309&rev=309';
+import {simulateLooseItems,distanceToItem} from './loose-rigid-body200.js?v=campus-334&rev=401';
+import {createSmokeProjectile} from './smoke-physics.js?v=campus-334&rev=401';
+import {actorEyePosition} from './classroom-layout.js?v=campus-334&rev=401';
+import {PLAYGROUND_LAYOUT,vendingPoint} from './playground-layout70.js?v=campus-299&rev=380';
+
+const foods=['snack','drink','burger','noodles','chips','gum'];
+export const COOLER=PLAYGROUND_LAYOUT.cooler;
+export function coolerPoint(i){
+ const cart=PLAYGROUND_LAYOUT.coolers[Math.floor(i/3)],side=(1-i%3)*.39;
+ return {x:cart.x+Math.cos(cart.yaw)*side+Math.sin(cart.yaw)*.10,y:.87,z:cart.z-Math.sin(cart.yaw)*side+Math.cos(cart.yaw)*.10};
+}
+export function nextSnack(round){
+ const r=round._random();
+ if(r<.025)return 'flash';
+ if(r<.05)return 'smoke';
+ if(r<.14)return 'banana';
+ return foods[Math.min(foods.length-1,Math.floor((r-.14)/.86*foods.length))];
+}
+// Resting extents of the game meshes, measured in their ground orientation (mm).
+import {GROUND_ITEM_SCALE} from './ground-item-size191.js?v=campus-274&rev=274';
+export {GROUND_ITEM_SCALE};
+const footprints={
+ energySmall:[114,114,114],energyMedium:[114,114,114],energyLarge:[114,114,114],
+ snack:[119,25,209],chips:[126,72,174],noodles:[124,41,169],drink:[88,88,132],
+ burger:[155,141,155],banana:[130,55,121],garlic:[61,60,68],gum:[130,17,55],
+ lunch:[220,54,160],hotpotPlate:[220,92,142],hotpotBite:[53,48,105],foodWaste:[128,30,145],
+ pen:[20,24,175],phone:[112,19,208],smoke:[91,88,201],flash:[105,94,211],
+ plunger:[280,830,280],ink:[86,98,125],bananaPeel:[153,145,116]
+};
+const wasteFootprints={snack:[119,25,163],chips:[126,72,138],noodles:[124,41,134],drink:[88,88,121],
+ burger:[155,20,155],banana:footprints.bananaPeel,lunch:[220,19,160],hotpotBite:[220,9,142]};
+const dishFootprints={
+ 'hotpotBite-beef':[53, 48, 105],
+ 'hotpotBite-cabbage':[79, 14, 150],
+ 'hotpotBite-meatball':[66, 67, 66],
+ 'hotpotBite-lotus':[93, 9, 93],
+ 'hotpotBite-luncheon':[181, 19, 105],
+ 'hotpotBite-shiitake':[71, 60, 68],
+ 'hotpotPlate-beef':[220, 92, 142],
+ 'hotpotPlate-cabbage':[220, 28, 142],
+ 'hotpotPlate-meatball':[220, 73, 142],
+ 'hotpotPlate-lotus':[220, 24, 142],
+ 'hotpotPlate-luncheon':[220, 24, 142],
+ 'hotpotPlate-shiitake':[220, 65, 142],
+};
+// Cache scaled millimetre measurements once, outside the collision loop.
+for(const shape of new Set([...Object.values(footprints),...Object.values(wasteFootprints),...Object.values(dishFootprints)])){
+ for(let axis=0;axis<3;axis++)shape[axis]*=GROUND_ITEM_SCALE;
+}
+const schoolPlunger=footprints.plunger.map(v=>v/GROUND_ITEM_SCALE);
+function extent(item,map){
+ if(map==='toilet'&&item.action==='plunger')return schoolPlunger;
+ return item.action==='foodWaste'?(wasteFootprints[item.dish]||wasteFootprints.chips):(dishFootprints[item.action+'-'+item.dish]||footprints[item.action]||footprints.snack);}
+export function canPick(round,p,point){
+ if(p._shadow||!point||round.status!=='playing'||round.paused||p.id<0||p._drawnSlot!=null||round._restrained(p)||p.mapActivity)return false;
+ return withinPickupReach(p,round.map,point)&&round._clearWallSegment(p,point);
+}
+export function withinPickupReach(p,map,point){
+ if(!point||p.seated&&point.action==='plunger')return false;
+ const eye=actorEyePosition(p,map);
+ const distance=point.action?distanceToItem(eye,point,extent(point,map)):Math.hypot(eye.x-point.x,eye.y-point.y,eye.z-point.z);
+ return distance<2.50;
+}
+export function equipLoose(round,p,action,dish){
+ p._slots=[{id:0,action,dish,readyAt:Infinity,progress:0,temporary:true,heldBy:p.id}];
+ p._selectedSlot=p._drawnSlot=0;p._heldSource={loose:true,...(dish?{dish}:{})};p._drawerOpen=false;
+ p.action=action;p.progress=0;p.holding=false;p._usingOfficeStock=false;
+ if(p===round.player){round.selected=action;round.holding=false;}
+}
+export function takeLoose(round,id,p=round.player){
+ const body=round.groundItems.get(id);
+ if(!body||!canPick(round,p,body))return false;
+ round.groundItems.delete(id);
+ equipLoose(round,p,body.action,body.dish);
+ if(round.map==='bus'&&body.restroomSeatId!=null)p._heldSource.restroomSeatId=body.restroomSeatId;
+ if(body.action==='plunger')p._heldSource.toolHome=body;
+ if(body.action==='pen'){
+  p._penTaken=true;p._penMode='twirling';p._penSeatId=body.penSeatId;
+  if(Number.isInteger(body.penSeatId)){
+   round.penOwners.set(body.penSeatId,p.id);p._heldSource={office:false,seatId:body.penSeatId,deskId:null};
+  }
+ }
+ return true;
+}
+export function setCoolerOpen(round,open,id=0,p=round.player){
+ if(typeof open!=='boolean'||round.map!=='playground'||!Number.isInteger(id)||id<0||id>=round.coolerLids.length||!canPick(round,p,coolerPoint(id*3+1)))return false;
+ round.coolerLids[id]=open;return true;
+}
+export function takeCooler(round,id,p=round.player){
+ if(round.map!=='playground'||!Number.isInteger(id)||id<0||id>=round.coolerSlots.length||!round.coolerLids[Math.floor(id/3)]||!canPick(round,p,coolerPoint(id)))return false;
+ const slot=round.coolerSlots[id];if(!slot.action)return false;
+ equipLoose(round,p,slot.action,null);slot.action=null;slot.readyAt=round._sessionElapsed+3;return true;
+}
+export function spawnLoose(round,p,action,dish,dispenser=null){
+ const id=round.nextGroundId++,body=createSmokeProjectile(p,id,0,round.map,round.layout);
+ if(dispenser){
+  const mouth=vendingPoint(dispenser,'pickup'),yaw=dispenser.yaw+(round._random()-.5)*1.1;
+  Object.assign(body,{x:mouth.x,y:.39,z:mouth.z,vx:Math.sin(yaw)*(1.1+round._random()),vy:1.3,vz:Math.cos(yaw)*1.7});
+ }else{body.vx=Math.sin(p.yaw||0)*1.1;body.vz=Math.cos(p.yaw||0)*1.1;body.vy=.1;}
+ if(round.map==='bus')body.busDeck=p.busDeck??0;
+ const yaw=(p.yaw||0)+round._random()*Math.PI*2;
+ Object.assign(body,{action,dish,yaw,origin:dispenser?.id});round.groundItems.set(id,body);return body;
+}
+export function putPlungerBack(round,p=round.player){
+ const home=p._heldSource?.toolHome,slot=p._slots?.[p._drawnSlot];
+ if(!home||slot?.action!=='plunger')return false;
+ round.groundItems.set(home.id,home);
+ p._slots=[];p._drawnSlot=null;p._selectedSlot=0;p.holding=false;p.progress=0;p.action=null;
+ round._finishHeldItem(p);
+ if(p===round.player){round.selected=p._slots[0]?.action||'snack';round.holding=false;}
+ return true;
+}
+export function dropLoose(round){
+ const p=round.player,slot=p._slots[p._drawnSlot];if(p._shadow||!slot?.action||round._restrained(p)||!round._inputAllowed())return false;
+ if(slot.action==='plunger'&&putPlungerBack(round,p))return true;
+ const body=spawnLoose(round,p,slot.action,slot.dish);
+ if(round.map==='bus'){
+  const source=p._heldSource,stockId=source?.seatId??source?.restroomSeatId;
+  if(round.seats[stockId]?.surface==='toilet')body.restroomSeatId=stockId;
+ }
+ if(slot.action==='pen'){
+  body.penSeatId=p._penSeatId;p._slots.splice(p._drawnSlot,1);
+  if(Number.isInteger(body.penSeatId))round.penOwners.set(body.penSeatId,null);
+  p._penTaken=false;p._penSeatId=null;p._penMode=null;p._selectedSlot=0;
+ }
+ delete slot.heldBy;slot.action=null;slot.progress=0;slot.readyAt=round.elapsed+(round.map==='computer'&&!p._usingOfficeStock?round.tuning.labRefill:round.tuning.deskRefill);
+ p._drawnSlot=null;p.holding=false;p._eating=false;p.progress=0;round.holding=false;round._finishHeldItem(p);
+ if(!p.seated){p._slots=[];p._selectedSlot=0;}p.action=null;round.selected=p._slots[p._selectedSlot]?.action||'snack';return true;
+}
+export function advanceLoose(round,dt){
+ if(round.map==='playground')for(const [i,slot] of round.coolerSlots.entries())if(!slot.action&&round._sessionElapsed>=slot.readyAt){
+  if(round.workshop==='curse'&&i%3===2){slot.action=drawEnergy(round);continue;}
+  const base=i-i%3,occupied=round.coolerSlots.slice(base,base+3).map(s=>s.action),result=nextSnack(round);
+  const choices=foods.filter(k=>!occupied.includes(k));
+  slot.action=occupied.includes(result)?choices[Math.floor(round._random()*choices.length)]:result;
+ }
+ simulateLooseItems(round,dt,extent);
+}
