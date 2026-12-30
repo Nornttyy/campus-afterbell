@@ -72,7 +72,9 @@ test('recess and contents use their own floor baseline, with no shared office fi
  const picture=createDayPicture(),bay=scene.getObjectByName('indoor-lift-alcove');
  const office=scene.getObjectByName('walkable-teacher-office');
  const fixed=new Set();
- bay.traverse(o=>{if(o.material?.userData.fixedAlcove)fixed.add(o.material);});
+ bay.traverse(o=>{
+  for(const m of [o.material].flat())if(m?.userData.fixedAlcove)fixed.add(m);
+ });
  assert.equal(fixed.size,7);
  scene.getObjectByName('recessed-hall-storage').traverse(o=>{if(o.isMesh)assert.ok(fixed.has(o.material));});
  office.traverse(o=>{if(o.isMesh)assert.ok(!fixed.has(o.material));});

@@ -1,4 +1,4 @@
-import {createAlcoveLight} from './daylight-picture415.js?v=campus-415&rev=417';
+import {bindAlcoveFloor,createAlcoveLight} from './daylight-picture415.js?v=campus-415&rev=421';
 import {createSchoolDoorLeaf} from './school-door-leaf393.js?v=campus-393&rev=393';
 import {fitFieldLanding,bindLandingFloor} from './lift-landing377.js?v=campus-377&rev=380';
 import {platformGeometry,platformFinish} from './teaching-platform336.js?v=campus-336&rev=347';
@@ -624,6 +624,13 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  const corridorLowerPanels=new T.Group();corridorLowerPanels.name='corridor-lower-wall-panels';
  const entry=ALCOVE_ENTRY;
  const alcove=new T.Group();alcove.name='indoor-lift-alcove';
+ const bayPlaster=mat('#d3cdb9',{map:plaster,roughness:.97,vertexColors:true});
+ // Box face groups run +X, -X, +Y, -Y, +Z, -Z. Give only the inward
+ // faces the sheltered finish. They batch with the existing plaster.
+ const faceIntoBay=(wall,...inside)=>{
+  wall.material=wall.geometry.groups.map(({materialIndex})=>inside.includes(materialIndex)?bayPlaster:cream);
+  return wall;
+ };
  const pierStart=CLASSROOM.maxZ+.22,pierWidth=entry.minZ-pierStart;
  const corridorWallX=CORRIDOR.maxX+.10,outerWindowZ=CORRIDOR.maxZ-6.7,windowHalf=2.72;
  for(const [lo,hi]of [[CORRIDOR.minZ-.20,outerWindowZ-windowHalf],[outerWindowZ+windowHalf,CORRIDOR.maxZ+.20]]){
@@ -650,12 +657,15 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  }
  for(const [lo,hi] of [[CORRIDOR.minZ,CLASSROOM.minZ-.20],[CLASSROOM.maxZ+.22,entry.minZ],[entry.maxZ,CORRIDOR.maxZ+.20]]){
   const z=(lo+hi)/2,length=hi-lo;
-  B(cream,[7.30,wallY,z],[.20,wallHeight,length],corridorSkin).name='corridor-extension-inner-wall';
+  const pier=B(cream,[7.30,wallY,z],[.20,wallHeight,length],corridorSkin);
+  pier.name='corridor-extension-inner-wall';
+  if(lo===entry.maxZ)faceIntoBay(pier,5);
+  if(hi===entry.minZ)faceIntoBay(pier,4);
   lowerWallPanels(corridorLowerPanels,z,length);
   strip(7.425,z,.05,length,corridorSkin);
  }
- B(cream,[entry.wallX-.10,(entry.height+wallHeight)/2,(entry.minZ+entry.maxZ)/2],
-  [.20,wallHeight-entry.height,entry.maxZ-entry.minZ],alcove);
+ faceIntoBay(B(cream,[entry.wallX-.10,(entry.height+wallHeight)/2,(entry.minZ+entry.maxZ)/2],
+  [.20,wallHeight-entry.height,entry.maxZ-entry.minZ],alcove),3);
  B(officePaint,[(OFFICE.doorMaxX+CORRIDOR.maxX)/2,wallY,8.91],[CORRIDOR.maxX-OFFICE.doorMaxX,wallHeight,.22],ends).name='office-entry-right-pier';
  B(cream,[(CORRIDOR.minX+LIFT.minX)/2,wallY,LIFT.maxZ+.10],[LIFT.minX-CORRIDOR.minX,wallHeight,.20],ends).name='lift-entry-left-pier';
  // The bay opens off the inner wall past the end of the classroom.
@@ -663,7 +673,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  // plaster walls, floor, and lighting inside still use the full recess.
  const {rightWidth,rightDepth}=entry,returnZ=entry.minZ+rightWidth/2;
  const returnX=entry.wallX-rightDepth/2,returnEdge=entry.minZ+rightWidth;
- B(cream,[returnX,entry.height/2,returnZ],[rightDepth,entry.height,rightWidth],alcove).name='lift-recess-right-jamb';
+ faceIntoBay(B(cream,[returnX,entry.height/2,returnZ],[rightDepth,entry.height,rightWidth],alcove),1,4).name='lift-recess-right-jamb';
  B(skirting,[entry.wallX+.025,.065,returnZ],[.05,.13,rightWidth],alcove);
  // The adjacent metal cap projects 3 mm beyond the old corner.
  B(edge,[entry.wallX+.025,.137,returnZ+.003],[.05,.012,rightWidth],alcove);
@@ -671,7 +681,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  lowerWallPanels(returnPanels,returnZ,rightWidth);
  const bay=LIFT_ALCOVE,bayMidX=(bay.minX+bay.maxX)/2,bayMidZ=(bay.minZ+bay.maxZ)/2;
  const alcoveDepth=bay.maxZ-bay.minZ,bayWidth=bay.maxX-bay.minX;
- const bayPlaster=mat('#d3cdb9',{map:plaster,roughness:.97,vertexColors:true}),baySkirt=mat('#69796a',{roughness:.91,vertexColors:true});
+ const baySkirt=mat('#69796a',{roughness:.91,vertexColors:true});
  const bayFloor=mat('#cbc7b8',{map:floorMat.map,roughness:.93,vertexColors:true});
  floor(bay.minX,bay.maxX,bay.minZ,bay.maxZ,bayFloor,alcove);
  B(bayPlaster,[bay.minX-.10,entry.height/2,bayMidZ],[.20,entry.height,alcoveDepth],alcove);
@@ -725,7 +735,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  const boardFrame=mat('#a8b7b7',{roughness:.45,metalness:.19});
  const boardTrim=mat('#425965',{roughness:.63,metalness:.05});
  const boardTyre=mat('#202629',{roughness:.93});
- const setAlcoveLight=createAlcoveLight([bayPlaster,bayFloor,baySkirt,boardFace,boardFrame,boardTrim,boardTyre],entry,ALCOVE_STORAGE,bay.minX);
+ const setAlcoveLight=createAlcoveLight([bayPlaster,bayFloor,baySkirt],[boardFace,boardFrame,boardTrim,boardTyre],entry,ALCOVE_STORAGE,bay.minX);
  function parkWhiteboard({x,z,yaw,width,height,bottom,post,baseDepth,roller}){
   const rack=new T.Group();rack.name='recessed-hall-storage';
   rack.position.set(x,0,z);rack.rotation.y=yaw;alcove.add(rack);
@@ -1190,6 +1200,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  for(const m of [frostedGlass,upperGlass])daylight.bind(m,'glass');
  daylight.bind(floorMat,'floor');daylight.bind(ceilingMaterial,'ceiling');
  bindLandingFloor(floorMat,fieldBounce,landingStone,FIELD_LANDING,{get value(){return liftAmount;}});
+ const recessFloor=bindAlcoveFloor(floorMat,bayFloor,entry);
  // Local wall return beside the lift. The plaster adjacent to
  // the lift and the raised trim darkens where it meets the steel and wood.
  const wallFinish=cream.onBeforeCompile,wallKey=cream.customProgramCacheKey();
@@ -1541,6 +1552,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    }
    const variant=mapKind(map),raised=variant==='tiered',field=variant==='playground',dorm=variant==='dorm';
    const indoor=!dorm&&!field&&variant!=='pool'&&variant!=='bus';
+   recessFloor.value=indoor;
    room.visible=indoorEnclosure.visible=ceilingRig.visible=indoor;
    schoolFrames.visible=indoor||field;
    doors.get('front').visible=doors.get('rear').visible=!dorm;

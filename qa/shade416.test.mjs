@@ -70,7 +70,9 @@ test('the open lift recess shades the entire bay at its world coordinates and ke
  const {scene,campus,dispose}=campusScene();t.after(dispose);
  const bay=scene.getObjectByName('indoor-lift-alcove');
  const materials=new Set();
- bay.traverse(o=>{if(o.material?.userData.fixedAlcove)materials.add(o.material);});
+ bay.traverse(o=>{
+  for(const m of [o.material].flat())if(m?.userData.fixedAlcove)materials.add(m);
+ });
  const {wallX,minZ,maxZ,height}=ALCOVE_ENTRY;
  const sun=new T.DirectionalLight(),sky=new T.HemisphereLight();
  const all=Array.from(materials,compile);
@@ -135,7 +137,7 @@ test('the board and alcove stay unlit by sky haze and self-emission across floor
   rack.traverse(o=>{if(o.isMesh)materials.add(o.material);});
   assert.equal(materials.size,4);
   scene.getObjectByName('indoor-lift-alcove').traverse(o=>{
-   if(o.material?.userData.fixedAlcove)materials.add(o.material);
+   for(const m of [o.material].flat())if(m?.userData.fixedAlcove)materials.add(m);
   });
   assert.equal(materials.size,7);
   for(const m of materials){
@@ -215,5 +217,79 @@ test('the thin wall stops movement and items only across its visible front, leav
    assert.ok(Math.abs(behind.x-(x-.45))<1e-5&&Math.abs(behind.z-(z+.28))<1e-5,map);
    assert.equal(blocked(behind.x,behind.z,r,context),false,map);
   }
+ }
+});
+
+// Check the real triangles bordering the aperture, including the narrow
+// strip behind the return that is only visible once a player crawls in.
+test('the recess uses sheltered plaster on every inner return and hall paint only on the front',t=>{
+ const {scene,dispose}=campusScene();t.after(dispose);
+ const bay=scene.getObjectByName('indoor-lift-alcove');
+ const walls=[bay,...scene.getObjectsByProperty('name','corridor-extension-inner-wall')];
+ const {wallX:x,minZ:lo,maxZ:hi,height:h,rightWidth:w,rightDepth:d}=ALCOVE_ENTRY;
+ const mid=(lo+w+hi)/2;
+ function surface(origin,dir){
+  const ray=new T.Raycaster(new T.Vector3(...origin),new T.Vector3(...dir));
+  const hit=ray.intersectObjects(walls,true)[0];
+  assert.ok(hit,'missing surface at '+origin);
+  const m=hit.object.material;
+  return Array.isArray(m)?m[hit.face.materialIndex]:m;
+ }
+ const dark=surface([x-.5,1.5,mid],[0,1,0]);
+ assert.ok(dark.userData.fixedAlcove);
+ for(const [origin,dir] of [
+  [[x-.08,1.5,mid],[0,1,0]],             // lintel
+  [[x-.08,1.5,hi-.30],[0,0,1]],         // left jamb
+  [[x-d/2,1.5,lo+w+.3],[0,0,-1]],       // right jamb
+  [[x-d-.18,1.5,lo+w/2],[1,0,0]],       // back face of the thin wall
+  [[x-(d+.20)/2,1.5,lo+.25],[0,0,-1]]  // strip behind it
+ ])assert.equal(surface(origin,dir),dark,'light leak at '+origin);
+ const outer=surface([x+.4,1.5,hi+.25],[-1,0,0]);
+ assert.notEqual(outer,dark);
+ assert.equal(surface([x+.4,1.5,lo+w/2],[-1,0,0]),outer);
+ assert.equal(surface([x+.4,h+.25,mid],[-1,0,0]),outer);
+ const board=scene.getObjectByName('whiteboard-enamel').material;
+ assert.notEqual(board,dark);
+ assert.notEqual(board.customProgramCacheKey(),dark.customProgramCacheKey());
+ assert.ok(compile(dark).fragmentShader.includes('float depthBay=alcoveOpening.x-alcoveStand.z;'));
+ assert.ok(compile(board).fragmentShader.includes('float depthBay=max(0.,alcoveOpening.x-bayP.x);'));
+});
+
+test('the floor carries one continuous stone sample and lit penumbra across the actual lift recess opening',t=>{
+ const {scene,campus,dispose}=campusScene();t.after(dispose);
+ const floors=scene.getObjectsByProperty('name','campus-continuous-floor');
+ const {wallX,minZ,maxZ,rightWidth}=ALCOVE_ENTRY, right=minZ+rightWidth;
+ function stone(x,z){
+  const ray=new T.Raycaster(new T.Vector3(x,.4,z),new T.Vector3(0,-1,0));
+  const hit=ray.intersectObjects(floors,false)[0];
+  assert.ok(hit?.uv,'missing stone floor');
+  assert.ok(hit.uv.distanceTo(new T.Vector2(x/1.6,z/1.6))<1e-5);
+  return hit.object.material;
+ }
+ const z=(right+maxZ)/2;
+ const hall=stone(wallX+.01,z),bay=stone(wallX-.01,z);
+ assert.notEqual(hall,bay);
+ for(const at of [right+.02,maxZ-.02]){
+  assert.equal(stone(wallX+.01,at),hall);
+  assert.equal(stone(wallX-.01,at),bay);
+ }
+ const shaders=[hall,bay].map(compile);
+ const {recessMouth,recessVisible}=shaders[0].uniforms;
+ assert.deepEqual(recessMouth.value.toArray(),[wallX,right,maxZ]);
+ for(const {uniforms,fragmentShader:source} of shaders){
+  assert.equal(uniforms.recessMouth,recessMouth);
+  assert.equal(uniforms.recessVisible,recessVisible);
+  const stages=['vec3 localLight421=', 'getDirectionalLightInfo(', '#include <lights_fragment_end>',
+   'stone=sampledDiffuseColor.rgb', '#include <opaque_fragment>', 'recessBlend.rgb,recessBlend.a', '#include <tonemapping_fragment>'];
+  let previous=-1;
+  for(const token of stages){
+   const at=source.indexOf(token);
+   assert.ok(at>previous,token);
+   previous=at;
+  }
+ }
+ for(const map of ['classroom','night','playground','computer','toilet','tiered','hotpot','cafeteria','exam','cleanup','dorm','bus','classroom']){
+  campus.setMap(map);
+  assert.equal(recessVisible.value,!['playground','dorm','bus'].includes(map),map);
  }
 });
