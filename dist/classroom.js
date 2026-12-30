@@ -46,7 +46,7 @@ import {gameplayFov,deskViewFov} from './view-tuning55.js?v=campus-281&rev=411';
 import {setCharacterNight,setCharacterClassroomDay} from './character-materials.js?v=campus-334&rev=412';
 import {createStaminaVision} from './stamina-vision55.js?v=campus-281&rev=411';
 import {createChalkPowder} from './chalk-powder55.js?v=campus-83&rev=166';
-import {createSurveillanceView} from './surveillance-view54.js?v=campus-334&rev=415';
+import {createSurveillanceView} from './surveillance-view54.js?v=campus-334&rev=416';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
 import {createFirstPersonView,sampleFirstPersonMotion,firstPersonEyeHeight} from './first-person-view.js?v=campus-334&rev=412';
 import {shareBakedVertices} from './mobile-geometry337.js?v=campus-337&rev=337';
@@ -55,15 +55,15 @@ import {prefersMobileRendering,initialQuality,renderPixelRatio,createRenderBudge
 import {createItemEffects50} from './item-effects50.js?v=campus-274&rev=316';
 import {createBubbleEffects} from './bubble-effects.js?v=campus-111';
 import {CAMPUS_ARTWORK_SOURCES,loadCampusArtwork,prepareEntryArtwork} from './campus-artwork.js?v=campus-249&rev=360';
-import {buildReferenceCampus} from './reference-campus.js?v=campus-334&rev=415';
+import {buildReferenceCampus} from './reference-campus.js?v=campus-334&rev=416';
 import {TEACHER_EYE_HEIGHT} from './classroom-layout.js?v=campus-334&rev=412';
 import {createRoomVariants} from './room-variants.js?v=campus-334&rev=415';
 import {COMPUTER_GAMES,withinComputerReach} from './computer-rules55.js?v=campus-287&rev=390';
 import {createComputerScreenContent,desktopAppAtUV} from './computer-screen55.js?v=campus-287&rev=390';
 import * as THREE from './vendor/three.module.js';
 import {CAMPUS_SURFACE_SOURCES,restoreOfficeBoardGrain,loadCampusSurfaces,surfaceHeight,addTerrazzoGrout} from './surface-materials.js?v=campus-270&rev=270';
-import {createDayPicture} from './daylight-picture415.js?v=campus-415&rev=415';
-import {createSmokeEffects} from './smoke-effects.js?v=campus-294&rev=415';
+import {createDayPicture} from './daylight-picture415.js?v=campus-415&rev=416';
+import {createSmokeEffects} from './smoke-effects.js?v=campus-294&rev=416';
 import {createItemOutline} from './item-outline.js?v=campus-280&rev=351';
 import {plungerPose} from './map-activity-pose77.js?v=campus-334&rev=412';
 import {createMapActivityView} from './map-activity-view77.js?v=campus-334&rev=412';
@@ -935,22 +935,9 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
     variants.setSeats(seats);collectBatches?.();schoolFinish.invalidate();canvas.dataset.seatLayout=JSON.stringify({pattern:seats[0]?.pattern||'',seats:seats.map(({id,deskX,deskZ,yaw})=>({id,deskX,deskZ,yaw}))});
   }
   function isNightFloor(){return mapVariant==='night'||mapVariant==='dorm';}
-  // Retain a clean per-map baseline. A slider never compounds the previous
-  // adjustment and does not rebuild geometry, materials or the shadow atlas.
+  // Picture controls operate on the rendered light. The scene, the torch
+  // and surveillance feeds must always use the actual per-floor lighting.
   const dayPicture=createDayPicture();
-  let baseLight=null;
-  function applyPicture(){
-    if(!baseLight)return;
-    const strength=dayPicture.shadowStrength;
-    renderer.toneMappingExposure=baseLight.exposure;
-    // Reducing directional occlusion alone would shine full sunlight through
-    // solid ceilings. Reduce the beam and return some diffuse light instead.
-    sun.shadow.intensity=baseLight.shadow*Math.min(1,strength);
-    sun.intensity=baseLight.sun*(.35+.65*Math.min(1,strength)+.38*Math.max(0,strength-1));
-    ambient.intensity=baseLight.sky*(1-.36*Math.max(0,strength-1));
-    contactMat.opacity=Math.min(1,baseLight.contact*strength);
-    campus.daylight.shadowStrength.value=strength;
-  }
   function setNightShadows(night){
     // Even on low, walls and bunks must block the teacher's torch.
     // Only the small 256px spot map is needed on either dark floor.
@@ -999,15 +986,13 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
     const field=mapVariant==='playground',coach=mapVariant==='bus';
     scene.fog.near=field?37:coach?12:dayProfile?.mistStart??28;
     scene.fog.far=field?145:coach?98:dayProfile?.mistEnd??55;
-    baseLight={exposure:active?(dayProfile?.exposure??1.10):1.04,shadow:sun.shadow.intensity,
-      sky:ambient.intensity,sun:sun.intensity,contact:contactMat.opacity};
-    campus.setAlcoveLight(sun,ambient);
+    renderer.toneMappingExposure=active?(dayProfile?.exposure??1.10):1.04;
+    campus.setAlcoveLight(sun,ambient,night);
     dayPicture.setNight(night);
     if(active){
       dayPicture.bind(firstPersonView.scene);
       if(quality==='low')dayPicture.bind(scene);
     }
-    applyPicture();
     if(grout)grout.value=!active ? .22 : mapVariant==='classroom' ? .36 : .69;
   }
   function setMap(value){
@@ -1781,7 +1766,7 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
     if(seatedHandsInWorld)scene.add(firstPersonView.anchor);
     const restoreCarry=carryView&&!seatedHandsInWorld?stageCarry(carryView,firstPersonView.scene):null;
     try{
-      smokeEffects.render(scene,camera,quality,surveillanceView.beams,Boolean(gameplay)&&!isNightFloor(),dayPicture.shadowStrength);
+      smokeEffects.render(scene,camera,quality,surveillanceView.beams,Boolean(gameplay)&&!isNightFloor());
       sceneDrawCalls=renderer.info.render.calls;sceneTriangles=renderer.info.render.triangles;
       itemOutline.render(camera,seatedHandsInWorld?viewHands.group:null);
       // The teacher's beam originates at eye height for aiming. Their own
@@ -1873,7 +1858,7 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
     playWorldEffect(event){chalkPowder.emit(event);},
     getHoveredSlot:()=>pickDrawerSlot(),getInteraction,liftKeyAt,
     playFeedback(kind){if(!gameplay)return;feedbackKind=kind;feedbackTime=kind==='caught'?.55:kind==='chalk'?.22:['complete','bell','help'].includes(kind)?.4:0;flashMat.color.set(kind==='chalk'?'#fcf6dc':'#ffd4a1');},
-    setPicture(light,shade,colour){dayPicture.set(light,shade,colour);applyPicture();},
+    setPicture(light,shade,colour){dayPicture.set(light,shade,colour);},
     setQuality(value){const next=initialQuality(value,mobileRendering);if(next!==quality){renderBudget.reset();if(next==='low')dayPicture.bind(scene);}quality=next;const size=quality==='low'?1024:2048;if(sun.shadow.mapSize.x!==size){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(size,size);sun.shadow.needsUpdate=true;}setNightShadows(Boolean(gameplay)&&isNightFloor());resize();},
     setMotion(value){motion=Boolean(value);},
     setMode(value){mode=value;pupilRecords[27].lastUpdate=-Infinity;},
