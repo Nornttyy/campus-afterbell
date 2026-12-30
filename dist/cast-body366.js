@@ -15,7 +15,7 @@ function ease(a,b,t){
 }
 
 // Work in garment space so actors keep the same fit at any scale.
-function fit(target,x,y,z,cut,torso){
+function fit(target,x,y,z,cut,torso,cloth){
  const w=Math.abs(x);
  if(!cut){
   // Teacher is bound in a T pose. Preserve the neck seam, sleeves'
@@ -50,8 +50,29 @@ function fit(target,x,y,z,cut,torso){
  // Let the jacket hang over the waistband. Leave the chair contact,
  // shoulder seam and reaching sleeves at the authored coordinates.
  const drape=torso*ease(312,394,y)*(1-ease(475,595,y));
- return target.set(x*(1+cut.chest*chest+cut.leg*leg-.028*waist),
+ target.set(x*(1+cut.chest*chest+cut.leg*leg-.028*waist),
   y+cut.hem*hem+cut.shoulder*shoulder,z*(1-.012*waist+.024*leg+.116*drape)).lerp(rest.set(x,y,z),retain);
+ if(!cloth)return target;
+ // Widen the fabric through the ribs and back. Use the same smooth
+ // displacement on both sides of the shoulder seam. The fade ends
+ // below the collar, before any of the original head fitting.
+ const coat=ease(314,390,y)*(1-ease(544,598,y))*(1-seat);
+ const sleeve=1-torso;
+ const arm=ease(416,472,y)*(1-ease(512,568,y))*sleeve;
+ const thigh=ease(135,197,y)*(1-ease(281,335,y))*(1-seat);
+ const sign=Math.sign(x);
+ const back=1-ease(-33,78,z);
+ // Taper the side where the forearm passes the hem. Keep the fullness
+ // of the back panel and the original sleeve socket.
+ const sideFit=.114-.034*ease(319,362,y)*(1-ease(449,526,y));
+ target.x+=coat*torso*(sideFit*x+.014*x*back)+arm*.16*(x-107*sign)+thigh*.12*(x-63*sign)*ease(0,20,w);
+ // The shoulder blades fill the back of the jacket. Blend to zero
+ // above the yoke and below the waist, clear of the collar and seat.
+ const panel=ease(348,477,y)*(1-ease(498,598,y))*torso*(1-ease(-50,20,z));
+ target.x+=panel*.032*x;
+ target.z-=panel*17;
+ target.z+=coat*torso*(.094+.102*back)*z+arm*.09*(z-16)+thigh*.046*z;
+ return target;
 }
 
 export function shapeBody366(geometry,role,unit){
@@ -70,12 +91,13 @@ export function shapeBody366(geometry,role,unit){
   // them by the unbent cutting pattern, independently of wrist height.
   const patternX=cloth?.getW(i)>0?Math.abs(640*cloth.getX(i)-320):Math.abs(x);
   const torso=1-ease(133,164,patternX);
-  if(!adult&&!torso)continue;
-  fit(q,x,y,z,cut,torso);
+  if(!adult&&!torso&&(y<=314||y>=598))continue;
+  const fabric=cloth?.getW(i)>0;
+  fit(q,x,y,z,cut,torso,fabric);
   if(q.x===x&&q.y===y&&q.z===z)continue;
-  fit(dx,x+h,y,z,cut,torso).sub(q).divideScalar(h);
-  fit(dy,x,y+h,z,cut,torso).sub(q).divideScalar(h);
-  fit(dz,x,y,z+h,cut,torso).sub(q).divideScalar(h);
+  fit(dx,x+h,y,z,cut,torso,fabric).sub(q).divideScalar(h);
+  fit(dy,x,y+h,z,cut,torso,fabric).sub(q).divideScalar(h);
+  fit(dz,x,y,z+h,cut,torso,fabric).sub(q).divideScalar(h);
   jacobian.set(dx.x,dy.x,dz.x,dx.y,dy.y,dz.y,dx.z,dy.z,dz.z);
   n.fromBufferAttribute(normal,i).applyNormalMatrix(jacobian.invert().transpose());
   normal.setXYZ(i,n.x,n.y,n.z);

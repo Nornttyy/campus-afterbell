@@ -1,7 +1,12 @@
 import {coachStorageFor,coachItemOffset,coachPanelPose} from './bus-layout86.js?v=campus-299&rev=390';
-import {mapKind,OFFICE_DESKS} from './classroom-layout.js?v=campus-334&rev=401';
+import {mapKind,OFFICE_DESKS,deskReach} from './classroom-layout.js?v=campus-334&rev=412';
 export const DESK_DRAWER_TRAVEL=.40;
 export const LAB_DRAWER_TRAVEL=.36;
+// Maintain the same open-tray reach when the chair slides under the desk.
+// Move the closed rail inwards. The hand still pulls the full 40 cm.
+export function deskDrawerInset(seat){
+ return .78-deskReach(seat);
+}
 export const DRAWER_LOOK_PITCH=1.18;
 
 // Both directions retrace the same rail. The hand arrives before the tray
@@ -26,7 +31,7 @@ export function drawerHandTarget({player,drawer,seats,map,amount=0,geometry=null
  const coach=map==='bus'&&!office?coachStorageFor(desk):null;
  if(map==='bus'&&!office&&!coach)return null;
  const scale=desk?.drawerScale??1;
- const localZ=coach?coachItemOffset(a)-coach.inset:office?-.08-.52*a:-.08*scale-(computer?LAB_DRAWER_TRAVEL:DESK_DRAWER_TRAVEL)*a;
+ const localZ=coach?coachItemOffset(a)-coach.inset:office?-.08-.52*a:-.08*scale+(computer?-LAB_DRAWER_TRAVEL*a:deskDrawerInset(desk)-DESK_DRAWER_TRAVEL*a);
  const trayX=office?(geometry?.x||0):0;
  const dx=(office?desk.x:desk.deskX)+Math.cos(yaw)*trayX+Math.sin(yaw)*localZ-player.x;
  const dz=(office?desk.z:desk.deskZ)-Math.sin(yaw)*trayX+Math.cos(yaw)*localZ-player.z;

@@ -4,6 +4,7 @@ import * as T from '../dist/vendor/three.module.js';
 import {loadGeometry} from './gltf-geometry.mjs';
 import {campusScene} from './campus-geometry54-helpers.mjs';
 import {buildComputerDrawer55} from '../dist/computer-hardware55.js';
+import {deskDrawerInset,DESK_DRAWER_TRAVEL,LAB_DRAWER_TRAVEL} from '../dist/drawer-hand-target58.js';
 import {syncDrawerCollisions} from '../dist/drawer-collision58.js';
 import {LAYOUT_PATTERNS,createSeatLayout,createLayoutContext,floorHeight,OFFICE_DESKS,OFFICE_CHAIRS} from '../dist/classroom-layout.js';
 
@@ -31,7 +32,8 @@ test('actual imported and computer trays stay clear of chair triangles and neigh
   const seats=createSeatLayout(73,pattern,map),layout=createLayoutContext(seats),models=seats.map(s=>({s,table:placement(s.deskX,floorHeight(s.deskX,s.deskZ,map,0,layout),s.deskZ,s.yaw),chair:placement(s.x,floorHeight(s.x,s.z,map,0,layout),s.z,s.yaw)}));
   syncDrawerCollisions(layout,map,seats.map(s=>({id:s.id,seatId:s.id,seated:true,_drawerOpen:true})));
   for(const [i,entry]of models.entries())for(const open of [0,.25,.5,.75,1]){
-   const local=(map==='computer'?labTray:tray).bounds.clone().translate(new T.Vector3(0,0,-open*(map==='computer'?.36:.40))),actual=local.clone().applyMatrix4(entry.table),label=`${map}/${pattern}/${entry.s.id}/${open}`;
+   const slide=map==='computer'?-open*LAB_DRAWER_TRAVEL:deskDrawerInset(entry.s)-open*DESK_DRAWER_TRAVEL;
+   const local=(map==='computer'?labTray:tray).bounds.clone().translate(new T.Vector3(0,0,slide)),actual=local.clone().applyMatrix4(entry.table),label=`${map}/${pattern}/${entry.s.id}/${open}`;
    if(open===1)contained(actual,layout.dynamicSolids[i],label);
    for(const other of models){assert.equal(intersects(local,entry.table,chair,other.chair),false,label+' through chair '+other.s.id);
     // The drawer naturally occupies its own desk housing; only neighbours

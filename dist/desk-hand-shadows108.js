@@ -1,6 +1,6 @@
 import {SCHOOL_PEN} from './pen-motion.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
-import {TEXTBOOK,writingPageY} from './study-book58.js?v=campus-281&rev=281';
+import {TEXTBOOK,writingPageY} from './study-book58.js?v=campus-281&rev=412';
 
 // One receiver batch for the class. Derive contact from the posed fingers and
 // elbow each frame so shadows follow the paper even on devices without shadow maps.

@@ -1,5 +1,5 @@
-import {DESK_DRAWER_TRAVEL,LAB_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-334&rev=401';
-import {mapKind,floorHeight,OFFICE_DESKS} from './classroom-layout.js?v=campus-334&rev=401';
+import {deskDrawerInset,DESK_DRAWER_TRAVEL,LAB_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-334&rev=412';
+import {mapKind,floorHeight,OFFICE_DESKS} from './classroom-layout.js?v=campus-334&rev=412';
 // The visible trays extend beyond the desktop when pulled out. These bounds
 // follow that extension; seat spacing and the imported models are unchanged.
 function box(x,z,yaw,minX,maxX,minZ,maxZ,minY,maxY){
@@ -12,8 +12,8 @@ export function syncDrawerCollisions(layout,map,actors){
  if(layout.drawerCollisionSignature===signature)return false;
  const prior=new Set(layout.dynamicSolids||[]),solids=[];
  for(const id of ['toilet','dorm','playground'].includes(mapKind(map))?[]:opened){const seat=layout.seats.find(s=>s.id===id);if(!seat)continue;const h=floorHeight(seat.deskX,seat.deskZ,map,0,layout.tierPlan==null?seat:layout),computer=mapKind(map)==='computer';
-  const scale=seat.drawerScale??1;
-  solids.push(box(seat.deskX,seat.deskZ,seat.yaw||0,computer?-.28:-.50*scale,computer?.28:.50*scale,(computer?-.465:-.493*scale)-(computer?LAB_DRAWER_TRAVEL:DESK_DRAWER_TRAVEL),(computer?.245:.317*scale)-(computer?LAB_DRAWER_TRAVEL:DESK_DRAWER_TRAVEL),h+(computer?.608:.647),h+(computer?.770:.811)));
+  const scale=seat.drawerScale??1,travel=computer?LAB_DRAWER_TRAVEL:DESK_DRAWER_TRAVEL-deskDrawerInset(seat);
+  solids.push(box(seat.deskX,seat.deskZ,seat.yaw||0,computer?-.28:-.50*scale,computer?.28:.50*scale,(computer?-.465:-.493*scale)-travel,(computer?.245:.317*scale)-travel,h+(computer?.608:.647),h+(computer?.770:.811)));
  }
  for(const d of OFFICE_DESKS)if(offices.has(d.id))solids.push(box(d.x,d.z,d.yaw||0,-.76,.76,-1.048,-.20,.53,.82));
  layout.dynamicSolids=solids;layout.walkSolids=layout.walkSolids.filter(s=>!prior.has(s)).concat(solids);layout.drawerCollisionSignature=signature;layout.routeGrids.clear();layout.projectileColliderCache?.clear();return true;

@@ -5,8 +5,8 @@ const readingDistance=.758;
 export const TEXTBOOK=Object.freeze({leafWidth:.315,leafHeight:.395,seatDistance:readingDistance,flatSeatDistance:.49,deskInset:.78-readingDistance,leafYaw:.14,readingTilt:.025});
 // A desk faces local +Z. Rest the nib to the reader's left along the
 // far edge of the flat pages. Both rendering and picking use this object.
-export function placeDeskPen(pen){
- const farEdge=TEXTBOOK.flatSeatDistance+TEXTBOOK.leafHeight-(TEXTBOOK.seatDistance+TEXTBOOK.deskInset);
+export function placeDeskPen(pen,reach=TEXTBOOK.seatDistance+TEXTBOOK.deskInset){
+ const farEdge=TEXTBOOK.flatSeatDistance+TEXTBOOK.leafHeight-reach;
  pen.position.set(0,.888,farEdge+.042);
  pen.rotation.set(0,0,Math.PI/2,'XYZ');
  return pen;

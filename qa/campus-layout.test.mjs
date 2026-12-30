@@ -9,7 +9,7 @@ import {createSmokeProjectile,stepSmokeProjectile} from '../dist/smoke-physics.j
 function validRoute(a,b,r,ctx){const path=walkRoute(a,b,r,ctx);assert.ok(path.length,`No path from ${JSON.stringify(a)} to ${JSON.stringify(b)}`);assert.deepEqual(path.at(-1),{...b});let from=a;for(const to of path){const n=Math.max(1,Math.ceil(Math.hypot(to.x-from.x,to.z-from.z)/.04));for(let i=0;i<=n;i++)assert.equal(blocked(from.x+(to.x-from.x)*i/n,from.z+(to.z-from.z)*i/n,r,ctx),false);from=to;}return path;}
 
 test('six deterministic twenty/thirty-seat arrangements preserve furniture sizes and free seat positions',()=>{
- for(const pattern of LAYOUT_PATTERNS){const seats=createSeatLayout(73,pattern),ctx=createLayoutContext(seats);assert.equal(seats.length,pattern.startsWith('rows-')?20:30);assert.equal(new Set(seats.map(s=>s.id)).size,seats.length);assert.deepEqual(seats,createSeatLayout(73,pattern));for(const s of seats){const across=pattern==='quads'&&((s.id>=8&&s.id<12)||(s.id>=20&&s.id<28));assert.ok((across?[Math.PI/2,3*Math.PI/2]:[0,Math.PI]).includes(s.yaw));assert.equal(blocked(s.x,s.z,.23,ctx),false);assert.ok(Math.abs(Math.hypot(s.x-s.deskX,s.z-s.deskZ)-.78)<1e-9);}for(let i=0;i<ctx.desks.length;i++)for(let j=i+1;j<ctx.desks.length;j++){const a=ctx.desks[i],b=ctx.desks[j];assert.ok(a.maxX<=b.minX||a.minX>=b.maxX||a.maxZ<=b.minZ||a.minZ>=b.maxZ,'tables must not overlap');}}
+ for(const pattern of LAYOUT_PATTERNS){const seats=createSeatLayout(73,pattern),ctx=createLayoutContext(seats);assert.equal(seats.length,pattern.startsWith('rows-')?20:30);assert.equal(new Set(seats.map(s=>s.id)).size,seats.length);assert.deepEqual(seats,createSeatLayout(73,pattern));for(const s of seats){const across=pattern==='quads'&&((s.id>=8&&s.id<12)||(s.id>=20&&s.id<28));assert.ok((across?[Math.PI/2,3*Math.PI/2]:[0,Math.PI]).includes(s.yaw));assert.equal(blocked(s.x,s.z,.23,ctx),false);assert.ok(Math.abs(Math.hypot(s.x-s.deskX,s.z-s.deskZ)-(pattern==='pairs'?.744:.78))<1e-9);}for(let i=0;i<ctx.desks.length;i++)for(let j=i+1;j<ctx.desks.length;j++){const a=ctx.desks[i],b=ctx.desks[j];assert.ok(a.maxX<=b.minX||a.minX>=b.maxX||a.maxZ<=b.minZ||a.minZ>=b.maxZ,'tables must not overlap');}}
  assert.notDeepEqual(createSeatLayout(0),createSeatLayout(1));assert.notDeepEqual(createSeatLayout(0),createSeatLayout(4));
 });
 
@@ -148,14 +148,19 @@ test('the rear group closes the facing aisle, and paired banks keep both walkway
  for(const map of ['classroom','cleanup']){
   const banks=createSeatLayout(73,'pairs',map);
   assert.equal(banks.length,30);
-  for(const z of new Set(banks.map(s=>s.deskZ))){
-   const row=banks.filter(s=>s.deskZ===z).map(s=>s.deskX).sort((a,b)=>a-b);
+  for(let i=0;i<5;i++){
+   const bank=banks.filter(s=>s.row===i);
+   const row=bank.map(s=>s.deskX).sort((a,b)=>a-b);
    assert.equal(row.length,6);
-   const first=map==='classroom'&&z===Math.min(...banks.map(s=>s.deskZ));
+   const first=map==='classroom'&&i===4;
+   const [left,second,near,far,fifth,right]=bank.map(s=>s.deskZ);
+   assert.equal(left,second);assert.equal(fifth,right);assert.equal(left,right);
+   assert.equal(near,far);
+   assert.ok(Math.abs(left-near-(map==='classroom'?[0,.12,.46,1.14,1.29][i]:0))<1e-8);
    for(let i=1;i<6;i++){
     const span=row[i]-row[i-1];
     if(i%2===0)assert.ok(span>2);
-    else if(i===3&&first)assert.ok(span>2.2&&span<2.3,'clear route to the lectern');
+    else if(i===3&&first)assert.ok(Math.abs(span-1.92)<1e-6,'clear route to the lectern');
     else assert.ok(Math.abs(span-(map==='classroom'?1.208:1.25))<.001);
    }
   }
@@ -287,8 +292,11 @@ test('the central classroom aisle is centred on the rear table and both post app
   for(const s of seats.slice(0,24)){
    assert.ok(seats.some(t=>Math.abs(t.deskX+s.deskX-2*mid)<1e-6&&t.deskZ===s.deskZ));
    const fromAisle=Math.abs(s.x-mid);
-   if(s.id<16)assert.ok(fromAisle>1.4);
-   else assert.ok([1.282,3.698].some(expected=>Math.abs(fromAisle-expected)<1e-6));
+   if(s.id<8)assert.ok(fromAisle>1.4);
+   else{
+    const centres=s.id<16?[1.338,3.682]:[1.400,3.744];
+    assert.ok(centres.some(expected=>Math.abs(fromAisle-expected)<1e-6));
+   }
   }
   const ctx=createLayoutContext(seats);
   for(const post of DETENTION.slice(-2)){
@@ -324,7 +332,7 @@ test('cross-facing seats let pupils stand, approach both rows and pass the chair
  for(const seat of seats){
   const exit=chairExit(seat,.23,ctx);
   assert.ok(exit&&!blocked(exit.x,exit.z,.23,ctx),'no safe exit at '+seat.id);
-  assert.ok(Math.abs(Math.hypot(seat.x-seat.deskX,seat.z-seat.deskZ)-.78)<1e-6);
+  assert.ok(Math.abs(Math.hypot(seat.x-seat.deskX,seat.z-seat.deskZ)-.744)<1e-6);
   validRoute({x:mid,z:-5.2},exit,.23,ctx);
  }
  // Walking collision permits passing under backrests. Also check actual
@@ -335,8 +343,7 @@ test('cross-facing seats let pupils stand, approach both rows and pass the chair
   const left=Math.max(...backs.filter(b=>b.maxX<mid).map(b=>b.maxX));
   const clearWidth=right-left;
   assert.ok(Number.isFinite(clearWidth));
-  if(row===8)assert.ok(clearWidth>=2.15);
-  else assert.ok(clearWidth>=1.79&&clearWidth<=1.82);
+  assert.ok(Math.abs(clearWidth-(row===8?1.912:2.036))<1e-6);
   // Two players can walk abreast without touching even the rendered backs.
   for(const x of [mid-.55,mid+.55])assert.ok(x-.23>left&&x+.23<right);
   assert.ok(Math.abs((right+left)/2-mid)<.001);

@@ -1,22 +1,22 @@
-import {createCleanupView} from './cleanup-view215.js?v=campus-334&rev=401';
+import {createCleanupView} from './cleanup-view215.js?v=campus-334&rev=412';
 import {createBusRoom} from './bus-room86.js?v=campus-299&rev=390';
 import {createPoolRoom} from './pool-room.js?v=campus-299&rev=390';
 import {VisibleGroup} from './visible-group158.js?v=campus-117&rev=158';
-import {mountCooler} from './field-fixtures116.js?v=campus-334&rev=401';
-import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-334&rev=401';
-import {createUpperFloorView} from './upper-floor-view85.js?v=campus-334&rev=401';
+import {mountCooler} from './field-fixtures116.js?v=campus-334&rev=412';
+import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-334&rev=412';
+import {createUpperFloorView} from './upper-floor-view85.js?v=campus-334&rev=412';
 import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=390';
 import {createDormRoom} from './dorm-room70.js?v=campus-299&rev=394';
-import {createPlaygroundRoom} from './playground-room70.js?v=campus-334&rev=404';
+import {createPlaygroundRoom} from './playground-room70.js?v=campus-334&rev=412';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=390';
-import {createHotpotRoom} from './hotpot-room70.js?v=campus-334&rev=401';
+import {createHotpotRoom} from './hotpot-room70.js?v=campus-334&rev=412';
 import {placeFurniture67,hasComputer67,MONITOR67} from './furniture-assets67.js?v=campus-99';
 import * as T from './vendor/three.module.js';
-import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-334&rev=401';
-import {buildLaptop55,buildComputerDrawer55,computerDrawerMaterials} from './computer-hardware55.js?v=campus-334&rev=401';
+import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-334&rev=412';
+import {buildLaptop55,buildComputerDrawer55,computerDrawerMaterials} from './computer-hardware55.js?v=campus-334&rev=412';
 import {createComputerChair} from './computer-chair273.js?v=campus-273&rev=330';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
-import {CLASSROOM,SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,BOARD,LAB_LAPTOP,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-334&rev=401';
+import {CLASSROOM,SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,BOARD,LAB_LAPTOP,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-334&rev=412';
 // Static baking puts the divider strips and writing surface in workstation
 // coordinates. Reuse those coordinates across all instances and seat layouts.
 function labBounce(material,desk,imported=false){
@@ -263,7 +263,7 @@ export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeS
    station.visible=active.has(id);
    if(station.visible&&screens.has(id))activeScreens.set(id,screens.get(id));
   }
-  for(const[id,chair]of chairs)chair.visible=active.has(id);for(const s of seats){const station=stations.get(s.id);if(!station)continue;const yaw=s.yaw||0,height=floorHeight(s.deskX,s.deskZ,currentMap);station.position.set(s.deskX,height,s.deskZ);station.rotation.y=yaw;const chair=chairs.get(s.id);chair.position.set(s.deskX-Math.sin(yaw)*.78,height,s.deskZ-Math.cos(yaw)*.78);chair.rotation.y=yaw;chair.updateMatrix();}}
+  for(const[id,chair]of chairs)chair.visible=active.has(id);for(const s of seats){const station=stations.get(s.id);if(!station)continue;const yaw=s.yaw||0,height=floorHeight(s.deskX,s.deskZ,currentMap);station.position.set(s.deskX,height,s.deskZ);station.rotation.y=yaw;const chair=chairs.get(s.id);chair.position.set(s.x,height,s.z);chair.rotation.y=yaw;chair.updateMatrix();}}
  setSeats(seats);
  // A linear radial intensity profile modulates the existing shadowed
  // spotlight. One small lookup, shared by all views, no fullscreen pass.
