@@ -1,4 +1,4 @@
-import {cleaningBins} from './cleanup215.js?v=campus-337&rev=401';
+import {cleaningBins} from './cleanup215.js?v=campus-337&rev=412';
 import {POOL_HALL,POOL_SEATS,POOL_BOARD,POOL_POSTS,POOL_WALLS,POOL_FIXTURES,poolFloor} from './pool-layout.js?v=campus-117&rev=180';
 import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,busArrivalClear,moveOnBus} from './bus-layout86.js?v=campus-299&rev=390';
 import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-296&rev=296';
@@ -278,6 +278,17 @@ const roomPatterns=Object.freeze({
  cleanup:['cleanup-aisle']
 });
 export const LAB_DIVIDER=Object.freeze({width:1.22,joint:.004,side:.593,depth:.80,thickness:.026,bottom:.864,top:1.59});
+// Distance between chair and desk centres, in metres. At .744 the
+// front feet still have clearance from the drawer and both table legs.
+const chairReach=(map,pattern)=>map==='classroom'&&(pattern==='facing-aisle'||pattern==='pairs') ? .744 : .78;
+
+// Use the position from the actual round, including seats received
+// over the network. Never infer a different chair from a local seed.
+export function deskReach(seat){
+ const reach=seat?.map==='classroom'?Math.hypot(seat.x-seat.deskX,seat.z-seat.deskZ):.78;
+ return Number.isFinite(reach)&&reach>0?reach:.78;
+}
+
 // Pure per-room data. Never replace the exported default array: a server can
 // run rooms with different layouts in the same JavaScript process safely.
 export function createSeatLayout(seed=73,arrangement=null,map='classroom'){
@@ -335,13 +346,15 @@ export function createSeatLayout(seed=73,arrangement=null,map='classroom'){
   // The rear wall has three islands facing along the length of the
   // room. The middle one is the end of the aisle. Keep its seat IDs
   // (24..27), and leave room at both sides for the two post approaches.
-  const halfDepth=.428,halfWidth=.604,back=-5.96,front=2.50;
+  const halfDepth=.428,halfWidth=.604,back=-5.932,front=2.476;
+  // Leave a two-way turn at the end of the aisle. Offset the flanking
+  // tables slightly behind the centre table, with .77 m side passages.
   for(const side of [-1,1])for(const bank of [-1,1]){
-   pair(midX+bank*4.03,back+side*halfDepth,side<0?0:Math.PI,halfWidth);
+   pair(midX+bank*3.185,back-.26+side*halfDepth,side<0?0:Math.PI,halfWidth);
   }
-  // The front pair frames the aisle when looking back from the lectern.
+  // The entrance is slightly wider than the passage between the next two tables.
   // Move each four-desk island as one, including its chairs and drawers.
-  for(const [row,spread] of [[(back+front)/2,2.685],[front,2.49]]){
+  for(const [row,spread] of [[(back+front)/2+.141,2.51],[front,2.572]]){
    for(const end of [1,-1])for(const bank of [-1,1])for(const side of (row<0?[-bank,bank]:[-1,1])){
     raw.push({deskX:midX+bank*spread+side*halfDepth,deskZ:row+end*halfWidth,yaw:-side*Math.PI/2});
    }
@@ -376,16 +389,25 @@ export function createSeatLayout(seed=73,arrangement=null,map='classroom'){
   }
  }else if(pattern==='single'||pattern==='pairs'){
   const xs=pattern==='single'?[-5.90,-3.55,-1.20,1.20,3.55,5.90]:[-5.80,-4.52,-.64,.64,4.07,5.35];
-  const rowDepths=regularDay&&pattern==='pairs'?[-6.74,-4.02,-1.30,1.42,4.90]:regularDay?[-6.74,-3.93,-1.12,1.69,4.50]:
+  const rowDepths=regularDay&&pattern==='pairs'?[-6.67,-4.02,-1.445,1.19,3.47]:regularDay?[-6.74,-3.93,-1.12,1.69,4.50]:
    kind==='computer'?[-7.44,-4.49,-1.54,1.41,4.36]:
    kind==='night'?[-7.10,-4.22,-1.34,1.54,4.42]:[-7.10,-4.42,-1.74,.94,3.62];
-  const spacing=regularDay?3.94:4.45;
-  for(const z of rowDepths){
+  const spacing=regularDay?3.82:4.45,centreLead=[0,.12,.46,1.14,1.29];
+  for(const [row,z] of rowDepths.entries()){
    if(standard&&pattern==='pairs'){
     // Joined desks in the double rows, two separate desks opposite
     // the podium with a clear approach between them (seating clip 00:57).
     const front=regularDay&&z===rowDepths.at(-1);
-    for(const bank of [-1,0,1])pair(midX+bank*(front?3.99:spacing),z,0,front&&bank===0?1.12:.604);
+    // The centre bank steps towards the platform at the front. The
+    // outer banks stop early, leaving a cross aisle at both doors.
+    const lead=regularDay?centreLead[row]:0;
+    for(const bank of [-1,0,1]){
+     const split=front&&bank===0;
+     // Keep the split desks on the centre bank's axis. The
+     // teacher can walk between them from the lectern.
+     const offset=regularDay&&bank===0 ? -.54 : 0;
+     pair(midX+bank*(front?4.11:spacing)+offset,bank===0?z+lead:z,0,split ? .96 : .604);
+    }
    }
    else if(kind==='computer'&&pattern==='pairs'){
     // Balance the two window-side passages. A station is 1.22 m wide,
@@ -446,7 +468,9 @@ export function createSeatLayout(seed=73,arrangement=null,map='classroom'){
   const shift=Math.max(0,...raw.map(s=>s.deskX-lip));
   if(shift>0)for(const desk of raw)desk.deskX-=shift;
  }
- const seats=raw.map((s,id)=>Object.freeze({...s,...(mapKind(map)==='cleanup'?{standing:true,hideBook:true,hidePen:true}:{}),id,row:Math.floor(id/6),col:id%6,x:s.deskX-Math.sin(s.yaw)*.78,z:s.deskZ-Math.cos(s.yaw)*.78,pattern,map:mapKind(map)}));
+ const reach=chairReach(kind,pattern);
+ const seats=raw.map((s,id)=>Object.freeze({...s,...(kind==='cleanup'?{standing:true,hideBook:true,hidePen:true}:{}),
+  id,row:Math.floor(id/6),col:id%6,x:s.deskX-Math.sin(s.yaw)*reach,z:s.deskZ-Math.cos(s.yaw)*reach,pattern,map:kind}));
  return Object.freeze(seats);
 }
 function examSeats(seed,turn=false){

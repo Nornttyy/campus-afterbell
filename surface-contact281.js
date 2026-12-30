@@ -1,5 +1,5 @@
 import {InstancedBufferAttribute,InstancedMesh,Matrix4,PlaneGeometry,ShaderMaterial,Vector3,DynamicDrawUsage,MathUtils} from './vendor/three.module.js';
-import {TEXTBOOK} from './study-book58.js?v=campus-281&rev=281';
+import {TEXTBOOK} from './study-book58.js?v=campus-281&rev=412';
 
 // The offscreen colour buffer uses alpha below .94 for interior glass.
 // Reserve a narrow band above it for opaque skin with its own local contact

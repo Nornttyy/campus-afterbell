@@ -1,5 +1,5 @@
 import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-297&rev=411';
-import {CLASSROOM} from './classroom-layout.js?v=campus-334&rev=401';
+import {CLASSROOM} from './classroom-layout.js?v=campus-334&rev=412';
 import {handSkinShading} from './first-person-skin112.js?v=campus-281&rev=281';
 import * as T from './vendor/three.module.js';
 
@@ -270,7 +270,11 @@ export function setCharacterNight(model,night=false,windowShadows=false){
       uniform vec4 actorWindowUV,actorRoom,actorCoachBounds;
       uniform float actorCoachDeck;
       vec3 localWindowFill;
-      vec3 actorWindowBounce(vec3 p){
+      // Local floor return from the same filtered window/fixture field
+      // as the room. Zero on other floors and outside the classroom.
+      float classroomReturn=0.;
+      float classroomShade=0.;
+      vec3 actorWindowBounce(vec3 p,vec3 viewNormal){
        // Reflected daylight from the coach windows. Use the same world
        // height for moving riders, eye shells and their uniforms. The ramp
        // through an open stairwell must not switch colour at its midpoint.
@@ -288,17 +292,46 @@ export function setCharacterNight(model,night=false,windowShadows=false){
         return coach;
        }
        if(!actorWindowsOn||any(lessThan(p.xz,actorRoom.xy))||any(greaterThan(p.xz,actorRoom.zw)))return vec3(1.);
-       vec2 field=texture2D(actorWindowMap,p.xz*actorWindowUV.xy+actorWindowUV.zw).rg;
+       vec3 field=texture2D(actorWindowMap,p.xz*actorWindowUV.xy+actorWindowUV.zw).rgb;
        float light=mix(field.r,field.g,smoothstep(.4,2.25,p.y));
        vec3 bounced=mix(vec3(.88,.91,.96),vec3(1.14,1.13,1.08),smoothstep(.09,.78,light));
+       #ifdef CAMPUS_CAST_LIGHT
+        vec2 edge=min(p.xz-actorRoom.xy,actorRoom.zw-p.xz);
+        float inside=smoothstep(0.,.32,min(edge.x,edge.y));
+        if(actorClassDay){
+         // The two heights describe the view of the sky above/below
+         // a desk. The third channel is the footprint of the real lamps.
+         float sky=smoothstep(.175,.88,light);
+         float lamp=field.b*smoothstep(.12,1.95,p.y);
+         // More sky is visible by the west windows, but only the
+         // outward side faces the glass. Express the room axis in
+         // view space so turning the camera cannot turn the light.
+         float pane=smoothstep(.44,.89,field.g);
+         float away=smoothstep(-.24,.82,dot(viewNormal,viewMatrix[0].xyz));
+         float openSky=1.-.39*pane*away;
+         // A pupil at an end wall loses part of the sky hemisphere.
+         // By the windows the fabric facing into the room is in its
+         // own shade. Both terms go to zero across the sill/door.
+         float endWall=1.-smoothstep(.59,2.19,edge.y);
+         float backlit=smoothstep(.433,.627,field.g)*(.225+.775*away);
+         // The opposite wall screens the cool sky. Ceiling fixtures
+         // and the borrowed light through the inner windows remain.
+         float hall=(1.-smoothstep(.54,3.64,actorRoom.z-p.x))*(1.-.67*lamp);
+         classroomShade=inside*max(max(.684*endWall,backlit),.34*hall)*(1.-.14*lamp);
+         classroomReturn=inside*(.14+.65*field.r*openSky+.21*lamp)*(1.-.23*classroomShade);
+         bounced=mix(vec3(.79,.79,.842),vec3(1.18,1.23,1.24),sky)*openSky
+           +lamp*vec3(.119,.113,.099);
+         bounced*=1.-.23*classroomShade;
+         bounced*=mix(vec3(1.),vec3(.927,.90,.862),hall);
+        }
+       #endif
        if(p.y<2.17){
         vec2 relief=texture2D(actorLegShade,(p.xz-actorRoom.xy)/(actorRoom.zw-actorRoom.xy)).rg;
         float below=1.-smoothstep(.43,.89,p.y-relief.g*(255./160.));
         bounced*=1.-.52*smoothstep(.035,.59,relief.r)*below;
        }
        #ifdef CAMPUS_CAST_LIGHT
-        vec2 edge=min(p.xz-actorRoom.xy,actorRoom.zw-p.xz);
-        bounced=mix(vec3(1.),bounced,smoothstep(0.,.32,min(edge.x,edge.y)));
+        bounced=mix(vec3(1.),bounced,inside);
        #endif
        return bounced;
       }
@@ -307,7 +340,7 @@ export function setCharacterNight(model,night=false,windowShadows=false){
       }
      `+shader.fragmentShader.replace('#include <shadowmap_pars_fragment>',shadows+'\n#include <shadowmask_pars_fragment>')
       .replace('vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;',`float sunVisibility=getShadowMask();
-       localWindowFill=actorWindowBounce(cameraPosition-vViewPosition*mat3(viewMatrix));
+       localWindowFill=actorWindowBounce(cameraPosition-vViewPosition*mat3(viewMatrix),normal);
        vec3 skyLight=(.27+.69*skyShare)*vec3(.98,1.,1.07)*daySkyTint*localWindowFill;
        float fromWindow=smoothstep(-.38,.86,dot(normal,mat3(viewMatrix)*campusActorSunDir));
        vec3 directLightOnCloth=(1.-skyShare)*vec3(1.50,1.44,1.34)*daySunTint*sunVisibility*(.27+.73*fromWindow);

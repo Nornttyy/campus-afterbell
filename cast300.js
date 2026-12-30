@@ -1,13 +1,13 @@
 import {finishCastSurface} from './cast-lighting409.js?v=campus-409&rev=409';
-import {shapeBody366} from './cast-body366.js?v=campus-366&rev=406';
+import {shapeBody366} from './cast-body366.js?v=campus-366&rev=412';
 import {shapeHair366} from './cast-hair366.js?v=campus-366&rev=406';
 import {castCavities} from './cast-cavities366.js?v=campus-366&rev=406';
 import {pupilProjection} from './eye-projection350.js?v=campus-350&rev=350';
 import {bindTeacherFace} from './workshop-teacher-face312.js?v=campus-312&rev=312';
-import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=411';
-import {bindWorkshopUniform} from './workshop-uniform309.js?v=campus-334&rev=411';
+import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=412';
+import {bindWorkshopUniform} from './workshop-uniform309.js?v=campus-334&rev=412';
 import {BufferAttribute,Color,MathUtils,Matrix4,Quaternion,Vector3} from './vendor/three.module.js';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=411';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=412';
 
 // Fixed eye centers (x mirrored about the face, y, z) and student pupil
 // radii in authored head coordinates. Lenses are a separate opaque mesh.
@@ -198,6 +198,14 @@ const softSkin=`
   // Keep warm sunlight without tinting both lit and shaded skin solid orange.
   float lateSun=smoothstep(.25,.54,daySunTint.r-daySunTint.b);
   outgoingLight*=mix(vec3(1.),vec3(.90,1.112,1.29),lateSun);
+  if(actorClassDay){
+   // Warm indirect light reaches shaded ears, hands and the nape.
+   // Keep the return diffuse so turning the camera cannot move a highlight.
+   float backLight=(1.-skinWrap)*(.75+.25*sunVisibility);
+   vec3 stone=dayGroundTint*localWindowFill*classroomReturn;
+   outgoingLight+=stone*vec3(.25,.205,.145)*backLight;
+   outgoingLight*=mix(vec3(1.),vec3(.89,.90,.926),classroomShade);
+  }
  #endif
 `;
 // Soft grooves in the bangs, evaluated in the same deformed hair
@@ -240,7 +248,14 @@ function hairLight(role,profile){
     // Both move with the hair shell, independently of the viewing ray.
     float skyward=smoothstep(-.14,.92,upHair);
     float occluded=smoothstep(.04,.62,cavity);
+    float keyFacing=dot(normalize(classroomNormalV),mat3(viewMatrix)*campusActorSunDir);
+    float sideLight=smoothstep(-.74,1.,keyFacing+.24*upHair);
+    // Broad wall bounce keeps the back of the cut legible. Use the
+    // diffuse field, with a gentler roll-off than the sun on fabric.
+    float skyWeight=smoothstep(.855,1.19,localWindowFill.g);
+    float matte=mix(1.23,.86,skyWeight);
     vec3 key=skyLight*(1.-.46*occluded)*(1.-castInk);
+    key*=matte*mix(vec3(.85,.82,.79),vec3(1.13,1.10,1.06),sideLight*(.62+.38*sunVisibility));
     ${role==='boy'?`
      // Three uneven tips turn down across the forehead. Their roots
      // stay attached to the hair in head coordinates when looking down.
@@ -259,22 +274,26 @@ function hairLight(role,profile){
      dark=max(dark,smoothstep(93.,119.,p.z)*brow);
      float crownKey=mix(.54,1.,smoothstep(836.,972.,p.y));
      float skyCut=(1.-dark)*mix(.12,.94,.64*top+.24*skyward+.12*tipHeight)*crownKey;
+     // The swept front is dark against the glass. Keep the broader
+     // reflection on the back of the head and the turn into the aisle.
+     float canopy=smoothstep(-42.,86.,p.z);
      vec3 reflected=key*vec3(.26,.229,.178)*skyCut;
      outgoingLight=outgoingLight*mix(.43,.10,dark)+reflected;
-     outgoingLight+=vec3(.068,.066,.055)*floorReturn*exposed*(1.-dark);
+     outgoingLight+=vec3(.179,.184,.156)*floorReturn*matte*exposed*(1.-dark)*(1.-occluded*.45)*(1.-castInk);
+     outgoingLight*=mix(vec3(1.14,1.11,1.10),vec3(.60,.56,.497),canopy);
     `:role==='glasses'?`
      outgoingLight*=.64+.07*skyward;
-     outgoingLight+=vec3(.061,.061,.051)*floorReturn*exposed;
+     outgoingLight+=vec3(.158,.157,.141)*floorReturn*matte*exposed*edge*(1.-fringe*.67)*(1.-castInk);
     `:`
      // Preserve dark ear panels and the shadow under the fringe.
      vec3 crownLight=key*${role==='girl'?'vec3(.127,.090,.122)':'vec3(.162,.116,.081)'};
      float litTop=skyward*smoothstep(823.,934.,p.y);
      outgoingLight*=${role==='girl'?'vec3(.371,.355,.348)':'vec3(.34,.275,.252)'}*(.81+.19*edge);
      outgoingLight+=crownLight*(.253+.486*litTop);
-     vec3 floorTint=${role==='girl'?'vec3(.161,.098,.152)':'vec3(.134,.099,.069)'};
+     vec3 floorTint=${role==='girl'?'vec3(.206,.110,.176)':'vec3(.147,.118,.080)'};
      // The floor faces the underside of the cut. Do not apply sky occlusion
      // a second time around the curved nape.
-     vec3 softReturn=floorTint*(.144+.838*floorReturn)*(.74+.26*exposed)*(1.-occluded*.63)*(1.-castInk);
+     vec3 softReturn=floorTint*((.309+.842*floorReturn)*matte)*(.74+.26*exposed)*(1.-occluded*.63)*(1.-castInk);
      ${role==='girl'?`
      // Ease the side shade around the curved back of the bob. Two
      // straight, independent fades made a rectangular patch at the corner.
@@ -284,7 +303,8 @@ function hairLight(role,profile){
      outgoingLight*=1.-.15*smoothstep(896.,965.,p.y);
      softReturn*=1.-.32*bobSide*(.61+.39*fringe);
      `:''}
-     outgoingLight+=softReturn;
+     outgoingLight=outgoingLight*mix(1.19,.90,skyWeight)+softReturn;
+     outgoingLight*=1.-.32*classroomShade;
     `}
    }`}
    ${v?`
@@ -347,11 +367,7 @@ function complexionShader(shader,role,profile){
    // the pupils. Let the same solar ray set the falloff under the sill.
    float floorReturn=0.;
    if(actorClassDay&&clubJacket<.5){
-    vec3 schoolPoint=cameraPosition-vViewPosition*mat3(viewMatrix);
-    float heightAtWindow=(schoolPoint.x-actorRoom.x)*campusActorSunDir.y/max(.25,-campusActorSunDir.x);
-    float endClearance=min(schoolPoint.z-actorRoom.y,actorRoom.w-schoolPoint.z);
-    floorReturn=smoothstep(1.18,2.10,heightAtWindow)*(1.-smoothstep(3.34,5.37,heightAtWindow));
-    floorReturn*=smoothstep(.08,3.29,endClearance);
+    floorReturn=classroomReturn*(.83+.17*sunVisibility);
    }`}
    ${hairLight(role,profile)}
    ${adult?`
@@ -388,7 +404,7 @@ function complexionShader(shader,role,profile){
      float seam=smoothstep(539.,617.,skinPoint.y)*(1.-smoothstep(60.,117.,abs(skinPoint.x)));
      float fold=max(smoothstep(.025,.53,cavity),.84*seam);
      float under=smoothstep(.22,.90,-clothUp);
-     vec3 bounce=daySkyTint*mix(vec3(1.),localWindowFill,.15)*(.86+.22*sky);
+     vec3 bounce=daySkyTint*mix(vec3(1.),localWindowFill,actorClassDay?.69:.15)*(.86+.22*sky);
      bounce*=1.-.41*fold-.34*under;
      vec3 blueLight=mix(outgoingLight*vec3(.56,.77,.93),
        mix(outgoingLight,bounce*vec3(.077,.469,.984),vec3(.88,.59,.61)),windowShare);
@@ -409,9 +425,18 @@ function complexionShader(shader,role,profile){
       // under the collar, with skylight across the outer sleeve.
       blueLight*=mix(vec3(.99,.95,.935),vec3(1.,.86,.88),sleeve*(1.-gloss));
       // Skylight on the blue weave. Keep the darker seams and cuffs.
-      blueLight+=bounce*(vec3(.041,.111,.164)+vec3(.036,.077,.100)*floorReturn)*(1.-.55*under);
+      blueLight+=bounce*(vec3(.066,.171,.25)+vec3(.047,.119,.172)*floorReturn)*(1.-.55*under);
+      // Curved sleeves turn away from the glass sooner than the
+      // broad back panel. Retain the blue dye on the shaded forearm.
+      float elbow=sleeve*(1.-.76*gloss)*(.81+.19*fold);
+      blueLight*=mix(vec3(1.22,1.13,1.06),vec3(.49,.662,.731),elbow);
+      // The shaded dye stays cobalt below the white shoulder panel.
+      // Keep skylight on the sleeve ridge, even beside a dark wall.
+      float sideShade=classroomShade*(1.-.49*gloss);
+      blueLight*=mix(vec3(1.03,1.072,1.096),vec3(.59,.405,.486),sideShade);
       whiteLight=mix(whiteLight,daySkyTint*localWindowFill*vec3(.57,.54,.508),.48);
       whiteLight*=1.-.39*fold-.16*under;
+      whiteLight*=vec3(1.066,1.043,1.)+.14*sideShade;
       if(pattern300.y*640.<100.&&clubJacket<.5)
        outgoingLight*=mix(vec3(1.),vec3(.22,.37,.354),smoothstep(-.045,.045,diffuseColor.g*.48-diffuseColor.r));
      }
@@ -495,12 +520,29 @@ function complexionShader(shader,role,profile){
       pigments=mix(pigments,vec3(1.),.36*front);
       pigments*=1.-vec3(.01,.145,.21)*front*(1.-smoothstep(.28,1.,length(vec2(p.x/25.,(p.y-721.)/7.))));
       pigments*=1.-vec3(.125,.216,.28)*bobEdge*front;`:''}
-      outgoingLight*=${role==='girl'?'vec3(1.05,.944,.778)':'vec3(.979,.862,.782)'};
+      outgoingLight*=${role==='girl'?'vec3(1.06,1.01,.92)':'vec3(.985,.898,.824)'};
       // A shallow red return from the cheeks lights the neck below.
       outgoingLight+=vec3(.118,.071,.051)*skyLight*throat;
+      // The shaded nape and ears also receive the warm return from
+      // the floor. Fade this out before the front of the face.
+      float nape=(1.-front)*smoothstep(626.,702.,p.y);
+      outgoingLight*=mix(vec3(1.),vec3(.928,.929,.909),front*floorReturn);
+      pigments=mix(pigments,vec3(1.),.42*nape);
+      outgoingLight+=dayGroundTint*localWindowFill*vec3(.338,.322,.231)*nape
+       *(.62+classroomReturn)*(1.-castInk);
      }
     #endif`}
     outgoingLight*=mix(vec3(1.),pigments,1.-castInk);
+    ${role==='girl'?`
+    #ifdef CAMPUS_DAY_LIGHT
+     if(actorClassDay&&clubJacket<.5&&p.z<-30.){
+      // The bob overhangs the nape. When the chin lifts the underside
+      // shades the back of the neck, even where there is no sunbeam.
+      float fringeShadow=(1.-smoothstep(-60.,-30.,p.z))*smoothstep(624.,674.,p.y+.09*p.x);
+      vec3 lining=(daySkyTint*localWindowFill+dayGroundTint*classroomReturn)*vec3(.071,.027,.060);
+      outgoingLight=mix(outgoingLight,lining,.93*fringeShadow*(1.-castInk));
+     }
+    #endif`:''}
     ${role==='boy'||role==='glasses'?`
     #ifdef CAMPUS_DAY_LIGHT
      if(actorClassDay&&clubJacket<.5&&p.y<656.){
