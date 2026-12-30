@@ -1,6 +1,14 @@
-export function gameplayFov(role,aspect=1.6){
+// Perspective of the teacher looking down the centre aisle. Use the same
+// optical axis for aim and rendering. Ease the small change through the door
+// and retain the wider vertical framing on narrow screens.
+export function gameplayFov(role,aspect=1.6,classroomDepth=0){
  const student=aspect<.9?69:62;
- return role==='teacher'?student-6:student;
+ if(role!=='teacher')return student;
+ const teacher=student-6;
+ if(!(classroomDepth>0)||!(aspect>1.5))return teacher;
+ const inside=Math.min(1,classroomDepth/1.6);
+ const wide=Math.min(1,(aspect-1.5)/(16/9-1.5));
+ return teacher-inside*inside*(3-2*inside)*wide*wide*(3-2*wide);
 }
 // Fit the outer knuckles in the narrowest seated view. Never change the
 // aim ray or move the palms with the camera, including when turning a page.

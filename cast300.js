@@ -4,10 +4,10 @@ import {shapeHair366} from './cast-hair366.js?v=campus-366&rev=406';
 import {castCavities} from './cast-cavities366.js?v=campus-366&rev=406';
 import {pupilProjection} from './eye-projection350.js?v=campus-350&rev=350';
 import {bindTeacherFace} from './workshop-teacher-face312.js?v=campus-312&rev=312';
-import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=410';
-import {bindWorkshopUniform} from './workshop-uniform309.js?v=campus-334&rev=410';
+import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=411';
+import {bindWorkshopUniform} from './workshop-uniform309.js?v=campus-334&rev=411';
 import {BufferAttribute,Color,MathUtils,Matrix4,Quaternion,Vector3} from './vendor/three.module.js';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=410';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=411';
 
 // Fixed eye centers (x mirrored about the face, y, z) and student pupil
 // radii in authored head coordinates. Lenses are a separate opaque mesh.
@@ -261,22 +261,30 @@ function hairLight(role,profile){
      float skyCut=(1.-dark)*mix(.12,.94,.64*top+.24*skyward+.12*tipHeight)*crownKey;
      vec3 reflected=key*vec3(.26,.229,.178)*skyCut;
      outgoingLight=outgoingLight*mix(.43,.10,dark)+reflected;
+     outgoingLight+=vec3(.068,.066,.055)*floorReturn*exposed*(1.-dark);
     `:role==='glasses'?`
      outgoingLight*=.64+.07*skyward;
+     outgoingLight+=vec3(.061,.061,.051)*floorReturn*exposed;
     `:`
      // Preserve dark ear panels and the shadow under the fringe.
      vec3 crownLight=key*${role==='girl'?'vec3(.127,.090,.122)':'vec3(.162,.116,.081)'};
      float litTop=skyward*smoothstep(823.,934.,p.y);
      outgoingLight*=${role==='girl'?'vec3(.371,.355,.348)':'vec3(.34,.275,.252)'}*(.81+.19*edge);
-     outgoingLight+=crownLight*(.11+.43*litTop);
+     outgoingLight+=crownLight*(.253+.486*litTop);
+     vec3 floorTint=${role==='girl'?'vec3(.161,.098,.152)':'vec3(.134,.099,.069)'};
+     // The floor faces the underside of the cut. Do not apply sky occlusion
+     // a second time around the curved nape.
+     vec3 softReturn=floorTint*(.144+.838*floorReturn)*(.74+.26*exposed)*(1.-occluded*.63)*(1.-castInk);
      ${role==='girl'?`
      // Ease the side shade around the curved back of the bob. Two
      // straight, independent fades made a rectangular patch at the corner.
      float bobSide=smoothstep(53.,170.,p.x-.35*max(0.,p.y-758.))*
        (1.-smoothstep(753.,897.,p.y+.17*(147.-p.x)));
-     outgoingLight*=mix(vec3(1.),vec3(.16,.074,.068),bobSide);
-     outgoingLight*=1.-.235*smoothstep(896.,965.,p.y);
+     outgoingLight*=mix(vec3(1.),vec3(.405,.257,.325),bobSide);
+     outgoingLight*=1.-.15*smoothstep(896.,965.,p.y);
+     softReturn*=1.-.32*bobSide*(.61+.39*fringe);
      `:''}
+     outgoingLight+=softReturn;
     `}
    }`}
    ${v?`
@@ -334,6 +342,17 @@ function complexionShader(shader,role,profile){
  }
  shader.fragmentShader=varying+orbit+((role==='boy'||role==='glasses')?throatShader:'')+'uniform vec3 castSkinTone;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
   #ifdef CAMPUS_DAY_LIGHT
+   ${adult?'':`
+   // The lit strip of stone between the banks reflects skylight back onto
+   // the pupils. Let the same solar ray set the falloff under the sill.
+   float floorReturn=0.;
+   if(actorClassDay&&clubJacket<.5){
+    vec3 schoolPoint=cameraPosition-vViewPosition*mat3(viewMatrix);
+    float heightAtWindow=(schoolPoint.x-actorRoom.x)*campusActorSunDir.y/max(.25,-campusActorSunDir.x);
+    float endClearance=min(schoolPoint.z-actorRoom.y,actorRoom.w-schoolPoint.z);
+    floorReturn=smoothstep(1.18,2.10,heightAtWindow)*(1.-smoothstep(3.34,5.37,heightAtWindow));
+    floorReturn*=smoothstep(.08,3.29,endClearance);
+   }`}
    ${hairLight(role,profile)}
    ${adult?`
     if(abs(skinPoint.w)<.5 && skinPoint.y>105. && skinPoint.y<700.){
@@ -381,14 +400,16 @@ function complexionShader(shader,role,profile){
       float skyFacing=smoothstep(-.36,1.,facing+.42*clothUp);
       float sleeve=smoothstep(114.,174.,abs(pattern300.x*640.-320.));
       float gloss=skyFacing*skyFacing*(.28+.72*sleeve);
-      vec3 fillLight=bounce*vec3(.006,.18,.469)*mix(.76,1.10,skyFacing);
+      vec3 fillLight=bounce*vec3(.006,.18,.469)*mix(.935,1.08,skyFacing);
       vec3 bodyLight=outgoingLight*vec3(.056,.565,.68);
       blueLight=mix(bodyLight,fillLight,.54);
       blueLight+=bounce*vec3(.0,.111,.139)*gloss;
       blueLight*=1.-.26*fold-.16*under;
       // The shoulders face the ceiling. Keep the deep navy visible
       // under the collar, with skylight across the outer sleeve.
-      blueLight*=mix(vec3(.96,.91,.91),vec3(1.,.75,.84),sleeve*(1.-gloss));
+      blueLight*=mix(vec3(.99,.95,.935),vec3(1.,.86,.88),sleeve*(1.-gloss));
+      // Skylight on the blue weave. Keep the darker seams and cuffs.
+      blueLight+=bounce*(vec3(.041,.111,.164)+vec3(.036,.077,.100)*floorReturn)*(1.-.55*under);
       whiteLight=mix(whiteLight,daySkyTint*localWindowFill*vec3(.57,.54,.508),.48);
       whiteLight*=1.-.39*fold-.16*under;
       if(pattern300.y*640.<100.&&clubJacket<.5)

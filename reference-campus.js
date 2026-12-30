@@ -16,7 +16,7 @@ import {createCampusWallProps} from './campus-wall-props54.js?v=campus-334&rev=4
 import {buildDesktop55} from './computer-hardware55.js?v=campus-334&rev=401';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-270&rev=270';
 import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-290&rev=378';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=401';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=411';
 import {FIELD_LANDING,CLASS_TURN,turnedClass,hasWideCourtyard,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-334&rev=401';
 import {buildLiftCabin} from './lift-cabin376.js?v=campus-376&rev=401';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=380';
@@ -56,13 +56,17 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
      // The upper panes reflect the ceiling, the lower panes pick up the
      // soft green of the opposite wall. Keep the courtyard visible.
      float transom=smoothstep(-.04,.36,up);
-     outgoingLight=mix(vec3(.29,.53,.62),vec3(.475,.685,.795),transom);
-     diffuseColor.a=opacity+.365+.096*transom+.15*grazing*grazing;
+     outgoingLight=mix(vec3(.261,.349,.362),vec3(.418,.542,.568),transom);
+     diffuseColor.a=opacity+.294+.085*transom+.162*grazing*grazing;
     }
    }
    #include <opaque_fragment>`);
  };
  glass.customProgramCacheKey=()=> 'courtyard-window383';
+ // One sliding leaf in each four-light run has a clear sightline. Its
+ // normal alpha blend leaves the scene coverage intact for the glass pass.
+ const clearLeaf=mat('#a9d9ea',{transparent:true,opacity:glass.opacity,depthWrite:false,roughness:.10});
+ clearLeaf.name='classroom-clear-sash';
  const officePaint=staffroomFinish(mat('#d7cfb6',{map:plaster,roughness:.91}),'wall',officeDay);
  const frostedGlass=mat('#a4d9eb',{transparent:true,opacity:.67,depthWrite:false,roughness:.38,metalness:0}),upperGlass=mat('#b2dce6',{transparent:true,opacity:.57,depthWrite:false,roughness:.38});
  const frameGroove=mat('#637a7b',{metalness:.10,roughness:.55}),frameLip=mat('#a6bfc4',{metalness:.18,roughness:.43}),windowCloth=mat('#467872',{side:T.DoubleSide,roughness:.95,vertexColors:true});
@@ -224,7 +228,8 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
     const trim=doubleRail&&Math.abs(y-transom)<.1?glazingTrim:parent;
     B(sashPaint,[px-inward*.0025,y,zz],[.052,rail,paneWidth-rail],trim);
    }
-   const pane=B(side===1?(isTop?upperGlass:frostedGlass):glass,[px-inward*.010,cy,zz],[.012,paneHeight-rail+.004,paneWidth-rail+.004],parent);pane.castShadow=false;pane.name=side===1?'pale-blue-interior-pane':'clear-exterior-pane';
+   const clear=doubleRail&&!isTop&&i===(z<0?1:2);
+   const pane=B(side===1?(isTop?upperGlass:frostedGlass):clear?clearLeaf:glass,[px-inward*.010,cy,zz],[.012,paneHeight-rail+.004,paneWidth-rail+.004],parent);pane.castShadow=false;pane.name=side===1?'pale-blue-interior-pane':'clear-exterior-pane';
    if(!isTop){rounded(frameGroove,[px+inward*.052,cy-.07,zz+(bay===0?1:-1)*(paneWidth/2-.07)],[.030,.13,.022],.005,null,parent);for(const track of [-.025,.025])B(frameGroove,[x+inward*(.035+track),bottom+.034,zz],[.008,.008,paneWidth],parent);}
   }
   // Continuous folded sill with a rolled leading edge. Join each jamb to
@@ -1230,6 +1235,13 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  // All the mullions have depth so a sideways look reveals the jambs.
  const courtPane=mat('#328069',{map:reflection,metalness:.12,roughness:.32});
  const courtBands=mat('#997f65',{roughness:.87});
+ // The same courtyard is visible from several floors. Pick finishes for
+ // the ordinary classroom's exposure without an extra set of programs.
+ const yardFinishes=[
+  [courtPane,'#36bba1'],[courtBands,'#514b42'],[pier,'#4c493e'],
+  [reveal,'#313d3d'],[windowMetal,'#304e47'],[ledge,'#857f6d'],
+  [block,'#768174'],[yard,'#827e70'],[grass,'#798329'],[curb,'#939687']
+ ].map(([material,swatch])=>({material,base:material.color.clone(),day:new T.Color(swatch)}));
  function schoolWing(x,z,rotation,bays=8){
   const wing=new T.Group();wing.name='school-wing';wing.position.set(x,0,z);wing.rotation.y=rotation;school.add(wing);
   const west=x<0,bay=west?2.30:2.75,length=bays*bay,depth=4.1,floors=3,storey=2.75;
@@ -1385,7 +1397,10 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    ceilingRig.add(cornice,extraClassFixtures);enclosure.add(singleHallFixtures,dayHallFixtures,ceilingRig,upperWalls,indoorEnclosure,corridorSkin);
   },
   daylight,setDaylight(active){
-   daylight.setActive(active);dayHallFixtures.visible=active;extraClassFixtures.visible=singleHallFixtures.visible=corridorLowerPanels.visible=!active;
+   daylight.setActive(active);
+   for(const {material,base,day} of yardFinishes)material.color.copy(daylight.isClassroom?day:base);
+   clearLeaf.opacity=daylight.isClassroom ? .045 : glass.opacity;
+   dayHallFixtures.visible=active;extraClassFixtures.visible=singleHallFixtures.visible=corridorLowerPanels.visible=!active;
   },
   getTargets(){return targets;},setDoors,getDoorMotion:()=>schoolDoorSnapshot(schoolDoorMotion),
   setOfficeDrawer(open){drawerOpen=!!open;},
