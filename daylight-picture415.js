@@ -62,6 +62,65 @@ export function createDayPicture(){
  };
 }
 
+const alcoveNightReturn=.56;
+
+// The floor has two finishes. Each uses the same stone and incident light
+// at the opening, before its own room's lighting takes over again.
+export function bindAlcoveFloor(hall,bay,entry){
+ const opening={value:new T.Vector3(entry.wallX,entry.minZ+entry.rightWidth,entry.maxZ)};
+ const enabled={value:true};
+ for(const floor of [hall,bay]){
+  const outside=floor===hall;
+  const previous=floor.onBeforeCompile,key=floor.customProgramCacheKey();
+  floor.onBeforeCompile=function(shader,renderer){
+   previous.call(this,shader,renderer);
+   shader.uniforms.recessMouth=opening;
+   shader.uniforms.recessVisible=enabled;
+   shader.fragmentShader='uniform vec3 recessMouth; uniform bool recessVisible;\n'+shader.fragmentShader
+    // Both floor shaders expand lights_fragment_begin. Keep local lights
+    // (especially the torch) separate from the attenuated night sky.
+    .replace('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )',
+     'vec3 localLight421=reflectedLight.directDiffuse;\n$&')
+    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+     vec4 recessBlend=vec4(0.);
+     vec3 lipP=${outside?'vCampusPosition88':'cameraPosition-vViewPosition*mat3(viewMatrix)'};
+     float run=lipP.x-recessMouth.x;
+     float side=max(recessMouth.y-lipP.z,lipP.z-recessMouth.z);
+     if(recessVisible&&abs(lipP.y)<.01&&abs(run)<1.5&&side<.81){
+      // Reach farther at the centre. Wrap both jambs on the outside,
+      // keeping the sheltered floor behind the thin wall in shade.
+      ${outside?`float radius=1.05+.45*smoothstep(0.,1.5,-side);
+      float reach=length(vec2(run,1.65*max(0.,side)));`:`float radius=1.3,reach=abs(run);`}
+      recessBlend.a=1.-smoothstep(.03,radius,reach);
+      vec3 stone=vec3(1.);
+      #ifdef USE_MAP
+       stone=sampledDiffuseColor.rgb;
+      #endif
+      // Reuse the metre-aligned sample and the shadowed diffuse light.
+      vec3 light=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse;
+      if(${outside?'nightClass':'!alcoveDay'}){
+       light=localLight421*.69+(light-localLight421)*${(.42/(outside?1:alcoveNightReturn)).toFixed(3)};
+      }else{
+       // The interior stays dark up to the lip. Only the outward part
+       // of the falloff picks up the bright hall finish.
+       light*=.017;
+      }
+      recessBlend.rgb=light*stone/max(diffuseColor.rgb,vec3(.0001));
+     }`)
+    .replace('#include <tonemapping_fragment>',`gl_FragColor.rgb=mix(gl_FragColor.rgb,recessBlend.rgb,recessBlend.a);
+     #include <tonemapping_fragment>`);
+   // The enclosed bay has no distance haze. Let the hall haze fade out
+   // with its lighting so a distant, grazing view cannot expose the join.
+   if(outside)shader.fragmentShader=shader.fragmentShader.replace('#include <fog_fragment>',
+    `vec3 clearFloor421=gl_FragColor.rgb;
+     #include <fog_fragment>
+     gl_FragColor.rgb=mix(gl_FragColor.rgb,clearFloor421,recessBlend.a);`);
+  };
+  floor.customProgramCacheKey=()=>key+'-recess-fade421';
+ }
+ return enabled;
+}
+
 // The existing scene target uses alpha below .94 for frosted glass and
 // .96 for faces. This unused RGBA8 value marks opaque recess materials.
 // No screen-space rectangle, extra texture or second scene render.
@@ -76,7 +135,7 @@ const alcoveLights=T.ShaderChunk.lights_fragment_begin
   #if UNROLLED_LOOP_INDEX == 0
    directionalLight.color=alcoveSun;
   #endif
-  if(!alcoveDay)directionalLight.color*=.56;`)
+  if(!alcoveDay)directionalLight.color*=${alcoveNightReturn};`)
  .replace('directionalLightShadow = directionalLightShadows[ i ];',`$&
   #if UNROLLED_LOOP_INDEX == 0
    directionalLightShadow.shadowIntensity=alcoveShadow;
@@ -84,7 +143,7 @@ const alcoveLights=T.ShaderChunk.lights_fragment_begin
  .replace('hemisphereLights[ i ], geometryNormal',
           'HemisphereLight(hemisphereLights[ i ].direction,alcoveSky,alcoveGround), geometryNormal');
 
-export function createAlcoveLight(materials,entry,storage,backX){
+export function createAlcoveLight(shell,contents,entry,storage,backX){
  // In the unlit recess the only daytime bounce is through its open
  // side. Use actual surface depth, even on instanced trim and the whiteboard.
  const uniforms={alcoveDay:{value:true},
@@ -94,7 +153,8 @@ export function createAlcoveLight(materials,entry,storage,backX){
   alcoveCasters:{value:new T.Vector2(storage.roller,storage.post)},
   alcoveSun:{value:new T.Color()},alcoveSky:{value:new T.Color()},
   alcoveGround:{value:new T.Color()},alcoveShadow:{value:1}};
- for(const m of materials){
+ for(const m of [...shell,...contents]){
+  const interior=shell.includes(m);
   m.userData.fixedAlcove=true;
   // The exterior sky haze must not fill this enclosed space with distance.
   m.fog=false;
@@ -117,9 +177,9 @@ export function createAlcoveLight(materials,entry,storage,backX){
       gl_FragColor.rgb*=1.-.24*footBay-.42*wheelBay;
      }
      if(alcoveDay){
-      float depthBay=max(0.,alcoveOpening.x-bayP.x);
-      // The ceiling cuts off almost all sky return after the first metre.
-      // Roll off steadily so looking in from the side never reveals a plane.
+      // Use the light level at the back of the recess all the way to
+      // the mouth. The whiteboard retains its own depth and highlights.
+      float depthBay=${interior?'alcoveOpening.x-alcoveStand.z':'max(0.,alcoveOpening.x-bayP.x)'};
       float d2=depthBay*depthBay;
       float bounceBay=.017+.983/(1.+3.40*d2*(1.+.10*d2));
       float jambBay=min(bayP.z-alcoveOpening.y,alcoveOpening.z-bayP.z);
@@ -140,14 +200,14 @@ export function createAlcoveLight(materials,entry,storage,backX){
       gl_FragColor.a=${ALCOVE_ALPHA.toFixed(7)};
      #endif`);
   };
-  m.customProgramCacheKey=()=>key+'-fixed-alcove417';
+  m.customProgramCacheKey=()=>key+(interior?'-alcove-shell421':'-fixed-alcove417');
  }
  return function setAlcoveLight(sun,sky,night=false){
   uniforms.alcoveDay.value=!night;
   uniforms.alcoveSun.value.copy(sun.color).multiplyScalar(sun.intensity);
   uniforms.alcoveShadow.value=sun.shadow.intensity;
   // Reduce the indirect moonlight only. A torch still lights the board.
-  const indirect=sky.intensity*(night?.56:1);
+  const indirect=sky.intensity*(night?alcoveNightReturn:1);
   uniforms.alcoveSky.value.copy(sky.color).multiplyScalar(indirect);
   uniforms.alcoveGround.value.copy(sky.groundColor).multiplyScalar(indirect);
  };
