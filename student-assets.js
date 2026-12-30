@@ -6,11 +6,11 @@ import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-300
 import {fitRestingHands} from './student-rest-hands184.js?v=campus-334&rev=395';
 import {useViewHandShadows} from './view-hand-shading318.js?v=campus-318&rev=385';
 import {useStudentHandSkin,useTeacherWristSkin} from './first-person-skin112.js?v=campus-281&rev=281';
-import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=412';
+import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=413';
 import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
 import {servingFrames} from './serving-pose206.js?v=campus-206&rev=206';
 import {setHeldDish} from './hotpot-food94.js?v=campus-94&rev=206';
-import {createStudentSize} from './student-size73.js?v=campus-300&rev=412';
+import {createStudentSize} from './student-size73.js?v=campus-300&rev=413';
 import {createFacialEffects} from './facial-effects64.js?v=campus-300&rev=412';
 import {requireModelBudget} from './model-budget64.js';
 import {WRITING_PROPS} from './writing-props58.js?v=campus-83';
@@ -320,7 +320,10 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
   if(lift<.00001&&!offset)return;
   const arm=bones.RightArm,fore=bones.RightForeArm,wrist=bones.RightHand;
   const root=arm.getWorldPosition(V()),middle=fore.getWorldPosition(V()),end=wrist.getWorldPosition(V()),wristRotation=wrist.getWorldQuaternion(new T.Quaternion());
-  const upper=root.distanceTo(middle),lower=middle.distanceTo(end),target=end.clone().add((offset||V(0,lift,0)).applyQuaternion(group.getWorldQuaternion(new T.Quaternion())));
+  const upper=root.distanceTo(middle),lower=middle.distanceTo(end),target=end.clone();
+  // poseWritingStroke also uses this delta for the nib in desk space.
+  // Rotate a copy so side-facing desks do not rotate the offset twice.
+  target.add((offset?.clone()??V(0,lift,0)).applyQuaternion(group.getWorldQuaternion(new T.Quaternion())));
   const direction=target.clone().sub(root),distance=T.MathUtils.clamp(direction.length(),Math.abs(upper-lower)+.001,upper+lower-.001);direction.normalize();target.copy(root).addScaledVector(direction,distance);
   const pole=middle.clone().sub(root).addScaledVector(direction,-middle.clone().sub(root).dot(direction));
   if(pole.lengthSq()<.000001)pole.copy(V(-1,0,0).applyQuaternion(group.getWorldQuaternion(new T.Quaternion()))).addScaledVector(direction,-pole.dot(direction));
@@ -378,9 +381,11 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
   // On a drawer-to-reading cut the previous gaze can still be aimed at
   // the lap (1.18 rad). Keep the visible head behind the raised book, even
   // on the first frame. The local camera and the player's aim stay free.
-  const pagePitch=readingPitch[variant]??readingPitch.boy;
+  const atStudyDesk=classroomDesk&&cast;
+  const pagePitch=atStudyDesk ? (variant==='girl' ? .47 : .229) : readingPitch[variant]??readingPitch.boy;
+  const writingPitch=atStudyDesk ? .642 : variant==='glasses' ? .31 : variant==='boy' ? .34 : .36;
   const pitch=study==='reading'?T.MathUtils.clamp(basePitch,pagePitch,pagePitch+.05):
-   study==='writing'?Math.max(basePitch,variant==='glasses'?.31:variant==='boy'?.34:.36):
+   study==='writing'?Math.max(basePitch,writingPitch):
    basePitch-(isSeated?.08*(weights.Phone||0):0);
   const difference=Math.atan2(Math.sin(yaw-headLook.yaw),Math.cos(yaw-headLook.yaw));
   const span=Math.max(Math.abs(difference),Math.abs(pitch-headLook.pitch));
@@ -405,7 +410,10 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
    // The Sit and Write clips already bow the head. Set the final sight line
    // once so the fringe stays above the eyes and the eyes can reach the page.
    const writing=study==='writing';
-   const aim=new T.Quaternion().setFromEuler(new T.Euler(headLook.pitch,headLook.yaw-(writing?.085:0),writing?.040:0,'YXZ'));
+   // Turn the head as one piece toward the open page, independent of
+   // where the pen rig happens to be in its stroke.
+   const pageYaw=writing ? (atStudyDesk ? .354 : -.085) : 0;
+   const aim=new T.Quaternion().setFromEuler(new T.Euler(headLook.pitch,headLook.yaw+pageYaw,writing?.040:0,'YXZ'));
    head.quaternion.copy(head.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(character).multiply(aim).multiply(levelHead));
    head.updateWorldMatrix(false,true);
   }
@@ -501,7 +509,12 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
   // existing desk without applying the two-arm idle lean to the pen arm.
   freeHandDesk=schoolChair&&isSeated&&penTwirling&&!writingPen&&!seatDrawerOpen&&captivity==='free'?restDesk:null;
   poseHeadLook(dt,reset||cut,study);
-  bodySize?.apply({classroomDesk,restDesk:activeDesk,freeHandDesk,cutStudy:cut,seated:isSeated,crawling,restraint:captivity,dt,reset,tableSupport:hasDesk&&!FOOD_ITEM_KINDS.includes(itemKind)&&!throwable&&itemKind!=='phone',pairedHands:itemKind==='phone',schoolChair,walking:weights.Walk>0||weights.WalkCarry>0,emptyLeft:held?0:weights.Idle,emptyRight:standingPen?0:weights.Idle+weights.Carry,writingTip,studyPose:study??poseMood,lookYaw:headLook.yaw,deskArms:hasDesk&&!held&&(mood==='resting'||mood==='listening'||mood==='writing'||mood==='computer'||mood==='computer-idle')});seatedClearance?.apply({seated:isSeated&&hasDesk&&!bookPose.active,crawling,restraint:captivity,transition:1-Math.max(...Object.values(weights)),phone:itemKind==='phone',settledSupport:!cut&&Math.max(weights.Sit||0,weights.Write||0)>.999999});toiletPose.apply({active:isSeated&&seatSurface==='toilet'&&captivity==='free',carrying:held});
+  bodySize?.apply({classroomDesk,restDesk:activeDesk,freeHandDesk,cutStudy:cut,seated:isSeated,crawling,restraint:captivity,dt,reset,tableSupport:hasDesk&&!FOOD_ITEM_KINDS.includes(itemKind)&&!throwable&&itemKind!=='phone',pairedHands:itemKind==='phone',schoolChair,walking:weights.Walk>0||weights.WalkCarry>0,emptyLeft:held?0:weights.Idle,emptyRight:standingPen?0:weights.Idle+weights.Carry,writingTip,studyPose:study??poseMood,lookYaw:headLook.yaw,deskArms:hasDesk&&!held&&(mood==='resting'||mood==='listening'||mood==='writing'||mood==='computer'||mood==='computer-idle')});
+  // On a direct cut from reading the fitted writing pose already has
+  // both contacts. The clearance ramp would lift the supporting hand.
+  const writingContact=cast&&classroomDesk&&onPaper&&writingTip&&(weights.Write||0)>.999999;
+  seatedClearance?.apply({seated:isSeated&&hasDesk&&!bookPose.active,crawling,restraint:captivity,transition:1-Math.max(...Object.values(weights)),phone:itemKind==='phone',settledSupport:writingContact||(!cut&&Math.max(weights.Sit||0,weights.Write||0)>.999999)});
+  toiletPose.apply({active:isSeated&&seatSurface==='toilet'&&captivity==='free',carrying:held});
   coachPose?.apply({surface:seatSurface,seated:isSeated,captivity,resting:passengerRest,carrying:held,twoHands:bookPose.active||itemKind==='phone'||heldPen,drawerOpen:seatDrawerOpen&&!held,time:t,dt,reset});
   mapPose.apply(mapActivity);bedPose.apply({onBed,lying,time:t,dt,reset,carrying:held,using});group.updateMatrixWorld(true);group.getWorldQuaternion(inv).invert();
   const serving=held&&captivity==='free'&&foods[itemKind]?.userData.foodStyle
@@ -516,7 +529,7 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
   }
   // Capture the final rotations before the snack layer locks the off arm.
   // Fitted food props already include the left forearm in their contact fit.
-  deformation?.apply(reset||cut||resumed,dt,capturePose.state().weight>.001,foods[itemKind]?.userData.propAsset&&held?itemKind:null);
+  deformation?.apply(reset||cut||resumed,dt,capturePose.state().weight>.001,foods[itemKind]?.userData.propAsset&&held?itemKind:null,writingContact);
   snackPose.apply(observerHolding?itemKind+(isSeated?'-sit':'-stand'):null,!isWaste&&using,foodProgress);
   // The pose and snack layers have already synchronized both hands.
   // Sample the same wrist frame once for all five contact points.

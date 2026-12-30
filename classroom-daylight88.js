@@ -58,7 +58,9 @@ function makeSeatShade(assets){
  const dx=(CLASSROOM.maxX-CLASSROOM.minX)/fw,dz=(CLASSROOM.maxZ-CLASSROOM.minZ)/fh;
  function stamp(x,z,radius,topX,topZ,height){
   const pixels=feet.value.image.data;
-  const endX=topX+.83*height,endZ=topZ-.31*height;
+  // The lower tubing screens a wide side window. Its soft trace
+  // runs across the aisle, close to the bearing of the direct sun.
+  const endX=topX+.78*height,endZ=topZ-.026*height;
   const vx=endX-x,vz=endZ-z,inv=1/(vx*vx+vz*vz);
   const pad=.10+.26*height;
   const minI=Math.max(0,Math.floor((Math.min(x,endX)-pad-CLASSROOM.minX)/dx));
@@ -74,10 +76,10 @@ function makeSeatShade(assets){
     pixels[k]=Math.max(pixels[k],Math.round(255*contact));
    }
    const t=Math.min(1,Math.max(0,(u*vx+v*vz)*inv));
-   const spread=.038+.23*height*t;
+   const spread=.052+.25*height*t;
    const lateral=((u-t*vx)**2+(v-t*vz)**2)/(spread*spread);
    if(lateral>3)continue;
-   const cover=Math.exp(-1.5*lateral)*(.038/spread)*(1-t*t);
+   const cover=Math.exp(-1.5*lateral)*(.052/spread)*(1-t*t);
    pixels[k+1]+=Math.round((255-pixels[k+1])*cover);
   }
  }
@@ -496,8 +498,8 @@ const finishes={
      // A contact only attenuates the surface immediately next to a tip.
      // Do not offset it a second time with the directional shadow.
      vec2 contact=texture2D(footContacts,seatUv).rg*shadowStrength88;
-     diffuseColor.rgb*=1.-.59*contact.r;
-     diffuseShelter*=1.-.46*contact.g;
+     diffuseColor.rgb*=1.-.385*contact.r;
+     diffuseShelter*=1.-.265*contact.g;
      roughnessFactor=clamp(.56+2.4*abs(grey-.404),.56,.84);
     }else{
      diffuseColor.rgb*=mix(vec3(.95,.94,.88),vec3(1.084,1.08,1.04),pool)*(1.0-belowDesk*.71);
@@ -881,29 +883,39 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[],
         float grazing=1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.);
         float sheen=grazing*grazing*grazing*grazing;
         float sky=diffuseShelter*diffuseShelter;
+        float windowSide=1.-smoothstep(3.32,6.78,depth);
+        float underDesk=1.-openFloor;
         float steep=.32+.68*sky;
         float shallow=.43+.57*diffuseShelter;
         float fill=mix(steep,shallow,sheen);
-        // The pale wall and glazed corridor return some light under the
-        // inner bank. Avoid lifting the foot contacts or the open aisle.
-        fill+=.285*inner*(1.-openFloor)*smoothstep(.22,.72,grazing);
+        // The narrow sill supplies very little low-angle fill. Beyond
+        // the aisle, pale corridor walls can still reach under a desk.
+        fill+=(.31*inner+.155*windowSide)*underDesk*smoothstep(.22,.72,grazing);
+        fill*=1.-.224*windowSide*underDesk;
         // Retain the narrow shadows of runners and rubber feet against
         // the warmer, wider shadow from the underside of the desk.
-        fill*=1.-.092*aisleBounce;
+        fill*=1.-.066*aisleBounce;
         // The window-facing edge of a bank gets more sky than the
         // opposite edge. Filter the blockage at a drawer's elevation.
-        vec2 toPane=vec2(-.39,.147);
+        vec2 toPane=.647*directionToSun.xz/max(.24,directionToSun.y);
         vec2 tile=(p88.xz+toPane-vec2(${f(CLASSROOM.minX)},${f(CLASSROOM.minZ)}))/vec2(${f(CLASSROOM.maxX-CLASSROOM.minX)},${f(CLASSROOM.maxZ-CLASSROOM.minZ)});
-        fill*=1.-.125*shadowStrength88*texture2D(seatShade,tile).r;
+        float tray=texture2D(seatShade,tile).r*min(1.,shadowStrength88);
+        fill*=1.-(.138+.115*windowSide)*tray;
         // A soft grazing reflection from the pale walls lifts both shaded
         // and exposed stone. Keep it attenuated by the occlusion above.
         // Rough aggregate diffuses the return with distance, so the
         // far wall stays distinct from the edge of the direct beam.
         float reach=1.-smoothstep(3.,6.,length(vViewPosition));
-        fill*=1.+.235*smoothstep(.714,.850,grazing)*reach;
+        fill*=1.+.24*smoothstep(.714,.850,grazing)*reach;
+        fill+=.58*inner*underDesk*reach*(1.-windowSide);
         returnedLight*=mix(vec3(1.62,1.647,1.435),vec3(1.74,1.562,1.488),openFloor)*fill;
         returnedLight*=mix(vec3(.931,.915,.864),vec3(.987),openFloor);
-        reflectedLight.directDiffuse*=mix(.60,.406,openFloor)*(1.-.19*underSill);
+        // Trace the incoming beam back to drawer height. Light in a
+        // gap passes at full strength, even very near an occluded leg.
+        float shelf=smoothstep(.113,.317,tray)*smoothstep(.45,.68,windowSide);
+        float beneath=smoothstep(.22,.79,underDesk);
+        reflectedLight.directDiffuse*=mix(.74,.406,openFloor)*(1.-.19*underSill);
+        reflectedLight.directDiffuse*=1.+(.245-1.225*shelf)*beneath;
         reflectedLight.directDiffuse*=1.-.61*aisleBounce*openFloor;
         reflectedLight.directSpecular*=.16;
         // Rough stone picks up a broad, faint reflection of the side

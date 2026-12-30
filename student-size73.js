@@ -30,6 +30,14 @@ const seatedRestFit={
  glasses: {lift:.015,forward:0,ankleY:.240,ankleZ:.370},
  ponytail:{lift:.015,forward:-.026,ankleY:.250,ankleZ:.385}
 };
+// Writing support offsets in actor space (metres). Keep the desk fixed and
+// fit the non-pen arm of each skeleton to the same sloping page.
+const writingSupports={
+ boy:     {reach:.18, socket:.016, elbow:-.748},
+ girl:    {reach:.203,socket:.012, elbow:-.124, lift:.03},
+ glasses: {reach:.187,socket:.036, elbow:-.19},
+ ponytail:{reach:.14, socket:.015, elbow:-.34, back:.058, incline:.176, roll:.014, lift:.035}
+};
 const classroomDesk=deskRestSurface('classroom');
 export function createStudentSize(group,model,bones,variant){
  const factor=STUDENT_PROPORTIONS.height/STUDENT_PROPORTIONS.sourceHeight;
@@ -151,7 +159,8 @@ export function createStudentSize(group,model,bones,variant){
    armRoots.forEach((b,i)=>b.scale.copy(armScales[i]).multiplyScalar(1/factor));model.updateMatrixWorld(true);
    // A relaxed student's sleeves hang just outside the wide jacket, with
    // the wrist below its hem. Desk poses keep their calibrated arm roots.
-   if(jacketMeshes.length&&!crawling&&restraint==='free'&&seatedBlend<.9999){
+   const writingDesk=ordinary&&atChair&&cast&&studyPose==='writing' ? writingSupports[variant] : null;
+   if(jacketMeshes.length&&!crawling&&restraint==='free'&&(seatedBlend<.9999||writingDesk)){
     shouldersShifted=true;basis.copy(frame);
     outAxis.set(0,0,1).applyQuaternion(basis);
     for(const [i,arm] of armRoots.entries()){
@@ -163,8 +172,14 @@ export function createStudentSize(group,model,bones,variant){
      const back=cast&&(hasGlasses||variant==='ponytail') ? -.007*relaxed : 0;
      const clearance=(hasGlasses ? .020 : .016)*(walking ? 1 : relaxed);
      spread.set(sign*(cast?shoulderFit[0]+clearance:.059),cast?shoulderFit[1]+lift:-.043,back)
-      .multiplyScalar(1-seatedBlend).applyQuaternion(basis);
-     mount.getWorldPosition(shoulderWorld).add(spread);
+      .multiplyScalar(1-seatedBlend);
+     // Bring the supporting shoulder over the page before solving the arm.
+     if(writingDesk&&i===0){
+      spread.x+=writingDesk.socket*seatedBlend;
+      spread.y+=(writingDesk.lift??.021)*seatedBlend;
+      spread.z-=(writingDesk.back??0)*seatedBlend;
+     }
+     mount.getWorldPosition(shoulderWorld).add(spread.applyQuaternion(basis));
      mount.position.copy(mount.parent.worldToLocal(shoulderWorld));
      mount.updateWorldMatrix(false,false);
      if(relaxed>.0001){
@@ -221,14 +236,14 @@ export function createStudentSize(group,model,bones,variant){
      const hips=point(bones.Hips),length=center.distanceTo(hips);
      // The hips keep their original support. Uncurl the chest at a
      // school desk, before solving the book, pen and palm contacts.
-     const tilt=writing ? .16 : reading ? .025 : .038;
+     const tilt=resting ? .038 : .025;
      const up=V().set(0,Math.cos(tilt),Math.sin(tilt)).applyQuaternion(frame);
-     center.copy(hips).addScaledVector(up,length+(writing ? 0 : reading ? .074 : .066));
-     incline=writing ? .088 : reading ? .155 : .036;
+     center.copy(hips).addScaledVector(up,length+(writing ? 0 : reading ? .125 : .066));
+     incline=writing ? (writingDesk?.incline??.130) : reading ? .145 : .036;
     }
     spine.position.copy(spine.parent.worldToLocal(center));spine.updateWorldMatrix(false,true);
     const headRotation=bones.Head.getWorldQuaternion(Q()),world=frame,parent=spine.parent.getWorldQuaternion(Q()),turn=Q().setFromAxisAngle(new T.Vector3(1,0,0).applyQuaternion(world),(.11*seatedBlend-.073*chairBlend)*upperSupport+(resting?(atChair?.164:.24):0)+.115*writingLean+.027*writingReach-incline);
-    if(writingReach>.0001)turn.premultiply(Q().setFromAxisAngle(V().set(0,0,1).applyQuaternion(world),.055*writingReach));
+    if(writingReach>.0001)turn.premultiply(Q().setFromAxisAngle(V().set(0,0,1).applyQuaternion(world),(writingDesk?.roll??.055)*writingReach));
     if(atChair&&studyPose==='listening'){
      // Let the shoulders follow a glance at the teacher while the pelvis
      // stays on the seat and the hands keep their recorded desk contacts.
@@ -240,7 +255,7 @@ export function createStudentSize(group,model,bones,variant){
     // into the front edge. The pen, wrists and head keep their targets.
     if(supported&&(reading||writing)&&bones.Spine1){
      const shoulder=bones.Spine1,base=shoulder.parent.getWorldQuaternion(Q());
-     const bend=Q().setFromAxisAngle(V().set(1,0,0).applyQuaternion(frame),reading ? .142 : .13);
+     const bend=Q().setFromAxisAngle(V().set(1,0,0).applyQuaternion(frame),reading ? .077 : .14);
      save(shoulder);
      shoulder.quaternion.premultiply(base.clone().invert().multiply(bend).multiply(base));
      shoulder.updateWorldMatrix(false,true);
@@ -293,12 +308,14 @@ export function createStudentSize(group,model,bones,variant){
     if(writingReach>.0001){
      // Both wrists come across the front edge. Keep the nib on its
      // calibrated stroke plane and ease the other palm onto the paper.
-     // Rest the near wrist just inside the desk lip. The bent
-     // forearm can then drop below the page without crossing it.
-     const paperReach=ordinary&&cast&&variant==='ponytail' ? .101 : seatFit.paperReach??.165;
+     const paperReach=writingDesk?.reach??seatFit.paperReach??.165;
      hand.position.z+=(side==='Left'?paperReach:penReach)*writingReach;
      if(side==='Left'){
-      hand.position.y+=seatFit.paperLift*writingReach;
+      if(writingDesk)hand.position.x+=.030*writingReach;
+      hand.position.y+=(seatFit.paperLift+(writingDesk ? .003 : 0))*writingReach;
+      // Turn within the leaf before pitching the palm onto the paper,
+      // so the middle finger continues along the bent forearm.
+      if(writingDesk)hand.rotation.premultiply(Q().setFromAxisAngle(V().set(0,1,0).applyQuaternion(frame),-.34*writingReach));
       const forward=V().set(0,0,1).applyQuaternion(frame);
       hand.rotation.premultiply(Q().setFromAxisAngle(forward,TEXTBOOK.leafYaw*writingReach));
      }else{
@@ -319,10 +336,8 @@ export function createStudentSize(group,model,bones,variant){
      // Preserve both fingertip targets and solve only the elbow swivel.
      // With an upright book a hanging elbow would cross the desktop.
      const reading=atChair&&studyPose==='reading';
-     const paperElbow=ordinary&&cast
-      ? (variant==='ponytail' ? -.72 : variant==='girl' ? -.06 : supportElbow)
-      : supportElbow;
-     const deskBend=reading ? .36 : supportDesk ? -.16 : writingReach>.0001 ? (left?paperElbow:penElbow) : null;
+     const paperElbow=writingDesk?.elbow??supportElbow;
+     const deskBend=reading ? (cast&&ordinary ? -.2 : .36) : supportDesk ? -.16 : writingReach>.0001 ? (left?paperElbow:penElbow) : null;
      const deskPole=deskBend===null?null:V().set(side==='Left'?1:-1,deskBend,0).applyQuaternion(frame);
      const upper=bones[side+'Arm'],fore=bones[side+'ForeArm'],wrist=bones[side+'Hand'];
      current.lerp(hand.position,weight);limb(upper,fore,wrist,current.applyMatrix4(group.matrixWorld),hand.rotation,palmAlong,deskPole,reading||supportDesk?1:writingReach);
