@@ -96,7 +96,8 @@ test('the radio uses the complete broadcast catalogue; the host draws once per a
   assert.equal(r.changeRadio('unknown'),false);assert.equal(r.changeRadio(false),false);
   assert.ok(r.changeRadio(true));assert.equal(r.radio,null);r._advanceFixtures(2);assert.equal(r.radio.track,RADIO_SONGS[i].id,'legacy titles cannot pick a track');
   const station=r.snapshot().radio;
-  for(const request of [true,false,null,'rain'])assert.equal(r.changeRadio(request),false);
+  for(const request of [true,false,null,'rain'])assert.equal(r.changeRadio(request),map==='playground'&&request===true);
+  if(map==='playground')assert.ok(r.setFixtureUse(null));
   assert.deepEqual(r.radio,station);assert.equal(draws,1);r._random=realRandom;
   r.step(.75);assert.equal(r.score,0);r.step(.26);assert.equal(r.score,.1);
   r.pause(true);r.step(4);assert.equal(r.score,.1);r.pause(false);r.step(2.02);assert.equal(r.score,.3);
@@ -109,14 +110,14 @@ test('the radio uses the complete broadcast catalogue; the host draws once per a
  assert.equal(reachesRadio('bus',{x:a.x-Math.sin(a.yaw)*.8,z:a.z-Math.cos(a.yaw)*.8,busDeck:0}),false);
 });
 
-test('only a nearby teacher can silence the room; a repeated student press cannot reroll or steal score',()=>{
+test('only a nearby teacher can silence the room and interrupted switches cannot steal score',()=>{
  for(const map of ['bus','playground']){
   const r=new CampusRoom({code:'939387',seed:19,map}),h=r.join({name:'老师'}),g=r.join({name:'甲'}),j=r.join({name:'乙'});
   r.preference(h,{rolePreference:'teacher'});r.begin(h);for(let i=0;i<31;i++)r.tick(1);
   for(const m of [h,g,j])atRadio(m.context.player,map,r.sim.radioCorner);
   assert.equal(r.command(h,'changeRadio',[true]),false);assert.ok(r.command(g,'changeRadio',[true]));
   r.tick(2);const first=r.snapshot(h).radio;assert.ok(first);assert.deepEqual(first,r.snapshot(j).radio);
-  for(const args of [[true],[false],['friends'],[null],[]])assert.equal(r.command(j,'changeRadio',args),false);
+  for(const args of [[true],[false],['friends'],[null],[]])assert.equal(r.command(j,'changeRadio',args),map==='playground'&&args[0]===true);
   assert.equal(r.command(g,'changeRadio',[false]),false);assert.deepEqual(r.sim.radio,first);
   r.tick(1.1);assert.equal(g.context.player._earnedPoints,.1);assert.equal(j.context.player._earnedPoints,0);
   const teacher=h.context.player;teacher.x+=10;assert.equal(r.command(h,'changeRadio',[false]),false);

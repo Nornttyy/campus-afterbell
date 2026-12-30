@@ -101,7 +101,7 @@ test('vending cancels on early release, keeps every drop and scores on eating',(
  const r=quiet('playground'),p=r.player,v=PLAYGROUND_LAYOUT.vending[0];
  assert.equal(p.seated,false);assert.equal(r.toggleDrawer(),false);assert.equal(r.setFixtureUse(v.id),false);
  Object.assign(p,{x:v.x+1.16,z:v.z});r._random=()=>.51;
- assert.ok(r.setFixtureUse(v.id));r.step(1.9);r.setFixtureUse(null);r.step(.3);assert.equal(r.groundItems.size,0);
+ assert.ok(r.setFixtureUse(v.id));r.step(.9);r.setFixtureUse(null);r.step(.3);assert.equal(r.groundItems.size,0);
  for(let i=0;i<4;i++){assert.ok(r.setFixtureUse(v.id));r.step(2);}
  assert.equal(r.snapshot().groundItems.length,4);assert.equal(r.score,0);
  const item=r.snapshot().groundItems[0];Object.assign(p,{x:item.x,z:item.z});assert.ok(r.takeGroundItem(item.id));assert.ok(r.hold(true));r.setLook(0,1.20);r.step(2.1);checkFoodScore(r.score,item.action);

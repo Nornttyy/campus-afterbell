@@ -1,14 +1,28 @@
 import {drawEnergy} from './workshop-items309.js?v=campus-309&rev=309';
-import {simulateLooseItems,distanceToItem} from './loose-rigid-body200.js?v=campus-334&rev=424';
-import {createSmokeProjectile} from './smoke-physics.js?v=campus-334&rev=424';
-import {actorEyePosition} from './classroom-layout.js?v=campus-334&rev=424';
-import {PLAYGROUND_LAYOUT,vendingPoint} from './playground-layout70.js?v=campus-299&rev=424';
+import {simulateLooseItems,distanceToItem} from './loose-rigid-body200.js?v=campus-334&rev=425';
+import {createSmokeProjectile} from './smoke-physics.js?v=campus-334&rev=425';
+import {actorEyePosition} from './classroom-layout.js?v=campus-334&rev=425';
+import {PLAYGROUND_LAYOUT,vendingPoint,CART} from './playground-layout70.js?v=campus-299&rev=425';
 
 const foods=['snack','drink','burger','noodles','chips','gum'];
 export const COOLER=PLAYGROUND_LAYOUT.cooler;
+// The same transforms drive the visible supply stock, AI aim and reach.
+const coolerSlots=[[.403,-.037,-.4],[-.041,-.116,2.69],[-.399,.018,.23]];
+function cartPoint(cart,side,y,front){
+ const sin=Math.sin(cart.yaw),cos=Math.cos(cart.yaw);
+ return {x:cart.x+cos*side+sin*front,y,z:cart.z-sin*side+cos*front};
+}
 export function coolerPoint(i){
- const cart=PLAYGROUND_LAYOUT.coolers[Math.floor(i/3)],side=(1-i%3)*.39;
- return {x:cart.x+Math.cos(cart.yaw)*side+Math.sin(cart.yaw)*.10,y:.87,z:cart.z-Math.sin(cart.yaw)*side+Math.cos(cart.yaw)*.10};
+ const cart=PLAYGROUND_LAYOUT.coolers[Math.floor(i/3)],[x,z,angle]=coolerSlots[i%3];
+ return {...cartPoint(cart,x,CART.floor+GROUND_ITEM_ANCHOR,z),yaw:cart.yaw+angle};
+}
+export function coolerLidPoint(id,open,p){
+ const cart=PLAYGROUND_LAYOUT.coolers[id],s=cart.hinge;
+ const dx=p.x-cart.x,dz=p.z-cart.z;
+ const along=s*(dx*Math.cos(cart.yaw)-dz*Math.sin(cart.yaw));
+ const tilt=open?CART.tilt:Math.PI;
+ const reach=Math.min(2*CART.half,Math.max(0,(along-CART.half)/Math.cos(tilt)));
+ return cartPoint(cart,s*(CART.half+reach*Math.cos(tilt)),CART.rim+CART.lid/2-reach*Math.sin(tilt),0);
 }
 export function nextSnack(round){
  const r=round._random();
@@ -18,7 +32,7 @@ export function nextSnack(round){
  return foods[Math.min(foods.length-1,Math.floor((r-.14)/.86*foods.length))];
 }
 // Resting extents of the game meshes, measured in their ground orientation (mm).
-import {GROUND_ITEM_SCALE} from './ground-item-size191.js?v=campus-274&rev=274';
+import {GROUND_ITEM_ANCHOR,GROUND_ITEM_SCALE} from './ground-item-size191.js?v=campus-274&rev=274';
 export {GROUND_ITEM_SCALE};
 const footprints={
  energySmall:[114,114,114],energyMedium:[114,114,114],energyLarge:[114,114,114],
@@ -84,7 +98,7 @@ export function takeLoose(round,id,p=round.player){
  return true;
 }
 export function setCoolerOpen(round,open,id=0,p=round.player){
- if(typeof open!=='boolean'||round.map!=='playground'||!Number.isInteger(id)||id<0||id>=round.coolerLids.length||!canPick(round,p,coolerPoint(id*3+1)))return false;
+ if(typeof open!=='boolean'||round.map!=='playground'||!Number.isInteger(id)||id<0||id>=round.coolerLids.length||!canPick(round,p,coolerLidPoint(id,round.coolerLids[id],p)))return false;
  round.coolerLids[id]=open;return true;
 }
 export function takeCooler(round,id,p=round.player){
@@ -95,11 +109,14 @@ export function takeCooler(round,id,p=round.player){
 export function spawnLoose(round,p,action,dish,dispenser=null){
  const id=round.nextGroundId++,body=createSmokeProjectile(p,id,0,round.map,round.layout);
  if(dispenser){
-  const mouth=vendingPoint(dispenser,'pickup'),yaw=dispenser.yaw+(round._random()-.5)*1.1;
-  Object.assign(body,{x:mouth.x,y:.39,z:mouth.z,vx:Math.sin(yaw)*(1.1+round._random()),vy:1.3,vz:Math.cos(yaw)*1.7});
+  // Align the long edge with the slot so even a snack packet clears
+  // the side walls before it tumbles onto the pavement.
+  const mouth=vendingPoint(dispenser,'outlet'),yaw=dispenser.yaw+(round._random()-.5)*.16;
+  const speed=1.765+round._random()*.16;
+  Object.assign(body,{...mouth,vx:Math.sin(yaw)*speed,vy:.23,vz:Math.cos(yaw)*speed});
  }else{body.vx=Math.sin(p.yaw||0)*1.1;body.vz=Math.cos(p.yaw||0)*1.1;body.vy=.1;}
  if(round.map==='bus')body.busDeck=p.busDeck??0;
- const yaw=(p.yaw||0)+round._random()*Math.PI*2;
+ const yaw=dispenser?dispenser.yaw+(round._random()-.5)*.15:(p.yaw||0)+round._random()*Math.PI*2;
  Object.assign(body,{action,dish,yaw,origin:dispenser?.id});round.groundItems.set(id,body);return body;
 }
 export function putPlungerBack(round,p=round.player){

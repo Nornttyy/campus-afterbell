@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CampusRoom} from '../dist/room-simulation.js';
 import {validRoundSettings} from '../dist/round-settings55.js';
-import {PLAYGROUND_LAYOUT as field,practiceHurdles,hurdleSolids,onRunningTrack} from '../dist/playground-layout70.js';
+import {PLAYGROUND_LAYOUT as field,onRunningTrack} from '../dist/playground-layout70.js';
 
-test('the track, extended straight and collision use the same four lanes and seeded hurdles',()=>{
+test('the track, extended straight and collision use the same four lanes to the end wall',()=>{
  const {track:t,bounds:b,entrance}=field;
  assert.equal(b.width,40*1.4);assert.ok(Math.abs(b.length-68*1.4)<1e-10);
  assert.equal(entrance.z,(b.minZ+b.maxZ)/2);assert.equal(t.laneCount,4);
@@ -12,14 +12,10 @@ test('the track, extended straight and collision use the same four lanes and see
   const x=t.cx-t.innerRadius-(i+.5)*t.laneWidth;
   assert.ok(onRunningTrack(x,t.cz-t.straightHalf-t.runout+.1));
  }
- assert.notDeepEqual(practiceHurdles(3),practiceHurdles(4));
- for(const seed of [0,1,16,77]){
-  const colliders=hurdleSolids(seed);
-  for(const [i,h] of practiceHurdles(seed).entries()){
-   const rail=colliders.find(c=>c.id==='practice-bar-'+i);
-   assert.equal((rail.minX+rail.maxX)/2,h.x);
-   assert.equal((rail.minZ+rail.maxZ)/2,h.z);
-  }
+ assert.ok(Math.abs(t.cz-t.straightHalf-t.runout-b.minZ)<1e-9);
+ for(const sign of [-1,1]){
+  const x=t.cx-t.innerRadius-t.laneWidth*2+sign*(t.laneWidth*2+.08);
+  assert.ok(!onRunningTrack(x,b.minZ+.1));
  }
 });
 

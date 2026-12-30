@@ -6,7 +6,7 @@ import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-300
 import {fitRestingHands} from './student-rest-hands184.js?v=campus-334&rev=395';
 import {useViewHandShadows} from './view-hand-shading318.js?v=campus-318&rev=385';
 import {useStudentHandSkin,useTeacherWristSkin} from './first-person-skin112.js?v=campus-281&rev=281';
-import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=424';
+import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=425';
 import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
 import {servingFrames} from './serving-pose206.js?v=campus-206&rev=206';
 import {setHeldDish} from './hotpot-food94.js?v=campus-94&rev=206';
@@ -21,12 +21,12 @@ import {createCapturePose} from './capture-poses.js?v=campus-83&rev=395';
 import {createToiletSeatPose} from './toilet-seat78.js?v=campus-334&rev=395';
 import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-334&rev=424';
 import {createBedPose} from './bed-pose78.js?v=campus-334&rev=395';
-import {createMapActivityPose} from './map-activity-pose77.js?v=campus-334&rev=424';
+import {createMapActivityPose} from './map-activity-pose77.js?v=campus-334&rev=425';
 import * as T from './vendor/three.module.js';
 import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-334&rev=424';
 import {propContact} from './prop-assets.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-270&rev=270';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=424';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=425';
 import {createCrawlPose} from './crawl-pose.js?v=campus-334&rev=424';
 import {createStudentGestures} from './student-gestures.js?v=campus-334&rev=412';
 import {createSeatedHandClearance} from './seated-hand-clearance.js?v=campus-249&rev=249';
@@ -35,7 +35,7 @@ import {createSchoolPen,SCHOOL_PEN,createPenFingerContact,penTwirlQuaternion} fr
 import {createStudentFaceShape} from './student-face-shape75.js?v=campus-285&rev=285';
 import {createStudentEyes} from './student-eyes56.js?v=campus-297&rev=349';
 import {createStudyBook,writingPageY} from './study-book58.js?v=campus-281&rev=412';
-import {NORMAL_WALK_SPEEDS,normalWalkCycleRate} from './movement55.js?v=campus-299&rev=424';
+import {NORMAL_WALK_SPEEDS,normalWalkCycleRate} from './movement55.js?v=campus-299&rev=425';
 import {writingStroke,thirdPersonPenTime} from './study-motion64.js?v=campus-280&rev=280';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 export const STUDENT_ASSETS=Object.freeze({

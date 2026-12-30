@@ -52,7 +52,9 @@ test('pole and switch are clear of lane four and the front of the button is reac
  for(const options of [{},{width:43,length:78},{postCount:2}]){
   const {speaker,track,bounds,colliders}=createPlaygroundLayout(options);
   const base=colliders.find(c=>c.id==='field-pa-base');
-  assert.ok(base.minZ>bounds.minZ&&base.maxZ<track.cz-track.straightHalf-track.outerRadius);
+  const inside=track.cz-track.straightHalf-track.innerRadius;
+  assert.ok(base.minZ>inside&&base.maxZ<bounds.maxZ);
+  assert.ok(Math.abs((base.minZ+base.maxZ)/2-inside-1.87)<1e-8);
   assert.equal(onRunningTrack(speaker.x,speaker.z,track),false);
  }
  const r=training('playground'),pole=radioAnchor(r.map),p={x:pole.x,z:pole.z+.76};

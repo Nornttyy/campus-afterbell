@@ -1,8 +1,8 @@
 import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=334';
-import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-337&rev=424';
-import {withinSeatReach,withinOfficeReach,OFFICE_CHAIRS,officeChairForDesk} from './classroom-layout.js?v=campus-334&rev=424';
-import {reachesSchoolDoor} from './door-interaction54.js?v=campus-334&rev=424';
-import {withinPickupReach,coolerPoint} from './field-items116.js?v=campus-337&rev=424';
+import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-337&rev=425';
+import {withinSeatReach,withinOfficeReach,OFFICE_CHAIRS,officeChairForDesk} from './classroom-layout.js?v=campus-334&rev=425';
+import {reachesSchoolDoor} from './door-interaction54.js?v=campus-334&rev=425';
+import {withinPickupReach,coolerPoint,coolerLidPoint} from './field-items116.js?v=campus-337&rev=425';
 
 function canSit(s,id){
  const seat=s.seats?.[id],p=s.player;
@@ -45,15 +45,17 @@ export function interactionIntent(s,target,key){
   if(target?.kind==='ground-item'&&target.litter&&key==='E'&&!carrying)return intent('takeGroundItem',[target.id],'拿起');
  }
  if(target?.kind==='radio'&&radioAvailable(s.map,s.stage)&&reachesRadio(s.map,p,s.radioCorner)){
-  const power=radioPowerFor(s.role,s.radio);
+  const power=radioPowerFor(s.role,s.radio,s.map);
   if(power===true&&key==='E')return intent('setFixtureUse',['radio'],s.cleanup?'打开捣蛋音乐':'换歌',true);
   if(power===false&&(key==='E'||key==='Q'&&s.teacher?.carriedId==null))return intent('changeRadio',[false],'关闭播音器');
   if(key==='E')return null;
  }
  if(target?.kind==='cooler-lid'&&!teacher&&!carrying){
   const id=target.id??0,open=s.coolerLids?.[id]??s.coolerOpen;
-  if(key==='Q'&&open)return intent('setCoolerOpen',id?[false,id]:[false],'合上盖子');
-  if(key==='E'&&!open&&withinPickupReach(p,s.map,coolerPoint(id*3+1)))return intent('setCoolerOpen',id?[true,id]:[true],'掀开盖子');
+  if(withinPickupReach(p,s.map,coolerLidPoint(id,open,p))){
+   if(open&&(key==='Q'||key==='E'))return intent('setCoolerOpen',id?[false,id]:[false],'关闭');
+   if(key==='E')return intent('setCoolerOpen',id?[true,id]:[true],'打开');
+  }
  }
  if(key==='Q'){
   if(s.exam?.mode)return intent('setExamMode',['close'],s.exam.mode==='card'?'放回答案卡':'放下红笔');
@@ -93,14 +95,14 @@ export function interactionIntent(s,target,key){
  if(target?.kind==='toilet-door')return s.stage!=='gathering'&&s.stage!=='dismissal'&&!target.open?intent('toggleToiletDoor',[target.id],'开门'):null;
  if(target?.kind==='bed'&&!teacher)return !p.seated&&canSit(s,target.id)?intent('interact',[target.id],'上床'):null;
  if(target?.kind==='vending'&&!teacher&&!carrying&&target.ready){
-  return intent('setFixtureUse',[target.id],'出货',true);
+  return intent('setFixtureUse',[target.id],'获取物品',true);
  }
- if(target?.kind==='ground-item'&&!teacher&&!carrying&&!(p.seated&&target.action==='plunger'))return intent('takeGroundItem',[target.id],'拿取');
+ if(target?.kind==='ground-item'&&!teacher&&!carrying&&!(p.seated&&target.action==='plunger'))return intent('takeGroundItem',[target.id],s.map==='playground'?'拿起':'拿取');
  if(target?.kind==='cooler-item'&&!teacher&&!carrying){
   const id=target.id,open=s.coolerLids?.[Math.floor(id/3)]??s.coolerOpen;
-  return open&&s.coolerSlots?.[id]&&withinPickupReach(p,s.map,coolerPoint(id))?intent('takeCoolerItem',[id],'拿取'):null;
+  return open&&s.coolerSlots?.[id]&&withinPickupReach(p,s.map,coolerPoint(id))?intent('takeCoolerItem',[id],'拿起'):null;
  }
- if(target?.kind==='vending-food'&&!teacher&&!carrying&&target.ready)return intent('collectVendingFood',[target.id],'拿取');
+ if(target?.kind==='vending-food'&&!teacher&&!carrying&&target.ready)return intent('collectVendingFood',[target.id],'拿起');
  if(target?.kind==='surveillance'&&teacher)return target.installed?intent('viewSurveillance',[target.id],'查看监控'):target.ready?intent('deploySurveillance',[target.id],'启用监控'):null;
  if(carrying&&s.selected==='pen'&&p.seated)return p.officeChair?null:intent('togglePenMode',[],p.penWriting?'转笔':'写字');
  if(target?.kind==='rear-door')return !p.seated&&canOpenSchoolDoor(s.stage,s,doorId)&&reachesSchoolDoor(p,s,doorId)?intent('setDoorUse',target?.doorId?[true,false,doorId]:[true,false],'开门',true):null;

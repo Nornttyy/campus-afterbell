@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {radioAnchor,broadcastBeat,broadcastScale} from './campus-radio93.js?v=campus-337&rev=424';
+import {radioAnchor,broadcastBeat,broadcastScale} from './campus-radio93.js?v=campus-337&rev=425';
 export function mountSchoolRadio(parent,{rounded,mat}){
  const root=new T.Group(),speaker=new T.Group();
  // Keep the bracket flush with the wall. The housing scales about its
@@ -44,6 +44,11 @@ export function mountFieldRadio(parent,{box,rounded,mat,bakeStatic}){
  const panel=new T.Group();panel.name='pa-button';panel.position.z=.026;root.add(panel);
  rounded(metal,[0,0,0],[.24,.32,.13],.019,null,panel);
  const button=new T.Mesh(new T.CylinderGeometry(.061,.067,.042,16),mat('#c34c32'));button.rotation.x=Math.PI/2;button.position.z=.081;panel.add(button);
+ panel.userData.update=(state,dt)=>{
+  const pressing=state?.fixtureUse?.id==='radio';
+  button.position.z=T.MathUtils.damp(button.position.z,pressing ? .053:.081,24,dt);
+  button.material.color.set(state?.radio?'#ff8237':'#c34c32');
+ };
  // Bake the surrounding housing separately so only the switch receives input.
  root.remove(panel);bakeStatic(root);root.add(panel);return panel;
 }

@@ -26,7 +26,7 @@ test('the change button offers the complete set of unique bundled music tracks',
  }
  const a=radioAnchor('playground'),target={kind:'radio'},s={...state(),player:{x:a.x,z:a.z+.9},role:'student'};
  assert.deepEqual(interactionIntent(s,target,'E'),{method:'setFixtureUse',args:['radio'],label:'换歌',hold:true});
- assert.equal(interactionIntent({...s,radio:station},target,'E'),null);
+ assert.deepEqual(interactionIntent({...s,radio:station},target,'E'),interactionIntent(s,target,'E'));
  assert.equal(interactionIntent({...s,role:'teacher',radio:station},target,'Q').method,'changeRadio');
 });
 test('late joins, local mute, restoring the march and the shared beat follow the room clock',()=>{

@@ -6,6 +6,22 @@ import {HALL_DOORS} from './campus-ends.js?v=campus-101&rev=380';
 // Keep the track anchored to the door closest to the field board.
 const volume=(id,minX,maxX,minZ,maxZ,minY=0,maxY=2.2,extra={})=>Object.freeze({id,minX,maxX,minZ,maxZ,minY,maxY,...extra});
 const finite=(value,fallback)=>Number.isFinite(value)?value:fallback;
+export const CART=Object.freeze({half:.75,depth:.73,rim:.92,base:.37,floor:.488,lid:.116,tilt:.405});
+export const VEND_WELL=Object.freeze({offset:-.135,half:.172,low:.201,high:.548,depth:.323});
+// The west-side machines face +X. Walkers meet the full footprint but
+// loose goods can pass through the actual mouth in the front panel.
+function vendingCabinet(v){
+ const {offset,half,low,high,depth}=VEND_WELL;
+ const x=v.x+v.depth/2,back=x-depth,z=v.z-offset,l=v.z-v.width/2,r=v.z+v.width/2;
+ const itemVolumes=Object.freeze([
+  volume(v.id+'-rear',x-v.depth,back,l,r,0,v.height),
+  volume(v.id+'-base',back,x,l,r,0,low+.02),
+  volume(v.id+'-shelf',back,x,l,r,high-.018,v.height),
+  volume(v.id+'-left',back,x,l,z-half+.012,low+.02,high-.018),
+  volume(v.id+'-right',back,x,z+half-.012,r,low+.02,high-.018)
+ ]);
+ return volume(v.id,x-v.depth,x,l,r,0,v.height,{kind:'vending',itemVolumes});
+}
 export function createPlaygroundLayout(options={}){
  const [rearDoor,frontDoor]=HALL_DOORS;
  const maxX=finite(options.maxX,7.20),anchorZ=finite(options.entranceZ,frontDoor.center);
@@ -23,7 +39,7 @@ export function createPlaygroundLayout(options={}){
  const [rear,entrance]=entrances;
  const laneCount=4,laneWidth=1.00,outerRadius=width/2-2.35,innerRadius=outerRadius-laneCount*laneWidth;
  const straightHalf=length/2-2.35-outerRadius;
- const track=Object.freeze({cx,cz,outerRadius,innerRadius,straightHalf,laneCount,laneWidth,lineWidth:.07,runout:Math.min(8,outerRadius*.36)});
+ const track=Object.freeze({cx,cz,outerRadius,innerRadius,straightHalf,laneCount,laneWidth,lineWidth:.07,runout:cz-straightHalf-minZ});
  // In first-detail/0360 the near row spans three gaps of roughly half
  // a post height each. 0440, 0490 and 0540 show four separate stair
  // runs, with grass between the ends instead of wraparound corners.
@@ -56,10 +72,10 @@ export function createPlaygroundLayout(options={}){
  const board=Object.freeze({id:'playground-teacher-board',x:cx,z:boardZ,y:1.39,width:5.42,height:1.46,faceOffset:.061,yaw:0,
   writePosition:Object.freeze({x:cx,z:boardZ+.79,y:0,yaw:Math.PI})});
  const vending=Array.from({length:3},(_,i)=>Object.freeze({id:'playground-vending-'+i,x:minX+.52,z:cz-straightHalf*.72+i*straightHalf*.72,yaw:Math.PI/2,width:1.04,height:1.86,depth:.64}));
- const cooler=Object.freeze({x:vending[0].x+.29,z:(vending[0].z+vending[1].z)/2,yaw:vending[0].yaw});
- // The bars ran along the east fence. The station occupies its far left end.
+ const cooler=Object.freeze({x:vending[0].x+.29,z:(vending[0].z+vending[1].z)/2,yaw:vending[0].yaw,hinge:-1});
+ // The two carts at the supply sign fold to the same side.
  const stationZ=minZ+4.45;
- const coolers=Object.freeze([cooler,...[-1.78,1.78].map(offset=>Object.freeze({x:maxX-1.18,z:stationZ+offset,yaw:-Math.PI/2}))]);
+ const coolers=Object.freeze([cooler,...[-1.78,1.78].map(offset=>Object.freeze({x:maxX-1.18,z:stationZ+offset,yaw:-Math.PI/2,hinge:1}))]);
  const supplySign=Object.freeze({x:maxX-.084,z:stationZ,y:1.57,width:4.05,height:1.18,yaw:-Math.PI/2});
  // The gate is visible beside the inner sign at 05:10 and 09:30.
  // Leave a direct sightline down the full width of the doorway.
@@ -82,10 +98,10 @@ export function createPlaygroundLayout(options={}){
   const centerY=bottom+(notice.height+.12)/2;
   notices[i]=Object.freeze({...notice,bottom,centerY,postHeight:bottom+notice.height+.12});
  }
- // Beyond the bend, on the paved strip. Leave room for a pupil to stand at
- // the switch without stepping back into lane four.
- const trackEnd=cz-straightHalf-outerRadius;
- const speaker=Object.freeze({x:cx,z:minZ+(trackEnd-minZ)*.45,y:1.18,poleHeight:5.1,yaw:0});
+ // The switch origin sits 10.5 cm in front of the steel shaft. Place the
+ // foot on the grass, 1.87 m inside the north kerb at regulation size.
+ const kerb=cz-straightHalf-innerRadius;
+ const speaker=Object.freeze({x:cx,z:kerb+Math.min(1.87,innerRadius*.4)+.105,y:1.18,poleHeight:5.1,yaw:0});
  const bars=[];
  const colliders=[
   volume(board.id,board.x-board.width/2-.05,board.x+board.width/2+.05,board.z-.06,board.z+.06,board.y-board.height/2-.05,board.y+board.height/2+.05),
@@ -102,8 +118,8 @@ export function createPlaygroundLayout(options={}){
   volume('playground-east-wall-b',maxX,maxX+.15,entrance.maxZ,maxZ),
   ...stageParts.map(s=>volume(s.id,s.x-s.width/2,s.x+s.width/2,s.z-s.depth/2,s.z+s.depth/2,s.bottom,s.top,{walkable:true,kind:'step'})),
   ...posts.map(p=>volume('playground-post-'+p.id,p.x-p.radius,p.x+p.radius,p.z-p.radius,p.z+p.radius,p.y,p.y+p.height,{kind:'post'})),
-  ...vending.map(v=>volume(v.id,v.x-v.depth/2,v.x+v.depth/2,v.z-v.width/2,v.z+v.width/2,0,v.height,{kind:'vending'})),
-  ...coolers.map((c,i)=>volume(i?'station-cart-'+i:'ice-cream-cart',c.x-.365,c.x+.365,c.z-.75,c.z+.75,.22,.97)),
+  ...vending.map(vendingCabinet),
+  ...coolers.map((c,i)=>volume(i?'station-cart-'+i:'ice-cream-cart',c.x-CART.depth/2,c.x+CART.depth/2,c.z-CART.half,c.z+CART.half,.22,CART.rim)),
   ...notices.flatMap(n=>[
    volume(n.id,n.x-.06,n.x+.06,n.z-n.width/2-.06,n.z+n.width/2+.06,n.bottom,n.postHeight+.08,{kind:'notice',crawlUnder:true}),
    ...[-1,1].map(side=>{
@@ -117,9 +133,9 @@ export function createPlaygroundLayout(options={}){
 // Shared points on the front of the cabinet, in metres. Picking and reach
 // checks use the same points for every orientation of the cabinet.
 export function vendingPoint(machine,part){
- const button=part==='button',side=button?machine.width/2-.155:-.11;
- const front=machine.depth/2+(button ? .085 : .42),sin=Math.sin(machine.yaw),cos=Math.cos(machine.yaw);
- return {x:machine.x+cos*side+sin*front,y:button ? 1.19 : .008,z:machine.z-sin*side+cos*front};
+ const button=part==='button',outlet=part==='outlet',side=button?machine.width/2-.155:VEND_WELL.offset;
+ const front=machine.depth/2+(button ? .085 : outlet ? -.055 : .55),sin=Math.sin(machine.yaw),cos=Math.cos(machine.yaw);
+ return {x:machine.x+cos*side+sin*front,y:button ? 1.19 : outlet ? .368 : .008,z:machine.z-sin*side+cos*front};
 }
 export function canReachVending(actor,machine,part){
  const point=vendingPoint(machine,part),dx=actor.x-machine.x,dz=actor.z-machine.z;
@@ -145,18 +161,6 @@ export const PLAYGROUND_SEATS=Object.freeze([5.8,4.5,3.2,1.9,.6,-.7].flatMap((z,
  const id=row*4+col;
  return Object.freeze({id,row,col,x,z,deskX:x,deskZ:z,yaw:0,map:'playground',pattern:'outdoor-standing',standing:true,hideBook:true,hidePen:true});
 })));
-export function practiceHurdles(seed=0,layout=PLAYGROUND_LAYOUT){
- const {track}=layout,side=(seed&1)?1:-1;
- const z=track.cz+side*(track.straightHalf+track.outerRadius*.65);
- const offset=((seed>>>1)%3-1)*1.15;
- return [-1,0,1].map((i)=>({x:track.cx+offset+i*3.2,z,width:1.85,height:.78}));
-}
-export function hurdleSolids(seed){
- return practiceHurdles(seed).flatMap((h,i)=>[
-  volume('practice-bar-'+i,h.x-h.width/2,h.x+h.width/2,h.z-.035,h.z+.035,h.height-.07,h.height),
-  ...[-1,1].map(sign=>{const x=h.x+sign*(h.width/2-.07);return volume('practice-stand-'+i+'-'+sign,x-.07,x+.07,h.z-.16,h.z+.16,0,h.height);})
- ]);
-}
 export function onRunningTrack(x,z,track=PLAYGROUND_LAYOUT.track){
  const r=Math.hypot(x-track.cx,Math.max(0,Math.abs(z-track.cz)-track.straightHalf));
  const west=track.cx-x,along=track.cz-z-track.straightHalf;

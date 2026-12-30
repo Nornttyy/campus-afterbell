@@ -1,7 +1,7 @@
 import {isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
 import {World, SAPBroadphase, ObjectCollisionMatrix, Body, Vec3, Box, Sphere, Cylinder, Quaternion, Plane} from './vendor/cannon-es-0.20.0.min.js';
-import {projectileVolumes} from './smoke-physics.js?v=campus-334&rev=424';
-import {mapBounds, mapKind, PODIUM, CLASS_TURN, turnedClass, floorTiles} from './classroom-layout.js?v=campus-334&rev=424';
+import {projectileVolumes} from './smoke-physics.js?v=campus-334&rev=425';
+import {mapBounds, mapKind, PODIUM, CLASS_TURN, turnedClass, floorTiles} from './classroom-layout.js?v=campus-334&rev=425';
 import {BUS,busPropDeck} from './bus-layout86.js?v=campus-299&rev=424';
 import {BASIN} from './pool-layout.js?v=campus-117&rev=180';
 
@@ -124,7 +124,10 @@ function addItem(state,item,extent){
  body.quaternion.vmult(body.anchorOffset,offset);body.position.set(item.x+offset.x,item.y+offset.y,item.z+offset.z);
  body.velocity.set(item.vx||0,item.vy||0,item.vz||0);
  const speed=Math.hypot(body.velocity.x,body.velocity.z);
- if(speed)body.angularVelocity.set(Math.cos(item.yaw)*speed*3,speed*.7,Math.sin(item.yaw)*speed*2.4);
+ // The dispenser slides goods off a shelf with very little spin. A
+ // hand throw here would flip the longest packets into the lower lip.
+ const spin=item.origin?.startsWith('playground-vending-')?speed*.14:speed;
+ if(spin)body.angularVelocity.set(Math.cos(item.yaw)*spin*3,spin*.7,Math.sin(item.yaw)*spin*2.4);
  state.world.addBody(body);state.items.set(item,body);
 }
 export function simulateLooseItems(round,delta,extent){

@@ -32,9 +32,9 @@ test('an off-centre impact transfers motion between two loose bodies',()=>{
  assert.ok(Math.abs(target.rotation[2])>.04,'the can should rotate as it rolls');
  assert.ok(Math.abs(Math.hypot(...target.rotation)-1)<1e-5);
 });
-test('two seconds on the vending switch always dispenses a new collectible, even beyond thirty on the floor',()=>{
+test('one second on the vending switch always dispenses a new collectible, even beyond thirty on the floor',()=>{
  const r=field(),v=PLAYGROUND_LAYOUT.vending[0];Object.assign(r.player,{x:v.x+1.16,z:v.z});
- for(let i=0;i<34;i++){assert.ok(r.setFixtureUse(v.id));r._advanceFixtures(2);}
+ for(let i=0;i<34;i++){assert.ok(r.setFixtureUse(v.id));r._advanceFixtures(1);}
  assert.equal(r.groundItems.size,34);assert.equal(new Set(r.groundItems.keys()).size,34);
  const choices=new Set();for(let i=0;i<1000;i++){r._random=()=>i/1000;choices.add(nextSnack(r));}
  for(const k of ['flash','smoke','banana','chips','drink','noodles','burger'])assert.ok(choices.has(k),k);
