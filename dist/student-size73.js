@@ -285,7 +285,9 @@ export function createStudentSize(group,model,bones,variant){
     save(bones.Head);bones.Head.quaternion.copy(bones.Head.parent.getWorldQuaternion(Q()).invert().multiply(headRotation));bones.Head.updateWorldMatrix(false,true);
    }
    for(const side of ['Left','Right']){
-    if(restraint==='free'){
+    // The prone rig has already planted each toe in floor coordinates.
+    // Reusing the pre-scale ankle height would float the shorter shoe.
+    if(restraint==='free'&&!crawling){
      const foot=support[side+'Foot'],target=foot.position.clone();target.x*=factor;target.z*=factor;
      let footRoll=0;
      if(chairBlend>.001){

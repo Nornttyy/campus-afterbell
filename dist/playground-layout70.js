@@ -1,4 +1,4 @@
-import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
+import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=424';
 import {HALL_DOORS} from './campus-ends.js?v=campus-101&rev=380';
 // Observed layout: research70 first-detail 0300/0310/0320/0340/0540/0570.
 // Reconstructed from the track/character/stage ratios in 0300, 0310, 0340
@@ -78,7 +78,7 @@ export function createPlaygroundLayout(options={}){
  notices.push(Object.freeze({id:'playground-supply-cover',x:maxX-2.90,z:stationZ,yaw:-Math.PI/2,width:4.85,height:1.20}));
  // Share the same framed panel dimensions with the renderer and collision.
  for(const [i,notice] of notices.entries()){
-  const bottom=CRAWL_TUNING.bodyMaxY+.02;
+  const bottom=CRAWL_TUNING.clearance;
   const centerY=bottom+(notice.height+.12)/2;
   notices[i]=Object.freeze({...notice,bottom,centerY,postHeight:bottom+notice.height+.12});
  }

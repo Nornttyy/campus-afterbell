@@ -1,3 +1,4 @@
+import {CRAWL_TUNING,fitsCrawlHeight} from './crawl-profile.js?v=campus-83&rev=424';
 import {buildPlan,toiletDynamicSolids,stallFrontZ,stallPoint} from './toilet-layout70.js?v=campus-299&rev=390';
 // The station stays in lift coordinates. The two saloons occupy the same x/z
 // footprint, so a position on the coach includes its deck.
@@ -23,7 +24,7 @@ export const BUS=Object.freeze({
   {...rect(5.21,cab.minX,-15.62,-14.45),rise:1,treads:9},
   {...rect(-4.61,-1.60,-12.15,-10.99),rise:-1,treads:9}
  ],
- table:{x:3.06,z:-13.28,size:1.78,top:.875,thickness:.112,chairDistance:1.23},
+ table:{x:3.06,z:-13.28,size:1.78,top:.875,thickness:.875-CRAWL_TUNING.clearance,chairDistance:1.23},
  // The cabinet and cone must clear the ceiling cove even at full beat.
  speaker:{x:-1.80,y:2.61,z:-15.71,yaw:0},
  low:.70, high:3.28, stationDoor:Object.freeze({x:7.18,minZ:-6.04,maxZ:-4.44}), driver:{x:12.29,z:-14.18,yaw:-Math.PI/2,pitch:0},
@@ -271,7 +272,7 @@ export function busBlocked(x,z,r=.18,deck=0,ctx={},crawling=false,ox,oz){
  if(!deck&&passengerDoorBlocks(ctx)&&x>9.12-r&&x<10.99+r&&Math.abs(z-body.maxZ)<r+.06)return true;
  if(!deck&&(ctx.furnitureDynamicSolids??closedRestroom).some(s=>touches(s,x,z,r)))return true;
  if(chairBlocks(x,z,r,deck,ox,oz))return true;
- return decks[deck===1?1:0].some(s=>!(crawling&&s.id.startsWith('upper-table-'))&&touches(s,x,z,r));
+ return decks[deck===1?1:0].some(s=>!(crawling&&s.id==='upper-table-center'&&fitsCrawlHeight(BUS.table.top-BUS.table.thickness))&&touches(s,x,z,r));
 }
 // Restrict the original sight samples to the section of the segment inside
 // each wall's bounds. Keep the exact i / n lattice: narrow gaps and door

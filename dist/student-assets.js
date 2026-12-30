@@ -6,12 +6,12 @@ import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-300
 import {fitRestingHands} from './student-rest-hands184.js?v=campus-334&rev=395';
 import {useViewHandShadows} from './view-hand-shading318.js?v=campus-318&rev=385';
 import {useStudentHandSkin,useTeacherWristSkin} from './first-person-skin112.js?v=campus-281&rev=281';
-import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=420';
+import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=424';
 import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
 import {servingFrames} from './serving-pose206.js?v=campus-206&rev=206';
 import {setHeldDish} from './hotpot-food94.js?v=campus-94&rev=206';
-import {createStudentSize} from './student-size73.js?v=campus-300&rev=414';
-import {createFacialEffects} from './facial-effects64.js?v=campus-300&rev=412';
+import {createStudentSize} from './student-size73.js?v=campus-300&rev=424';
+import {createFacialEffects} from './facial-effects64.js?v=campus-300&rev=424';
 import {requireModelBudget} from './model-budget64.js';
 import {WRITING_PROPS} from './writing-props58.js?v=campus-83';
 import {WRITING_GRIPS,PAGE_GRIPS} from './writing-grips58.js?v=campus-83&rev=200';
@@ -19,15 +19,15 @@ import {THIRD_PALM_PROFILES} from './third-palm-profiles55.js?v=campus-83';
 import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-337&rev=395';
 import {createCapturePose} from './capture-poses.js?v=campus-83&rev=395';
 import {createToiletSeatPose} from './toilet-seat78.js?v=campus-334&rev=395';
-import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-334&rev=395';
+import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-334&rev=424';
 import {createBedPose} from './bed-pose78.js?v=campus-334&rev=395';
-import {createMapActivityPose} from './map-activity-pose77.js?v=campus-334&rev=420';
+import {createMapActivityPose} from './map-activity-pose77.js?v=campus-334&rev=424';
 import * as T from './vendor/three.module.js';
-import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-334&rev=412';
+import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-334&rev=424';
 import {propContact} from './prop-assets.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-270&rev=270';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=420';
-import {createCrawlPose} from './crawl-pose.js?v=campus-334&rev=395';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=424';
+import {createCrawlPose} from './crawl-pose.js?v=campus-334&rev=424';
 import {createStudentGestures} from './student-gestures.js?v=campus-334&rev=412';
 import {createSeatedHandClearance} from './seated-hand-clearance.js?v=campus-249&rev=249';
 import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-300&rev=406';
@@ -35,7 +35,7 @@ import {createSchoolPen,SCHOOL_PEN,createPenFingerContact,penTwirlQuaternion} fr
 import {createStudentFaceShape} from './student-face-shape75.js?v=campus-285&rev=285';
 import {createStudentEyes} from './student-eyes56.js?v=campus-297&rev=349';
 import {createStudyBook,writingPageY} from './study-book58.js?v=campus-281&rev=412';
-import {NORMAL_WALK_SPEEDS,normalWalkCycleRate} from './movement55.js?v=campus-299&rev=380';
+import {NORMAL_WALK_SPEEDS,normalWalkCycleRate} from './movement55.js?v=campus-299&rev=424';
 import {writingStroke,thirdPersonPenTime} from './study-motion64.js?v=campus-280&rev=280';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 export const STUDENT_ASSETS=Object.freeze({
@@ -400,6 +400,9 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
   const alpha=reset||span===0?1:mouseTurn?Math.min(1,dt*12/span):1-Math.exp(-16*dt);
   headLook.yaw+=difference*alpha;headLook.pitch=T.MathUtils.lerp(headLook.pitch,pitch,alpha);
   if(study==='reading')headLook.pitch=Math.min(headLook.pitch,pagePitch+.05);
+  const prone=crawling&&!isSeated&&captivity==='free';
+  const neckPitch=prone?T.MathUtils.clamp(headLook.pitch*.16,-.165,.105):headLook.pitch;
+  const neckYaw=prone?T.MathUtils.clamp(headLook.yaw,-.33,.33):headLook.yaw;
   const character=group.getWorldQuaternion(new T.Quaternion());
   // Each upper joint shares the inclination from the collar. The writer
   // looks a little across the page towards the nib in the right hand.
@@ -408,7 +411,7 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
    const bone=bones[name];if(!bone)continue;
    headLookSaved.set(bone,bone.quaternion.clone());
    const writing=study==='writing',parent=bone.parent.getWorldQuaternion(new T.Quaternion());
-   const turn=new T.Quaternion().setFromEuler(new T.Euler(headLook.pitch*weight,(headLook.yaw-(writing?.16:0))*weight,(writing?.10:0)*weight,'YXZ'));
+   const turn=new T.Quaternion().setFromEuler(new T.Euler(neckPitch*weight,(neckYaw-(writing?.16:0))*weight,(writing?.10:0)*weight,'YXZ'));
    turn.premultiply(character).multiply(character.clone().invert());
    bone.quaternion.premultiply(parent.clone().invert().multiply(turn).multiply(parent));
   }
@@ -522,7 +525,7 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
   clearWritingTransition();
   const writingTip=poseWritingStroke(studyTime,captivity==='free'&&hasDesk&&isSeated&&(mood==='writing'||writingPen));
   if(pageGripWeight>.0001)for(const [joint,rotation] of pageGrip){saveThrowBone(joint);joint.quaternion.multiply(gripTurn.identity().slerp(rotation,pageGripWeight));}
-  poseThrow(dt,reset);poseWholeGrip(itemKind,dt,reset,captivity==='free'&&Boolean(foods[itemKind]?.userData.propAsset)&&(held||(weights.Snack||0)>.01));posePenTwirl(dt,reset,heldPen&&!writingPen&&captivity==='free');crawlPose.apply({active:crawling&&!isSeated&&captivity==='free',time:t,dt,speed:moving,reset});
+  poseThrow(dt,reset);poseWholeGrip(itemKind,dt,reset,captivity==='free'&&Boolean(foods[itemKind]?.userData.propAsset)&&(held||(weights.Snack||0)>.01));posePenTwirl(dt,reset,heldPen&&!writingPen&&captivity==='free');crawlPose.apply({active:crawling&&!isSeated&&captivity==='free',time:t,dt,speed:moving,backwards,reset});
   activeDesk=isSeated&&captivity==='free'&&!held&&!heldPen&&!bookPose.active&&!mapActivity&&!seatDrawerOpen&&!onBed&&['resting','listening','computer-idle'].includes(mood)?restDesk:null;
   // A spinning pen only occupies the right hand. Keep the left on the
   // existing desk without applying the two-arm idle lean to the pen arm.

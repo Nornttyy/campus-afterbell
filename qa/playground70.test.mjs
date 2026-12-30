@@ -1,3 +1,4 @@
+import {CRAWL_TUNING} from '../dist/crawl-profile.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.module.js';
@@ -72,7 +73,7 @@ test('students can crawl through the entire open span but not through its posts'
  assert.ok(n.width>3.5);
  const panel=PLAYGROUND_LAYOUT.colliders.find(c=>c.id===n.id);
  assert.ok(Math.abs(panel.minY-(n.centerY-(n.height+.12)/2))<1e-8);
- assert.ok(Math.abs(panel.minY-.94)<1e-7);
+ assert.ok(Math.abs(panel.minY-(CRAWL_TUNING.bodyMaxY+.02))<1e-7);
  assert.ok(cross(n.z,false)<n.x);
  assert.ok(cross(n.z,true)>n.x+.48);
  assert.ok(cross(n.z+n.width/2-.08,true)<n.x);

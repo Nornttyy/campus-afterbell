@@ -15,7 +15,7 @@ import {writingStroke} from './study-motion64.js?v=campus-280&rev=280';
 import {createSchoolPen,SCHOOL_PEN,penTwirlQuaternion} from './pen-motion.js?v=campus-117&rev=191';
 import {createHandSupport} from './hand-support55.js?v=campus-83';
 import * as THREE from './vendor/three.module.js';
-import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
+import {crawlWrist} from './crawl-profile.js?v=campus-83&rev=424';
 import {clonePropAsset,propContact} from './prop-assets.js?v=campus-83';
 import {createFirstPersonHandMotion,sampleFoodGesture,fitFirstPersonSurface,firstPersonBookContacts} from './first-person-hand-motion.js?v=campus-281&rev=412';
 import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-334&rev=395';
@@ -608,7 +608,7 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
   let penWriteBlend=0,penAge=0,bookBlend=0,drawerBlend=0,lapBlend=0,lowCarry=0,previousHandPositions=null,previousFood=null;
   const rest=[v(-.18,-.525,-.28),v(.18,-.525,-.28)],drawer=[v(-.23,-.68,-.30),v(.18,-.68,-.30)];
   const ease=(x,a=0,b=1)=>THREE.MathUtils.smoothstep(x,a,b);
-  function updatePose(time,{action='snack',holding:usePressed=false,eating:effectiveEating=null,carrying=usePressed,progress=0,alert=0,seated=true,crouched=false,caught=false,freeLook=false,viewPitch=.08,throwAge=Infinity,computer=false,typing=false,office=false,movement=0,walkPhase=0,crawlBlend=0,penWriting=false,examPen=null,mealDish=null,bookAmount=0,answerCard=false,trayFood=null,drawer:drawerContact=null,drawerOpen=false,drawerAmount=drawerOpen?1:0,eyeHeight=1.43,deskSurface=true,coachSeat=null,animationPose=null}={}){
+  function updatePose(time,{action='snack',holding:usePressed=false,eating:effectiveEating=null,carrying=usePressed,progress=0,alert=0,seated=true,crouched=false,caught=false,freeLook=false,viewPitch=.08,throwAge=Infinity,computer=false,typing=false,office=false,movement=0,walkPhase=0,crawlBlend=0,crawlPhase=null,penWriting=false,examPen=null,mealDish=null,bookAmount=0,answerCard=false,trayFood=null,drawer:drawerContact=null,drawerOpen=false,drawerAmount=drawerOpen?1:0,eyeHeight=1.43,deskSurface=true,coachSeat=null,animationPose=null}={}){
     const holding=usePressed&&action!=='phone';
     if(carrying&&(action==='hotpotPlate'||action==='hotpotBite')){
       setHeldDish(props[action],mealDish);
@@ -839,9 +839,11 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
         const hand=arm.hand.group,before=hand.matrix.clone();hand.updateMatrix();before.copy(hand.matrix);
         const beat=Math.sin(phase+(i?Math.PI:0)),empty=extension<.01||(i===1&&active!=='phone');
         if(crawl>.001&&empty){
-          hand.position.lerp(v(i?.22:-.22,.04-CRAWL_TUNING.eyeHeight+Math.max(0,beat)*.023*stride,-.93+beat*.045*stride),crawl);
-          hand.quaternion.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI/2+beat*.065*stride,0,i?.09:-.09)),crawl);
-          arm.hand.setCurl(THREE.MathUtils.lerp(.18,.12+Math.max(0,beat)*.10*stride,crawl));
+          const w=crawlWrist(i?1:-1,Number.isFinite(crawlPhase)?crawlPhase:phase/(2*Math.PI),stride);
+          hand.position.lerp(v(w.x,w.y,w.z),crawl);
+          hand.quaternion.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(w.pitch,w.roll,i?.06:-.06)),crawl);
+          arm.hand.setCurl(THREE.MathUtils.lerp(.18,w.curl,crawl));
+          if(!authored)arm.hand.layFlat?.(w.flat*crawl);
         }
         const amplitude=stride*(1-crawl)*(empty?1:.20),side=i?1:-1;
         if(empty&&crawl<1)hand.quaternion.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(-.12,side*1.18,side*.14)),stride*(1-crawl));
@@ -1065,6 +1067,12 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
     if(authored){
       if(!twirlingOnFoot)applyAuthored(carrying?1:clamp(Number(animationPose.weight)||0,0,1));
       group.userData.authoredAnimation=true;
+      // Open the supporting fingers against the floor. A carried item,
+      // including the right-hand pen, always keeps its own fitted grip.
+      if(crouched&&animationPose.clipId?.startsWith('student-crawl')){
+        if(animationPose.left.flat&&(!engaged||active==='pen'))arms[0].hand.layFlat?.(animationPose.left.flat);
+        if(animationPose.right.flat&&(!engaged||active!=='pen'&&active!=='phone'))arms[1].hand.layFlat?.(animationPose.right.flat);
+      }
     }
     const studyPen=active==='pen';
     const pouring=active==='hotpotPlate'&&holding;
@@ -1072,14 +1080,16 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
       const left=arms[0].hand,hand=left.group,prop=props[active];
       const edible=FOOD_ITEM_KINDS.includes(active)&&active!=='foodWaste'&&active!=='hotpotPlate';
       const restY=seated&&deskSurface?(drawerContact?.floor??.659)-eyeHeight-.045:
-        crouched?-.18:seated?-.70:-.90;
+        crouched?-.135:seated?-.70:-.90;
       const bite=edible?foodPose.reach:0,stroke=edible?.77*foodPose.bob:0;
       const fallbackSwing=!authored&&!seated&&!crouched?movement*Math.sin(walkPhase)*(1-bite):0;
-      const target=v(-.20,restY+.012*bite+stroke+.014*fallbackSwing,-.23+.028*fallbackSwing);
+      // Only the free hand plants. The other wrist clears the floor,
+      // keeping the complete grip and prop together during a crawl.
+      const target=v(-.20,restY+.012*bite+stroke+.014*fallbackSwing,(crouched?-.344+.10*bite:-.23)+.028*fallbackSwing);
       group.updateMatrix();
       // While walking both wrists keep the authored swing. All other carrying
       // uses one low wrist frame. Only the fitted contacts depend on the item.
-      const weight=authored?bite:1;
+      const weight=authored&&!crouched?bite:1;
       if(weight>0){
         hand.position.lerp(target.applyMatrix4(group.matrix.clone().invert()),weight);
         lowHandRotation.copy(group.quaternion).invert().multiply(packetPalm);
@@ -1087,11 +1097,11 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
       }
       // The standing idle clip points the relaxed hand down. Give a carried
       // item its fitted wrist, keeping locomotion translations.
-      if(studentView?.carryPalm&&hand.userData.viewHand===317&&!crouched&&!caught&&!pouring&&!eating){
+      if(studentView?.carryPalm&&hand.userData.viewHand===317&&!caught&&!pouring&&!eating){
         hand.quaternion.copy(group.quaternion).invert();
         // Bring the grip in towards the chest when on foot. Retain the
         // player's authored walking displacement and the original hand scale.
-        if(!seated&&(active==='smoke'||active==='flash')){
+        if(!seated&&!crouched&&(active==='smoke'||active==='flash')){
           hand.position.add(liftLocal.copy(canisterLift).applyQuaternion(hand.quaternion));
         }
         hand.quaternion.multiply(studentView.wristFor(active,seated));

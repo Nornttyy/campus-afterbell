@@ -1,3 +1,4 @@
+import {crawlWrist} from './crawl-profile.js?v=campus-83&rev=424';
 import {Euler,Quaternion} from './vendor/three.module.js';
 import {STUDENT_VIEW_HEIGHT,TEACHER_VIEW_HEIGHT} from './camera-height58.js?v=campus-83&rev=372';
 import {HAND_ANIMATION_MAX_BYTES,validateHandAnimationDocument,sampleHandAnimationClip} from './hand-animation-data59.js?v=campus-111';
@@ -92,6 +93,19 @@ function placeStandingWrists(pose,id,character){
   }
  }
 }
+// Mount the published hands at the new floor plane in gameplay only.
+// Retain authored finger overrides, lateral offsets and wrist splay.
+// Local animation documents and editor previews stay in their own space.
+function placeCrawlingWrists(pose,id,state){
+ const moving=id==='student-crawl';
+ for(const [key,sign] of [['left',-1],['right',1]]){
+  const h=pose[key],w=crawlWrist(sign,state.crawlPhase,moving?state.movement:0);
+  h.position[0]+=w.x-sign*.26;
+  h.position[1]=w.y;h.position[2]=w.z;
+  h.rotation[0]=w.pitch;h.rotation[1]=w.roll;h.curl=w.curl;h.flat=w.flat;
+  h.quaternion=idleRotation.setFromEuler(idleEuler.fromArray(h.rotation)).toArray();
+ }
+}
 export function createHandAnimationRuntime({storage=defaultStorage(),eventTarget=defaultEvents(),fadeDuration=.14,fallbackDocument=null,bodyRelativeStanding=false}={}){
  // Published clips are a read-only game default. An explicitly saved local
  // document still owns its entire clip selection; never overwrite drafts.
@@ -112,7 +126,11 @@ export function createHandAnimationRuntime({storage=defaultStorage(),eventTarget
    if(!activeClip||weight<=0){if(!clip)reset();lastTime=now;return null;}
    const sampleTime=activeClip.loop?clipTime%activeClip.duration:Math.min(clipTime,activeClip.duration);
    let sampled=sampleHandAnimationClip(activeClip,sampleTime);
-   if(bodyRelativeStanding)placeStandingWrists(sampled,activeId,state.character);
+   if(bodyRelativeStanding){
+    if(document===fallback&&activeId.startsWith('student-crawl')&&Number.isFinite(state.crawlPhase))
+     placeCrawlingWrists(sampled,activeId,state);
+    else placeStandingWrists(sampled,activeId,state.character);
+   }
    if(transitionPose){const duration=Math.max(.001,fadeDuration);sampled=sampleHandAnimationClip({duration,easing:'smoothstep',keyframes:[{time:0,...transitionPose},{time:duration,...sampled}]},transitionAge);transitionAge+=dt;if(transitionAge>=duration)transitionPose=null;}
    lastPose=sampled;return{...sampled,weight,source:'runtime',clipId:activeId};
   },

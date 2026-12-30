@@ -1,11 +1,11 @@
-import {POT_MOUTH,POUR_PROFILE} from './hotpot-rules94.js?v=campus-334&rev=420';
+import {POT_MOUTH,POUR_PROFILE} from './hotpot-rules94.js?v=campus-334&rev=424';
 import {hotpotFood,setDish} from './hotpot-food94.js?v=campus-94&rev=206';
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 
-import {CORRIDOR,ROLE_LOCKER} from './classroom-layout.js?v=campus-334&rev=420';
-import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=390';
-export {HOTPOT_TABLE_SIZE,HOTPOT_TABLE_HEIGHT,HOTPOT_TABLES,HOTPOT_SEATS,HOTPOT_SCREENS,HOTPOT_SOLIDS} from './hotpot-layout70.js?v=campus-298&rev=390';
+import {CORRIDOR,ROLE_LOCKER} from './classroom-layout.js?v=campus-334&rev=424';
+import {diningPlanForSeats,HOTPOT_BRACE,diningBrace} from './hotpot-layout70.js?v=campus-298&rev=424';
+export {HOTPOT_TABLE_SIZE,HOTPOT_TABLE_HEIGHT,HOTPOT_TABLES,HOTPOT_SEATS,HOTPOT_SCREENS,HOTPOT_SOLIDS} from './hotpot-layout70.js?v=campus-298&rev=424';
 // Trace each joinery section around the cut corners. The top's UVs are
 // distances from its centre in metres. Uprights carry the grain lengthwise.
 function moulding(w,d,cut,profile,upright=false){
@@ -200,6 +200,9 @@ export function createHotpotRoom({daylight,parent,box,mat,texture,bakeStatic,fin
  }
  // One stepped plinth and a flared, chamfered column. Preserve the original
  // foot, knee clearance and apron heights on both dining layouts.
+ const brace=ownGeometry(moulding(HOTPOT_BRACE.width,HOTPOT_BRACE.depth,.008,[
+  [HOTPOT_BRACE.bottom,.006,.58],[HOTPOT_BRACE.bottom+.008,0,.75],[HOTPOT_BRACE.top,0,.54]
+ ],true));
  const footGeo=ownGeometry(moulding(1.416,1.416,.243,[
   [.003,.054,.34],[.026,.054,.46],[.032,.016,.61],[.041,0,.77],[.079,0,1],
   [.091,.009,.98],[.111,.043,.94],[.119,.095,.77],[.119,.15,.58]
@@ -223,6 +226,10 @@ export function createHotpotRoom({daylight,parent,box,mat,texture,bakeStatic,fin
   const shade=render(shades.get(t.size),shadeMaterial,[t.x,.003,t.z]);shade.castShadow=shade.receiveShadow=false;
   const table=new T.Group();table.name='hotpot-table-'+t.id;table.position.set(t.x,0,t.z);fixed.add(table);
   render(tops.get(t.size),wood,[0,0,0],table);
+  for(let side=0;side<t.sides;side++){
+   const p=diningBrace(t.size,t.sides,side);
+   render(brace,pedestal,[p.x,0,p.z],table,[0,p.angle,0]);
+  }
   const scale=t.centreScale;
   for(const geometry of [footGeo,neckGeo,capGeo])render(geometry,pedestal,[0,0,0],table).scale.set(scale,1,scale);
   const pot=new T.Group();pot.name='hotpot-pot-'+t.id;pot.position.y=.875;pot.scale.set(scale,1,scale);table.add(pot);

@@ -10,7 +10,9 @@ export const SHADED_FACE_ALPHA=.96;
 // building's shadow. Use the same world-space footprint on both quality levels.
 // One batch for the whole room, with no extra depth texture or per-frame rays.
 export function createSurfaceContacts(seats,posts=0){
- const capacity=4*seats+2+posts;
+ // A prone student adds two planted palms and a torso to the normal
+ // shoe pair. The two local palms share this same room draw call.
+ const capacity=7*seats+4+posts;
  const geometry=new PlaneGeometry(2,2).rotateX(-Math.PI/2);
  const softness=new InstancedBufferAttribute(new Float32Array(capacity*2),2);
  geometry.setAttribute('falloff',softness.setUsage(DynamicDrawUsage));
@@ -66,10 +68,28 @@ export function createSurfaceContacts(seats,posts=0){
   const pad=outdoor?size*1.13:size;
   add(foot.x,floor+(outdoor?.011:.005),foot.z,yaw,.147*pad,.216*pad,(outdoor?.62:.49)*fade);
  }
- function actor(bones,floor,yaw,teacher=false,outdoor=false){
+ function palm(wrist,floor,yaw,outdoor=false,local=false){
+  if(!wrist?.visible||!Number.isFinite(floor))return;
+  wrist.getWorldPosition(foot);
+  const height=foot.y-floor;
+  if(height<-.005)return;
+  const lift=Math.max(0,height-(local?.047:.12));
+  const fade=1-MathUtils.smoothstep(lift,0,.09),spread=1+lift*3;
+  const reach=local?.044:.05;
+  add(foot.x+Math.sin(yaw)*reach,floor+(outdoor?.011:.005),foot.z+Math.cos(yaw)*reach,
+      yaw,.11*spread,.13*spread,.40*fade);
+ }
+ function actor(bones,floor,yaw,teacher=false,outdoor=false,prone=false){
   if(!bones||!Number.isFinite(floor))return;
   shoe(bones.LeftFoot,bones.LeftToeBase,floor,yaw,teacher,outdoor);
   shoe(bones.RightFoot,bones.RightToeBase,floor,yaw,teacher,outdoor);
+  if(prone&&bones.Spine){
+   palm(bones.LeftHand,floor,yaw,outdoor);
+   palm(bones.RightHand,floor,yaw,outdoor);
+   bones.Spine.getWorldPosition(foot);
+   const shade=.44*(1-MathUtils.smoothstep(foot.y-floor,.22,.48));
+   add(foot.x,floor+(outdoor?.011:.005),foot.z,yaw,.34,.50,shade);
+  }
  }
  function desk(book,pen,penYaw=book.rotation.y){
   const yaw=book.rotation.y,s=Math.sin(yaw),c=Math.cos(yaw);
@@ -87,7 +107,7 @@ export function createSurfaceContacts(seats,posts=0){
  function post({x,y,z}){
   add(x,y+.005,z,0,.19,.19,.42);
  }
- return {mesh,actor,desk,post,begin(){mesh.count=0;},end(){
+ return {mesh,actor,palm,desk,post,begin(){mesh.count=0;},end(){
   mesh.visible=mesh.count>0;
   if(mesh.visible){mesh.instanceMatrix.needsUpdate=true;softness.needsUpdate=true;}
  }};
