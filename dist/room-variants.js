@@ -6,7 +6,7 @@ import {mountCooler} from './field-fixtures116.js?v=campus-334&rev=412';
 import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-334&rev=412';
 import {createUpperFloorView} from './upper-floor-view85.js?v=campus-334&rev=412';
 import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=390';
-import {createDormRoom} from './dorm-room70.js?v=campus-299&rev=394';
+import {createDormRoom} from './dorm-room70.js?v=campus-299&rev=415';
 import {createPlaygroundRoom} from './playground-room70.js?v=campus-334&rev=412';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=390';
 import {createHotpotRoom} from './hotpot-room70.js?v=campus-334&rev=412';
@@ -16,7 +16,7 @@ import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-334&rev=412'
 import {buildLaptop55,buildComputerDrawer55,computerDrawerMaterials} from './computer-hardware55.js?v=campus-334&rev=412';
 import {createComputerChair} from './computer-chair273.js?v=campus-273&rev=330';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
-import {CLASSROOM,SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,BOARD,LAB_LAPTOP,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-334&rev=412';
+import {CLASSROOM,SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,OFFICE,LAB_LAPTOP,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-334&rev=412';
 // Static baking puts the divider strips and writing surface in workstation
 // coordinates. Reuse those coordinates across all instances and seat layouts.
 function labBounce(material,desk,imported=false){
@@ -349,8 +349,13 @@ export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeS
     else active.update(state||{},dt);
    }
    screenContent?.update(state,group.visible?activeScreens:emptyScreens,group.visible?teacherScreen:null,officeScreens);
+   // The lobby still has a teacher spawn in the snapshot. It has no
+   // patrol lamp. Re-evaluate on every step, including after a round reset.
+   const t=state?.teacher;
+   light.visible=(currentMap==='night'||currentMap==='dorm')&&
+    (state?.stage??'class')==='class'&&!!t&&t.visible!==false&&
+    !state.officeLocked&&!(state.officeDoorClosed&&t.z<=OFFICE.doorZ);
    if(light.visible){
-    const t=state?.teacher||{x:BOARD.x,z:BOARD.z,yaw:Math.PI};
     const pitch=state?.role==='teacher'?state.player.pitch:(t.pitch??.08);
     const height=TEACHER_EYE_HEIGHT+floorHeight(t.x,t.z,state?.map);
     const sx=Math.sin(t.yaw),sz=Math.cos(t.yaw);

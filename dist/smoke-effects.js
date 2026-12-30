@@ -1,9 +1,10 @@
 import * as T from './vendor/three.module.js';
+import {ALCOVE_ALPHA} from './daylight-picture415.js?v=campus-415&rev=415';
 import {SHADED_FACE_ALPHA} from './surface-contact281.js?v=campus-294&rev=412';
 
 // Half-resolution volume integration, clipped by the real classroom depth.
 // Each cloud is a 3D density field: no billboard circles or screen-wide fog wash.
-export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInView=null}={}){
+export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInView=null,dayPicture=null}={}){
   const size=new T.Vector2(),volumeScene=new T.Scene(),screenScene=new T.Scene();
   const screenCamera=new T.OrthographicCamera(-1,1,1,-1,0,1);
   const colourType=renderer.extensions?.has('EXT_color_buffer_float')===false?T.UnsignedByteType:T.HalfFloatType;
@@ -80,17 +81,17 @@ export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInV
     const mesh=new T.Mesh(bounds,material);mesh.frustumCulled=false;volumeScene.add(mesh);pool.push(mesh);return mesh;
   }
   const composite=new T.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:true,
-    uniforms:{colorMap:{value:opaque.texture},smokeMap:{value:mist.texture},depthMap:{value:opaque.depthTexture},projectionInverse:{value:new T.Matrix4()},projection:{value:new T.Matrix4()},screenSize:{value:new T.Vector2()},smokeActive:{value:0},edgeAA:{value:edgeStrength},contactStrength:{value:.52},frostedGlass:{value:false},paneTaps:{value:12}},
+    uniforms:{colorMap:{value:opaque.texture},smokeMap:{value:mist.texture},depthMap:{value:opaque.depthTexture},projectionInverse:{value:new T.Matrix4()},projection:{value:new T.Matrix4()},screenSize:{value:new T.Vector2()},smokeActive:{value:0},edgeAA:{value:edgeStrength},contactStrength:{value:.52},baseContact:{value:.52},frostedGlass:{value:false},paneTaps:{value:12}},
     vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader:`uniform sampler2D colorMap,smokeMap,depthMap;uniform mat4 projectionInverse,projection;uniform vec2 screenSize;uniform float smokeActive,contactStrength,edgeAA;uniform bool frostedGlass;uniform int paneTaps;varying vec2 v;
+    fragmentShader:`uniform sampler2D colorMap,smokeMap,depthMap;uniform mat4 projectionInverse,projection;uniform vec2 screenSize;uniform float smokeActive,contactStrength,baseContact,edgeAA;uniform bool frostedGlass;uniform int paneTaps;varying vec2 v;
       vec3 surface(vec2 uv){float d=texture2D(depthMap,clamp(uv,vec2(.001),vec2(.999))).r;vec2 xy=(uv*2.-1.)*vec2(projectionInverse[0][0],projectionInverse[1][1])+projectionInverse[3].xy;
         float w=projectionInverse[2][3]*(d*2.-1.)+projectionInverse[3][3];
         return vec3(xy,projectionInverse[3][2])/w;}
-      float contactShade(float coverage){
+      float contactShade(float coverage,bool fixedAlcove){
         // Normals reconstructed from a one-pixel depth difference flip at
         // the old eye sockets. Use the material's curved eye and cheek
         // shading there, retaining depth contact on hair, clothing and props.
-        float strength=coverage<.94?contactStrength:contactStrength*smoothstep(${SHADED_FACE_ALPHA.toFixed(3)},.998,coverage);
+        float strength=fixedAlcove?baseContact:coverage<.94?contactStrength:contactStrength*smoothstep(${SHADED_FACE_ALPHA.toFixed(3)},.998,coverage);
         if(strength<.001||texture2D(depthMap,v).r>.9999)return 1.;
         vec2 pixel=1./screenSize;vec3 p=surface(v);
         vec3 l=surface(v-vec2(pixel.x,0.)),r=surface(v+vec2(pixel.x,0.));
@@ -145,13 +146,15 @@ export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInV
       }
       void main(){
         vec4 base=texture2D(colorMap,v);
+        bool fixedAlcove=abs(base.a-${ALCOVE_ALPHA.toFixed(7)})<.0015;
         float pane=frostedGlass?1.-smoothstep(.05,.94,base.a):0.;
         vec3 scene=edgeAA>0.&&pane<=.01?smoothEdge(base.rgb):base.rgb;
-        if(pane>.01)scene=mix(scene,diffusePane(scene),pane);else scene*=contactShade(base.a);
+        if(pane>.01)scene=mix(scene,diffusePane(scene),pane);else scene*=contactShade(base.a,fixedAlcove);
         vec4 smoke=smokeActive>.5?texture2D(smokeMap,v):vec4(0.);gl_FragColor=vec4(scene*(1.-smoke.a)+smoke.rgb,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }`});
+  dayPicture?.bindMaterial(composite,true);
   const quad=new T.Mesh(new T.PlaneGeometry(2,2),composite);screenScene.add(quad);
   let active=0;
   function update(smokes=[]){
@@ -185,7 +188,8 @@ export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInV
     composite.uniforms.projectionInverse.value.copy(camera.projectionMatrixInverse);composite.uniforms.projection.value.copy(camera.projectionMatrix);composite.uniforms.screenSize.value.copy(size);composite.uniforms.smokeActive.value=hasVolume?1:0;
     // Deepen narrow contacts at fixtures and furniture without widening
     // the sampling radius or lifting the existing occlusion cap.
-    composite.uniforms.contactStrength.value=low?0:(daylight?.76:.52)*shadowStrength;
+    composite.uniforms.baseContact.value=low?0:(daylight?.76:.52);
+    composite.uniforms.contactStrength.value=composite.uniforms.baseContact.value*shadowStrength;
     for(const mesh of pool)if(mesh.visible)mesh.material.uniforms.resolution.value.set(w,h);
     const target=renderer.getRenderTarget(),face=renderer.getActiveCubeFace?.()||0,mip=renderer.getActiveMipmapLevel?.()||0,auto=renderer.autoClear,alpha=renderer.getClearAlpha();renderer.getClearColor(clearColor);
     try{
