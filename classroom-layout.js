@@ -1,4 +1,4 @@
-import {cleaningBins} from './cleanup215.js?v=campus-337&rev=419';
+import {cleaningBins} from './cleanup215.js?v=campus-337&rev=420';
 import {POOL_HALL,POOL_SEATS,POOL_BOARD,POOL_POSTS,POOL_WALLS,POOL_FIXTURES,poolFloor} from './pool-layout.js?v=campus-117&rev=180';
 import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,busArrivalClear,moveOnBus} from './bus-layout86.js?v=campus-299&rev=390';
 import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-296&rev=296';
@@ -213,10 +213,10 @@ export const turnedClass=map=>['classroom','night','cleanup','tiered','computer'
 // Two wide banks meet at a single pier in first-detail 0060, 1970 and 2340.
 export const hasWideCourtyard=map=>['classroom','exam','cafeteria','cleanup','computer','hotpot'].includes(mapKind(map));
 // The unused inner bay starts after the classroom ends, on the way to the lift.
-export const ALCOVE_ENTRY=Object.freeze({wallX:CORRIDOR.minX,stopX:CORRIDOR.minX-.75,
+export const ALCOVE_ENTRY=Object.freeze({wallX:CORRIDOR.minX,stopX:CORRIDOR.minX-1.25,
  minZ:CLASSROOM.maxZ+.68,maxZ:CORRIDOR.maxZ-.80,height:3.42,
  // Seen from the hall, +Z is left. Only the front edge turns into the opening.
- rightWidth:.48,rightDepth:.12});
+ rightWidth:.80,rightDepth:.12});
 export const LIFT_ALCOVE=Object.freeze({minX:ALCOVE_ENTRY.wallX-3.40,maxX:ALCOVE_ENTRY.wallX,
  minZ:ALCOVE_ENTRY.minZ,maxZ:ALCOVE_ENTRY.maxZ});
 // The panel, feet, castor shadows and collision shapes share this pose.
