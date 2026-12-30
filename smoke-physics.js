@@ -1,4 +1,4 @@
-import {mapBounds,DESKS,enclosureVolumes,lecternForMap,OFFICE_SOLIDS,floorTiles,floorHeight,actorEyePosition,mapKind} from './classroom-layout.js?v=campus-334&rev=424';
+import {mapBounds,DESKS,enclosureVolumes,lecternForMap,OFFICE_SOLIDS,floorTiles,floorHeight,actorEyePosition,mapKind} from './classroom-layout.js?v=campus-334&rev=425';
 const R=.075,GRAVITY=9.8;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const colliderCache=new Map();
@@ -10,7 +10,9 @@ export function projectileVolumes(map='classroom',layout=null){
   // These maps supply the real pot, cabinet, bunk and outdoor fixture volumes
   // through enclosureVolumes. Flattening them into a desktop loses their shape.
   const tables=furnishedMaps.has(mapKind(map))?[]:(layout?.desks||DESKS).map(d=>{const h=floorHeight((d.minX+d.maxX)/2,(d.minZ+d.maxZ)/2,map,0,layout);return{...d,minY:h+.80,maxY:h+.895};});
-  cache.set(key,[...tables,...enclosureVolumes(map,layout),...OFFICE_SOLIDS,...(mapKind(map)==='playground'?[]:floorTiles(map,layout).map(t=>({...t,minY:0,maxY:t.height}))),...(['toilet','dorm','playground','pool'].includes(mapKind(map))?[]:[{...lecternForMap(map),minY:.16,maxY:1.15}])]);
+  const bounds=enclosureVolumes(map,layout);
+  const solids=mapKind(map)==='playground'?bounds.flatMap(b=>b.itemVolumes||b):bounds;
+  cache.set(key,[...tables,...solids,...OFFICE_SOLIDS,...(mapKind(map)==='playground'?[]:floorTiles(map,layout).map(t=>({...t,minY:0,maxY:t.height}))),...(['toilet','dorm','playground','pool'].includes(mapKind(map))?[]:[{...lecternForMap(map),minY:.16,maxY:1.15}])]);
  }
  return cache.get(key);
 }

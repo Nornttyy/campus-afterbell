@@ -1,9 +1,9 @@
-import {CLASSROOM,floorHeight,teachingRoomHeight} from './classroom-layout.js?v=campus-334&rev=424';
+import {CLASSROOM,floorHeight,teachingRoomHeight} from './classroom-layout.js?v=campus-334&rev=425';
 import {DORM_ROOMS,DORM_ROOM_BOUNDS,dormPoint} from './dorm-layout70.js?v=campus-299&rev=424';
 import {POOL_HALL} from './pool-layout.js?v=campus-117&rev=180';
 import {radioBeats} from './radio-beats156.js?v=campus-117&rev=194';
 import {BUS,onBus} from './bus-layout86.js?v=campus-299&rev=424';
-import {PLAYGROUND_LAYOUT} from './playground-layout70.js?v=campus-299&rev=424';
+import {PLAYGROUND_LAYOUT} from './playground-layout70.js?v=campus-299&rev=425';
 
 export const RADIO_SONGS=Object.freeze([
  {id:'track-window',title:'雨爱（司凤版）',bpm:162,bars:32},
@@ -26,8 +26,8 @@ export const radioSong=id=>RADIO_SONGS.find(s=>s.id===id);
 export function radioAvailable(map,stage){
  return stage==='class'||(map==='playground'&&stage==='seating');
 }
-export function radioPowerFor(role,radio){
- if(role==='student'&&!radio)return true;
+export function radioPowerFor(role,radio,map){
+ if(role==='student'&&(!radio||map==='playground'))return true;
  if(role==='teacher'&&radio)return false;
  return null;
 }
