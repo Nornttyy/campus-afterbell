@@ -1,4 +1,4 @@
-import {cleaningBins} from './cleanup215.js?v=campus-337&rev=412';
+import {cleaningBins} from './cleanup215.js?v=campus-337&rev=417';
 import {POOL_HALL,POOL_SEATS,POOL_BOARD,POOL_POSTS,POOL_WALLS,POOL_FIXTURES,poolFloor} from './pool-layout.js?v=campus-117&rev=180';
 import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,busArrivalClear,moveOnBus} from './bus-layout86.js?v=campus-299&rev=390';
 import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-296&rev=296';
@@ -217,7 +217,11 @@ export const ALCOVE_ENTRY=Object.freeze({wallX:CORRIDOR.minX,stopX:CORRIDOR.minX
  minZ:CLASSROOM.maxZ+.68,maxZ:CORRIDOR.maxZ-.80,height:3.42});
 export const LIFT_ALCOVE=Object.freeze({minX:ALCOVE_ENTRY.wallX-3.40,maxX:ALCOVE_ENTRY.wallX,
  minZ:ALCOVE_ENTRY.minZ,maxZ:ALCOVE_ENTRY.maxZ});
-export const ALCOVE_STORAGE=Object.freeze({x:LIFT_ALCOVE.minX+.52,z:LIFT_ALCOVE.maxZ-.51});
+// The panel, feet, castor shadows and collision shapes share this pose.
+export const ALCOVE_STORAGE=Object.freeze({
+ x:LIFT_ALCOVE.minX+1.10,z:LIFT_ALCOVE.maxZ-1.09,yaw:57*Math.PI/180,
+ width:1.84,height:1.10,bottom:.84,post:.98,baseDepth:.70,roller:.285
+});
 function turnPoint(p){return {...p,x:CLASS_TURN.x-p.x,z:CLASS_TURN.z-p.z};}
 function turnBox(b){return {...b,minX:CLASS_TURN.x-b.maxX,maxX:CLASS_TURN.x-b.minX,minZ:CLASS_TURN.z-b.maxZ,maxZ:CLASS_TURN.z-b.minZ};}
 export const STUDENT_ENTRY=Object.freeze({x:LIFT.x,z:ELEVATOR_ENABLED?LIFT.z:CORRIDOR.maxZ-.65});
@@ -581,8 +585,27 @@ const commonCorridorEdges=[
 ];
 // The lift-side storage recess is behind the classroom. On the field floor
 // its footprint lies on the outer two lanes and the track-side apron.
+function alcoveBoardVolumes({x,z,yaw,width,height,bottom,post,baseDepth}){
+ // Slice the slanted parts like the school doors. A single box would
+ // catch chalk in the empty space in front of and behind the board.
+ const c=Math.cos(yaw),s=Math.sin(yaw);
+ const part=(u,v,w,d,low,high)=>orientedVolume(x+c*u+s*v,z-s*u+c*v,yaw,w,d,low,high);
+ const strip=(w,d,v,low,high)=>Array.from({length:8},(_,i)=>
+  part(w*((i+.5)/8-.5),v,w/8,d,low,high));
+ return [
+  ...strip(width,.070,0,bottom,bottom+height),
+  ...strip(width-.16,.16,.08,bottom-.024,bottom+.019),
+  ...strip(post*2,.036,0,.395,.445),
+  ...[-post,post].flatMap(u=>[
+   part(u,0,.052,.064,.13,bottom+height/2+.076),
+   ...[-1,0,1].map(i=>part(u,i*baseDepth/3,.08,baseDepth/3,0,.18))
+  ])
+ ];
+}
+// The board sits behind the walkable limit. Only 3D item and sight
+// queries need its individual parts, never the walking/AI route grid.
+const alcoveStand=Object.freeze(alcoveBoardVolumes(ALCOVE_STORAGE));
 const corridorEdges=[...commonCorridorEdges,
- V(ALCOVE_STORAGE.x-.35,ALCOVE_STORAGE.x+.35,ALCOVE_STORAGE.z-.36,ALCOVE_STORAGE.z+.36,0,1.99),
  V(LIFT_ALCOVE.minX-.20,LIFT_ALCOVE.maxX,LIFT_ALCOVE.minZ-.20,LIFT_ALCOVE.minZ),
  V(LIFT_ALCOVE.minX-.20,LIFT_ALCOVE.maxX,LIFT_ALCOVE.maxZ,LIFT_ALCOVE.maxZ+.20),
  V(LIFT_ALCOVE.minX-.20,LIFT_ALCOVE.minX,LIFT_ALCOVE.minZ,LIFT_ALCOVE.maxZ)
@@ -660,7 +683,7 @@ export function enclosureVolumes(map='classroom',context=null){
  if(map==='bus')return [...BUS_WALLS,...BUS_FURNITURE,...BUS_DECK_SLABS,...coachDoorVolumes(context??{}),...(context?.furnitureDynamicSolids??coachDoorSolids())];
  const kind=mapKind(map),shell=context?.wallVolumes||(kind==='pool'?[...poolWalls,...headers]:kind==='playground'?[...outdoorWalls,...outdoorHeaders]:kind==='dorm'?[...dormCommonWalls,...DORM_SHELL_SOLIDS,...DORM_CORRIDOR_SOLIDS,...sealedLift,...headers.slice(2)]:WALL_VOLUMES);
  const furniture=context?.furnitureVolumes||[...specialFurnitureVolumes(map),...specialFurnitureDoors(map),...(kind==='computer'?labDividers(createSeatLayout(73,null,map)):[])];
- return [...shell,...furniture,...(context?.postVolumes||postVolumes(map)),...(upperWallsByMap[kind]||[]),...ceilingVolumes(map),...(kind==='computer'?laptopVolumes:[]),...(context?.dynamicSolids||[])];
+ return [...shell,...furniture,...(context?.postVolumes||postVolumes(map)),...(upperWallsByMap[kind]||[]),...ceilingVolumes(map),...(kind==='computer'?laptopVolumes:[]),...(context?.dynamicSolids||[]),...(kind==='dorm'||kind==='playground'?[]:alcoveStand)];
 }
 export const OFFICE_SOLIDS=Object.freeze([
  ...[
