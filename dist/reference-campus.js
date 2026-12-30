@@ -13,13 +13,13 @@ import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSnapshot} from './school-door-motion65.js?v=campus-92&rev=334';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
-import {createCampusWallProps} from './campus-wall-props54.js?v=campus-334&rev=418';
-import {buildDesktop55} from './computer-hardware55.js?v=campus-334&rev=418';
+import {createCampusWallProps} from './campus-wall-props54.js?v=campus-334&rev=419';
+import {buildDesktop55} from './computer-hardware55.js?v=campus-334&rev=419';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-270&rev=270';
 import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-290&rev=415';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=418';
-import {FIELD_LANDING,CLASS_TURN,turnedClass,hasWideCourtyard,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-334&rev=418';
-import {buildLiftCabin} from './lift-cabin376.js?v=campus-376&rev=418';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=419';
+import {FIELD_LANDING,CLASS_TURN,turnedClass,hasWideCourtyard,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-334&rev=419';
+import {buildLiftCabin} from './lift-cabin376.js?v=campus-376&rev=419';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=380';
 const [OFFICE_DESK]=OFFICE_DESKS,[OFFICE_CHAIR]=OFFICE_CHAIRS;
 
@@ -644,11 +644,14 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   wallPrint('corridor-'+key,key,.60,.85,[CORRIDOR.maxX-.009,2.05,outerWindowZ+windowHalf+.50+i*.75],-Math.PI/2,upperLiftPrints);
  }
  strip(CORRIDOR.maxX-.025,corridorMidZ,.05,corridorLength,corridorSkin);
+ function lowerWallPanels(parent,z,length){
+  B(wallGreen,[7.415,.57,z],[.025,1.14,length],parent);
+  B(edge,[7.432,1.145,z],[.030,.025,length],parent);
+ }
  for(const [lo,hi] of [[CORRIDOR.minZ,CLASSROOM.minZ-.20],[CLASSROOM.maxZ+.22,entry.minZ],[entry.maxZ,CORRIDOR.maxZ+.20]]){
   const z=(lo+hi)/2,length=hi-lo;
   B(cream,[7.30,wallY,z],[.20,wallHeight,length],corridorSkin).name='corridor-extension-inner-wall';
-  B(wallGreen,[7.415,.57,z],[.025,1.14,length],corridorLowerPanels);
-  B(edge,[7.432,1.145,z],[.030,.025,length],corridorLowerPanels);
+  lowerWallPanels(corridorLowerPanels,z,length);
   strip(7.425,z,.05,length,corridorSkin);
  }
  B(cream,[entry.wallX-.10,(entry.height+wallHeight)/2,(entry.minZ+entry.maxZ)/2],
@@ -656,6 +659,16 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  B(officePaint,[(OFFICE.doorMaxX+CORRIDOR.maxX)/2,wallY,8.91],[CORRIDOR.maxX-OFFICE.doorMaxX,wallHeight,.22],ends).name='office-entry-right-pier';
  B(cream,[(CORRIDOR.minX+LIFT.minX)/2,wallY,LIFT.maxZ+.10],[LIFT.minX-CORRIDOR.minX,wallHeight,.20],ends).name='lift-entry-left-pier';
  // The bay opens off the inner wall past the end of the classroom.
+ // Continue only the corridor finish and its shallow right jamb. The
+ // plaster walls, floor, and lighting inside still use the full recess.
+ const {rightWidth,rightDepth}=entry,returnZ=entry.minZ+rightWidth/2;
+ const returnX=entry.wallX-rightDepth/2,returnEdge=entry.minZ+rightWidth;
+ B(cream,[returnX,entry.height/2,returnZ],[rightDepth,entry.height,rightWidth],alcove).name='lift-recess-right-jamb';
+ B(skirting,[entry.wallX+.025,.065,returnZ],[.05,.13,rightWidth],alcove);
+ // The adjacent metal cap projects 3 mm beyond the old corner.
+ B(edge,[entry.wallX+.025,.137,returnZ+.003],[.05,.012,rightWidth],alcove);
+ const returnPanels=new T.Group();returnPanels.name='lift-recess-right-panels';
+ lowerWallPanels(returnPanels,returnZ,rightWidth);
  const bay=LIFT_ALCOVE,bayMidX=(bay.minX+bay.maxX)/2,bayMidZ=(bay.minZ+bay.maxZ)/2;
  const alcoveDepth=bay.maxZ-bay.minZ,bayWidth=bay.maxX-bay.minX;
  const bayPlaster=mat('#d3cdb9',{map:plaster,roughness:.97,vertexColors:true}),baySkirt=mat('#69796a',{roughness:.91,vertexColors:true});
@@ -665,8 +678,12 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  for(const sign of [-1,1]){
   const sideZ=sign<0?bay.minZ:bay.maxZ;
   B(bayPlaster,[bayMidX-.10,entry.height/2,sideZ+sign*.10],[bayWidth-.20,entry.height,.20],alcove);
-  B(baySkirt,[bayMidX,.08,sideZ-sign*.012],[bayWidth,.16,.024],alcove);
+  const inset=sign<0?rightDepth+.024:0;
+  B(baySkirt,[bayMidX-inset/2,.08,sideZ-sign*.012],[bayWidth-inset,.16,.024],alcove);
  }
+ // Wrap the existing recess skirting around the return without crossing the floor.
+ B(baySkirt,[entry.wallX-rightDepth-.012,.08,returnZ+.012],[.024,.16,rightWidth+.024],alcove);
+ B(baySkirt,[returnX,.08,returnEdge+.012],[rightDepth,.16,.024],alcove);
  B(bayPlaster,[bayMidX-.10,entry.height+.08,bayMidZ],[bayWidth-.20,.16,alcoveDepth],alcove);
  for(const part of alcove.children.filter(o=>o.isMesh&&[bayPlaster,bayFloor,baySkirt].includes(o.material))){
   // Local bounce from the opening falls off toward the blind end. Shared
@@ -1427,7 +1444,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  return{boardInk,setAlcoveLight,setLectureSurface,fluorescents,classroomLamps,hallLamp:sharedHallLamp,roleLocker:locker,enclosure,indoorEnclosure,corridorSkin,landing1,ceilingMaterial,ceilingRig,upperWalls,curtains,tiered,lift,liftPanel,liftDoors,facades,doors,officeDoors,officeDrawer,officeDrawers,officeScreens,
   attachUpperArchitecture(){
    bakeStatic(endDado);room.add(endDado);
-   bakeStatic(alcove);corridorSkin.add(alcove);
+   bakeStatic(alcove);alcove.add(returnPanels);corridorSkin.add(alcove);
    bakeStatic(classroomCabinet);classroomCabinet.removeFromParent();rearDisplays.removeFromParent();
    certificates.removeFromParent();mural.removeFromParent();notices.removeFromParent();
    bakeStatic(certificates);bakeStatic(mural);bakeStatic(notices);rearDisplays.add(certificates,mural,notices);
@@ -1447,7 +1464,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    daylight.setActive(active);
    for(const {material,base,day} of yardFinishes)material.color.copy(daylight.isClassroom?day:base);
    clearLeaf.opacity=daylight.isClassroom ? .045 : glass.opacity;
-   dayHallFixtures.visible=active;extraClassFixtures.visible=singleHallFixtures.visible=corridorLowerPanels.visible=!active;
+   dayHallFixtures.visible=active;extraClassFixtures.visible=singleHallFixtures.visible=corridorLowerPanels.visible=returnPanels.visible=!active;
   },
   getTargets(){return targets;},setDoors,getDoorMotion:()=>schoolDoorSnapshot(schoolDoorMotion),
   setOfficeDrawer(open){drawerOpen=!!open;},

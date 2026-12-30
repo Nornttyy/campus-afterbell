@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as T from '../dist/vendor/three.module.js';
-import {ALCOVE_ENTRY,ALCOVE_STORAGE,LIFT_ALCOVE,createLayoutContext,createSeatLayout,enclosureVolumes,segmentBox} from '../dist/classroom-layout.js';
+import {ALCOVE_ENTRY,ALCOVE_STORAGE,LIFT_ALCOVE,blocked,moveInRoom,createLayoutContext,createSeatLayout,enclosureVolumes,segmentBox} from '../dist/classroom-layout.js';
 import {createDayPicture} from '../dist/daylight-picture415.js';
 import {createSmokeEffects} from '../dist/smoke-effects.js';
 import {campusScene} from './campus-geometry54-helpers.mjs';
@@ -162,6 +162,58 @@ test('the board stops chalk at the panel, tray, brace and feet but leaves open s
    assert.ok(hit(.16,post)&&hit(.65,-post),map);
    assert.ok(!volumes.some(b=>segmentBox({x:4.8,z:12.81,y:.64},{x:4.24,z:12.81,y:.64},b)!=null),'old box removed');
    assert.ok(!hit(bottom+height+.1)&&!hit(.23)&&!hit(.63)&&!hit(.64,-.74),map);
+  }
+ }
+});
+
+test('the lift recess has a shallow return only at the right edge facing the corridor',t=>{
+ const {scene,campus,dispose}=campusScene();t.after(dispose);
+ const {wallX:x,minZ:z,rightWidth:w,rightDepth:d,height}=ALCOVE_ENTRY;
+ const bay=scene.getObjectByName('indoor-lift-alcove');
+ const jamb=bay.getObjectByName('lift-recess-right-jamb');
+ const panels=bay.getObjectByName('lift-recess-right-panels');
+ const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-5,a+' should equal '+b);
+ const box=new T.Box3().setFromObject(jamb,true);
+ close(box.min.x,x-d);close(box.max.x,x);
+ close(box.min.z,z);close(box.max.z,z+w);
+ close(box.min.y,0);close(box.max.y,height);
+ close(LIFT_ALCOVE.minZ,z);close(LIFT_ALCOVE.maxZ-z,3.84);
+ const firstWall=(fromX,atZ,y=1.55,sign=-1)=>{
+  const ray=new T.Raycaster(new T.Vector3(fromX,y,atZ),new T.Vector3(sign,0,0));
+  return ray.intersectObject(bay,true)[0].point.x;
+ };
+ close(firstWall(x+.35,z+w/2),x);
+ close(firstWall(x-d-.04,z+w/2),LIFT_ALCOVE.minX);
+ close(firstWall(x+.35,z+w+.10),LIFT_ALCOVE.minX);
+ close(firstWall(x-.45,z+w/2,1.55,1),x-d);
+ close(firstWall(x-.45,z+w/2,.08,1),x-d-.024);
+ const shown=o=>o==null||o.visible&&shown(o.parent);
+ for(const map of ['classroom','night','playground','dorm','cleanup','night','classroom']){
+  const day=map!=='night'&&map!=='dorm';
+  campus.setMap(map);campus.setDaylight(day);
+  const open=map!=='playground'&&map!=='dorm';
+  assert.equal(shown(jamb),open,map);
+  assert.equal(shown(panels),open&&!day,map);
+ }
+});
+
+test('the thin wall stops movement and items only across its visible front, leaving space behind it',()=>{
+ const {wallX:x,minZ:z,rightWidth:w,rightDepth:d}=ALCOVE_ENTRY;
+ for(const map of ['classroom','night','computer','toilet','tiered','hotpot','cafeteria','exam','cleanup']){
+  const context=createLayoutContext(createSeatLayout(73,null,map),{map});
+  for(const volumes of [enclosureVolumes(map),enclosureVolumes(map,context)]){
+   const hit=(fromX,toX,atZ)=>volumes.some(v=>segmentBox({x:fromX,y:1.4,z:atZ},{x:toX,y:1.4,z:atZ},v)!=null);
+   assert.ok(hit(x+.4,x-.42,z+w/2),map);
+   assert.ok(!hit(x-d-.02,x-.60,z+w/2),map);
+   assert.ok(!hit(x+.4,x-.42,z+w+.25),map);
+  }
+  for(const r of [.18,.23]){
+   const stop=moveInRoom({x:x+.62,z:z+.28},-1.1,0,r,context);
+   assert.ok(stop.x>=x+r-1e-6&&stop.x<x+r+.081,map);
+   const through=moveInRoom({x:x+.7,z:z+w+.58},-1.15,0,r,context);
+   const behind=moveInRoom(through,0,-(w+.30),r,context);
+   assert.ok(Math.abs(behind.x-(x-.45))<1e-5&&Math.abs(behind.z-(z+.28))<1e-5,map);
+   assert.equal(blocked(behind.x,behind.z,r,context),false,map);
   }
  }
 });
