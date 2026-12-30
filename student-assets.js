@@ -6,11 +6,11 @@ import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-300
 import {fitRestingHands} from './student-rest-hands184.js?v=campus-334&rev=395';
 import {useViewHandShadows} from './view-hand-shading318.js?v=campus-318&rev=385';
 import {useStudentHandSkin,useTeacherWristSkin} from './first-person-skin112.js?v=campus-281&rev=281';
-import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=413';
+import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=414';
 import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
 import {servingFrames} from './serving-pose206.js?v=campus-206&rev=206';
 import {setHeldDish} from './hotpot-food94.js?v=campus-94&rev=206';
-import {createStudentSize} from './student-size73.js?v=campus-300&rev=413';
+import {createStudentSize} from './student-size73.js?v=campus-300&rev=414';
 import {createFacialEffects} from './facial-effects64.js?v=campus-300&rev=412';
 import {requireModelBudget} from './model-budget64.js';
 import {WRITING_PROPS} from './writing-props58.js?v=campus-83';
@@ -47,10 +47,10 @@ export const STUDENT_ASSETS=Object.freeze({
 // Wrist scale and seated pen contact in the local palm frame, in metres.
 // The full-size pen and textbook are shared with the first-person view.
 const castHands={
- boy:     {size:.77,pen:[-.004,.005,-.001]},
- girl:    {size:.81,pen:[-.001,.001,-.003]},
- glasses: {size:.79,pen:[-.002,.001,-.002]},
- ponytail:{size:.88,pen:[-.001,0,-.001],thumbClearance:{drink:.00194,burger:.0008}}
+ boy:     {size:.811,pen:[-.004,.005,-.001]},
+ girl:    {size:.844,pen:[-.001,.001,-.003]},
+ glasses: {size:.827,pen:[-.002,.001,-.002]},
+ ponytail:{size:.917,pen:[-.001,0,-.001],thumbClearance:{drink:.00194,burger:.0008}}
 };
 // Rest the gaze on the upright page. The fringe and the taller frames
 // need a different nod, independently of the spine and the user's camera.
@@ -298,6 +298,12 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
    index:bones[key+'Index1'],pinky:bones[key+'Pinky1'],thumb:bones[key+'Thumb1']};
  });
  const gripBasis=new T.Matrix4(),gripX=V(),gripY=V(),gripZ=V(),radial=V(),centre=V();
+ // Bend over the walk keys so the fingers still follow the authored
+ // swing. A hand using a prop keeps its own grip instead.
+ const walkFingers=cast?[createFingerRig(group,bones,'Left'),penDigits].map(rig=>
+  rig.digits.filter(d=>d.finger!=='Thumb'&&d.n<3).map(({bone,axis,n,finger})=>({
+   bone,axis,curl:(n===2?.23:.115)*(finger==='Index'?.82:finger==='Pinky'?1.08:1)
+  }))):[];
  function saveThrowBone(bone){if(!throwSaved.has(bone))throwSaved.set(bone,bone.quaternion.clone());}
  function aimBone(bone,child,target){
   const origin=bone.getWorldPosition(V()),from=child.getWorldPosition(V()).sub(origin).normalize(),to=target.clone().sub(origin).normalize();
@@ -491,7 +497,20 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
   const throwable=THROWABLE_ITEM_KINDS.includes(itemKind),handMood=bookPose.active?'reading':itemKind==='phone'?'phone':heldPen?'writing':itemKind==='plunger'||FOOD_ITEM_KINDS.includes(itemKind)||throwable?'snack':mood,gestureMood=restDesk&&mood==='computer-idle'&&!held?'resting':bookPose.active?'reading':itemKind==='phone'?'phone':heldPen?'writing':observerHolding?'snack':['chips','noodles','banana','garlic','gum','lunch'].includes(itemKind)?'snack':idleCarry?itemKind:mood;
   handMotion.apply({deskFist:Boolean(restDesk&&isSeated&&!held&&!bookPose.active&&!mapActivity&&!seatDrawerOpen&&!onBed&&captivity==='free'&&['resting','listening','computer-idle'].includes(mood)),time:t,dt:resumed?1:dt,reset:reset||cut,seated:isSeated&&!passengerRest,mood:handMood,sitWeight:weights.Sit,writeWeight:weights.Write,restraint:captivity,moving,carrying:carriesInLeft,capture:capturePose.state()});gestureMotion?.apply({keyRow,lowSnack:observerHolding,time:idleCarry?0:studyTime,dt,reset:reset||cut,seated:isSeated&&!passengerRest,mood:gestureMood,carrying:held,restraint:captivity,bookPose});
   const stride=cast?T.MathUtils.smoothstep(moving,nominalWalkSpeed,NORMAL_WALK_SPEEDS.student):0;
-  walkingArms?.apply({jumpHeight,run,stride,weight:(weights.Walk||0)+(weights.WalkCarry||0),seated:isSeated,crawling,restraint:captivity,mood,carrying:carriesInLeft,walkTime:actions.Walk.time,cycleDuration:actions.Walk.getClip().duration});
+  const walkingWeight=(weights.Walk||0)+(weights.WalkCarry||0);
+  walkingArms?.apply({jumpHeight,run,stride,weight:walkingWeight,seated:isSeated,crawling,restraint:captivity,mood,carrying:carriesInLeft,walkTime:actions.Walk.time,cycleDuration:actions.Walk.getClip().duration});
+  const groundWalk=cast&&!isSeated&&!crawling&&captivity==='free'&&mood!=='rescuing'
+   ? walkingWeight*(1-run)*(1-T.MathUtils.smoothstep(jumpHeight,0,.1)) : 0;
+  // Keep the short authored walk close to the floor. Add more heel
+  // lift as the leading foot reaches out for a full-length step.
+  const heelLift=groundWalk*(.5+.5*stride);
+  const freeSwing=!mapActivity&&!heldPen&&!held&&!throwable ? groundWalk : 0;
+  if(freeSwing>.0001){
+   for(const hand of walkFingers)for(const joint of hand){
+    saveThrowBone(joint.bone);
+    joint.bone.quaternion.multiply(fingerTarget.setFromAxisAngle(joint.axis,joint.curl*freeSwing));
+   }
+  }
   if(standingPen&&!crawling){
    for(const {bone,rotation} of standingPenArm){
     saveThrowBone(bone);
@@ -509,7 +528,7 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
   // existing desk without applying the two-arm idle lean to the pen arm.
   freeHandDesk=schoolChair&&isSeated&&penTwirling&&!writingPen&&!seatDrawerOpen&&captivity==='free'?restDesk:null;
   poseHeadLook(dt,reset||cut,study);
-  bodySize?.apply({classroomDesk,restDesk:activeDesk,freeHandDesk,cutStudy:cut,seated:isSeated,crawling,restraint:captivity,dt,reset,tableSupport:hasDesk&&!FOOD_ITEM_KINDS.includes(itemKind)&&!throwable&&itemKind!=='phone',pairedHands:itemKind==='phone',schoolChair,walking:weights.Walk>0||weights.WalkCarry>0,emptyLeft:held?0:weights.Idle,emptyRight:standingPen?0:weights.Idle+weights.Carry,writingTip,studyPose:study??poseMood,lookYaw:headLook.yaw,deskArms:hasDesk&&!held&&(mood==='resting'||mood==='listening'||mood==='writing'||mood==='computer'||mood==='computer-idle')});
+  bodySize?.apply({classroomDesk,restDesk:activeDesk,freeHandDesk,cutStudy:cut,seated:isSeated,crawling,restraint:captivity,dt,reset,tableSupport:hasDesk&&!FOOD_ITEM_KINDS.includes(itemKind)&&!throwable&&itemKind!=='phone',pairedHands:itemKind==='phone',schoolChair,heelLift,freeSwing,walking:weights.Walk>0||weights.WalkCarry>0,emptyLeft:held?0:weights.Idle,emptyRight:standingPen?0:weights.Idle+weights.Carry,writingTip,studyPose:study??poseMood,lookYaw:headLook.yaw,deskArms:hasDesk&&!held&&(mood==='resting'||mood==='listening'||mood==='writing'||mood==='computer'||mood==='computer-idle')});
   // On a direct cut from reading the fitted writing pose already has
   // both contacts. The clearance ramp would lift the supporting hand.
   const writingContact=cast&&classroomDesk&&onPaper&&writingTip&&(weights.Write||0)>.999999;
