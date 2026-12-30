@@ -94,7 +94,8 @@ export function createWallFinish(ownedTextures,limits=null,room=null){
       // Both sides of the partition, the window piers and the two ends
       // receive the same paint. The office is outside the corridor bounds.
       if(onWall && wallFinishPosition.y>=0. && wallFinishPosition.y<1.14){
-       diffuseColor.rgb=vec3(.011,.47,.72)*mix(.76,1.0,diffuseColor.g);
+       // Shared lab blue (#3787e2 sRGB), modulated by the plaster grain.
+       diffuseColor.rgb=vec3(.038,.243,.76)*mix(.76,1.0,diffuseColor.g);
       }
      }else if(wallFinishActive>.5){
       vec2 coord=vec2((wallFinishPosition.x+wallFinishPosition.z)/0.96,clamp(wallFinishPosition.y/1.5,0.0,1.0));
@@ -104,7 +105,7 @@ export function createWallFinish(ownedTextures,limits=null,room=null){
       }
      }`);
    };
-   material.customProgramCacheKey=()=>key+'-wall-print422';
+   material.customProgramCacheKey=()=>key+'-wall-print423';
   }
  };
 }

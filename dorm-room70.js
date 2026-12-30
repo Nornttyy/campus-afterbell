@@ -1,5 +1,5 @@
 import {createSchoolDoorLeaf} from './school-door-leaf393.js?v=campus-393&rev=393';
-import {createWallFinish,DORM_SKIRT} from './wall-finish190.js?v=campus-296&rev=422';
+import {createWallFinish,DORM_SKIRT} from './wall-finish190.js?v=campus-296&rev=423';
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {HALL} from './campus-ends.js?v=campus-101&rev=380';
