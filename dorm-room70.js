@@ -1,5 +1,5 @@
 import {createSchoolDoorLeaf} from './school-door-leaf393.js?v=campus-393&rev=393';
-import {createWallFinish} from './wall-finish190.js?v=campus-296&rev=373';
+import {createWallFinish,DORM_SKIRT} from './wall-finish190.js?v=campus-296&rev=422';
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {HALL} from './campus-ends.js?v=campus-101&rev=380';
@@ -98,7 +98,7 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
  const mattressMat=material('#fffdf6',{map:plaidMap,roughness:.94,vertexColors:true}),pillowMat=material('#dad9d1',{map:pillowFabric,roughness:.98,vertexColors:true}),lampMat=material('#dbdad0',{roughness:.98});
  const floorMap=tile('dorm-floor393.webp','#aba79d',4,6,finishes.floor);
  const plasterMap=tile('dorm-plaster393.webp','#dfdaca',1,1);
- const plaster=material('#f9fcff',{map:plasterMap,roughness:.92}),trim=material('#5b7f79',{roughness:.72}),paint=material('#a8bdb9',{roughness:.62}),steel=material('#a2b0a6',{metalness:.28,roughness:.55}),blue=material('#497d83',{roughness:.68}),curtainMat=material('#43878b',{roughness:.96,side:T.DoubleSide});
+ const plaster=material('#f9fcff',{map:plasterMap,roughness:.92}),trim=material(DORM_SKIRT.color,{roughness:.72}),paint=material('#a8bdb9',{roughness:.62}),steel=material('#a2b0a6',{metalness:.28,roughness:.55}),blue=material('#497d83',{roughness:.68}),curtainMat=material('#43878b',{roughness:.96,side:T.DoubleSide});
  const doors=new Map();
  const signalPlate=material('#b4241b',{roughness:.53}),shadowTrim=material('#32484b',{roughness:.75});
  const curtainGeo=own(new T.PlaneGeometry(.61,2.48,36,6));
@@ -464,7 +464,8 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
   }
   box(lid?ceilingMat:hall?hallPaint:plaster,[(minX+maxX)/2,y,z],[maxX-minX,maxY-minY,maxZ-minZ],null,fixed).name=id;
   if((hall||cross)&&minY===0){
-   box(trim,[left?HALL.minX+.015:HALL.maxX-.015,.09,z],[.03,.18,maxZ-minZ],null,fixed);
+   const {depth,height}=DORM_SKIRT;
+   box(trim,[left?HALL.minX+depth/2:HALL.maxX-depth/2,height/2,z],[depth,height,maxZ-minZ],null,fixed);
   }
  }
  // Looking at the lift, the two prints sit beyond room 2's post, over

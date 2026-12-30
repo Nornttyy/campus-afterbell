@@ -1,10 +1,10 @@
 import {bindAlcoveFloor,createAlcoveLight} from './daylight-picture415.js?v=campus-415&rev=421';
 import {createSchoolDoorLeaf} from './school-door-leaf393.js?v=campus-393&rev=393';
-import {fitFieldLanding,bindLandingFloor} from './lift-landing377.js?v=campus-377&rev=380';
+import {fitFieldLanding,bindLandingFloor} from './lift-landing377.js?v=campus-377&rev=422';
 import {platformGeometry,platformFinish} from './teaching-platform336.js?v=campus-336&rev=347';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {courtyardBlocks,createCampusSkyline} from './campus-skyline284.js?v=campus-284&rev=284';
-import {createWallFinish,drawWashroomTiles} from './wall-finish190.js?v=campus-296&rev=373';
+import {createWallFinish,drawWashroomTiles,wallRuns,DORM_SKIRT} from './wall-finish190.js?v=campus-296&rev=422';
 import {DORM_CORRIDOR_SOLIDS} from './dorm-layout70.js?v=campus-299&rev=393';
 import {createBoardInk} from './board-ink93.js?v=campus-93&rev=196';
 import {makeOfficeFloor,fitOfficeInterior,staffroomFinish} from './staff-office92.js?v=campus-289&rev=383';
@@ -87,7 +87,11 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  });
  const seal=mat('#455c5a',{roughness:.8}),recess=mat('#879b95',{roughness:.82}),skirting=mat('#667d6c',{roughness:.72});
  const wallGreen=mat('#e3e2d3',{roughness:.78});addWallContact(cream);addWallContact(wallGreen);
- const finish=createWallFinish(assets,{minX:CLASSROOM.minX-.12,maxX:CORRIDOR.maxX+.02,minZ:CORRIDOR.minZ,maxZ:CORRIDOR.maxZ},CLASSROOM);finish.bind(cream);finish.bind(wallGreen);
+ // One office pier is recessed 6 mm. Allow for its corridor face only;
+ // the inner office surfaces sit another .21 m behind the boundary.
+ const finish=createWallFinish(assets,{minX:CLASSROOM.minX-.12,maxX:CORRIDOR.maxX+.02,
+  minZ:CORRIDOR.minZ-.01,maxZ:CORRIDOR.maxZ+.005},CLASSROOM);
+ for(const paint of [cream,wallGreen,officePaint])finish.bind(paint);
  // The apron and header meet the piers on the same plane, with the
  // same plaster coordinates. Only the narrow reveal falls into shade.
  const revealPaint=mat(cream.color,{map:cream.map??null,bumpMap:cream.bumpMap,bumpScale:cream.bumpScale,
@@ -432,9 +436,10 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  // the hanging set squares. Keep the complete plaster wall visible here,
  // and retain both pieces of the dado together on the other floors.
  const endDado=new T.Group();endDado.name='end-wall-dado';
+ const panelEdges=new T.Group();panelEdges.name='plain-wall-dado-edges';
  B(wallGreen,[classMidX,.57,-9.983],[classWidth-.02,1.14,.025],endDado);
- B(edge,[classMidX,1.145,-9.966],[classWidth-.02,.025,.030],endDado);
- B(wallGreen,[classMidX,.57,8.785],[classWidth,1.14,.025],endDado);B(edge,[classMidX,1.145,8.768],[classWidth,.025,.030],endDado);
+ B(edge,[classMidX,1.145,-9.966],[classWidth-.02,.025,.030],panelEdges);
+ B(wallGreen,[classMidX,.57,8.785],[classWidth,1.14,.025],endDado);B(edge,[classMidX,1.145,8.768],[classWidth,.025,.030],panelEdges);
  strip(classMidX,-9.98,classWidth,.04,room,true,ceilingRig);strip(classMidX,8.78,classWidth,.04,enclosure,true,ceilingRig);
  const lesson=texture(1024,512,(c,w,h)=>{
   drawBoardSurface(c,w,h,surfaces?.board);
@@ -925,8 +930,48 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  B(skirting,[7.222,CEILING_HEIGHT+.154,edgeZ],[.286,.058,span],landing1);
  B(frameGroove,[7.133,CEILING_HEIGHT-.031,edgeZ],[.138,.031,span],landing1);
  const fieldBounce={value:false};
+ // Intervals stop at the outer edges of the school, office and lift
+ // casings. The field floor alone has no opening into the dark bay.
+ const hallGaps={
+  west:DOORS.map(d=>[d.minZ-.0275,d.maxZ+.0275]),
+  south:[[OFFICE_WORLD.doorMinX-.028,OFFICE_WORLD.doorMaxX+.028]],
+  north:[[LIFT.minX-.245,LIFT.maxX+.245]]
+ };
+ const hallReturns=new T.Group();hallReturns.name='hall-finish-returns';
+ // The shared partition has a 12 mm lip. Bring only the corridor side
+ // out to the same depth as the adjoining skirting without covering a jamb.
+ for(const [i,p] of PARTITIONS.entries()){
+  const lo=hallGaps.west[i-1]?.[1]??p.minZ,hi=hallGaps.west[i]?.[0]??p.maxZ;
+  const z=(lo+hi)/2;
+  B(skirting,[CORRIDOR.minX+.031,.065,z],[.038,.13,hi-lo],hallReturns);
+  B(edge,[CORRIDOR.minX+.025,.137,z],[.05,.012,hi-lo],hallReturns);
+ }
+ for(const [m,y,h,depth] of [[skirting,.065,.13,.05],[edge,.137,.012,.05]]){
+  for(const b of wallRuns(CORRIDOR,hallGaps,depth)){
+   if(b.alongZ)continue;
+   B(m,[b.x,y,b.z],[b.w,h,b.d],hallReturns).name='hall-'+b.side+'-base';
+  }
+ }
+ const dormReturns=new T.Group();dormReturns.name='dorm-finish-returns';
+ const dormTrim=mat(DORM_SKIRT.color,{roughness:.72});
+ for(const b of wallRuns(CORRIDOR,hallGaps,DORM_SKIRT.depth)){
+  if(!b.alongZ)B(dormTrim,[b.x,DORM_SKIRT.height/2,b.z],[b.w,DORM_SKIRT.height,b.d],dormReturns);
+ }
+ // Stop the tiled rail at window reveals, the entrance to the bay and both
+ // door casings. Keep the long wall and the returns at one joint height.
+ const breaks=side=>openings.filter(o=>o.side===side&&(side===2||o.facade===2))
+  .map(o=>[o.minZ,o.maxZ]);
+ const tiledGaps={...hallGaps,
+  west:[...hallGaps.west,...breaks(1),[returnEdge,entry.maxZ]].sort((a,b)=>a[0]-b[0]),
+  east:breaks(2)
+ };
+ for(const [y,h,depth] of [[1.203,.13,.018],[1.259,.013,.025]]){
+  for(const b of wallRuns(CORRIDOR,tiledGaps,depth)){
+   B(railPaint,[b.x,y,b.z],[b.w,h,b.d],facades[2]).name='washroom-hall-cap';
+  }
+ }
  const landingStone=fitFieldLanding({group:landing1,box:B,mat,texture,assets,cream,skirting,veneer:surfaces?.veneer,
-  bounds:FIELD_LANDING,gateReturns:[{minZ:CORRIDOR.minZ,maxZ:DOORS[0].minZ},PARTITIONS[1]],top:soffit,windowStart:outerWindowZ+.06,windowEnd:outerWindowZ+windowHalf-.08,
+  bounds:FIELD_LANDING,hall:CORRIDOR,openings:hallGaps,top:soffit,windowStart:outerWindowZ+.06,windowEnd:outerWindowZ+windowHalf-.08,
   wallHeight,portalWidth:LIFT.maxX-LIFT.minX});
  wallPrint('field-landing-thanks','thanks',1.00,1.25,[CORRIDOR.maxX-.012,1.995,landingEnd-3.35],-Math.PI/2,landing1);
  const floorPaint=mat('#ffffff',{transparent:true,depthWrite:false,roughness:.95});
@@ -1454,7 +1499,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  for(const object of indoorObjects)indoorEnclosure.attach(object);
  return{boardInk,setAlcoveLight,setLectureSurface,fluorescents,classroomLamps,hallLamp:sharedHallLamp,roleLocker:locker,enclosure,indoorEnclosure,corridorSkin,landing1,ceilingMaterial,ceilingRig,upperWalls,curtains,tiered,lift,liftPanel,liftDoors,facades,doors,officeDoors,officeDrawer,officeDrawers,officeScreens,
   attachUpperArchitecture(){
-   bakeStatic(endDado);room.add(endDado);
+   bakeStatic(endDado);bakeStatic(panelEdges);endDado.add(panelEdges);room.add(endDado);
    bakeStatic(alcove);alcove.add(returnPanels);corridorSkin.add(alcove);
    bakeStatic(classroomCabinet);classroomCabinet.removeFromParent();rearDisplays.removeFromParent();
    certificates.removeFromParent();mural.removeFromParent();notices.removeFromParent();
@@ -1467,7 +1512,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    bakeStatic(glazingTrim);dayWest.add(glazingTrim);
    posterBay.add(dayWest,sharedWest);
    for(const group of [cornice,extraClassFixtures,singleHallFixtures,dayHallFixtures,corridorLowerPanels])bakeStatic(group);
-   bakeStatic(schoolFrames);bakeStatic(landing1);bakeStatic(upperLiftPrints);bakeStatic(upperSash);
+   bakeStatic(schoolFrames);bakeStatic(hallReturns);bakeStatic(dormReturns);enclosure.add(hallReturns,dormReturns);bakeStatic(landing1);bakeStatic(upperLiftPrints);bakeStatic(upperSash);
    corridorSkin.add(schoolFrames,corridorLowerPanels,upperLiftPrints,upperSash);
    ceilingRig.add(cornice,extraClassFixtures);enclosure.add(singleHallFixtures,dayHallFixtures,ceilingRig,upperWalls,indoorEnclosure,corridorSkin);
   },
@@ -1526,7 +1571,12 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    mural.position.set(ordinary ? -.106 : 0,ordinary ? .22 : 0,0);
    certificates.position.set(ordinary ? -.015 : 0,ordinary ? -.148 : 0,0);
    const washroom=mapKind(map)==='toilet';
-   endDado.visible=!ordinary&&!washroom;
+   // Print on the plaster itself. An extra 1.14 m light panel would
+   // peek out above the shorter dining-room and hotpot finishes.
+   endDado.visible=!ordinary&&(!finish.painted||mapKind(map)==='computer');
+   dormReturns.visible=mapKind(map)==='dorm';
+   hallReturns.visible=finish.painted&&!dormReturns.visible;
+   panelEdges.visible=!finish.painted;
    landing.geometry=washroom?tileSteps:stageGeo;
    landing.material=washroom?stepFinish:stageGrain;
    campusWallProps.ordinaryFront.visible=ordinary;
@@ -1548,7 +1598,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
     studentTutorial.visible=!['bus','cafeteria','hotpot','toilet'].includes(kind);
     studentTutorial.rotation.y=dorm?Math.PI/2:-Math.PI/2;
     if(dorm)studentTutorial.position.set(dormTutorialWall.maxX+.012,2.68,(dormTutorialWall.minZ+dormTutorialWall.maxZ)/2);
-    else studentTutorial.position.set(CORRIDOR.maxX-.004,2.05,CORRIDOR.minZ+7.8);
+    else studentTutorial.position.set(CORRIDOR.maxX-.004,kind==='playground'?2.36:kind==='computer'?2.50:2.05,CORRIDOR.minZ+7.8);
    }
    const variant=mapKind(map),raised=variant==='tiered',field=variant==='playground',dorm=variant==='dorm';
    const indoor=!dorm&&!field&&variant!=='pool'&&variant!=='bus';

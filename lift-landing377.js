@@ -1,12 +1,15 @@
 import * as T from './vendor/three.module.js';
+import {wallRuns} from './wall-finish190.js?v=campus-296&rev=422';
 import {setWallSurfaceUV} from './surface-materials.js?v=campus-270&rev=270';
 
 // The outer sash beside the sports gate sits in a shorter, higher opening
 // than the teaching floors. Use the same wall thickness and pier endpoints.
 export function fitFieldLanding({group,box,mat,texture,assets,cream,skirting,veneer,
- bounds,gateReturns,top,windowStart,windowEnd,wallHeight,portalWidth}){
+ bounds,hall,openings,top,windowStart,windowEnd,wallHeight,portalWidth}){
  const {minX,maxX,minZ,maxZ}=bounds;
- const cap=1.31;
+ // The low school sill finishes at .978 m. Leave it unobstructed on
+ // both sides of the corridor, including under the higher landing sash.
+ const cap=.923,railHeight=.104;
  const build=(name,m,p,s)=>{
   const part=box(m,p,s,group);part.name=name;return part;
  };
@@ -26,49 +29,52 @@ export function fitFieldLanding({group,box,mat,texture,assets,cream,skirting,ven
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
    float y=vMapUv.y*1.32;
    vec3 world=cameraPosition-vViewPosition*mat3(viewMatrix);
-   float topGap=world.x>${((minX+maxX)/2).toFixed(3)}?${cap}:1.0;
-   float gap=max(0.,topGap-.055-y);
-   float endGap=abs(world.z-${maxZ.toFixed(3)});
+   float gap=max(0.,${(cap-railHeight*.5).toFixed(3)}-y);
+   float endGap=min(abs(world.z-${maxZ.toFixed(3)}),abs(world.z - ${hall.minZ.toFixed(3)}));
    float grain=clamp((texture2D(map,vMapUv).g-.216)*4.2,-.26,.26);
    outgoingLight=(outgoingLight+vec3(.037,.018,.039))*(.98+grain)*(.26+.74*smoothstep(.0,.17,gap));
    outgoingLight*=(.69+.31*smoothstep(.095,.32,y))*(.54+.46*smoothstep(.0,.53,endGap));
    #include <opaque_fragment>`);
  };
- green.customProgramCacheKey=()=>'field-dado377';
+ green.customProgramCacheKey=()=>'field-dado422';
  const rail=mat('#c0824e',{map:veneer||null,roughness:.57,emissive:'#783927'});
  const underside=mat('#442819',{roughness:.9});
  const foot=mat('#606d5a',{roughness:.64,emissive:'#20332c'});
  const highlight=mat('#abbd90',{metalness:.13,roughness:.54});
- for(const side of [-1,1]){
-  const x=side>0?maxX:minX,h=side>0?cap:1.0;
-  // Mitre each return by ending it exactly at the side strip. Leave the
-  // landing button and the moving tracks clear.
-  const span=(maxX-minX-portalWidth)/2-.246;
-  for(const [name,m,y,thick,reach] of [
-   ['dado',green,h*.5,h,.055],['cap',rail,h,.118,.137],
-   ['lip',underside,h-.069,.020,.113],['foot',foot,.056,.112,.082],
-   ['rim',highlight,.114,.004,.085],['cove',skirting,top-.147,.294,.122],
-   ['crown',foot,top-.269,.039,.143]
-  ]){
-   const start=side>0?windowStart-.05:minZ;
-   const sidePanel=build('landing-'+name,m,[x-side*(reach+.016)*.5,y,(start+maxZ)/2],[reach-.016,thick,maxZ-start]);
-   const back=build('landing-return-'+name,m,[x-side*(reach+span)*.5,y,maxZ-reach*.5],[span-reach,thick,reach]);
-   if(m===green)for(const panel of [sidePanel,back])setWallSurfaceUV(panel,assets,1.32);
+ // A single profile runs along the full corridor. Measure every face
+ // in metres, including the short returns between jambs and corners.
+ for(const [name,m,y,thick,reach] of [
+  ['dado',green,cap*.5,cap,.056],['cap',rail,cap,railHeight,.106],
+  ['lip',underside,cap-railHeight*.5-.010,.020,.088],
+  ['foot',foot,.067,.134,.070],['rim',highlight,.140,.012,.074]
+ ]){
+  for(const {side,alongZ,x,z,w,d,sign} of wallRuns(hall,openings,reach)){
+   const prefix=side==='north'?'return-':side==='south'?'office-':side==='west'&&z<minZ?'gate-':'';
+   const panel=build('landing-'+prefix+name,m,[x,y,z],[w,thick,d]);
+   if(!m.map)continue;
+   const repeat=m===green?1.32:1;
+   setWallSurfaceUV(panel,assets,repeat);
+   // Continue the same U coordinate on both sides of each inside corner.
+   const {uv,normal}=panel.geometry.attributes;
+   const shift=((alongZ?x:z)+sign*reach*.5)/repeat;
+   for(let i=0;i<uv.count;i++)if(Math.abs(normal.getY(i))<.5)uv.setX(i,uv.getX(i)+shift);
   }
  }
- // Follow the classroom piers. The timber stops under the sill and
- // terminates at both door jambs so it cannot span either opening.
- for(const {minZ,maxZ} of gateReturns){
-  const z=(minZ+maxZ)/2,len=maxZ-minZ-.06;
-  const dado=build('landing-gate-dado',green,[minX+.022,.5,z],[.044,1,len]);
-  setWallSurfaceUV(dado,assets,1.32);
-  build('landing-gate-cap',rail,[minX+.053,1,z],[.106,.118,len]);
-  build('landing-gate-lip',underside,[minX+.044,.931,z],[.088,.020,len]);
-  build('landing-gate-foot',foot,[minX+.034,.056,z],[.068,.112,len]);
+ // The high trim still belongs only to the lift bay.
+ for(const side of [-1,1]){
+  const x=side>0?maxX:minX;
+  const span=(maxX-minX-portalWidth)/2-.246;
+  for(const [name,m,y,thick,reach] of [
+   ['cove',skirting,top-.147,.294,.122],['crown',foot,top-.269,.039,.143]
+  ]){
+   const start=side>0?windowStart-.05:minZ;
+   build('landing-'+name,m,[x-side*(reach+.016)*.5,y,(start+maxZ)/2],[reach-.016,thick,maxZ-start]);
+   build('landing-return-'+name,m,[x-side*(reach+span)*.5,y,maxZ-reach*.5],[span-reach,thick,reach]);
+  }
  }
  // The jamb leaves the width of one narrow wall notice on the pier.
  const end=8.88,w=end-windowStart,z=(end+windowStart)/2;
- const sill=cap+.11,head=3.19;
+ const sill=1.42,head=3.19;
  for(const [lo,hi,base,y] of [[end,windowEnd,0,wallHeight],[windowStart,end,0,sill],[windowStart,end,head,wallHeight]]){
   build('landing-window-reveal',cream,[maxX+.1,(y+base)/2,(lo+hi)/2],[.2,y-base,hi-lo]);
  }

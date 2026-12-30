@@ -10,7 +10,8 @@ import {makeSchoolChair} from './school-furniture91.js?v=campus-283&rev=371';
 import {BUS,coachWindowBays,COACH_STORAGE,COACH_PANEL,coachPanelPose,coachStorageFor,coachItemOffset,coachSeatAhead,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=390';
 import {coachFoot,coachPostOffset,coachLockerShell,coachLinerCenter,seatPads,stationGlazing,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-299&rev=390';
 import {paintCityBays,paintFoliage} from './excursion-city93.js?v=campus-296&rev=322';
-import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=390';
+import {wallRuns} from './wall-finish190.js?v=campus-296&rev=422';
+import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=422';
 
 // Adjacent lockers share a single framed panel on the aisle side. Keep their
 // seat IDs, moving drawers and collision volumes independent.
@@ -212,11 +213,6 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
    for(const [a,b] of bands){
     const span=b-a,mid=(a+b)*.5;
     wall(x,.54,mid,.14,1.08,span);
-    B(lip,x+side*.069,.072,mid,.035,.14,span);
-    const skirt=sign(flower,x+side*.072,.506,mid,span,.75,side*Math.PI/2);
-    const uv=skirt.geometry.attributes.uv;
-    for(let j=0;j<uv.count;j++)uv.setX(j,uv.getX(j)*span/(.75*768/160));
-    B(edge,x+side*.08,.913,mid,.085,.064,span);
     for(const [j,k] of [[a,Math.min(b,start)],[Math.max(a,end),b]]){
      if(k>j)wall(x,2.112,(j+k)*.5,.14,2.064,k-j);
     }
@@ -264,6 +260,29 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
     excursionPoster(side,x,-2.59,3,1.04,1.04);
    }
   }
+  // The painted meadow stays in the station's own coordinates as the
+  // bus pulls away. One physical repeat covers 3.60 m on every face.
+  const walls={minX:7.25,maxX:12.38,minZ:-6.85,maxZ:sx.maxZ-.10};
+  const gaps={west:[[BUS.stationDoor.minZ-.0275,BUS.stationDoor.maxZ+.0275]],
+   north:[[BUS.lift.minX-.245,BUS.lift.maxX+.245]]};
+  for(const [m,y,h,reach] of [[lip,.07,.14,.018],[edge,.913,.064,.052]]){
+   for(const b of wallRuns(walls,gaps,reach)){
+    B(m,b.x,y,b.z,b.w,h,b.d).name=m===edge?'station-cap':'station-base';
+   }
+  }
+  for(const b of wallRuns(walls,gaps,.003)){
+   const {alongZ,sign:inward,x,z,lo,hi}=b;
+   const angle=alongZ?inward*Math.PI/2:inward===1?0:Math.PI;
+   const px=alongZ?x+inward*.0015:x,pz=alongZ?z:z+inward*.0015;
+   const panel=sign(flower,px,.506,pz,hi-lo,.75,angle);
+   panel.name='station-meadow';panel.castShadow=false;
+   const {uv,position}=panel.geometry.attributes;
+   const repeat=.75*768/160;
+   for(let i=0;i<uv.count;i++){
+    const u=position.getX(i)*(alongZ?-inward:inward);
+    uv.setX(i,(px+pz+u)/repeat);
+   }
+  }
   const mural=art('bus-excursion86.webp');
   wall(9.815,1.79,-6.91,5.37,3.58,.12);
   const muralInk=C('#fff',.9,{map:mural,transparent:true,depthWrite:false});
@@ -272,8 +291,10 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
    shader.fragmentShader='uniform vec3 paperColor;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
      diffuseColor.a*=smoothstep(.06,.19,distance(diffuseColor.rgb,paperColor));`);
   };
-  sign(muralInk,9.65,1.53,-6.835,4.16,4.16*683/1024);
-  sign(label('秋游出发站',null,'#173b2f',118),9.65,2.29,-6.817,3.94,1.40);
+  // Keep the bottom of the bus mural above the cap and preserve its aspect.
+  const muralWidth=3.59,muralHeight=muralWidth*683/1024;
+  sign(muralInk,9.65,.986+muralHeight/2,-6.835,muralWidth,muralHeight).name='station-bus-mural';
+  sign(label('秋游出发站',null,'#173b2f',118),9.65,2.835,-6.817,3.65,1.30);
   const flags=[C('#f4c934'),C('#a9bd4b'),C('#f5dd67')];
   for(const z of [-5.50,-1.60,2.50,6.40])for(let i=0;i<11;i++){
    const x=7.23+i*.468,y0=3.47-.20*Math.sin(Math.PI*i/11),y1=3.47-.20*Math.sin(Math.PI*(i+1)/11);
