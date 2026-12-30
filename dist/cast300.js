@@ -1,6 +1,6 @@
 import {finishCastSurface} from './cast-lighting409.js?v=campus-409&rev=409';
-import {shapeBody366} from './cast-body366.js?v=campus-366&rev=412';
-import {shapeHair366} from './cast-hair366.js?v=campus-366&rev=406';
+import {shapeBody366} from './cast-body366.js?v=campus-366&rev=413';
+import {shapeHair366,PONYTAIL_START} from './cast-hair366.js?v=campus-366&rev=413';
 import {castCavities} from './cast-cavities366.js?v=campus-366&rev=406';
 import {pupilProjection} from './eye-projection350.js?v=campus-350&rev=350';
 import {bindTeacherFace} from './workshop-teacher-face312.js?v=campus-312&rev=312';
@@ -74,6 +74,20 @@ function garmentShader(role){
       float cap=${male?'172.':'176.'}-x;
       float blend=smoothstep(112.,174.,x)*smoothstep(12.,54.,abs(chartPoint.y-skinPoint.y));
       float yoke=min(mix(seamBody,cap,blend),cap);
+      #ifdef CAMPUS_DAY_LIGHT
+       if(actorClassDay){
+        // Raising an elbow folds the arm across the chest anchor. Follow
+        // the cut of the cloth here so a second white seam cannot appear
+        // below the armpit. Blend with the same weight as the seat fold.
+        float face=smoothstep(8.,58.,z);
+        float innerLine=${male?'560.':'mix(562.,507.+min(x,77.)*.62,face)'};
+        float band=mix(innerLine,589.,smoothstep(76.,150.,x));
+        ${role==='girl'?'band-=18.*(1.-face)*(1.-smoothstep(72.,134.,x));':''}
+        ${role==='ponytail'?'band+=mix(12.,-9.,smoothstep(52.,142.,x))*(1.-face);':''}
+        float stripe=min(y-band,166.-x+.29*(y-581.));
+        yoke=mix(yoke,stripe,chartPoint.w*smoothstep(398.,473.,y));
+       }
+      #endif
       float level=mix(skinPoint.y,chartPoint.y,smoothstep(307.,351.,y)*(1.-smoothstep(394.,446.,y)));
       cloth=mix(blue,white,panel300(yoke));
       cloth=mix(cloth,rib,panel300(x-287.));
@@ -279,10 +293,10 @@ function hairLight(role,profile){
      float canopy=smoothstep(-42.,86.,p.z);
      vec3 reflected=key*vec3(.26,.229,.178)*skyCut;
      outgoingLight=outgoingLight*mix(.43,.10,dark)+reflected;
-     outgoingLight+=vec3(.179,.184,.156)*floorReturn*matte*exposed*(1.-dark)*(1.-occluded*.45)*(1.-castInk);
+     outgoingLight+=vec3(.193,.205,.174)*floorReturn*matte*exposed*(1.-dark)*(1.-occluded*.45)*(1.-castInk);
      outgoingLight*=mix(vec3(1.14,1.11,1.10),vec3(.60,.56,.497),canopy);
     `:role==='glasses'?`
-     outgoingLight*=.64+.07*skyward;
+     outgoingLight*=vec3(.96,1.016,1.025)*(.67+.062*skyward);
      outgoingLight+=vec3(.158,.157,.141)*floorReturn*matte*exposed*edge*(1.-fringe*.67)*(1.-castInk);
     `:`
      // Preserve dark ear panels and the shadow under the fringe.
@@ -305,6 +319,16 @@ function hairLight(role,profile){
      `:''}
      outgoingLight=outgoingLight*mix(1.19,.90,skyWeight)+softReturn;
      outgoingLight*=1.-.32*classroomShade;
+     float roomFacing=smoothstep(-.58,.79,keyFacing+.18*upHair);
+     outgoingLight*=mix(${role==='girl'?'vec3(1.061,1.069,1.06),vec3(.897,.896,.908)':'vec3(1.073,1.09,1.052),vec3(.787,.792,.765)'},roomFacing*skyWeight);
+     outgoingLight+=key*vec3(.012,.012,.01)*floorReturn*litTop;
+     ${role==='ponytail'?`
+      outgoingLight*=vec3(.897,.906,.922);
+      if(skinPoint.w<-1.5){
+       float tie=1.-smoothstep(962.,973.,p.y-.13*(p.z+106.)+2.*max(-p.z-130.,0.));
+       outgoingLight*=mix(vec3(1.),vec3(.077,.056,.08),tie);
+      }
+     `:''}
     `}
    }`}
    ${v?`
@@ -351,6 +375,7 @@ function complexionShader(shader,role,profile){
      // Hair is a disconnected island in the indexed head. Reuse the skin
      // varying so a full class needs no extra attribute or material draw.
      if(gl_VertexID>=${profile.hair[0]}&&gl_VertexID<${profile.hair[1]})skinPoint.w=-1.;
+     ${role==='ponytail'?`if(gl_VertexID>=${PONYTAIL_START}&&gl_VertexID<${profile.hair[1]})skinPoint.w=-2.;`:''}
     #endif`:''}`);
  if(profile.hair){
   // The dark hair islands share a material with the face and uniform.
@@ -433,16 +458,25 @@ function complexionShader(shader,role,profile){
       // The shaded dye stays cobalt below the white shoulder panel.
       // Keep skylight on the sleeve ridge, even beside a dark wall.
       float sideShade=classroomShade*(1.-.49*gloss);
-      blueLight*=mix(vec3(1.03,1.072,1.096),vec3(.59,.405,.486),sideShade);
+      blueLight*=mix(vec3(.898,1.082,1.145),vec3(.498,.341,.498),sideShade);
+      // Indirect sky reaches into a folded sleeve. The seams still turn
+      // away from the glass, so keep the knitted cuff distinct.
+      float elbowLight=sleeve*(1.-gloss)*(1.-under);
+      blueLight+=vec3(.009,.064,.092)*elbowLight*(1.-.76*sideShade)*localWindowFill;
       whiteLight=mix(whiteLight,daySkyTint*localWindowFill*vec3(.57,.54,.508),.48);
-      whiteLight*=1.-.39*fold-.16*under;
+      whiteLight*=1.-.192*fold-.112*under;
+      float neckRib=smoothstep(592.,613.,skinPoint.y)*(1.-smoothstep(58.,128.,abs(skinPoint.x)));
+      blueLight+=bounce*vec3(.028,.156,.215)*neckRib;
       whiteLight*=vec3(1.066,1.043,1.)+.14*sideShade;
-      if(pattern300.y*640.<100.&&clubJacket<.5)
-       outgoingLight*=mix(vec3(1.),vec3(.22,.37,.354),smoothstep(-.045,.045,diffuseColor.g*.48-diffuseColor.r));
+      if(pattern300.y*640.<100.&&clubJacket<.5){
+       float greenShoe=smoothstep(-.045,.045,diffuseColor.g*.48-diffuseColor.r);
+       vec3 canvas=outgoingLight*vec3(.29,.453,.427)+bounce*vec3(.079,.311,.258)*floorReturn;
+       outgoingLight=mix(outgoingLight,canvas,greenShoe);
+      }
      }
      outgoingLight=mix(outgoingLight,blueLight,blue*school);
      outgoingLight=mix(outgoingLight,whiteLight,ivory*school);
-     outgoingLight*=1.-.19*seam*school;
+     outgoingLight*=1.-(actorClassDay?.11:.19)*seam*school;
      ${role==='boy'||role==='glasses'?`
      if(actorClassDay){
       vec3 cut=pattern300.xyz*640.-vec3(320.,0.,128.);
@@ -526,9 +560,12 @@ function complexionShader(shader,role,profile){
       // The shaded nape and ears also receive the warm return from
       // the floor. Fade this out before the front of the face.
       float nape=(1.-front)*smoothstep(626.,702.,p.y);
-      outgoingLight*=mix(vec3(1.),vec3(.928,.929,.909),front*floorReturn);
+      float skylight=smoothstep(.09,.58,classroomReturn);
+      outgoingLight*=mix(vec3(1.),vec3(.878,.954,.973),front*floorReturn);
+      outgoingLight*=mix(vec3(.955,.935,.889),vec3(.984,1.064,1.077),skylight);
+      outgoingLight*=mix(vec3(1.),vec3(1.056,1.115,1.029),nape);
       pigments=mix(pigments,vec3(1.),.42*nape);
-      outgoingLight+=dayGroundTint*localWindowFill*vec3(.338,.322,.231)*nape
+      outgoingLight+=dayGroundTint*localWindowFill*vec3(.315,.299,.216)*nape
        *(.62+classroomReturn)*(1.-castInk);
      }
     #endif`}
@@ -614,10 +651,11 @@ export function createCastDeformation(model,bones,variant){
  // Cuff gathers are local to the twist helper, away from the palm. Each
  // pair specifies cloth contraction and axial retreat in forearm lengths.
  // Only part of each sleeve vertex follows this helper (at most 48%).
+ // A negative gather opens the fabric around the bent supporting wrist.
  const cuffFit={
-  girl:{drink:[.42,0],burger:[.28,0]},
+  girl:{drink:[.42,0],burger:[.28,0],paper:[-.17,.24]},
   glasses:{drink:[.51,0],burger:[.92,-.07]},
-  ponytail:{drink:[.86,.12],burger:[.4,0]}
+  ponytail:{drink:[.86,.12],burger:[.4,0],paper:[-.12,.15]}
  }[variant];
  const rig=model.getObjectByProperty('isSkinnedMesh',true).skeleton;
  const bind=bone=>{
@@ -738,10 +776,10 @@ export function createCastDeformation(model,bones,variant){
    for(const knee of knees)knee.support.quaternion.identity();
   },
   syncGripTwist(){arms[0].driveSleeve();},
-  apply(reset,dt,restrained=false,fittedItem=null){
+  apply(reset,dt,restrained=false,fittedItem=null,onPaper=false){
    arms[0].apply(reset,dt,restrained,Boolean(fittedItem));
    arms[1].apply(reset,dt,restrained,false);
-   for(const arm of arms)arm.driveSleeve(fittedItem);
+   for(const arm of arms)arm.driveSleeve(fittedItem??(onPaper?'paper':null));
    for(const {support,leg,rest} of knees){
     q.copy(leg.quaternion).invert().multiply(rest).normalize();
     // At deep flexion the fitted trouser fold needs to rotate
@@ -773,11 +811,12 @@ export function prepareCast300(model){
   const center=eye??(role==='male'?teacherEye:null);
   variant=role;
   const profile=complexions[role];
+  const jacketSlot=eye ? mesh.morphTargetDictionary?.SeatedJacket : undefined;
 
   castUnit=mesh.userData.unitScale*(eye ? .00145 : role==='male' ? .00182 : .0018);
   if(profile){
-   shapeBody366(mesh.geometry,role,castUnit);
-   shapeHair366(mesh.geometry,role,castUnit);
+   shapeBody366(mesh.geometry,role,castUnit,jacketSlot);
+   shapeHair366(mesh.geometry,role,castUnit,jacketSlot);
    bindComplexion(mesh.geometry,profile,role);
    finishCastSurface(mesh.geometry,role,castUnit,profile);
   }
@@ -794,19 +833,23 @@ export function prepareCast300(model){
   // in the key so the shader can be shared safely between skeletons.
   const anchorIndex=name=>eye?mesh.skeleton.bones.findIndex(b=>b.name.endsWith(name)):-1;
   const chest=anchorIndex('Spine2'),hips=anchorIndex('Hips');
-  material.customProgramCacheKey=()=>source.customProgramCacheKey()+'-cast369-'+role+'-cloth410-'+chest+'-'+hips;
+  material.customProgramCacheKey=()=>source.customProgramCacheKey()+'-cast369-'+role+'-cloth413-'+chest+'-'+hips+'-'+jacketSlot;
   material.onBeforeCompile=(shader,renderer)=>{
    source.onBeforeCompile(shader,renderer);
    shader.uniforms.castLids=lids;shader.uniforms.castInk=ink;
    shader.uniforms.castUnit={value:castUnit};
-   const vary=(eye?'varying vec3 chartPoint; varying vec4 pattern300;\n':'')+'varying vec2 faceMask300; varying vec2 pupilRay300; varying float eyelidY300;\n';
+   const vary=(eye?'varying vec4 chartPoint; varying vec4 pattern300;\n':'')+'varying vec2 faceMask300; varying vec2 pupilRay300; varying float eyelidY300;\n';
    shader.vertexShader=pupilProjection+vary+(eye?'attribute vec4 _garment;\n':'')+'uniform float castUnit;\n'+shader.vertexShader.replace('#include <skinning_vertex>',`#include <skinning_vertex>
     faceMask300=uv;
     eyelidY300=position.y;
     pupilRay300=vec2(0.);
     ${eye?`pattern300=_garment;
 
-    chartPoint=skinPoint.xyz;
+    chartPoint=vec4(skinPoint.xyz,0.);
+    ${Number.isInteger(jacketSlot)?`
+    #ifdef USE_MORPHTARGETS
+     chartPoint.w=morphTargetInfluences[${jacketSlot}];
+    #endif`:''}
     // Express the posed seam in chest or hip coordinates. Removing
     // the anchor translation and rotation keeps a turn from moving the
     // print. UV islands, joint weights and the silhouette stay intact.
@@ -814,7 +857,7 @@ export function prepareCast300(model){
      if(_garment.w>0.&&skinPoint.y>212.){
       mat4 anchor=bindMatrixInverse*getBoneMatrix(_garment.y*640.>449.?${chest}.:${hips}.)*bindMatrix;
       vec3 local=(transformed-anchor[3].xyz)*mat3(anchor);
-      chartPoint=local/(castUnit*max(dot(anchor[1].xyz,anchor[1].xyz),1.e-6));
+      chartPoint.xyz=local/(castUnit*max(dot(anchor[1].xyz,anchor[1].xyz),1.e-6));
      }
     #endif`:''}
     ${center?`

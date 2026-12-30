@@ -4,6 +4,7 @@ const cuts={
  boy:[1735,2197], glasses:[1554,1965], girl:[1734,2185],
  ponytail:[1706,2346], male:[1253,1609]
 };
+export const PONYTAIL_START=2172;
 const shaped=new WeakSet();
 function ramp(lo,hi,x){
  const t=Math.max(0,Math.min(1,(x-lo)/(hi-lo)));
@@ -60,7 +61,7 @@ function contour(role,tail,x,y,z){
 }
 // Carry authored normals with the local surface, keeping the scalp smooth
 // across export splits. This runs once on shared geometry before skinning.
-export function shapeHair366(geometry,role,unit){
+export function shapeHair366(geometry,role,unit,seatedIndex){
  const cut=cuts[role];
  if(!cut||shaped.has(geometry))return;
  const {position:p,normal:n}=geometry.attributes;
@@ -78,9 +79,18 @@ export function shapeHair366(geometry,role,unit){
    if(len>1e-6)n.setXYZ(i,nx/len,ny/len,nz/len);
   }
  }
+ // As the head tips forward, lift the loose hair away from the collar.
+ // Share the rig's seated weight so the standing crown and tie stay put.
+ const seat=geometry.morphTargetsRelative&&geometry.morphAttributes.position?.[seatedIndex];
  for(let i=cut[0];i<cut[1];i++){
   const x=p.getX(i)/unit,y=p.getY(i)/unit,z=p.getZ(i)/unit;
-  const tail=role==='ponytail'&&i>=2172;
+  const tail=role==='ponytail'&&i>=PONYTAIL_START;
+  if(tail&&seat){
+   const arch=ramp(899,982,y);
+   const lift=ramp(892,952,y)*ramp(87,122,-z);
+   seat.setY(i,seat.getY(i)+unit*(7*arch+2*lift));
+   seat.setZ(i,seat.getZ(i)-unit*ramp(99,170,-z)*(42+24*(1-arch)));
+  }
   const [X,Y,Z]=contour(role,tail,x,y,z);
   p.setXYZ(i,unit*X,unit*Y,unit*Z);
   const map=(a,b,c)=>contour(role,tail,x+a,y+b,z+c);
@@ -93,6 +103,7 @@ export function shapeHair366(geometry,role,unit){
   const len=Math.hypot(dx,dy,dz);
   if(len>1e-6)n.setXYZ(i,dx/len,dy/len,dz/len);
  }
+ if(role==='ponytail'&&seat)seat.needsUpdate=true;
  p.needsUpdate=n.needsUpdate=true;
  if(geometry.boundingBox)geometry.computeBoundingBox();
  if(geometry.boundingSphere)geometry.computeBoundingSphere();

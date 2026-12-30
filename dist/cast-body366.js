@@ -6,8 +6,8 @@ const rest=new Vector3();
 const cuts={
  boy:{hem:26,shoulder:14,chest:.064,leg:.065,armpit:.72,lap:.45,open:true},
  glasses:{hem:23,shoulder:13,chest:.057,leg:.061,armpit:.45,lap:.42,open:true},
- girl:{hem:21,shoulder:10,chest:.036,leg:.044,armpit:.25,lap:.25},
- ponytail:{hem:22,shoulder:11,chest:.040,leg:.047,armpit:.24,lap:.52}
+ girl:{hem:21,shoulder:10,chest:.036,leg:.044,armpit:.25,lap:.25,seatDepth:22},
+ ponytail:{hem:22,shoulder:11,chest:.040,leg:.047,armpit:.24,lap:.52,seatDepth:85,seatRise:30}
 };
 function ease(a,b,t){
  const f=Math.max(0,Math.min(1,(t-a)/(b-a)));
@@ -75,7 +75,36 @@ function fit(target,x,y,z,cut,torso,cloth){
  return target;
 }
 
-export function shapeBody366(geometry,role,unit){
+// Ease the seated jacket over the shoulder blades, not the collar or the
+// elbows. Store this in the existing chair morph, in the same bind frame
+// as its lap folds. A walking or standing pupil releases the extra fabric.
+function seatDrape(geometry,cut,unit,index){
+ const {position:p,_garment:cloth}=geometry.attributes;
+ const fold=geometry.morphAttributes.position?.[index];
+ if(!fold||!geometry.morphTargetsRelative)return;
+ const narrow=cut===cuts.girl;
+ const depth=cut.seatDepth??45;
+ const breadth=narrow ? .068 : .163;
+ const taper=narrow ? 441 : 536;
+ for(let i=0;i<p.count;i++){
+  if(!cloth.getW(i))continue;
+  const u=cloth.getX(i)*640-320,y=cloth.getY(i)*640;
+  if(y<=325||y>=598||Math.abs(u)>=138)continue;
+  const z=cloth.getZ(i)*640-128;
+  const back=1-ease(-82,36,z);
+  const shoulder=ease(325,381,y)*(1-ease(taper,598,y))*(1-ease(98,138,Math.abs(u)));
+  const side=ease(325,364,y)*(1-ease(520,581,y))*(1-ease(0,87,z))*(1-ease(109,138,Math.abs(u)));
+  fold.setX(i,fold.getX(i)+unit*u*side*breadth);
+  if(cut.seatRise){
+   const ridge=ease(377,538,y)*(1-ease(531,598,y))*(1-ease(55,125,Math.abs(u)));
+   fold.setY(i,fold.getY(i)+unit*cut.seatRise*back*ridge);
+  }
+  fold.setZ(i,fold.getZ(i)-unit*depth*back*shoulder);
+ }
+ fold.needsUpdate=true;
+}
+
+export function shapeBody366(geometry,role,unit,jacketIndex){
  const adult=role==='male',cut=cuts[role];
  if(geometry.userData.tailored366||!(adult||cut)||!(unit>0))return;
  const {position:p,normal,_garment:cloth}=geometry.attributes;
@@ -103,6 +132,7 @@ export function shapeBody366(geometry,role,unit){
   normal.setXYZ(i,n.x,n.y,n.z);
   p.setXYZ(i,unit*q.x,unit*q.y,unit*q.z);
  }
+ if(cut)seatDrape(geometry,cut,unit,jacketIndex);
  normal.needsUpdate=true;
  p.needsUpdate=true;
  geometry.computeBoundingBox();
