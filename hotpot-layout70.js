@@ -1,5 +1,13 @@
 // Both dining arrangements are shared by rendering, drawer placement and physics.
 export const HOTPOT_TABLE_SIZE=3.18,HOTPOT_TABLE_HEIGHT=.875;
+// Under the rim, the braces sit between neighbouring drawers. Dimensions
+// are local to each dining surface and measured above its supporting floor.
+export const HOTPOT_BRACE=Object.freeze({bottom:.71,top:.819,width:.085,depth:.34});
+export function diningBrace(size,sides,side){
+ const angle=(sides===8?Math.PI/4:0)-(side+.5)*Math.PI*2/sides;
+ const distance=size*.5/Math.cos(Math.PI/sides)-.085-HOTPOT_BRACE.depth/2;
+ return {x:Math.sin(angle)*distance,z:Math.cos(angle)*distance,angle};
+}
 const volume=(id,minX,maxX,minZ,maxZ,minY,maxY)=>Object.freeze({id,minX,maxX,minZ,maxZ,minY,maxY});
 function diningLayout(rows,pattern,screenZ){
  const tables=[],seats=[],solids=[],walk=[];
@@ -15,7 +23,7 @@ function diningLayout(rows,pattern,screenZ){
   // Axis-aligned strips follow the diagonal edges to within 3 cm.
   function top(name,cz,w,d){
    part(name,x,cz,w,d,.819,HOTPOT_TABLE_HEIGHT);
-   walk.push({...solids.at(-1),minY:0,crawlUnder:true});
+   walk.push({...solids.at(-1),minY:0,crawlUnder:true,crawlClearance:HOTPOT_BRACE.bottom});
   }
   if(sides===4)top('table',z,size,size);
   else {
@@ -32,6 +40,9 @@ function diningLayout(rows,pattern,screenZ){
   ])part(name,x,z,width*centreScale,width*centreScale,low,high);
   walk.push(solids.find(s=>s.id==='hotpot-foot-'+id));
   for(let side=0;side<sides;side++){
+   const brace=diningBrace(size,sides,side),c=Math.abs(Math.cos(brace.angle)),s=Math.abs(Math.sin(brace.angle));
+   const {width,depth,bottom,top:rim}=HOTPOT_BRACE;
+   part('brace-'+side,x+brace.x,z+brace.z,c*width+s*depth,s*width+c*depth,bottom,rim);
    const yaw=(sides===8?Math.PI/4:0)-side*2*Math.PI/sides;
    const sin=Math.sin(yaw),cos=Math.cos(yaw),drawerScale=sides===8?.78:1;
    const deskX=x-sin*(half-.385),deskZ=z-cos*(half-.385);

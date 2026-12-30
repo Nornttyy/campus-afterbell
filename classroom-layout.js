@@ -1,14 +1,14 @@
-import {cleaningBins} from './cleanup215.js?v=campus-337&rev=420';
+import {cleaningBins} from './cleanup215.js?v=campus-337&rev=424';
 import {POOL_HALL,POOL_SEATS,POOL_BOARD,POOL_POSTS,POOL_WALLS,POOL_FIXTURES,poolFloor} from './pool-layout.js?v=campus-117&rev=180';
-import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,busArrivalClear,moveOnBus} from './bus-layout86.js?v=campus-299&rev=390';
+import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,busArrivalClear,moveOnBus} from './bus-layout86.js?v=campus-299&rev=424';
 import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-296&rev=296';
 import {STUDENT_PROPORTIONS} from './student-proportions73.js?v=campus-83';
-import {hotpotLayout,diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=390';
+import {hotpotLayout,diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=424';
 import {toiletPlan,toiletPlanForSeats,toiletDynamicSolids,stallPoint} from './toilet-layout70.js?v=campus-299&rev=390';
-import {DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_BOUNDS,DORM_ROOMS,DORM_ROOM_RECTS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,dormDoorSolids,DORM_WATCH,DORM_POSTS,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-299&rev=393';
-import {hurdleSolids,playgroundForPlayers,PLAYGROUND_SEATS,PLAYGROUND_LAYOUT,PLAYGROUND_SOLIDS,PLAYGROUND_BOARD,PLAYGROUND_POSTS,playgroundFloorHeight,playgroundWalkable} from './playground-layout70.js?v=campus-299&rev=380';
+import {DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_BOUNDS,DORM_ROOMS,DORM_ROOM_RECTS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,dormDoorSolids,DORM_WATCH,DORM_POSTS,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-299&rev=424';
+import {hurdleSolids,playgroundForPlayers,PLAYGROUND_SEATS,PLAYGROUND_LAYOUT,PLAYGROUND_SOLIDS,PLAYGROUND_BOARD,PLAYGROUND_POSTS,playgroundFloorHeight,playgroundWalkable} from './playground-layout70.js?v=campus-299&rev=424';
 import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSegments,schoolDoorSnapshot,SCHOOL_DOOR_IDS} from './school-door-motion65.js?v=campus-92&rev=334';
-import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
+import {CRAWL_TUNING,fitsCrawlHeight} from './crawl-profile.js?v=campus-83&rev=424';
 // Elevator operation is enabled; boarding and per-round limits are authoritative.
 export const ELEVATOR_ENABLED=true;
 import {TEACHER_PROPORTIONS} from './teacher-proportions73.js?v=campus-83&rev=372';
@@ -693,7 +693,7 @@ export function enclosureVolumes(map='classroom',context=null){
 export const OFFICE_SOLIDS=Object.freeze([
  ...[
   V(officePlan.minX+.04,officePlan.minX+.71,officeShelfCenters[0]-1.16,officeShelfCenters.at(-1)+1.16,0,2.79),
-  ...officeDeskPlans.map(d=>({...orientedVolume(d.x,d.z,d.yaw,d.width,d.depth,0,.985),crawlUnder:true})),
+  ...officeDeskPlans.map(d=>({...orientedVolume(d.x,d.z,d.yaw,d.width,d.depth,0,.985),crawlUnder:true,crawlClearance:CRAWL_TUNING.clearance})),
   ...officeDeskPlans.map(d=>{const p=officeOffset(d,-.42,.19);return {...orientedVolume(p.x,p.z,d.yaw,.66,.08,1.105,1.482),crawlUnder:true};}),
   V(officePlan.maxX-.68,officePlan.maxX-.02,11.075,14.925,0,1.291),
   V(officePlan.maxX-officePlan.corner,officePlan.maxX,officePlan.minZ,officePlan.minZ+officePlan.corner,0,officePlan.height),
@@ -750,8 +750,9 @@ export function actorBodyVolume(actor,map='classroom'){
   const heading=DORM_SEATS[actor.bedId??actor.seatId]?.lieYaw??actor.seatYaw??actor.yaw??0;
   return orientedVolume(actor.x-Math.cos(heading)*.12,actor.z+Math.sin(heading)*.12,heading,1.90,.72,base+.01,base+.76);
  }
- const height=bed?1.01:actor.crouched&&!actor.seated?CRAWL_TUNING.bodyMaxY:actor.id===-1?TEACHER_PROPORTIONS.bodyHeight:actor.seated?1.64:STUDENT_PROPORTIONS.bodyHeight;
- return{minX:actor.x-.32,maxX:actor.x+.32,minZ:actor.z-.29,maxZ:actor.z+.29,minY:base+.08,maxY:base+height};
+ const prone=actor.crouched&&!actor.seated;
+ const height=bed?1.01:prone?CRAWL_TUNING.bodyMaxY:actor.id===-1?TEACHER_PROPORTIONS.bodyHeight:actor.seated?1.64:STUDENT_PROPORTIONS.bodyHeight;
+ return{minX:actor.x-.32,maxX:actor.x+.32,minZ:actor.z-.29,maxZ:actor.z+.29,minY:base+(prone?CRAWL_TUNING.bodyMinY:.08),maxY:base+height};
 }
 export function floorTiles(map='tiered',context=null){
  if(mapKind(map)==='playground')return PLAYGROUND_LAYOUT.stageParts.map(s=>({minX:s.x-s.width/2,maxX:s.x+s.width/2,minZ:s.z-s.depth/2,maxZ:s.z+s.depth/2,height:s.top}));
@@ -809,7 +810,7 @@ export function deskSolids(seats=SEATS){
  if(['hotpot','toilet','dorm','playground','pool'].includes(mapKind(seats[0]?.map)))return [];
  return seats.map(s=>{
   const lab=mapKind(s.map)==='computer';
-  return {...orientedVolume(s.deskX,s.deskZ,s.yaw,lab?LAB_DIVIDER.width:1.20,lab?LAB_DIVIDER.depth:.85,0,.875),crawlUnder:true};
+  return {...orientedVolume(s.deskX,s.deskZ,s.yaw,lab?LAB_DIVIDER.width:1.20,lab?LAB_DIVIDER.depth:.85,0,.875),crawlUnder:true,crawlClearance:CRAWL_TUNING.clearance};
  });
 }
 export function chairBackSolids(seats=SEATS){if(seats[0]?.map==='bus')return [];const noChairs=['cleanup','toilet','dorm','playground','pool'].includes(mapKind(seats[0]?.map));return [...(noChairs?[]:seats.map(s=>orientedVolume(s.x-Math.sin(s.yaw||0)*.325,s.z-Math.cos(s.yaw||0)*.325,s.yaw,.562,.114,.42,.99))),...OFFICE_CHAIRS.map(c=>{const back=officeOffset(c,0,-.30);return orientedVolume(back.x,back.z,c.yaw,.70,.12,.45,1.13);})];}
@@ -929,14 +930,20 @@ function movementStepClear(x,z,nextX,nextZ,radius,context){
   const coordinate=axis==='x'?nextX:nextZ,span=spans[axis];
   return !context.walkSolids.some(d=>inside(d,nextX,nextZ)&&(!dynamic.includes(d)||coordinate<span.min||coordinate>span.max));
 }
-const crawlContexts=new WeakMap();
-function crawlContext(layout){
- let result=crawlContexts.get(layout.walkSolids);
+const crawlContexts=new WeakMap(),vaultContexts=new WeakMap();
+function crawlContext(layout,vault){
+ const cache=vault?vaultContexts:crawlContexts;
+ let result=cache.get(layout.walkSolids);
  if(!result){
   result=Object.create(layout);
-  result.walkSolids=layout.walkSolids.filter(s=>!s.crawlUnder&&!layout.dynamicSolids?.includes(s));
+  // Desk drawers slide within their parent's passage. Their separate
+  // hit boxes still stop projectiles and actors trying to stand up.
+  result.walkSolids=layout.walkSolids.filter(s=>{
+   if(layout.dynamicSolids?.includes(s))return false;
+   return !s.crawlUnder||(!vault&&!fitsCrawlHeight(s.crawlClearance??s.minY));
+  });
   result.dynamicSolids=[];
-  crawlContexts.set(layout.walkSolids,result);
+  cache.set(layout.walkSolids,result);
  }
  return result;
 }
@@ -952,7 +959,8 @@ export function moveInRoom(pos,dx,dz,radius=.18,context=defaultLayout){
   // Swept substeps prevent crossing a thin desk when a frame arrives late.
   context??=defaultLayout;
   if(context.map==='bus')return moveOnBus(pos,dx,dz,radius,context);
-  if((pos.crouched&&pos.id!==-1)||(clearsDesktop(pos)&&context.desks.length))context=crawlContext(context);
+  const vault=clearsDesktop(pos)&&context.desks.length>0;
+  if((pos.crouched&&pos.id!==-1)||vault)context=crawlContext(context,vault);
   const steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dz))/.08));
   let x=pos.x,z=pos.z;
   for(let i=0;i<steps;i++){if(dx&&movementStepClear(x,z,x+dx/steps,z,radius,context))x+=dx/steps;if(dz&&movementStepClear(x,z,x,z+dz/steps,radius,context))z+=dz/steps;}

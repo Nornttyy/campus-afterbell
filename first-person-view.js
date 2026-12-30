@@ -1,10 +1,10 @@
 import {CARRY_LIFT} from './teacher-hand-pose278.js?v=campus-281&rev=317';
 import {teacherViewHeight,STUDENT_VIEW_HEIGHT} from './camera-height58.js?v=campus-83&rev=372';
-import {TEACHER_RUN_SPEED} from './movement55.js?v=campus-299&rev=380';
-import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=157';
+import {TEACHER_RUN_SPEED} from './movement55.js?v=campus-299&rev=424';
+import {CRAWL_TUNING,CRAWL_CYCLE} from './crawl-profile.js?v=campus-83&rev=424';
 import {HALL} from './campus-ends.js?v=campus-101&rev=380';
 import * as T from './vendor/three.module.js';
-import {setCharacterNight} from './character-materials.js?v=campus-334&rev=420';
+import {setCharacterNight} from './character-materials.js?v=campus-334&rev=424';
 // Hands follow horizontal body turns, never camera pitch. Seated/restrained
 // hands keep their body heading while the player looks around.
 export function sampleFirstPersonMotion(previous,player,time,cutAfterStop=false){
@@ -25,11 +25,18 @@ export function sampleFirstPersonMotion(previous,player,time,cutAfterStop=false)
  // short grace period without letting the speed filter play another swing
  // in place. The clip, gait phase and camera are left alone.
  const stationary=(reset||locked||distance>limit) ? .1 : travelled>1e-5 ? 0 : (previous.stationary??0)+dt;
- const crawl=Boolean(!seated&&player.crouched);
+ const crawl=Boolean(!locked&&player.crouched);
  const amount=reset||(cutAfterStop&&stationary>=.1-1e-6)?0:T.MathUtils.damp(previous.amount,speed>.015?Math.min(1,speed/1.4):0,10,dt);
- const crawlBlend=reset?(crawl?1:0):T.MathUtils.damp(previous.crawlBlend,crawl?1:0,12,dt);
+ // Ignore time spent pressing against a leg or wall. A reverse step
+ // runs the same support cycle in reverse instead of paddling forward.
+ const goal=Number(crawl),prior=reset||locked?goal:previous.crawlBlend;
+ const step=dt/CRAWL_TUNING.transition;
+ const crawlBlend=Math.abs(prior-goal)<=step+1e-7?goal:prior+(crawl?step:-step);
+ const crawlTransition=prior>0||crawl;
+ const forward=travelled?Math.sin(yaw)*(player.x-previous.x)+Math.cos(yaw)*(player.z-previous.z):0;
+ const crawlPhase=reset||!crawl?0:(previous.crawlPhase??0)+(forward<-.20*travelled?-travelled:travelled)/CRAWL_CYCLE;
  const bodyYaw=locked?(seated?(player.seatYaw||0):previous?.locked?previous.bodyYaw:previous?.yaw??yaw):yaw;
- return{x:player?.x||0,z:player?.z||0,time,yaw,locked,bodyYaw,speed,stationary,amount,crawlBlend,phase:(previous?.phase||0)+(travelled*(crawl?11:4.1))};
+ return{x:player?.x||0,z:player?.z||0,time,yaw,locked,bodyYaw,speed,stationary,amount,crawlBlend,crawlTransition,crawlPhase,phase:(previous?.phase||0)+(travelled*(crawl?11:4.1))};
 }
 export function firstPersonEyeHeight(player,role='student'){
  if(player?.onBed)return Number.isFinite(player.eyeHeight)?player.eyeHeight:.23;
@@ -130,7 +137,7 @@ export function createFirstPersonView(renderer,camera,groups,world=null){
   },
   align(player,motion,position,bodyRoll=0){
    anchor.position.copy(position);
-   anchor.position.y-=.035*(motion.crawlBlend||0);
+   anchor.position.y-=CRAWL_TUNING.handDrop*(motion.crawlBlend||0);
    // Head pitch changes how the hands are seen, not where the arms point.
    // Looking up can therefore take the low hands naturally out of view.
    anchor.rotation.set(0,motion.bodyYaw+Math.PI,bodyRoll,'YXZ');

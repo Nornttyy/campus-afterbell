@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
 import {ALCOVE_ALPHA} from './daylight-picture415.js?v=campus-415&rev=421';
-import {SHADED_FACE_ALPHA} from './surface-contact281.js?v=campus-294&rev=412';
+import {SHADED_FACE_ALPHA} from './surface-contact281.js?v=campus-294&rev=424';
 
 // Half-resolution volume integration, clipped by the real classroom depth.
 // Each cloud is a 3D density field: no billboard circles or screen-wide fog wash.

@@ -1,3 +1,4 @@
+import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=424';
 import {HALL} from './campus-ends.js?v=campus-101&rev=380';
 // Eight beds per room. Keep established seat IDs stable when adding the fourth room.
 export const DORM_ROOM_BOUNDS=Object.freeze({minX:-3.1,maxX:3.1,minZ:0,maxZ:9.62,height:3.45});
@@ -10,13 +11,13 @@ export const DORM_ROOMS=Object.freeze([
 export function dormPoint(b,x,z){const c=Math.cos(b.yaw),s=Math.sin(b.yaw);return{x:b.x+c*x+s*z,z:b.z-s*x+c*z};}
 export function dormRoomPoint(id,x,z){const room=DORM_ROOMS.find(r=>r.id===Number(id));return room?dormPoint(room,x,z):null;}
 export const DORM_BOUNDS=Object.freeze({minX:7.2-DORM_ROOM_BOUNDS.maxZ,maxX:12.64+DORM_ROOM_BOUNDS.maxZ,minZ:-11.1,maxZ:5.9,height:3.45});
-export const DORM_BED_SIZE=Object.freeze({length:2.46,width:1.32,lower:1.21,upper:2.46,frameTop:3.01});
+export const DORM_BED_SIZE=Object.freeze({length:2.46,width:1.32,lower:CRAWL_TUNING.clearance+.27,upper:2.46,frameTop:3.01});
 export const DORM_PILLOW=Object.freeze({x:-.84,z:0,width:.49,depth:.94,height:.135,aboveMattress:.028});
 // The head rests on its side facing across the aisle and slightly towards the feet.
 export const DORM_REST_VIEW=Object.freeze({yawOffset:Math.PI/6,pitch:.055,roll:-Math.PI/2});
 // 29:09 and 30:30, BV1LsWj6eEEU. Independent wall cupboards over
 // each mattress; keep the hinge away from the seated occupant's shoulder.
-export const DORM_CABINET=Object.freeze({x:0,z:-.72,width:.48,depth:.38,height:.58,bottom:DORM_BED_SIZE.lower+.04,levelStep:DORM_BED_SIZE.upper-DORM_BED_SIZE.lower,yaw:0,doorDepth:.028});
+export const DORM_CABINET=Object.freeze({x:0,z:-.72,width:.48,depth:.38,height:.58,bottom:DORM_BED_SIZE.lower+.04,levelStep:DORM_BED_SIZE.upper-DORM_BED_SIZE.lower,yaw:0,doorDepth:.028,trackHeight:.94});
 export const DORM_SHELVES=Object.freeze([0,(DORM_CABINET.height-.034)/2,DORM_CABINET.height-.034]);
 export const DORM_RUNGS=Object.freeze([.33,.85,1.37,1.89,2.41]);
 export const DORM_TABLE_Z=2.42;
@@ -92,7 +93,7 @@ const tableSolids=DORM_TABLES.flatMap(t=>[
  ...[-1,1].flatMap(x=>[-1,1].map(z=>volume('dorm-table-leg-'+t.id+'-'+x+'-'+z,x*.445-.022,x*.445+.022,z*.65-.022,z*.65+.022,0,.735)))
 ].map(v=>rotateVolume(v,t)));
 export const DORM_WALK_SOLIDS=Object.freeze([...DORM_HALL_CABINETS,DORM_FOUNTAIN[0],...DORM_BUNKS.flatMap(b=>[
- Object.freeze({...rotateVolume(volume('dorm-bunk-footprint-'+b.id,-1.28,1.28,-.70,.70,0,3.01),b),crawlUnder:true}),
+ Object.freeze({...rotateVolume(volume('dorm-bunk-footprint-'+b.id,-1.28,1.28,-.70,.70,0,3.01),b),crawlUnder:true,crawlClearance:DORM_BED_SIZE.lower-.27}),
  ...[-1,1].flatMap(x=>[-1,1].map(z=>rotateVolume(volume('dorm-leg-'+b.id,x*1.22-.06,x*1.22+.06,z*.65-.05,z*.65+.05,0,3.01),b))),
  rotateVolume(volume('dorm-ladder-foot-'+b.id,.595,1.175,.685,.805,0,2.86),b)
 ]),...DORM_TABLES.map(t=>rotateVolume(volume('dorm-table-footprint-'+t.id,-.51,.51,-.72,.72,0,.78),t))]);
@@ -127,7 +128,10 @@ const clamp=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
 export function dormCabinetDoorPose(id,openness=0){
  const bed=DORM_BEDS[Number(id)];if(!bed)return null;
  const c=DORM_CABINET,amount=clamp(openness),lift=(c.height-.012)*amount;
- const top=bed.level?DORM_ROOM_BOUNDS.height:DORM_BED_SIZE.upper-.27;
+ // Lowering the bottom bunk moves its track with it. The extra headroom
+ // above the cupboard does not lengthen the sliding panel.
+ const ceiling=bed.level?DORM_ROOM_BOUNDS.height:DORM_BED_SIZE.upper-.27;
+ const top=Math.min(ceiling,bed.cabinetY+c.trackHeight);
  const pos=dormPoint({x:bed.cabinetX,z:bed.cabinetZ,yaw:bed.cabinetYaw},0,(c.depth+c.doorDepth)/2+.002);
  const y=bed.cabinetY+lift;
  return {...pos,y,angle:bed.cabinetYaw,height:Math.min(c.height,top-y-.014),openness:amount};

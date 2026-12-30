@@ -1,5 +1,5 @@
 import {teacherViewHeight} from './camera-height58.js?v=campus-83&rev=372';
-import {actorFloorHeight,actorBodyVolume,clearWallSegment} from './classroom-layout.js?v=campus-334&rev=420';
+import {actorFloorHeight,actorBodyVolume,clearWallSegment} from './classroom-layout.js?v=campus-334&rev=424';
 export const attacks=Object.freeze({
   horizontal:{cooldown:2.2,duration:2.2,windup:.78,fade:.75,speed:7,range:2.6,width:1.05,height:.55},
   vertical:{cooldown:20,duration:2.3,windup:.77,fade:.85,speed:8,range:6.2,width:1.18,height:1.35},
@@ -55,7 +55,7 @@ export function advanceWave(round,c,dt){
     if(round.map==='bus'&&(s.busDeck||0)!==c.busDeck)continue;
     const x=s.x-c.x,z=s.z-c.z,forward=x*dx+z*dz;
     if(forward<-.23||forward>distance+.23||Math.abs(x*dz-z*dx)>spec.width+.22)continue;
-    const floor=actorFloorHeight(s,round.map),top=floor+(s.crouched?.72:s.seated?1.58:1.85);
+    const floor=actorFloorHeight(s,round.map),top=s.crouched&&!s.seated?actorBodyVolume(s,round.map).maxY:floor+(s.seated?1.58:1.85);
     if(c.y-spec.height>top||c.y+spec.height<floor+.15)continue;
     if(!clearWallSegment({x:c.originX,z:c.originZ,busDeck:c.busDeck},s,round.layout))continue;
     if(round._stun(s))c.hitIds.push(s.id);
