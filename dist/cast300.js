@@ -1,5 +1,5 @@
 import {finishCastSurface} from './cast-lighting409.js?v=campus-409&rev=409';
-import {shapeBody366} from './cast-body366.js?v=campus-366&rev=413';
+import {shapeBody366} from './cast-body366.js?v=campus-366&rev=414';
 import {shapeHair366,PONYTAIL_START} from './cast-hair366.js?v=campus-366&rev=413';
 import {castCavities} from './cast-cavities366.js?v=campus-366&rev=406';
 import {pupilProjection} from './eye-projection350.js?v=campus-350&rev=350';
@@ -33,6 +33,10 @@ function garmentShader(role){
   float stitch300(float u,float width){
     float aa=clamp(.74*fwidth(u),.76,30.);
     return smoothstep(-aa,aa,u+width)-smoothstep(-aa,aa,u-width);
+  }
+  // Signed height above the bottom edge in the unfolded uniform.
+  float jacketLevel300(vec3 p){
+    return p.y-(342.+.00022*p.x*p.x);
   }
   vec3 uniform300(vec4 patternCoord){
     vec3 p=patternCoord.xyz*640.-vec3(320.,0.,128.);
@@ -88,7 +92,10 @@ function garmentShader(role){
         yoke=mix(yoke,stripe,chartPoint.w*smoothstep(398.,473.,y));
        }
       #endif
-      float level=mix(skinPoint.y,chartPoint.y,smoothstep(307.,351.,y)*(1.-smoothstep(394.,446.,y)));
+      // The bottom edge belongs to the jacket, even when seated. Use
+      // one continuous height around the hips in the cutting pattern.
+      float level=jacketLevel300(p);
+      float body=panel300(min(level,z-17.));
       cloth=mix(blue,white,panel300(yoke));
       cloth=mix(cloth,rib,panel300(x-287.));
       ${male?`
@@ -97,11 +104,8 @@ function garmentShader(role){
         -4.*smoothstep(590.,625.,y)-24.*smoothstep(620.,642.,y);
       float strip=x-w;
       vec3 piping=vec3(.007,.046,.232);
-      float hem=385.+.00022*x*x;
-      float body=panel300(min(level-hem,z-17.));
       cloth=mix(cloth,${boy?'vec3(.68,.672,.658)':'vec3(.911,.877,.844)'},body*panel300(-strip));
       cloth=mix(cloth,piping,body*stitch300(strip,2.2));`:`
-      float body=panel300(min(level-371.,z-17.));
       cloth=mix(cloth,vec3(.801,.926,.935),body*stitch300(p.x,2.));`}
     }
     // The turned-down collar can intersect the shoulder. Continue
@@ -477,6 +481,13 @@ function complexionShader(shader,role,profile){
      outgoingLight=mix(outgoingLight,blueLight,blue*school);
      outgoingLight=mix(outgoingLight,whiteLight,ivory*school);
      outgoingLight*=1.-(actorClassDay?.11:.19)*seam*school;
+     // The jacket shades the top of the trousers. Stay in the garment
+     // chart so the shade follows the hem when bending at the hips.
+     float edge=jacketLevel300(pattern300.xyz*640.-vec3(320.,0.,128.));
+     float lip=smoothstep(-19.,-3.,edge)*(1.-smoothstep(-3.,2.,edge));
+     float band=smoothstep(-1.,3.,edge)*(1.-smoothstep(9.,14.,edge));
+     float crease=smoothstep(9.,13.,edge)*(1.-smoothstep(13.,24.,edge));
+     outgoingLight*=1.-(.39*lip+blue*(.09*band+.19*crease))*school;
      ${role==='boy'||role==='glasses'?`
      if(actorClassDay){
       vec3 cut=pattern300.xyz*640.-vec3(320.,0.,128.);

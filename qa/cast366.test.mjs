@@ -21,7 +21,13 @@ for(const role of ['boy','glasses','girl','ponytail','male']){
    old.fromBufferAttribute(original,i);
    n.fromBufferAttribute(normal,i);
    assert.ok(Number.isFinite(pt.lengthSq()+n.lengthSq()));
-   if(uv.getY(i)>.5||old.y<100*unit)assert.ok(pt.equals(old),'eye shell or foot contact moved at '+i);
+   // The students' sneaker uppers are cut lower. Every tread vertex
+   // and the full teacher shoe still follow the original contact patch.
+   if(uv.getY(i)>.5||old.y<=(role==='male'?100:19)*unit){
+    assert.ok(pt.equals(old),'eye shell or foot contact moved at '+i);
+   }else if(old.y<100*unit){
+    assert.ok(pt.y>19*unit&&pt.y<=old.y&&old.y-pt.y<18*unit,'shoe upper outside the ankle at '+i);
+   }
    if(pt.distanceTo(old)>unit*.5){
     if(old.y>840*unit)hair++;
     if(old.y<610*unit)body++;

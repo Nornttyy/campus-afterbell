@@ -34,7 +34,7 @@ const seatedRestFit={
 // fit the non-pen arm of each skeleton to the same sloping page.
 const writingSupports={
  boy:     {reach:.18, socket:.016, elbow:-.748},
- girl:    {reach:.203,socket:.012, elbow:-.124, lift:.03},
+ girl:    {reach:.203,socket:.012, elbow:-.124, lift:.03, pad:.004},
  glasses: {reach:.187,socket:.036, elbow:-.19},
  ponytail:{reach:.14, socket:.015, elbow:-.34, back:.058, incline:.176, roll:.014, lift:.035}
 };
@@ -69,8 +69,11 @@ export function createStudentSize(group,model,bones,variant){
  });
  const armOffsets=armRoots.map(()=>V());let shouldersShifted=false;
  const spread=V(),shoulderWorld=V(),basis=Q(),outAxis=V(),armParent=Q(),outTurn=Q();
- const sleeveClearance=cast ? {boy:0.161,girl:0.13,glasses:0.173,ponytail:0.215}[variant] : STANDING_SLEEVE_ANGLE[variant]??0;
- const palmReturn=cast?{boy:0.03,girl:0.04,glasses:0.065,ponytail:0.068}[variant]:0;
+ const sleeveClearance=cast ? {boy:.133,girl:.103,glasses:.131,ponytail:.184}[variant] : STANDING_SLEEVE_ANGLE[variant]??0;
+ // Forward reach and ankle height at the sole, in local metres, for
+ // rolling the trailing foot about its toe before the swing.
+ const toePivot={boy:[.164,.119],glasses:[.159,.098],girl:[.18,.131],ponytail:[.178,.11]}[variant];
+ const palmReturn=cast?{boy:.020,girl:.022,glasses:.012,ponytail:.059}[variant]:0;
  function save(b){if(!saved.has(b))saved.set(b,b.quaternion.clone());}
  // One pose owns the hierarchy until apply() returns. Read the joint
  // matrices directly after synchronizing it. getWorldPosition() would
@@ -88,9 +91,26 @@ export function createStudentSize(group,model,bones,variant){
   save(a);a.quaternion.premultiply(parent.clone().invert().multiply(turn).multiply(parent));
   a.updateWorldMatrix(false,descend);
  }
- function limb(a,b,end,target,rotation,palmAlong=null,deskPole=null,poleWeight=0){
+ function limb(a,b,end,target,rotation,palmAlong=null,deskPole=null,poleWeight=0,footRoll=0){
   const origin=point(a),middle=point(b),tip=point(end),upper=origin.distanceTo(middle),lower=middle.distanceTo(tip),direction=target.clone().sub(origin),distance=T.MathUtils.clamp(direction.length(),Math.abs(upper-lower)+.001,upper+lower-.001);direction.normalize();
-  const bend=middle.clone().sub(origin).addScaledVector(direction,-middle.clone().sub(origin).dot(direction));if(bend.lengthSq()<1e-8)bend.set(0,0,1).applyQuaternion(frame).addScaledVector(direction,-direction.z);bend.normalize();
+  // Compute the knee plane from the unmodified step. A new ankle
+  // target can otherwise pass the straight leg and send the knee back.
+  const axis=footRoll?tip.clone().sub(origin).normalize():direction;
+  const bend=middle.clone().sub(origin);
+  bend.addScaledVector(axis,-bend.dot(axis));
+  if(bend.lengthSq()<1e-8){
+   bend.set(0,0,1).applyQuaternion(frame);
+   bend.addScaledVector(axis,-bend.dot(axis));
+  }
+  bend.normalize();
+  if(footRoll){
+   bend.applyQuaternion(Q().setFromUnitVectors(axis,direction));
+   // When the original leg is nearly straight its small sideways offset
+   // should not be magnified into a large knee swing on toe-off.
+   const forward=V().set(0,0,1).applyQuaternion(frame);
+   forward.addScaledVector(direction,-forward.dot(direction)).normalize();
+   bend.lerp(forward,.83*T.MathUtils.smoothstep(footRoll,0,.17)).normalize();
+  }
   if(palmAlong){
    // Swivel the elbow around the shoulder-to-wrist line. The hand can keep
    // its real contact point while the forearm follows the back of the hand.
@@ -120,7 +140,7 @@ export function createStudentSize(group,model,bones,variant){
  }
  return {
   restore(){for(const [b,q] of saved)b.quaternion.copy(q);saved.clear();bones.Spine.position.copy(spinePosition);model.scale.copy(sourceScale);model.position.copy(sourcePosition);armRoots.forEach((b,i)=>{b.scale.copy(armScales[i]);if(shouldersShifted)mounts[i].position.copy(armOffsets[i]);});shouldersShifted=false;},
-  apply({classroomDesk:ordinary=false,restDesk=null,freeHandDesk=null,cutStudy=false,seated,crawling,restraint,dt,reset,tableSupport=true,pairedHands=false,deskArms=false,schoolChair=false,emptyLeft=0,emptyRight=0,walking=false,studyPose,writingTip,lookYaw=0}){
+  apply({classroomDesk:ordinary=false,restDesk=null,freeHandDesk=null,cutStudy=false,seated,crawling,restraint,dt,reset,tableSupport=true,pairedHands=false,deskArms=false,schoolChair=false,emptyLeft=0,emptyRight=0,walking=false,heelLift=0,freeSwing=0,studyPose,writingTip,lookYaw=0}){
    // The seated clip changes immediately. Switch pelvis, shoulder mounts
    // and desk supports on the same frame as the new book or pen target.
    const seatCut=reset||(cast&&cutStudy);
@@ -167,10 +187,12 @@ export function createStudentSize(group,model,bones,variant){
      const mount=mounts[i];armOffsets[i].copy(mount.position);
      const sign=i===0?1:-1;
      const relaxed=i===0?emptyLeft:emptyRight;
-     // Match the low cuff of the wider walking jacket without moving grips.
+     // The walking clip already spreads the arms. Reserve the larger
+     // socket offset for the relaxed pose so the cuffs clear the hips.
      const lift=hasGlasses&&walking ? .022 : 0;
      const back=cast&&(hasGlasses||variant==='ponytail') ? -.007*relaxed : 0;
-     const clearance=(hasGlasses ? .020 : .016)*(walking ? 1 : relaxed);
+     const clearance=walking&&cast ? (hasGlasses ? .002 : .003)
+      : (hasGlasses ? .020 : .016)*(walking ? 1 : relaxed);
      spread.set(sign*(cast?shoulderFit[0]+clearance:.059),cast?shoulderFit[1]+lift:-.043,back)
       .multiplyScalar(1-seatedBlend);
      // Bring the supporting shoulder over the page before solving the arm.
@@ -265,6 +287,7 @@ export function createStudentSize(group,model,bones,variant){
    for(const side of ['Left','Right']){
     if(restraint==='free'){
      const foot=support[side+'Foot'],target=foot.position.clone();target.x*=factor;target.z*=factor;
+     let footRoll=0;
      if(chairBlend>.001){
       const sideSign=side==='Left'?1:-1;
       if(fit){
@@ -277,10 +300,45 @@ export function createStudentSize(group,model,bones,variant){
       target.x+=sideSign*.009*chairBlend;
       const across=V().set(1,0,0).applyQuaternion(frame);
       foot.rotation.premultiply(Q().setFromAxisAngle(across,(fit ? .215 : .18+sideSign*.025)*chairBlend));
+     }else if(heelLift>.0001){
+      const other=support[side==='Left'?'RightFoot':'LeftFoot'];
+      const push=T.MathUtils.smoothstep(-target.z,.055,.21);
+      const lifted=T.MathUtils.smoothstep(foot.position.y-other.position.y,-.012,.06);
+      const swing=T.MathUtils.smoothstep(-target.z,-.115,.146);
+      const pivot=heelLift*.155*push;
+      const angle=pivot+heelLift*.27*lifted*swing;
+      if(angle>.0001){
+       footRoll=angle;
+       // Rotate the ankle target and the shoe together. The IK solve
+       // takes up the changed reach at the knee without scaling the leg.
+       const [toe,heel]=toePivot,s=Math.sin(angle),c=1-Math.cos(angle);
+       // Use existing clearance for part of the roll in the air.
+       // The grounded toe stays planted and a walk keeps a lower arc
+       // than the folded leg of a sprint.
+       target.y+=s*toe-c*heel-.25*toe*(angle-pivot)*lifted;
+       // Once airborne the foot rotates around the ankle. Moving
+       // it forward again there would insert a second step reversal.
+       target.z+=Math.sin(pivot)*heel+(1-Math.cos(pivot))*toe;
+       foot.rotation.premultiply(Q().setFromAxisAngle(outAxis.set(1,0,0).applyQuaternion(frame),angle));
+      }
      }
-     limb(bones[side+'UpLeg'],bones[side+'Leg'],bones[side+'Foot'],target.applyMatrix4(group.matrixWorld),foot.rotation);
+     limb(bones[side+'UpLeg'],bones[side+'Leg'],bones[side+'Foot'],target.applyMatrix4(group.matrixWorld),foot.rotation,null,null,0,footRoll);
     }
     const hand=support[side+'Hand'];
+    if(freeSwing>.0001&&seatedBlend<.001){
+     // Keep the fingers hanging below the leading wrist. Retain the
+     // original arm swing, including the delay at the rear of the step.
+     const wrist=bones[side+'Hand'];
+     const roll=freeSwing*.43*T.MathUtils.smoothstep(hand.position.z,-.06,.22);
+     if(roll>.0001){
+      save(wrist);
+      const across=outAxis.set(1,0,0).applyQuaternion(frame);
+      wrist.parent.getWorldQuaternion(armParent);
+      outTurn.setFromAxisAngle(across,roll);
+      wrist.quaternion.premultiply(outTurn.multiply(armParent).premultiply(armParent.invert()));
+      wrist.updateWorldMatrix(false,true);
+     }
+    }
     const shoulder=bones[side+'Shoulder'];
     if(writingReach>.0001&&shoulder){
      const sign=side==='Left'?1:-1;
@@ -312,7 +370,7 @@ export function createStudentSize(group,model,bones,variant){
      hand.position.z+=(side==='Left'?paperReach:penReach)*writingReach;
      if(side==='Left'){
       if(writingDesk)hand.position.x+=.030*writingReach;
-      hand.position.y+=(seatFit.paperLift+(writingDesk ? .003 : 0))*writingReach;
+      hand.position.y+=(seatFit.paperLift+(writingDesk ? (writingDesk.pad??.003) : 0))*writingReach;
       // Turn within the leaf before pitching the palm onto the paper,
       // so the middle finger continues along the bent forearm.
       if(writingDesk)hand.rotation.premultiply(Q().setFromAxisAngle(V().set(0,1,0).applyQuaternion(frame),-.34*writingReach));
