@@ -1,22 +1,22 @@
-import {createCleanupView} from './cleanup-view215.js?v=campus-334&rev=425';
+import {createCleanupView} from './cleanup-view215.js?v=campus-334&rev=426';
 import {createBusRoom} from './bus-room86.js?v=campus-299&rev=424';
 import {createPoolRoom} from './pool-room.js?v=campus-299&rev=423';
 import {VisibleGroup} from './visible-group158.js?v=campus-117&rev=158';
-import {mountCooler} from './field-fixtures116.js?v=campus-334&rev=425';
-import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-334&rev=425';
-import {createUpperFloorView} from './upper-floor-view85.js?v=campus-334&rev=425';
+import {mountCooler} from './field-fixtures116.js?v=campus-334&rev=426';
+import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-334&rev=426';
+import {createUpperFloorView} from './upper-floor-view85.js?v=campus-334&rev=426';
 import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=423';
 import {createDormRoom} from './dorm-room70.js?v=campus-299&rev=424';
-import {createPlaygroundRoom} from './playground-room70.js?v=campus-334&rev=425';
+import {createPlaygroundRoom} from './playground-room70.js?v=campus-334&rev=426';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=424';
-import {createHotpotRoom} from './hotpot-room70.js?v=campus-334&rev=425';
+import {createHotpotRoom} from './hotpot-room70.js?v=campus-334&rev=426';
 import {placeFurniture67,hasComputer67,MONITOR67} from './furniture-assets67.js?v=campus-99';
 import * as T from './vendor/three.module.js';
-import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-334&rev=425';
-import {buildLaptop55,buildComputerDrawer55,computerDrawerMaterials} from './computer-hardware55.js?v=campus-334&rev=425';
+import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-334&rev=426';
+import {buildLaptop55,buildComputerDrawer55,computerDrawerMaterials} from './computer-hardware55.js?v=campus-334&rev=426';
 import {createComputerChair} from './computer-chair273.js?v=campus-273&rev=330';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
-import {CLASSROOM,SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,OFFICE,LAB_LAPTOP,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-334&rev=425';
+import {CLASSROOM,SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,OFFICE,LAB_LAPTOP,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-334&rev=426';
 // Static baking puts the divider strips and writing surface in workstation
 // coordinates. Reuse those coordinates across all instances and seat layouts.
 function labBounce(material,desk,imported=false){
@@ -311,7 +311,8 @@ export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeS
  }
  return{group,upper,get keyRow(){return keyRow;},cleanTargets:s=>rooms.cleanup.view?.targets(s)||[],get bus(){return prepareFloor('bus');},get hotpot(){return prepareFloor('hotpot');},get toilet(){return currentMap==='bus'?rooms.bus.view.restroom:prepareFloor('toilet');},get dorm(){return prepareFloor('dorm');},get playground(){return prepareFloor('playground');},
   get vendingTargets(){return prepareFloor('playground').vendingTargets;},
-  coolerLid:(i=0)=>coolers[i]?.lid,coolerTarget:i=>coolers[Math.floor(i/3)]?.slots[i%3],radioTarget(map){if(map!==currentMap)return null;return map==='playground'?fieldRadio:radio.target.visible?radio.target:null;},specialRoots:[upper.root,...Object.values(rooms).map(s=>s.root)],
+  get fieldPackets(){return currentMap==='playground'?rooms.playground.view?.fieldPackets:null;},
+  coolerLid:(i=0)=>coolers[i]?.root,coolerTarget:i=>coolers[Math.floor(i/3)]?.slots[i%3],radioTarget(map){if(map!==currentMap)return null;return map==='playground'?fieldRadio:radio.target.visible?radio.target:null;},specialRoots:[upper.root,...Object.values(rooms).map(s=>s.root)],
   cabinetFor(id){if(currentMap==='bus')return rooms.bus.view.cabinets.get(id)||rooms.bus.view.restroom.cabinets.get(id);return mapKind(currentMap)==='toilet'?rooms.toilet.view.cabinets.get(id):mapKind(currentMap)==='dorm'?rooms.dorm.view.cabinets.get(id):null;},
   seatTarget(id){if(mapKind(currentMap)==='computer')return chairs.get(id);if(currentMap==='bus')return rooms.bus.view.chairs.get(id)||rooms.bus.view.restroom.seats.get(id)?.target;if(currentMap==='pool')return rooms.pool.view?.seatTargets.get(id);return mapKind(currentMap)==='toilet'?rooms.toilet.view.seats.get(id)?.target:mapKind(currentMap)==='dorm'?rooms.dorm.view.beds.get(id)?.target:null;},screens,stations,chairs,drawers,hardwareRoots,get teacherScreen(){return teacherScreen;},light,setSeats,updateDrawers,
   setMap(map){
@@ -323,7 +324,7 @@ export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeS
    }
    if(kind==='bus')active.setActive(true);
    if(kind==='playground'&&!fieldRadio)fieldRadio=mountFieldRadio(active.group,radioTools);
-   if(kind==='playground'&&!coolers.length)coolers=active.layout.coolers.map((cart,id)=>mountCooler(active.group,radioTools,cart,id,active.cartPrint));
+   if(kind==='playground'&&!coolers.length)coolers=active.layout.coolers.map((cart,id)=>mountCooler(active.group,radioTools,cart,id,active.cartPrint,active.coolerFoam,active.fieldPackets));
    windowSpill.visible=kind==='night';
    // The handheld beam has a small core and a long penumbra. Keep the
    // outage classroom's eye-mounted torch independent of this profile.
@@ -346,7 +347,7 @@ export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeS
    if(active){
     if(currentMap==='playground'){
      fieldRadio.userData.update(state,dt);
-     active.update(state?.sceneElapsed??state?.elapsed??0,state?.vendingStock,state?.posts,state?.seed,state?.fixtureUse);
+     active.update(state?.sceneElapsed??state?.elapsed??0,state?.vendingStock,state?.posts,state?.seed,state?.fixtureUse,state?.player);
      coolers.forEach((cart,i)=>cart.update(state?.coolerSlots?.slice(i*3,i*3+3),state?.coolerLids?.[i]??(i===0&&state?.coolerOpen),dt));
     }
     else if(currentMap==='hotpot')active.update(state?.elapsed||0,state?.hotpots||[]);

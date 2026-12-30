@@ -1,26 +1,34 @@
 import {drawEnergy} from './workshop-items309.js?v=campus-309&rev=309';
-import {simulateLooseItems,distanceToItem} from './loose-rigid-body200.js?v=campus-334&rev=425';
-import {createSmokeProjectile} from './smoke-physics.js?v=campus-334&rev=425';
-import {actorEyePosition} from './classroom-layout.js?v=campus-334&rev=425';
-import {PLAYGROUND_LAYOUT,vendingPoint,CART} from './playground-layout70.js?v=campus-299&rev=425';
+import {simulateLooseItems,distanceToItem} from './loose-rigid-body200.js?v=campus-334&rev=426';
+import {createSmokeProjectile} from './smoke-physics.js?v=campus-334&rev=426';
+import {actorEyePosition} from './classroom-layout.js?v=campus-334&rev=426';
+import {PLAYGROUND_LAYOUT,vendingPoint,CART} from './playground-layout70.js?v=campus-299&rev=426';
 
 const foods=['snack','drink','burger','noodles','chips','gum'];
 export const COOLER=PLAYGROUND_LAYOUT.cooler;
 // The same transforms drive the visible supply stock, AI aim and reach.
-const coolerSlots=[[.403,-.037,-.4],[-.041,-.116,2.69],[-.399,.018,.23]];
+const coolerSlots=[[.252,-.044,-.020],[-.148,-.131,1.561],[-.390,.217,1.694]];
 function cartPoint(cart,side,y,front){
  const sin=Math.sin(cart.yaw),cos=Math.cos(cart.yaw);
  return {x:cart.x+cos*side+sin*front,y,z:cart.z-sin*side+cos*front};
 }
 export function coolerPoint(i){
  const cart=PLAYGROUND_LAYOUT.coolers[Math.floor(i/3)],[x,z,angle]=coolerSlots[i%3];
- return {...cartPoint(cart,x,CART.floor+GROUND_ITEM_ANCHOR,z),yaw:cart.yaw+angle};
+ return {...cartPoint(cart,x,CART.floor+GROUND_ITEM_ANCHOR,z),yaw:cart.yaw+angle+(i===1?Math.PI:0)};
 }
 export function coolerLidPoint(id,open,p){
  const cart=PLAYGROUND_LAYOUT.coolers[id],s=cart.hinge;
  const dx=p.x-cart.x,dz=p.z-cart.z;
  const along=s*(dx*Math.cos(cart.yaw)-dz*Math.sin(cart.yaw));
- const tilt=open?CART.tilt:Math.PI;
+ // Reach the middle half to lift a closed cover. Measuring from its
+ // nearest corner would allow opening the next cart from this one.
+ if(!open){
+  const grip=Math.min(CART.half/2,Math.max(-CART.half/2,along));
+  return cartPoint(cart,s*grip,CART.rim+CART.lid/2,0);
+ }
+ // The chest itself and its folded cover both work for closing.
+ if(along<CART.half)return cartPoint(cart,s*Math.max(-CART.half,along),CART.rim,0);
+ const tilt=CART.tilt;
  const reach=Math.min(2*CART.half,Math.max(0,(along-CART.half)/Math.cos(tilt)));
  return cartPoint(cart,s*(CART.half+reach*Math.cos(tilt)),CART.rim+CART.lid/2-reach*Math.sin(tilt),0);
 }
@@ -112,8 +120,9 @@ export function spawnLoose(round,p,action,dish,dispenser=null){
   // Align the long edge with the slot so even a snack packet clears
   // the side walls before it tumbles onto the pavement.
   const mouth=vendingPoint(dispenser,'outlet'),yaw=dispenser.yaw+(round._random()-.5)*.16;
-  const speed=1.765+round._random()*.16;
-  Object.assign(body,{...mouth,vx:Math.sin(yaw)*speed,vy:.23,vz:Math.cos(yaw)*speed});
+  const speed=1.87+round._random()*.14;
+  Object.assign(body,{...mouth,vx:Math.sin(yaw)*speed,vy:.43,vz:Math.cos(yaw)*speed});
+  if(action==='banana')body.spinX=1.16;
  }else{body.vx=Math.sin(p.yaw||0)*1.1;body.vz=Math.cos(p.yaw||0)*1.1;body.vy=.1;}
  if(round.map==='bus')body.busDeck=p.busDeck??0;
  const yaw=dispenser?dispenser.yaw+(round._random()-.5)*.15:(p.yaw||0)+round._random()*Math.PI*2;

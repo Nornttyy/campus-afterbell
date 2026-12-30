@@ -6,8 +6,8 @@ import {HALL_DOORS} from './campus-ends.js?v=campus-101&rev=380';
 // Keep the track anchored to the door closest to the field board.
 const volume=(id,minX,maxX,minZ,maxZ,minY=0,maxY=2.2,extra={})=>Object.freeze({id,minX,maxX,minZ,maxZ,minY,maxY,...extra});
 const finite=(value,fallback)=>Number.isFinite(value)?value:fallback;
-export const CART=Object.freeze({half:.75,depth:.73,rim:.92,base:.37,floor:.488,lid:.116,tilt:.405});
-export const VEND_WELL=Object.freeze({offset:-.135,half:.172,low:.201,high:.548,depth:.323});
+export const CART=Object.freeze({half:.70,depth:.912,rim:.937,base:.376,floor:.442,lid:.169,tilt:.454});
+export const VEND_WELL=Object.freeze({offset:-.23,half:.229,low:.317,high:.811,depth:.388});
 // The west-side machines face +X. Walkers meet the full footprint but
 // loose goods can pass through the actual mouth in the front panel.
 function vendingCabinet(v){
@@ -71,12 +71,13 @@ export function createPlaygroundLayout(options={}){
  // teacher, line of sight and the support feet share this one definition.
  const board=Object.freeze({id:'playground-teacher-board',x:cx,z:boardZ,y:1.39,width:5.42,height:1.46,faceOffset:.061,yaw:0,
   writePosition:Object.freeze({x:cx,z:boardZ+.79,y:0,yaw:Math.PI})});
- const vending=Array.from({length:3},(_,i)=>Object.freeze({id:'playground-vending-'+i,x:minX+.52,z:cz-straightHalf*.72+i*straightHalf*.72,yaw:Math.PI/2,width:1.04,height:1.86,depth:.64}));
- const cooler=Object.freeze({x:vending[0].x+.29,z:(vending[0].z+vending[1].z)/2,yaw:vending[0].yaw,hinge:-1});
- // The two carts at the supply sign fold to the same side.
+ const vending=Array.from({length:3},(_,i)=>Object.freeze({id:'playground-vending-'+i,x:minX+.52,z:cz-straightHalf*.72+i*straightHalf*.72,yaw:Math.PI/2,width:1.605,height:2.414,depth:.694,control:.468,buttonY:1.394}));
+ const cooler=Object.freeze({x:vending[0].x+.285,z:vending[0].z+2.237,yaw:vending[0].yaw,hinge:-1});
+ // Keep the single cart to the left of the first machine, with room for
+ // the lid to fall towards the next one. The two by the sign open right.
  const stationZ=minZ+4.45;
- const coolers=Object.freeze([cooler,...[-1.78,1.78].map(offset=>Object.freeze({x:maxX-1.18,z:stationZ+offset,yaw:-Math.PI/2,hinge:1}))]);
- const supplySign=Object.freeze({x:maxX-.084,z:stationZ,y:1.57,width:4.05,height:1.18,yaw:-Math.PI/2});
+ const coolers=Object.freeze([cooler,...[-1.42,1.42].map(offset=>Object.freeze({x:maxX-1.18,z:stationZ+offset,yaw:-Math.PI/2,hinge:1}))]);
+ const supplySign=Object.freeze({x:maxX-.084,z:stationZ,y:2.53,width:3.28,height:3.28,yaw:-Math.PI/2});
  // The gate is visible beside the inner sign at 05:10 and 09:30.
  // Leave a direct sightline down the full width of the doorway.
  const innerWidth=5.6;
@@ -84,14 +85,14 @@ export function createPlaygroundLayout(options={}){
  // At 05:20 a pupil on the straight can see the machine beside the sign.
  // Keep each sign on the white seam and avoid covering the button or tray.
  for(const [i,v] of vending.entries()){
-  const width=4.85,gap=(width+v.width)/2+.40,limit=straightHalf-width/2;
+  const width=4.85,gap=(width+v.width)/2+(i===0?5.76:.40),limit=straightHalf-width/2;
   const z=v.z+gap<=cz+limit?v.z+gap:v.z-gap;
   notices.push(Object.freeze({
    id:'playground-vending-notice-'+i,x:cx-outerRadius,z:cz+Math.max(-limit,Math.min(limit,z-cz)),
    yaw:v.yaw,width,height:1.10
   }));
  }
- notices.push(Object.freeze({id:'playground-supply-cover',x:maxX-2.90,z:stationZ,yaw:-Math.PI/2,width:4.85,height:1.20}));
+ notices.push(Object.freeze({id:'playground-supply-cover',x:maxX-8.47,z:stationZ,yaw:-Math.PI/2,width:4.85,height:1.20}));
  // Share the same framed panel dimensions with the renderer and collision.
  for(const [i,notice] of notices.entries()){
   const bottom=CRAWL_TUNING.clearance;
@@ -133,9 +134,9 @@ export function createPlaygroundLayout(options={}){
 // Shared points on the front of the cabinet, in metres. Picking and reach
 // checks use the same points for every orientation of the cabinet.
 export function vendingPoint(machine,part){
- const button=part==='button',outlet=part==='outlet',side=button?machine.width/2-.155:VEND_WELL.offset;
- const front=machine.depth/2+(button ? .085 : outlet ? -.055 : .55),sin=Math.sin(machine.yaw),cos=Math.cos(machine.yaw);
- return {x:machine.x+cos*side+sin*front,y:button ? 1.19 : outlet ? .368 : .008,z:machine.z-sin*side+cos*front};
+ const button=part==='button',outlet=part==='outlet',side=button?(machine.width-machine.control)/2:VEND_WELL.offset;
+ const front=machine.depth/2+(button ? .102 : outlet ? -.055 : .55),sin=Math.sin(machine.yaw),cos=Math.cos(machine.yaw);
+ return {x:machine.x+cos*side+sin*front,y:button ? machine.buttonY : outlet ? (VEND_WELL.low+VEND_WELL.high)/2 : .008,z:machine.z-sin*side+cos*front};
 }
 export function canReachVending(actor,machine,part){
  const point=vendingPoint(machine,part),dx=actor.x-machine.x,dz=actor.z-machine.z;

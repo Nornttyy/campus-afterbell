@@ -96,6 +96,19 @@ function remapSpicyBag(mesh){
   }
   mesh.geometry=rewrapped.get(original);mesh.material=ink('snack');
 }
+// Both the low-poly shelf pouches and the fitted view props start with
+// one UV half per panel. Give each face the same cell of the field print,
+// without mutating shared desktop meshes or stretching the folded seams.
+export function supplyPacketGeometry(original,kind){
+ const g=original.clone(),uv=g.attributes.uv;
+ const col=kind==='chips'?0:kind==='noodles'?1:2;
+ for(let i=0;i<uv.count;i++){
+  const u=uv.getX(i);
+  uv.setX(i,(col+.006+.988*(u<.5?2*u:2*u-1))/3);
+ }
+ return g;
+}
+
 export function printedPacket(kind,source=null){
   if(kind==='snack'&&source){
     source.traverse(mesh=>{if(mesh.isMesh)remapSpicyBag(mesh);});

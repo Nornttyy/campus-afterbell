@@ -2,12 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createSoloRound} from '../dist/solo-round.js';
 import {COOLER} from '../dist/field-items116.js';
-import {PLAYGROUND_LAYOUT} from '../dist/playground-layout70.js';
+import {CART,PLAYGROUND_LAYOUT} from '../dist/playground-layout70.js';
 import {radioBeats} from '../dist/radio-beats156.js';
 
-test('the cart lid gates pickup between two machines',()=>{
+test('the single cart beside the first machine gates pickup and has room to open',()=>{
  const r=createSoloRound({map:'playground'});r.start();
- const [a,b]=PLAYGROUND_LAYOUT.vending;assert.equal(COOLER.z,(a.z+b.z)/2);
+ const [a,b]=PLAYGROUND_LAYOUT.vending;
+ const gap=COOLER.z-CART.half-(a.z+a.width/2);
+ assert.ok(gap>.55&&gap<1);
+ assert.ok(COOLER.z+3*CART.half<b.z-b.width/2);
  Object.assign(r.player,{seated:false,x:COOLER.x+1,z:COOLER.z});
  assert.equal(r.takeCoolerItem(1),false);assert.equal(r.setCoolerOpen(true),true);
  assert.equal(r.snapshot().coolerOpen,true);assert.equal(r.setCoolerOpen(false),true);assert.equal(r.takeCoolerItem(1),false);

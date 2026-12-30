@@ -5,7 +5,7 @@ import {createEnergyOrb,presentEnergyOrb} from './workshop-orbs309.js?v=campus-3
 import {servingBase} from './serving-pose206.js?v=campus-206&rev=206';
 import {createGripLayer,createPropGripLayer,gripKey} from './item-grips.js?v=campus-117&rev=206';
 import {writingPageY} from './study-book58.js?v=campus-281&rev=412';
-import {printedPacket,reverseHeldPanels} from './snack-pack111.js?v=campus-113&rev=171';
+import {printedPacket,reverseHeldPanels,supplyPacketGeometry} from './snack-pack111.js?v=campus-113&rev=426';
 import {labelColaCan} from './cola-label.js?v=campus-117&rev=178';
 import {openFoodShell} from './food-waste.js?v=campus-117&rev=316';
 import {hotpotFood,setHeldDish} from './hotpot-food94.js?v=campus-94&rev=206';
@@ -593,6 +593,37 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
       child.position.multiply(size);child.scale.multiply(size);
     }
   }
+  // Keep the original grip anchors and reach. Separate roots also keep
+  // the cached torn-open food shells from leaking into another room.
+  let fieldSet=null;
+  const alternate=new Map();
+  function setSupplyPackets(packets,assets){
+    if(fieldSet===packets)return;
+    supplyKind=null;
+    studentView?.reset();
+    if(packets&&!alternate.size)for(const [kind,packet] of packets){
+      const normal=props[kind],field=new THREE.Group();
+      field.name=normal.name;field.scale.copy(normal.scale);
+      field.userData={...normal.userData};
+      for(const child of normal.children){
+        if(child.name==='opened-'+kind)continue;
+        const part=child.clone();
+        part.traverse(m=>{
+          if(!m.isMesh||!m.geometry.attributes.uv)return;
+          m.geometry=supplyPacketGeometry(m.geometry,kind);
+          assets?.add(m.geometry);m.material=packet.material;
+        });
+        field.add(part);
+      }
+      alternate.set(kind,{normal,field});
+    }
+    for(const [kind,{normal,field}] of alternate){
+      const current=props[kind],next=packets?field:normal;
+      next.visible=current.visible;current.removeFromParent();
+      group.add(next);props[kind]=next;
+    }
+    fieldSet=packets;
+  }
   function orientFood(hand,kind,grip,reach){
     if(!eatingAxes[kind])return;
     const fit=wholeGrips[0].fit(kind);
@@ -1161,6 +1192,24 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
 
   }
   let displayingWaste=false,displayingEnergy=null;
+  let supplyKind=null,supplyAt=0;
+  const pickupOffset=new THREE.Vector3(),pickupTurn=new THREE.Quaternion();
+  function liftSupply(time,state){
+    const kind=fieldSet&&state?.carrying&&!state.seated&&!state.caught&&!state.crouched
+      &&(fieldSet.has(state.action)||state.action==='banana')?state.action:null;
+    if(kind!==supplyKind||time<supplyAt){supplyAt=time;supplyKind=kind;}
+    if(!kind||state.eating||state.holding||!props[kind]?.visible)return;
+    // The packet enters from below the left edge. Move the wrist and its
+    // fitted prop as one assembly, even while the player turns or runs.
+    const age=time-supplyAt;
+    const reach=1-THREE.MathUtils.smoothstep(age,0,.165);
+    const lift=THREE.MathUtils.smoothstep(age,0,.127)*(1-THREE.MathUtils.smoothstep(age,.37,.69));
+    const near=lift*THREE.MathUtils.smoothstep(state.viewPitch||0,.60,.96)*(kind==='banana'?.4:1);
+    const grip=arms[0].hand.group,prop=props[kind];
+    pickupTurn.copy(group.quaternion).invert();
+    pickupOffset.set(.016*reach+.053*near,.038-.082*reach+.172*near,-.038+.126*reach+.139*near).applyQuaternion(pickupTurn);
+    grip.position.add(pickupOffset);prop.position.add(pickupOffset);
+  }
   function update(time,state){
     studentView?.reset();
     displayingWaste=state?.action==='foodWaste'&&state.carrying;
@@ -1176,13 +1225,13 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
       presentEnergyOrb(props[displayingEnergy],props.drink,time,state.progress);
       return;
     }
-    if(!displayingWaste){updatePose(time,state);return;}
+    if(!displayingWaste){updatePose(time,state);if(fieldSet)liftSupply(time,state);return;}
     const source=wastePoseKind(state.mealDish);
     updatePose(time,{...state,action:source,holding:false,eating:false});
     setWasteModel(props.foodWaste,state.mealDish);
     showWasteInGrip(props.foodWaste,props[source]);
   }
-  update(0);return{group,update,applyItemGrip,getProp:kind=>props[kind],getItemState:()=>({active:displayingEnergy||(displayingWaste?'foodWaste':active),visible:props[displayingEnergy||(displayingWaste?'foodWaste':active)].visible,extension}),getExtension:()=>extension,getHand:side=>arms[side==='left'?0:1].hand,getFocus(){return focus;},getDebug(){
+  update(0);return{group,update,setSupplyPackets,applyItemGrip,getProp:kind=>props[kind],getItemState:()=>({active:displayingEnergy||(displayingWaste?'foodWaste':active),visible:props[displayingEnergy||(displayingWaste?'foodWaste':active)].visible,extension}),getExtension:()=>extension,getHand:side=>arms[side==='left'?0:1].hand,getFocus(){return focus;},getDebug(){
     const camera=group.userData.viewCamera||(group.parent?.isCamera?group.parent:null),prop=props[active];
     const position=prop.getWorldPosition(v(0,0,0));if(camera)position.project(camera);
     return{palmsOnly:!arms[0].hand.group.userData.shortForearm,idleHandsVisible:extension<.001,focus:Number(focus.toFixed(3)),extension:Number(extension.toFixed(3)),active,visible:prop.visible,propNDC:position.toArray().map(n=>Number(n.toFixed(3))),groupPitch:Number(group.rotation.x.toFixed(3)),foodPhase:Number(foodPhase.toFixed(3)),foodAmount:Number(foodAmount.toFixed(3)),penWriteBlend,penAge,bookBlend,drawerBlend,authoredAnimation:Boolean(group.userData.authoredAnimation),articulation:articulation.map(rig=>rig.diagnostics())};

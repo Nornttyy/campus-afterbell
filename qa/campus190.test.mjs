@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createSoloRound} from '../dist/solo-round.js';
 import {deskRestSurface} from '../dist/desk-rest189.js';
-import {PLAYGROUND_LAYOUT} from '../dist/playground-layout70.js';
+import {CART,PLAYGROUND_LAYOUT} from '../dist/playground-layout70.js';
 import {LIFT,CORRIDOR} from '../dist/classroom-layout.js';
 import {BUS} from '../dist/bus-layout86.js';
 import {OPEN_CAMPUS_MAPS} from '../dist/campus-destinations.js';
@@ -15,7 +15,10 @@ test('resting wrists keep precisely 65 percent of their previous horizontal sepa
 test('each cart has independent reach, closed lid, stock and replenishment',()=>{
  const r=createSoloRound({map:'playground'});r.start();
  const {coolers,supplySign}=PLAYGROUND_LAYOUT;
- assert.equal(coolers.length,3);assert.ok(coolers[2].z-coolers[1].z>3);
+ assert.equal(coolers.length,3);
+ // One full cover must swing between the two bins without touching either lip.
+ const between=coolers[2].z-coolers[1].z-2*CART.half;
+ assert.ok(between>Math.hypot(2*CART.half+.012,CART.lid/2));
  assert.ok(Math.abs((coolers[2].z+coolers[1].z)/2-supplySign.z)<.001);
  for(const i of [0,1,2]){
   Object.assign(r.player,{seated:false,x:coolers[i].x+Math.sin(coolers[i].yaw)*.9,z:coolers[i].z});
