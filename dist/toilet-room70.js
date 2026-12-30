@@ -1,4 +1,4 @@
-import {drawWashroomTiles} from './wall-finish190.js?v=campus-296&rev=422';
+import {drawWashroomTiles} from './wall-finish190.js?v=campus-296&rev=423';
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {placeFurniture67} from './furniture-assets67.js?v=campus-99';

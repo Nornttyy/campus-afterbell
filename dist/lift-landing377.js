@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {wallRuns} from './wall-finish190.js?v=campus-296&rev=422';
+import {wallRuns} from './wall-finish190.js?v=campus-296&rev=423';
 import {setWallSurfaceUV} from './surface-materials.js?v=campus-270&rev=270';
 
 // The outer sash beside the sports gate sits in a shorter, higher opening
