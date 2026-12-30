@@ -1,4 +1,4 @@
-import {cleaningBins} from './cleanup215.js?v=campus-337&rev=417';
+import {cleaningBins} from './cleanup215.js?v=campus-337&rev=418';
 import {POOL_HALL,POOL_SEATS,POOL_BOARD,POOL_POSTS,POOL_WALLS,POOL_FIXTURES,poolFloor} from './pool-layout.js?v=campus-117&rev=180';
 import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,busArrivalClear,moveOnBus} from './bus-layout86.js?v=campus-299&rev=390';
 import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-296&rev=296';
@@ -219,7 +219,8 @@ export const LIFT_ALCOVE=Object.freeze({minX:ALCOVE_ENTRY.wallX-3.40,maxX:ALCOVE
  minZ:ALCOVE_ENTRY.minZ,maxZ:ALCOVE_ENTRY.maxZ});
 // The panel, feet, castor shadows and collision shapes share this pose.
 export const ALCOVE_STORAGE=Object.freeze({
- x:LIFT_ALCOVE.minX+1.10,z:LIFT_ALCOVE.maxZ-1.09,yaw:57*Math.PI/180,
+ // From the hall, -33° puts the left caster nearer the opening.
+ x:LIFT_ALCOVE.minX+1.10,z:LIFT_ALCOVE.maxZ-1.09,yaw:123*Math.PI/180,
  width:1.84,height:1.10,bottom:.84,post:.98,baseDepth:.70,roller:.285
 });
 function turnPoint(p){return {...p,x:CLASS_TURN.x-p.x,z:CLASS_TURN.z-p.z};}

@@ -100,27 +100,30 @@ test('the mobile board faces the lift hall and all four casters meet the recess 
  const face=rack.getObjectByName('whiteboard-enamel');
  const panel=bounds(face);
  const c=Math.cos(yaw),s=Math.sin(yaw);
- assert.ok(c>.25&&s>.5,'park diagonally with the right foot nearer the hall');
+ close(90-yaw*180/Math.PI,-33);
  close(rack.rotation.y,yaw);
  close((panel.max.x+panel.min.x)/2,x);
- close(panel.max.z-panel.min.z,(width-.066)*s+.064*c);
+ close(panel.max.z-panel.min.z,(width-.066)*Math.abs(s)+.064*Math.abs(c));
  close((panel.max.y+panel.min.y)/2,bottom+height/2);
  const all=bounds(rack);
  assert.ok(all.min.x>LIFT_ALCOVE.minX&&all.max.x<ALCOVE_ENTRY.stopX);
  assert.ok(all.min.z>LIFT_ALCOVE.minZ&&all.max.z<LIFT_ALCOVE.maxZ);
- const positions=new Set();
+ const positions=new Set(),left=[],right=[];
  const casters=rack.children.filter(c=>c.name==='whiteboard-caster');
  assert.equal(casters.length,4);
  for(const caster of casters){
   const wheel=bounds(caster.getObjectByName('whiteboard-wheel'));
   close(wheel.min.y,0);
   const center=wheel.getCenter(new T.Vector3());
+  (center.z>z?left:right).push(center.x);
   const u=(center.x-x)*c-(center.z-z)*s,v=(center.x-x)*s+(center.z-z)*c;
   close(Math.abs(u),post);
   close(Math.abs(v),roller);
   positions.add([Math.sign(u),Math.sign(v)].join(','));
  }
  assert.equal(positions.size,4);
+ assert.equal(left.length,2);assert.equal(right.length,2);
+ assert.ok(Math.min(...left)>Math.max(...right),'both left wheels are closer to the hall than either right wheel');
 });
 
 test('the board and alcove stay unlit by sky haze and self-emission across floor changes',t=>{
