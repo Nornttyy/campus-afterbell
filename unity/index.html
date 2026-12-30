@@ -1,60 +1,13 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, height=device-height, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#163f3b">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<title>我带过的最差一届 · Campus Afterbell</title>
-<link rel="icon" href="app-icon.png" type="image/png">
-<style>
-*{box-sizing:border-box}
-:root{color-scheme:dark;font-family:"PingFang SC","Microsoft YaHei",sans-serif}
-body,html{background:#174843;color:#fff8dd;overflow:hidden;overscroll-behavior:none;touch-action:none;margin:0;height:100%;width:100%}
-canvas,main{display:block;width:100%;height:100%;position:absolute;inset:0;outline:0;border:none;-webkit-touch-callout:none}
-main{display:grid;place-items:center;background:#163f3b;pointer-events:none}
-main[hidden]{display:none}
-section{text-align:center;width:min(390px,80vw);display:grid;gap:12px;justify-items:center}
-h1{margin:6px 0;font-size:clamp(26px,4.7vw,39px);letter-spacing:.04em}
-div{background:#ffffff25;width:90%;height:9px;border-radius:8px;overflow:hidden}
-i{background:#ffd163;border-radius:8px;display:block;height:100%;width:2%;transition:width .18s}
-small{font-size:12px;letter-spacing:.18em;color:#f4cd71;font-weight:700}
-p{margin:5px 0;font-size:15px;line-height:1.7;color:#e0eedd}
-button{background:#f9eabe;border:0;border-radius:12px;color:#1b4340;font-weight:bold;padding:11px 20px;cursor:pointer}
-</style>
-<link rel="preload" href="Build/Web.loader.js" as="script">
-<script defer src="streams.js"></script>
-<script defer src="foley.js"></script>
-<script defer src="local-audio.js"></script>
-<script defer src="peers.js"></script>
-<script defer src="rules.js"></script>
-<script defer src="Build/Web.loader.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="refresh" content="0;url=../">
+  <link rel="canonical" href="../">
+  <title>返回校园课堂</title>
 </head>
 <body>
-<canvas tabindex="0" id="unity-canvas" aria-label="游戏窗口"></canvas>
-<main id="opening"><section><small>CAMPUS AFTERBELL</small><h1>我带过的最差一届</h1>
-<div><i id="fill"></i></div>
-<p id="status">正在准备教室</p>
-<button hidden type="button" id="retry">重新打开</button></section></main>
-<script>
-const canvas=document.querySelector("canvas"),opening=document.querySelector("#opening"),fill=document.querySelector("#fill"),statusLine=document.querySelector("#status"),retry=document.querySelector("#retry");
-canvas.oncontextmenu=e=>e.preventDefault();
-retry.onclick=()=>location.reload();
-const trouble=message=>{
- opening.hidden=false;opening.style.pointerEvents="auto";statusLine.textContent=message;retry.hidden=false;
-};
-window.addEventListener("DOMContentLoaded",async()=>{
- if(location.protocol==="file:"){trouble("请从本地启动器或网站打开浏览器版。");return;}
- if(!window.WebGL2RenderingContext){trouble("需要支持 WebGL 2 的浏览器，请打开硬件加速。");return;}
- try{
-  const game=await createUnityInstance(canvas,{
-   autoSyncPersistentDataPath:true,
-   dataUrl:"Build/Web.data",frameworkUrl:"Build/Web.framework.js",codeUrl:"Build/Web.wasm",
-   streamingAssetsUrl:"StreamingAssets",companyName:"Afterbell",productName:"Campus Afterbell",productVersion:"4.10.1",
-   devicePixelRatio:Math.min(devicePixelRatio,Math.max(1,1800/Math.max(innerWidth,innerHeight))),
-   showBanner:(msg,kind)=>{if(kind==="error"){console.error(msg);trouble("无法启动游戏，请检查浏览器和网络。");}else console.warn(msg);}
-  },n=>{fill.style.width=Math.round(n*100)+"%";statusLine.textContent=n>.88?"正在进入校园":"正在加载  "+Math.round(n*100)+"%";});
-  opening.hidden=true;canvas.focus();
- }catch(e){console.error(e);trouble("启动失败，请确认游戏文件完整并刷新页面。");}
-});
-</script></body>
+  <p>正在返回网页版。<a href="../">直接进入游戏</a></p>
+</body>
 </html>
