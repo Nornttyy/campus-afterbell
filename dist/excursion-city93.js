@@ -16,17 +16,17 @@ export function paintCityBays(c,w,h){
    // Green ribbon windows recessed between cream floor plates. The darkest
    // strip is immediately under the projecting slab, not at mid-window.
    rect(0,0,160,192,'#b9b9af');
-   glass(4,12,152,133,'#527b78','#81ac98');
+   glass(4,12,152,133,'#325e5f','#73b799');
    rect(4,12,152,10,'#486963');rect(4,22,152,13,'#64928a');
    for(const x of [39,78,117]){
-    rect(x,12,3,133,'#475f62');rect(x+2,12,2,133,'#b0c5b5');
+    rect(x,12,3,133,'#354c4d');rect(x+2,12,2,133,'#b0c5b5');
    }
    rect(4,48,152,4,'#afc8b9');rect(4,52,152,2,'#4f7771');
    rect(0,143,160,6,'#6d8076');rect(0,149,160,6,'#e0ddca');
    rect(0,155,160,31,'#bfbdaf');rect(0,186,160,6,'#858579');
   }else if(type===1){
    // Deep blue panes read as tall strips between full-height projecting fins.
-   rect(0,0,160,192,'#394b69');glass(4,3,152,181,'#42638d','#506f94');
+   rect(0,0,160,192,'#394b69');glass(4,3,152,181,'#213954','#354b63');
    rect(78,4,3,182,'#2d4465');rect(81,4,2,182,'#728ea6');
    rect(0,0,10,192,'#293d5d');rect(143,0,17,192,'#3a5477');
    rect(0,184,160,8,'#324864');rect(0,1,160,2,'#8495ac');
@@ -69,7 +69,7 @@ export function cityGlazing(atlas,fallback){
     float shadow=1.-smoothstep(skyline-.016,skyline+.016,vFace93.y);
     float height=smoothstep(.05,.95,vFace93.y);
     surface.rgb*=1.+pane*((room-.5)*.12+.15*height-.26*shadow);
-    surface.rgb*=mix(.65,.93,smoothstep(.0,.19,vFace93.y));
+    surface.rgb*=mix(.53,.84,smoothstep(.0,.19,vFace93.y));
     diffuseColor *= surface;`);
  };
  return material;

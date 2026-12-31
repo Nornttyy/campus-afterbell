@@ -56,9 +56,9 @@ import {prefersMobileRendering,initialQuality,renderPixelRatio,createRenderBudge
 import {createItemEffects50} from './item-effects50.js?v=campus-274&rev=316';
 import {createBubbleEffects} from './bubble-effects.js?v=campus-111';
 import {CAMPUS_ARTWORK_SOURCES,loadCampusArtwork,prepareEntryArtwork} from './campus-artwork.js?v=campus-249&rev=360';
-import {buildReferenceCampus} from './reference-campus.js?v=campus-334&rev=426';
+import {buildReferenceCampus} from './reference-campus.js?v=campus-334&rev=428';
 import {TEACHER_EYE_HEIGHT} from './classroom-layout.js?v=campus-334&rev=426';
-import {createRoomVariants} from './room-variants.js?v=campus-334&rev=427';
+import {createRoomVariants} from './room-variants.js?v=campus-334&rev=428';
 import {COMPUTER_GAMES,withinComputerReach} from './computer-rules55.js?v=campus-287&rev=390';
 import {createComputerScreenContent,desktopAppAtUV} from './computer-screen55.js?v=campus-287&rev=390';
 import * as THREE from './vendor/three.module.js';
@@ -686,7 +686,7 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
   const looseItems=looseItemView(scene,campus.fluorescents.bind,()=>variants.fieldPackets);
   const boardSurface=createBoardTracker(scene,campus.boardInk.material);
   const uprightGrain=postTexture();assets.add(uprightGrain);
-  const variants=createRoomVariants({daylight:campus.daylight,scene,box,rounded,mat,texture,bakeStatic,batchHardware:instanceRigidProps,finishes:{...surfaces,uprightGrain},menus:artwork.hotpotMenus?[artwork.hotpotMenus,artwork.hotpotGreens]:null,boardInk:campus.boardInk.material,drawerRecords,screenContent,officeScreens:campus.officeScreens,coachFixtures:{fluorescents:campus.fluorescents,stationDoorModel:campus.doors.get('front'),roleLocker:campus.roleLocker,hallLamp:campus.hallLamp,schoolBell:startBellModel,stationFloor:floorMat}});let mapVariant='classroom',mapInstalled=false;
+  const variants=createRoomVariants({daylight:campus.daylight,scene,box,rounded,mat,texture,bakeStatic,batchHardware:instanceRigidProps,finishes:{...surfaces,uprightGrain,bindSky:campus.bindSky},menus:artwork.hotpotMenus?[artwork.hotpotMenus,artwork.hotpotGreens]:null,boardInk:campus.boardInk.material,drawerRecords,screenContent,officeScreens:campus.officeScreens,coachFixtures:{fluorescents:campus.fluorescents,stationDoorModel:campus.doors.get('front'),roleLocker:campus.roleLocker,hallLamp:campus.hallLamp,schoolBell:startBellModel,stationFloor:floorMat}});let mapVariant='classroom',mapInstalled=false;
   const collectBatches=mobileRendering?createMobileBatches(scene,sun,variants.light):null;
   for(const drawer of drawerRecords.values())bakeStatic(drawer.group);
   for(const book of deskBooks.values())bakeStatic(book);

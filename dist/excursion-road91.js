@@ -2,10 +2,10 @@
 // section that has left the camera's range is redressed for the road ahead.
 import * as T from './vendor/three.module.js';
 import {ROAD_SECTION_LENGTH as LENGTH,ROAD_RADIUS,roadSectionAt,sectionRandom} from './excursion-journey91.js?v=campus-93';
-import {cityGlazing,leafCards,streetCrown} from './excursion-city93.js?v=campus-296&rev=322';
+import {cityGlazing,leafCards,streetCrown} from './excursion-city93.js?v=campus-296&rev=428';
 
 const PLASTER=['#d9c6a7','#b5c8c7','#c7b0a0','#c0b5a4'];
-const TREE=['#556d48','#80905d','#5d7751','#677e4a','#426656','#748852'];
+const TREE=['#60732a','#8f9a2d','#526e24','#697f31','#446537','#78862a'];
 const position=new T.Vector3(),scale=new T.Vector3(),angle=new T.Euler(),orientation=new T.Quaternion(),matrix=new T.Matrix4(),tint=new T.Color();
 
 export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={}){
@@ -54,6 +54,22 @@ export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={})
   };
  }
  const glazing=cityGlazing(cityAtlas,facade);
+ // Keep the distance cue on street geometry independent of the cabin's
+ // tinted windows. Far blocks still fade out before a section is recycled.
+ for(const material of [solid,glazing]){
+  const base=material.onBeforeCompile,key=material.customProgramCacheKey();
+  material.onBeforeCompile=function(shader,renderer){
+   base.call(this,shader,renderer);
+   shader.fragmentShader=shader.fragmentShader.replace('#include <fog_fragment>',`
+    #ifdef USE_FOG
+     float bank428=smoothstep(9.,72.,vFogDepth);
+     float far428=smoothstep(64.,117.,vFogDepth);
+     float veil428=mix(.38*bank428,1.,far428);
+     gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,veil428);
+    #endif`);
+  };
+  material.customProgramCacheKey=()=>key+'-street-air428';
+ }
  const greenery=leaves?new T.MeshLambertMaterial({color:0xffffff,map:leaves,alphaTest:.44,side:T.DoubleSide,vertexColors:true,emissive:'#323b1c',emissiveIntensity:.22}):new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.96});
  // Each leaf card represents a rounded tuft. Use the same soft, outward
  // facing normal on both sides so a moving camera never sees a black cross.
@@ -161,7 +177,8 @@ export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={})
   for(const side of [-1,1]){
    // A separate shoulder reaches the foot of the buildings and trees.
    // It stops at the station so it cannot bleed through the bay's paving.
-   strip('#71824f',-.117,axis+side*61.97,.23,99.2);
+   strip('#667642',-.117,axis+side*61.97,.23,99.2);
+   strip('#a4a297',.004,axis+side*27.12,.051,1.84);
    for(const d of [5.03,6.17,10.38])strip('#f3eeda',-.036,axis+side*d,.01,.103);
    strip('#a29a8e',-.058,axis+side*11.6,.184,1.85);
    strip('#b6b0a4',.078,axis+side*10.76,.17,.23);
@@ -192,12 +209,12 @@ export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={})
     const occupied=main?(!park||key===0||(key===-1&&bank===1)):(!atPlatform&&!park&&random()<.27);
     if(occupied){
      const style=main?primary:2+Math.floor(random()*2);
-     const w=main?12+random()*4:10+random()*4,depth=8+random()*4;
+     const w=main?14+random()*4:10+random()*4,depth=8+random()*4;
      // Keep the complete elevation behind the station at both stops.
      // Otherwise clipping individual pieces can leave fins without a wall.
-     const setback=main?19+random()*6:21+random()*4;
+     const setback=main?14.8+random()*3.9:19+random()*4;
      const z=nearZ+side*(setback+depth*.5);
-     const floors=main?3+Math.floor(random()*3):2+Math.floor(random()*2);
+     const floors=main?4+Math.floor(random()*3):2+Math.floor(random()*2);
      const h=floors*(main?2.72:2.68)+.34;
      const wall=main?(style?'#9cabb4':'#bdbbad'):PLASTER[Math.floor(random()*PLASTER.length)];
      tower(x,z,w,h,depth,side,style,wall,0,true);
@@ -229,13 +246,14 @@ export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={})
     const tx=lot-3+verge()*7,wx=key*LENGTH+tx;
     if(side>0&&wx>stationX-13&&wx<stationX+20)continue;
     if(lot===26&&verge()<.36)continue;
-    const tz=axis+side*(13.85+verge()*3.28);
-    tree(tx,tz,.82+verge()*.35,verge);
+    // The widest crown reaches almost four metres beyond its trunk.
+    const tz=axis+side*(14.84+verge()*1.53);
+    tree(tx,tz,.98+verge()*.32,verge);
     // A low mass of shaded leaves links the verge to the tree trunks.
     // Reuse the foliage batch and keep the station and sidewalk clear.
     for(const dx of [-1.9,-.34,1.2,2.76]){
-     const h=.76+.22*Math.cos(tx*dx);
-     put('foliage',dx>0?'#657c44':'#58743a',tx+dx,h*.52,tz+.85*side,1.56,h,1.08,.55*dx);
+     const h=.87+.22*Math.cos(tx*dx);
+     put('foliage',dx>0?'#637b24':'#446719',tx+dx,h*.52,tz+.85*side,1.56,h,1.08,.55*dx);
     }
    }
    // A staggered line of foliage closes the bare horizon between blocks.
@@ -245,7 +263,7 @@ export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={})
    for(let j=0;j<5;j++){
     const x=(j+.5)*LENGTH/5+(canopy()-.5)*5;
     const z=axis+side*(20.4+canopy()*2.15);
-    const ry=.96+canopy()*.79;
+    const ry=1.37+canopy()*.84;
     const color=TREE[Math.floor(canopy()*TREE.length)];
     put('foliage',color,x,ry*.74,z,3.85+canopy()*2.2,ry,2.33,canopy()*.32);
    }
@@ -263,12 +281,12 @@ export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={})
    for(let i=0;i<count;i++){
     const x=(i+.5)*LENGTH/count+(random()-.5)*6;
     const w=11+random()*5,d=9+random()*6;
-    const z=nearZ+side*(40+d*.5+random()*5);
-    const h=11+random()*10,style=Math.floor(random()*4);
+    const z=nearZ+side*(35+d*.5+random()*5);
+    const h=12+random()*11,style=Math.floor(random()*4);
     tower(x,z,w,h,d,side,style,PLASTER[style]);
     if(random()<.32)tower(x+.37,z,w*.69,2.6+random()*4,d*.66,side,style,'#a7b7bf',h+.17);
    }
-   const distantX=12+random()*24,distantZ=nearZ+side*(62+random()*10);
+   const distantX=12+random()*24,distantZ=nearZ+side*(57+random()*8);
    tower(distantX,distantZ,10+random()*7,15+random()*13,11,side,1,'#aebfca');
   }
   for(const [kind,batch] of Object.entries(slot.batches)){
