@@ -153,10 +153,13 @@ test('dorm keyboard and touch cupboard prompts do not return a snack on E or tak
    if(touch)f.commands.bedPosture();else f.key('ShiftLeft');
    press();assert.ok(p._drawerOpen);
    f.target({kind:'item',slot:0});press();assert.equal(p._drawnSlot,0);
-   f.target(desk);f.advance(.12);assert.equal(f.element('#touch-e').label,'关闭');
+   f.target(desk);f.advance(.12);assert.equal(f.element('#touch-e').label,undefined);
+   assert.equal(f.element('#touch-q').label,'关闭柜门');
+   press();assert.ok(p._drawerOpen);assert.equal(p._drawnSlot,0);
+   if(touch)f.commands.return();else f.key('KeyQ');
+   assert.equal(p._drawerOpen,false);assert.equal(p._drawnSlot,0);
+   f.advance(.12);assert.equal(f.element('#touch-e').label,'打开柜门');
    assert.equal(f.element('#touch-q').label,'放回物品');
-   press();assert.equal(p._drawerOpen,false);assert.equal(p._drawnSlot,0);
-   f.advance(.12);assert.equal(f.element('#touch-e').label,'打开');
    if(touch)f.commands.return();else f.key('KeyQ');
    assert.equal(p._drawnSlot,null);assert.ok(p._drawerOpen);
    if(touch)f.commands.jump();else f.key('Space');

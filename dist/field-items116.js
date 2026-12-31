@@ -1,7 +1,7 @@
 import {drawEnergy} from './workshop-items309.js?v=campus-309&rev=309';
-import {simulateLooseItems,distanceToItem} from './loose-rigid-body200.js?v=campus-334&rev=433';
-import {createSmokeProjectile} from './smoke-physics.js?v=campus-334&rev=433';
-import {actorEyePosition} from './classroom-layout.js?v=campus-334&rev=433';
+import {simulateLooseItems,distanceToItem} from './loose-rigid-body200.js?v=campus-334&rev=434';
+import {createSmokeProjectile} from './smoke-physics.js?v=campus-334&rev=434';
+import {actorEyePosition} from './classroom-layout.js?v=campus-334&rev=434';
 import {PLAYGROUND_LAYOUT,vendingPoint,CART} from './playground-layout70.js?v=campus-299&rev=429';
 
 const foods=['snack','drink','burger','noodles','chips','gum'];
@@ -75,7 +75,10 @@ function extent(item,map){
  if(map==='toilet'&&item.action==='plunger')return schoolPlunger;
  return item.action==='foodWaste'?(wasteFootprints[item.dish]||wasteFootprints.chips):(dishFootprints[item.action+'-'+item.dish]||footprints[item.action]||footprints.snack);}
 export function canPick(round,p,point){
- if(p._shadow||!point||round.status!=='playing'||round.paused||p.id<0||p._drawnSlot!=null||round._restrained(p)||p.mapActivity)return false;
+ return p._drawnSlot==null&&canReach(round,p,point);
+}
+function canReach(round,p,point){
+ if(p._shadow||!point||round.status!=='playing'||round.paused||p.id<0||round._restrained(p)||p.mapActivity)return false;
  return withinPickupReach(p,round.map,point)&&round._clearWallSegment(p,point);
 }
 export function withinPickupReach(p,map,point){
@@ -106,7 +109,7 @@ export function takeLoose(round,id,p=round.player){
  return true;
 }
 export function setCoolerOpen(round,open,id=0,p=round.player){
- if(typeof open!=='boolean'||round.map!=='playground'||!Number.isInteger(id)||id<0||id>=round.coolerLids.length||!canPick(round,p,coolerLidPoint(id,round.coolerLids[id],p)))return false;
+ if(typeof open!=='boolean'||round.map!=='playground'||!Number.isInteger(id)||id<0||id>=round.coolerLids.length||open&&p._drawnSlot!=null||!canReach(round,p,coolerLidPoint(id,round.coolerLids[id],p)))return false;
  round.coolerLids[id]=open;return true;
 }
 export function takeCooler(round,id,p=round.player){

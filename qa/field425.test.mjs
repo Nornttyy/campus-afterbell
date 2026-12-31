@@ -56,7 +56,7 @@ test('an interrupted change keeps the same song and every full press excludes th
  const r=createSoloRound({role:'student',map:'playground'});r.start();atSwitch(r.player);
  const intent=()=>interactionIntent(r.snapshot(),{kind:'radio'},'E');
  r._random=()=>0;
- assert.equal(intent().label,'换歌');assert.ok(r.setFixtureUse('radio'));r._advanceFixtures(2);
+ assert.equal(intent().label,'打开播音器');assert.ok(r.setFixtureUse('radio'));r._advanceFixtures(2);
  const first=r.radio;assert.equal(first.track,RADIO_SONGS[0].id);assert.ok(intent().hold);
  assert.ok(r.setFixtureUse('radio'));r._advanceFixtures(1.9);r.setFixtureUse(null);r._advanceFixtures(.2);
  assert.equal(r.radio,first);
@@ -159,16 +159,15 @@ test('each cooler rotates about the correct short edge, reverses mid-stroke and 
  }
 });
 
-test('either interaction key closes an open lid from the folded end and only that cart closes',()=>{
+test('only the return key closes an open lid from the folded end and only that cart closes',()=>{
  const r=createSoloRound({map:'playground'});r.start();
  const [v]=field.coolers;
  Object.assign(r.player,{x:v.x+.91,z:v.z,seated:false});
  assert.equal(interactionIntent(r.snapshot(),{kind:'cooler-lid',id:0},'E').label,'打开');
  assert.ok(r.setCoolerOpen(true));r.player.z+=2.48;
- for(const key of ['E','Q']){
-  const op=interactionIntent(r.snapshot(),{kind:'cooler-lid',id:0},key);
-  assert.equal(op.label,'关闭');assert.deepEqual(op.args,[false]);
- }
+ assert.equal(interactionIntent(r.snapshot(),{kind:'cooler-lid',id:0},'E'),null);
+ const op=interactionIntent(r.snapshot(),{kind:'cooler-lid',id:0},'Q');
+ assert.equal(op.label,'关闭');assert.deepEqual(op.args,[false]);
  assert.equal(r.setCoolerOpen(true,1),false);
  assert.ok(r.setCoolerOpen(false));assert.equal(r.setCoolerOpen(true),true);
  r.player.z+=3;

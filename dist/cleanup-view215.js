@@ -1,8 +1,52 @@
 import * as T from './vendor/three.module.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
-import {broomHooks,cleaningBins} from './cleanup215.js?v=campus-337&rev=433';
-import {broomFrame} from './map-activity-pose77.js?v=campus-334&rev=433';
-import {createDeskItem} from './game-actors.js?v=campus-334&rev=426';
+import {broomHooks,cleaningBins} from './cleanup215.js?v=campus-337&rev=434';
+import {broomFrame} from './map-activity-pose77.js?v=campus-334&rev=434';
+
+// Clone a posed inventory item, sharing its geometry and materials. Measure
+// once, in tray coordinates, before adding it to the moving drawer. The
+// front wall starts at z=-.375 and the top runner is at y=.81.
+const REFILL_SECONDS=.18;
+export function syncCleanupStock(tray,state,templateFor,floor=.659,dt=REFILL_SECONDS){
+ const kind=state?.stock;
+ if(!kind||tray.stockItem?.userData.stockAction!==kind){
+  tray.stockItem?.removeFromParent();
+  tray.stockItem=null;
+  tray.stockReveal=null;
+  if(!kind)return;
+  const model=templateFor(kind)?.clone(true);
+  if(!model)return;
+  model.position.set(0,0,0);
+  model.updateMatrixWorld(true);
+  const bounds=new T.Box3().setFromObject(model,true);
+  const size=bounds.getSize(new T.Vector3()),centre=bounds.getCenter(new T.Vector3());
+  if(bounds.isEmpty())return;
+  const scale=Math.min(1,.86/size.x,(.803-floor)/size.y,.31/size.z);
+  model.scale.multiplyScalar(scale);
+  model.position.set(-centre.x*scale,floor+.002-bounds.min.y*scale,-.20-centre.z*scale);
+  model.userData.stockAction=kind;
+  model.name='cleanup-drawer-item';
+  tray.group.add(model);
+  tray.stockItem=model;
+  // A timed workshop refill can arrive while the drawer is already open.
+  // Grow around the contact point so the base stays on the tray throughout.
+  if(tray.open>.9&&state.open)tray.stockReveal={
+   elapsed:0,origin:new T.Vector3(0,floor+.002,-.20),
+   position:model.position.clone(),scale:model.scale.clone()
+  };
+ }
+ const reveal=tray.stockReveal;
+ if(reveal){
+  reveal.elapsed+=dt;
+  const t=Math.min(1,reveal.elapsed/REFILL_SECONDS),amount=t*t*(3-2*t);
+  tray.stockItem.position.lerpVectors(reveal.origin,reveal.position,amount);
+  tray.stockItem.scale.copy(reveal.scale).multiplyScalar(amount);
+  if(t===1)tray.stockReveal=null;
+ }
+ // The tray, not the requested state, determines when the model is visible.
+ // A reversal halfway through closing must keep the same model on the rail.
+ tray.stockItem.visible=tray.open>0&&tray.stockReveal?.elapsed!==0;
+}
 
 let broomAsset,binAsset;
 function loadBroom(){
@@ -101,7 +145,7 @@ export function createCleanupView(parent){
    bin.fallback.visible=false;
   }
  }).catch(error=>console.warn('Classroom cleanup bin could not load',error));
- const held=new Map(),stock=new Map();
+ const held=new Map();
  function update(state,dt){
   const users=state.students||[],owned=new Set(users.map(p=>p.broomHook).filter(i=>i!=null));
   hooks.forEach((h,i)=>h.tool.visible=!owned.has(i));
@@ -118,13 +162,6 @@ export function createCleanupView(parent){
    let tool=held.get(actor.id);if(!tool){tool=newBroom(true);group.add(tool);held.set(actor.id,tool);}
    const frame=broomFrame(pose);tool.visible=true;tool.position.copy(frame.origin);tool.quaternion.copy(frame.rotation);
   }
-  for(const item of stock.values())item.visible=false;
-  for(const [id,drawer] of Object.entries(state.cleanup?.drawers||{})){
-   if(!drawer.open||!drawer.stock)continue;
-   const seat=state.seats[id];let item=stock.get(id);
-   if(!item||item.userData.stockAction!==drawer.stock){item?.removeFromParent();item=createDeskItem(drawer.stock);item.userData.stockAction=drawer.stock;stock.set(id,item);group.add(item);}
-   item.visible=true;item.position.set(seat.deskX-.65*Math.sin(seat.yaw),.69,seat.deskZ-.65*Math.cos(seat.yaw));item.rotation.y=seat.yaw;
-  }
  }
  function targets(state){
   const p=state.player,list=[];
@@ -132,7 +169,6 @@ export function createCleanupView(parent){
   bins.forEach(({body},i)=>{
    if(state.cleanup?.ready?.[i]!==false)list.push({object:body,kind:'clean-bin',id:'bin-'+i});
   });
-  for(const [id,item] of stock)if(item.visible)list.push({object:item,kind:'clean-stock',id:'clean-stock-'+id});
   return list;
  }
  return {group,update,targets,dispose(){disposed=true;mounts.length=0;group.removeFromParent();for(const g of geometry)g.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();}};

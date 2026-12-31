@@ -1,27 +1,27 @@
 import {field,text,attribute} from './hud-write337.js?v=campus-337&rev=337';
-import {createWorkshopPicker} from './workshop-pick320.js?v=campus-320&rev=433';
-import {createWorkshopHUD} from './workshop-menu309.js?v=campus-312&rev=433';
+import {createWorkshopPicker} from './workshop-pick320.js?v=campus-320&rev=434';
+import {createWorkshopHUD} from './workshop-menu309.js?v=campus-312&rev=434';
 import {isEnergy,ENERGY_VALUES,ENERGY_LABELS} from './workshop-items309.js?v=campus-309&rev=309';
-import {resolveTeacherAppearance,activeTeacherSnapshot} from './teacher-roster304.js?v=campus-337&rev=433';
+import {resolveTeacherAppearance,activeTeacherSnapshot} from './teacher-roster304.js?v=campus-337&rev=434';
 import {COMPUTER_GAMES,computerControls} from './computer-rules55.js?v=campus-287&rev=390';
-import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-334&rev=433';
-import {campusFloor} from './classroom-layout.js?v=campus-334&rev=433';
-import {inElevator} from './elevator-session.js?v=campus-334&rev=433';
-import {createLiftSelection} from './lift-selection351.js?v=campus-351&rev=433';
+import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-334&rev=434';
+import {campusFloor} from './classroom-layout.js?v=campus-334&rev=434';
+import {inElevator} from './elevator-session.js?v=campus-334&rev=434';
+import {createLiftSelection} from './lift-selection351.js?v=campus-351&rev=434';
 import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-299&rev=424';
 import {dishLabels} from './hotpot-food94.js?v=campus-94&rev=206';
 import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus-271&rev=271';
-import {readControls,actionForCode,keyLabel} from './control-settings64.js?v=campus-249&rev=364';
-import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=433';
-import {interactionIntent} from './interaction-intent54.js?v=campus-334&rev=433';
-import {createSessionUI} from './session-ui.js?v=campus-334&rev=433';
+import {readControls,actionForCode,keyLabel} from './control-settings64.js?v=campus-249&rev=434';
+import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=434';
+import {interactionIntent,isCloseIntent} from './interaction-intent54.js?v=campus-334&rev=434';
+import {createSessionUI} from './session-ui.js?v=campus-334&rev=434';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createVisionEffects} from './vision-effects.js?v=campus-111&rev=337';
 
-import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-334&rev=433';
+import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-334&rev=434';
 import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
-import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-334&rev=433';
+import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-334&rev=434';
 const liftKey=target=>target?.kind==='lift'||target?.kind==='lift-confirm';
 const liftFloorLabel=map=>floorLabel(campusFloor(map))+' 层';
 function liftPrompt(s,target){
@@ -370,6 +370,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     const lockerLabel=target?.kind==='locker'?(target.role==='teacher'?(s.workshop?'变身两面宿傩':'变身男老师'):target.role==='student'?'变身学生':''):'';
     const lift=liftPrompt(s,target);
     const openIntent=lockerLabel?{label:lockerLabel}:interactionIntent(s,target,'E'),closeIntent=interactionIntent(s,target,'Q');
+    const closeLabel=isCloseIntent(closeIntent)?closeIntent.label:'';
     session.setActionLabels?.(target?.kind==='bell'?{label:'打铃'}:lift||openIntent,s.elevator?.selectedMap?{label:'取消'}:closeIntent);
     let actionText='';
     if(target?.kind==='computer'){
@@ -378,7 +379,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     }
     else if(target?.kind==='bell')actionText=queuedBell?.round===round?'正在准备教室…':'E 开始上课';
     else if(lift)actionText=lift.text;
-    else if(target?.kind==='radio'&&!openIntent)actionText=s.radio?'播音中':'';
+    else if(target?.kind==='radio'&&!openIntent&&!closeIntent)actionText=s.radio?'播音中':'';
     else if(lockerLabel)actionText=session.touch?lockerLabel:keyLabel(controls.keys.interact)+' '+lockerLabel;
     else if(s.surveillance?.viewing!=null)actionText='Q 关闭监控';
     else if(target?.kind==='surveillance'&&!openIntent){const info=s.surveillance;actionText=info?.nextPercent!=null?'捣蛋进度达到 '+info.nextPercent+'% 可启用':'本局陷阱次数已用完';}
@@ -390,6 +391,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
       actionText=known?'已获得第'+(s.exam.card+1)+'题灵感 · Q 放回':s.exam.hints.length>=4?'灵感已满 · Q 放回':'按住左键 看答案 · Q 放回';
     }
     else if(s.exam?.mode==='paper')actionText=s.exam.hint!=null?'对准试卷 · 按住左键答第'+(s.exam.hint+1)+'题':s.exam.complete?'试卷已完成 · Q 放下红笔':'Q 放下红笔';
+    else if(closeLabel&&!openIntent)actionText='Q '+closeLabel;
     else if(target?.kind==='toilet-bowl'&&target.blocked&&!openIntent)actionText=s.toiletClogs[target.id]?'马桶堵塞':'正在冲水';
     else if(target?.kind==='hotpot'&&s.selected==='hotpotPlate'&&openIntent)actionText='E '+openIntent.label;
     else if(s.selected==='hotpotPlate'&&drawer.drawnSlot!=null)actionText='对准火锅下菜';
@@ -412,7 +414,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     text($('#drawer-hint'),'');
     renderUseProgress(s);
     field(canvas.dataset,'carriedItem',carrying?drawer.slots[drawer.drawnSlot]?.action||'':'');
-    field($('#crosshair'),'hidden',Boolean(p.caught||s.paused));session.update(s,round);referenceHUD.update(s,actionText);
+    field($('#crosshair'),'hidden',Boolean(p.caught||s.paused));session.update(s,round);referenceHUD.update(s,actionText,closeLabel);
   }
   function renderUseProgress(s){
     const ring=$('#use-progress'),rescuing=s.rescue?.id!=null,bubble=s.player.bubble,blowing=Boolean(bubble?.blowing),plunging=s.player.mapActivity?.kind==='plunge',door=s.interaction?.kind==='rear-door',cycles=Number(bubble?.cycles)||0;
@@ -426,7 +428,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     field(ring.dataset,'active',String(Boolean(s.fixtureUse)||writing||s.holding));
     field(ring.dataset,'cycles',String(Math.floor(cycles)));
     attribute(ring,'aria-valuenow',Math.round(clamp(progress,0,1)*100));
-    attribute(ring,'aria-label',writing?'写板书进度':plunging?'疏通进度':blowing?'吹泡泡':door?'开关门':rescuing?'解救进度':s.fixtureUse?.id.startsWith('sweep-')?'清扫进度':s.fixtureUse?'按住按钮':'物品使用进度');
+    attribute(ring,'aria-label',writing?'写板书进度':plunging?'疏通进度':blowing?'吹泡泡':door?'开门进度':rescuing?'解救进度':s.fixtureUse?.id.startsWith('sweep-')?'清扫进度':s.fixtureUse?'按住按钮':'物品使用进度');
     field(ring.dataset,'charged','false');
     const size=(blowing?54+Math.min(bubble?.kind==='orange'?4:5,Math.floor(cycles))*13:54)+'px';
     field(ring.style,'width',size);

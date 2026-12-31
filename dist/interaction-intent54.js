@@ -1,8 +1,8 @@
 import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=334';
-import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-337&rev=433';
-import {withinSeatReach,withinOfficeReach,OFFICE_CHAIRS,officeChairForDesk} from './classroom-layout.js?v=campus-334&rev=433';
-import {reachesSchoolDoor} from './door-interaction54.js?v=campus-334&rev=433';
-import {withinPickupReach,coolerPoint,coolerLidPoint} from './field-items116.js?v=campus-337&rev=433';
+import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-337&rev=434';
+import {withinSeatReach,withinOfficeReach,OFFICE_CHAIRS,officeChairForDesk} from './classroom-layout.js?v=campus-334&rev=434';
+import {reachesSchoolDoor} from './door-interaction54.js?v=campus-334&rev=434';
+import {withinPickupReach,coolerPoint,coolerLidPoint} from './field-items116.js?v=campus-337&rev=434';
 
 function canSit(s,id){
  const seat=s.seats?.[id],p=s.player;
@@ -13,6 +13,17 @@ function canUseOffice(s,chair){
  if(!withinOfficeReach(s.player,chair)||s.role==='teacher'&&s.teacher.carriedId!=null)return false;
  const occupied=o=>o?.id!==s.player.id&&o?.seated&&o.officeChair&&o.officeDeskId===chair.deskId;
  return !s.students?.some(occupied)&&!(s.role!=='teacher'&&occupied(s.teacher));
+}
+// Keep the crosshair and the held-item hints on the same Q action.
+export function isCloseIntent(op){
+ if(!op)return false;
+ switch(op.method){
+  case 'toggleDormDoor':case 'toggleToiletDoor':return op.args[1]===false;
+  case 'setDrawerOpen':case 'setOfficeDrawerOpen':case 'setCoolerOpen':case 'changeRadio':return op.args[0]===false;
+  case 'setFixtureUse':return op.args[0]?.startsWith('clean-close-')===true;
+  case 'closeSurveillance':return true;
+  default:return false;
+ }
 }
 // A key resolves to ONE explicit action. In particular, returning a pen must
 // never fall through to opening the drawer underneath the crosshair.
@@ -40,22 +51,43 @@ export function interactionIntent(s,target,key){
   }
   if(key==='E'&&target?.kind==='clean-bin'&&s.cleanup.ready?.[Number(target.id.split('-').at(-1))]===false)return null;
   if(target?.kind==='clean-bin'&&key==='E')return intent('setFixtureUse',[target.id],'获取物品',true);
-  if(target?.kind==='clean-drawer'&&key==='E')return intent('setFixtureUse',[target.id],target.open?'关闭抽屉':'打开抽屉');
-  if(target?.kind==='clean-stock'&&key==='E')return carrying?null:intent('setFixtureUse',[target.id],'拿起');
+  if(target?.kind==='clean-drawer'){
+   // Send the desired state. Two players opening the same drawer must
+   // never close it on one another when the second request arrives.
+   const id=target.id.split('-').at(-1);
+   const open=s.cleanup.drawers?.[id]?.open??target.open;
+   if(!open&&!carrying&&key==='E')return intent('setFixtureUse',['clean-open-'+id],'打开抽屉');
+   if(open&&key==='Q')return intent('setFixtureUse',['clean-close-'+id],'关闭抽屉');
+   if(!carrying)return null;
+  }
+  if(target?.kind==='clean-stock'){
+   const id=target.id.split('-').at(-1),drawer=s.cleanup.drawers?.[id];
+   if(!drawer?.open)return null;
+   if(key==='Q')return intent('setFixtureUse',['clean-close-'+id],'关闭抽屉');
+   if(key==='E'&&!carrying&&drawer.stock)return intent('setFixtureUse',[target.id],'拿起');
+  }
   if(target?.kind==='ground-item'&&target.litter&&key==='E'&&!carrying)return intent('takeGroundItem',[target.id],'拿起');
  }
  if(target?.kind==='radio'&&radioAvailable(s.map,s.stage)&&reachesRadio(s.map,p,s.radioCorner)){
   const power=radioPowerFor(s.role,s.radio,s.map);
-  if(power===true&&key==='E')return intent('setFixtureUse',['radio'],s.cleanup?'打开捣蛋音乐':'换歌',true);
-  if(power===false&&(key==='E'||key==='Q'&&s.teacher?.carriedId==null))return intent('changeRadio',[false],'关闭播音器');
+  if(power===true&&key==='E')return intent('setFixtureUse',['radio'],s.radio?'换歌':s.cleanup?'打开捣蛋音乐':'打开播音器',true);
+  if(power===false&&key==='Q'&&s.teacher?.carriedId==null)return intent('changeRadio',[false],'关闭播音器');
   if(key==='E')return null;
  }
- if(target?.kind==='cooler-lid'&&!teacher&&!carrying){
-  const id=target.id??0,open=s.coolerLids?.[id]??s.coolerOpen;
+ if((target?.kind==='cooler-lid'||target?.kind==='cooler-item'&&key==='Q')&&!teacher&&!p.caught&&!p.stunLeft&&!p.mapActivity&&!p.hiddenInShadow){
+  const id=target.kind==='cooler-item'?Math.floor(target.id/3):target.id??0,open=s.coolerLids?.[id]??s.coolerOpen;
   if(withinPickupReach(p,s.map,coolerLidPoint(id,open,p))){
-   if(open&&(key==='Q'||key==='E'))return intent('setCoolerOpen',id?[false,id]:[false],'关闭');
-   if(key==='E')return intent('setCoolerOpen',id?[true,id]:[true],'打开');
+   if(open&&key==='Q')return intent('setCoolerOpen',id?[false,id]:[false],'关闭');
+   if(!open&&!carrying&&key==='E')return intent('setCoolerOpen',id?[true,id]:[true],'打开');
   }
+ }
+ // Aimed at one's own bunk, Q closes the shutter without returning the
+ // held snack. Looking away keeps Q available for returning the snack.
+ if(!teacher&&s.stage==='class'&&p.onBed&&target?.kind==='desk'&&!p.caught&&!p.stunLeft){
+  const own=!p.lying&&(target.id==null||target.id===p.bedId)&&
+    (!carrying||d.canReturn&&d.source?.seatId===p.bedId);
+  if(key==='E')return own&&!d.open?intent('setDrawerOpen',[true],'打开柜门'):null;
+  if(key==='Q'&&own&&d.open)return intent('setDrawerOpen',[false],'关闭柜门');
  }
  if(key==='Q'){
   if(s.exam?.mode)return intent('setExamMode',['close'],s.exam.mode==='card'?'放回答案卡':'放下红笔');
@@ -64,13 +96,15 @@ export function interactionIntent(s,target,key){
   if(p.computerActive||target?.kind==='computer')return null;
   if(p.caught||['stunned','carried','bound'].includes(p.captivity))return null;
   if(teacher&&s.teacher.carriedId!=null)return intent('dropStudent',[s.teacher.carriedId],'放下同学');
+  if(target?.open&&s.stage!=='gathering'&&s.stage!=='dismissal'){
+   if(target.kind==='dorm-door'&&!p.seated)return intent('toggleDormDoor',[target.id,false],'关门');
+   if(target.kind==='toilet-door')return intent('toggleToiletDoor',[target.id,false],'关门');
+  }
   if(carrying&&s.selected==='plunger')return intent('dropItem',[],'放回马桶搋子');
   if(carrying&&d.canReturn&&d.source?.meal!=null)return intent('returnItem',[],'放回传送带');
   if(carrying&&d.canReturn&&d.source?.pot!=null)return intent('returnItem',[],'放回锅里');
   if(carrying)return d.canReturn===false||!p.seated?intent('dropItem',[],'放下物品'):intent('returnItem',[],s.selected==='pen'?'放回笔':'放回物品');
   if(teacher&&s.teacher.writing)return intent('setWriting',[false],'停止写字');
-  if(target?.kind==='dorm-door')return s.stage!=='gathering'&&s.stage!=='dismissal'&&target.open?intent('toggleDormDoor',[target.id],'关门'):null;
-  if(target?.kind==='toilet-door'&&(!p.seated||target.open))return s.stage!=='gathering'&&s.stage!=='dismissal'&&target.open?intent('toggleToiletDoor',[target.id],'关门'):null;
   if(target?.kind==='rear-door')return null;
   if(target?.kind==='book'&&p.bookRaised)return intent('setBookRaised',[false],'放下书本');
   if(d.open)return intent(p.officeChair?'setOfficeDrawerOpen':'setDrawerOpen',[false],storageDoor?'关闭柜门':'关闭抽屉');
@@ -91,8 +125,8 @@ export function interactionIntent(s,target,key){
   if(target?.kind==='exam-paper')return intent('setExamMode',['paper'],'拿起红笔');
   if(target?.kind==='exam-card')return intent('setExamMode',['card',target.id],'拿起答案卡');
  }
- if(target?.kind==='dorm-door')return s.stage!=='gathering'&&s.stage!=='dismissal'&&!target.open?intent('toggleDormDoor',[target.id],'开门'):null;
- if(target?.kind==='toilet-door')return s.stage!=='gathering'&&s.stage!=='dismissal'&&!target.open?intent('toggleToiletDoor',[target.id],'开门'):null;
+ if(target?.kind==='dorm-door')return s.stage!=='gathering'&&s.stage!=='dismissal'&&!target.open?intent('toggleDormDoor',[target.id,true],'开门'):null;
+ if(target?.kind==='toilet-door')return s.stage!=='gathering'&&s.stage!=='dismissal'&&!target.open?intent('toggleToiletDoor',[target.id,true],'开门'):null;
  if(target?.kind==='bed'&&!teacher)return !p.seated&&canSit(s,target.id)?intent('interact',[target.id],'上床'):null;
  if(target?.kind==='vending'&&!teacher&&!carrying&&target.ready){
   return intent('setFixtureUse',[target.id],'获取物品',true);
@@ -119,13 +153,6 @@ export function interactionIntent(s,target,key){
   if(target?.kind==='student'&&target.grabReady&&!p.seated)return intent('grabStudent',[target.id],'抓住同学');
  }
  if(!teacher&&target?.kind==='rescue')return intent('setRescue',[target.id],'释放',true);
- // At 29:10 the cupboard remains operable with a snack in hand.
- // Send the desired state, so a late duplicate cannot reverse the door.
- if(!teacher&&s.stage==='class'&&p.onBed&&target?.kind==='desk'){
-  if(p.lying||target.id!=null&&target.id!==p.bedId)return null;
-  if(carrying&&(!d.canReturn||d.source?.seatId!==p.bedId))return null;
-  return intent('setDrawerOpen',[!d.open],d.open?'关闭':'打开');
- }
  if(carrying)return null;
  if(s.stage!=='class')return null;
  if(target?.kind==='office-desk')return !d.open&&canUseOffice(s,officeChairForDesk(target.id))?intent('setOfficeDrawerOpen',[true,target.id],'打开抽屉'):null;

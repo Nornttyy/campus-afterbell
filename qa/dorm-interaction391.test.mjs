@@ -16,7 +16,7 @@ function press(snapshot,call,key,target=null){
  return call(action.method,...action.args);
 }
 
-test('E toggles only the occupied cupboard with a snack in hand, Q returns it and Space leaves either bunk',()=>{
+test('E opens the occupied cupboard, aimed Q closes it with a snack in hand and Q away returns it',()=>{
  const r=new SoloStudentRound({map:'dorm',seed:59});r.start();
  const p=r.player,call=(name,...args)=>r[name](...args);
  const key=(code,target)=>press(r.snapshot(),call,code,target);
@@ -30,15 +30,16 @@ test('E toggles only the occupied cupboard with a snack in hand, Q returns it an
   assert.ok(key('E',desk));
   assert.ok(key('E',{kind:'item',slot:0}));
   const slot=p._slots[0],owner=slot.heldBy;
-  assert.equal(interactionIntent(r.snapshot(),desk,'E').label,'关闭');
-  assert.ok(key('E',desk));
+  assert.equal(interactionIntent(r.snapshot(),desk,'E'),null);
+  assert.equal(interactionIntent(r.snapshot(),desk,'Q').label,'关闭柜门');
+  assert.ok(key('Q',desk));
   assert.equal(p._drawerOpen,false);
   assert.equal(r.setDrawerOpen(false),false);
   assert.equal(r.snapshot().drawer.drawnSlot,0);
   assert.equal(slot.heldBy,owner);
   assert.ok(key('E',desk));
   assert.equal(p._drawerOpen,true);
-  assert.ok(key('E',desk));
+  assert.ok(key('Q',desk));
   assert.ok(key('Q'));
   assert.equal(slot.heldBy,undefined);
   assert.equal(p._drawnSlot,null);
@@ -77,7 +78,7 @@ test('room host sees the same cupboard opening and closing while the guest holds
  assert.ok(key('E',desk));
  assert.ok(key('E',{kind:'item',slot:0}));
  for(const open of [true,false,true]){
-  if(p._drawerOpen!==open)assert.ok(key('E',desk));
+  if(p._drawerOpen!==open)assert.ok(key(open?'E':'Q',desk));
   assert.equal(call('setDrawerOpen',open),false);
   room.tick(.4);
   const mine=room.snapshot(guest),theirs=room.snapshot(host);
