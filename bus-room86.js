@@ -1,4 +1,4 @@
-import {BELL_FACE,startBellPosition} from './start-bell431.js?v=campus-431&rev=431';
+import {BELL_FACE,startBellPosition} from './start-bell431.js?v=campus-431&rev=432';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 // Ground-floor excursion stop. The driver's partition, stair opening and each
 // seat originate from the same measurements used by both room authorities.
@@ -9,8 +9,8 @@ import {createPanoramaBinding,anchorPanorama} from './campus-skyline284.js?v=cam
 import {createExcursionRoad} from './excursion-road91.js?v=campus-296&rev=430';
 import {END_ORIGIN} from './campus-ends.js?v=campus-101&rev=380';
 import {makeSchoolChair} from './school-furniture91.js?v=campus-283&rev=371';
-import {BUS,coachWindowBays,COACH_STORAGE,COACH_PANEL,coachPanelPose,coachStorageFor,coachItemOffset,coachSeatAhead,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=424';
-import {coachFoot,coachPostOffset,coachLockerShell,coachLinerCenter,seatPads,stationGlazing,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-299&rev=424';
+import {BUS,coachWindowBays,COACH_STORAGE,COACH_PANEL,coachPanelPose,coachStorageFor,coachItemOffset,coachSeatAhead,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=432';
+import {coachFoot,coachPostOffset,coachLockerShell,coachLinerCenter,seatPads,stationGlazing,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-299&rev=432';
 import {paintCityBays,paintFoliage} from './excursion-city93.js?v=campus-296&rev=430';
 import {wallRuns} from './wall-finish190.js?v=campus-296&rev=423';
 import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=423';
@@ -1340,7 +1340,9 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   // The first snapshot can already be on the road with both doors shut.
   // Initialise at that state and animate subsequent changes only.
   const approach=(x,target,speed)=>x==null||Math.abs(x-target)<.0005?target:T.MathUtils.damp(x,target,speed,Math.min(dt,.15));
-  doorAmount=approach(doorAmount,state.busDeparted?0:(state.doorMotion?.front?.amount??(state.frontDoorClosed?0:1)),8);driverAmount=approach(driverAmount,state.officeDoorClosed??state.officeLocked?0:1,8);
+  // Supplied amounts have already been eased by the simulation.
+  doorAmount=state.busDeparted?0:(state.doorMotion?.front?.amount??approach(doorAmount,state.frontDoorClosed?0:1,8));
+  driverAmount=state.doorMotion?.office?.amount??approach(driverAmount,(state.officeDoorClosed??state.officeLocked)?0:1,8);
   stationLeaf.rotation.y=-Math.PI/2*(state.doorMotion?.rear?.amount??(state.rearDoorClosed?0:1));
   for(const {o,side,knuckle}of leaves){
    o.rotation.y=-side*doorAmount*1.48;knuckle.rotation.y=-2*o.rotation.y;

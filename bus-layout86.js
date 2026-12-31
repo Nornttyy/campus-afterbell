@@ -1,3 +1,4 @@
+import {contactBox,panelBox,contactClear,crawlProbes} from './body-contacts432.js?v=campus-432&rev=432';
 import {CRAWL_TUNING,fitsCrawlHeight} from './crawl-profile.js?v=campus-83&rev=424';
 import {buildPlan,toiletDynamicSolids,stallFrontZ,stallPoint} from './toilet-layout70.js?v=campus-299&rev=390';
 // The station stays in lift coordinates. The two saloons occupy the same x/z
@@ -246,6 +247,22 @@ function chairBlocks(x,z,r,deck,ox,oz){
  const padding=chairPadding(r);
  return chairDecks[deck===1?1:0].some(f=>touches(f,x,z,padding)&&(ox===undefined||!touches(f,ox,oz,padding)));
 }
+// Use the same hinge, pocket and folding joints as the visible coach.
+export function coachDoorContacts(id,amount){
+ if(id==='rear'){
+  const door=BUS.stationDoor,len=door.maxZ-door.minZ,a=amount*Math.PI/2;
+  return [panelBox(door.x,door.maxZ,len*Math.sin(a),-len*Math.cos(a),.085)];
+ }
+ if(id==='office')return [contactBox(cab.doorX+amount*(cab.half*2+.05),cab.z-.148,0,cab.half+.036,.054)];
+ const width=(BUS.entry.maxX-BUS.entry.minX)/4,a=1.48*amount;
+ const span=width*Math.cos(a),fold=width*Math.sin(a),z=body.maxZ+.015;
+ const panels=[];
+ for(const side of [-1,1]){
+  const x=side<0?BUS.entry.minX:BUS.entry.maxX,dx=-side*span;
+  panels.push(panelBox(x,z,dx,-fold,.04),panelBox(x+dx,z-fold,dx,fold,.04));
+ }
+ return panels;
+}
 function stationDoorClosed(ctx){return (ctx.doorMotion?.rear?.amount??(ctx.rearDoorClosed?0:1))<.64;}
 function atShutStationDoor(x,z,r,ctx){
  const door=BUS.stationDoor;
@@ -266,10 +283,17 @@ export function coachDoorVolumes(ctx={}){
 export function busBlocked(x,z,r=.18,deck=0,ctx={},crawling=false,ox,oz){
  if(ctx.busDeparted&&!within(body,x,z,r))return true;
  if(!busFootprint(x,z,r,deck))return true;
- if(!deck&&atShutStationDoor(x,z,r,ctx))return true;
+ // Once the scene has supplied exact panels, don't also close the
+ // entire opening at the coarse route-planning threshold.
+ if(!deck){
+  if(ctx.swingLeaves?.length){
+   if(!contactClear(ctx.swingLeaves,x,z,r,ox,oz))return true;
+  }else{
+   if(atShutStationDoor(x,z,r,ctx)||cabClosed(ctx)&&touches(cabGate,x,z,r))return true;
+   if(passengerDoorBlocks(ctx)&&x>9.12-r&&x<10.99+r&&Math.abs(z-body.maxZ)<r+.06)return true;
+  }
+ }
  if(!deck&&ctx.elevatorClosed&&x>BUS.lift.minX-r&&x<BUS.lift.maxX+r&&Math.abs(z-stationEndZ)<r+.10)return true;
- if(!deck&&cabClosed(ctx)&&touches(cabGate,x,z,r))return true;
- if(!deck&&passengerDoorBlocks(ctx)&&x>9.12-r&&x<10.99+r&&Math.abs(z-body.maxZ)<r+.06)return true;
  if(!deck&&(ctx.furnitureDynamicSolids??closedRestroom).some(s=>touches(s,x,z,r)))return true;
  if(chairBlocks(x,z,r,deck,ox,oz))return true;
  return decks[deck===1?1:0].some(s=>!(crawling&&s.id==='upper-table-center'&&fitsCrawlHeight(BUS.table.top-BUS.table.thickness))&&touches(s,x,z,r));
@@ -328,12 +352,17 @@ function transition(x,z,nx,nz,deck){
 }
 export function moveOnBus(pos,dx,dz,r=.18,ctx={}){
  let {x,z}=pos,deck=pos.busDeck===1?1:0;
+ const probes=crawlProbes(pos,dx,dz);
  const n=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dz))/.075));
  for(let i=0;i<n;i++)for(const [a,b]of [[dx/n,0],[0,dz/n]]){
   if(!a&&!b)continue;
   const nx=x+a,nz=z+b,d=transition(x,z,nx,nz,deck);
   if(d<0||d===0&&pos.isPlayer===false&&!pos.networkHuman&&insideRestroom(nx,nz,r))continue;
-  if(busBlocked(nx,nz,r,d,ctx,pos.crouched&&pos.id!==-1,x,z))continue;
+  if(busBlocked(nx,nz,r,d,ctx,!!probes,x,z))continue;
+  if(probes&&probes.some(p=>{
+   const u=x+p.dx,v=z+p.dz;
+   return busBlocked(u+a,v+b,p.r,d,ctx,true,u,v)&&!busBlocked(u,v,p.r,deck,ctx,true);
+  }))continue;
   x=nx;z=nz;deck=d;
  }
  return{x,z,busDeck:deck};
@@ -342,8 +371,12 @@ export function moveOnBus(pos,dx,dz,r=.18,ctx={}){
 // only graph edge between decks lies inside the flight of stairs.
 const cache=new Map(),step=.28,x0=-8.56,z0=-18.08,W=87,H=110,N=W*H;
 function grid(radius,ctx){
- const key=[radius,Number(!!ctx.officeLocked),Number(!!ctx.elevatorClosed),Number(!!ctx.busDeparted),busDoorState(ctx)].join('/');
+ const state=busDoorState(ctx);
+ const key=[radius,Number(!!ctx.officeLocked),Number(!!ctx.elevatorClosed),Number(!!ctx.busDeparted),state].join('/');
  if(cache.has(key))return cache.get(key);
+ // Don't freeze a transient angle into the shared grid. Movement checks
+ // the actual gap every step, routes use one stable shape per gate state.
+ ctx={...ctx,swingLeaves:['front','rear','office'].flatMap((id,i)=>coachDoorContacts(id,(state&(1<<i))?0:1))};
  const pass=new Uint8Array(N*2),edges=new Int32Array(N*8);edges.fill(-1);
  const point=i=>({x:x0+(i%W)*step,z:z0+Math.floor((i%N)/W)*step,busDeck:i>=N?1:0});
  for(let i=0;i<pass.length;i++){const p=point(i);pass[i]=Number((p.busDeck!==0||!insideRestroom(p.x,p.z,radius))&&!busBlocked(p.x,p.z,radius,p.busDeck,ctx)&&(!onBusStair(p.x,p.z)||p.busDeck===Number(progress(flightAt(p.x,p.z),p.x)>.5)));}
@@ -356,13 +389,14 @@ function grid(radius,ctx){
 // when the departure timer moved them to their seats automatically.
 function boardingPath(a,b,r,ctx){
  if(a.busDeck||a.z<BUS.lift.minZ||!onBus(b.x,b.z))return [];
- const d=BUS.stationDoor,apronX=d.x-r-.12,stepX=BUS.entry.minX+r+.08;
+ const d=BUS.stationDoor,apronX=d.x-r-.075,stepX=BUS.entry.minX+r+.14;
+ const tipX=d.x+d.maxZ-d.minZ;
  const route=[
-  {x:d.x+r+.12,z:d.maxZ-r-.12,busDeck:0},
-  {x:apronX,z:d.minZ+r+.12,busDeck:0},
-  {x:apronX,z:BUS.apron.maxZ-r-.08,busDeck:0},
+  {x:tipX+r+.055,z:d.maxZ-r-.054,busDeck:0},
+  {x:apronX,z:d.minZ+r+.035,busDeck:0},
+  {x:apronX,z:BUS.apron.maxZ-r-.068,busDeck:0},
   {x:stepX,z:BUS.entry.maxZ,busDeck:0},
-  {x:stepX,z:BUS.body.maxZ-r-.12,busDeck:0}
+  {x:stepX,z:BUS.body.maxZ-r-.025,busDeck:0}
  ];
  return route.every((q,i)=>straight(i?route[i-1]:a,q,r,ctx))?route:[];
 }
