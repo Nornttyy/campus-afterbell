@@ -3,12 +3,12 @@ import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {POST_RADIUS,postGeometry,postTexture} from './post-timber328.js?v=campus-328&rev=328';
 import {fieldBlocks,fieldVerge,createCampusSkyline,createPanoramaBinding,anchorPanorama} from './campus-skyline284.js?v=campus-284&rev=428';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
-import {OFFICE,CORRIDOR} from './classroom-layout.js?v=campus-334&rev=426';
+import {OFFICE,CORRIDOR} from './classroom-layout.js?v=campus-334&rev=429';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {createDeskItem} from './game-actors.js?v=campus-334&rev=426';
-import {VEND_WELL,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-299&rev=426';
-export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-299&rev=426';
+import {VEND_WELL,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-299&rev=429';
+export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-299&rev=429';
 
 // The reference has an OPEN sports ground, not desks standing on a green floor.
 // The track, platform and vending machines share their placement with the rules.
@@ -89,7 +89,7 @@ const printMip={
 };
 function paintedTexture(kind){
  if(typeof document==='undefined')return null;
- const printFile={station:'./assets/posters/station190.webp',icecart426:'./assets/posters/cart-label426.webp',supply426:'./assets/posters/supply-sign426.webp',foam426:'./assets/materials/cooler-foam426.webp',wrappers426:'./assets/packets111/field-pouches426.webp',advance:'./assets/posters/advance190.webp',sun:'./assets/posters/sun190.webp',exercise:'./assets/posters/exercise190.webp',campus:'./assets/posters/campus190.webp',rules:'./assets/posters/rules190.webp',sports:'./assets/posters/playground-sports73-lossless93.webp',campaigns:'./assets/posters/athletics-meet91.webp'}[kind];
+ const printFile={station:'./assets/posters/station190.webp',icecart426:'./assets/posters/cart-label426.webp',foam426:'./assets/materials/cooler-foam426.webp',wrappers426:'./assets/packets111/field-pouches426.webp',advance:'./assets/posters/advance190.webp',sun:'./assets/posters/sun190.webp',exercise:'./assets/posters/exercise190.webp',campus:'./assets/posters/campus190.webp',rules:'./assets/posters/rules190.webp',sports:'./assets/posters/playground-sports73-lossless93.webp',campaigns:'./assets/posters/athletics-meet91.webp'}[kind];
  if(printFile){
   let preview=false;
   const map=new T.TextureLoader().load(new URL(printFile,import.meta.url).href,full=>{
@@ -601,7 +601,6 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  const cartPrint=ownTexture(paintedTexture('icecart426'));
  const coolerFoam=ownTexture(paintedTexture('foam426'));
  if(coolerFoam)coolerFoam.wrapS=coolerFoam.wrapT=T.MirroredRepeatWrapping;
- const supplyFace=mat('#fff7e6',{map:ownTexture(paintedTexture('supply426')),roughness:.8});
  const colors=[print('campus'),print('sun'),print('exercise'),print('sports')],rules=print('rules');
  const stationPrint=print('station');
  const originalPrints=colors.map(m=>m.map);
@@ -639,13 +638,7 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   panel(art,[x-.043,y,z],width,height,-Math.PI/2);
  }
  wallPoster(print('advance'),[b.minX+.023,1.30,bannerZ],4.55,1.35,Math.PI/2);
- // The tall station sign is mounted in front of the coping, on a rigid
- // backing. Keep the narrow sponsor board on the grass a separate print.
- box(white,[station.x-.041,station.y,station.z],[.022,station.height+.018,station.width+.018]);
- panel(supplyFace,[station.x-.054,station.y,station.z],station.width,station.height,station.yaw);
- const singleZ=layout.cooler.z;
- box(white,[b.minX+.062,station.y,singleZ],[.022,station.height+.018,station.width+.018]);
- panel(supplyFace,[b.minX+.075,station.y,singleZ],station.width,station.height,Math.PI/2);
+ wallPoster(stationPrint,[station.x,station.y,station.z],station.width,station.height,station.yaw);
  for(let i=0;i<12;i++){
   const z=b.minZ+3.2+i*(b.length-6.4)/11;
   if(Math.abs(z-station.z)>station.width/2+2.05){
@@ -656,7 +649,7 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
     wallPoster(colors[i%4],[bay.minX-.014,1.30,center],3.4,1.34,-Math.PI/2);
    }
   }
-  if(Math.abs(z+1.1-bannerZ)>3.9&&Math.abs(z+1.1-singleZ)>2.95)wallPoster(colors[(i+1)%4],[b.minX+.011,1.30,z+1.1],3.2,1.34,Math.PI/2);
+  if(Math.abs(z+1.1-bannerZ)>3.9)wallPoster(colors[(i+1)%4],[b.minX+.011,1.30,z+1.1],3.2,1.34,Math.PI/2);
  }
  // Keep the poster clear of the pole and its switch when read from the track.
  wallPoster(colors[3],[t.cx-3.45,1.30,b.minZ+.011],5.4,1.8,0);
@@ -892,9 +885,8 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   if(!selfShadow.visible)return;
   selfShadow.position.set(p.x,p.y||0,p.z);selfShadow.rotation.y=p.yaw||0;
   selfShadow.updateMatrix();
-  // The east carts sit under their own high sign. Project the player's
-  // silhouette towards the facing wall there. Blend from the pavement
-  // to the nearer insert as the visitor approaches, keeping feet fixed.
+  // Project the player's silhouette toward the east wall, blending
+  // from the pavement to the cart insert while keeping feet fixed.
   const east=layout.coolers[1];
   const dx=east.x-p.x,dz=p.z-layout.supplySign.z;
   const eastLight=(1-T.MathUtils.smoothstep(Math.abs(dz),3.4,6.5))*
