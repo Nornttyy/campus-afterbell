@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
 import {handFrame} from './hand-motion.js?v=campus-337&rev=395';
-import {gestureFrame} from './gesture-rules436.js?v=campus-436&rev=436';
+import {gestureFrame} from './gesture-rules436.js?v=campus-436&rev=437';
 
 const V=(...xyz)=>new T.Vector3(...xyz),Q=()=>new T.Quaternion();
 const at=b=>b.getWorldPosition(V()),rotation=b=>b.getWorldQuaternion(Q());
@@ -15,20 +15,48 @@ export function palmBasis(along,back){
 const fingers=['Thumb','Index','Middle','Ring','Pinky'];
 function direction(shape,f,j,side,view){
   if(f==='Thumb'){
-    const path=shape==='thumb'?
-      (view?[[1,.12,-.12],[1,.06,-.15],[1,.01,-.16]]:[[1,.37,-.31],[1,.15,-.17],[1,0,-.08]]):
-      (shape==='flat'||shape==='palm'?
-        [[.75,.7,-.17],[.58,.83,-.09],[.42,.91,-.08]]:
-        (view?[[.20,.66,-.78],[-.5,.46,-.76],[-.78,.32,-.46]]:
-          [[.54,.69,-.62],[.13,.84,-.55],[-.48,.76,-.46]]));
+    let path;
+    switch(shape){
+      case 'thumb':
+        path=view?[[1,.15,-.12],[1,.12,-.12],[1,.08,-.14]]:[[1,.40,-.22],[1,.18,-.16],[1,.11,-.13]];
+        break;
+      case 'lower':
+        path=view?[[.73,-.79,-.36],[.54,-.79,-.49],[.61,-.83,-.37]]:
+          [[.68,-.68,-.29],[.51,-.82,-.21],[.33,-.94,-.09]];
+        break;
+      case 'palm':case 'loose':
+        path=[[.91,.67,-.44],[.62,.76,-.34],[.44,.81,-.41]];
+        break;
+      case 'flat':case 'cup':
+        path=[[.64,.76,-.21],[.50,.85,-.14],[.38,.90,-.08]];
+        break;
+      case 'hook':
+        path=[[.03,.91,-.39],[-.18,.92,-.46],[-.67,.52,-.52]];
+        break;
+      case 'middle':
+        path=view?[[.44,.83,-.29],[-.42,.67,-.59],[-.79,.45,-.31]]:
+          [[.60,.74,-.18],[.35,.79,-.38],[-.32,.84,-.42]];
+        break;
+      default:
+        path=view?[[.20,.66,-.78],[-.5,.46,-.76],[-.78,.32,-.46]]:
+          [[.54,.69,-.62],[.13,.84,-.55],[-.48,.76,-.46]];
+    }
     const [x,y,z]=path[j];return V(side*x,y,z).normalize();
   }
-  const open=shape==='flat'||shape==='palm'||shape==='pair'&&['Index','Middle'].includes(f)
+  const pair=shape==='pair'||shape==='hook';
+  const open=['flat','palm','cup','loose'].includes(shape)||pair&&['Index','Middle'].includes(f)
     ||shape==='index'&&f==='Index'||shape==='middle'&&f==='Middle';
-  const spread=shape==='pair'?(f==='Index'?-.14:.07):shape==='flat'||shape==='palm'?
-    ({Index:.12,Middle:0,Ring:-.065,Pinky:-.15})[f]:0;
-  const flex=open?(shape==='palm'?[.11,.27,.45]:[.01,.045,.10]):
-    view?[1.10,2.24,2.94]:[1.17,2.31,2.94];
+  const spread=pair?(f==='Index'?-.056:.04):shape==='flat'||shape==='palm'?
+    ({Index:.085,Middle:0,Ring:-.053,Pinky:-.114})[f]:0;
+  let flex;
+  if(!open)flex=view?[1.12,2.35,3.05]:[1.17,2.31,2.94];
+  else switch(shape){
+    case 'palm':flex=[.16,.37,.65];break;
+    case 'cup':flex=[.06,.18,.32];break;
+    case 'loose':flex=[.29,.60,.86];break;
+    case 'hook':flex=[.74,1.34,1.48];break;
+    default:flex=[.01,.038,.074];
+  }
   const angle=flex[j];
   return V(open?side*spread:0,Math.cos(angle),-Math.sin(angle)).normalize();
 }
@@ -77,26 +105,56 @@ function viewTarget(f,s){
   // s=+1 is the student's left. View coordinates are right, up, back.
   // Each target describes a point inside the palm, not a moving wrist cap.
   switch(f.id){
-    case 'cross':return ['flat',[s*.006,-.034,-.339-s*.048],[s*1.0,.92,.05],[s*3.3,0,1]];
-    case 'defy':return ['middle',[-s*.147,-.026,-.324],[s*.10,1,-.1],[s*.15,-.1,-1]];
-    case 'sign':return s>0?['pair',[-.032,-.074,-.274],[.05,1,-.14],[0,.25,1]]:
-      ['pair',[.072,-.016,-.356],[-.15,-1,.02],[.1,.1,1]];
-    case 'like':return s<0?['thumb',[.076,-.017,-.306],[-.98,.13,-.20],[.10,-.05,-1]]:null;
-    case 'shrug':return ['palm',[-s*.163,-.043,-.333],[-s*.87,.50,-.37],[0,-1,-.54]];
-    case 'point':return s<0?['index',[.088,-.078,-.318],[-.53,.42,-1],[.52,.88,0]]:null;
+    case 'cross':return s>0?
+      ['flat',[.061,-.029,-.390],[.90,.77,-.07],[.34,.05,1]]:
+      ['cup',[.010,-.076,-.276],[-1,.64,-.22],[-.16,.9,.47]];
+    case 'defy':return ['middle',[-s*.170,-.065,-.381],[s*.34,.96,.04],[s*.115,-.08,-1]];
+    case 'sign':return s>0?['pair',[-.032,-.035,-.331],[.222,1,-.13],[0,.12,1]]:
+      ['hook',[.088,-.049,-.457],[1,-.53,-.44],[.07,1,-.75]];
+    case 'like':return s<0?['thumb',[.133,-.086,-.363],[-.277,.26,-1],[1,-.075,-.63]]:null;
+    case 'shrug':return ['palm',[-s*.156,-.189,-.316],[-s*.12,.82,-.68],[0,-1,-.81]];
+    case 'point':return s<0?['index',[.149,-.074,-.372],[-.44,.25,-1],[.18,.92,.03]]:null;
     case 'down':{
-      const d=.324-.057*a;
-      return ['thumb',[-s*.295*d,d*(.04+.17*a),-d],[s*.95,.31,-.22],[-s*.12,.10,1]];
+      const d=.344-.060*a;
+      return ['lower',[-s*.385*d,d*(.048+.174*a),-d],[s*.315,.96,-.075],[s*.18,.05,1]];
     }
-    case 'fan':return s>0?['flat',[-.054,-.079,-.239],[.96,.21,-.13],[0,.24,-1]]:
-      ['flat',[.153+.065*f.fan,-.046-.021*f.beat,-.342-.028*f.fan],[-.58+.52*f.fan,.81,-.15],[.18,.03,1]];
-    case 'rex':return ['fist',[-s*(.144+.066*a),-.139+.16*Math.abs(a),-.362+.043*a],
-      [s*.61,.53+.42*a,-.29+.31*a],[-s,.2,.33]];
-    case 'sway':return ['fist',[-s*(.142+.105*a),-.207+.118*Math.max(a,0),-.377+.031*a],
-      [-s*(.17+.90*a),-.70+.45*a,.12],[0,.74,.93]];
+    case 'fan':return s>0?['cup',[-.067-.021*f.beat,-.138,-.203],[1,.12,-.23],[.11,-.09,-1]]:
+      ['flat',[.093+.046*f.fan,-.128-.015*f.beat,-.311-.034*f.fan],[.74*f.fan,.75,-.21],[-.85,.13,.22-.6*f.fan]];
+    case 'rex':return ['fist',[-s*(.271+.20*a),-.275+.134*Math.max(-a,0),-.351-.056*a],
+      [s*(.54-.64*a),-.18-.53*a,-.77],[-s,.41+.39*a,.04]];
+    case 'sway':return ['loose',[-s*(.179+.161*a),-.304+.130*Math.max(a,0),-.394+.050*a],
+      [-s*(.35+.82*a),-.66+.38*a,-.28],[0,.78,.76]];
     default:return null;
   }
 }
+// Approach a held sign along a short arc. Weight is already eased and
+// runs backwards on release. At full extension the view stays still.
+function approach(f,s,pos,basis){
+  if(f.weight>=1)return;
+  const k=1-f.weight;
+  const arc=(out,drop,reach,tilt,roll,lag=0)=>{
+    const t=k+lag*k*(1-k);
+    pos[0]-=s*out*t;
+    pos[1]-=drop*t;
+    pos[2]+=reach*t*(1-t);
+    basis.premultiply(Q().setFromEuler(new T.Euler(tilt*t,0,s*roll*t)));
+  };
+  switch(f.id){
+    case 'cross':arc(.122,.319,.116,-.66,.72,s*.24);break;
+    case 'defy':arc(.054,.29,.092,-.79,.36);break;
+    case 'sign':
+      if(s>0)arc(.063,.312,.069,-.47,.22);
+      else arc(.131,.270,.05,-.58,-.47,.21);
+      break;
+    case 'down':arc(.065,.329,.052,-1.32,-.68);break;
+    case 'point':arc(.092,.244,.196,-.62,-.12);break;
+    case 'like':arc(.039,.239,.09,-.66,.40);break;
+    case 'shrug':arc(-.038,.206,.054,-.31,-.72);break;
+    case 'fan':arc(.080,.22,.054,-.61,.23,-s*.26);break;
+    case 'rex':case 'sway':arc(.042,.182,.127,-.66,.23);break;
+  }
+}
+
 function viewPalm(hand,name){
   const group=hand?.group;if(!group||!hand.poseCurl)return null;
   const arm=group.parent,bones={};
@@ -139,19 +197,19 @@ export function createGestureView(hands){
     }
     // The two low, travelling arm swings stay visible when looking down
     // at the track. Static signs remain body-relative, even when turning.
-    if(f.id==='sway'||f.id==='rex')root.rotation.x=-Math.min(.59,Math.max(0,pitch)*.58);
+    if(f.id==='sway'||f.id==='rex')root.rotation.x=-Math.min(.45,Math.max(0,pitch)*.32);
     for(const o of root.children)if(o.visible&&!groups.includes(o)){o.visible=false;hidden.push(o);}
     for(const {group,arm,palm,mount,offset,s} of palms){
       const target=viewTarget(f,s);
       arm.visible=!!target&&f.weight>0;
       if(!arm.visible)continue;
       const [shape,pos,along,back]=target,basis=palmBasis(along,back);
+      approach(f,s,pos,basis);
       group.quaternion.copy(basis).multiply(mount);
       group.position.set(...pos);
       // Keep the same hand size on narrow screens. Increase the eye
       // distance only when the two hands otherwise leave the frustum.
       group.position.z-=Math.max(0,1.29-aspect)*.25;
-      group.position.y-=.54*(1-f.weight);
       group.position.sub(V(0,.045,0).applyQuaternion(basis)).sub(offset.clone().applyQuaternion(group.quaternion));
       palm.apply(shape,save);
     }

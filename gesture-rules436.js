@@ -43,5 +43,8 @@ export function gestureFrame(event,clock){
     case 'fan':beat=wave(1,.25);fan=wave(.20,.17);break;
     case 'shrug':beat=wave(.86,.50);break;
   }
-  return {id:g.id,age,weight,beat,fan,full:g.full};
+  // The knees lead the arm swing. They pass back through centre as
+  // the outer hand reaches the end of its arc.
+  const step=g.id==='sway'?wave(.82,-.035):beat;
+  return {id:g.id,age,weight,beat,step,fan,full:g.full};
 }

@@ -4,10 +4,10 @@ import {shapeHair366,PONYTAIL_START} from './cast-hair366.js?v=campus-366&rev=41
 import {castCavities} from './cast-cavities366.js?v=campus-366&rev=406';
 import {pupilProjection} from './eye-projection350.js?v=campus-350&rev=350';
 import {bindTeacherFace} from './workshop-teacher-face312.js?v=campus-312&rev=312';
-import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=436';
-import {bindWorkshopUniform} from './workshop-uniform309.js?v=campus-334&rev=436';
-import {BufferAttribute,Color,MathUtils,Matrix4,Quaternion,Vector3} from './vendor/three.module.js';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=436';
+import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=437';
+import {bindWorkshopUniform} from './workshop-uniform309.js?v=campus-334&rev=437';
+import {BufferAttribute,Color,MathUtils,Matrix4,Quaternion,Vector3,Vector4} from './vendor/three.module.js';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=437';
 
 // Fixed eye centers (x mirrored about the face, y, z) and student pupil
 // radii in authored head coordinates. Lenses are a separate opaque mesh.
@@ -616,7 +616,7 @@ function complexionShader(shader,role,profile){
     eyeLight*=1.-vec3(.136,.19,.227)*smoothstep(.57,1.,dot(rim,rim));
     ${adult?'':`
     if(actorClassDay&&clubJacket<.5){
-     // Ivory sclera with a soft rim. Leave the pupil black and fixed.
+     // Ivory sclera with a soft rim. Keep the pupil black as the eye turns.
      vec3 shell=${role==='girl'?'vec3(.712,.562,.437)':'vec3(.641,.561,.486)'}*(.94+.06*eyeWrap)*localWindowFill;
      shell*=1.-.064*smoothstep(.66,1.03,dot(rim,rim));
      eyeLight=mix(eyeLight,shell,.90);
@@ -809,6 +809,7 @@ export function prepareCast300(model){
  let head,castUnit,variant;
  const hands=model.getObjectByName('Hands');
  const lids={value:0},ink={value:0},owned=[];
+ const look={value:new Vector4(0,0,0,0)};
  model.traverse(mesh=>{
   if(!mesh.isSkinnedMesh)return;
   if(!mesh.userData.cast300){
@@ -849,7 +850,18 @@ export function prepareCast300(model){
    source.onBeforeCompile(shader,renderer);
    shader.uniforms.castLids=lids;shader.uniforms.castInk=ink;
    shader.uniforms.castUnit={value:castUnit};
-   const vary=(eye?'varying vec4 chartPoint; varying vec4 pattern300;\n':'')+'varying vec2 faceMask300; varying vec2 pupilRay300; varying float eyelidY300;\n';
+   if(eye){
+    shader.uniforms.castGestureLook=look;
+    // Flatten only the exposed cap during a full blink, following the
+    // cheek's curvature. Preserve the white/skin seam and the rest mesh.
+    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+     if(uv.y>.5&&castGestureLook.z>.55){
+      float x=position.x/castUnit;
+      float cap=(131.-.00275*x*x)*castUnit;
+      transformed.z-=max(0.,transformed.z-cap)*.92*smoothstep(.55,1.,castGestureLook.z);
+     }`);
+   }
+   const vary=(eye?'uniform vec4 castGestureLook;\nvarying vec4 chartPoint; varying vec4 pattern300;\n':'')+'varying vec2 faceMask300; varying vec2 pupilRay300; varying float eyelidY300;\n';
    shader.vertexShader=pupilProjection+vary+(eye?'attribute vec4 _garment;\n':'')+'uniform float castUnit;\n'+shader.vertexShader.replace('#include <skinning_vertex>',`#include <skinning_vertex>
     faceMask300=uv;
     eyelidY300=position.y;
@@ -875,6 +887,7 @@ export function prepareCast300(model){
      if(uv.y>.5){
       vec3 center=vec3(${center[0].toFixed(3)}*sign(position.x),${center[1].toFixed(3)},${center[2].toFixed(3)});
       vec3 point=position/castUnit;
+      ${eye?`center.xy+=castGestureLook.xy-vec2(sign(position.x)*castGestureLook.w,0.);`:''}
       // Eye vertices have a single full-weight head joint.
       pupilRay300=insetPupil350(modelViewMatrix*bindMatrixInverse*boneMatX*bindMatrix,point,center,castUnit);
       eyelidY300=point.y-center.y;
@@ -889,7 +902,23 @@ export function prepareCast300(model){
      #endif`:''}
      float aa=max(.36,.55*fwidth(d));
      float pupil=1.-smoothstep(${eye[3].toFixed(4)}-aa,${eye[3].toFixed(4)}+aa,d);
-     diffuseColor.rgb=mix(vec3(.93,.889,.875),vec3(.005,.003,.004),pupil);`:role==='male'?`
+     diffuseColor.rgb=mix(vec3(.93,.889,.875),vec3(.005,.003,.004),pupil);
+     // Anchor the lid to the convex white, independently of the pupil.
+     // Both margins meet on a single curved crease at full closure.
+     if(castGestureLook.z>0.){
+      vec2 uvEye=eyeSocket300(skinPoint.xy);
+      float k=castGestureLook.z;
+      float edge=uvEye.y-(.13*uvEye.x*uvEye.x-.086)*k;
+      float upper=1.26*pow(max(0.,1.-k),2.75);
+      float lower=-1.23*(1.-k*k*k);
+      float width=max(.019,.62*fwidth(edge));
+      float cover=1.-smoothstep(-width,width,min(upper-edge,edge-lower));
+      float lash=(1.-smoothstep(.008,.046+width,abs(edge-upper)))
+       *(1.-smoothstep(.55,.88,abs(uvEye.x)))*min(1.,.11/width);
+      vec3 fold=vec3(.985,.555,.358)*castSkinTone;
+      fold=mix(fold,vec3(.14,.051,.033),lash*.92);
+      diffuseColor.rgb=mix(diffuseColor.rgb,fold,max(max(cover,lash),smoothstep(.94,1.,k)));
+     }`:role==='male'?`
      // One rounded outline across both the pupil and white.
      vec2 q=abs(pupilRay300)/vec2(13.8,28.45);
      float d=sqrt(.39*dot(q,q)+.61*length(q*q));
@@ -920,10 +949,12 @@ export function prepareCast300(model){
  }
  return {
   eyes:{
-   diagnostics:()=>({enabled:!!head,fixed:true,gaze:[0,0]}),
+   diagnostics:()=>({enabled:!!head,fixed:look.value.lengthSq()===0,gaze:[look.value.x,look.value.y]}),
    dispose(){}
   },
-  update({stunned=false,inkLeft=0}={},dt=0,reset=false){
+  update({stunned=false,inkLeft=0,gestureLook}={},dt=0,reset=false){
+   if(gestureLook&&!stunned)look.value.fromArray(gestureLook);
+   else look.value.set(0,0,0,0);
    const target=stunned?1:0;
    lids.value=reset?target:MathUtils.damp(lids.value,target,stunned?28:12,Math.max(0,dt));
    ink.value=MathUtils.smoothstep(Math.max(0,Number(inkLeft)||0),0,1.5);

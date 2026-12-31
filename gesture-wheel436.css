@@ -24,7 +24,7 @@
   -webkit-mask:var(--cut);mask:var(--cut);pointer-events:none;
 }
 #gesture-wheel .gesture-figure{
-  position:absolute;inset:4%;background:url('./assets/gestures436.webp') no-repeat;
+  position:absolute;inset:4%;background:url('./assets/gestures436.webp?v=campus-437') no-repeat;
   background-size:500% 200%;transform:rotate(calc(-1 * var(--turn)));
 }
 #gesture-wheel :is([data-gesture="point"],[data-gesture="like"]) .gesture-figure{

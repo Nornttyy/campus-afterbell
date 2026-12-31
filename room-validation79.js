@@ -1,4 +1,4 @@
-import {validGestureArgs} from './gesture-rules436.js?v=campus-436&rev=436';
+import {validGestureArgs} from './gesture-rules436.js?v=campus-436&rev=437';
 const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 export function validCommand(command){
  if(!object(command)||typeof command.name!=='string'||!command.name.length||command.name.length>64)return false;
