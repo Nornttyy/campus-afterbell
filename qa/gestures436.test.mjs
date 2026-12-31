@@ -44,12 +44,13 @@ test('two pages, clockwise sectors, neutral centre and a free shortcut in the wo
  assert.ok(rebindControl(defaults,'gesture','KeyZ'));assert.equal(gestureKey(defaults.keys,true),'KeyZ');
 });
 test('beats and release follow the room clock without restarting on frame rate or page changes',()=>{
- for(const [id,t,period] of [['down',.4,5/6],['sway',.13,.82],['rex',.18,.92],['shrug',.50,.86],['fan',.25,1]]){
+ for(const [id,t,period] of [['down',.41,5/6],['sway',.496,.8],['rex',.538,.92],['shrug',.503,.86],['fan',.54,1]]){
    const e={id,at:4.785};
    for(let i=0;i<5;i++)close(gestureFrame(e,e.at+t+i*period/2).beat,i%2?-1:1);
    close(gestureFrame(e,e.at+t+period/4).beat,0);
  }
- close(gestureFrame(event('fan'),.37).fan,1);
+ close(gestureFrame(event('fan'),.363).fan,1);
+ close(gestureFrame(event('fan'),.227).guard,1);
  for(const g of GESTURES){
    const e=event(g.id);assert.equal(gestureFrame(e,-1),null);
    assert.equal(gestureFrame(e,0).weight,0);
@@ -137,7 +138,7 @@ test('peer host accepts only gesture IDs, broadcasts the actor and start time, c
  assert.ok(send('player','like'));host.room.disconnect(clients.get('player'));broadcast();assert.equal(remote(),undefined);
 });
 
-function checkSign(bones,id,t){
+function checkSign(bones,id,t,firstPerson=false){
  const hand=(side,joint='')=>point(bones[side+'Hand'+joint]);
  const sideUp=side=>hand(side,'Thumb3').y-hand(side).y;
  if(id==='down'){
@@ -147,10 +148,13 @@ function checkSign(bones,id,t){
  }else if(id==='like')assert.ok(sideUp('Right')>.045);
  else if(id==='sign')for(const joint of ['Index3','Middle3']){
    assert.ok(hand('Left',joint).y>hand('Left').y+.065);
-   assert.ok(hand('Right',joint).y<hand('Right').y-.065);
+   if(firstPerson){
+     assert.ok(hand('Right',joint).x<hand('Right').x-.06);
+     assert.ok(hand('Right',joint).z<hand('Left',joint).z-.08);
+   }else assert.ok(hand('Right',joint).y<hand('Right').y-.065);
  }
 }
-const samples=g=>g.id==='down'?[.4,.4+5/12]:g.id==='rex'?[.18,.64]:[.54,.71];
+const samples=g=>g.id==='down'?[.4,.4+5/12]:g.id==='rex'?[.538,.998]:[.54,.71];
 const transforms=group=>{
  const values=[];
  group.traverse(o=>values.push(o.visible,...o.position,...o.quaternion,...o.scale));
@@ -169,7 +173,7 @@ test('first-person gestures use both real palm rigs and restore the original han
    const original=transforms(parent);
    for(const aspect of [16/9,4/3,9/16]){
     assert.equal(view.apply(event(g.id),age,aspect),true);
-    checkSign(bones,g.id,age);
+    checkSign(bones,g.id,age,true);
     assert.ok(Object.values(bones).every(b=>b.matrixWorld.elements.every(Number.isFinite)));
     for(const side of ['left','right']){
      const palm=hands.getHand(side).group;
@@ -205,10 +209,14 @@ test('all four student skeletons keep limb lengths, mirrored beats, planted feet
      }
      if(g.full){
        const feet=['Left','Right'].map(side=>point(bones[side+'Foot']));
-       const lift=g.id==='rex'?(age===.18?1:0):-1;
+       const lift=g.id==='rex'?(age===.538?1:0):-1;
        for(let i=0;i<2;i++){
          if(i===lift){
            assert.ok(feet[i].y>standing[i].y+.19);assert.ok(feet[i].z<standing[i].z-.2);
+         }else if(g.id==='fan'){
+           const delta=feet[i].clone().sub(standing[i]);
+           close(delta.x,i?-.083:.083,.004);
+           assert.ok(Math.hypot(delta.y,delta.z)<.008,variant+' guard stance');
          }else assert.ok(feet[i].distanceTo(standing[i])<.03,variant+' '+g.id+' support foot');
        }
      }
@@ -265,7 +273,7 @@ test('the two sides of the dinosaur step exchange without flipping elbows or fol
    for(const speed of [0,1]){
      const previous=new Map();
      for(let frame=0;frame<=57;frame++){
-       const age=.18+frame/60;
+       const age=.538+frame/60;
        actor.setMotion({seated:false,speed,gesture:event('rex'),gestureTime:age});
        actor.update(age+speed*2,1/60);group.updateMatrixWorld(true);
        for(const side of ['Left','Right']){
@@ -293,7 +301,7 @@ test('first use can reuse both wheel images already fetched by the world loader'
  const warm=html.match(/<template id="world-imports">([\s\S]*?)<\/template>/)[1];
  const links=warm.match(/<link [^>]*as="image"[^>]*>/g);
  for(const name of ['gesture-card436.svg','gestures436.webp']){
-   const path='./assets/'+name+(name.endsWith('.webp')?'?v=campus-437':'');
+   const path='./assets/'+name+(name.endsWith('.webp')?'?v=campus-438':'');
    assert.ok(css.includes(path));
    const hint=links.find(l=>l.includes('href="'+path+'"'));
    assert.ok(hint?.includes('rel="preload"'));

@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {radioAnchor,broadcastBeat,broadcastScale} from './campus-radio93.js?v=campus-337&rev=437';
+import {radioAnchor,broadcastBeat,broadcastScale} from './campus-radio93.js?v=campus-337&rev=438';
 export function mountSchoolRadio(parent,{rounded,mat}){
  const root=new T.Group(),speaker=new T.Group();
  // Keep the bracket flush with the wall. The housing scales about its

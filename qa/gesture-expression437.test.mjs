@@ -64,8 +64,9 @@ async function viewer(){
 test('each student uses the pose clock for the gaze, lids and focus in daylight and at night',async t=>{
  for(const variant of variants){
   const {actor,pose,uniforms}=await student(t,variant);
-  const look=uniforms(false).castGestureLook;
+  const {castGestureLook:look,castLidTilt:tilt}=uniforms(false);
   assert.equal(uniforms(true).castGestureLook,look);
+  assert.equal(uniforms(true).castLidTilt,tilt);
   const gaze=()=>look.value.toArray();
   pose();assert.deepEqual(gaze(),rest);
   const expressions=new Set();
@@ -75,7 +76,7 @@ test('each student uses the pose clock for the gaze, lids and focus in daylight 
    assert.ok(held.every(Number.isFinite)&&held[2]>0&&held[2]<=1);
    expressions.add(held.join(','));
    pose(null);
-   assert.deepEqual(gaze(),rest);
+   assert.deepEqual(gaze(),rest);assert.equal(tilt.value,0);
    assert.equal(actor.diagnostics().eyes.fixed,true);
    pose(g.id,.63,{seated:!g.full,speed:0});
    assert.deepEqual(gaze(),held,'late observer '+g.id);
@@ -83,9 +84,13 @@ test('each student uses the pose clock for the gaze, lids and focus in daylight 
    assert.deepEqual(gaze(),rest);
   }
   assert.equal(expressions.size,GESTURES.length);
-  pose('defy',.59);assert.ok(look.value.y>8&&look.value.z>.25&&look.value.z<.5);
-  pose('cross',.285);assert.ok(look.value.z>.86);
-  pose('cross',.45);assert.ok(look.value.z<.15);
+  pose('defy',.59);assert.ok(look.value.y>4&&look.value.y<6&&look.value.z>.25&&look.value.z<.35);
+  // Keep the pupils visible under the slanted lid throughout the hold.
+  for(const age of [.285,.45,1.12,5.2]){
+   pose('cross',age);
+   assert.ok(look.value.z>.52&&look.value.z<.62&&look.value.y<0);
+   assert.ok(tilt.value>.30&&tilt.value<.42);
+  }
   pose('shrug',.50);assert.equal(look.value.z,1);
   pose('shrug',.93);assert.equal(look.value.z,1);
   pose('shrug',gestureById('shrug').duration+LOWER_TIME/2);
@@ -105,10 +110,12 @@ test('two players sharing an asset can emote independently, with stun and ink re
  assert.notEqual(one.castGestureLook,two.castGestureLook);
  a.pose('shrug',.53);b.pose('defy',.55);
  assert.equal(one.castGestureLook.value.z,1);
- assert.ok(two.castGestureLook.value.y>8);
+ assert.ok(two.castGestureLook.value.y>4&&two.castGestureLook.value.y<6);
+ assert.notEqual(one.castLidTilt,two.castLidTilt);
+ assert.ok(two.castLidTilt.value>0);
  a.pose('shrug',.59,{stunLeft:1});
  assert.deepEqual(one.castGestureLook.value.toArray(),rest);
- assert.ok(one.castLids.value>0);
+ assert.ok(one.castLids.value>0);assert.equal(one.castLidTilt.value,0);
  b.pose('point',.5,{inkLeft:2});
  assert.equal(two.castInk.value,1);
  assert.equal(one.castInk.value,0);
@@ -120,10 +127,10 @@ test('double thumbs down alternates gaze and wrist height on the same beat in bo
  const {b,pose,uniforms}=await student(t,'girl');
  const gaze=uniforms(false).castGestureLook.value;
  for(let i=0;i<6;i++){
-  const age=.4+i*5/12,side=i%2?-1:1;
+  const age=.41+i*5/12,side=i%2?-1:1;
   const {Left,Right}=view('down',age);
   pose('down',age,{speed:1.1});
-  assert.ok(side*gaze.x>6);
+  assert.ok(side*gaze.x>4&&side*gaze.x<6);
   assert.ok(side*(pos(b.LeftHand).y-pos(b.RightHand).y)>.085);
   assert.ok(side*(Left.wrist.y-Right.wrist.y)>.09);
   assert.ok(side*(Left.wrist.z-Right.wrist.z)>.08);
@@ -155,16 +162,21 @@ test('opposing finger sign, pointing and fanning retain their separate hand shap
  const view=await viewer();
  const {Left,Right}=view('sign',.6);
  assert.ok(Left.wrist.z-Right.wrist.z>.09);
- assert.ok(Left.Index3.y-Left.wrist.y>.07&&Right.wrist.y-Right.Index3.y>.065);
- assert.ok(Right.Middle3.x-Right.wrist.x>.05);
+ for(const key of ['Index3','Middle3']){
+  assert.ok(Left[key].y-Left.wrist.y>.07);
+  assert.ok(Right[key].x<Right.wrist.x-.06&&Right[key].z<Left[key].z-.08);
+  assert.ok(Right[key].y<Left[key].y-.06);
+ }
  const point=view('point',.6).Right;
  assert.ok(point.Index3.z<point.Index1.z-.035);
  assert.ok(point.Middle3.y<point.Middle1.y-.035);
  assert.ok(point.Index3.y>point.Middle3.y+.035);
- const a=view('fan',.37),b=view('fan',.47),c=view('fan',.57);
- assert.ok(a.Right.wrist.distanceTo(b.Right.wrist)>.065);
- assert.ok(a.Left.wrist.distanceTo(b.Left.wrist)<.02);
- assert.ok(a.Right.q.angleTo(c.Right.q)<.01);
+ const a=view('fan',.536),b=view('fan',.643),c=view('fan',.767),repeat=view('fan',1.536);
+ // The right hand sweeps at the fingertips, the left guards the nose.
+ assert.ok(a.Right.Index3.distanceTo(b.Right.Index3)>.14);
+ assert.ok(a.Right.q.angleTo(b.Right.q)>1.6&&a.Right.q.angleTo(repeat.Right.q)<1e-6);
+ assert.ok(a.Left.wrist.distanceTo(b.Left.wrist)<.053);
+ assert.ok(a.Left.wrist.distanceTo(c.Left.wrist)>.025);
 });
 
 test('sway knees lead each arm swing without lifting either foot',async t=>{
@@ -178,20 +190,20 @@ test('sway knees lead each arm swing without lifting either foot',async t=>{
    assert.ok(l.distanceTo(feet[0])<.03&&r.distanceTo(feet[1])<.03);
    return (pos(b.LeftLeg).x+pos(b.RightLeg).x-l.x-r.x)/2;
   };
-  const first=knee(.375),second=knee(.785);
-  assert.ok(first<-.075&&second>.075);
-  assert.ok(Math.abs(knee(.54))<.055&&Math.abs(knee(.95))<.055);
+  const first=knee(.338),second=knee(.738);
+  assert.ok(first>.075&&second<-.075);
+  assert.ok(Math.abs(knee(.538))<.014&&Math.abs(knee(.938))<.014);
  }
 });
 
 test('dinosaur keeps the torso pitched forward at the foot exchange and lifts the trailing heel behind the knee',async t=>{
  for(const variant of variants){
   const {b,pose}=await student(t,variant);
-  for(const age of [.18,.41,.64,.87]){
+  for(const age of [.538,.768,.998,1.228]){
    pose('rex',age);
    const head=pos(b.Head),chest=pos(b.Spine);
    assert.ok(head.z-chest.z>.19,variant+' stood up during a change of support');
-   const foot=age===.18?'Right':age===.64?'Left':null;
+   const foot=age===.538?'Right':age===.998?'Left':null;
    if(foot){
     const knee=pos(b[foot+'Leg']),heel=pos(b[foot+'Foot']);
     assert.ok(heel.y>knee.y+.07&&heel.z<knee.z-.085,variant+' rear kick');
@@ -204,7 +216,9 @@ test('dinosaur keeps the torso pitched forward at the foot exchange and lifts th
 test('nose guard stays centred and the other hand sweeps to its outside',async t=>{
  for(const variant of variants){
   const {b,pose}=await student(t,variant);
-  for(const age of [.25,.37,.47,.57,.67,.75,.87,1.25]){
+  // Include the narrow return stroke and both sides of the loop join.
+  const cycle=Array.from({length:121},(_,i)=>.25+i/120);
+  for(const age of [...cycle,.37,.47,.57,.67,.87]){
    pose('fan',age);
    const left=pos(b.LeftHand),right=pos(b.RightHand);
    const guard=pos(b.LeftHandIndex3),head=pos(b.Head);

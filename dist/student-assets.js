@@ -1,4 +1,4 @@
-import {createStudentPerformance,gestureHeadLook} from './student-performance436.js?v=campus-436&rev=437';
+import {createStudentPerformance,gestureHeadLook} from './student-performance436.js?v=campus-436&rev=438';
 import {fitStudentWrists} from './student-wrists409.js?v=campus-409&rev=409';
 import {roundStudentEyes} from './student-eyes408.js?v=campus-408&rev=408';
 import {isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
@@ -7,7 +7,7 @@ import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-300
 import {fitRestingHands} from './student-rest-hands184.js?v=campus-334&rev=395';
 import {useViewHandShadows} from './view-hand-shading318.js?v=campus-318&rev=385';
 import {useStudentHandSkin,useTeacherWristSkin} from './first-person-skin112.js?v=campus-281&rev=281';
-import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=437';
+import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=438';
 import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
 import {servingFrames} from './serving-pose206.js?v=campus-206&rev=206';
 import {setHeldDish} from './hotpot-food94.js?v=campus-94&rev=206';
@@ -22,12 +22,12 @@ import {createCapturePose} from './capture-poses.js?v=campus-83&rev=395';
 import {createToiletSeatPose} from './toilet-seat78.js?v=campus-334&rev=395';
 import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-334&rev=424';
 import {createBedPose} from './bed-pose78.js?v=campus-334&rev=395';
-import {createMapActivityPose} from './map-activity-pose77.js?v=campus-334&rev=437';
+import {createMapActivityPose} from './map-activity-pose77.js?v=campus-334&rev=438';
 import * as T from './vendor/three.module.js';
 import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-334&rev=426';
 import {propContact} from './prop-assets.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-270&rev=270';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=437';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=438';
 import {createCrawlPose} from './crawl-pose.js?v=campus-334&rev=424';
 import {createStudentGestures} from './student-gestures.js?v=campus-334&rev=412';
 import {createSeatedHandClearance} from './seated-hand-clearance.js?v=campus-249&rev=249';
@@ -558,7 +558,7 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
   }
   // Capture the final rotations before the snack layer locks the off arm.
   // Fitted food props already include the left forearm in their contact fit.
-  const gestureLook=performanceFrame&&performancePose.apply(performanceFrame,isSeated);
+  const gestureLook=performanceFrame&&performancePose.apply(performanceFrame,isSeated,moving);
   deformation?.apply(reset||cut||resumed,dt,!gestureLook&&capturePose.state().weight>.001,foods[itemKind]?.userData.propAsset&&held?itemKind:null,writingContact);
   snackPose.apply(observerHolding?itemKind+(isSeated?'-sit':'-stand'):null,!isWaste&&using,foodProgress);
   // The pose and snack layers have already synchronized both hands.
