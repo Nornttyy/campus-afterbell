@@ -293,7 +293,7 @@ test('first use can reuse both wheel images already fetched by the world loader'
  const warm=html.match(/<template id="world-imports">([\s\S]*?)<\/template>/)[1];
  const links=warm.match(/<link [^>]*as="image"[^>]*>/g);
  for(const name of ['gesture-card436.svg','gestures436.webp']){
-   const path='./assets/'+name;
+   const path='./assets/'+name+(name.endsWith('.webp')?'?v=campus-437':'');
    assert.ok(css.includes(path));
    const hint=links.find(l=>l.includes('href="'+path+'"'));
    assert.ok(hint?.includes('rel="preload"'));

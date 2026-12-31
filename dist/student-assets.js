@@ -1,4 +1,4 @@
-import {createStudentPerformance} from './student-performance436.js?v=campus-436&rev=436';
+import {createStudentPerformance,gestureHeadLook} from './student-performance436.js?v=campus-436&rev=437';
 import {fitStudentWrists} from './student-wrists409.js?v=campus-409&rev=409';
 import {roundStudentEyes} from './student-eyes408.js?v=campus-408&rev=408';
 import {isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
@@ -7,7 +7,7 @@ import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-300
 import {fitRestingHands} from './student-rest-hands184.js?v=campus-334&rev=395';
 import {useViewHandShadows} from './view-hand-shading318.js?v=campus-318&rev=385';
 import {useStudentHandSkin,useTeacherWristSkin} from './first-person-skin112.js?v=campus-281&rev=281';
-import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=436';
+import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=437';
 import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
 import {servingFrames} from './serving-pose206.js?v=campus-206&rev=206';
 import {setHeldDish} from './hotpot-food94.js?v=campus-94&rev=206';
@@ -22,12 +22,12 @@ import {createCapturePose} from './capture-poses.js?v=campus-83&rev=395';
 import {createToiletSeatPose} from './toilet-seat78.js?v=campus-334&rev=395';
 import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-334&rev=424';
 import {createBedPose} from './bed-pose78.js?v=campus-334&rev=395';
-import {createMapActivityPose} from './map-activity-pose77.js?v=campus-334&rev=436';
+import {createMapActivityPose} from './map-activity-pose77.js?v=campus-334&rev=437';
 import * as T from './vendor/three.module.js';
 import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-334&rev=426';
 import {propContact} from './prop-assets.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-270&rev=270';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=436';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=437';
 import {createCrawlPose} from './crawl-pose.js?v=campus-334&rev=424';
 import {createStudentGestures} from './student-gestures.js?v=campus-334&rev=412';
 import {createSeatedHandClearance} from './seated-hand-clearance.js?v=campus-249&rev=249';
@@ -383,7 +383,7 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
    d.bone.quaternion.multiply(new T.Quaternion().setFromAxisAngle(d.axis,amount));
   }
  }
- function poseHeadLook(dt,reset,study){
+ function poseHeadLook(dt,reset,study,performanceFrame){
   const yaw=headTarget.yaw??0;
   const basePitch=Number.isFinite(headTarget.pitch)?headTarget.pitch:0;
   // On a drawer-to-reading cut the previous gaze can still be aimed at
@@ -403,8 +403,12 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
   headLook.yaw+=difference*alpha;headLook.pitch=T.MathUtils.lerp(headLook.pitch,pitch,alpha);
   if(study==='reading')headLook.pitch=Math.min(headLook.pitch,pagePitch+.05);
   const prone=crawling&&!isSeated&&captivity==='free';
-  const neckPitch=prone?T.MathUtils.clamp(headLook.pitch*.16,-.165,.105):headLook.pitch;
-  const neckYaw=prone?T.MathUtils.clamp(headLook.yaw,-.33,.33):headLook.yaw;
+  let neckPitch=prone?T.MathUtils.clamp(headLook.pitch*.16,-.165,.105):headLook.pitch;
+  let neckYaw=prone?T.MathUtils.clamp(headLook.yaw,-.33,.33):headLook.yaw;
+  if(performanceFrame){
+   const look=gestureHeadLook(performanceFrame,neckPitch,neckYaw);
+   neckPitch=look.pitch;neckYaw=look.yaw;
+  }
   const character=group.getWorldQuaternion(new T.Quaternion());
   // Each upper joint shares the inclination from the collar. The writer
   // looks a little across the page towards the nib in the right hand.
@@ -532,7 +536,8 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
   // A spinning pen only occupies the right hand. Keep the left on the
   // existing desk without applying the two-arm idle lean to the pen arm.
   freeHandDesk=schoolChair&&isSeated&&penTwirling&&!writingPen&&!seatDrawerOpen&&captivity==='free'?restDesk:null;
-  poseHeadLook(dt,reset||cut,study);
+  const performanceFrame=gesture&&performancePose?.frame(gesture,gestureClock);
+  poseHeadLook(dt,reset||cut,study,performanceFrame);
   bodySize?.apply({classroomDesk,restDesk:activeDesk,freeHandDesk,cutStudy:cut,seated:isSeated,crawling,restraint:captivity,dt,reset,tableSupport:hasDesk&&!FOOD_ITEM_KINDS.includes(itemKind)&&!throwable&&itemKind!=='phone',pairedHands:itemKind==='phone',schoolChair,heelLift,freeSwing,walking:weights.Walk>0||weights.WalkCarry>0,emptyLeft:held?0:weights.Idle,emptyRight:standingPen?0:weights.Idle+weights.Carry,writingTip,studyPose:study??poseMood,lookYaw:headLook.yaw,deskArms:hasDesk&&!held&&(mood==='resting'||mood==='listening'||mood==='writing'||mood==='computer'||mood==='computer-idle')});
   // On a direct cut from reading the fitted writing pose already has
   // both contacts. The clearance ramp would lift the supporting hand.
@@ -553,8 +558,8 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
   }
   // Capture the final rotations before the snack layer locks the off arm.
   // Fitted food props already include the left forearm in their contact fit.
-  const performing=gesture&&performancePose?.apply(gesture,gestureClock);
-  deformation?.apply(reset||cut||resumed,dt,!performing&&capturePose.state().weight>.001,foods[itemKind]?.userData.propAsset&&held?itemKind:null,writingContact);
+  const gestureLook=performanceFrame&&performancePose.apply(performanceFrame,isSeated);
+  deformation?.apply(reset||cut||resumed,dt,!gestureLook&&capturePose.state().weight>.001,foods[itemKind]?.userData.propAsset&&held?itemKind:null,writingContact);
   snackPose.apply(observerHolding?itemKind+(isSeated?'-sit':'-stand'):null,!isWaste&&using,foodProgress);
   // The pose and snack layers have already synchronized both hands.
   // Sample the same wrist frame once for all five contact points.
@@ -600,7 +605,7 @@ export function createRiggedStudent(gltf,{seated=true,seed=0,passengerSeed=seed,
   }
   pencil.visible=!bookPose.active&&captivity==='free'&&(heldPen||isSeated&&hasDesk&&mood==='writing'&&(weights.Write||0)>.6);
 
-  faceEffects.update({stunned:faceStunned||captivity==='stunned',inkLeft:faceInkLeft},dt,reset);
+  faceEffects.update({gestureLook,stunned:faceStunned||captivity==='stunned',inkLeft:faceInkLeft},dt,reset);
  }
  update(0);return{group,head,bones,update,seated,
  getHeldFood:kind=>foods[kind]?.visible?foods[kind]:null,

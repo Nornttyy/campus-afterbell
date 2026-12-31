@@ -1,4 +1,4 @@
-import {GESTURES,gestureBlock} from './gesture-rules436.js?v=campus-436&rev=436';
+import {GESTURES,gestureBlock} from './gesture-rules436.js?v=campus-436&rev=437';
 
 const pages=[0,1].map(page=>GESTURES.filter(g=>g.page===page));
 export function gestureSector(x,y){
