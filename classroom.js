@@ -56,9 +56,9 @@ import {prefersMobileRendering,initialQuality,renderPixelRatio,createRenderBudge
 import {createItemEffects50} from './item-effects50.js?v=campus-274&rev=316';
 import {createBubbleEffects} from './bubble-effects.js?v=campus-111';
 import {CAMPUS_ARTWORK_SOURCES,loadCampusArtwork,prepareEntryArtwork} from './campus-artwork.js?v=campus-249&rev=360';
-import {buildReferenceCampus} from './reference-campus.js?v=campus-334&rev=429';
+import {buildReferenceCampus} from './reference-campus.js?v=campus-334&rev=430';
 import {TEACHER_EYE_HEIGHT} from './classroom-layout.js?v=campus-334&rev=429';
-import {createRoomVariants} from './room-variants.js?v=campus-334&rev=429';
+import {createRoomVariants} from './room-variants.js?v=campus-334&rev=430';
 import {COMPUTER_GAMES,withinComputerReach} from './computer-rules55.js?v=campus-287&rev=390';
 import {createComputerScreenContent,desktopAppAtUV} from './computer-screen55.js?v=campus-287&rev=390';
 import * as THREE from './vendor/three.module.js';

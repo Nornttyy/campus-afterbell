@@ -4,13 +4,13 @@ import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import * as T from './vendor/three.module.js';
 import {instanceRigidProps} from './rigid-instances.js?v=campus-83';
 import {coachDistanceAt,COACH_BRAKE_SECONDS,ROAD_SECTION_LENGTH,sectionRandom} from './excursion-journey91.js?v=campus-93';
-import {createPanoramaBinding,anchorPanorama} from './campus-skyline284.js?v=campus-284&rev=428';
-import {createExcursionRoad} from './excursion-road91.js?v=campus-296&rev=428';
+import {createPanoramaBinding,anchorPanorama} from './campus-skyline284.js?v=campus-284&rev=430';
+import {createExcursionRoad} from './excursion-road91.js?v=campus-296&rev=430';
 import {END_ORIGIN} from './campus-ends.js?v=campus-101&rev=380';
 import {makeSchoolChair} from './school-furniture91.js?v=campus-283&rev=371';
 import {BUS,coachWindowBays,COACH_STORAGE,COACH_PANEL,coachPanelPose,coachStorageFor,coachItemOffset,coachSeatAhead,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=424';
 import {coachFoot,coachPostOffset,coachLockerShell,coachLinerCenter,seatPads,stationGlazing,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-299&rev=424';
-import {paintCityBays,paintFoliage} from './excursion-city93.js?v=campus-296&rev=428';
+import {paintCityBays,paintFoliage} from './excursion-city93.js?v=campus-296&rev=430';
 import {wallRuns} from './wall-finish190.js?v=campus-296&rev=423';
 import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=423';
 
@@ -400,11 +400,14 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
     // The lower laminate reflects the bright opposite sill. Keep this
     // in the glazing only, so the pavement still moves behind it.
     float sillBand=1.-smoothstep(.17,.35,vMapUv.y);
-    outgoingLight+=vec3(.034,.026,.072)*sillBand;
+    outgoingLight+=vec3(.003,.008,.024)*sillBand;
     outgoingLight+=vec3(.008,.049,.088)*coachFresnel*skyBand;
-    // Take the edge off the passing scenery without changing the seat
-    // lighting, which samples the same laminate texture independently.
-    diffuseColor.a+=.14*(1.-diffuseColor.a);
+    // Neutralize the magenta cast over the pavement. Keep the deep
+    // blue edge at the sill, with a clearer view through the canopy.
+    float transmission=smoothstep(.12,.73,vMapUv.y);
+    outgoingLight=mix(vec3(.003,.014,.072),outgoingLight,transmission);
+    diffuseColor.a*=mix(.89,.45,transmission);
+    outgoingLight+=transmission*vec3(.0,.027,.026);
     diffuseColor.a+=.19*coachFresnel*(1.-diffuseColor.a);
     #include <opaque_fragment>`);
   };
@@ -1288,18 +1291,18 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
    shader.vertexShader='varying vec3 skyRay;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n skyRay=position;');
    shader.fragmentShader='varying vec3 skyRay; uniform vec3 horizonColor;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
     float altitude=normalize(skyRay).y;
-    float haze=smoothstep(.016,.225,altitude);
-    // The road stays level. Move the bank of bright clouds above
-    // the heads of the passengers instead of flattening at eye height.
-    vec3 coachBlue=vec3(.107,.58,.807);
-    vec3 horizon=mix(horizonColor,coachBlue,smoothstep(-.07,.056,altitude));
-    float cloud=smoothstep(.071,.80,outgoingLight.r);
-    vec3 clear=mix(coachBlue,vec3(.002,.391,.708),smoothstep(.055,.54,altitude));
-    vec3 sky=mix(clear,vec3(.93,.954,.952),cloud);
-    outgoingLight=mix(horizon,sky,haze);
+    // The open upper deck sees the same cloud bank as the lower cabin.
+    // Only the low sky blends into the distant boulevard.
+    float blue=smoothstep(.05,.53,outgoingLight.g-outgoingLight.r);
+    vec3 coachBlue=mix(vec3(.345,.82,.814),vec3(.067,.717,.736),smoothstep(.06,.38,altitude));
+    // The lower panes frame only the bottom strip of sky. Shorten the
+    // blend here so the outdoor haze and the glass don't veil it twice.
+    float deck=smoothstep(2.80,3.41,cameraPosition.y);
+    vec3 sky=mix(outgoingLight,coachBlue,blue*mix(.06,.79,deck));
+    outgoingLight=mix(horizonColor,sky,smoothstep(-.01,mix(.078,.246,deck),altitude));
     #include <opaque_fragment>`);
   };
-  skyM.customProgramCacheKey=()=>'coach-sky-haze428';
+  skyM.customProgramCacheKey=()=>'coach-outing430';
   sky=shape(new T.SphereGeometry(151,50,24),skyM,2,0,-10,group);sky.castShadow=false;sky.receiveShadow=false;sky.renderOrder=-100;
   sky.frustumCulled=false;sky.raycast=()=>{};
   bakeStatic(stop);bakeStatic(coachShell);bakeStatic(cockpit);fluorescents?.bind(stop);
