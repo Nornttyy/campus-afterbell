@@ -1,9 +1,10 @@
+import {applyAnswer} from './answer-card439.js?v=campus-439&rev=439';
 import {CART} from './playground-layout70.js?v=campus-299&rev=429';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import * as T from './vendor/three.module.js';
 import {GROUND_ITEM_ANCHOR} from './ground-item-size191.js?v=campus-274&rev=274';
-import {coolerPoint,GROUND_ITEM_SCALE} from './field-items116.js?v=campus-337&rev=438';
-import {createDeskItem,setWasteModel} from './game-actors.js?v=campus-334&rev=426';
+import {coolerPoint,GROUND_ITEM_SCALE} from './field-items116.js?v=campus-337&rev=439';
+import {createDeskItem,setWasteModel} from './game-actors.js?v=campus-334&rev=439';
 import {restDeskItem} from './prop-assets.js?v=campus-83';
 import {setDish} from './hotpot-food94.js?v=campus-94&rev=206';
 
@@ -12,7 +13,7 @@ function stockModel(kind,dish,onGround=false,scale=GROUND_ITEM_SCALE,packet=null
  if(kind==='foodWaste'){setWasteModel(mesh,dish);kind=dish==='banana'?'bananaPeel':mesh.userData.wasteKind;}
  if(mesh.userData.foodStyle&&dish)setDish(mesh,dish);
  if(packet||['gum','chips','noodles'].includes(kind))mesh.rotation.x=Math.PI/2;
- else if(!['plunger','burger','lunch','hotpotPlate','hotpotBite'].includes(kind))mesh.rotation.x=-Math.PI/2;
+ else if(!['plunger','burger','lunch','hotpotPlate','hotpotBite','steamedBun','cakeSlice','friedChicken'].includes(kind))mesh.rotation.x=-Math.PI/2;
  if(onGround){
   mesh.scale.multiplyScalar(scale);
   if(kind==='plunger'&&scale===1){
@@ -33,13 +34,14 @@ function stockModel(kind,dish,onGround=false,scale=GROUND_ITEM_SCALE,packet=null
  return mesh;
 }
 
-// Allow the crosshair in the small gap inside the curved peel. Report
-// depth at the actual anchor so cabinet walls still occlude the target.
-const peelCentre=new T.Vector3();
-function pickPeelGap(caster,hits){
- peelCentre.setFromMatrixPosition(this.matrixWorld);
- if(caster.ray.distanceSqToPoint(peelCentre)>.034**2)return;
- const point=caster.ray.closestPointToPoint(peelCentre,new T.Vector3());
+// A small target at the physics anchor fills the gap inside the curved
+// peel or the pliers, and the sliver just above a thin horizontal pipe.
+// Report the actual depth; never extend reach or pick through cabinet doors.
+const pickupCentre=new T.Vector3();
+function pickCentreGap(caster,hits){
+ pickupCentre.setFromMatrixPosition(this.matrixWorld);
+ if(caster.ray.distanceSqToPoint(pickupCentre)>.034**2)return;
+ const point=caster.ray.closestPointToPoint(pickupCentre,new T.Vector3());
  const distance=point.distanceTo(caster.ray.origin);
  if(distance>0&&distance>=caster.near&&distance<=caster.far)hits.push({object:this,point,distance});
 }
@@ -56,11 +58,12 @@ export function looseItemView(scene,lightModel,fieldPackets){
     const scale=map==='toilet'&&item.action==='plunger'?1:GROUND_ITEM_SCALE;
     const packet=map==='playground'?fieldPackets?.()?.get(item.action):null;
     const crescent=map==='playground'&&item.action==='banana';
-    const key=(packet||crescent?'field:':'')+item.action+':'+(item.dish||'')+':'+scale;let record=roots.get(item.id);
+    const key=(packet||crescent?'field:':'')+item.action+':'+(item.dish??item.question??'')+':'+scale;let record=roots.get(item.id);
     if(record?.key!==key){
      record?.root.removeFromParent();
      if(!templates.has(key)){
       const template=stockModel(item.action,item.dish,true,scale,packet);
+      if(item.action==='examKey')applyAnswer(template,item.question);
       if(crescent)template.traverse(o=>{
        if(!o.isMesh||!o.material.map)return;
        // Keep the baked stem detail visible under the dispenser canopy.
@@ -69,7 +72,7 @@ export function looseItemView(scene,lightModel,fieldPackets){
       lightModel?.(template);templates.set(key,template);
      }
      const root=new T.Group();root.name='loose-'+item.action;root.add(templates.get(key).clone(true));group.add(root);
-     if(crescent)root.raycast=pickPeelGap;
+     if(crescent||item.action==='tongs'||item.action==='blowpipe')root.raycast=pickCentreGap;
      record={root,key};roots.set(item.id,record);
     }
     record.root.position.set(item.x,item.y,item.z);

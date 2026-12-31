@@ -1,4 +1,4 @@
-import {START_BELL_POSITION} from './classroom-layout.js?v=campus-334&rev=438';
+import {START_BELL_POSITION} from './classroom-layout.js?v=campus-334&rev=439';
 
 // Centres of the mounting plates in world space. The G stop has its own
 // corridor: the ordinary classroom position would be in its window.

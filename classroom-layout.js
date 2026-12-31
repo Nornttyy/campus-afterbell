@@ -1,7 +1,8 @@
-import {cleaningBins} from './cleanup215.js?v=campus-337&rev=438';
+import {SMALL_SCALE} from './supply-list439.js?v=campus-439&rev=439';
+import {cleaningBins} from './cleanup215.js?v=campus-337&rev=439';
 import {POOL_HALL,POOL_SEATS,POOL_BOARD,POOL_POSTS,POOL_WALLS,POOL_FIXTURES,poolFloor} from './pool-layout.js?v=campus-117&rev=180';
 import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,busArrivalClear,moveOnBus} from './bus-layout86.js?v=campus-299&rev=424';
-import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-296&rev=296';
+import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-296&rev=439';
 import {STUDENT_PROPORTIONS} from './student-proportions73.js?v=campus-83';
 import {hotpotLayout,diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=424';
 import {toiletPlan,toiletPlanForSeats,toiletDynamicSolids,stallPoint} from './toilet-layout70.js?v=campus-299&rev=390';
@@ -732,11 +733,12 @@ export function jumpHeadroom(actor,map,ground){
  else if(kind!=='bus')check(headers);
  return Math.max(0,limit-ground-head);
 }
-export function actorFloorHeight(actor,map='classroom',carrier=null){if(actor.mapActivity?.kind==='hang'&&mapKind(map)==='playground'){const bar=PLAYGROUND_LAYOUT.bars.find(b=>b.id===actor.mapActivity.id);if(bar)return Math.max(0,bar.height-1.65);}const carried=actor.captivity==='carried'&&carrier,support=carried?carrier:actor;if(!carried&&mapKind(map)==='dorm'&&actor.seated&&!actor._officeChair&&!actor.officeChair){const bed=DORM_SEATS.find(s=>s.id===(actor.bedId??actor.seatId));if(bed)return bed.supportHeight;}return floorHeight(support.x,support.z,map,support.busDeck,support)+(support.jumpHeight||0);}
+export function actorFloorHeight(actor,map='classroom',carrier=null){if(actor.mapActivity?.kind==='hang'&&mapKind(map)==='playground'){const bar=PLAYGROUND_LAYOUT.bars.find(b=>b.id===actor.mapActivity.id);if(bar)return Math.max(0,bar.height-1.65);}const carried=actor.captivity==='carried'&&carrier,support=carried?carrier:actor;if(!carried&&mapKind(map)==='dorm'&&actor.seated&&!actor._officeChair&&!actor.officeChair){const bed=DORM_SEATS.find(s=>s.id===(actor.bedId??actor.seatId));if(bed)return bed.supportHeight;}return floorHeight(support.x,support.z,map,support.busDeck,support)+(support.jumpHeight||0)+(support._clampLift??support.clampLift??0);}
 // Heights are relative to the actor's support surface. A bunk's mattress
 // replaces the floor origin; using the school-chair height adds it twice.
 export function actorEyeHeight(actor,map='classroom'){
  if(mapKind(map)==='dorm'&&actor.seated&&!actor._officeChair&&!actor.officeChair)return actor.lying===false?.81:.23;
+ if(actor.small&&!actor.seated)return (actor.crouched?CRAWL_TUNING.eyeHeight:STUDENT_PROPORTIONS.eyeHeight)*SMALL_SCALE;
  if(actor.crouched&&!actor.seated)return CRAWL_TUNING.eyeHeight;
  return actor.id===-1?TEACHER_EYE_HEIGHT:actor.seated?1.43:STUDENT_PROPORTIONS.eyeHeight;
 }
@@ -752,7 +754,10 @@ export function actorBodyVolume(actor,map='classroom'){
  }
  const prone=actor.crouched&&!actor.seated;
  const height=bed?1.01:prone?CRAWL_TUNING.bodyMaxY:actor.id===-1?TEACHER_PROPORTIONS.bodyHeight:actor.seated?1.64:STUDENT_PROPORTIONS.bodyHeight;
- return{minX:actor.x-.32,maxX:actor.x+.32,minZ:actor.z-.29,maxZ:actor.z+.29,minY:base+(prone?CRAWL_TUNING.bodyMinY:.08),maxY:base+height};
+ const scale=actor.small?SMALL_SCALE:1;
+ const origin=base+(actor.seated?actorEyeHeight(actor,map)*(1-scale):0);
+ return{minX:actor.x-.32*scale,maxX:actor.x+.32*scale,minZ:actor.z-.29*scale,maxZ:actor.z+.29*scale,
+   minY:origin+(prone?CRAWL_TUNING.bodyMinY:.08)*scale,maxY:origin+height*scale};
 }
 export function floorTiles(map='tiered',context=null){
  if(mapKind(map)==='playground')return PLAYGROUND_LAYOUT.stageParts.map(s=>({minX:s.x-s.width/2,maxX:s.x+s.width/2,minZ:s.z-s.depth/2,maxZ:s.z+s.depth/2,height:s.top}));
@@ -958,6 +963,7 @@ export function vaultSupport(p,context,radius=.18){
 export function moveInRoom(pos,dx,dz,radius=.18,context=defaultLayout){
   // Swept substeps prevent crossing a thin desk when a frame arrives late.
   context??=defaultLayout;
+  if(pos.small&&pos.id!==-1&&!pos.seated)radius*=SMALL_SCALE;
   if(context.map==='bus')return moveOnBus(pos,dx,dz,radius,context);
   const vault=clearsDesktop(pos)&&context.desks.length>0;
   if((pos.crouched&&pos.id!==-1)||vault)context=crawlContext(context,vault);

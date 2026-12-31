@@ -1,9 +1,13 @@
+import {fitHandItem,heldFingers} from './hand-sockets439.js?v=campus-439&rev=439';
+import {applyAnswer} from './answer-card439.js?v=campus-439&rev=439';
+import {isSupply, isStaining, SUPPLIES, SUPPLY_IDS} from './supply-list439.js?v=campus-439&rev=439';
+import {supplyModel, handSupply, supplyWaste, presentSupply} from './supply-models439.js?v=campus-439&rev=439';
 import {canisterModel} from './canister-models385.js?v=campus-385&rev=386';
 import {createStudentPenGrip} from './pen-grip352.js?v=campus-352&rev=395';
 import {isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
-import {createEnergyOrb,presentEnergyOrb} from './workshop-orbs309.js?v=campus-309&rev=309';
+import {createEnergyOrb,presentEnergyOrb} from './workshop-orbs309.js?v=campus-309&rev=439';
 import {servingBase} from './serving-pose206.js?v=campus-206&rev=206';
-import {createGripLayer,createPropGripLayer,gripKey} from './item-grips.js?v=campus-117&rev=206';
+import {createGripLayer,createPropGripLayer,gripKey} from './item-grips.js?v=campus-117&rev=439';
 import {writingPageY} from './study-book58.js?v=campus-281&rev=412';
 import {printedPacket,reverseHeldPanels,supplyPacketGeometry} from './snack-pack111.js?v=campus-113&rev=426';
 import {labelColaCan} from './cola-label.js?v=campus-117&rev=178';
@@ -18,7 +22,7 @@ import * as THREE from './vendor/three.module.js';
 import {crawlWrist} from './crawl-profile.js?v=campus-83&rev=424';
 import {clonePropAsset,propContact} from './prop-assets.js?v=campus-83';
 import {createFirstPersonHandMotion,sampleFoodGesture,fitFirstPersonSurface,firstPersonBookContacts} from './first-person-hand-motion.js?v=campus-281&rev=412';
-import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-334&rev=395';
+import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-334&rev=439';
 export {loadPropAssets} from './prop-assets.js?v=campus-83';
 
 // Independent gameplay actors. Teacher coordinates: ground y=0, front +Z.
@@ -434,10 +438,17 @@ function penProp(){return createSchoolPen();}
 
 export const THROWABLE_ITEM_KINDS=Object.freeze(['smoke','flash','ink','bananaPeel']);
 export const FOOD_ITEM_KINDS=Object.freeze(['snack','chips','noodles','drink','burger','banana','gum','lunch','hotpotPlate','hotpotBite','foodWaste']);
-export const DESK_ITEM_KINDS=Object.freeze([...FOOD_ITEM_KINDS,'pen','phone',...THROWABLE_ITEM_KINDS]);
+const BASE_ITEMS=[...FOOD_ITEM_KINDS,'pen','phone',...THROWABLE_ITEM_KINDS];
+export const DESK_ITEM_KINDS=Object.freeze([...BASE_ITEMS,...SUPPLY_IDS]);
 
 const wasteTemplates=new Map();
 export function setWasteModel(holder,sourceKind){
+ if(isStaining(sourceKind)){
+   if(holder.userData.wasteKind!==sourceKind){
+     holder.clear();holder.add(supplyWaste(sourceKind));holder.userData.wasteKind=sourceKind;
+   }
+   return;
+ }
  const kind=['snack','chips','noodles','drink','burger','banana','lunch','hotpotBite'].includes(sourceKind)?sourceKind:'chips';
  if(holder.userData.wasteKind===kind)return;
  const imported=clonePropAsset(kind==='banana'?'bananaPeel':kind);
@@ -453,6 +464,7 @@ export function setWasteModel(holder,sourceKind){
  holder.clear();holder.add(wasteTemplates.get(key).clone(true));holder.userData.wasteKind=kind;
 }
 export function wastePoseKind(dish){
+ if(isStaining(dish))return SUPPLIES[dish].grip;
  if(dish==='banana')return 'bananaPeel';
  if(dish==='hotpotBite')return 'hotpotPlate';
  return ['snack','chips','noodles','drink','burger','lunch'].includes(dish)?dish:'chips';
@@ -478,6 +490,7 @@ const deskItemFactories=Object.freeze({
  gum:gumProp,lunch:lunchProp,pen:penProp
 });
 export function createDeskItem(action){
+  if(isSupply(action))return supplyModel(action);
   if(isEnergy(action))return requireModelBudget(createEnergyOrb(action),'道具 咒力');
   if(action==='drink')return requireModelBudget(colaCan(),'道具 可口可乐');
   if(!Object.hasOwn(deskItemFactories,action))throw new RangeError(`Unknown desk item: ${action}`);
@@ -486,7 +499,7 @@ export function createDeskItem(action){
   return requireModelBudget(action==='gum'||action==='snack'?printedPacket(action,clonePropAsset(action)||(action==='snack'?factory():null)):action==='pen'?factory():clonePropAsset(action)||factory(),`道具 ${action}`);
 }
 
-const HAND_ITEM_KINDS=Object.freeze([...DESK_ITEM_KINDS,'plunger']);
+const HAND_ITEM_KINDS=Object.freeze([...BASE_ITEMS,'plunger']);
 export function createDeskHands({createHand,gripForItem,studentView}={}){
   const group=new THREE.Group();group.name='first-person-school-hands';
   // Use the imported hand and short forearm as one continuous source mesh.
@@ -526,7 +539,7 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
   const studentPen=studentView&&createStudentPenGrip(arms[1].hand);
   const wholeGrips=arms.map((arm,i)=>createWholePalmGrip(arm.hand,i?1:-1,Boolean(studentView)));
   const props=Object.fromEntries(HAND_ITEM_KINDS.map(kind=>[kind,createDeskItem(kind)]));Object.values(props).forEach(p=>group.add(p));
-  if(studentView)arms[0].hand.shadeGrip?.(props);
+  const bindHandShadow=studentView?arms[0].hand.shadeGrip?.(props):null;
   // The printed fronts of the new wrappers use local -Z. Present the same
   // side of the grip as the Tripo spicy bag, whose printed front uses +Z.
   for(const kind of ['chips','noodles'])props[kind].children[0].rotateY(Math.PI);
@@ -615,6 +628,7 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
         });
         field.add(part);
       }
+      bindHandShadow?.(kind,field);
       alternate.set(kind,{normal,field});
     }
     for(const [kind,{normal,field}] of alternate){
@@ -681,7 +695,7 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
           orientFood(hand,action,1,bite);
         }
         arm.hand.setCurl(h.curl);
-        if(!i)wholeGrips[0].apply(action,clamp(h.curl/.82,0,1));
+        if(!i)wholeGrips[0].apply(action,clamp(h.curl/.82,0,1),1,heldPose);
         if(h.fingers)for(const [finger,value] of Object.entries(h.fingers))arm.hand.setFingerCurl?.(finger,value);
       }
       for(const [kind,prop] of Object.entries(props))prop.visible=kind===action;
@@ -841,7 +855,7 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
     if(active==='drink')thumbAt(0,props.drink,v(-.030,-.025,.032),grip);
     if(active==='burger')thumbAt(0,props.burger,v(-.096,-.025,.035),grip);
     if(['chips','noodles','banana','gum','lunch','pen','hotpotPlate','hotpotBite','foodWaste'].includes(active))thumbAt(0,props[active],gripBack[active].clone().setZ(-gripBack[active].z),grip);
-    wholeGrips[0].apply(active,grip*(releasing?1-ease(throwAge,.035,.12):1));
+    wholeGrips[0].apply(active,grip*(releasing?1-ease(throwAge,.035,.12):1),1,heldPose);
     // Pose the held palms inside the viewmodel anchor. The outer view layer
     // decides whether that anchor follows the view or the seated body.
     const pitch=freeLook?.78:clamp((Number.isFinite(viewPitch)?viewPitch:.08)+.85*focus,-1.40,1.40),drop=.12*focus+(!freeLook&&seated&&crouched?.24:0);
@@ -1140,7 +1154,7 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
       if(!authored)articulation[0].restore();
       left.setCurl(.76);
       const fingerClosure=ease(time-pickedUpAt,0,.16);
-      if(!wholeGrips[0].apply(active,1,fingerClosure))left.opposeThumb(.52,active);
+      if(!wholeGrips[0].apply(active,1,fingerClosure,heldPose))left.opposeThumb(.52,active);
       attachToGrip(prop,hand,grips[active]);
       arms[1].group.visible=!(active==='phone'&&usePressed);
     }
@@ -1191,7 +1205,8 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
     }
 
   }
-  let displayingWaste=false,displayingEnergy=null;
+  const pressingHand=studentView&&{group:arms[1].hand.group,pose:articulation[1].applyAuthoredFingers};
+  let displayingWaste=false,displayingEnergy=null,displayingSupply=null,heldPose;
   let supplyKind=null,supplyAt=0;
   const pickupOffset=new THREE.Vector3(),pickupTurn=new THREE.Quaternion();
   function liftSupply(time,state){
@@ -1212,9 +1227,30 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
   }
   function update(time,state){
     studentView?.reset();
+    // Resolve the visible item before substituting its animation source.
+    // A bottle, a drink and an empty can share motion but not contact points.
+    heldPose=studentView&&arms[0].hand.group.userData.viewHand===317&&state?.carrying
+      ?heldFingers[state.action]:undefined;
     displayingWaste=state?.action==='foodWaste'&&state.carrying;
+    if(displayingSupply)props[displayingSupply].visible=false;
     if(displayingEnergy)props[displayingEnergy].visible=false;
     displayingEnergy=state?.carrying&&isEnergy(state.action)?state.action:null;
+    displayingSupply=state?.carrying&&isSupply(state.action)?state.action:null;
+    if(displayingSupply){
+      const supply=SUPPLIES[displayingSupply],kind=supply.grip;
+      // The pose is sampled on the existing palm. New objects own their own
+      // pivot and proportions, and never rescale a hand or the drawer copy.
+      updatePose(time,{...state,action:kind,holding:supply.food&&state.holding,eating:supply.food&&state.eating});
+      if(!props[displayingSupply]){
+        props[displayingSupply]=handSupply(displayingSupply);
+        bindHandShadow?.(displayingSupply,props[displayingSupply]);
+        group.add(props[displayingSupply]);
+      }
+      if(displayingSupply==='examKey')applyAnswer(props[displayingSupply],state.cardQuestion);
+      const hand=studentView&&arms[0].hand.group;
+      presentSupply(props[displayingSupply],props[kind],state,true,hand,pressingHand);
+      return;
+    }
     if(displayingEnergy){
       // Share the existing closed palm. Only the held model contracts.
       updatePose(time,{...state,action:'drink'});
@@ -1222,7 +1258,7 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
         props[displayingEnergy]=createDeskItem(displayingEnergy);
         group.add(props[displayingEnergy]);
       }
-      presentEnergyOrb(props[displayingEnergy],props.drink,time,state.progress);
+      presentEnergyOrb(props[displayingEnergy],props.drink,time,state.progress,studentView&&arms[0].hand.group);
       return;
     }
     if(!displayingWaste){updatePose(time,state);if(fieldSet)liftSupply(time,state);return;}
@@ -1230,10 +1266,18 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
     updatePose(time,{...state,action:source,holding:false,eating:false});
     setWasteModel(props.foodWaste,state.mealDish);
     showWasteInGrip(props.foodWaste,props[source]);
+    if(studentView&&props.foodWaste.visible)fitHandItem(props.foodWaste,arms[0].hand.group,'foodWaste-'+props.foodWaste.userData.wasteKind);
   }
-  update(0);return{group,update,setSupplyPackets,applyItemGrip,getProp:kind=>props[kind],getItemState:()=>({active:displayingEnergy||(displayingWaste?'foodWaste':active),visible:props[displayingEnergy||(displayingWaste?'foodWaste':active)].visible,extension}),getExtension:()=>extension,getHand:side=>arms[side==='left'?0:1].hand,getFocus(){return focus;},getDebug(){
-    const camera=group.userData.viewCamera||(group.parent?.isCamera?group.parent:null),prop=props[active];
+  function wrapShaft(side,profile){
+    const i=side==='Left'?0:1;
+    if(!wholeGrips[i].wrap||arms[i].hand.group.userData.viewHand!==317)return false;
+    articulation[i].restore();
+    wholeGrips[i].wrap(profile);
+    return true;
+  }
+  update(0);return{group,update,setSupplyPackets,applyItemGrip,wrapShaft,getProp:kind=>props[kind],getItemState:()=>({active:displayingSupply||displayingEnergy||(displayingWaste?'foodWaste':active),visible:props[displayingSupply||displayingEnergy||(displayingWaste?'foodWaste':active)].visible,extension}),getExtension:()=>extension,getHand:side=>arms[side==='left'?0:1].hand,getFocus(){return focus;},getDebug(){
+    const camera=group.userData.viewCamera||(group.parent?.isCamera?group.parent:null),prop=props[displayingSupply||active];
     const position=prop.getWorldPosition(v(0,0,0));if(camera)position.project(camera);
-    return{palmsOnly:!arms[0].hand.group.userData.shortForearm,idleHandsVisible:extension<.001,focus:Number(focus.toFixed(3)),extension:Number(extension.toFixed(3)),active,visible:prop.visible,propNDC:position.toArray().map(n=>Number(n.toFixed(3))),groupPitch:Number(group.rotation.x.toFixed(3)),foodPhase:Number(foodPhase.toFixed(3)),foodAmount:Number(foodAmount.toFixed(3)),penWriteBlend,penAge,bookBlend,drawerBlend,authoredAnimation:Boolean(group.userData.authoredAnimation),articulation:articulation.map(rig=>rig.diagnostics())};
+    return{palmsOnly:!arms[0].hand.group.userData.shortForearm,idleHandsVisible:extension<.001,focus:Number(focus.toFixed(3)),extension:Number(extension.toFixed(3)),active:displayingSupply||active,visible:prop.visible,propNDC:position.toArray().map(n=>Number(n.toFixed(3))),groupPitch:Number(group.rotation.x.toFixed(3)),foodPhase:Number(foodPhase.toFixed(3)),foodAmount:Number(foodAmount.toFixed(3)),penWriteBlend,penAge,bookBlend,drawerBlend,authoredAnimation:Boolean(group.userData.authoredAnimation),articulation:articulation.map(rig=>rig.diagnostics())};
   }};
 }

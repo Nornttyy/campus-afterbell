@@ -1,28 +1,31 @@
+import {radarHud,supplyIntent,supplyStatusText} from './supply-hud439.js?v=campus-439&rev=439';
+import {createSupplySound} from './supply-sound439.js?v=campus-439&rev=439';
+import {SUPPLY_LABELS, isSupply, SUPPLIES} from './supply-list439.js?v=campus-439&rev=439';
 import {createGestureWheel} from './gesture-wheel436.js?v=campus-436&rev=438';
 import {field,text,attribute} from './hud-write337.js?v=campus-337&rev=337';
-import {createWorkshopPicker} from './workshop-pick320.js?v=campus-320&rev=438';
-import {createWorkshopHUD} from './workshop-menu309.js?v=campus-312&rev=438';
+import {createWorkshopPicker} from './workshop-pick320.js?v=campus-320&rev=439';
+import {createWorkshopHUD} from './workshop-menu309.js?v=campus-312&rev=439';
 import {isEnergy,ENERGY_VALUES,ENERGY_LABELS} from './workshop-items309.js?v=campus-309&rev=309';
-import {resolveTeacherAppearance,activeTeacherSnapshot} from './teacher-roster304.js?v=campus-337&rev=438';
+import {resolveTeacherAppearance,activeTeacherSnapshot} from './teacher-roster304.js?v=campus-337&rev=439';
 import {COMPUTER_GAMES,computerControls} from './computer-rules55.js?v=campus-287&rev=390';
-import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-334&rev=438';
-import {campusFloor} from './classroom-layout.js?v=campus-334&rev=438';
-import {inElevator} from './elevator-session.js?v=campus-334&rev=438';
-import {createLiftSelection} from './lift-selection351.js?v=campus-351&rev=438';
+import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-334&rev=439';
+import {campusFloor} from './classroom-layout.js?v=campus-334&rev=439';
+import {inElevator} from './elevator-session.js?v=campus-334&rev=439';
+import {createLiftSelection} from './lift-selection351.js?v=campus-351&rev=439';
 import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-299&rev=424';
 import {dishLabels} from './hotpot-food94.js?v=campus-94&rev=206';
 import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus-271&rev=271';
 import {readControls,actionForCode,keyLabel,gestureKey} from './control-settings64.js?v=campus-249&rev=436';
-import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=438';
-import {interactionIntent,isCloseIntent} from './interaction-intent54.js?v=campus-334&rev=438';
-import {createSessionUI} from './session-ui.js?v=campus-334&rev=438';
+import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=439';
+import {interactionIntent,isCloseIntent} from './interaction-intent54.js?v=campus-334&rev=439';
+import {createSessionUI} from './session-ui.js?v=campus-334&rev=439';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createVisionEffects} from './vision-effects.js?v=campus-111&rev=337';
 
-import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-334&rev=438';
+import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-334&rev=439';
 import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
-import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-334&rev=438';
+import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-334&rev=439';
 const liftKey=target=>target?.kind==='lift'||target?.kind==='lift-confirm';
 const liftFloorLabel=map=>floorLabel(campusFloor(map))+' 层';
 function liftPrompt(s,target){
@@ -49,8 +52,9 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
   let controls=readControls();
   const refreshControls=event=>{release();stopMovement();controls=event?.detail||readControls();};
   window.addEventListener('campus-controls-change',refreshControls);
+  const radarTick=radarHud(ui);
   const referenceHUD=createReferenceHUD({document,root:ui,bindings:()=>controls,touchMode:()=>session.touch});
-  const labels={...ENERGY_LABELS,plunger:'马桶搋子',foodWaste:'食物垃圾',hotpotPlate:'食材盘',hotpotBite:'涮菜',snack:'辣条',chips:'没事薯片',noodles:'小困熊干脆面',drink:'饮料',burger:'汉堡',phone:'手机',smoke:'烟雾弹',flash:'闪光弹',ink:'墨水瓶',computer:'电脑',gum:'泡泡堂',banana:'香蕉',bananaPeel:'香蕉皮',lunch:'便当',pen:'笔'},keys=new Set(),inputs=new Set(),physicalKeys=new Map();
+  const labels={...SUPPLY_LABELS,...ENERGY_LABELS,plunger:'马桶搋子',foodWaste:'食物垃圾',hotpotPlate:'食材盘',hotpotBite:'涮菜',snack:'辣条',chips:'没事薯片',noodles:'小困熊干脆面',drink:'饮料',burger:'汉堡',phone:'手机',smoke:'烟雾弹',flash:'闪光弹',ink:'墨水瓶',computer:'电脑',gum:'泡泡堂',banana:'香蕉',bananaPeel:'香蕉皮',lunch:'便当',pen:'笔'},keys=new Set(),inputs=new Set(),physicalKeys=new Map();
   const vision=canvas.parentElement&&document.createElement?createVisionEffects(canvas.parentElement):null;
   let hallNotice=createHallNotice();
   const liftSelection=createLiftSelection();
@@ -58,8 +62,24 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
   let active=false,finished=false,continued=false,raf=0,last=0,lastHud=0,lastEffect=0;
   let usePressedAt=0,heldInteraction=null,lastHover='',lastPrompt=null;
   let interactionHint='',hintUntil=0;
+  let aiming=false,touchUp=false,touchDown=false,lastLift='level',pilotId=null;
+  const inFlight=()=>!!(round.player?._piloting||round.player?.piloting);
+  const flightView=()=>round.flightHeading;
+  const hasTube=s=>s.selected==='blowpipe'&&s.drawer?.drawnSlot!=null;
+  function forScene(s){
+    if(!hasTube(s))aiming=false;
+    return aiming?{...s,aiming:true}:s;
+  }
+  function releaseLift(){
+    touchUp=touchDown=false;
+    if(inFlight()){
+      round.controlSupply('level');round.controlSupply('cancel');
+    }
+    lastLift='level';aiming=false;
+  }
   function endInteraction(){
     const method=heldInteraction;heldInteraction=null;
+    if(method==='flight')round.controlSupply('cancel');
     if(method==='setFixtureUse')round.setFixtureUse(null);
     if(method==='setRescue')round.setRescue(null);
     if(method==='setWriting')round.setWriting(false);
@@ -75,7 +95,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     else interactionHint='请重新对准目标';
     hintUntil=performance.now()+850;
   }
-  const teacherFootsteps=createTeacherFootsteps();
+  const teacherFootsteps=createTeacherFootsteps(),suppliesAudio=createSupplySound(audio);
   let yaw=0,pitch=0,dragLook=false,dragX=0,dragY=0,lastFriends='',lastTeacher=null,lastSeated=null;
   let lastVideoReport=-Infinity,lastVideoPlaying=false;
   function stopVideoWatching(){round.setComputerPlayback?.({playing:false,visible:false,mediaTime:0});lastVideoPlaying=false;lastVideoReport=-Infinity;}
@@ -85,8 +105,8 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     if(playing!==lastVideoPlaying||playing&&now-lastVideoReport>=250){round.setComputerPlayback?.({playing,visible,mediaTime:Number.isFinite(mediaTime)&&mediaTime>=0?mediaTime:0});lastVideoPlaying=playing;lastVideoReport=now;}
   }
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-  function release(){heldInteraction=null;copyingExam=false;audio.eating?.(null);if(sweeping||round.snapshot().fixtureUse)round.setFixtureUse?.(null);sweeping=false;if(round.map==='exam')round.setExamUse?.(null);if(round.player.mapActivity?.kind==='plunge')round.releaseMapActivity();stopVideoWatching();inputs.clear();round.hold(false);round.setRescue(null);round.setWriting?.(false);round.setDoorUse?.(false);}
-  function setPosture(value){return round.player.id===-1?round.setSprint?.(value):round.setCrouch(value);}
+  function release(){releaseLift();suppliesAudio.interrupt();heldInteraction=null;copyingExam=false;audio.eating?.(null);if(sweeping||round.snapshot().fixtureUse)round.setFixtureUse?.(null);sweeping=false;if(round.map==='exam')round.setExamUse?.(null);if(round.player.mapActivity?.kind==='plunge')round.releaseMapActivity();stopVideoWatching();inputs.clear();round.hold(false);round.setRescue(null);round.setWriting?.(false);round.setDoorUse?.(false);}
+  function setPosture(value){if(inFlight())return;return round.player.id===-1?round.setSprint?.(value):round.setCrouch(value);}
   function stopMovement(){wheel.cancel();waitForCrawlRelease=false;keys.clear();physicalKeys.clear();round.setMovement(0,0);setPosture(false);dragLook=false;}
   function unlock(){if(document.pointerLockElement===canvas)document.exitPointerLock();}
   function lock(){if(session?.touch||picker?.open)return;if(document.pointerLockElement===canvas||!canvas.requestPointerLock)return;try{canvas.requestPointerLock()?.catch?.(()=>{});}catch{}}
@@ -100,7 +120,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
   function updateDrawerLook(state,dt){
     const p=state.player;
     if(state.paused||session.modal)return;
-    if(state.exam?.mode==='paper'||!p.seated||p.caught||p.captivity&&p.captivity!=='free'||state.status!=='playing'){
+    if(state.flight||state.exam?.mode==='paper'||!p.seated||p.caught||p.captivity&&p.captivity!=='free'||state.status!=='playing'){
       resetDrawerLook();return;
     }
     const id=state.drawer?.open?[state.map,state.role,p.officeDeskId??p.seatId].join('/'):null;
@@ -181,7 +201,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     processEvents();render(round.snapshot());return result;
   }
   function jumpOrStand(){
-    if(!canInput())return;
+    if(!canInput()||inFlight())return;
     const p=round.player;
     if(p.id!==-1&&(p.crouched||keys.has('crawl')||session.axes().crawl)){
       // A crawl input can arrive before the next movement tick. Only consume
@@ -227,7 +247,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
   let waitForCrawlRelease=false;
   function gesturesAvailable(s){
     return canInput()&&s.status==='playing'&&(s.stage==='gathering'?s.lobbyRole||s.role:s.role)==='student'
-      &&!s.player.computerActive&&computerStation==null&&!session.computer&&!s.player.still&&!s.player.hiddenInShadow;
+      &&!s.flight&&s.player.clampedBy==null&&!s.player.computerActive&&computerStation==null&&!session.computer&&!s.player.still&&!s.player.hiddenInShadow;
   }
   const wheel=createGestureWheel({root:ui,canvas,read:()=>round.snapshot(),select(id){
     if(!gesturesAvailable(round.snapshot()))return;
@@ -246,7 +266,10 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     dragLook=false;
     wheel.open(code);
   }
-  const session=sessionFactory({root:ui,commands:{gesture:()=>openGestures(null),beginLiftTap,roomSocial:(...args)=>round.roomSocial?.(...args),bedPosture:()=>{const p=round.snapshot().player;if(!p.onBed)return false;if(canInput())round.setBedLying(!p.lying);return true;},computerStick,skill:()=>{if(canInput())round.teacherSkill?.();},silent:()=>audio.muted===true,bell:startClassWhenReady,mic:toggleMic,configure:settings=>round.configureRound?.(settings),unlock,stopComputer:()=>round.stopComputer?.(),app:name=>round.computerApp?.(name),direction:dir=>round.computerSelect?.(dir),look:(dx,dy)=>look(dx,dy),jump:jumpOrStand,interact:()=>take(),return:()=>putBack(),returnEnd:()=>{},interactEnd:endInteraction,hold:value=>hold('touch',value),cancelUse:cancelTouchUse,cancel:()=>release()}});
+  const session=sessionFactory({root:ui,commands:{
+    flightLift:(up,on)=>{if(!canInput()||!inFlight())return;if(up)touchUp=on;else touchDown=on;},
+    aimSupply:()=>{if(canInput()&&hasTube(round.snapshot())){aiming=!aiming;render(round.snapshot());}},
+    gesture:()=>openGestures(null),beginLiftTap,roomSocial:(...args)=>round.roomSocial?.(...args),bedPosture:()=>{const p=round.snapshot().player;if(!p.onBed)return false;if(canInput())round.setBedLying(!p.lying);return true;},computerStick,skill:()=>{if(canInput())round.teacherSkill?.();},silent:()=>audio.muted===true,bell:startClassWhenReady,mic:toggleMic,configure:settings=>round.configureRound?.(settings),unlock,stopComputer:()=>round.stopComputer?.(),app:name=>round.computerApp?.(name),direction:dir=>round.computerSelect?.(dir),look:(dx,dy)=>look(dx,dy),jump:jumpOrStand,interact:()=>take(),return:()=>putBack(),returnEnd:()=>{},interactEnd:endInteraction,hold:value=>hold('touch',value),cancelUse:cancelTouchUse,cancel:()=>release()}});
   let picker=null,workshopHUD=null,workshopActive=false,still=false,submerged=false;
   function castWorkshop(index){
     if(!workshopActive||!canInput()||computerStation!=null||session.computer)return;
@@ -270,7 +293,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     if(wheel.visible||!canInput()&&!submerged||still||round.paused||session.modal)return;
     if(dx||dy){centerMove=null;keyboardSelection=false;}
     if(dx||dy){drawerMove=null;drawerRestLook=null;}
-    const p=round.player;
+    const p=flightView()||round.player;
     if(p.seated&&p.lying){
       const c=Math.cos(DORM_REST_VIEW.roll),s=Math.sin(DORM_REST_VIEW.roll);
       [dx,dy]=[dx*c+dy*s,dy*c-dx*s];
@@ -294,6 +317,10 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
   }
   function processEvents(){const events=round.drainEvents();if(!events.length)return;const role=round.snapshot().role;for(const e of events){
     if(e.recipientId!=null&&e.recipientId!==round.player.id)continue;
+    suppliesAudio.event(e,round.player);
+    if(e.type==='radar-on')feedback('声音雷达已开启','info');
+    if(e.type==='supply-hint')feedback(e.message,'info');
+    if(e.type==='lab-prize')feedback('抽屉里获得了'+(labels[e.action]||'道具'),'info');
     if(e.type==='workshop-ultimate'){scene.playWorkshopUltimate?.(e);continue;}
     if(e.type==='interaction-rejected'){interactionFailed(e.method);continue;}
     const notice=referenceNotice(e,role);if(notice)feedback(notice.text,notice.kind);
@@ -339,7 +366,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     if(workshopActive&&!workshopHUD)workshopHUD=createWorkshopHUD(ui,castWorkshop);
     workshopHUD?.update(s);
     still=Boolean(s.player.still);submerged=Boolean(s.player.hiddenInShadow);
-    scene.setGameplay(s);
+    scene.setGameplay(forScene(s));
     lastHover=canvas.dataset.interaction;
     playChairSound(s.player.seated);
     const p=s.player,teacher=s.role==='teacher';
@@ -385,7 +412,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     const drawer=s.drawer,carrying=drawer.drawnSlot!==null,target=scene.getInteraction?.(),hover=target?.kind==='item'?target.slot:null;
     if(s.rescue?.id!=null&&(target?.kind!=='rescue'||target.id!==s.rescue.id))round.setRescue(null);
     if(s.exam?.using&&(s.exam.copyTarget!=null?(target?.kind!=='exam-copy'||target.id!==s.exam.copyTarget):s.exam.mode==='paper'&&target?.kind!=='exam-question'))round.setExamUse?.(null);
-    if(s.fixtureUse&&(s.fixtureUse.id==='radio'?target?.kind!=='radio':s.fixtureUse.id.startsWith('sweep-')?target?.kind!=='ground-item'||'sweep-'+target.id!==s.fixtureUse.id:!['vending','clean-bin'].includes(target?.kind)||target.id!==s.fixtureUse.id))round.setFixtureUse?.(null);
+    if(s.fixtureUse&&(s.fixtureUse.id==='radio'?target?.kind!=='radio':s.fixtureUse.id.startsWith('sweep-')?target?.kind!=='ground-item'||'sweep-'+target.id!==s.fixtureUse.id:!['vending','clean-bin','dorm-light'].includes(target?.kind)||target.id!==s.fixtureUse.id))round.setFixtureUse?.(null);
     field(data,'bellPrompt',String(target?.kind==='bell'));
     field(data,'examReading',String(s.exam?.mode==='card'));
     field(data,'drawerOpen',String(drawer.open));
@@ -393,9 +420,11 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     field(data,'carrying',String(carrying));
     const lockerLabel=target?.kind==='locker'?(target.role==='teacher'?(s.workshop?'变身两面宿傩':'变身男老师'):target.role==='student'?'变身学生':''):'';
     const lift=liftPrompt(s,target);
+    const device=supplyIntent(s);
     const openIntent=lockerLabel?{label:lockerLabel}:interactionIntent(s,target,'E'),closeIntent=interactionIntent(s,target,'Q');
-    const closeLabel=isCloseIntent(closeIntent)?closeIntent.label:'';
-    session.setActionLabels?.(target?.kind==='bell'?{label:'打铃'}:lift||openIntent,s.elevator?.selectedMap?{label:'取消'}:closeIntent);
+    const closeLabel=device?'':isCloseIntent(closeIntent)?closeIntent.label:'';
+    if(device)session.setActionLabels?.({label:device.use||'交互'},{label:device.back});
+    else session.setActionLabels?.(target?.kind==='bell'?{label:'打铃'}:lift||openIntent,s.elevator?.selectedMap?{label:'取消'}:closeIntent);
     let actionText='';
     if(target?.kind==='computer'){
       if(!p.computerActive)actionText=session.touch?'使用电脑':'E 使用电脑';
@@ -406,6 +435,9 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     else if(target?.kind==='radio'&&!openIntent&&!closeIntent)actionText=s.radio?'播音中':'';
     else if(lockerLabel)actionText=session.touch?lockerLabel:keyLabel(controls.keys.interact)+' '+lockerLabel;
     else if(s.surveillance?.viewing!=null)actionText='Q 关闭监控';
+    else if(target?.kind==='radar'&&!openIntent){
+      actionText=s.radar?.active?'声音雷达运行中':s.radar?.nextPercent!=null?'捣蛋进度达到 '+s.radar.nextPercent+'% 可启用':'本局陷阱次数已用完';
+    }
     else if(target?.kind==='surveillance'&&!openIntent){const info=s.surveillance;actionText=info?.nextPercent!=null?'捣蛋进度达到 '+info.nextPercent+'% 可启用':'本局陷阱次数已用完';}
     else if(p.captivity==='stunned'||p.stunLeft>0)actionText='';
     else if(p.captivity==='bound')actionText=p.bubble?.blowing?'松手吹出泡泡':'按住左键吹泡泡';
@@ -430,12 +462,17 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     else if(s.selected==='foodWaste'&&drawer.drawnSlot!=null)actionText='对准马桶';
     else if(drawer.drawnSlot!=null&&drawer.canReturn===false)actionText=drawer.source?.meal!=null?'低头按住左键食用':'Q 放下物品';
     else if(p.burpReadyLeft>0)actionText='左键 打嗝 · '+Math.ceil(p.burpReadyLeft);
-    lastPrompt=openIntent;
+    if(device)actionText=device.text;
+    else if(s.holding&&drawer.drawnSlot!=null&&SUPPLIES[s.selected]?.food&&!p.eating){
+      actionText=SUPPLIES[s.selected].liquid?'再低头一点就能喝了':'再低头一点就能吃了';
+    }
+    else if(drawer.drawnSlot!=null&&!openIntent&&s.selected==='tongs'&&s.supply?.clawAim!=null)actionText='左键 夹住同学';
+    lastPrompt=device?null:openIntent;
     if(hintUntil>performance.now())actionText=interactionHint;
     // The pads already show the action. Keep the full verb and hold cue at the reticle.
     if(session.touch)actionText=actionText.replace(/按住 [EQ] /g,'按住').replace(/\b[EQ] /g,'').replace(/按住左键 */g,'按住').replace(/左键 */g,'');
     if(!session.touch)actionText=actionText.replace(/左键/g,keyLabel(controls.keys.use));
-    text($('#drawer-hint'),'');
+    text($('#drawer-hint'),supplyStatusText(s));
     renderUseProgress(s);
     field(canvas.dataset,'carriedItem',carrying?drawer.slots[drawer.drawnSlot]?.action||'':'');
     field($('#crosshair'),'hidden',Boolean(p.caught||s.paused));session.update(s,round);referenceHUD.update(s,actionText,closeLabel);
@@ -443,16 +480,16 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
   function renderUseProgress(s){
     const ring=$('#use-progress'),rescuing=s.rescue?.id!=null,bubble=s.player.bubble,blowing=Boolean(bubble?.blowing),plunging=s.player.mapActivity?.kind==='plunge',door=s.interaction?.kind==='rear-door',cycles=Number(bubble?.cycles)||0;
     const writing=s.role==='teacher'&&s.teacher.writing;
-    const progress=s.fixtureUse?s.fixtureUse.progress:writing?s.teacher.writeProgress:s.exam?.using?s.exam.progress:plunging?s.player.mapActivity.progress:blowing?(bubble.kind==='orange'&&cycles>=4?1:cycles-Math.floor(cycles)):door?s.interaction.progress:rescuing?s.rescue.progress:s.actionProgress;
-    const visible=!s.paused&&(s.fixtureUse||writing||s.exam?.using||plunging||blowing||door||rescuing||s.selected!=='pen'&&s.drawer.drawnSlot!==null&&!s.player.caught&&(s.holding||s.actionProgress>0));
+    const progress=s.flight?s.flight.progress:s.fixtureUse?s.fixtureUse.progress:writing?s.teacher.writeProgress:s.exam?.using?s.exam.progress:plunging?s.player.mapActivity.progress:blowing?(bubble.kind==='orange'&&cycles>=4?1:cycles-Math.floor(cycles)):door?s.interaction.progress:rescuing?s.rescue.progress:s.actionProgress;
+    const visible=!s.paused&&(s.flight?.progress>0||s.fixtureUse||writing||s.exam?.using||plunging||blowing||door||rescuing||s.selected!=='pen'&&s.drawer.drawnSlot!==null&&!s.player.caught&&(s.holding||s.actionProgress>0));
     // The ring is sampled on every frame, including when there is no
     // interaction. Do not invalidate selectors or recreate accessibility
     // attributes unless the corresponding visible state actually changed.
     field(ring,'hidden',!visible);
-    field(ring.dataset,'active',String(Boolean(s.fixtureUse)||writing||s.holding));
+    field(ring.dataset,'active',String(Boolean(s.fixtureUse)||s.flight?.progress>0||writing||s.holding));
     field(ring.dataset,'cycles',String(Math.floor(cycles)));
     attribute(ring,'aria-valuenow',Math.round(clamp(progress,0,1)*100));
-    attribute(ring,'aria-label',writing?'写板书进度':plunging?'疏通进度':blowing?'吹泡泡':door?'开门进度':rescuing?'解救进度':s.fixtureUse?.id.startsWith('sweep-')?'清扫进度':s.fixtureUse?'按住按钮':'物品使用进度');
+    attribute(ring,'aria-label',s.flight?'无人机操作进度':writing?'写板书进度':plunging?'疏通进度':blowing?'吹泡泡':door?'开门进度':rescuing?'解救进度':s.fixtureUse?.id.startsWith('sweep-')?'清扫进度':s.fixtureUse?'按住按钮':'物品使用进度');
     field(ring.dataset,'charged','false');
     const size=(blowing?54+Math.min(bubble?.kind==='orange'?4:5,Math.floor(cycles))*13:54)+'px';
     field(ring.style,'width',size);
@@ -468,16 +505,29 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     // Capture/binding can turn the authoritative player without mouse input.
     // Derive movement from that same heading, including the first rescued frame.
     if(still||picker?.open)return;
-    yaw=round.player.yaw||0;pitch=round.player.pitch||0;
+    const flight=flightView(),heading=flight||round.player;
+    yaw=heading.yaw||0;pitch=heading.pitch||0;
     const touch=session.axes();computerStick(touch.side,touch.forward);
     let side=touch.side+(keys.has('right')?1:0)-(keys.has('left')?1:0),forward=touch.forward+(keys.has('forward')?1:0)-(keys.has('back')?1:0);if(computerStation!=null||session.computer||session.modal||resultDialog.open||round.paused)side=forward=0;const len=Math.hypot(side,forward)||1;side/=len;forward/=len;
     round.setMovement(Math.sin(yaw)*forward-Math.cos(yaw)*side,Math.cos(yaw)*forward+Math.sin(yaw)*side);if(!keys.has('crawl'))waitForCrawlRelease=false;
+    if(flight){
+      const lift=(touchUp||keys.has('jump')?1:0)-(touchDown||keys.has('crawl')||keys.has('lowerDrone')?1:0);
+      const op=round.paused||session.modal?'level':lift>0?'up':lift<0?'down':'level';
+      if(lastLift!==op){lastLift=op;round.controlSupply(op);}
+      return;
+    }
     setPosture(touch.crawl||!waitForCrawlRelease&&keys.has('crawl'));
   }
   function frame(now){
     // The rules already substep at 60 Hz. Preserve ordinary slow-frame time;
     // only a long foreground stall is bounded to avoid an unbounded catch-up.
     if(!active)return;raf=requestAnimationFrame(frame);const dt=Math.min(.25,Math.max(0,(now-last)/1000||0));last=now;movement();const s=round.step(dt);
+    if((s.flight?.id??null)!==pilotId){
+      pilotId=s.flight?.id??null;
+      touchUp=touchDown=aiming=false;lastLift='level';session.clearCrawl?.();
+      keys.delete('jump');keys.delete('crawl');keys.delete('lowerDrone');inputs.clear();resetDrawerLook();
+      heldInteraction=null;centerMove=null;lastHud=-Infinity;
+    }
     if(s.player.still&&!still){
       keys.clear();inputs.clear();physicalKeys.clear();centerMove=null;resetDrawerLook();copyingExam=sweeping=false;
       audio.eating?.(null);
@@ -487,10 +537,12 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
 
     const using=inputs.size>0&&s.holding&&!s.paused&&s.status==='playing'&&!isEnergy(s.selected);
     const eatingSeconds=using&&s.player.eating?Math.min(s.actionProgress*INTERACTION_SECONDS,Math.max(0,now-usePressedAt)/1000):null;
-    audio.eating?.(eatingSeconds,using);
+    radarTick(s);suppliesAudio.update(s,using);
+    if(suppliesAudio.customBite(s.selected))audio.eating?.(null);
+    else audio.eating?.(eatingSeconds,using);
     const hallMessage=hallNotice(s);if(hallMessage)feedback(hallMessage,'info');
     playFootsteps(s);
-    if(now-lastHud>80||canvas.dataset.interaction!==lastHover){lastHud=now;render(s);}else{renderUseProgress(s);scene.setGameplay(liftSelection.view(s));}
+    if(now-lastHud>80||canvas.dataset.interaction!==lastHover){lastHud=now;render(s);}else{renderUseProgress(s);scene.setGameplay(forScene(liftSelection.view(s)));}
     if(s.stage==='gathering'&&s.status==='playing'&&finished){
       if(!round.network&&s.role==='teacher')chooseRole('student');
       keys.clear();inputs.clear();finished=false;continued=false;if(resultDialog.open)resultDialog.close();session.reset();teacherFootsteps.reset();render(round.snapshot());canvas.focus({preventScroll:true});lock();
@@ -499,6 +551,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     }
   }
   function start(nextOptions){
+    suppliesAudio.stop();
     wheel.cancel();waitForCrawlRelease=false;
     liftSelection.clear();
     picker?.reset();
@@ -515,13 +568,14 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     queuedBell=null;lastPrompt=null;hintUntil=0;hallNotice=createHallNotice();active=true;finished=false;continued=false;lastFriends='';lastTeacher=null;lastSeated=null;document.body.classList.add('playing');ui.hidden=false;$('#menu').inert=true;$('#menu').setAttribute('aria-hidden','true');
     $('#speech').hidden=true;roundNotices.reset();
     $('#student-controls').hidden=round.snapshot().role==='teacher';$('#teacher-controls').hidden=round.snapshot().role!=='teacher';
-    audio.gameplay=true;audio.apply();audio.start();render(round.snapshot());last=performance.now();raf=requestAnimationFrame(frame);canvas.focus({preventScroll:true});lock();
+    audio.gameplay=true;audio.apply();audio.start();suppliesAudio.warm();render(round.snapshot());last=performance.now();raf=requestAnimationFrame(frame);canvas.focus({preventScroll:true});lock();
   }
   function exit(){
+    suppliesAudio.stop();
     liftSelection.clear();
     queuedBell=null;
     workshopHUD?.dispose();workshopHUD=null;workshopActive=still=submerged=false;
-    active=false;picker?.reset();release();stopMovement();unlock();session.reset();if(round.network){round.leave();externalRound=null;}cancelAnimationFrame(raf);roundNotices.reset();if(pauseDialog.open)pauseDialog.close();if(resultDialog.open)resultDialog.close();
+    radarTick(null);active=false;picker?.reset();release();stopMovement();unlock();session.reset();if(round.network){round.leave();externalRound=null;}cancelAnimationFrame(raf);roundNotices.reset();if(pauseDialog.open)pauseDialog.close();if(resultDialog.open)resultDialog.close();
     audio.gameplay=false;audio.apply();vision?.update(null);scene.setGameplay(null);ui.hidden=true;document.body.classList.remove('playing');$('#menu').inert=false;$('#menu').removeAttribute('aria-hidden');onExit?.();
   }
   function pause(value=true){if(!active||finished||picker?.open)return;release();stopMovement();round.pause(value);if(value){unlock();if(!pauseDialog.open)pauseDialog.showModal();}else{if(pauseDialog.open)pauseDialog.close();}render(round.snapshot());if(!value)lock();}
@@ -533,7 +587,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     inputs.delete('touch');
     if(inputs.size||!active||finished)return;
     const state=round.snapshot();
-    audio.eating?.(null);
+    suppliesAudio.interrupt();audio.eating?.(null);
     if(sweeping||state.fixtureUse?.id.startsWith('sweep-'))round.setFixtureUse(null);
     sweeping=false;
     if(copyingExam||state.exam?.copyTarget!=null)round.setExamCopy?.(null);
@@ -561,12 +615,21 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
   }
   function hold(id,value){
     if(!value&&inputs.delete(id)){
-      if(!inputs.size){audio.eating?.(null);round.releaseUse();}
+      if(!inputs.size){suppliesAudio.interrupt();audio.eating?.(null);round.releaseUse();}
       render(round.snapshot());return;
     }
     if(!canInput())return;
     const state=round.snapshot();
     const copy=scene.getInteraction?.();
+    if(state.flight||state.player.clampedBy!=null)return;
+    if(state.drawer?.drawnSlot!=null&&isSupply(state.selected)){
+      if(!value)return;
+      if(round.hold(true)){
+        if(!inputs.size)usePressedAt=performance.now();
+        inputs.add(id);
+      }else if(state.selected==='tongs')feedback('靠近并对准同学，再夹取','info');
+      processEvents();render(round.snapshot());return;
+    }
     if(value&&liftKey(copy))return pressLift(state,copy);
     if((state.lobbyRole||state.role)==='teacher'){if(value)round.throwChalk();processEvents();render(round.snapshot());return;}
     const monitor=copy?.kind==='computer'?copy:scene.getAimedComputer?.();
@@ -623,6 +686,13 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
   function take(){
     if(!canInput())return;
     const s=round.snapshot(),target=scene.getInteraction?.();
+    if(s.flight){
+      const accepted=round.controlSupply('use');
+      if(accepted)heldInteraction='flight';
+      return accepted;
+    }
+    if(s.player.clampId!=null)return round.controlSupply('release');
+    if(s.player.clampedBy!=null)return false;
     if(target?.kind==='computer')return computerClick(true,target);
     if(computerStation!=null||session.computer)return;
     lock();
@@ -640,6 +710,11 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     return applyIntent('E',s,target??null);
   }
   function putBack(){
+    if(!canInput())return;
+    if(inFlight()){endInteraction();return round.controlSupply('exit');}
+    const p=round.player;
+    if(p._clampedBy!=null||p.clampedBy!=null||p._clampId!=null||p.clampId!=null)
+      return round.controlSupply('release');
     if(computerStation!=null||session.computer)return leaveComputer();
     if(canInput()&&liftSelection.clear()){
       render(round.snapshot());return true;
@@ -647,7 +722,10 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     return applyIntent('Q');
   }
   const heldInput=bindHeldUseInput({canvas,document,window,canInput:()=>!wheel.visible&&canInput()&&controls.keys.use==='Mouse0',onHold:value=>hold('pointer',value),onRelease:release,onLock:lock});
-  canvas.addEventListener('contextmenu',e=>e.preventDefault());canvas.addEventListener('pointerdown',e=>{if(e.button===2&&canInput()){const s=round.snapshot();if((s.stage==='gathering'?s.lobbyRole||s.role:s.role)==='teacher'&&controls.keys.skill==='Mouse2'){round.teacherSkill?.();processEvents();render(round.snapshot());return;}release();dragLook=true;dragX=e.clientX;dragY=e.clientY;}});window.addEventListener('pointerup',e=>{if(e.button===2)dragLook=false;});
+  canvas.addEventListener('contextmenu',e=>e.preventDefault());canvas.addEventListener('pointerdown',e=>{if(e.button===2&&canInput()){const s=round.snapshot();
+    if(hasTube(s)){aiming=true;render(s);return;}
+if((s.stage==='gathering'?s.lobbyRole||s.role:s.role)==='teacher'&&controls.keys.skill==='Mouse2'){round.teacherSkill?.();processEvents();render(round.snapshot());return;}release();dragLook=true;dragX=e.clientX;dragY=e.clientY;}});window.addEventListener('pointerup',e=>{if(e.button===2){dragLook=false;aiming=false;}});
+  canvas.addEventListener('pointercancel',()=>{aiming=false;});
   document.addEventListener('mousemove',e=>{if(wheel.move(e)||!canInput()||(!dragLook&&document.pointerLockElement!==canvas))return;const locked=document.pointerLockElement===canvas,dx=locked?e.movementX:e.clientX-dragX,dy=locked?e.movementY:e.clientY-dragY;dragX=e.clientX;dragY=e.clientY;look(dx,dy);});
   document.addEventListener('pointerlockchange',()=>{document.body.classList.toggle('mouse-locked',document.pointerLockElement===canvas);});
   $('#pause-game').addEventListener('click',()=>pause());$('#resume-game').addEventListener('click',()=>pause(false));
@@ -657,7 +735,9 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
   pauseDialog.addEventListener('cancel',e=>{e.preventDefault();pause(false);});resultDialog.addEventListener('cancel',e=>{e.preventDefault();exit();});
   document.addEventListener('keydown',e=>{
     if(!active||picker?.open||pauseDialog.open||resultDialog.open||session.modal||document.querySelector('#settings-dialog')?.open)return;
-    const action=actionForCode(e.code,controls);
+    // Ctrl descends only during a flight. Keep the crawl key as an
+    // alternative for browsers that reserve Ctrl + movement shortcuts.
+    const action=actionForCode(e.code,controls)||(inFlight()&&/^Control(Left|Right)$/.test(e.code)?'lowerDrone':null);
     if(wheel.key(e,action)){e.preventDefault();return;}
     if(e.code===gestureKey(controls.keys,workshopActive)&&!session.computer&&computerStation==null){
       e.preventDefault();if(!e.repeat)openGestures(e.code);return;
@@ -681,7 +761,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
       else if(e.code==='Enter'||e.code==='NumpadEnter'||action==='use'||action==='interact')computerClick(true);
       return;
     }
-    if(action){e.preventDefault();if(e.repeat)return;physicalKeys.set(e.code,action);keys.add(action);if(action==='crawl'&&round.snapshot().player.onBed){if(canInput())round.setBedLying(!round.player.lying);}else if(action==='skill'){if(canInput()&&round.snapshot().role==='teacher')round.teacherSkill?.();}else if(action==='jump')jumpOrStand();else if(action==='interact')take();else if(action==='return')putBack();else if(action==='use'){lock();hold('keyboard',true);}}
+    if(action){e.preventDefault();if(e.repeat)return;physicalKeys.set(e.code,action);keys.add(action);if(action==='crawl'&&!inFlight()&&round.snapshot().player.onBed){if(canInput())round.setBedLying(!round.player.lying);}else if(action==='skill'){if(canInput()&&round.snapshot().role==='teacher')round.teacherSkill?.();}else if(action==='jump')jumpOrStand();else if(action==='interact')take();else if(action==='return')putBack();else if(action==='use'){lock();hold('keyboard',true);}}
   });
   document.addEventListener('keyup',e=>{if(wheel.release(e.code)){e.preventDefault();return;}const action=physicalKeys.get(e.code)||actionForCode(e.code,controls);physicalKeys.delete(e.code);if(![...physicalKeys.values()].includes(action))keys.delete(action);if(action==='crawl')setPosture(keys.has('crawl'));if(action==='use')hold('keyboard',false);if(action==='interact'&&!keys.has('interact'))endInteraction();});
   window.addEventListener('blur',()=>{

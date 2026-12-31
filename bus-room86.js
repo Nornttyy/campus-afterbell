@@ -1,4 +1,5 @@
-import {BELL_FACE,startBellPosition} from './start-bell431.js?v=campus-431&rev=438';
+import {mountBell} from './bell-hardware439.js?v=campus-439&rev=439';
+import {BELL_FACE,startBellPosition} from './start-bell431.js?v=campus-431&rev=439';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 // Ground-floor excursion stop. The driver's partition, stair opening and each
 // seat originate from the same measurements used by both room authorities.
@@ -322,13 +323,9 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   liftDock.position.set(END_ORIGIN.x,0,END_ORIGIN.z+BUS_LIFT_OFFSET);
   liftDock.rotation.y=Math.PI;stop.add(liftDock);
   const mount=startBellPosition('bus');
-  if(schoolBell){
-   bell=schoolBell.clone(true);bell.position.set(mount.x,0,mount.z);bell.visible=true;stop.add(bell);
-   bellCap=bell.getObjectByName('school-start-button');
-  }else{
-   bell=R(red,mount.x+.045,BELL_FACE.y,mount.z,.13,.37,.37,.067,stop);
-   B(cream,mount.x-.025,BELL_FACE.y,mount.z,.12,.48,.48);
-  }
+  bell=schoolBell?.clone(true)??new T.Group();
+  bellCap=schoolBell?bell.getObjectByName('school-start-button'):mountBell(bell,BELL_FACE.y);
+  bell.position.set(mount.x,0,mount.z);bell.visible=true;stop.add(bell);
   bell.traverse(o=>{if(o.isMesh)o.userData.animated=true;});
   if(roleLocker){const locker=roleLocker.clone(true);locker.position.set(12.08,0,BUS.lockerZ+.44);
    stop.add(locker);locker.traverse(o=>{if(o.isMesh)o.userData.animated=true;});lockers.push({id:'role',object:locker});

@@ -1,13 +1,13 @@
 import {chalkStaminaCost,canThrowWithStamina} from './round-settings55.js?v=campus-271&rev=309';
-import {deploySurveillance,viewSurveillance,closeSurveillance} from './surveillance54.js?v=campus-334&rev=438';
-import {ClassroomRound,chalkHit} from './classroom-rules.js?v=campus-337&rev=438';
+import {enableRadar,recordNoise,deploySurveillance,viewSurveillance,closeSurveillance} from './surveillance54.js?v=campus-334&rev=439';
+import {ClassroomRound,chalkHit} from './classroom-rules.js?v=campus-337&rev=439';
 import {teacherViewHeight} from './camera-height58.js?v=campus-83&rev=372';
-import {DETENTION,teacherSpawnFor,TEACHER_SPAWN,BOARD,mapKind,OFFICE_CHAIR,clearWallSegment,actorFloorHeight} from './classroom-layout.js?v=campus-334&rev=438';
+import {DETENTION,teacherSpawnFor,TEACHER_SPAWN,BOARD,mapKind,OFFICE_CHAIR,clearWallSegment,actorFloorHeight} from './classroom-layout.js?v=campus-334&rev=439';
 // Shared with the AI teacher: a visible projectile must hit before it can stun.
-export {chalkHit,segmentBox} from './classroom-rules.js?v=campus-337&rev=438';
+export {chalkHit,segmentBox} from './classroom-rules.js?v=campus-337&rev=439';
 import {PLAYGROUND_BOARD} from './playground-layout70.js?v=campus-299&rev=429';
 import {BOARD_SECONDS} from './board-lesson93.js?v=campus-93&rev=196';
-import {castTeacherAttack} from './teacher-attacks129.js?v=campus-334&rev=438';
+import {castTeacherAttack} from './teacher-attacks129.js?v=campus-334&rev=439';
 export class TeacherRound extends ClassroomRound{
   reset(seed){
     super.reset(seed);
@@ -37,6 +37,7 @@ export class TeacherRound extends ClassroomRound{
     s.students=s.students.map(p=>({...p,chalked:this.elapsed<(this.students[p.id]._chalkUntil||0)}));
     return s;
   }
+  enableRadar(){return enableRadar(this);}
   deploySurveillance(id){return deploySurveillance(this,id);}
   viewSurveillance(id){return viewSurveillance(this,id);}
   closeSurveillance(){return closeSurveillance(this);}
@@ -46,7 +47,7 @@ export class TeacherRound extends ClassroomRound{
   toggleDrawer(){return false;} toggleBook(){return false;} takeSlot(){return false;}
   returnItem(){return false;} interact(seatId=null){if(this.player.seated)return super.interact(seatId);return typeof seatId==='string'&&seatId.endsWith('chair')?this.sitOfficeChair(seatId):false;} startComputer(){return false;}
   _perceive(){} // The human observes. No evidence meter, memory-based aim or auto-capture.
-  _hear(){} // Sound cues stay spatial; they must not reveal hidden identity to the UI.
+  _hear(actor){recordNoise(this,actor);}
   teacherSkill(){
     if(this.stage!=='class'||this._restrained(this.player))return false;
     return castTeacherAttack(this,this.player,this.teacher.variant==='doubao'?'vertical':'eraser');
@@ -68,7 +69,7 @@ export class TeacherRound extends ClassroomRound{
     const rayRange=Math.hypot(range,teacherViewHeight(p));
     const b={x:a.x+Math.sin(p.yaw)*cp*rayRange,y:a.y-Math.sin(p.pitch)*rayRange,z:a.z+Math.cos(p.yaw)*cp*rayRange};
     const hit=chalkHit(a,b,this.students,this.books,this.map,this.layout);
-    if(hit?.kind!=='student'||Math.hypot(this.students[hit.id].x-p.x,this.students[hit.id].z-p.z)>range+.24)return null;
+    if(hit?.kind!=='student'||this.students[hit.id].invisible||Math.hypot(this.students[hit.id].x-p.x,this.students[hit.id].z-p.z)>range+.24)return null;
     if(!clearWallSegment(a,this.students[hit.id],this.layout))return null;
     // Opaque smoke masks the intervening part of the ray, not the whole room.
     const end={x:a.x+(b.x-a.x)*hit.t,y:a.y+(b.y-a.y)*hit.t,z:a.z+(b.z-a.z)*hit.t};

@@ -49,6 +49,21 @@ const shadows=varyings+`
  }
 `;
 
+// Half extents in the unscaled prop mesh. Cylinders use an XZ radius.
+// Slender or asymmetric tools receive the finger shadows alone, so empty
+// space between the handles cannot darken the hand.
+const gripBounds={
+ smoke:[.043,.079,.043,1],flash:[.045,.085,.045,1],drink:[.033,.053,.033,1],
+ burger:[.059,.034,.059,1],lunch:[.106,.025,.076,0],ink:[.037,.046,.037,1],
+ chips:[.059,.079,.026,0],noodles:[.058,.078,.016,0],snack:[.06,.10,.01,0],
+ gum:[.061,.024,.008,0],phone:[.054,.101,.009,0],plunger:[.018,.32,.018,1],
+ drone:[.035,.061,.019,0],fakeBell:[.072,.08,.009,0],blowpipe:[.016,.144,.016,1],
+ coconutPowder:[.046,.051,.046,1],dragonFruit:[.047,.055,.047,1],
+ invisibility:[.035,.075,.035,1],shrink:[.035,.075,.035,1],
+ steamedBun:[.057,.034,.057,1],cakeSlice:[.042,.038,.048,0],
+ friedChicken:[.061,.043,.061,1],fries:[.063,.066,.029,0],
+ tongs:null,drumstick:null,banana:null,bananaPeel:null
+};
 export function useViewHandShadows(mesh,teacher){
  const pads=fitPads(mesh);
  const centers=pads.map(()=>new Vector3());
@@ -62,7 +77,7 @@ export function useViewHandShadows(mesh,teacher){
   }
   gripShape.set(0,0,0,0);
   for(const {prop,shape} of contacts){
-   if(!prop.visible)continue;
+   if(!prop.visible||!prop.parent)continue;
    gripShape.copy(shape);
    toGrip.copy(prop.matrixWorld).invert().multiply(mesh.matrixWorld);
    break;
@@ -149,6 +164,8 @@ export function useViewHandShadows(mesh,teacher){
   const tips=[pads[2],pads[5],pads[8],pads[11]];
   const atEye=tips.map(()=>new Vector3());
   function shade(source){
+   // HUD-style displays, printed text and emitters use unlit materials.
+   if(!source.isMeshStandardMaterial&&!source.isMeshPhongMaterial)return source;
    const held=source.clone();
    held.customProgramCacheKey=()=>source.customProgramCacheKey()+'-finger-contact';
    // A corridor start clones the geometry before the inventory finishes
@@ -183,16 +200,15 @@ export function useViewHandShadows(mesh,teacher){
    };
    return held;
   }
-  function bind(prop,shape){
-   contacts.push({prop,shape});
+  function bind(kind,prop){
+   if(!prop||!Object.hasOwn(gripBounds,kind))return;
+   const bounds=gripBounds[kind];
+   if(bounds)contacts.push({prop,shape:new Vector4(...bounds)});
    prop.traverse(part=>{
     if(part.isMesh)part.material=Array.isArray(part.material)?part.material.map(shade):shade(part.material);
    });
   }
-  bind(props.smoke,new Vector4(.043,.079,.043,1));
-  bind(props.flash,new Vector4(.045,.085,.045,1));
-  bind(props.drink,new Vector4(.033,.053,.033,1));
-  bind(props.burger,new Vector4(.059,.034,.059,1));
-  bind(props.lunch,new Vector4(.106,.025,.076,0));
+  for(const kind of Object.keys(props))bind(kind,props[kind]);
+  return bind;
  };
 }

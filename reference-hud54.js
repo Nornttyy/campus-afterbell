@@ -1,7 +1,7 @@
 import {field,text as setText} from './hud-write337.js?v=campus-337&rev=337';
-import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=438';
+import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=439';
 import {computerControls} from './computer-rules55.js?v=campus-287&rev=390';
-import {attacks} from './teacher-attacks129.js?v=campus-334&rev=438';
+import {attacks} from './teacher-attacks129.js?v=campus-334&rev=439';
 import {readControls,keyLabel,gestureKey} from './control-settings64.js?v=campus-249&rev=436';
 // Presentation consumes authoritative scores; names and points are never
 // invented from an animation or inferred from the number of eaten objects.
@@ -9,7 +9,7 @@ export function hud54Model(s){
  const rows=(s.leaderboard||[]).filter(p=>Number.isFinite(p.points)&&p.points>=0).map(p=>({id:p.id,name:String(p.name||'同学'),points:p.points,caught:!!p.caught,isSelf:!!p.isSelf})).sort((a,b)=>b.points-a.points||a.id-b.id);
  return {rows,score:s.score,target:s.target,caught:s.caughtCount,total:s.teamSize,winner:s.status==='won'?'学生':'老师',reason:s.status==='won'?'捣蛋度已满':s.resultReason==='timeout'?'下课时间到':s.resultReason==='teacher-left'?'老师已离开':'所有学生已抓捕',teacherName:s.teacher?.name||'老师'};
 }
-import {heldUseLabel} from './round-guide287.js?v=campus-334&rev=438';
+import {heldUseLabel} from './round-guide287.js?v=campus-334&rev=439';
 export {heldUseLabel};
 export function createReferenceHUD({document:doc=globalThis.document,root,bindings=readControls,touchMode=()=>false}){
  if(!doc?.createElement||!root?.append)return {update(){},finish(){},dispose(){}};
@@ -111,13 +111,17 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
     setText(timer,remaining>0?remaining:'');
    }
    const closing=!!closeLabel;
-   const heldKey=JSON.stringify([closing,pc?.app,pcKeys?.primary,s.drawer.canReturn,s.drawer.source?.meal,s.drawer.source?.pot,s.drawer.open,carrying,reading,s.selected,p.penWriting,p.caught,p.seated,p.officeChair,s.paused,s.stage,s.teacher?.variant,s.role,s.map,p.crouched,p.onBed,p.lying,p.broomHook,s.exam?.mode,s.teacher?.carriedId,mobile,key,bound,p.bubble?.blowing,p.stunLeft>0,wheelKey]);
+   const heldKey=JSON.stringify([!!s.flight,s.flight?.target?.label,p.clampId,p.clampedBy,closing,pc?.app,pcKeys?.primary,s.drawer.canReturn,s.drawer.source?.meal,s.drawer.source?.pot,s.drawer.open,carrying,reading,s.selected,p.penWriting,p.caught,p.seated,p.officeChair,s.paused,s.stage,s.teacher?.variant,s.role,s.map,p.crouched,p.onBed,p.lying,p.broomHook,s.exam?.mode,s.teacher?.carriedId,mobile,key,bound,p.bubble?.blowing,p.stunLeft>0,wheelKey]);
    if(heldKey!==lastHeld){
     lastHeld=heldKey;held.replaceChildren();
     held.hidden=(p.caught&&!bound)||s.paused||p.stunLeft>0;
     if(!held.hidden){
      const use=keyLabel(key.use),back=keyLabel(key.return),interact=keyLabel(key.interact);
-     if(bound){
+     if(s.flight){
+      held.append(keyLine(interact,s.flight.target?.label||'救援'),keyLine(keyLabel(key.jump),'上升'),keyLine('CTRL / '+keyLabel(key.crawl),'下降'),keyLine(back,'退出'));
+     }else if(p.clampedBy!=null||p.clampId!=null){
+      held.append(keyLine(back,p.clampedBy!=null?'挣脱':'松开'));
+     }else if(bound){
       held.append(keyLine(use,p.bubble?.blowing?'松手吹出':'吹气'));
      }else if(pc){
       if(!mobile){
@@ -145,7 +149,10 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
        const canReturn=reading||s.drawer.canReturn!==false&&(p.seated||s.drawer.source?.meal!=null||s.drawer.source?.pot!=null);
        if(!closing)held.append(keyLine(back,canReturn?'放回':'放下'));
        if(pen&&!p.officeChair)held.append(keyLine(interact,p.penWriting?'转笔':'写字'));
-       else if(!pen&&!reading)held.append(keyLine(use,heldUseLabel(s.selected)));
+       else if(!pen&&!reading){
+        if(s.selected==='blowpipe')held.append(keyLine(keyLabel('Mouse2'),'瞄准'));
+        held.append(keyLine(use,heldUseLabel(s.selected)));
+       }
       }
       if(p.onBed)held.append(keyLine(keyLabel(key.crawl),p.lying?'坐起':'躺下'));
       if(p.seated)held.append(keyLine(keyLabel(key.jump),p.onBed?'下床':'起身'));

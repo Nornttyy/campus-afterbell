@@ -59,6 +59,7 @@ function brickStep(s,t){
    if(y+B.r<=top||y-B.r>=top+B.h||dy>=dx){s.vy=-s.vy;s.y=y;}
    else{s.vx=-s.vx;s.x=x;}
    s.rows[j]&=~(1<<i);s.score++;
+   (s.rewardRows??=[]).push(j);
    if(--s.remaining===0){s.alive=false;s.phase='won';}
    return;
   }
@@ -130,6 +131,7 @@ function drop(s){
   s.rows[s.y+dy]=cells.join('');
  }
  const kept=s.rows.filter(row=>row.includes('0')),lines=ROWS-kept.length;
+ s.lockedPieces=(s.lockedPieces||0)+1;
  s.rows=[...Array(lines).fill(EMPTY),...kept];s.lines+=lines;s.earned+=lines;
  s.score+=[0,100,300,500,800][lines];spawn(s);return false;
 }

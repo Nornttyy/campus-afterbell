@@ -1,8 +1,18 @@
+import {isDrink} from './supply-list439.js?v=campus-439&rev=439';
 import {Box3,Color,Matrix4,DodecahedronGeometry,DynamicDrawUsage,InstancedMesh,MeshLambertMaterial,Object3D,Vector3} from './vendor/three.module.js';
 
 // Only consumable food. A gum bubble, a plate being tipped into the pot,
 // an energy orb and an empty wrapper each have their own behaviour.
 const palette={
+ dragonFruit:[0xe61568,0xf75696,0xffcedf],
+ coconutPowder:[0x251a12,0x644133,0x322326],
+ steamedBun:[0xf6dab8,0xe9c9a6,0xfff1df],
+ cakeSlice:[0xf9d481,0xfee3d3,0xda3847],
+ drumstick:[0xb1541d,0xfabe62,0xe88730],
+ fries:[0xf5b133,0xfde38f,0xdb8c21],
+ friedChicken:[0xe78323,0x923e19,0xffba56],
+ invisibility:[0x56c3e4,0x7df5fa,0xd1faff],
+ shrink:[0x9760ef,0xdba3ff,0xe2c6fc],
  drink:[0x411e0c,0x633016,0x32190f],
  chips:[0xf9bc43,0xe3962a,0xffdc79],
  snack:[0xab4218,0xe57626,0xf29a39],
@@ -38,7 +48,7 @@ function outlet(prop,kind){
  if(bounds.isEmpty())return null;
  const position=bounds.getCenter(new Vector3());
  position.y=bounds.max.y;
- if(kind==='drink'){
+ if(isDrink(kind)){
   // Lid opening opposite the lifted pull tab, slightly below the rim.
   position.z-=(bounds.max.z-bounds.min.z)*.18;
   position.y-=(bounds.max.y-bounds.min.y)*.021;
@@ -83,7 +93,7 @@ export function createSnackCrumbs(scene,camera,getActor,viewAnchor){
   if(count>=capacity)return;
   const p=pieces[count]??={start:new Vector3(),v:new Vector3(),size:new Vector3(),color:new Color()};
   count++;
-  const kind=stream.kind,drink=kind==='drink';
+  const kind=stream.kind,drink=isDrink(kind);
   p.local=local;
   const radius=(local?.0039:.006)*(1+random()*.76);
   // Spread successive pieces around the food. Change the phase per

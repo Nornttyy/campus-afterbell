@@ -1,9 +1,9 @@
-import {freeToJump,JUMP_SPEED,jumpBounds,stepJump} from './actor-jump90.js?v=campus-334&rev=438';
-import {createLayoutContext,updateLayoutDoors,updateSpecialFurnitureCollisions,moveInRoom} from './classroom-layout.js?v=campus-334&rev=438';
+import {freeToJump,JUMP_SPEED,jumpBounds,stepJump} from './actor-jump90.js?v=campus-334&rev=439';
+import {createLayoutContext,updateLayoutDoors,updateSpecialFurnitureCollisions,moveInRoom} from './classroom-layout.js?v=campus-334&rev=439';
 import {groundMoveSpeed,movementScale} from './movement55.js?v=campus-299&rev=429';
-import {moveElevatorPassenger} from './elevator-session.js?v=campus-334&rev=438';
+import {moveElevatorPassenger} from './elevator-session.js?v=campus-334&rev=439';
 import {applyNetworkDelta} from './network-state65.js?v=campus-83';
-import {playableCampusMap} from './campus-destinations.js?v=campus-334&rev=438';
+import {playableCampusMap} from './campus-destinations.js?v=campus-334&rev=439';
 // Server-authoritative room adapter. No client command can assign scores,
 // positions, inventory, another player's identity or the room's teacher.
 const NO_ROOM_SERVICE='这个地址没有多人房间服务，请先玩单人模式，或填写已部署的联机服务器地址。';
@@ -83,7 +83,7 @@ export class NetworkRound{
   this.voice=new RoomVoice(this,onVoice);this._timer=setInterval(()=>this._flush(),40);this._listen();this._onRoom(this.room,this._state);
  }
  get player(){
-  if(this._state.player?.still)return this._state.player;
+  if(this._state.player?.still||this._state.player?.piloting)return this._state.player;
   const p=this._state.player,pos=this._visualPosition,look=this._look;
   const actor=pos||look?{...p,...pos,...(look?{yaw:look.yaw,pitch:look.pitch}:{})}:p;
   const pending=this._pendingJump;
@@ -95,7 +95,15 @@ export class NetworkRound{
   return {...actor,jumpHeight:flight.y-ground};
  }
  get teacher(){return this._state.teacher;}get status(){return this._state.status;}get paused(){return this._localPaused;}get elapsed(){return this._state.elapsed;}get map(){return this._state.map;}
- snapshot(){return {...this._state,...this._interpolatedActors(),player:this.player,sceneElapsed:this._visualTime??this._state.sceneElapsed,paused:this._localPaused||!this._connected,network:true,connection:this._terminalError?'failed':this._connected?'connected':'connecting',room:this.room};}
+ get flightHeading(){
+  const view=this._state.flight,aim=this._look;
+  if(!view)return null;
+  return aim?{yaw:aim.yaw,pitch:Math.max(-1.32,Math.min(1.32,aim.pitch))}:view;
+ }
+ snapshot(){
+  const view=this._state.flight,aim=this._look;
+  const flight=view&&aim?{flight:{...view,...this.flightHeading}}:null;
+  return {...this._state,...this._interpolatedActors(),...flight,player:this.player,sceneElapsed:this._visualTime??this._state.sceneElapsed,paused:this._localPaused||!this._connected,network:true,connection:this._terminalError?'failed':this._connected?'connected':'connecting',room:this.room};}
  step(dt=0){this._advanceLocal(dt);return this.snapshot();}reset(){return this.snapshot();}start(){return this.snapshot();}
  drainEvents(){const e=this._events;this._events=[];return e;}
  async _post(path,data){try{return await requestJSON(`${this.endpoint}${path}?room=${encodeURIComponent(this.room.code)}`,{method:'POST',headers:{'content-type':'application/json',authorization:`Bearer ${this.token}`},body:JSON.stringify(data)},{validate:out=>object(out)&&out.ok===true&&(path!=='/api/command'||Array.isArray(out.results)&&out.results.every(value=>typeof value==='boolean'))});}catch(error){if(error.terminal&&!this._closed)this._terminate(error);throw error;}}
@@ -198,7 +206,7 @@ export class NetworkRound{
   if(!this._closed&&!this._terminalError)this._retry=setTimeout(()=>this._listen(),1500);
  }
  _receiveState(message){this._connected=true;const before=this.room,previous=this._state;this._state=message;this._reconcileLocal(previous,message);const actorChanged=previous.player.id!==message.player.id||previous.player.seated!==message.player.seated||previous.map!==message.map;if(actorChanged||previous.stage!==message.stage||previous.elevator?.phase!==message.elevator?.phase||!freeToJump(message.player)||(message.inputAck?.jump||0)>=(this._pendingJump?.sequence??Infinity))this._pendingJump=null;if(actorChanged)this._look=null;else if(this._look&&(message.inputAck?.look||0)>=this._look.sequence)this._look=null;if(previous.map!==message.map||previous.stage!==message.stage)this._frames=[];this._bufferFrame(message);this.room=message.room;this._events.push(...message.events.filter(event=>!Number.isSafeInteger(event.networkSequence)||event.networkSequence>this._sequence));this._sequence=message.sequence;this.voice.sync(this.room);if(JSON.stringify(before)!==JSON.stringify(this.room))this._onRoom(this.room,this._state);}
- _canPredict(state=this._state){const p=state.player;return this._connected&&!this._localPaused&&!p.still&&state.status==='playing'&&!p.seated&&!p.mapActivity&&!p.caught&&(!p.captivity||p.captivity==='free')&&!(p.stunLeft>0);}
+ _canPredict(state=this._state){const p=state.player;return this._connected&&!this._localPaused&&!p.still&&!p.piloting&&p.clampedBy==null&&state.status==='playing'&&!p.seated&&!p.mapActivity&&!p.caught&&(!p.captivity||p.captivity==='free')&&!(p.stunLeft>0);}
  _moveVisual(position,movement,dt,yaw=this._look?.yaw){
   const actor={...this._state.player,...position,...(yaw!=null?{yaw}:{})};
   if(this._state.elevator?.phase==='travel'){moveElevatorPassenger(actor,movement,dt,this._predictionLayout);return{x:actor.x,z:actor.z};}
@@ -227,13 +235,17 @@ export class NetworkRound{
   return point;
  }
  _reconcileLocal(previous,state){
-  if(state.player?.still){this._look=null;this._pendingJump=null;}
+  if(state.player?.still||previous.flight?.id!==state.flight?.id||previous.player?.clampedBy!==state.player?.clampedBy){
+   this._look=null;this._pendingJump=null;
+   this._localMotion={x:0,z:0};this._movementLog=[];
+   if(this._last){delete this._last.setLook;delete this._last.setMovement;}
+  }
   this._receivedAt=performance.now();
   if(this._visualTime==null||previous.map!==state.map||previous.stage!==state.stage||Math.abs(this._visualTime-state.sceneElapsed)>.5){this._visualTime=state.sceneElapsed;this._clockCorrection=0;}else this._clockCorrection=state.sceneElapsed+Math.min(.12,this._rtt/2000)-this._visualTime;
   if(!this._predictionLayout||previous.map!==state.map||previous.seats!==state.seats)this._predictionLayout=createLayoutContext(state.seats,state);
   if(previous.posts?.length!==state.posts?.length||previous.dormDoors!==state.dormDoors||previous.toiletDoors!==state.toiletDoors||previous.dormCabinets!==state.dormCabinets||previous.toiletCabinets!==state.toiletCabinets)updateSpecialFurnitureCollisions(this._predictionLayout,state);
   updateLayoutDoors(this._predictionLayout,{...state,elevatorClosed:state.elevator?.leafClosed??(state.elevator?.phase==='travel')});
-  const p=state.player,old=previous.player,discontinuity=previous.map!==state.map||previous.stage!==state.stage||p.id!==old.id||p.seated!==old.seated||p.seatId!==old.seatId||p.busDeck!==old.busDeck&&this._visualPosition?.busDeck!==p.busDeck||p.mapActivity?.id!==old.mapActivity?.id||p.mapActivity?.kind!==old.mapActivity?.kind||p.captivity!==old.captivity||previous.elevator?.phase!==state.elevator?.phase;
+  const p=state.player,old=previous.player,discontinuity=previous.map!==state.map||previous.stage!==state.stage||p.id!==old.id||p.piloting!==old.piloting||p.clampedBy!==old.clampedBy||p.small!==old.small||p.seated!==old.seated||p.seatId!==old.seatId||p.busDeck!==old.busDeck&&this._visualPosition?.busDeck!==p.busDeck||p.mapActivity?.id!==old.mapActivity?.id||p.mapActivity?.kind!==old.mapActivity?.kind||p.captivity!==old.captivity||previous.elevator?.phase!==state.elevator?.phase;
   if(!this._visualPosition||discontinuity||!this._canPredict(state)){
    this._visualPosition={x:p.x,z:p.z,...(p.busDeck!=null?{busDeck:p.busDeck}:{})};
    this._correction={x:0,z:0};
@@ -287,7 +299,7 @@ export class NetworkRound{
  async leave(){if(this._closed)return;this._closed=true;this._disconnected();clearInterval(this._timer);clearTimeout(this._retry);this._retry=null;this.voice.close();this._controller?.abort();try{await this._post('/api/leave',{});}catch{}}
  dispose(){return this.leave();}
 }
-for(const method of ['playGesture','castWorkshop','roomSocial','setBedLying','changeRadio','jump','setMovement','setLook','setCrouch','setSprint','hold','releaseUse','toggleDrawer','toggleBook','startMapActivity','releaseMapActivity','toggleToiletDoor','toggleDormDoor','setFixtureUse','takeGroundItem','dropItem','setCoolerOpen','takeCoolerItem','pressVendingButton','collectVendingFood','takeMeal','dropIntoToilet','takeCookedPiece','setExamCopy','setExamMode','setExamUse','takePlaygroundFood','setDrawerOpen','setBookRaised','setOfficeDrawerOpen','takeSlot','returnItem','interact','startComputer','stopComputer','computerApp','computerSelect','computerConfirm','computerBack','setComputerPlayback','configureRound','snakeDirection','takePen','togglePenMode','openOfficeDrawer','sitOfficeChair','burp','setRescue','selectSlot','selectAction','deploySurveillance','viewSurveillance','closeSurveillance','teacherSkill','throwChalk','grabStudent','bindStudent','dropStudent','releaseBoundStudent','setWriting','startBell','setDoorUse','interactDoor','setInteraction']){
+for(const method of ['controlSupply','playGesture','castWorkshop','roomSocial','setBedLying','changeRadio','jump','setMovement','setLook','setCrouch','setSprint','hold','releaseUse','toggleDrawer','toggleBook','startMapActivity','releaseMapActivity','toggleToiletDoor','toggleDormDoor','setFixtureUse','takeGroundItem','dropItem','setCoolerOpen','takeCoolerItem','pressVendingButton','collectVendingFood','takeMeal','dropIntoToilet','takeCookedPiece','setExamCopy','setExamMode','setExamUse','takePlaygroundFood','setDrawerOpen','setBookRaised','setOfficeDrawerOpen','takeSlot','returnItem','interact','startComputer','stopComputer','computerApp','computerSelect','computerConfirm','computerBack','setComputerPlayback','configureRound','snakeDirection','takePen','togglePenMode','openOfficeDrawer','sitOfficeChair','burp','setRescue','selectSlot','selectAction','enableRadar','deploySurveillance','viewSurveillance','closeSurveillance','teacherSkill','throwChalk','grabStudent','bindStudent','dropStudent','releaseBoundStudent','setWriting','startBell','setDoorUse','interactDoor','setInteraction']){
  NetworkRound.prototype[method]=function(...args){return this.command(method,...args);};
 }
 
