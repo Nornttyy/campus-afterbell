@@ -55,7 +55,9 @@ export function createStudentViewPose(){
   fitCarry(grips,studentPalm=false){
    presentation.identity();
    const facing=pose=>turn.setFromEuler(angles.set(pose[3],pose[4],pose[5],'ZXY'));
-   carryPalm.copy(facing(poses.snack)).multiply(inverse.copy(grips.snack.rotation).invert());
+   // Keep the original 317 wrist independent from the larger packet's socket.
+   const referenceGrip=studentPalm?socket.setFromEuler(angles.set(3.055985,.026803,-2.044266,'XYZ')):grips.snack.rotation;
+   carryPalm.copy(facing(poses.snack)).multiply(inverse.copy(referenceGrip).invert());
    inverse.copy(carryPalm).invert();
    // Apply a single three-quarter view to the whole grip. The thumb then
    // crosses the visible side instead of pointing straight into the lens.

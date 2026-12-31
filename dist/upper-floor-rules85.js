@@ -1,5 +1,5 @@
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
-import {mealPortion,mealInReach,examCards,validCardSlot,QUESTION_COUNT} from './upper-floors85.js?v=campus-296&rev=296';
+import {mealPortion,mealInReach,examCards,validCardSlot,QUESTION_COUNT} from './upper-floors85.js?v=campus-296&rev=439';
 export function takeMeal(round,id,expectedLap){
  const p=round.player,portion=mealPortion(id,round._sessionElapsed);
  // A slot wraps around the belt. Even when the same dish comes back,
@@ -8,6 +8,9 @@ export function takeMeal(round,id,expectedLap){
  if(round.map!=='cafeteria'||!round._classInputAllowed()||p.id<0||round._restrained(p)||p._drawnSlot!==null||!mealInReach(p,portion)||!round._clearWallSegment(p,portion)||round.mealsTaken[id]===portion.lap)return false;
  round.mealsTaken[id]=portion.lap;
  p._slots=[{id:0,action:portion.action,readyAt:Infinity,progress:0,temporary:true,heldBy:p.id}];
+ const uses=round.mealCharges[id];
+ if(portion.action==='tongs'&&uses?.lap===portion.lap)p._slots[0].grabs=uses.grabs;
+ delete round.mealCharges[id];
  p._selectedSlot=p._drawnSlot=0;p._heldSource={meal:id,lap:portion.lap,dish:portion.dish};p._drawerOpen=false;p.action=round.selected=portion.action;
  p.holding=round.holding=false;p.progress=0;return true;
 }

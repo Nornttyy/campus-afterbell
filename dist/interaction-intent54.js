@@ -1,8 +1,9 @@
+import {dormSwitch,switchLabel} from './dorm-switch439.js?v=campus-439&rev=439';
 import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=334';
-import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-337&rev=438';
-import {withinSeatReach,withinOfficeReach,OFFICE_CHAIRS,officeChairForDesk} from './classroom-layout.js?v=campus-334&rev=438';
-import {reachesSchoolDoor} from './door-interaction54.js?v=campus-334&rev=438';
-import {withinPickupReach,coolerPoint,coolerLidPoint} from './field-items116.js?v=campus-337&rev=438';
+import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-337&rev=439';
+import {withinSeatReach,withinOfficeReach,OFFICE_CHAIRS,officeChairForDesk} from './classroom-layout.js?v=campus-334&rev=439';
+import {reachesSchoolDoor} from './door-interaction54.js?v=campus-334&rev=439';
+import {withinPickupReach,coolerPoint,coolerLidPoint} from './field-items116.js?v=campus-337&rev=439';
 
 function canSit(s,id){
  const seat=s.seats?.[id],p=s.player;
@@ -42,6 +43,11 @@ export function interactionIntent(s,target,key){
  if(key==='E'){
   if(s.stage==='dismissal'||p.caught||p.computerActive||p.mapActivity||s.exam?.mode||['stunned','carried','bound'].includes(p.captivity))return null;
   if(target?.kind==='ground-item'&&s.groundItems&&!withinPickupReach(p,s.map,s.groundItems.find(item=>item.id===target.id)))return null;
+ }
+ if(target?.kind==='dorm-light'){
+  const light=dormSwitch(target.id);
+  if(!light||key!=='E'||s.map!=='dorm'||s.stage!=='class'||p.seated||p.still||p.hiddenInShadow||p.clampId!=null||s.flight)return null;
+  return intent('setFixtureUse',[light.id],switchLabel(s.dormLights,light),true);
  }
  if(s.cleanup&&!teacher&&!p.caught&&(!p.captivity||p.captivity==='free')){
   if(key==='Q'&&target?.id==='hook-'+p.broomHook&&p.broomHook!=null&&!carrying)return intent('setFixtureUse',['return-broom'],'放回扫帚');
@@ -137,6 +143,7 @@ export function interactionIntent(s,target,key){
   return open&&s.coolerSlots?.[id]&&withinPickupReach(p,s.map,coolerPoint(id))?intent('takeCoolerItem',[id],'拿起'):null;
  }
  if(target?.kind==='vending-food'&&!teacher&&!carrying&&target.ready)return intent('collectVendingFood',[target.id],'拿起');
+ if(target?.kind==='radar'&&teacher)return s.radar?.ready?intent('enableRadar',[],'启用声音雷达'):null;
  if(target?.kind==='surveillance'&&teacher)return target.installed?intent('viewSurveillance',[target.id],'查看监控'):target.ready?intent('deploySurveillance',[target.id],'启用监控'):null;
  if(carrying&&s.selected==='pen'&&p.seated)return p.officeChair?null:intent('togglePenMode',[],p.penWriting?'转笔':'写字');
  if(target?.kind==='rear-door')return !p.seated&&canOpenSchoolDoor(s.stage,s,doorId)&&reachesSchoolDoor(p,s,doorId)?intent('setDoorUse',target?.doorId?[true,false,doorId]:[true,false],'开门',true):null;

@@ -19,6 +19,9 @@ const skins=await Promise.all(['left','right'].map(side=>loadGeometry('student-h
 const drawer={amount:1,lip:.811,floor:.659,centerX:0,centerZ:-.30,handle:{slide:1}};
 const kinds=Object.keys(studentCarryFits);
 const canisters=['smoke','flash'];
+// These grips keep their own finger contacts when the wrist moves. Only
+// the two thrown canisters may lift the wrist out of the usual rest pose.
+const shapedGrips=[...canisters,'drink','plunger','snack','chips','noodles','phone','gum'];
 function fixture(){
  const view=createStudentViewPose();
  const hands=createDeskHands({studentView:view,createHand:(s,k)=>createRiggedPalm(skins[s<0?0:1],s,k)});
@@ -59,7 +62,7 @@ test('view contact follows the fingers, clears on switch and never marks world c
  camera.position.set(4,.25,-1);
  camera.rotation.set(.3,-.15,.05);
  camera.updateMatrixWorld();
- for(const kind of ['drink','burger','lunch']){
+ for(const kind of ['drink','burger','lunch','snack','chips','noodles','fakeBell','drone']){
   const {prop}=frame(kind);
   const part=prop.getObjectByProperty('isMesh',true);
   const world=createDeskItem(kind).getObjectByProperty('isMesh',true);
@@ -80,7 +83,7 @@ test('view contact follows the fingers, clears on switch and never marks world c
     assert.ok(point.distanceTo(pad)<1e-6,kind+' stale tip '+i);
    }
   }
-  frame('snack');
+  frame('energySmall');
   skin.onBeforeRender();
   assert.equal(gripShape.value.x,0,kind+' shadow stayed on the palm');
  }
@@ -128,9 +131,9 @@ test('the snack and canister grips are preserved on pickup and item switches in 
  for(const ordinary of [true,false]){
   view.ordinary=ordinary;
   for(const state of [{drawer:{...drawer,pickup:{x:-.22,y:.716,z:-.21}}},{seated:false,drawer:null},{seated:true,drawer:null}]){
-   const target=frame('snack',state);
-   sameGrip(snack,target,'seated and standing grip must match');
-   const cylinders=Object.fromEntries(canisters.map(k=>[k,frame(k,state)]));
+   const target=frame('ink',state);
+   sameGrip(snack,frame('snack',state),'seated and standing grip must match');
+   const cylinders=Object.fromEntries(shapedGrips.map(k=>[k,frame(k,state)]));
    for(const kind of [...kinds,'foodWaste','hotpotPlate','hotpotBite','energySmall','energyLarge']){
     const s={...state,mealDish:kind==='foodWaste'?'drink':'beef'};
     for(let i=0;i<7;i++)sameGrip(cylinders[kind]??target,frame(kind,s),kind);
@@ -143,11 +146,11 @@ test('changing the held object does not disturb the authored stride',t=>{
  const motion=createHandAnimationRuntime({fallbackDocument:PUBLISHED_HAND_ANIMATIONS,bodyRelativeStanding:true,storage:null,eventTarget:null});
  t.after(()=>motion.dispose());
  const {frame}=fixture();
- const idle=Object.fromEntries(canisters.map(k=>[k,frame(k,{seated:false,drawer:null})]));
+ const idle=Object.fromEntries(shapedGrips.map(k=>[k,frame(k,{seated:false,drawer:null})]));
  for(let i=0;i<32;i++){
   const state={role:'student',character:'boy',seated:false,drawer:null,movement:1,walkPhase:i*.2,carrying:true,freeLook:true};
   state.animationPose=motion.sample(state,i/30);
-  const expected=frame('snack',state);
+  const expected=frame('ink',state);
   for(const kind of kinds)sameGrip(idle[kind]??expected,frame(kind,state),kind+' step '+i);
  }
 });
@@ -156,12 +159,17 @@ test('finger pads touch each visible prop without resizing the hand or world ite
  const bounds=obj=>new Box3().setFromObject(obj,true).getSize(new Vector3());
  const originals=new Map(kinds.map(kind=>[kind,bounds(createDeskItem(kind))]));
  const {left,frame}=fixture(),skin=handSamplingRig(left,{samples:Infinity});
- const handScale=left.group.scale.clone(),ref=frame('snack');
+ const handScale=left.group.scale.clone(),ref=frame('ink');
  for(const kind of kinds){
   // Let the finger closure finish after pickup.
   for(let i=0;i<4;i++)frame(kind);
   const result=frame(kind),{prop}=result;
-  if(!canisters.includes(kind))sameGrip(ref,result,kind);
+  if(!shapedGrips.includes(kind))sameGrip(ref,result,kind);
+  else if(!canisters.includes(kind)){
+   for(const joint of ['wrist','joint'])assert.ok(ref[joint].angleTo(result[joint])<1e-6,kind+' '+joint);
+   const flexion=ref.fingers.map((q,i)=>q.angleTo(result.fingers[i]));
+   assert.ok(Math.max(...flexion)>.05&&Math.max(...flexion)<.35,kind+' must only adjust the finger wrap');
+  }
   assert.ok(left.group.scale.equals(handScale),kind+' hand scale');
   assert.ok(bounds(createDeskItem(kind)).distanceTo(originals.get(kind))<1e-6,kind+' world model changed');
   // Ignore hidden submeshes. Sample in metres in the actual viewing frame.
@@ -172,8 +180,7 @@ test('finger pads touch each visible prop without resizing the hand or world ite
    part.matrixAutoUpdate=false;part.matrix.copy(mesh.matrixWorld);visible.add(part);
   });
   const surface=propSurface(visible);
-  // The plunger handle is narrower than the span of the locked outer finger.
-  const contacts=kind==='plunger'?['Index','Middle','Thumb']:['Index','Middle','Pinky','Thumb'];
+  const contacts=['Index','Middle','Pinky','Thumb'];
   for(const digit of contacts){
    let gap=Infinity;
    for(const v of skin.points(digit))if(v.pad)gap=Math.min(gap,surface.query(v.applyMatrix4(left.group.matrixWorld)).distance);

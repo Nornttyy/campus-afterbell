@@ -1,3 +1,4 @@
+import {mealAt, BUFFET_MENU} from './supply-list439.js?v=campus-439&rev=439';
 // The camera passes between two separate counters at 32:51. The returns
 // face inwards at the board and rear wall (32:49, 32:52 and 38:33).
 // Retain the original end lines, desktop clearance, slot IDs and lap clock.
@@ -33,7 +34,7 @@ export const CAFETERIA_SEATS=Object.freeze([4.82,2.55,-.37,-2.65,-4.93].flatMap(
   return Object.freeze({id:row*4+col,row,col,deskX,deskZ,x:deskX,z:deskZ+.78,yaw:Math.PI,map:'cafeteria',pattern:'counter-rows'});
  }))
 ));
-export const SERVING_MENU=Object.freeze(['burger','drink','snack','banana']);
+export const SERVING_MENU=BUFFET_MENU;
 export const MEAL_COUNT=10;
 export function mealPortion(id,time=0){
  if(!Number.isInteger(id)||id<0||id>=MEAL_COUNT)return null;
@@ -45,7 +46,7 @@ export function mealPortion(id,time=0){
  const span=run.length-.42,offset=(travel-lap)*span,distance=offset+.21;
  const i=distance<run.bend?0:1,a=run.path[i],b=run.path[i+1];
  const t=i?(distance-run.bend)/(run.length-run.bend):distance/run.bend;
- const dish=SERVING_MENU[(id+lap)%SERVING_MENU.length];
+ const dish=mealAt(id,lap);
  return {id,lap,action:dish,dish,x:a.x+(b.x-a.x)*t,y:belt.top+.012,z:a.z+(b.z-a.z)*t,edge:Math.min(offset,span-offset)};
 }
 export function mealInReach(p,portion){return !!portion&&Math.hypot(p.x-portion.x,p.z-portion.z)<1.72;}

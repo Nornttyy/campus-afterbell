@@ -1,3 +1,4 @@
+import {cleaningReward} from './supply-list439.js?v=campus-439&rev=439';
 import {GROUND_ITEM_ANCHOR} from './ground-item-size191.js?v=campus-274&rev=274';
 // Board 01, 01:30 and 03:20–03:25. Two hooks under each bank of windows.
 // The same normal locates the rack, its front and the return interaction.
@@ -142,11 +143,12 @@ export function finishCleaning(round,p,id,point){
   round._creditScore(p,points);
   if(round.score>=round.target)round._finish('won','mischief');
  }
- // Keep the one-in-four drink chance. A new packet should be visibly
+ // Among the ordinary finds keep the one-in-four drink chance. A new packet should be visibly
  // different from the wrapper that was just removed at the same position.
  const packets=bin?wrappers:wrappers.filter(kind=>kind!==point.dish);
- const roll=round._random();
- const reward=roll<.25?'drink':packets[Math.floor((roll-.25)/.75*packets.length)];
+ const roll=round._random(),supply=cleaningReward(bin,roll);
+ const left=bin ? .075 : .023,other=(roll-left)/(1-left);
+ const reward=supply||(other<.25?'drink':packets[Math.floor((other-.25)/.75*packets.length)]);
  const find=bin?binFind(round,point,reward):floorItem(round,point,reward);
  if(!p.isPlayer&&!p.networkHuman&&!p.isTeammate)find.sharedDiscovery=true;
  if(p.isPlayer||p.networkHuman)round._events.push({type:bin?'cleanup-bin':'cleanup-find',recipientId:p.id});

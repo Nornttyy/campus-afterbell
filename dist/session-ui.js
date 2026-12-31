@@ -1,11 +1,11 @@
 import {watchPadLayout} from './pad-layout337.js?v=campus-337&rev=337';
 import {text,field,attribute} from './hud-write337.js?v=campus-337&rev=337';
 import {touchIcon,setTouchFace,stickAxes} from './touch-pad336.js?v=campus-336&rev=436';
-import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=438';
-import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-337&rev=438';
-import {useVerb} from './round-guide287.js?v=campus-334&rev=438';
+import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=439';
+import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-337&rev=439';
+import {useVerb} from './round-guide287.js?v=campus-334&rev=439';
 import {computerControls} from './computer-rules55.js?v=campus-287&rev=390';
-import {createRadioUI} from './radio-player93.js?v=campus-334&rev=438';
+import {createRadioUI} from './radio-player93.js?v=campus-334&rev=439';
 import {RULE_FIELDS,tuningForm,readTuning} from './round-tuning93.js?v=campus-271&rev=271';
 import {readControls,applyTouchStyle,actionForCode,usesTouchControls} from './control-settings64.js?v=campus-249&rev=436';
 // Browser input and presentation only; score, inventory and Snake live on the server.
@@ -218,10 +218,26 @@ export function createSessionUI({root,commands}){
   }
   if(globalThis.window?.addEventListener)listen(window,'blur',clearTouchInput);
   if(document.addEventListener)listen(document,'visibilitychange',()=>{if(document.hidden)clearTouchInput();});
-  let studentWheel=false;
-  tap('#touch-skill',()=>{if(touch&&!computer)(studentWheel?commands.gesture:commands.skill)?.();});
-  tap('#touch-jump',()=>{if(touch)commands.jump?.();});
-  tap('#touch-crawl',()=>{if(commands.bedPosture?.()){clearCrawl();return;}crawl=!crawl;$('#touch-crawl').setAttribute('aria-pressed',String(crawl));});
+  let studentWheel=false,inFlight=false,canAim=false;
+  for(const [id,up] of [['#touch-jump',true],['#touch-crawl',false]]){
+    const button=$(id);
+    listen(button,'pointerdown',event=>{
+      if(!touch||!inFlight||actionPointers.has(button)||paused)return;
+      event.preventDefault();actionPointers.set(button,event.pointerId);
+      button.setPointerCapture(event.pointerId);button.setAttribute('data-held','');
+      commands.flightLift?.(up,true);
+    });
+    for(const eventName of ['pointerup','pointercancel','lostpointercapture']){
+      listen(button,eventName,event=>{
+        if(actionPointers.get(button)!==event.pointerId)return;
+        button.removeAttribute?.('data-held');actionPointers.delete(button);
+        commands.flightLift?.(up,false);
+      });
+    }
+  }
+  tap('#touch-skill',()=>{if(touch&&!computer&&!inFlight)(canAim?commands.aimSupply:studentWheel?commands.gesture:commands.skill)?.();});
+  tap('#touch-jump',()=>{if(touch&&!inFlight)commands.jump?.();});
+  tap('#touch-crawl',()=>{if(inFlight)return;if(commands.bedPosture?.()){clearCrawl();return;}crawl=!crawl;$('#touch-crawl').setAttribute('aria-pressed',String(crawl));});
   return{get touch(){return touch;},clearCrawl,startBell,openSettings,setActionLabels(open,close){setTouchFace($('#touch-e'),'e',open?.label||'交互');if(!computer)setTouchFace($('#touch-q'),'q',close?.label||'返回');},get modal(){return $('#session-settings').open;},setMicrophoneError(message){microphoneError=String(message||'');$('#session-mic').title=microphoneError;},axes:()=>({side:touchSide,forward:touchForward,crawl}),get computer(){return computer;},update(s,round){
   padLayout.workshop(!!s.workshop&&s.stage==='class');
   if(s.radio||s.map==='playground'&&['seating','class'].includes(s.stage))ensureRadio().update(s);else radio?.update(s);
@@ -246,24 +262,27 @@ export function createSessionUI({root,commands}){
     field($('#session-capacity-label'),'hidden',roomCapacity===null);field($('#session-capacity'),'min',String(Math.max(2,r?.members?.length||2)));
     for(const[id,value]of[['#session-room-title',settings.title||(r?.members?.find(m=>m.id===r.hostId)?.name||'同学')+'的房间'],['#session-bell-access',settings.bellAccess||'host'],['#session-visibility',settings.visibility||'private'],...RULE_FIELDS.map(f=>['#live-rule-'+f.key,settings.tuning?.[f.key]??f.initial]),['#session-capacity',roomCapacity??8],['#session-duration',settings.duration/60],['#session-target',settings.target],['#session-chalk-stamina',settings.chalkStamina===true]]){const input=$(id);field(input,'readOnly',!editable);if(id==='#session-chalk-stamina'){field(input,'disabled',!editable);if(!settingsDraft.has(id))field(input,'checked',value);}else if(!settingsDraft.has(id)&&document.activeElement!==input&&String(input.value)!==String(value))input.value=value;}field($('#session-bell'),'hidden',!r||!bellAllowed);field($('#session-bell'),'disabled',!!r&&r.members.length<2);
     }
+    inFlight=!!s.flight;canAim=s.selected==='blowpipe'&&s.drawer?.drawnSlot!=null;
+    const clamped=s.player.clampedBy!=null;
     computer=!!s.player.computerActive;
     const pc=computer?computerControls(s.player.computer):null;
-    field($('#touch-e'),'hidden',computer);
+    field($('#touch-e'),'hidden',computer||clamped);
     field($('#touch-q'),'hidden',false);
     if(pc)setTouchFace($('#touch-q'),'q',pc.back);
-    field($('#touch-use'),'hidden',!!pc&&!pc.primary);
+    field($('#touch-use'),'hidden',inFlight||clamped||s.player.clampId!=null||!!pc&&!pc.primary);
     setTouchFace($('#touch-use'),'use',pc?.primary||useVerb(s));
     const jump=$('#touch-jump'),posture=$('#touch-crawl');
-    field(jump,'hidden',computer&&!s.player.seated);
-    field(jump,'disabled',!!s.player.crouched&&!s.player.seated);
-    field(posture,'hidden',computer);
-    setTouchFace(posture,'crawl',s.player.onBed?(s.player.lying?'坐起':'躺下'):s.role==='teacher'?'奔跑':s.player.crouched?'起身':'爬行');
-    setTouchFace(jump,'jump',s.player.seated?(s.player.onBed?'下床':'起身'):'跳跃');
+    field(jump,'hidden',clamped||computer&&!s.player.seated);
+    field(jump,'disabled',!inFlight&&!!s.player.crouched&&!s.player.seated);
+    field(posture,'hidden',computer||clamped);
+    setTouchFace(posture,'crawl',inFlight?'下降':s.player.onBed?(s.player.lying?'坐起':'躺下'):s.role==='teacher'?'奔跑':s.player.crouched?'起身':'爬行');
+    setTouchFace(jump,'jump',inFlight?'上升':s.player.seated?(s.player.onBed?'下床':'起身'):'跳跃');
     const skillButton=$('#touch-skill');
     studentWheel=(s.stage==='gathering'?s.lobbyRole||s.role:s.role)==='student';
-    skillButton.toggleAttribute?.('data-gesture',studentWheel);
-    field(skillButton,'hidden',computer||(studentWheel?s.status!=='playing':s.role!=='teacher'||s.stage!=='class'));
+    skillButton.toggleAttribute?.('data-gesture',studentWheel&&!canAim);
+    field(skillButton,'hidden',inFlight||clamped||computer||(studentWheel?s.status!=='playing':s.role!=='teacher'||s.stage!=='class'));
     field(skillButton,'disabled',studentWheel?!!(s.player.still||s.player.hiddenInShadow||s.player.stunLeft>0):(s.teacher?.skillCooldown||0)>0);
-    if(studentWheel)setTouchFace(skillButton,'gesture','动作');
+    if(canAim)setTouchFace(skillButton,'skill','瞄准');
+    else if(studentWheel)setTouchFace(skillButton,'gesture','动作');
     else setTouchFace(skillButton,'skill',(resolveTeacherAppearance(s.teacher?.variant)==='doubao'?'竖劈':'黑板擦')+(skillButton.disabled?' '+Math.ceil(s.teacher.skillCooldown)+'秒':''));paused=!!s.paused;field($('#touch-controls'),'hidden',!touch||paused);},reset(){radio?.reset();clearTouchInput();settingsDraft.clear();settingsOwner=null;settingsStage=null;settingsEditable=true;settingsAllowed=false;settingsButton.hidden=true;microphoneError='';$('#session-mic').title='';touchSide=touchForward=0;crawl=false;stickId=lookId=null;lookPoint=null;stick.firstElementChild.style.transform='';$('#touch-crawl').setAttribute('aria-pressed','false');computer=false;host.querySelectorAll('dialog[open]').forEach(d=>d.close());},dispose(){padLayout.dispose();radio?.dispose();clearTouchInput();cleanups.forEach(f=>f());settingsButton.remove();host.remove();}};
 }

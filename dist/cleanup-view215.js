@@ -1,7 +1,8 @@
+import {heldBroomGeometry} from './held-tools439.js?v=campus-439&rev=439';
 import * as T from './vendor/three.module.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
-import {broomHooks,cleaningBins} from './cleanup215.js?v=campus-337&rev=438';
-import {broomFrame} from './map-activity-pose77.js?v=campus-334&rev=438';
+import {broomHooks,cleaningBins} from './cleanup215.js?v=campus-337&rev=439';
+import {broomFrame} from './map-activity-pose77.js?v=campus-334&rev=439';
 
 // Clone a posed inventory item, sharing its geometry and materials. Measure
 // once, in tray coordinates, before adding it to the moving drawer. The
@@ -78,9 +79,21 @@ export function createCleanupView(parent){
  function attach(root,g,m,x,y,z){const mesh=new T.Mesh(g,m);mesh.position.set(x,y,z);mesh.castShadow=mesh.receiveShadow=true;root.add(mesh);return mesh;}
  function box(root,m,x,y,z,w,h,d){const mesh=attach(root,cube,m,x,y,z);mesh.scale.set(w,h,d);return mesh;}
  let disposed=false,template;
- const mounts=[];
+ const mounts=[],fitted=new Map();
  function fitBroom(mount,held){
-  const copy=template.clone();if(held)copy.traverse(mesh=>{if(mesh.isMesh)mesh.raycast=()=>{};});
+  const copy=template.clone();
+  copy.updateMatrixWorld(true);
+  if(held)copy.traverse(mesh=>{
+   if(!mesh.isMesh)return;
+   mesh.raycast=()=>{};
+   if(held==='local'){
+    if(!fitted.has(mesh.geometry)){
+     const shape=heldBroomGeometry(mesh);
+     fitted.set(mesh.geometry,shape);geometry.add(shape);
+    }
+    mesh.geometry=fitted.get(mesh.geometry);
+   }
+  });
   mount.add(copy);
  }
  function newBroom(held=false){
@@ -159,7 +172,7 @@ export function createCleanupView(parent){
   for(const tool of held.values())tool.visible=false;
   for(const actor of users){
    const pose=actor.broomPose;if(!pose||pose.occupied||actor.visible===false)continue;
-   let tool=held.get(actor.id);if(!tool){tool=newBroom(true);group.add(tool);held.set(actor.id,tool);}
+   let tool=held.get(actor.id);if(!tool){tool=newBroom(actor.id===state.player?.id?'local':true);group.add(tool);held.set(actor.id,tool);}
    const frame=broomFrame(pose);tool.visible=true;tool.position.copy(frame.origin);tool.quaternion.copy(frame.rotation);
   }
  }

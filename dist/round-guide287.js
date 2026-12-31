@@ -1,6 +1,7 @@
-import {campusFloor,mapKind} from './classroom-layout.js?v=campus-334&rev=438';
-import {destinations} from './reference-notices55.js?v=campus-334&rev=438';
-import {QUESTION_COUNT} from './upper-floors85.js?v=campus-296&rev=296';
+import {SUPPLIES} from './supply-list439.js?v=campus-439&rev=439';
+import {campusFloor,mapKind} from './classroom-layout.js?v=campus-334&rev=439';
+import {destinations} from './reference-notices55.js?v=campus-334&rev=439';
+import {QUESTION_COUNT} from './upper-floors85.js?v=campus-296&rev=439';
 
 // Only use the public snapshot here. A teacher must never learn who is
 // actually misbehaving, or which desk has stock, through a hint.
@@ -19,7 +20,7 @@ const lessons={
  playground:['在补给站打开推车，或捡起售货机掉出的零食。','沿跑道巡查，留意补给站和牌子后面。']
 };
 const itemUses={bananaPeel:'扔蕉皮',banana:'吃香蕉',drink:'喝饮料',burger:'吃汉堡',hotpotPlate:'下食材',hotpotBite:'吃涮菜',snack:'吃零食',chips:'吃零食',noodles:'吃零食',lunch:'吃便当',phone:'玩手机',smoke:'投掷',flash:'投掷',ink:'投掷'};
-export function heldUseLabel(action){return itemUses[action]||'使用';}
+export function heldUseLabel(action){return SUPPLIES[action]?.label||itemUses[action]||'使用';}
 export function useVerb(s){
  const p=s.player;
  if((s.lobbyRole||s.role)==='teacher')return s.teacher?.variant==='doubao'?'横劈':'扔粉笔';

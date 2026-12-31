@@ -1,11 +1,13 @@
+import {printAnswer} from './answer-card439.js?v=campus-439&rev=439';
+import {isSupply} from './supply-list439.js?v=campus-439&rev=439';
 import {createPageContact} from './desk-hand-shadows108.js?v=campus-285&rev=412';
-import {DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-334&rev=438';
+import {DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-334&rev=439';
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
-import {createDeskItem} from './game-actors.js?v=campus-334&rev=426';
-import {CORRIDOR,CLASSROOM,CLASS_TURN,turnedClass} from './classroom-layout.js?v=campus-334&rev=438';
+import {createDeskItem} from './game-actors.js?v=campus-334&rev=439';
+import {CORRIDOR,CLASSROOM,CLASS_TURN,turnedClass} from './classroom-layout.js?v=campus-334&rev=439';
 import {restDeskItem} from './prop-assets.js?v=campus-83';
-import {SERVING_BELTS,SERVING_LAP,MEAL_COUNT,mealPortion,mealInReach,EXAM_QUESTIONS,EXAM_CARD_SLOTS} from './upper-floors85.js?v=campus-296&rev=296';
+import {SERVING_BELTS,SERVING_LAP,MEAL_COUNT,mealPortion,mealInReach,EXAM_QUESTIONS,EXAM_CARD_SLOTS} from './upper-floors85.js?v=campus-296&rev=439';
 
 // Exam, 39:00. Keep the red-pen strip beyond the top edge of each sheet.
 const paperWidth=.94,paperDepth=.596,paperY=.887;
@@ -185,13 +187,7 @@ export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,
  function cardMaterial(n){
   if(!cardPrint.has(n)){
    const tex=texture(320,512,(c,w,h)=>{
-    const brush='"Kaiti SC","STKaiti","KaiTi",serif';
-    c.fillStyle='#fffdf5';c.fillRect(0,0,w,h);
-    c.strokeStyle='#d91e27';c.lineWidth=11;c.beginPath();c.ellipse(w*.50,h*.24,65,94,.10,0,2*Math.PI);c.stroke();
-    c.textAlign='center';c.fillStyle='#1d1b18';c.font='bold 144px '+brush;c.fillText(String(n+1),w*.50,h*.34,115);
-    c.save();c.translate(w*.49,h*.62);c.rotate(-.044);c.font='bold 47px '+brush;c.fillText('答：',0,0);
-    c.font='bold 58px '+brush;c.fillText(EXAM_QUESTIONS[n][1]+'。',0,79,w*.86);
-    c.strokeStyle='#2582b4';c.lineWidth=8;c.lineCap='round';c.beginPath();c.moveTo(-57,98);c.quadraticCurveTo(4,86,60,93);c.stroke();c.restore();
+    printAnswer(c,w,h,n);
    });
    cardPrint.set(n,surfaceDetail(mat('#fff',{map:tex,side:T.DoubleSide,roughness:.94}),'paper'));
   }return cardPrint.get(n);
@@ -251,6 +247,10 @@ export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,
    for(const [id,r]of portions.entries()){
     const p=mealPortion(id,elapsed);r.carrier.visible=state.mealsTaken?.[id]!==p.lap;
     r.carrier.position.set(p.x,p.y,p.z);
+    // Both sides of a folded carton are printed. A quarter turn shows
+    // its wide face to the two rows of diners along each long run.
+    r.carrier.rotation.y=isSupply(p.dish)&&p.dish!=='cakeSlice'
+      ? Math.atan2(-p.x/3.84,Math.sign(-p.z)*Math.max(0,3.84-Math.abs(p.x))*3) : 0;
     r.lap=p.lap;
     if(r.dish!==p.dish){
      if(r.model){r.carrier.remove(r.model);dishPool.get(r.dish).push(r.model);}
@@ -258,7 +258,7 @@ export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,
      let model=dishPool.get(p.dish).pop();
      if(!model){
       model=createDeskItem(p.dish);
-      if(p.dish==='drink')model.rotation.x=-Math.PI/2;
+      if(p.dish==='drink'||isSupply(p.dish)&&!['steamedBun','cakeSlice','friedChicken'].includes(p.dish))model.rotation.x=-Math.PI/2;
       if(p.dish==='snack')model.rotation.x=-Math.PI*.45;
       restDeskItem(model,-.012);
      }

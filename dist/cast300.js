@@ -1,13 +1,14 @@
+import {facePrint439,loadSupplySurface} from './supply-models439.js?v=campus-439&rev=439';
 import {finishCastSurface} from './cast-lighting409.js?v=campus-409&rev=409';
 import {shapeBody366} from './cast-body366.js?v=campus-366&rev=414';
 import {shapeHair366,PONYTAIL_START} from './cast-hair366.js?v=campus-366&rev=413';
 import {castCavities} from './cast-cavities366.js?v=campus-366&rev=406';
 import {pupilProjection} from './eye-projection350.js?v=campus-350&rev=350';
 import {bindTeacherFace} from './workshop-teacher-face312.js?v=campus-312&rev=312';
-import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=438';
-import {bindWorkshopUniform} from './workshop-uniform309.js?v=campus-334&rev=438';
+import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=439';
+import {bindWorkshopUniform} from './workshop-uniform309.js?v=campus-334&rev=439';
 import {BufferAttribute,Color,MathUtils,Matrix4,Quaternion,Vector3,Vector4} from './vendor/three.module.js';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=438';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=439';
 
 // Fixed eye centers (x mirrored about the face, y, z) and student pupil
 // radii in authored head coordinates. Lenses are a separate opaque mesh.
@@ -808,7 +809,7 @@ export function prepareCast300(model){
  useCharacterBaseColor(model);
  let head,castUnit,variant;
  const hands=model.getObjectByName('Hands');
- const lids={value:0},ink={value:0},owned=[];
+ const lids={value:0},ink={value:0},foodMark={value:0},owned=[];
  const look={value:new Vector4(0,0,0,0)},lidTilt={value:0};
  model.traverse(mesh=>{
   if(!mesh.isSkinnedMesh)return;
@@ -852,6 +853,7 @@ export function prepareCast300(model){
    shader.uniforms.castUnit={value:castUnit};
    if(eye){
     shader.uniforms.castGestureLook=look;
+    shader.uniforms.foodMark=foodMark;shader.uniforms.foodPrint=facePrint439;
     shader.uniforms.castLidTilt=lidTilt;
     // Flatten only the exposed cap during a full blink, following the
     // cheek's curvature. Preserve the white/skin seam and the rest mesh.
@@ -893,7 +895,7 @@ export function prepareCast300(model){
       pupilRay300=insetPupil350(modelViewMatrix*bindMatrixInverse*boneMatX*bindMatrix,point,center,castUnit);
       eyelidY300=point.y-center.y;
      }`:'eyelidY300=position.y/castUnit-837.;'}`);
-   shader.fragmentShader=vary+(eye?'uniform float castLidTilt;\n'+garmentShader(role):'')+'uniform float castLids,castInk;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+   shader.fragmentShader=vary+(eye?'uniform sampler2D foodPrint; uniform float foodMark,castLidTilt;\n'+garmentShader(role):'')+'uniform float castLids,castInk;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
     if(faceMask300.y>.5){
      ${eye?`
      float d=length(pupilRay300);
@@ -934,6 +936,21 @@ export function prepareCast300(model){
     }
     ${eye?`
     if(pattern300.w>0.)diffuseColor.rgb=uniform300(pattern300);`:''}
+    // Project the two masked prints in the unposed face coordinates.
+    // No card in front of the lips, and no extra body pass per occupant.
+    ${eye?`
+    if(foodMark>0.&&skinPoint.z>66.&&faceMask300.y<.5){
+     vec2 local=(skinPoint.xy-vec2(0.,${({boy:721,glasses:722,girl:724,ponytail:719})[role]}.))/vec2(162.,133.)+.5;
+     if(all(greaterThan(local,vec2(.02)))&&all(lessThan(local,vec2(.98)))){
+      vec2 edge=min(local,1.-local);
+      float rim=smoothstep(.025,.073,min(edge.x,edge.y));
+      vec2 markUV=local/vec2(3.,6.);
+      float berry=foodMark!=2.?texture2D(foodPrint,markUV).r:0.;
+      float powder=foodMark>=2.?texture2D(foodPrint,markUV+vec2(1./3.,0.)).r:0.;
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.091,.040,.018),.93*rim*powder);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.346,.002,.010),.99*rim*berry);
+     }
+    }`:''}
     // workshop-fabric-slot
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.002,.002,.003),max(0.,faceMask300.x)*castInk);`);
    if(profile)complexionShader(shader,role,profile);
@@ -957,12 +974,14 @@ export function prepareCast300(model){
    diagnostics:()=>({enabled:!!head,fixed:look.value.lengthSq()===0,gaze:[look.value.x,look.value.y]}),
    dispose(){}
   },
-  update({stunned=false,inkLeft=0,gestureLook}={},dt=0,reset=false){
+  update({stunned=false,inkLeft=0,gestureLook,faceMark}={},dt=0,reset=false){
    lidTilt.value=gestureLook&&!stunned?(gestureLook[4]??0):0;
    if(gestureLook&&!stunned)look.value.fromArray(gestureLook);
    else look.value.set(0,0,0,0);
    const target=stunned?1:0;
    lids.value=reset?target:MathUtils.damp(lids.value,target,stunned?28:12,Math.max(0,dt));
+   if(faceMark&&!facePrint439.value)loadSupplySurface();
+   foodMark.value=faceMark==='dragonFruit'?1:faceMark==='coconutPowder'?2:faceMark==='mixed'?3:0;
    ink.value=MathUtils.smoothstep(Math.max(0,Number(inkLeft)||0),0,1.5);
   },
   diagnostics:()=>({closed:lids.value,ink:ink.value}),

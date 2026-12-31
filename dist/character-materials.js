@@ -1,5 +1,6 @@
+import {circuits} from './dorm-lighting439.js?v=campus-439&rev=439';
 import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-297&rev=411';
-import {CLASSROOM} from './classroom-layout.js?v=campus-334&rev=438';
+import {CLASSROOM} from './classroom-layout.js?v=campus-334&rev=439';
 import {handSkinShading} from './first-person-skin112.js?v=campus-281&rev=281';
 import * as T from './vendor/three.module.js';
 
@@ -97,6 +98,8 @@ const actorShadows=`
 #endif
 `;
 const classroomDay={value:false};
+const roomLight=circuits();
+export function setCharacterDormLights(mask){roomLight.set(mask);}
 const daylightDirection={value:new T.Vector3(-17,6.75,2.4).normalize()};
 const daySkyTint={value:new T.Color(1,1,1)},dayGroundTint={value:new T.Color(1,1,1)},daySunTint={value:new T.Color(1,1,1)};
 const skyShare={value:.55};
@@ -191,6 +194,7 @@ function classroomShading(shader){
    outgoingLight*=mix(vec3(1.),vec3(.46,.395,.375),smoothstep(.025,.76,cavity));
   #endif
   #include <opaque_fragment>`);
+ roomLight.illuminate(shader,{nightOnly:true});
 }
 function baseColorMaterial(source){
  if(source.userData.characterBaseColor)return source;

@@ -1,7 +1,8 @@
+import {outdoorReward} from './supply-list439.js?v=campus-439&rev=439';
 import {drawEnergy} from './workshop-items309.js?v=campus-309&rev=309';
-import {simulateLooseItems,distanceToItem} from './loose-rigid-body200.js?v=campus-334&rev=438';
-import {createSmokeProjectile} from './smoke-physics.js?v=campus-334&rev=438';
-import {actorEyePosition} from './classroom-layout.js?v=campus-334&rev=438';
+import {simulateLooseItems,distanceToItem} from './loose-rigid-body200.js?v=campus-334&rev=439';
+import {createSmokeProjectile} from './smoke-physics.js?v=campus-334&rev=439';
+import {actorEyePosition} from './classroom-layout.js?v=campus-334&rev=439';
 import {PLAYGROUND_LAYOUT,vendingPoint,CART} from './playground-layout70.js?v=campus-299&rev=429';
 
 const foods=['snack','drink','burger','noodles','chips','gum'];
@@ -33,7 +34,9 @@ export function coolerLidPoint(id,open,p){
  return cartPoint(cart,s*(CART.half+reach*Math.cos(tilt)),CART.rim+CART.lid/2-reach*Math.sin(tilt),0);
 }
 export function nextSnack(round){
- const r=round._random();
+ const roll=round._random(),supply=outdoorReward(roll);
+ if(supply)return supply;
+ const r=(roll-.075)/.925;
  if(r<.025)return 'flash';
  if(r<.05)return 'smoke';
  if(r<.14)return 'banana';
@@ -43,6 +46,11 @@ export function nextSnack(round){
 import {GROUND_ITEM_ANCHOR,GROUND_ITEM_SCALE} from './ground-item-size191.js?v=campus-274&rev=274';
 export {GROUND_ITEM_SCALE};
 const footprints={
+ dragonFruit:[127,132,161],coconutPowder:[95,95,107],steamedBun:[126,83,125],
+ cakeSlice:[100,100,129],drumstick:[92,86,170],fries:[162,70,175],
+ friedChicken:[149,104,149],invisibility:[72,72,188],shrink:[72,72,188],
+ blowpipe:[38,38,291],fakeBell:[146,33,164],drone:[71,50,219],
+ tongs:[176,32,218],examKey:[115,3,184],jar:[90,91,94],
  energySmall:[114,114,114],energyMedium:[114,114,114],energyLarge:[114,114,114],
  snack:[119,25,209],chips:[126,72,174],noodles:[124,41,169],drink:[88,88,132],
  burger:[155,141,155],banana:[130,55,121],garlic:[61,60,68],gum:[130,17,55],
@@ -50,7 +58,7 @@ const footprints={
  pen:[20,24,175],phone:[112,19,208],smoke:[91,88,201],flash:[105,94,211],
  plunger:[280,830,280],ink:[86,98,125],bananaPeel:[153,145,116]
 };
-const wasteFootprints={snack:[119,25,163],chips:[126,72,138],noodles:[124,41,134],drink:[88,88,121],
+const wasteFootprints={dragonFruit:[133,43,147],coconutPowder:[90,91,94],snack:[119,25,163],chips:[126,72,138],noodles:[124,41,134],drink:[88,88,121],
  burger:[155,20,155],banana:footprints.bananaPeel,lunch:[220,19,160],hotpotBite:[220,9,142]};
 const dishFootprints={
  'hotpotBite-beef':[53, 48, 105],
@@ -98,6 +106,8 @@ export function takeLoose(round,id,p=round.player){
  if(!body||!canPick(round,p,body))return false;
  round.groundItems.delete(id);
  equipLoose(round,p,body.action,body.dish);
+ if(body.action==='examKey')p._slots[0].question=body.question;
+ if(body.action==='tongs'&&body.grabs)p._slots[0].grabs=body.grabs;
  if(round.map==='bus'&&body.restroomSeatId!=null)p._heldSource.restroomSeatId=body.restroomSeatId;
  if(body.action==='plunger')p._heldSource.toolHome=body;
  if(body.action==='pen'){
@@ -116,6 +126,14 @@ export function takeCooler(round,id,p=round.player){
  if(round.map!=='playground'||!Number.isInteger(id)||id<0||id>=round.coolerSlots.length||!round.coolerLids[Math.floor(id/3)]||!canPick(round,p,coolerPoint(id)))return false;
  const slot=round.coolerSlots[id];if(!slot.action)return false;
  equipLoose(round,p,slot.action,null);slot.action=null;slot.readyAt=round._sessionElapsed+3;return true;
+}
+// Ground props use the same support anchor as the loose rigid bodies.
+export function stockBusLunch(round){
+ for(const [x,z,yaw] of [[11.27,-15.28,.18],[11.82,-15.19,-.23]]){
+  const id=round.nextGroundId++;
+  round.groundItems.set(id,{id,action:'lunch',x,y:.70+GROUND_ITEM_ANCHOR,z,yaw,busDeck:0,
+    spinX:0,spinZ:0,settled:true});
+ }
 }
 export function spawnLoose(round,p,action,dish,dispenser=null){
  const id=round.nextGroundId++,body=createSmokeProjectile(p,id,0,round.map,round.layout);
@@ -144,6 +162,8 @@ export function dropLoose(round){
  const p=round.player,slot=p._slots[p._drawnSlot];if(p._shadow||!slot?.action||round._restrained(p)||!round._inputAllowed())return false;
  if(slot.action==='plunger'&&putPlungerBack(round,p))return true;
  const body=spawnLoose(round,p,slot.action,slot.dish);
+ if(slot.action==='examKey')body.question=slot.question;
+ if(slot.action==='tongs'&&slot.grabs)body.grabs=slot.grabs;
  if(round.map==='bus'){
   const source=p._heldSource,stockId=source?.seatId??source?.restroomSeatId;
   if(round.seats[stockId]?.surface==='toilet')body.restroomSeatId=stockId;

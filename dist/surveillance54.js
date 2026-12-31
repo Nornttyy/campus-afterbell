@@ -1,10 +1,11 @@
+import {PLAYGROUND_BOARD} from './playground-layout70.js?v=campus-299&rev=429';
 import {teacherViewHeight} from './camera-height58.js?v=campus-83&rev=372';
-import {actorEyePosition,blocked,clearWallSegment,floorHeight,mapKind,segmentBox,teachingRoomHeight,CLASSROOM} from './classroom-layout.js?v=campus-334&rev=438';
+import {actorEyePosition,blocked,clearWallSegment,floorHeight,mapKind,segmentBox,teachingRoomHeight,CLASSROOM} from './classroom-layout.js?v=campus-334&rev=439';
 import {BUS} from './bus-layout86.js?v=campus-299&rev=424';
 import {DORM_ROOMS,DORM_ROOM_BOUNDS,dormPoint} from './dorm-layout70.js?v=campus-299&rev=424';
 import {COMPUTER_GAMES} from './computer-rules55.js?v=campus-287&rev=390';
 import {ITEM50_TUNING} from './item-rules50.js?v=campus-117';
-import {projectileVolumes} from './smoke-physics.js?v=campus-334&rev=438';
+import {projectileVolumes} from './smoke-physics.js?v=campus-334&rev=439';
 
 const rad=Math.PI/180,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const CAMERA_TRAP=Object.freeze({sweep:75*rad,speed:20*rad,rest:5,trackSpeed:120*rad,alarm:5,check:.5,halfAngle:15*rad,range:12});
@@ -63,10 +64,10 @@ export function cameraOptics(mount,map,yaw,pitch){
  const forward=.23465*cp+.10*sp;
  return {x:mount.x+sy*forward,y:mountFloor(mount,map)+mount.y+.10*cp-.23465*sp,z:mount.z+cy*forward,dx:sy*cp,dy:-sp,dz:cy*cp};
 }
-export function createSurveillance(){return {devices:[],earned:0,nextCheck:0,viewing:null,aiTrip:null,nextAi:0};}
+export function createSurveillance(){return {devices:[],radar:null,earned:0,nextCheck:0,viewing:null,aiTrip:null,nextAi:0};}
 function allowance(round){
  const step=round.tuning?.trapUnlockPercent??25;
- if(!surveillanceMounts(round.map).length||round.tuning?.trapsEnabled===0||round.status!=='playing'||round.stage!=='class')return {earned:0,nextPercent:null};
+ if(round.tuning?.trapsEnabled===0||round.status!=='playing'||round.stage!=='class')return {earned:0,nextPercent:null};
  const percent=round.target>0?100*round.score/round.target:0;
  const max=step>0?Math.min(3,Math.floor((100+1e-8)/step)):3;
  const reached=step>0?Math.min(max,Math.floor((percent+1e-8)/step)):3;
@@ -76,7 +77,7 @@ function allowance(round){
 export function surveillanceSnapshot(round,teacher=round.player?.id===-1){
  const store=round.surveillance,live=round.status==='playing'&&round.stage==='class';
  const {earned,nextPercent}=allowance(round),remaining=surveillanceMounts(round.map).length-store.devices.length;
- const charges=live?Math.max(0,earned-store.devices.length):0;
+ const charges=live&&surveillanceMounts(round.map).length?Math.max(0,earned-spent(store)):0;
  return {devices:live?store.devices.map(({id,target,x,y,z,installedAt,yaw,pitch,alarmId})=>({id,x,y,z,target:{...target},installedAt,yaw,pitch,alarm:alarmId!=null})):[],
   viewing:live&&teacher?store.viewing:null,remaining,charges:teacher?charges:0,nextPercent:teacher?nextPercent:null,
   enabled:surveillanceMounts(round.map).length>0&&round.tuning?.trapsEnabled!==0,available:!!(teacher&&live&&!round.paused&&charges&&remaining)};
@@ -93,10 +94,10 @@ export function reachesSurveillance(round,id){
 }
 function enable(round,m){
  const store=round.surveillance,{earned}=allowance(round);
- if(!m||store.devices.length>=earned||store.devices.some(d=>d.id===m.id))return false;
+ if(!m||spent(store)>=earned||store.devices.some(d=>d.id===m.id))return false;
  store.earned=earned;
  store.devices.push({...m,...restAngles(m),installedAt:round.elapsed,dir:1,pauseUntil:0,alarmId:null,alarmUntil:0,latched:null});
- round._events.push({type:'surveillance-deployed',id:m.id,charges:earned-store.devices.length});return true;
+ round._events.push({type:'surveillance-deployed',id:m.id,charges:earned-spent(store)});return true;
 }
 export function deploySurveillance(round,id){return reachesSurveillance(round,id)&&enable(round,surveillanceMounts(round.map).find(m=>m.id===id));}
 export function viewSurveillance(round,id){
@@ -105,7 +106,7 @@ export function viewSurveillance(round,id){
 }
 export function closeSurveillance(round){if(!round.surveillance?.viewing)return false;round.surveillance.viewing=null;return true;}
 export function suspiciousStudent(p){
- if(p.visible===false||p.caught||p.captivity&&p.captivity!=='free')return false;
+ if(p.invisible||p.visible===false||p.caught||p.captivity&&p.captivity!=='free')return false;
  const item=p._drawnSlot==null?null:p._slots?.[p._drawnSlot]?.action;
  if(item==='gum'&&p.holding)return (p._bubbleElapsed||0)<ITEM50_TUNING.gumSeconds;
  return !!(item&&!['pen','book','plunger'].includes(item)||p._computerActive&&COMPUTER_GAMES.includes(p._computerApp)||p._examMode==='card'||p.broomHook!=null);
@@ -134,7 +135,11 @@ const approach=(a,b,step)=>a+Math.sign(b-a)*Math.min(step,Math.abs(b-a));
 export function advanceSurveillance(round,dt){
  if(round.stage!=='class'||round.status!=='playing'||round.paused)return;
  const store=round.surveillance,{earned}=allowance(round);
- if(earned>store.earned){store.earned=earned;round._events.push({type:'surveillance-ready',charges:earned-store.devices.length});}
+ if(earned>store.earned){
+  store.earned=earned;
+  if(surveillanceMounts(round.map).length)round._events.push({type:'surveillance-ready',charges:earned-spent(store)});
+ }
+ if(store.radar)sampleSounds(round,store.radar);
  if(!store.devices.length)return;
  const check=round.elapsed+1e-8>=store.nextCheck;
  if(check)store.nextCheck=round.elapsed+CAMERA_TRAP.check;
@@ -170,7 +175,7 @@ export function advanceSurveillance(round,dt){
 // The solo teacher uses the same wall controls while patrolling.
 export function visitCameraControl(round,dt,speed){
  const store=round.surveillance,t=round.teacher;
- if(round.elapsed<store.nextAi||store.earned<=store.devices.length)return false;
+ if(round.elapsed<store.nextAi||store.earned<=spent(store))return false;
  let trip=store.aiTrip;
  if(!trip){
   const candidates=surveillanceMounts(round.map).filter(m=>!store.devices.some(d=>d.id===m.id)&&
@@ -188,4 +193,79 @@ export function visitCameraControl(round,dt,speed){
  }
  if(!trip.route.length||round.elapsed>=trip.until){store.aiTrip=null;store.nextAi=round.elapsed+3;return false;}
  t.phase='patrol';t.intent='inspect';t.yaw=Math.atan2(trip.route[0].x-t.x,trip.route[0].z-t.z);round._follow(t,trip.route,speed,dt,.23);return true;
+}
+
+const spent=store=>store.devices.length+Number(!!store.radar);
+const noisy=new Set(['food-complete','drink-complete','phone-notification','gum-pop','burp',
+ 'dart-shot','clamp-on','drone-launched','false-bell','smoke-throw','ink-throw','flash-throw']);
+
+// The receiver is on the upper rail of the rear display. The low rooms
+// have only a narrow strip between the display and the ceiling. Keep the
+// whole rim below the ceiling. Special rooms retain their own mount points.
+const rearPanelRooms=new Set(['classroom','exam','night','computer','hotpot','cleanup','cafeteria']);
+export function radarAnchor(map){
+ const type=mapKind(map);
+ if(rearPanelRooms.has(type)){
+  const scale=type==='classroom'||type==='exam'?1:.70;
+  const y=type==='classroom'?3.59:Math.min(3.94,teachingRoomHeight(map)-.319);
+  const cx=type==='classroom'?.48-.106*.854:.16;
+  return {scale,x:C.minX+C.maxX-cx,y,z:C.maxZ-.282*scale,yaw:Math.PI};
+ }
+ const scale=.54;
+ if(type==='playground'){
+  const a=PLAYGROUND_BOARD;
+  return {scale,x:a.x+a.width/2-.28,y:a.y-.42,z:a.z+.09+.282*scale,yaw:0};
+ }
+ const m=surveillanceMounts(type)[0];
+ if(!m)return null;
+ const yaw=m.panelYaw??m.wallYaw;
+ const inset=.282*scale-.034;
+ return {scale,x:m.panel.x+Math.sin(yaw)*inset,y:mountFloor(m,map)+1.04,z:m.panel.z+Math.cos(yaw)*inset,yaw,...(m.busDeck==null?{}:{busDeck:m.busDeck})};
+}
+function reachesReceiver(round){
+ const p=round.player,a=radarAnchor(round.map);
+ if(!a||p.id!==-1||p.seated||round._restrained(p)||round.teacher.carriedId!=null||round._writing||
+    round.surveillance.viewing!=null||a.busDeck!=null&&a.busDeck!==(p.busDeck||0))return false;
+ const dx=a.x-p.x,dy=a.y-floorHeight(p.x,p.z,round.map,p.busDeck,round.layout??p)-teacherViewHeight(p),dz=a.z-p.z;
+ const d=Math.hypot(dx,dy,dz),yaw=p.yaw||0,pitch=p.pitch||0;
+ return Math.hypot(dx,dz)<=2&&d>.01&&((dx*Math.sin(yaw)+dz*Math.cos(yaw))*Math.cos(pitch)-dy*Math.sin(pitch))>.91*d&&
+  (dx*Math.sin(a.yaw)+dz*Math.cos(a.yaw))<0&&clearWallSegment(p,a,round.layout);
+}
+export function enableRadar(round){
+ const store=round.surveillance;
+ if(!store||store.radar||!round._classInputAllowed()||!reachesReceiver(round))return false;
+ const {earned}=allowance(round);
+ if(earned<=spent(store))return false;
+ store.earned=earned;
+ store.radar={last:new Map(),observed:new WeakSet(round._events)};
+ round._events.push({type:'radar-on',recipientId:-1,charges:earned-spent(store)});
+ return true;
+}
+export function recordNoise(round,actor){
+ if(actor?.id>=0&&actor.visible!==false&&Number.isFinite(actor.x)&&Number.isFinite(actor.z)){
+  round.surveillance?.radar?.last.set(actor.id,{x:actor.x,z:actor.z,until:round.elapsed+1});
+ }
+}
+function sampleSounds(round,radar){
+ for(const [id,p] of radar.last)if(p.until<=round.elapsed+1e-8)radar.last.delete(id);
+ for(const e of round._events){
+  if(radar.observed.has(e))continue;
+  radar.observed.add(e);
+  if(noisy.has(e.type)&&e.recipientId==null)recordNoise(round,round.students[e.studentId]);
+ }
+}
+// Only bearings leave the room; no identity or live coordinates. Rotating
+// the observer tracks the sound origin, never a pupil walking away from it.
+export function radarSnapshot(round){
+ if(round.status!=='playing'||round.stage!=='class'||round.tuning?.trapsEnabled===0)return {};
+ const store=round.surveillance,active=!!store.radar;
+ if(round.player.id!==-1)return {radar:{active}};
+ const p=round.player,marks=[];
+ if(active)for(const at of store.radar.last.values()){
+  if(at.until<=round.elapsed+1e-8)continue;
+  const yaw=Math.atan2(at.x-p.x,at.z-p.z);
+  marks.push({bearing:wrap((p.yaw||0)-yaw),life:Math.min(1,at.until-round.elapsed)});
+ }
+ const {earned,nextPercent}=allowance(round);
+ return {radar:{active,marks,nextPercent,ready:!active&&earned>spent(store)&&!round.paused}};
 }

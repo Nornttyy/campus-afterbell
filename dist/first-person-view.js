@@ -4,7 +4,7 @@ import {TEACHER_RUN_SPEED} from './movement55.js?v=campus-299&rev=429';
 import {CRAWL_TUNING,CRAWL_CYCLE} from './crawl-profile.js?v=campus-83&rev=424';
 import {HALL} from './campus-ends.js?v=campus-101&rev=380';
 import * as T from './vendor/three.module.js';
-import {setCharacterNight} from './character-materials.js?v=campus-334&rev=438';
+import {setCharacterNight} from './character-materials.js?v=campus-334&rev=439';
 // Hands follow horizontal body turns, never camera pitch. Seated/restrained
 // hands keep their body heading while the player looks around.
 export function sampleFirstPersonMotion(previous,player,time,cutAfterStop=false){
@@ -39,6 +39,7 @@ export function sampleFirstPersonMotion(previous,player,time,cutAfterStop=false)
  return{x:player?.x||0,z:player?.z||0,time,yaw,locked,bodyYaw,speed,stationary,amount,crawlBlend,crawlTransition,crawlPhase,phase:(previous?.phase||0)+(travelled*(crawl?11:4.1))};
 }
 export function firstPersonEyeHeight(player,role='student'){
+ if(player?.small&&!player.seated&&Number.isFinite(player.eyeHeight))return player.eyeHeight;
  if(player?.onBed)return Number.isFinite(player.eyeHeight)?player.eyeHeight:.23;
  if(player?.stunLeft>0||player?.captivity==='stunned')return role==='teacher'?1.12:1.05;
  const height=role==='teacher'?teacherViewHeight(player):player?.seated!==false?1.43:player.crouched?CRAWL_TUNING.eyeHeight:STUDENT_VIEW_HEIGHT;
@@ -144,7 +145,7 @@ export function createFirstPersonView(renderer,camera,groups,world=null){
    anchor.updateMatrixWorld(true);
   },
   render(excludedLight=null){
-   if(!groups.some(group=>group.visible))return;
+   if(!anchor.children.some(group=>group.visible))return;
    // Own depth buffer: walls/desks cannot hide the viewmodel; fingers and
    // held objects still occlude one another correctly within this last pass.
    syncLights?.(excludedLight,dorm,anchor.position.x);

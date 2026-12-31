@@ -1,4 +1,4 @@
-import {BRICK_BOARD as B} from './classroom-arcade93.js?v=campus-93&rev=390';
+import {BRICK_BOARD as B} from './classroom-arcade93.js?v=campus-93&rev=439';
 const rainbow=['#ff7594','#ffa76c','#ffe37e','#bce97b','#68dfc8','#78bcff','#c499f3'];
 // Artwork is drawn directly on the classroom monitor at its native 768 × 432.
 const tiles=['','#f5c649','#58ced7','#bc8ed9','#578de1','#eba466','#77c38d','#e27876'];

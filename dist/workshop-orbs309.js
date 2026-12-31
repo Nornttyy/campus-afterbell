@@ -34,11 +34,19 @@ export function createEnergyOrb(kind){
  if(!templates.has(kind))templates.set(kind,orbTemplate(kind));
  return templates.get(kind).clone(true);
 }
-export function presentEnergyOrb(orb,source,time,progress){
+export function presentEnergyOrb(orb,source,time,progress,hand){
  const p=T.MathUtils.clamp(progress||0,0,1);
  orb.visible=source.visible;source.visible=false;
  orb.position.copy(source.position);orb.quaternion.copy(source.quaternion);
- orb.translateY(.058+.005*Math.sin(time*3)-p*.053);
- orb.scale.copy(source.scale).multiplyScalar(1-.94*p);
+ if(hand?.userData.viewHand===317){
+  // Keep the whole rotating orbit (including the sparks) clear of the
+  // fingertips. It approaches the palm as it shrinks during absorption.
+  hand.updateMatrix();
+  orb.position.set(.006,.155+.005*Math.sin(time*3)-p*.012,-.161+p*.090).applyMatrix4(hand.matrix);
+  orb.scale.setScalar(1.235*(1-.94*p));
+ }else{
+  orb.translateY(.058+.005*Math.sin(time*3)-p*.053);
+  orb.scale.copy(source.scale).multiplyScalar(1-.94*p);
+ }
  orb.rotateY(time*1.5+p*7);
 }

@@ -1,3 +1,5 @@
+import {circuits} from './dorm-lighting439.js?v=campus-439&rev=439';
+import {DORM_SWITCHES} from './dorm-switch439.js?v=campus-439&rev=439';
 import {createSchoolDoorLeaf} from './school-door-leaf393.js?v=campus-393&rev=393';
 import {createWallFinish,DORM_SKIRT} from './wall-finish190.js?v=campus-296&rev=423';
 import * as T from './vendor/three.module.js';
@@ -100,7 +102,7 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
  const plasterMap=tile('dorm-plaster393.webp','#dfdaca',1,1);
  const plaster=material('#f9fcff',{map:plasterMap,roughness:.92}),trim=material(DORM_SKIRT.color,{roughness:.72}),paint=material('#a8bdb9',{roughness:.62}),steel=material('#a2b0a6',{metalness:.28,roughness:.55}),blue=material('#497d83',{roughness:.68}),curtainMat=material('#43878b',{roughness:.96,side:T.DoubleSide});
  const doors=new Map();
- const signalPlate=material('#b4241b',{roughness:.53}),shadowTrim=material('#32484b',{roughness:.75});
+ const shadowTrim=material('#32484b',{roughness:.75});
  const curtainGeo=own(new T.PlaneGeometry(.61,2.48,36,6));
  const pleats=curtainGeo.attributes.position;
  for(let i=0;i<pleats.count;i++){
@@ -553,7 +555,33 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
  surfaceDetail(curtainMat,'fabric',1.15);
  surfaceDetail(mattressMat,'fabric',.38);
  surfaceDetail(pillowMat,'fabric',.65);
+ // Keep each circuit's emissive tubes distinct from the A/C and from the
+ // other rooms. The switch faces are movers, outside the static mesh bake.
+ const lights=circuits(),tubes=new Map(),switches=new Map();
+ const plate=material('#dedbd4',{roughness:.52});
+ const recess=material('#451f19',{roughness:.75});
+ const switchMap=texture(192,256,(c,w,h)=>{
+  c.fillStyle='#ba1d1a';c.fillRect(0,0,w,h);
+  c.fillStyle='#fffdf0';c.font='bold 47px sans-serif';c.textAlign='center';
+  c.fillText('ON',w/2,61);c.fillText('OFF',w/2,231);
+ });
+ textures.add(switchMap);
+ const face=material('#fff',{map:switchMap,roughness:.55});
+ const switchFace=own(new T.PlaneGeometry(.132,.184));
+ const rocker=material('#da2b20',{roughness:.51});
+ for(const point of DORM_SWITCHES){
+  const target=new T.Group();target.name=point.id;
+  target.position.set(point.x,point.y,point.z);target.rotation.y=point.yaw;group.add(target);
+  rounded(plate,[0,0,-.030],[.208,.277,.035],.008,null,target);
+  rounded(recess,[0,0,-.011],[.15,.207,.013],.005,null,target);
+  render(switchFace,face,[0,0,-.003],target);
+  const lever=rounded(rocker,[0,0,.006],[.068,.064,.023],.004,null,target);
+  lever.name='rocker';lever.rotation.x=.26;
+  switches.set(point.id,{target,point,lever});
+ }
  for(const room of DORM_ROOMS){
+  const tube=material('#dbdad0',{emissive:0xfff8e0,emissiveIntensity:0,roughness:.93});
+  tube.name='dorm-tubes-'+room.id;tubes.set(1<<(room.id-1),tube);
   const interior=new T.Group();interior.name='dorm-interior-'+room.id;interior.position.set(room.x,0,room.z);interior.rotation.y=room.yaw;fixed.add(interior);
   const floor=render(floorGeo,floorMat,[0,.009,d/2],interior,[-Math.PI/2,0,0]);floor.name='dorm-terrazzo-floor-'+room.id;floor.castShadow=false;
   // Fill the thickness of the portal with the same floor material.
@@ -572,10 +600,6 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
   transom.name='dorm-transom-'+room.id;transom.castShadow=false;
   for(const x of[-3.075,3.075])box(trim,[x,3.402,d/2],[.05,.096,d],null,interior);
   for(const z of[.026,d-.026])box(trim,[0,3.402,z],[6.10,.096,.052],null,interior);
-  // The red plate is visible in the hall opposite the room number.
-  const plateX=room.id===2?1.12:-1.12;
-  box(signalPlate,[plateX,1.61,-.217],[.14,.19,.034],null,interior);
-  box(doorMetal,[plateX,1.64,-.239],[.075,.028,.012],null,interior);
   const windowGroup=new T.Group();windowGroup.name='dorm-end-window-'+room.id;windowGroup.position.set(0,1.99,d-.13);interior.add(windowGroup);
   box(blue,[0,0,0],[4.56,2.21,.12],null,windowGroup);
   // Meet the actual edges of the centre rails, including the narrow
@@ -613,7 +637,7 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
   for(const x of[-1.03,1.03]){
    box(paint,[x,3.405,d/2],[.23,.07,1.29],null,interior);
    box(shadowTrim,[x,3.362,d/2],[.203,.016,1.17],null,interior);
-   for(const dx of[-.059,.059])box(lampMat,[x+dx,3.343,d/2],[.038,.028,1.12],null,interior);
+   for(const dx of[-.059,.059])box(tube,[x+dx,3.343,d/2],[.038,.028,1.12],null,interior);
   }
   // Number plaque stays on the wall when the door swings, as in the reference.
   const numberMap=texture(256,256,(c,w,h)=>{c.clearRect(0,0,w,h);c.strokeStyle=c.fillStyle='#fcfff6';c.beginPath();c.arc(w/2,h/2,116,0,Math.PI*2);c.lineWidth=8;c.stroke();c.font='bold 166px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(String(room.id),w/2,h/2+5);});textures.add(numberMap);
@@ -755,11 +779,16 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
   cabinets.set(bed.id,{shelfSpace,group:cabinet,door,panel,bodyTarget,target:panel,foodAnchor,foodAnchors,open:0,openness:0,bedId:bed.id,solids:()=>dormCabinetDoorSolids(bed.id,cabinets.get(bed.id).open)});
  }
  fixed.traverse(o=>{if(o.isMesh&&!geometries.has(o.geometry))borrowed.add(o.geometry);});
+ for(const m of materials)lights.connect(m,{floor:m===floorMat});
  if(bakeStatic){bakeStatic(fixed);fixed.traverse(o=>{if(o.isMesh&&!borrowed.has(o.geometry))geometries.add(o.geometry);});}
- return{group,beds,seats:beds,cabinets,doors,solids:DORM_SOLIDS,walkSolids:DORM_WALK_SOLIDS,
+ return{group,beds,seats:beds,cabinets,doors,switches,solids:DORM_SOLIDS,walkSolids:DORM_WALK_SOLIDS,
   update(state={},dt=0){
    if(disposed)return;
    nightVision.value=state.role==='teacher'?.36:1;
+   const lit=state.dormLights||0;
+   lights.set(lit);
+   for(const [mask,tube] of tubes)tube.emissiveIntensity=(lit&mask)?1.38:0;
+   for(const {lever,point} of switches.values())lever.rotation.x=(lit&point.mask)?-.26:.26;
    const people=[...(state.students||[]),...(state.player?[state.player]:[])];
    for(const[id,door]of doors){door.open=stateValue(state.dormDoors,id,1);door.group.rotation.y=dormDoorPose(id,door.open).angle;}
    for(const[id,c]of cabinets){
