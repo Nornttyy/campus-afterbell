@@ -1,0 +1,62 @@
+/* Eight separate paper tiles, with the scene visible through the middle. */
+#play-ui[data-gesturing] :is(#crosshair,#interaction-prompt,.held-input-hint){visibility:hidden}
+#play-ui #gesture-wheel{
+  position:absolute;inset:0;z-index:42;display:grid;place-items:center;pointer-events:auto;
+  user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent;
+  --diameter:min(73vh,83vw,690px);
+  background:radial-gradient(circle at center,#1321264d 0,#1b252731 calc(var(--diameter)*.48),transparent calc(var(--diameter)*.85));
+}
+#play-ui #gesture-wheel [hidden],#play-ui #gesture-wheel[hidden]{display:none}
+#gesture-wheel .gesture-dial{position:relative;width:var(--diameter);height:var(--diameter)}
+#play-ui #gesture-wheel button{
+  position:absolute;min-width:0;min-height:0;margin:0;padding:0;
+  border:0;outline:0;box-shadow:none;background:transparent;
+  color:#fffdf2;-webkit-text-stroke:0;touch-action:none;
+}
+#play-ui #gesture-wheel .gesture-slot{
+  width:31.2%;height:31.2%;transform:translate(-50%,-50%);
+  filter:drop-shadow(0 2px 3px #211b222c);
+}
+#gesture-wheel .gesture-cut{
+  display:block;position:absolute;inset:0;transform:rotate(var(--turn));
+  background:linear-gradient(#fffef6,#fbf6e5);
+  --cut:url('./assets/gesture-card436.svg') center/contain no-repeat;
+  -webkit-mask:var(--cut);mask:var(--cut);pointer-events:none;
+}
+#gesture-wheel .gesture-figure{
+  position:absolute;inset:4%;background:url('./assets/gestures436.webp') no-repeat;
+  background-size:500% 200%;transform:rotate(calc(-1 * var(--turn)));
+}
+#gesture-wheel :is([data-gesture="point"],[data-gesture="like"]) .gesture-figure{
+  transform:rotate(calc(-1 * var(--turn))) translateY(5%) scale(1.11);
+}
+#play-ui #gesture-wheel .gesture-slot.selected{
+  z-index:2;transform:translate(-50%,-50%) scale(1.16);
+  filter:drop-shadow(0 2px 5px #0a1b2242) drop-shadow(0 0 7px #fffce9b5);
+}
+#gesture-wheel .selected .gesture-cut{background:linear-gradient(#fffced,#ffe598)}
+#play-ui #gesture-wheel .gesture-slot[aria-disabled=true]{filter:grayscale(1) brightness(.75);opacity:.84;cursor:default}
+#gesture-wheel .gesture-center{
+  position:absolute;inset:34% 28%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  color:#fffef6;pointer-events:none;text-align:center;gap:.22em;
+  font:400 clamp(16px,calc(var(--diameter)*.065),48px)/1.2 var(--hud-type);
+  text-shadow:0 2px 4px #191611a8,0 0 9px #1713089c;
+}
+#gesture-wheel .gesture-name{font:inherit;white-space:nowrap}
+#gesture-wheel .gesture-block{font-size:max(.48em,12px);white-space:nowrap}
+#gesture-wheel .gesture-block:empty{display:none}
+#play-ui #gesture-wheel .gesture-next{
+  left:96%;top:93%;transform:translate(-50%,-50%);border-radius:50%;height:max(44px,13%);width:max(44px,13%);
+  font:700 calc(var(--diameter)*.155)/.65 Arial,sans-serif;text-shadow:0 2px 6px #13212987;
+}
+#play-ui #gesture-wheel .gesture-next.selected{color:#ffdc7b;transform:translate(-50%,-50%) scale(1.12)}
+#gesture-wheel .gesture-pointer{
+  position:absolute;z-index:3;width:14px;height:19px;
+  background:white;clip-path:polygon(0 0,100% 64%,55% 67%,25% 100%);
+  filter:drop-shadow(0 1px 1px #333);pointer-events:none;
+}
+#play-ui #session-ui #touch-controls #touch-skill[data-gesture]::after{display:none}
+#play-ui #session-ui #touch-controls #touch-skill[data-gesture]{--face:#ffecb5;--rim:#fffbe8}
+@media (max-height:500px),(max-width:540px){
+  #play-ui #gesture-wheel{--diameter:min(80vh,85vw)}
+}
