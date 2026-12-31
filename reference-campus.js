@@ -3,7 +3,7 @@ import {createSchoolDoorLeaf} from './school-door-leaf393.js?v=campus-393&rev=39
 import {fitFieldLanding,bindLandingFloor} from './lift-landing377.js?v=campus-377&rev=423';
 import {platformGeometry,platformFinish} from './teaching-platform336.js?v=campus-336&rev=347';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
-import {courtyardBlocks,createCampusSkyline} from './campus-skyline284.js?v=campus-284&rev=284';
+import {createWindowCampus} from './campus-skyline284.js?v=campus-284&rev=428';
 import {createWallFinish,drawWashroomTiles,wallRuns,DORM_SKIRT} from './wall-finish190.js?v=campus-296&rev=423';
 import {DORM_CORRIDOR_SOLIDS} from './dorm-layout70.js?v=campus-299&rev=424';
 import {createBoardInk} from './board-ink93.js?v=campus-93&rev=196';
@@ -1342,133 +1342,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   outgoingLight=mix(outgoingLight,skyTint,skyRay.x<0. ? .73 : .19)*(.78+.22*border);`);
  dayHallFixtures.visible=false;
  const officeLight=new T.PointLight('#fff3db',0,4.08,1.6);officeLight.position.set(officeMidX,OFFICE.height-.72,officeMidZ);office.add(officeLight);
- // Keep the courtyard visible through genuinely transparent exterior panes.
- const yard=mat('#bebcad',{roughness:.93}),grass=mat('#96a47d',{roughness:.97}),curb=mat('#b7c0b0',{roughness:.88});B(yard,[1.25,-.21,6],[58,.20,58]);
- for(const x of [-15.1,14.1]){B(grass,[x,-.15,1],[3.6,.12,34]);for(const xx of [x-1.82,x+1.82])B(curb,[xx,-.085,1],[.08,.13,34]);}
- // A courtyard with real building depth: the front face is piers and spandrels,
- // so each window has an open reveal instead of a pane pasted onto a slab.
- const school=new T.Group();school.name='courtyard-school-wings';room.add(school);
- const block=mat('#d2d4c4',{roughness:.89}),pier=mat('#ccab77',{roughness:.79}),ledge=mat('#f1e8d3',{roughness:.76}),reveal=mat('#697c7c',{roughness:.86}),windowMetal=mat('#9bbec6',{metalness:.38,roughness:.35});
- const reflection=texture(256,256,(c,w,h)=>{const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#31525c');g.addColorStop(.57,'#659597');g.addColorStop(1,'#507478');c.fillStyle=g;c.fillRect(0,0,w,h);c.fillStyle='rgba(236,249,242,.35)';c.beginPath();c.moveTo(12,25);c.lineTo(181,25);c.lineTo(245,87);c.lineTo(76,87);c.closePath();c.fill();c.fillStyle='rgba(48,93,111,.16)';c.fillRect(0,190,w,7);});
- const pane=mat('#ffffff',{map:reflection,metalness:.20,roughness:.28});
- // Tall green panes seen between the concrete floor bands across the court.
- // All the mullions have depth so a sideways look reveals the jambs.
- const courtPane=mat('#328069',{map:reflection,metalness:.12,roughness:.32});
- const courtBands=mat('#997f65',{roughness:.87});
- // The same courtyard is visible from several floors. Pick finishes for
- // the ordinary classroom's exposure without an extra set of programs.
- const yardFinishes=[
-  [courtPane,'#36bba1'],[courtBands,'#514b42'],[pier,'#4c493e'],
-  [reveal,'#313d3d'],[windowMetal,'#304e47'],[ledge,'#857f6d'],
-  [block,'#768174'],[yard,'#827e70'],[grass,'#798329'],[curb,'#939687']
- ].map(([material,swatch])=>({material,base:material.color.clone(),day:new T.Color(swatch)}));
- function schoolWing(x,z,rotation,bays=8){
-  const wing=new T.Group();wing.name='school-wing';wing.position.set(x,0,z);wing.rotation.y=rotation;school.add(wing);
-  const west=x<0,bay=west?2.30:2.75,length=bays*bay,depth=4.1,floors=3,storey=2.75;
-  const band=west?courtBands:block;
-  B(reveal,[depth-.10,4.06,0],[.20,8.28,length],wing);
-  for(const end of [-length/2,length/2])B(block,[depth/2,4.06,end],[depth,8.28,.24],wing);
-  B(pier,[depth/2,-.04,0],[depth+.25,.16,length+.25],wing);
-  for(let row=0;row<=floors;row++){
-   const y=row*storey;B(ledge,[depth/2-.16,y,0],[depth+.44,.15,length+.34],wing);
-   if(row===floors){B(pier,[-.05,y+.18,0],[.30,.30,length+.14],wing);B(ledge,[-.17,y+.36,0],[.56,.08,length+.45],wing);}
-  }
-  for(let row=0;row<floors;row++){
-   const base=row*storey;
-   B(band,[.02,base+.42,0],[.24,.70,length],wing);B(band,[.02,base+2.55,0],[.24,.25,length],wing);
-   for(let col=0;col<=bays;col++)B(pier,[.0,base+1.62,-length/2+col*bay],[.33,1.74,.25],wing);
-   for(let col=0;col<bays;col++){
-    const zz=-length/2+(col+.5)*bay,ww=bay-.30,yy=base+1.59,hh=1.71;
-    for(const edgeZ of [zz-ww/2,zz+ww/2])B(reveal,[.26,yy,edgeZ],[.52,hh,.06],wing);
-    B(reveal,[.26,base+.75,zz],[.52,.055,ww],wing);B(reveal,[.26,base+2.45,zz],[.52,.055,ww],wing);
-    B(west?courtPane:pane,[.49,yy,zz],[.025,hh-.09,ww-.09],wing);
-    const divisions=west?3:2;
-    for(let i=0;i<=divisions;i++)B(windowMetal,[.455,yy,zz+(i/divisions-.5)*(ww-.11)],[.07,hh-.045,.045],wing);
-    for(const y of [base+.79,base+1.96,base+2.41])B(windowMetal,[.455,y,zz],[.07,.045,ww-.055],wing);
-    B(ledge,[-.08,base+.73,zz],[.53,.09,ww+.14],wing);
-   }
-  }
-  // The lower covered walkway projects into the courtyard, with a readable
-  // soffit, supporting columns and continuous ground-level contact.
-  B(ledge,[-.66,2.71,0],[1.66,.16,length+.28],wing);B(pier,[-1.46,2.64,0],[.13,.19,length+.30],wing);
-  B(block,[-.68,-.015,0],[1.70,.11,length+.30],wing);
-  for(let col=0;col<=bays;col+=2)B(block,[-1.32,1.30,-length/2+col*bay],[.24,2.60,.27],wing);
- }
- // Keep the visible break between the opposite classroom wings. At
- // seated height the player can see beyond them into the far courtyard.
- schoolWing(-24.8,-9.55,Math.PI,6);schoolWing(-27.5,8.45,Math.PI,5);
- schoolWing(23.4,1.1,0);schoolWing(2.5,28.3,-Math.PI/2,6);
- // Opaque foliage stays legible at distance. Anchor the shared sprays on
- // the actual outside of each crown so they break up the silhouette.
- // A single tile of soft clumps echoes the outer sprays. Wrap the
- // clusters across the seam so the canopy has no vertical colour cut.
- const leafShade=texture(256,128,(c,w,h)=>{
-  c.fillStyle='#d6e6d7';c.fillRect(0,0,w,h);
-  for(let i=0;i<236;i++){
-   const x=(i*113.43)%w,y=(i*57.76+17*Math.sin(i))%h;
-   c.fillStyle=['#aed1b3','#f1f2cd','#b0cfab','#dfedca','#c1dea8'][i%5];
-   for(const dx of [-w,0,w]){
-    if(x+dx<-19||x+dx>w+19)continue;
-    c.beginPath();c.ellipse(x+dx,y,7+i%10,6+i%6,Math.sin(i)*.4,0,Math.PI*2);c.fill();
-   }
-  }
- });
- leafShade.wrapS=T.RepeatWrapping;
- const branchMat=mat('#8a7857',{roughness:.96}),crownMat=mat('#ffffff',{map:leafShade,vertexColors:true,roughness:1});
- const leafImage=texture(256,256,(c,w,h)=>{
-  c.clearRect(0,0,w,h);
-  const leaves=['#506f39','#709542','#90b155','#638044','#7a9d48'];
-  for(let i=0;i<95;i++){
-   const a=i*2.39996,r=Math.sqrt(i/95)*(101+12*Math.cos(a*4));
-   const x=w*.5+Math.cos(a)*r,y=h*.5+Math.sin(a)*r*.85;
-   c.fillStyle=leaves[i%leaves.length];c.beginPath();
-   c.ellipse(x,y,12+i%5,7+i%4,a+.30*Math.sin(i),0,Math.PI*2);c.fill();
-  }
- });
- const leafMat=mat('#ffffff',{map:leafImage,alphaTest:.39,side:T.DoubleSide,roughness:1});
- const leafGeo=new T.PlaneGeometry(.76,.66);assets.add(leafGeo);
- function canopy(seed){
-  const g=new T.SphereGeometry(1,12,6),p=g.attributes.position,colors=[],dark=new T.Color('#30553b'),light=new T.Color('#98be50');
-  for(let i=0;i<p.count;i++){
-   const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(z,x),band=Math.sqrt(Math.max(0,1-y*y));
-   const lobe=1+band*(.14*Math.sin(a*3+seed+y*2.1)+.09*Math.cos(a*5-seed-y*3.6));
-   p.setXYZ(i,x*lobe*1.38+.15*y,y*1.03+.10*band*Math.sin(a*4+seed),z*lobe*1.23);
-   const shade=T.MathUtils.clamp(.19+.53*(y+1)*.5+band*(.21*Math.sin(a*3+seed+y*4)+.065*Math.cos(a*5+seed)),.06,1),col=dark.clone().lerp(light,shade);colors.push(col.r,col.g,col.b);
-  }
-  g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();assets.add(g);return g;
- }
- const crowns=[canopy(.4),canopy(2.3),canopy(4.8)];
- // The office now occupies the old rear garden. Keep the complete crowns
- // beyond its rear wall, rather than only relocating their trunk origins.
- const rearTreeZ=endPoint(0,OFFICE.maxZ+3.2).z;
- const trees=[[-17.8,-14.2,2.20],[-18.6,.02,1.35],[-17.8,13.25,2.23],[CORRIDOR.maxX+3.0,-6.1,3.28],[CORRIDOR.maxX+3.5,.3,2.93],[CORRIDOR.maxX+2.9,6.6,3.37],[13.0,rearTreeZ,3.10],[18.0,rearTreeZ,3.50]];
- for(const [n,[x,z,top]]of trees.entries()){
-  const tree=new T.Group();tree.name='courtyard-branched-tree';tree.position.set(x,0,z);tree.rotation.y=n*.61;room.add(tree);
-  cylinder(branchMat,[0,top*.40-.055,0],[.080,top*.80+.11,.11],null,tree);
-  for(let b=0;b<5;b++){const a=b*2.39996+n*.33,reach=.74+(b%2)*.18,ex=Math.sin(a)*reach,ez=Math.cos(a)*reach,ey=top-.36+(b%3)*.14;const curve=new T.CatmullRomCurve3([new T.Vector3(0,top*.53,0),new T.Vector3(ex*.40,top*.78,ez*.40),new T.Vector3(ex,ey,ez)]),g=new T.TubeGeometry(curve,4,.027,5,false);assets.add(g);mesh(g,branchMat,[0,0,0],[1,1,1],null,tree);}
-  for(let k=0;k<3;k++){
-   const angle=k*2.39996+n*.33,scale=(k===0?.71:.55)*(n===1?.63:1);
-   const cx=Math.sin(angle)*.46,cz=Math.cos(angle)*.42,cy=top+.21-k*.14;
-   const crown=crowns[(n+k)%3],height=scale*(1.12-k*.05);
-   mesh(crown,crownMat,[cx,cy,cz],[scale,height,scale],null,tree);
-   const points=crown.attributes.position;
-   // Each ring on this sphere has 12 segments plus the closing vertex.
-   // Stagger the clumps, keeping their centres just inside the canopy.
-   for(let j=0;j<9;j++){
-    const row=[2,3,4][j%3],i=row*13+((j*5+n+2*k)%12);
-    const x=points.getX(i),y=points.getY(i),z=points.getZ(i);
-    const f=(1.02+.17*Math.sin(angle+j*3.4))*scale;
-    mesh(leafGeo,leafMat,[cx+x*scale*.98,cy+y*height*.98,cz+z*scale*.98],
-     [f,f,1],[-.56*y,Math.atan2(x,z),.57*Math.cos(j+n)],tree);
-   }
-  }
- }
-
- // Keep the skyline independent of the interior shadow batch. Looking
- // through an end window sees the city beyond the courtyard, never a room.
- const distantBlocks=createCampusSkyline(courtyardBlocks,{courtyard:true});
- distantBlocks.userData.animated=true;
- assets.add(distantBlocks.geometry);materials.add(distantBlocks.material);room.add(distantBlocks);
+ const courtyard=createWindowCampus({room,assets,materials,bakeStatic});
  const schoolDoorMotion=createSchoolDoorMotion();let schoolDoorSignature='';
  let officeLocked=false,rearDoorClosed=false,drawerOpen=false,liftAmount=ELEVATOR_ENABLED?1:0,liftTarget=ELEVATOR_ENABLED?1:0;const drawerAmounts=new Map();
  placeLiftDoors(liftAmount);
@@ -1497,7 +1371,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  }
  for(const child of enclosure.children)collectIndoor(child);
  for(const object of indoorObjects)indoorEnclosure.attach(object);
- return{boardInk,setAlcoveLight,setLectureSurface,fluorescents,classroomLamps,hallLamp:sharedHallLamp,roleLocker:locker,enclosure,indoorEnclosure,corridorSkin,landing1,ceilingMaterial,ceilingRig,upperWalls,curtains,tiered,lift,liftPanel,liftDoors,facades,doors,officeDoors,officeDrawer,officeDrawers,officeScreens,
+ return{bindSky:courtyard.bindSky,boardInk,setAlcoveLight,setLectureSurface,fluorescents,classroomLamps,hallLamp:sharedHallLamp,roleLocker:locker,enclosure,indoorEnclosure,corridorSkin,landing1,ceilingMaterial,ceilingRig,upperWalls,curtains,tiered,lift,liftPanel,liftDoors,facades,doors,officeDoors,officeDrawer,officeDrawers,officeScreens,
   attachUpperArchitecture(){
    bakeStatic(endDado);bakeStatic(panelEdges);endDado.add(panelEdges);room.add(endDado);
    bakeStatic(alcove);alcove.add(returnPanels);corridorSkin.add(alcove);
@@ -1518,13 +1392,14 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   },
   daylight,setDaylight(active){
    daylight.setActive(active);
-   for(const {material,base,day} of yardFinishes)material.color.copy(daylight.isClassroom?day:base);
+   courtyard.setDaylight(daylight.isClassroom,active);
    clearLeaf.opacity=daylight.isClassroom ? .045 : glass.opacity;
    dayHallFixtures.visible=active;extraClassFixtures.visible=singleHallFixtures.visible=corridorLowerPanels.visible=returnPanels.visible=!active;
   },
   getTargets(){return targets;},setDoors,getDoorMotion:()=>schoolDoorSnapshot(schoolDoorMotion),
   setOfficeDrawer(open){drawerOpen=!!open;},
   setMap(map,liftDock=ends){
+   courtyard.setFloor(campusFloor(map),mapKind(map));
    daylight.setWindowPlan(mapKind(map));
    dayWest.visible=mapKind(map)==='classroom';
    sharedWest.visible=!dayWest.visible;
@@ -1616,6 +1491,6 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   },
   update(state,dt=1/60){boardInk.update(state?.teacher);setDoors(state);advanceSchoolDoors(schoolDoorMotion,dt);placeSchoolDoors();const step=Math.max(0,Math.min(.1,dt));liftAmount+=Math.sign(liftTarget-liftAmount)*Math.min(Math.abs(liftTarget-liftAmount),step*2.5);placeLiftDoors(liftAmount);drawerOpen=!!(state?.officeDeskOpen??state?.office?.open??drawerOpen);const openById=new Map((state?.officeDrawers||[]).map(d=>[d.id,d.open]));for(const[id,drawer]of officeDrawers){const open=openById.has(id)?openById.get(id):id===OFFICE_DESK.id?drawerOpen:false,old=drawerAmounts.get(id)||0,amount=old+((open?1:0)-old)*(1-Math.exp(-step*14));drawerAmounts.set(id,amount);drawer.position.z=-.08-amount*.52;}},
   setNight(night){
-   distantBlocks.visible=!night;officeDay.value=!night;sky.color.set(night?'#0d172e':'#c9e8f5');officeLight.intensity=night?4.8:0;lamp.emissiveIntensity=night?.01:1.55;}
+   courtyard.setNight(night);officeDay.value=!night;sky.color.set(night?'#0d172e':'#c9e8f5');officeLight.intensity=night?4.8:0;lamp.emissiveIntensity=night?.01:1.55;}
  };
 }

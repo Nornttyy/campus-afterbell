@@ -4,12 +4,13 @@ import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import * as T from './vendor/three.module.js';
 import {instanceRigidProps} from './rigid-instances.js?v=campus-83';
 import {coachDistanceAt,COACH_BRAKE_SECONDS,ROAD_SECTION_LENGTH,sectionRandom} from './excursion-journey91.js?v=campus-93';
-import {createExcursionRoad} from './excursion-road91.js?v=campus-296&rev=347';
+import {createPanoramaBinding,anchorPanorama} from './campus-skyline284.js?v=campus-284&rev=428';
+import {createExcursionRoad} from './excursion-road91.js?v=campus-296&rev=428';
 import {END_ORIGIN} from './campus-ends.js?v=campus-101&rev=380';
 import {makeSchoolChair} from './school-furniture91.js?v=campus-283&rev=371';
 import {BUS,coachWindowBays,COACH_STORAGE,COACH_PANEL,coachPanelPose,coachStorageFor,coachItemOffset,coachSeatAhead,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=424';
 import {coachFoot,coachPostOffset,coachLockerShell,coachLinerCenter,seatPads,stationGlazing,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-299&rev=424';
-import {paintCityBays,paintFoliage} from './excursion-city93.js?v=campus-296&rev=322';
+import {paintCityBays,paintFoliage} from './excursion-city93.js?v=campus-296&rev=428';
 import {wallRuns} from './wall-finish190.js?v=campus-296&rev=423';
 import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=423';
 
@@ -1276,26 +1277,31 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   for(const [x,z] of [[-7.45,-10.38],[-7.45,-9.63],[13.93,-10.03]]){B(tire,x,.031,z,.33,.06,.33);shape(new T.ConeGeometry(.121,.60,12),red,x,.36,z);rod(white,[x,.33,z],[x,.39,z],.067);}
   // A blue zenith, bright horizon and sparse summer clouds stay outside all
   // shadow casters. Distant buildings drift only after the door actually closes.
-  const skyTex=new T.TextureLoader().load(new URL('./assets/materials/outing-sky119.webp',import.meta.url).href);skyTex.colorSpace=T.SRGBColorSpace;ownedTextures.push(skyTex);
-  const skyM=new T.MeshBasicMaterial({map:skyTex,side:T.BackSide,fog:false,depthWrite:false,toneMapped:false});
+  const skyM=new T.MeshBasicMaterial({side:T.BackSide,fog:false,depthWrite:false,toneMapped:false});
+  const bindSky=finishes.bindSky||createPanoramaBinding(t=>ownedTextures.push(t));
+  bindSky(skyM);
   // Match the distant skyline to the road fog without tinting glass, seats
   // or the foreground. Use the viewing ray so the horizon stays at eye level.
   skyM.onBeforeCompile=shader=>{
    shader.uniforms.horizonColor={value:scene.fog?.color||new T.Color('#cee3e1')};
-   shader.vertexShader='varying vec3 skyRay;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
-    skyRay=(modelMatrix*vec4(transformed,1.0)).xyz-cameraPosition;`);
+   anchorPanorama(shader);
+   shader.vertexShader='varying vec3 skyRay;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n skyRay=position;');
    shader.fragmentShader='varying vec3 skyRay; uniform vec3 horizonColor;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
     float altitude=normalize(skyRay).y;
-    float haze=smoothstep(.008,.19,altitude);
+    float haze=smoothstep(.016,.225,altitude);
     // The road stays level. Move the bank of bright clouds above
     // the heads of the passengers instead of flattening at eye height.
-    vec3 coachBlue=vec3(.004,.49,.82);
+    vec3 coachBlue=vec3(.107,.58,.807);
     vec3 horizon=mix(horizonColor,coachBlue,smoothstep(-.07,.056,altitude));
-    outgoingLight=mix(horizon,outgoingLight*vec3(.73,1.02,1.02),haze);
+    float cloud=smoothstep(.071,.80,outgoingLight.r);
+    vec3 clear=mix(coachBlue,vec3(.002,.391,.708),smoothstep(.055,.54,altitude));
+    vec3 sky=mix(clear,vec3(.93,.954,.952),cloud);
+    outgoingLight=mix(horizon,sky,haze);
     #include <opaque_fragment>`);
   };
-  skyM.customProgramCacheKey=()=>'coach-sky-haze322';
+  skyM.customProgramCacheKey=()=>'coach-sky-haze428';
   sky=shape(new T.SphereGeometry(151,50,24),skyM,2,0,-10,group);sky.castShadow=false;sky.receiveShadow=false;sky.renderOrder=-100;
+  sky.frustumCulled=false;sky.raycast=()=>{};
   bakeStatic(stop);bakeStatic(coachShell);bakeStatic(cockpit);fluorescents?.bind(stop);
   restroom=createToiletRoom({parent:vehicle,box,rounded,mat,texture,bakeStatic,finishes,plan:BUS_RESTROOM,standaloneFloor:false});
   restroom.group.position.y=L;

@@ -1,7 +1,7 @@
 import {printedPacket,supplyPacketGeometry} from './snack-pack111.js?v=campus-113&rev=426';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {POST_RADIUS,postGeometry,postTexture} from './post-timber328.js?v=campus-328&rev=328';
-import {fieldBlocks,createCampusSkyline} from './campus-skyline284.js?v=campus-284&rev=284';
+import {fieldBlocks,fieldVerge,createCampusSkyline,createPanoramaBinding,anchorPanorama} from './campus-skyline284.js?v=campus-284&rev=428';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import {OFFICE,CORRIDOR} from './classroom-layout.js?v=campus-334&rev=426';
 import * as T from './vendor/three.module.js';
@@ -832,59 +832,36 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
  }
  if(includeBackground){
   // Continuous exterior ground prevents the arena looking like a floating box.
-  box(concrete,[t.cx,-.14,t.cz],[115,.12,115]);
+  box(concrete,[t.cx,-.14,t.cz],[layout.bounds.width+110,.12,layout.bounds.length+88]);
+  const verge=fieldVerge(layout);
+  for(const tree of verge.children){ownGeo(tree.geometry);materials.add(tree.material);}
+  group.add(verge);
 
-  // Looking from the timber posts past the blackboard, the tall warm
-  // block is on the right, the shorter one just to its left (05:10, 06:00).
-  const blocks=fieldBlocks(layout);
-  for(const block of blocks){
-   if(block[1]<=b.maxZ)continue;
-   const tall=block[0]>t.cx;
-   block[0]=t.cx-b.width*(tall ? .38 : .20);
-   if(tall)block[5]=0;
-  }
-  const skyline=createCampusSkyline(blocks);
-  // In the long 05:10 sightline the inset windows remain distinct.
-  // Apply distance haze once, without the indoor fade over it.
-  skyline.material.color.set('#fff6ec');
-  const shadeBays=skyline.material.onBeforeCompile;
-  skyline.material.onBeforeCompile=function(shader,renderer){
-   shadeBays.call(this,shader,renderer);
-   // The sunlit trim and the shaded returns remain legible behind
-   // the fence at 09:00. Fill the masonry without flattening the glass.
-   shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
-    float masonry=smoothstep(.12,.36,diffuseColor.r);
-    reflectedLight.indirectDiffuse*=vec3(1.06,1.08,1.1)+.38*masonry;
-   `).replace('#include <fog_fragment>',`
-    #ifdef USE_FOG
-     gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,.23*smoothstep(21.,94.,vFogDepth));
-    #endif
-    `);
-  };
-  skyline.material.customProgramCacheKey=()=> 'field-bays-haze';
+  const skyline=createCampusSkyline(fieldBlocks(layout));
   ownGeo(skyline.geometry);materials.add(skyline.material);group.add(skyline);
  }
  if(includeSky){
   // The renderer already has a daylight background. An uninitialised
   // sampler would cover it in black, especially above the entrance fence.
   const skyMaterial=new T.MeshBasicMaterial({side:T.BackSide,depthWrite:false,fog:false,toneMapped:false});
-  if(typeof document!=='undefined'){
-   skyMaterial.visible=false;
-   const url=new URL('./assets/materials/track-sky119.webp',import.meta.url);
-   skyMaterial.map=ownTexture(new T.TextureLoader().load(url.href,()=>{skyMaterial.visible=true;}));
-   skyMaterial.map.colorSpace=T.SRGBColorSpace;
-  }
+  const bindSky=finishes.bindSky||createPanoramaBinding(ownTexture);
+  bindSky(skyMaterial);
   // Only haze the saturated open sky. The cloud whites in the panorama stay distinct.
   skyMaterial.onBeforeCompile=shader=>{
-   shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+   anchorPanorama(shader);
+   shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
     #ifdef USE_MAP
+    float h=vMapUv.y-.50;
+    vec2 summer=vec2(vMapUv.x*2.,vMapUv.y+.625*h*(1.-abs(h)*2.));
+    diffuseColor*=texture2D(map,summer);
     float clearSky=smoothstep(.04,.46,diffuseColor.g-diffuseColor.r);
-    float horizon=1.-smoothstep(.0,.27,abs(vMapUv.y-.50));
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.905,.94),(.031+.38*horizon*horizon)*clearSky);
+    float horizon=1.-smoothstep(.0,.22,abs(h));
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.65,.904,.946),(.011+.28*horizon*horizon)*clearSky);
     #endif`);
   };
   materials.add(skyMaterial);
-  const sky=new T.Mesh(ownGeo(new T.SphereGeometry(90,32,16)),skyMaterial);sky.position.set(t.cx,0,t.cz);sky.name='playground-outdoor-sky';sky.renderOrder=-10;group.add(sky);
+  const sky=new T.Mesh(ownGeo(new T.SphereGeometry(90,32,16)),skyMaterial);sky.position.set(t.cx,0,t.cz);sky.name='playground-outdoor-sky';sky.renderOrder=-10;
+  sky.frustumCulled=false;sky.raycast=()=>{};group.add(sky);
  }
  unitBox.dispose();
  for(const {material,geometries:parts,bucket}of batches.values()){
