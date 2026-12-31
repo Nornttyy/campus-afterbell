@@ -2,6 +2,7 @@ import {LIFT,updateLayoutDoors} from '../dist/classroom-layout.js';
 import {elevatorDuration} from '../dist/elevator-session.js';
 import {CampusRoom} from '../dist/room-simulation.js';
 import test from 'node:test';
+import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {Vector3,Group,Quaternion} from '../dist/vendor/three.module.js';
 import {GESTURES,gestureById,gestureFrame,gestureBlock,LOWER_TIME} from '../dist/gesture-rules436.js';
@@ -283,5 +284,20 @@ test('the two sides of the dinosaur step exchange without flipping elbows or fol
      }
    }
    actor.dispose();
+ }
+});
+
+test('first use can reuse both wheel images already fetched by the world loader',async()=>{
+ const read=name=>readFile(new URL('../dist/'+name,import.meta.url),'utf8');
+ const html=await read('index.html'),css=await read('gesture-wheel436.css');
+ const warm=html.match(/<template id="world-imports">([\s\S]*?)<\/template>/)[1];
+ const links=warm.match(/<link [^>]*as="image"[^>]*>/g);
+ for(const name of ['gesture-card436.svg','gestures436.webp']){
+   const path='./assets/'+name;
+   assert.ok(css.includes(path));
+   const hint=links.find(l=>l.includes('href="'+path+'"'));
+   assert.ok(hint?.includes('rel="preload"'));
+   // Mask images use anonymous CORS. CSS backgrounds use no-cors.
+   assert.equal(hint.includes('crossorigin'),name.endsWith('.svg'));
  }
 });
