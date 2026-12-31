@@ -100,6 +100,13 @@
  left:calc(50% + clamp(30px,7.35vh,104px));top:51.55%;bottom:auto;
  transform:translateY(-50%);width:max-content;max-width:36%;align-items:flex-start;pointer-events:none;
 }
+/* Leave the painted arrow and red button clear at both eye heights. */
+#play-ui[data-bell-prompt="true"] .play-bottom{
+ left:50%;top:78%;transform:translate(-50%,-50%);align-items:center;
+}
+#play-ui[data-bell-prompt="true"] #interaction-prompt{
+ text-shadow:0 .06em .18em #251d16c9,0 0 .38em #251d1699;
+}
 #play-ui #interaction-prompt{
  display:flex;gap:.45em;align-items:center;font-size:var(--hud-small);letter-spacing:.04em;
  text-align:left;font-style:normal;
