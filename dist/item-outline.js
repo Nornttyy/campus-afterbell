@@ -19,6 +19,9 @@ export function createItemOutline(renderer){
   // prevents the rim crossing the fingers, without outlining the fingers.
   const selectedMaterial=new T.MeshBasicMaterial({color:0xff0000,side:T.DoubleSide,toneMapped:false});
   const handMaterial=new T.MeshBasicMaterial({color:0x00ff00,side:T.DoubleSide,toneMapped:false});
+  // Black writes depth without producing its own rim. This lets the lip
+  // of an open drawer hide the part of a packet that sits behind it.
+  const occluderMaterial=new T.MeshBasicMaterial({color:0x000000,side:T.DoubleSide,toneMapped:false});
   const shapes=new T.Group(),covers=new T.Group(),handProxies=new WeakMap();
   maskScene.add(shapes,covers);
   const material=new T.ShaderMaterial({
@@ -42,10 +45,23 @@ export function createItemOutline(renderer){
       }`
   });
   const quad=new T.Mesh(new T.PlaneGeometry(2,2),material);screenScene.add(quad);
-  let selected=null,pairs=[];const size=new T.Vector2(),clearColor=new T.Color();
-  function select(object){
-    if(selected===object)return;selected=object;shapes.clear();pairs=[];
-    if(object)object.traverse(o=>{let excluded=false;for(let p=o;p&&p!==object;p=p.parent)if(p.name==='player-drawer-items'||(!p.visible&&!p.userData.rigidInstanceSource))excluded=true;if(o.isMesh&&(o.visible||o.userData.rigidInstanceSource)&&!excluded){const proxy=createOutlineProxy(o,selectedMaterial);shapes.add(proxy);pairs.push([o,proxy]);}});
+  let selected=null,occluders=null;const pairs=[],size=new T.Vector2(),clearColor=new T.Color();
+  function addMask(root,paint){
+    root.traverse(o=>{
+      if(!o.isMesh||!o.visible&&!o.userData.rigidInstanceSource)return;
+      for(let p=o;p&&p!==root;p=p.parent){
+        if(p===selected||p.name==='player-drawer-items'||p.userData.stockAction||!p.visible&&!p.userData.rigidInstanceSource)return;
+      }
+      const proxy=createOutlineProxy(o,paint);
+      shapes.add(proxy);pairs.push([o,proxy]);
+    });
+  }
+  function select(object,blockers=null){
+    if(selected===object&&occluders===blockers)return;
+    selected=object;occluders=blockers;shapes.clear();pairs.length=0;
+    if(!selected)return;
+    addMask(selected,selectedMaterial);
+    if(occluders)for(const root of occluders)addMask(root,occluderMaterial);
   }
   function coverHand(source){
     if(!source.isMesh||source.material?.visible===false||source===selected)return;
@@ -67,5 +83,5 @@ export function createItemOutline(renderer){
     renderer.setRenderTarget(mask);renderer.setClearColor(0x000000,0);renderer.clear();renderer.render(maskScene,camera);
     renderer.setRenderTarget(previous);renderer.setClearColor(clearColor,alpha);renderer.autoClear=false;renderer.render(screenScene,screenCamera);renderer.autoClear=auto;
   }
-  return{select,render,dispose(){mask.dispose();selectedMaterial.dispose();handMaterial.dispose();material.dispose();quad.geometry.dispose();}};
+  return{select,render,dispose(){mask.dispose();selectedMaterial.dispose();handMaterial.dispose();occluderMaterial.dispose();material.dispose();quad.geometry.dispose();}};
 }

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.module.js';
+import {createItemOutline} from '../dist/item-outline.js';
 import {CampusRoom} from '../dist/room-simulation.js';
 import {createSoloRound} from '../dist/solo-round.js';
 import {interactionIntent} from '../dist/interaction-intent54.js';
@@ -170,4 +171,41 @@ test('timed refills in an already open tray appear gradually without moving the 
  assert.equal(tray.stockReveal,null);
  syncCleanupStock(tray,null,()=>model,.659,0);
  assert.equal(tray.group.children.length,0);
+});
+
+test('the actual drawer lip clips the stock outline without outlining the tray or masking the item itself',()=>{
+ let target=null,mask;
+ const outline=createItemOutline({
+  autoClear:true,getRenderTarget:()=>target,setRenderTarget:t=>target=t,
+  getSize:s=>s.set(480,320),getClearAlpha:()=>1,getClearColor:c=>c.set(0),
+  setClearColor(){},clear(){},render(scene){
+   if(!target)return;
+   mask=[];scene.traverseVisible(o=>{if(o.isMesh)mask.push(o);});
+  }
+ });
+ const tray=new T.Group(),lip=new T.Mesh(new T.BoxGeometry(1,.16,.02));
+ lip.visible=false;lip.userData.rigidInstanceSource=true;
+ const stock=new T.Group(),food=new T.Mesh(new T.BoxGeometry(.14,.04,.18));
+ stock.userData.stockAction='chips';stock.add(food);
+ tray.add(lip,stock);
+ const camera=new T.PerspectiveCamera();
+ const desk=new T.Mesh(new T.BoxGeometry(1.2,.04,.8));
+ outline.select(stock,[tray,desk]);
+ outline.render(camera);
+ assert.equal(mask.length,3);
+ assert.equal(mask[2].geometry,desk.geometry);
+ const [item,blocker]=mask;
+ assert.equal(item.geometry,food.geometry);
+ assert.equal(item.material.color.getHex(),0xff0000);
+ assert.equal(blocker.material.color.getHex(),0);
+ assert.ok(blocker.material.depthTest&&blocker.material.depthWrite);
+ assert.equal(blocker.geometry,lip.geometry);
+ tray.position.z=-.4;outline.render(camera);
+ assert.equal(mask[1],blocker);
+ assert.equal(blocker.matrixWorld.elements[14],-.4);
+ outline.select(tray,[desk]);outline.render(camera);
+ assert.deepEqual(mask.map(m=>m.geometry),[lip.geometry,desk.geometry]);
+ outline.select(stock);outline.render(camera);
+ assert.deepEqual(mask.map(m=>m.geometry),[food.geometry]);
+ outline.dispose();desk.geometry.dispose();desk.material.dispose();lip.geometry.dispose();lip.material.dispose();food.geometry.dispose();food.material.dispose();
 });

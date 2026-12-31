@@ -66,7 +66,7 @@ import * as THREE from './vendor/three.module.js';
 import {CAMPUS_SURFACE_SOURCES,restoreOfficeBoardGrain,loadCampusSurfaces,surfaceHeight,addTerrazzoGrout} from './surface-materials.js?v=campus-270&rev=270';
 import {createDayPicture} from './daylight-picture415.js?v=campus-415&rev=421';
 import {createSmokeEffects} from './smoke-effects.js?v=campus-294&rev=424';
-import {createItemOutline} from './item-outline.js?v=campus-280&rev=351';
+import {createItemOutline} from './item-outline.js?v=campus-280&rev=435';
 import {plungerPose} from './map-activity-pose77.js?v=campus-334&rev=434';
 import {createMapActivityView} from './map-activity-view77.js?v=campus-334&rev=434';
 import {dormBodyOffset,DORM_REST_VIEW} from './dorm-layout70.js?v=campus-299&rev=424';
@@ -556,7 +556,8 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
     rounded(drawerFront,[0,.733,-.405],[.99,.18,.024],.006,null,drawer);
     pipe(M.black,[[-.13,.756,-.427],[-.13,.714,-.453],[.13,.714,-.453],[.13,.756,-.427]],.012,drawer);
     }
-    drawerRecords.set(seed,{group:drawer,x,z,yaw:rot,open:0});
+    drawerRecords.set(seed,{group:drawer,x,z,yaw:rot,open:0,
+      drawerBlockers:[g],stockBlockers:[drawer,g]});
     if(!importedDesk)for(const a of [-.47,.47])for(const b of [-.23,.23]){box(M.steel,[a,.814,b],[.09,.026,.10],null,g);cylinder(M.dark,[a,.832,b],[.009,.012,.009],null,g);}
 
     // Exactly one foldable book and one pen on every student desktop.
@@ -1554,7 +1555,13 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
     if(target?.kind==='lift-confirm')prop=campus.liftPanel.getObjectByName('lift-confirm');
     if(target?.kind==='desk'&&target.shutter)prop=variants.cabinetFor(target.id)?.door;
     if(!prop)prop=target?.kind==='bell'?(mapVariant==='bus'?variants.bus.bellCap:startBellCap):target?.kind==='post'?(mapVariant==='playground'?variants.playground.postTarget(target.id):postModels[target.id]):['rescue','release'].includes(target?.kind)?pupilRecords[target.id]?.actor?.group:hoveredSlot===null?target?.kind==='computer'?variants.screens.get(target.id):target?.kind==='book'?deskBooks.get(gameplay.player.seatId):target?.kind==='desk'?seatDrawerTarget(gameplay.player):null:drawerSlotProps[hoveredSlot]?.props.get(gameplay.drawer.slots[hoveredSlot].action);
-    itemOutline.select(prop||null);canvas.dataset.hoveredSlot=hoveredSlot===null?'':String(hoveredSlot);canvas.dataset.interaction=target?JSON.stringify(target):'';
+    let blockers=null;
+    if(target?.kind==='clean-drawer'||target?.kind==='clean-stock'){
+      const tray=drawerRecords.get(Number(target.id.split('-').at(-1)));
+      blockers=target.kind==='clean-stock'?tray?.stockBlockers:tray?.drawerBlockers;
+    }
+    itemOutline.select(prop||null,blockers);
+    canvas.dataset.hoveredSlot=hoveredSlot===null?'':String(hoveredSlot);canvas.dataset.interaction=target?JSON.stringify(target):'';
     if(gameplay?.drawer?.open)canvas.dataset.drawerTargets=JSON.stringify(drawerSlotProps.map((slot,id)=>{const p=slot.group.getWorldPosition(new THREE.Vector3());p.project(camera);return{id,x:(p.x+1)/2,y:(1-p.y)/2};}));
   }
   const wrappedAngle=(a)=>Math.atan2(Math.sin(a),Math.cos(a));
