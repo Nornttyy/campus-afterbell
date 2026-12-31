@@ -3,7 +3,7 @@ import {createBusRoom} from './bus-room86.js?v=campus-299&rev=424';
 import {createPoolRoom} from './pool-room.js?v=campus-299&rev=423';
 import {VisibleGroup} from './visible-group158.js?v=campus-117&rev=158';
 import {mountCooler} from './field-fixtures116.js?v=campus-334&rev=426';
-import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-334&rev=426';
+import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-334&rev=427';
 import {createUpperFloorView} from './upper-floor-view85.js?v=campus-334&rev=426';
 import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=423';
 import {createDormRoom} from './dorm-room70.js?v=campus-299&rev=424';
