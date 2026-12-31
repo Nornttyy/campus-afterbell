@@ -25,16 +25,25 @@ test('door motion is frame-rate independent and reverses from current pose',()=>
  assert.ok(Math.max(...results)-Math.min(...results)<1e-12);
 });
 
-test('peers can cross the moving leaf and closed openings cannot be crossed',()=>{
+test('peers see the same moving panel and closed openings cannot be crossed',()=>{
  const ctx=createLayoutContext();queueLayoutDoors(ctx,{rearDoorClosed:true,frontDoorClosed:true,officeDoorClosed:true});advanceLayoutDoors(ctx,.10,[]);const state=layoutDoorSnapshot(ctx),replica=createLayoutContext();updateLayoutDoors(replica,{doorMotion:state});assert.deepEqual(ctx.walls,replica.walls);
- assert.deepEqual(ctx.walls.filter(s=>s.doorId==='front'),[]);
+ assert.deepEqual(ctx.walls.filter(s=>s.doorId==='front'),[],'motion does not invalidate the route grid on every tick');
+ const p={x:6.8,z:7.12};
+ const stop=moveInRoom(p,2,0,.18,ctx);
+ assert.ok(stop.x>7.3&&stop.x<7.9,'stop at the actual diagonal leaf');
+ assert.deepEqual(moveInRoom(p,2,0,.18,replica),stop);
  advanceLayoutDoors(ctx,2,[]);
  for(const id of['rear','front']){const d=DOORS.find(d=>d.id===id),p={x:6.8,z:d.center};assert.equal(clearWallSegment(p,{x:9,z:d.center},ctx),false);assert.ok(moveInRoom(p,3,0,.18,ctx).x<7.2);}
  assert.equal(clearWallSegment({x:OFFICE.doorX,z:OFFICE.doorZ+1},{x:OFFICE.doorX,z:OFFICE.doorZ-1},ctx),false);
 });
 
-test('moving door completes with a person in its swing',()=>{
- const ctx=createLayoutContext();queueLayoutDoors(ctx,{rearDoorClosed:true});const actor={x:8.45,z:-7.32,visible:true},original={...actor};advanceLayoutDoors(ctx,.10,[actor]);assert.ok(ctx.doorMotion.rear.amount<1);assert.equal(ctx.doorMotion.rear.blocked,false);assert.deepEqual(actor,original,'never teleport a trapped player');advanceLayoutDoors(ctx,2,[]);assert.equal(ctx.doorMotion.rear.amount,0);assert.equal(ctx.doorMotion.rear.blocked,false);
+test('a door waits on an already overlapping actor, then resumes without teleporting them',()=>{
+ const ctx=createLayoutContext();queueLayoutDoors(ctx,{rearDoorClosed:true});const actor={x:8.45,z:-7.32,visible:true},original={...actor};advanceLayoutDoors(ctx,.10,[actor]);
+ assert.equal(ctx.doorMotion.rear.amount,1);assert.equal(ctx.doorMotion.rear.blocked,true);
+ assert.deepEqual(actor,original,'never teleport a trapped player');
+ Object.assign(actor,moveInRoom(actor,1.2,0,.18,ctx));
+ assert.ok(actor.x>9.5,'player can leave along the leaf');
+ advanceLayoutDoors(ctx,2,[actor]);assert.equal(ctx.doorMotion.rear.amount,0);assert.equal(ctx.doorMotion.rear.blocked,false);
 });
 
 test('the bell opens only the blackboard entrance and releases the office after the countdown',()=>{

@@ -7,7 +7,9 @@ const seat=(id,x=0)=>({id,deskX:x,deskZ:0,x,z:-.78,yaw:0,map:'classroom'});
 function fixture(seats=[seat(0)]){const layout=createLayoutContext(seats),actors=seats.map(s=>({id:s.id,seatId:s.id,seated:true,_drawerOpen:false}));return{layout,actors,sync:()=>syncDrawerCollisions(layout,'classroom',actors)};}
 
 test('opening blocks an actual walking route and closing restores it without changing its length or teleporting',()=>{
- const f=fixture(),start={x:1,z:-.78};f.sync();assert.equal(blocked(start.x,start.z,.18,f.layout),false);
+ // The cleanup layout has the chair inverted on top of the desk, leaving
+ // the drawer as the only obstruction across this aisle.
+ const f=fixture([{...seat(0),standing:true,map:'cleanup'}]),start={x:1,z:-.78};f.sync();assert.equal(blocked(start.x,start.z,.18,f.layout),false);
  f.actors[0]._drawerOpen=true;f.sync();let p=start;
  for(let i=0;i<60;i++)p=moveInRoom(p,-.03,0,.18,f.layout);
  assert.ok(p.x>=.68&&p.x<.72,'walk must stop at the opened drawer side');assert.equal(p.z,start.z);

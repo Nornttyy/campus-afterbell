@@ -139,7 +139,9 @@ test('the lift recess admits a full step behind the outer lip without changing t
  for(const map of CAMPUS_MAPS.filter(m=>!['bus','dorm','playground'].includes(m))){
   const ctx=createLayoutContext(createSeatLayout(73,null,map),{map});
   for(const [id,r,crouched] of [[0,.18,false],[0,.18,true],[-1,.23,false]]){
-   const step=(p,dx,dz)=>moveInRoom({...p,id,crouched},dx,dz,r,ctx);
+   // Keep looking into the recess while shuffling sideways, then back
+   // out. In the prone pose the shoes reach the lip before the hips.
+   const step=(p,dx,dz)=>moveInRoom({...p,id,crouched,yaw:-Math.PI/2},dx,dz,r,ctx);
    const start={x:x+.55,z:z+w+.5};
    const inside=step(start,-1.5,0);
    assert.ok(Math.abs(inside.x-(x-.95))<1e-6,map);
@@ -147,7 +149,8 @@ test('the lift recess admits a full step behind the outer lip without changing t
    assert.ok(Math.abs(tucked.z-(z+.40))<1e-6,map);
    assert.ok(!clearWallSegment(tucked,{x:start.x,z:tucked.z},ctx),map);
    const stopped=step(tucked,2,0);
-   assert.ok(stopped.x<=x-d-r+1e-6&&stopped.x>x-d-r-.081,map);
+   const reach=crouched?.606:r;
+   assert.ok(stopped.x<=x-d-reach+1e-6&&stopped.x>x-d-reach-.081,map);
    assert.ok(step(step(stopped,0,.90),1,0).x>x+r,map);
   }
  }
