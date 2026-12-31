@@ -42,7 +42,7 @@ export function actionGlyph(key,label){
  if(/阅读|看书|拿书|翻书|答案/.test(label))return 'book';
  if(/写|答题/.test(label))return 'pencil';
  if(/扫/.test(label))return 'broom';
- if(/播放|音乐|换歌/.test(label))return 'play';
+ if(/播音器|播放|音乐|换歌/.test(label))return 'play';
  return key==='use'?'use':'hand';
 }
 function path(name){return '<path d="'+glyphs[name]+'"/>';}

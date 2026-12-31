@@ -33,7 +33,7 @@ export function createCleanup(round){
  for(const site of sites){site.dish=wrappers[Math.floor(round._random()*wrappers.length)];placeLitter(round,site);}
  return {sites,bins:cleaningBins.map(()=>null),drawers:{},cleaned:0};
 }
-export function cleanupKey(id){return typeof id==='string'&&/^(sweep-[1-9]\d{0,9}|bin-[0-2]|hook-[0-7]|return-broom|clean-(?:drawer|stock)-\d{1,2})$/.test(id);}
+export function cleanupKey(id){return typeof id==='string'&&/^(sweep-[1-9]\d{0,9}|bin-[0-2]|hook-[0-7]|return-broom|clean-(?:drawer|open|close|stock)-(?:0|[1-9]\d?))$/.test(id);}
 export function cleanDuration(id,tuning={}){
  if(id?.startsWith('sweep-'))return tuning.sweepSeconds??cleanupRules.sweepSeconds;
  if(id?.startsWith('bin-'))return tuning.binSeconds??cleanupRules.binSeconds;
@@ -104,9 +104,9 @@ export function cleanupTarget(round,p,id,eye,segmentBox,withinPickupReach){
  }else if(id.startsWith('hook-')){
   point=broomHooks[index];if(round.students.some(s=>s!==p&&s.broomHook===index)||p.broomHook!=null&&p.broomHook!==index)return null;
   if(p.broomHook==null)parts=rackParts;
- }else if(id.startsWith('clean-drawer-')||id.startsWith('clean-stock-')){
-  const seat=round.seats[index];if(!seat||p._drawnSlot!=null)return null;
-  const drawer=round.cleanup.drawers[index],d=id.startsWith('clean-stock-')?.65:drawer?.open?.8:.40;
+ }else if(id.startsWith('clean-')){
+  const seat=round.seats[index];if(!seat||p._drawnSlot!=null&&!id.startsWith('clean-close-'))return null;
+  const drawer=round.cleanup.drawers[index],d=id.startsWith('clean-stock-')?.60:drawer?.open?.8:.40;
   if(id.startsWith('clean-stock-')&&(!drawer?.open||!drawer.stock))return null;
   point={x:seat.deskX-Math.sin(seat.yaw)*d,z:seat.deskZ-Math.cos(seat.yaw)*d,y:.71};
  }else return null;

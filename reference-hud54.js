@@ -1,15 +1,15 @@
 import {field,text as setText} from './hud-write337.js?v=campus-337&rev=337';
-import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=433';
+import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=434';
 import {computerControls} from './computer-rules55.js?v=campus-287&rev=390';
-import {attacks} from './teacher-attacks129.js?v=campus-334&rev=433';
-import {readControls,keyLabel} from './control-settings64.js?v=campus-249&rev=364';
+import {attacks} from './teacher-attacks129.js?v=campus-334&rev=434';
+import {readControls,keyLabel} from './control-settings64.js?v=campus-249&rev=434';
 // Presentation consumes authoritative scores; names and points are never
 // invented from an animation or inferred from the number of eaten objects.
 export function hud54Model(s){
  const rows=(s.leaderboard||[]).filter(p=>Number.isFinite(p.points)&&p.points>=0).map(p=>({id:p.id,name:String(p.name||'同学'),points:p.points,caught:!!p.caught,isSelf:!!p.isSelf})).sort((a,b)=>b.points-a.points||a.id-b.id);
  return {rows,score:s.score,target:s.target,caught:s.caughtCount,total:s.teamSize,winner:s.status==='won'?'学生':'老师',reason:s.status==='won'?'捣蛋度已满':s.resultReason==='timeout'?'下课时间到':s.resultReason==='teacher-left'?'老师已离开':'所有学生已抓捕',teacherName:s.teacher?.name||'老师'};
 }
-import {heldUseLabel} from './round-guide287.js?v=campus-334&rev=433';
+import {heldUseLabel} from './round-guide287.js?v=campus-334&rev=434';
 export {heldUseLabel};
 export function createReferenceHUD({document:doc=globalThis.document,root,bindings=readControls,touchMode=()=>false}){
  if(!doc?.createElement||!root?.append)return {update(){},finish(){},dispose(){}};
@@ -30,7 +30,7 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
  $('#resume-game').textContent='继续游戏';$('#leave-game').textContent='退出游戏';
  const settings=make('button','paper-button','设置');settings.id='pause-settings';settings.addEventListener('click',()=>{$('#settings-dialog')?.showModal();});pause.insertBefore(settings,$('#leave-game'));if(details)pause.insertBefore(details,$('#leave-game'));
  $('#student-controls').textContent='WASD 移动 · 鼠标转向\nE 拿取 / 打开 / 坐下\nQ 放回 / 关闭\n空格 坐时起身 / 站时跳跃\n拿笔后 E 切换转笔和写字\n长按左键使用 · 点击投掷\n对准教室门按住 E 开门\n按住 E 解救 · 按住 Shift 爬行\n机房方向键 / WASD 操作，E 确认，Q 返回\nM 麦克风 · ESC 暂停';
- $('#teacher-controls').textContent='WASD 移动 · 按住 Shift 奔跑 · 鼠标转向 · 空格 起身 / 跳跃\n左键投粉笔 · E 抓住眩晕同学\n木桩前 E 绑住 · Q 放下\n黑板前按住 E 写字\n按住 E 打开教室门\nM 麦克风 · ESC 暂停';
+ $('#teacher-controls').textContent='WASD 移动 · 按住 Shift 奔跑 · 鼠标转向 · 空格 起身 / 跳跃\n左键投粉笔 · E 抓住眩晕同学\n木桩前 E 绑住 · Q 放下\n黑板前按住 E 写字\nE 打开 · Q 关闭\n按住 E 打开教室门 · Q 关闭播音器\nM 麦克风 · ESC 暂停';
  const summary=make('div','result-summary'),scoreBox=result.querySelector('.result-number'),caughtBox=make('div','result-number');
  const caught=make('strong'),caughtLabel=make('span',null,'被捕人数');caught.id='result-caught';caughtBox.append(caught,caughtLabel);summary.append(scoreBox,caughtBox);result.insertBefore(summary,$('#result-detail').nextSibling);
  const table=make('div','result-ranking');table.setAttribute('aria-label','本局成绩');result.insertBefore(table,$('#retry-game'));
@@ -55,14 +55,14 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
   line.append(cap,make('span',null,label));return line;
  }
  return{
-  update(s,actionText){
+  update(s,actionText,closeLabel=''){
    const mobile=touchMode(),key=bindings().keys;
    const guideKey=JSON.stringify([mobile,key]);
    if(lastGuide!==guideKey){
     lastGuide=guideKey;
     const move=[key.forward,key.left,key.back,key.right].map(keyLabel).join(' / '),use=keyLabel(key.use),e=keyLabel(key.interact),q=keyLabel(key.return);
-    $('#student-controls').textContent=mobile?'摇杆移动 · 拖动画面转向 · 坐时起身 / 站时跳跃\n交互拿取或坐下，返回放回或关闭\n长按使用 · 点爬行切换姿势':`${move} 移动 · 鼠标转向\n${e} 拿取 / 打开 / 坐下\n${q} 放回 / 关闭\n拿笔后 ${e} 切换转笔和写字\n长按 ${use} 使用 · 点击投掷\n按住 ${e} 解救 · 按住 ${keyLabel(key.crawl)} 爬行 · ${keyLabel(key.jump)} 坐时起身 / 站时跳跃\n机房方向键选项 · ${e} 确认 · ${q} 返回\n${keyLabel(key.mic)} 麦克风 · ${keyLabel(key.pause)} 暂停`;
-    $('#teacher-controls').textContent=mobile?'摇杆移动 · 拖动画面转向 · 起身 / 跳跃\n点奔跑切换速度 · 使用普攻 · 技能键释放老师技能\n交互抓住或绑住同学，返回放下':`${move} 移动 · 按住 ${keyLabel(key.crawl)} 奔跑 · 鼠标转向 · ${keyLabel(key.jump)} 起身 / 跳跃\n${use} 普攻 · ${keyLabel(key.skill)} 老师技能 · ${e} 抓住眩晕同学\n木桩前 ${e} 绑住 · ${q} 放下\n黑板前按住 ${e} 写字\n${keyLabel(key.mic)} 麦克风 · ${keyLabel(key.pause)} 暂停`;
+    $('#student-controls').textContent=mobile?'摇杆移动 · 拖动画面转向 · 坐时起身 / 站时跳跃\n点交互打开、拿取或坐下，点返回关闭或放回\n长按使用 · 点爬行切换姿势':`${move} 移动 · 鼠标转向\n${e} 拿取 / 打开 / 坐下\n${q} 放回 / 关闭\n拿笔后 ${e} 切换转笔和写字\n长按 ${use} 使用 · 点击投掷\n按住 ${e} 解救 · 按住 ${keyLabel(key.crawl)} 爬行 · ${keyLabel(key.jump)} 坐时起身 / 站时跳跃\n机房方向键选项 · ${e} 确认 · ${q} 返回\n${keyLabel(key.mic)} 麦克风 · ${keyLabel(key.pause)} 暂停`;
+    $('#teacher-controls').textContent=mobile?'摇杆移动 · 拖动画面转向 · 起身 / 跳跃\n点奔跑切换速度 · 使用普攻 · 技能键释放老师技能\n点交互打开、抓住或绑住同学，点返回关闭或放下':`${move} 移动 · 按住 ${keyLabel(key.crawl)} 奔跑 · 鼠标转向 · ${keyLabel(key.jump)} 起身 / 跳跃\n${use} 普攻 · ${keyLabel(key.skill)} 老师技能 · ${e} 抓住眩晕同学\n木桩前 ${e} 绑住 · ${q} 放下\n${e} 打开 · ${q} 关闭\n黑板前按住 ${e} 写字 · ${q} 关闭播音器\n${keyLabel(key.mic)} 麦克风 · ${keyLabel(key.pause)} 暂停`;
    }
    field(bell,'hidden',s.stage!=='seating'||s.elevator?.phase==='travel');
    if(!bell.hidden){
@@ -109,7 +109,8 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
     const remaining=Math.ceil(p.bubble?.cooldown||0);
     setText(timer,remaining>0?remaining:'');
    }
-   const heldKey=JSON.stringify([pc?.app,pcKeys?.primary,s.drawer.canReturn,s.drawer.source?.meal,s.drawer.source?.pot,s.drawer.open,carrying,reading,s.selected,p.penWriting,p.caught,p.seated,p.officeChair,s.paused,s.stage,s.teacher?.variant,s.role,s.map,p.crouched,p.onBed,p.lying,p.broomHook,s.exam?.mode,s.teacher?.carriedId,mobile,key,bound,p.bubble?.blowing,p.stunLeft>0]);
+   const closing=!!closeLabel;
+   const heldKey=JSON.stringify([closing,pc?.app,pcKeys?.primary,s.drawer.canReturn,s.drawer.source?.meal,s.drawer.source?.pot,s.drawer.open,carrying,reading,s.selected,p.penWriting,p.caught,p.seated,p.officeChair,s.paused,s.stage,s.teacher?.variant,s.role,s.map,p.crouched,p.onBed,p.lying,p.broomHook,s.exam?.mode,s.teacher?.carriedId,mobile,key,bound,p.bubble?.blowing,p.stunLeft>0]);
    if(heldKey!==lastHeld){
     lastHeld=heldKey;held.replaceChildren();
     held.hidden=(p.caught&&!bound)||s.paused||p.stunLeft>0;
@@ -135,10 +136,13 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
        if(s.stage==='class'){skill.replaceChildren(keyLine(keyLabel(key.skill),s.teacher.variant==='doubao'?'竖劈':'黑板擦'),skillText,bar);held.append(skill);}
       }
       if(s.exam?.mode)held.append(keyLine(back,s.exam.mode==='card'?'放回卡片':'放下红笔'),keyLine(use,s.exam.mode==='card'?'看答案':'答题'));
-      if(s.cleanup&&p.broomHook!=null&&!carrying)held.append(keyLine(back,'放回扫帚'),keyLine(use,'清扫'));
+      if(s.cleanup&&p.broomHook!=null&&!carrying){
+       if(!closing)held.append(keyLine(back,'放回扫帚'));
+       held.append(keyLine(use,'清扫'));
+      }
       if(carrying||reading){
        const canReturn=reading||s.drawer.canReturn!==false&&(p.seated||s.drawer.source?.meal!=null||s.drawer.source?.pot!=null);
-       held.append(keyLine(back,canReturn?'放回':'放下'));
+       if(!closing)held.append(keyLine(back,canReturn?'放回':'放下'));
        if(pen&&!p.officeChair)held.append(keyLine(interact,p.penWriting?'转笔':'写字'));
        else if(!pen&&!reading)held.append(keyLine(use,heldUseLabel(s.selected)));
       }
@@ -160,7 +164,8 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
    const prompt=$('#interaction-prompt');
    const duplicate=reading&&actionText?.includes('放下书本')||!mobile&&(bound&&actionText?.includes('泡泡')||carrying&&actionText==='Q 放下物品');
    const text=duplicate?'':actionText||'';
-   const promptKey=JSON.stringify([text,mobile,key.interact,key.return,key.use]);
+   const secondary=!mobile&&closing&&text.startsWith('E ')?closeLabel:'';
+   const promptKey=JSON.stringify([text,secondary,mobile,key.interact,key.return,key.use]);
    if(promptKey!==lastPrompt){
     lastPrompt=promptKey;
     prompt.hidden=!text;
@@ -169,6 +174,7 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
      prompt.replaceChildren();
      if(match[1])prompt.append(make('span',null,match[1]));
      prompt.append(keyLine(mobile?(match[2]==='E'?'交互':'返回'):keyLabel(match[2]==='E'?key.interact:key.return),match[3]));
+     if(secondary)prompt.append(keyLine(keyLabel(key.return),secondary));
     }else prompt.textContent=text;
    }
   },

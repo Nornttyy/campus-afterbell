@@ -1,5 +1,5 @@
 import {extras,locate,normalizeLayouts,padKeys,padPositions,playArea,profileId,saveCentre,sizeLimits} from './pad-layout337.js?v=campus-337&rev=337';
-import {touchIcon} from './touch-pad336.js?v=campus-336&rev=364';
+import {touchIcon} from './touch-pad336.js?v=campus-336&rev=434';
 
 const icons={
  exit:'M6 6l12 12M6 18 18 6',undo:'M8 4 3 9l5 5M4 9h10a6 6 0 0 1 0 12h-3',
