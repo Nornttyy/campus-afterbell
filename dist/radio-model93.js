@@ -28,27 +28,107 @@ export function mountSchoolRadio(parent,{rounded,mat}){
   },dispose(){root.removeFromParent();cone.geometry.dispose();dust.geometry.dispose();}};
 }
 
-export function mountFieldRadio(parent,{box,rounded,mat,bakeStatic}){
- const a=radioAnchor('playground'),root=new T.Group();root.name='pa-playground';root.position.set(a.x,a.y,a.z);root.rotation.y=a.yaw;parent.add(root);
- const enamel=mat('#bfc9bd'),metal=mat('#72847e',{metalness:.28,roughness:.64}),grille=mat('#354342');
-  const pole=new T.Mesh(new T.CylinderGeometry(.054,.079,a.poleHeight,12),metal);pole.position.set(0,a.poleHeight/2-a.y,-.105);root.add(pole);
-  box(metal,[0,.15-a.y,-.105],[.28,.29,.29],null,root);
-  for(const x of [-.096,.096])for(const z of [-.096,.096]){
-   const bolt=new T.Mesh(new T.CylinderGeometry(.018,.021,.019,6),grille);bolt.position.set(x,.302-a.y,z-.105);root.add(bolt);
+// The field PA stands in the turf. Keep the game's original anchor at
+// switch height, with the mast centred on its existing footprint.
+export function mountFieldRadio(parent,{rounded,mat,bakeStatic}){
+ const a=radioAnchor('playground'),root=new T.Group();
+ root.name='pa-playground';root.position.set(a.x,a.y,a.z);root.rotation.y=a.yaw;parent.add(root);
+ const fixed=new T.Group();fixed.name='pa-horn-and-stand';
+ const axisZ=-.105,head=a.poleHeight-.06,band=head-1.10;
+ const paint=mat('#ffffff',{vertexColors:true,roughness:.68,metalness:.075});
+ const steel=mat('#ffffff',{vertexColors:true,roughness:.53,metalness:.26});
+ const charcoal=mat('#4a453b',{roughness:.71});
+ const signal=mat('#bd0710',{vertexColors:true,roughness:.68,metalness:.38});
+ // Local height, radius and finish at each ring. The bell returns along
+ // its inside wall, from the rolled rim all the way down into the throat.
+ function turned(group,name,material,rings,segments=20){
+  const geo=new T.LatheGeometry(rings.map(([y,r])=>new T.Vector2(r,y)),segments);
+  const colours=new T.BufferAttribute(new Float32Array(geo.attributes.position.count*3),3);
+  const shade=new T.Color();
+  for(let i=0;i<rings.length;i++){
+   shade.set(rings[i][2]);
+   for(let j=i;j<colours.count;j+=rings.length)colours.setXYZ(j,shade.r,shade.g,shade.b);
   }
-  for(const y of [.74,a.poleHeight-.60]){const clamp=new T.Mesh(new T.CylinderGeometry(.083,.083,.045,12),enamel);clamp.position.set(0,y-a.y,-.105);root.add(clamp);}
-  const horn=new T.Group();horn.position.set(0,a.poleHeight-.24-a.y,-.11);horn.rotation.x=Math.PI*.55;root.add(horn);
-  const profile=[[.049,0],[.07,.12],[.11,.24],[.19,.36],[.29,.45],[.30,.48],[.284,.48],[.174,.36],[.096,.24],[.058,.12],[.04,.07]].map(([r,y])=>new T.Vector2(r,y));
-  horn.add(new T.Mesh(new T.LatheGeometry(profile,24),enamel));
-  const driver=new T.Mesh(new T.CylinderGeometry(.058,.046,.07,12),grille);driver.position.y=.13;horn.add(driver);
- const panel=new T.Group();panel.name='pa-button';panel.position.z=.026;root.add(panel);
- rounded(metal,[0,0,0],[.24,.32,.13],.019,null,panel);
- const button=new T.Mesh(new T.CylinderGeometry(.061,.067,.042,16),mat('#c34c32'));button.rotation.x=Math.PI/2;button.position.z=.081;panel.add(button);
- panel.userData.update=(state,dt)=>{
-  const pressing=state?.fixtureUse?.id==='radio';
-  button.position.z=T.MathUtils.damp(button.position.z,pressing ? .053:.081,24,dt);
-  button.material.color.set(state?.radio?'#ff8237':'#c34c32');
+  geo.setAttribute('color',colours);
+  const mesh=new T.Mesh(geo,material);
+  mesh.name=name;mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);
+  return mesh;
+ }
+ function mast(group,name,rings,material=steel){
+  const mesh=turned(group,name,material,rings);
+  mesh.position.set(0,-a.y,axisZ);
+ }
+ // Same diameter above and below the box. The section behind the switch
+ // is also selectable, so the old centre aim still works.
+ const tube='#998c79',shadow='#8b7c6a',low=a.y-.197,high=a.y+.197;
+ mast(fixed,'pa-foot',[
+  [0,.137,'#751015'],[.012,.141,'#ad1017'],[.030,.14,'#cd111a'],
+  [.310,.081,'#e21b22'],[.325,.076,'#df171e'],[.325,.069,'#98101a']
+ ],paint);
+ mast(fixed,'pa-lower',[[.316,.072,shadow],[.39,.072,tube],[low-.065,.072,tube],[low,.072,shadow]]);
+ mast(fixed,'pa-upper',[[high,.072,shadow],[high+.067,.072,tube],[band-.07,.072,tube],
+  [band,.072,shadow],[band+.07,.072,tube],[head-.39,.072,tube],[head-.17,.072,'#574739']]);
+ mast(fixed,'pa-collar',[[band-.046,.070,'#841015'],[band-.042,.086,'#b60713'],
+  [band-.033,.09,'#cf0e18'],[band+.033,.09,'#df111e'],[band+.042,.082,'#ed443b'],[band+.043,.070,'#9c0810']],paint);
+ function horn(name,rings){
+  const part=turned(fixed,name,paint,rings,32);
+  part.position.set(0,head-a.y,axisZ);
+  part.rotation.x=Math.PI/2;
+ }
+ horn('pa-rear',[
+  [-.356,0,'#b71019'],[-.356,.214,'#b71019'],[-.345,.243,'#d5181d'],
+  [-.328,.252,'#e1111c'],[-.222,.252,'#cd0e17'],[-.211,.241,'#ab0e13'],[-.206,.212,'#811015']
+ ]);
+ horn('pa-bell',[
+  [-.22,.231,'#c0a58d'],[-.185,.235,'#ebdaca'],[-.04,.235,'#f4e9d8'],
+  [.09,.24,'#f5eada'],[.22,.259,'#f5eada'],[.35,.302,'#f4e8d6'],
+  [.48,.377,'#f0e2d4'],[.6,.477,'#efdfcc'],[.69,.582,'#ebdac7'],
+  [.716,.606,'#deccb8'],[.723,.614,'#b3a58f'],[.732,.621,'#8a7a67'],
+  [.839,.621,'#8d826f'],[.856,.613,'#deceb3'],[.86,.585,'#d5c4aa'],
+  [.846,.566,'#8e7e69'],[.768,.54,'#665745'],[.653,.427,'#4f4233'],
+  [.543,.333,'#352d22'],[.44,.262,'#201913'],[.33,.21,'#130f0d'],[.325,0,'#130f0d']
+ ]);
+ // Short, dark centre piece visible against the flared interior.
+ horn('pa-throat',[[.31,.115,'#110f0d'],[.72,.082,'#29231c'],[.87,.073,'#42382c'],
+  [.882,.068,'#5e5245'],[.89,.047,'#302b24'],[.895,0,'#191818']]);
+ bakeStatic(fixed);
+ // Highlight the continuous silhouette, but never let aiming at the far
+ // end of the mast or the horn itself activate the switch.
+ fixed.raycast=()=>false;
+
+ // The switch hangs off the right of the mast as seen from the pitch.
+ // Its back is solid and flat. Only the red plunger travels.
+ const panel=new T.Group();panel.name='pa-button';root.add(panel);
+ mast(panel,'pa-switch-mount',[[low,.072,shadow],[a.y,.072,'#90806d'],[high,.072,shadow]]);
+ const x=.27,z=axisZ+.024;
+ rounded(charcoal,[x,0,z],[.428,.416,.085],.017,null,panel).name='pa-case';
+ bakeStatic(panel);panel.add(fixed);
+ const plunger=new T.Group();plunger.name='pa-plunger';panel.add(plunger);
+ const rest=z+.042;
+ plunger.position.set(x,0,rest);
+ const cap=turned(plunger,'pa-cap',signal,[[-.002,.136,'#631a19'],[.012,.15,'#901f1e'],
+  [.033,.15,'#cf8880'],[.047,.143,'#ffeaea'],[.054,.125,'#ffffff'],[.056,0,'#ffffff']],28);
+ cap.rotation.x=Math.PI/2;
+ bakeStatic(plunger);
+ // Hold the hit surface at full travel. From the side a stationary ray
+ // otherwise loses the button as soon as it retracts and cancels the hold.
+ const hitCap=plunger.children[0].clone(false);
+ hitCap.position.add(plunger.position);
+ hitCap.updateMatrix();
+ plunger.raycast=(ray,hits)=>{
+  hitCap.matrixWorld.multiplyMatrices(panel.matrixWorld,hitCap.matrix);
+  const first=hits.length;
+  hitCap.raycast(ray,hits);
+  for(let i=first;i<hits.length;i++)hits[i].object=plunger;
+  return false;
  };
- // Bake the surrounding housing separately so only the switch receives input.
- root.remove(panel);bakeStatic(root);root.add(panel);return panel;
+ let playing=false;
+ panel.userData.update=(state,dt)=>{
+  const pressed=state?.fixtureUse?.id==='radio';
+  plunger.position.z=T.MathUtils.damp(plunger.position.z,pressed?rest-.034:rest,24,dt);
+  if(playing!==Boolean(state?.radio)){
+   playing=Boolean(state?.radio);signal.color.set(playing?'#e61917':'#bd0710');
+  }
+ };
+ return panel;
 }
