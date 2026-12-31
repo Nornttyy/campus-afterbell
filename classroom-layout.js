@@ -1,14 +1,13 @@
-import {contactBox,panelBox,contactClear,crawlProbes,footprintBox} from './body-contacts432.js?v=campus-432&rev=432';
-import {cleaningBins} from './cleanup215.js?v=campus-337&rev=432';
+import {cleaningBins} from './cleanup215.js?v=campus-337&rev=433';
 import {POOL_HALL,POOL_SEATS,POOL_BOARD,POOL_POSTS,POOL_WALLS,POOL_FIXTURES,poolFloor} from './pool-layout.js?v=campus-117&rev=180';
-import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,coachDoorContacts,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,busArrivalClear,moveOnBus} from './bus-layout86.js?v=campus-299&rev=432';
+import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,busArrivalClear,moveOnBus} from './bus-layout86.js?v=campus-299&rev=424';
 import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-296&rev=296';
 import {STUDENT_PROPORTIONS} from './student-proportions73.js?v=campus-83';
 import {hotpotLayout,diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=424';
 import {toiletPlan,toiletPlanForSeats,toiletDynamicSolids,stallPoint} from './toilet-layout70.js?v=campus-299&rev=390';
 import {DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_BOUNDS,DORM_ROOMS,DORM_ROOM_RECTS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,dormDoorSolids,DORM_WATCH,DORM_POSTS,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-299&rev=424';
 import {playgroundForPlayers,PLAYGROUND_SEATS,PLAYGROUND_LAYOUT,PLAYGROUND_SOLIDS,PLAYGROUND_BOARD,PLAYGROUND_POSTS,playgroundFloorHeight,playgroundWalkable} from './playground-layout70.js?v=campus-299&rev=429';
-import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorLeaves,schoolDoorSegments,schoolDoorSnapshot,SCHOOL_DOOR_IDS} from './school-door-motion65.js?v=campus-92&rev=432';
+import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSegments,schoolDoorSnapshot,SCHOOL_DOOR_IDS} from './school-door-motion65.js?v=campus-92&rev=334';
 import {CRAWL_TUNING,fitsCrawlHeight} from './crawl-profile.js?v=campus-83&rev=424';
 // Elevator operation is enabled; boarding and per-round limits are authoritative.
 export const ELEVATOR_ENABLED=true;
@@ -878,38 +877,10 @@ export function queueLayoutDoors(context,state={}){
  if(!Object.hasOwn(state,'officeDoorClosed')&&Object.hasOwn(state,'officeLocked')){context.officeDoorClosed=!!state.officeLocked;changes.office=context.officeDoorClosed;}
  setSchoolDoorTargets(context.doorMotion,changes);return rebuildDoorCollisions(context);
 }
-const hallPanels=(id,amount)=>schoolDoorLeaves(id,amount,{doors:DOORS,office:OFFICE})
- .map(v=>panelBox(v.x,v.z,v.dx,v.dz,v.thickness));
-const dormPanels=(id,amount)=>id==='office'?hallPanels(id,amount):[];
-const doorPanels=kind=>kind==='bus'?coachDoorContacts:kind==='dorm'?dormPanels:hallPanels;
-export function advanceLayoutDoors(context,dt,actors=[]){
- const canPush=(actor,dest,r)=>{
-  const p=moveInRoom(actor,dest.x-actor.x,dest.z-actor.z,r,context);
-  return Math.abs(p.x-dest.x)<1e-7&&Math.abs(p.z-dest.z)<1e-7;
- };
- if(advanceSchoolDoors(context.doorMotion,dt,actors,doorPanels(mapKind(context.map)),canPush))rebuildDoorCollisions(context);
- return context;
-}
+export function advanceLayoutDoors(context,dt,actors=[]){if(advanceSchoolDoors(context.doorMotion,dt,actors,{doors:DOORS,office:OFFICE}))rebuildDoorCollisions(context);return context;}
 export function layoutDoorSnapshot(context){return schoolDoorSnapshot(context.doorMotion);}
-function layoutTargets(context){
- const {rear,front,office}=context.doorMotion;
- return rear.target+2*front.target+4*office.target;
-}
 function rebuildDoorCollisions(context){
  const kind=mapKind(context.map),outdoor=kind==='playground';
- // A moving leaf has a continuously changing angle. Keep it separate from
- // the route grid so opening a door does not rebuild every path each frame.
- const poses=SCHOOL_DOOR_IDS.map(id=>context.doorMotion[id].amount);
- if(!context._leafPoses||poses.some((a,i)=>a!==context._leafPoses[i])||context._leafTargets!==layoutTargets(context)){
-  context._leafPoses=poses;context._leafTargets=layoutTargets(context);
-  context.swingLeaves=[];
-  for(const id of SCHOOL_DOOR_IDS){
-   const {amount,target}=context.doorMotion[id];
-   // Settled school leaves already live in the static wall grid. The
-   // station hinge, folding entrance and cab pocket also protrude when open.
-   if(amount!==target||kind==='bus')context.swingLeaves.push(...doorPanels(kind)(id,amount));
-  }
- }
  const signature=JSON.stringify([kind,context.elevatorClosed,kind==='bus'?busDoorState(context):null,...SCHOOL_DOOR_IDS.map(id=>{const d=context.doorMotion[id];return d.amount===d.target?d.amount:null;})]);if(context._doorCollisionSignature===signature)return context;context._doorCollisionSignature=signature;
  const leaves=SCHOOL_DOOR_IDS.filter(id=>kind!=='dorm'||id==='office').flatMap(id=>{const {amount,target}=context.doorMotion[id];return amount===target?schoolDoorSegments(id,amount,{doors:DOORS,office:OFFICE}):[];});
  if(context.elevatorClosed)leaves.push(liftThreshold());
@@ -919,46 +890,7 @@ function rebuildDoorCollisions(context){
  return rebuildWalkCollisions(context);
 }
 const defaultLayout=createLayoutContext();
-export function blocked(x,z,radius=.18,context=defaultLayout,deck=0){
-  if(context?.map==='bus')return busBlocked(x,z,radius,deck,context);
-  if(!walkableFootprint(x,z,radius,context))return true;
-  for(const d of context?.walkSolids||defaultLayout.walkSolids){
-    if(x<=d.minX-radius+1e-9||x>=d.maxX+radius-1e-9||z<=d.minZ-radius+1e-9||z>=d.maxZ+radius-1e-9)continue;
-    // Keep the same circular clearance around the door tip when the leaf
-    // changes from a moving panel to aligned segments in the wall grid.
-    if(!d.doorId||!radius)return true;
-    const dx=Math.max(0,d.minX-x,x-d.maxX),dz=Math.max(0,d.minZ-z,z-d.maxZ);
-    if(dx*dx+dz*dz<(radius-1e-8)**2)return true;
-  }
-  return false;
-}
-// Keep the navigation grid and the seated anchors distinct from contact
-// geometry. A route to a chair ends at its centre. Free movement stops at
-// the actual rim, including on rotated dining islands.
-function furnitureContacts(layout){
- if(layout.contacts)return layout.contacts;
- const chairs=[],legs=[],kind=mapKind(layout.map);
- if(kind!=='bus'){
-  for(const seat of OFFICE_CHAIRS)chairs.push(contactBox(seat.x,seat.z,seat.yaw,.35,.345));
-  if(!['dorm','toilet','pool','playground'].includes(kind)){
-   for(const seat of layout.seats){
-    const yaw=seat.yaw||0;
-    if(!seat.standing&&kind!=='cleanup'){
-     chairs.push(kind==='computer'?contactBox(seat.x,seat.z,yaw,.263,.286,.033)
-      :contactBox(seat.x,seat.z,yaw,.274,.324,.059));
-    }
-    // The computer side panels and hotpot supports have their own solids.
-    // Only the bent tubes of ordinary desks remain below drawer clearance.
-    if(kind==='computer'||kind==='hotpot')continue;
-    const c=Math.cos(yaw),s=Math.sin(yaw);
-    for(const side of [-.55,.55])for(const end of [-.346,.346]){
-     legs.push(contactBox(seat.deskX+c*side+s*end,seat.deskZ-s*side+c*end,yaw,.035,.070));
-    }
-   }
-  }
- }
- return layout.contacts={chairs,legs};
-}
+export function blocked(x,z,radius=.18,context=defaultLayout,deck=0){if(context?.map==='bus')return busBlocked(x,z,radius,deck,context);return !walkableFootprint(x,z,radius,context)||(context?.walkSolids||defaultLayout.walkSolids).some(d=>x>d.minX-radius+1e-9&&x<d.maxX+radius-1e-9&&z>d.minZ-radius+1e-9&&z<d.maxZ+radius-1e-9);}
 export function chairExit(seat,radius=.18,context=defaultLayout){
   // Stand beside the chair, not inside the seat/backrest. Facing islands use
   // their own chair axes; never move a player across a wall to find a free spot.
@@ -966,10 +898,9 @@ export function chairExit(seat,radius=.18,context=defaultLayout){
   const exits=[[.57,0],[-.57,0],[.78,-.12],[-.78,-.12]];
   // With an office drawer fully extended the clear space is behind the chair.
   if(seat.deskId)exits.push([0,-.55],[.57,-.55],[-.57,-.55]);
-  else exits.push([.52,-.43],[-.52,-.43],[0,-.62]);
   for(const [side,forward] of exits){
     const p={x:seat.x+c*side+s*forward,z:seat.z-s*side+c*forward};
-    if(!blocked(p.x,p.z,radius,context)&&contactClear(furnitureContacts(context).chairs,p.x,p.z,radius)&&clearWallSegment(seat,p,context))return p;
+    if(!blocked(p.x,p.z,radius,context)&&clearWallSegment(seat,p,context))return p;
   }
   return null;
 }
@@ -1007,19 +938,11 @@ function crawlContext(layout,vault){
   result=Object.create(layout);
   // Desk drawers slide within their parent's passage. Their separate
   // hit boxes still stop projectiles and actors trying to stand up.
-  // Bunk cupboards are mounted above the sleeping surface. Their door
-  // panels never touch the crawl space, even when fully closed.
-  const overhead=s=>layout.map==='dorm'&&s.id?.startsWith('dorm-cabinet-door-')&&fitsCrawlHeight(s.minY);
-  const dormTables=layout.map==='dorm'&&!vault&&fitsCrawlHeight(DORM_SOLIDS.find(s=>s.id.startsWith('dorm-table-top-'))?.minY);
-  if(layout.map==='dorm')result.furnitureDynamicSolids=(layout.furnitureDynamicSolids||[]).filter(s=>!overhead(s));
   result.walkSolids=layout.walkSolids.filter(s=>{
-   if(overhead(s)||dormTables&&s.id?.startsWith('dorm-table-footprint-'))return false;
    if(layout.dynamicSolids?.includes(s))return false;
    return !s.crawlUnder||(!vault&&!fitsCrawlHeight(s.crawlClearance??s.minY));
   });
-  if(dormTables)result.walkSolids.push(...DORM_SOLIDS.filter(s=>s.id.startsWith('dorm-table-leg-')));
   result.dynamicSolids=[];
-  if(!vault)result.crawlObstacles=result.walkSolids.map(footprintBox);
   cache.set(layout.walkSolids,result);
  }
  return result;
@@ -1032,54 +955,22 @@ export function vaultSupport(p,context,radius=.18){
  const over=d=>p.x>d.minX-radius+1e-9&&p.x<d.maxX+radius-1e-9&&p.z>d.minZ-radius+1e-9&&p.z<d.maxZ+radius-1e-9;
  return context.desks.some(over)||context.dynamicSolids?.some(over) ? .875 : 0;
 }
-// A planned return finishes *in* its seat. Only the navigation controller
-// may use the last leg of that path; free walking, prediction and dashes
-// always keep the chair collisions.
 export function moveInRoom(pos,dx,dz,radius=.18,context=defaultLayout){
- return moveBody(pos,dx,dz,radius,context??defaultLayout,false);
-}
-export function followRoomRoute(pos,dx,dz,radius,context){
- return moveBody(pos,dx,dz,radius,context,true);
-}
-function moveBody(pos,dx,dz,radius,context,following){
- if(context.map==='bus')return moveOnBus(pos,dx,dz,radius,context);
- if(!dx&&!dz)return {x:pos.x,z:pos.z};
- const vault=clearsDesktop(pos)&&context.desks.length>0;
- const probes=!vault&&crawlProbes(pos,dx,dz),crawling=!!probes;
- const contacts=!following&&!vault?furnitureContacts(context):null;
- if(crawling||vault)context=crawlContext(context,vault);
- const steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dz))/.08));
- let x=pos.x,z=pos.z;
- function clear(nx,nz){
-  if(contacts&&!contactClear(contacts.chairs,nx,nz,radius,x,z))return false;
-  if(crawling&&contacts&&!contactClear(contacts.legs,nx,nz,radius,x,z))return false;
-  if(context.swingLeaves?.length&&!contactClear(context.swingLeaves,nx,nz,radius,x,z))return false;
-  if(probes)for(const {dx:ox,dz:oz,r} of probes){
-   const u=nx+ox,v=nz+oz,a=x+ox,b=z+oz;
-   if(!contactClear(context.crawlObstacles,u,v,r,a,b))return false;
-   if(contacts&&(!contactClear(contacts.chairs,u,v,r,a,b)||!contactClear(contacts.legs,u,v,r,a,b)))return false;
-   if(context.swingLeaves?.length&&!contactClear(context.swingLeaves,u,v,r,a,b))return false;
-  }
-  return movementStepClear(x,z,nx,nz,radius,context);
- }
- for(let i=0;i<steps;i++){
-  const nextX=x+dx/steps,nextZ=z+dz/steps;
-  const movedX=dx&&clear(nextX,z);
-  if(movedX)x=nextX;
-  if(dz&&clear(x,nextZ)){
-   z=nextZ;
-   // The trailing foot may clear a post only after the forward step.
-   if(crawling&&dx&&!movedX&&clear(nextX,z))x=nextX;
-  }
- }
- return{x,z};
+  // Swept substeps prevent crossing a thin desk when a frame arrives late.
+  context??=defaultLayout;
+  if(context.map==='bus')return moveOnBus(pos,dx,dz,radius,context);
+  const vault=clearsDesktop(pos)&&context.desks.length>0;
+  if((pos.crouched&&pos.id!==-1)||vault)context=crawlContext(context,vault);
+  const steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dz))/.08));
+  let x=pos.x,z=pos.z;
+  for(let i=0;i<steps;i++){if(dx&&movementStepClear(x,z,x+dx/steps,z,radius,context))x+=dx/steps;if(dz&&movementStepClear(x,z,x,z+dz/steps,radius,context))z+=dz/steps;}
+  return{x,z};
 }
 
 // Plan from the current furniture, never from student IDs or team membership.
 // A student can approach a chair to sit. A patrolling teacher should go round it.
 const studyRooms=new Set(['classroom','night','computer','tiered','exam','cleanup']);
 export function isStudyRoom(map){return studyRooms.has(mapKind(map));}
-export function hasChairs(map){return isStudyRoom(map)||map==='hotpot'||map==='cafeteria';}
 function studyChairs(ctx){
  return ctx.studyChairs??=ctx.seats.filter(s=>!s.standing).map(s=>
   orientedVolume(s.x-.06*Math.sin(s.yaw),s.z-.06*Math.cos(s.yaw),s.yaw,.58,.67,0,1));
@@ -1134,7 +1025,7 @@ function studyNavigation(ctx){
 // The bell uses one chair-aware grid for the whole class. Only the final
 // step may enter a seat, and only through that pupil's own chair.
 export function seatArrival(start,seat,ctx){
- if(!hasChairs(ctx.map)||seat.standing)return arrivalPath(start,walkRoute(start,seat,.2,ctx),ctx);
+ if(!isStudyRoom(ctx.map)||seat.standing)return arrivalPath(start,walkRoute(start,seat,.2,ctx),ctx);
  const nav=studyNavigation(ctx),chairs=studyChairs(ctx),own=chairs[seat.id];
  const occupied=chairs.filter(b=>b!==own&&!(start.x>b.minX-.20&&start.x<b.maxX+.20&&start.z>b.minZ-.20&&start.z<b.maxZ+.20));
  const landing={...nav,walkSolids:ctx.walkSolids.concat(occupied)};
@@ -1142,11 +1033,7 @@ export function seatArrival(start,seat,ctx){
  const aisle=occupied.length===chairs.length-1?nav:{...landing,routeGrids:new Map()};
  const c=Math.cos(seat.yaw),s=Math.sin(seat.yaw);
  let best=null,cost=Infinity;
- const entries=[[-.58,0],[.58,0],[0,.66]];
- // At a diagonal dining chair the final step comes from the gap between
- // tables. The two side entries alone both land on its bounding box.
- if(ctx.map==='hotpot')entries.push([-.52,.45],[.52,.45],[0,.94]);
- for(const [side,back] of entries){
+ for(const [side,back] of [[-.58,0],[.58,0],[0,.66]]){
   const entry={x:seat.x+side*c-back*s,z:seat.z-side*s-back*c};
   if(blocked(entry.x,entry.z,.2,aisle)||!walkSegmentClear(entry,seat,.2,landing))continue;
   const path=arrivalPath(start,walkRoute(start,entry,.2,aisle),aisle);
@@ -1182,7 +1069,7 @@ export function fanOutArrival(start,route,ctx,random,extra){
  if(across<1)return route;
  const turn=route[across-1],span=start.z-turn.z;
  if(span<8||turn.x>CORRIDOR.maxX)return route;
- const nav=hasChairs(ctx.map)?studyNavigation(ctx):ctx;
+ const nav=isStudyRoom(ctx.map)?studyNavigation(ctx):ctx;
  const clear=(a,b)=>coach?busArrivalClear(a,b,ctx):walkSegmentClear(a,b,.21,nav);
  const len=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
  let direct=0,previous=start;
@@ -1321,7 +1208,7 @@ export function arrivalPath(start,path,context){
     const [a,b]=path;
     if((a.x-start.x)*(b.x-a.x)+(a.z-start.z)*(b.z-a.z)<0&&walkSegmentClear(start,b,.23,context))return path.slice(1);
   }
-  if(path.length<3||!['classroom','night','tiered','computer','exam','cleanup','cafeteria','hotpot'].includes(mapKind(context.map)))return path;
+  if(path.length<3||!['classroom','night','tiered','computer','exam','cleanup','cafeteria'].includes(mapKind(context.map)))return path;
   const turns=path.filter((b,i)=>{
     if(i===0||i===path.length-1)return true;
     const a=path[i-1],c=path[i+1];
