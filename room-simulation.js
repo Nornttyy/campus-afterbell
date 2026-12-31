@@ -1,26 +1,27 @@
-import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-337&rev=434';
-import {cleanupKey} from './cleanup215.js?v=campus-337&rev=434';
+import {validGestureArgs} from './gesture-rules436.js?v=campus-436&rev=436';
+import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-337&rev=436';
+import {cleanupKey} from './cleanup215.js?v=campus-337&rev=436';
 import {nextStudentAppearance} from './class-dismissal92.js?v=campus-102';
 import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=334';
 import {MEAL_COUNT,QUESTION_COUNT,validCardSlot} from './upper-floors85.js?v=campus-296&rev=296';
-import {reachesSchoolDoor} from './door-interaction54.js?v=campus-334&rev=434';
+import {reachesSchoolDoor} from './door-interaction54.js?v=campus-334&rev=436';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {validComputerPlayback} from './computer-rules55.js?v=campus-287&rev=390';
 import {DEFAULT_ROUND_SETTINGS,validRoundSettings} from './round-settings55.js?v=campus-271&rev=309';
 import {movementScale,groundMoveSpeed} from './movement55.js?v=campus-299&rev=429';
 const randomToken=()=>Array.from(globalThis.crypto.getRandomValues(new Uint8Array(24)),n=>n.toString(16).padStart(2,'0')).join('');
 const newMemberId=()=>globalThis.crypto.randomUUID?.()??randomToken();
-import {ClassroomRound,CLASSROOM_ACTIONS,AI_WALK_SPEEDS} from './classroom-rules.js?v=campus-337&rev=434';
-import {TeacherRound} from './teacher-rules.js?v=campus-337&rev=434';
-import * as Layout from './classroom-layout.js?v=campus-334&rev=434';
-import {playableCampusMap} from './campus-destinations.js?v=campus-334&rev=434';
-import {transferLiftPose,createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-334&rev=434';
+import {ClassroomRound,CLASSROOM_ACTIONS,AI_WALK_SPEEDS} from './classroom-rules.js?v=campus-337&rev=436';
+import {TeacherRound} from './teacher-rules.js?v=campus-337&rev=436';
+import * as Layout from './classroom-layout.js?v=campus-334&rev=436';
+import {playableCampusMap} from './campus-destinations.js?v=campus-334&rev=436';
+import {transferLiftPose,createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-334&rev=436';
 const finite=n=>typeof n==='number'&&Number.isFinite(n);
 const variants=new Set(['boy','girl','glasses','ponytail']);
 const cleanName=value=>String(value||'同学').replace(/[\u0000-\u001f<>]/g,'').slice(0,16)||'同学';
 const CONTEXT=['player','selected','holding','_movement','_rescueId','_rescueProgress','completed'];
 const doorArgs=args=>Number.isInteger(args[0])&&(args.length===1||args.length===2&&typeof args[1]==='boolean');
-const studentCommands=new Set(['castWorkshop','setBedLying','changeRadio','jump','setMovement','setLook','setCrouch','hold','releaseUse','toggleDrawer','toggleBook','startMapActivity','releaseMapActivity','toggleToiletDoor','toggleDormDoor','setFixtureUse','takeGroundItem','dropItem','setCoolerOpen','takeCoolerItem','pressVendingButton','collectVendingFood','takeMeal','dropIntoToilet','takeCookedPiece','setExamCopy','setExamMode','setExamUse','takePlaygroundFood','setDrawerOpen','setBookRaised','setOfficeDrawerOpen','takeSlot','returnItem','interact','startComputer','stopComputer','computerApp','computerSelect','computerConfirm','computerBack','setComputerPlayback','snakeDirection','takePen','togglePenMode','openOfficeDrawer','sitOfficeChair','burp','setRescue','selectSlot','selectAction','interactDoor','setInteraction']);
+const studentCommands=new Set(['playGesture','castWorkshop','setBedLying','changeRadio','jump','setMovement','setLook','setCrouch','hold','releaseUse','toggleDrawer','toggleBook','startMapActivity','releaseMapActivity','toggleToiletDoor','toggleDormDoor','setFixtureUse','takeGroundItem','dropItem','setCoolerOpen','takeCoolerItem','pressVendingButton','collectVendingFood','takeMeal','dropIntoToilet','takeCookedPiece','setExamCopy','setExamMode','setExamUse','takePlaygroundFood','setDrawerOpen','setBookRaised','setOfficeDrawerOpen','takeSlot','returnItem','interact','startComputer','stopComputer','computerApp','computerSelect','computerConfirm','computerBack','setComputerPlayback','snakeDirection','takePen','togglePenMode','openOfficeDrawer','sitOfficeChair','burp','setRescue','selectSlot','selectAction','interactDoor','setInteraction']);
 const teacherCommands=new Set(['castWorkshop','changeRadio','jump','setSprint','toggleToiletDoor','toggleDormDoor','setMovement','setLook','setCrouch','hold','releaseUse','deploySurveillance','viewSurveillance','closeSurveillance','teacherSkill','throwChalk','grabStudent','bindStudent','dropStudent','releaseBoundStudent','setWriting','interact','setOfficeDrawerOpen','openOfficeDrawer','sitOfficeChair','interactDoor','setInteraction']);
 const scoringEvents=new Set(['complete','gum-score','bubble-score','snake-food','valorant-watch','arcade-score','exam-answer']);
 const teacherFeedbackEvents=new Set(['wrong-grab','correct-capture','stamina-low']);
@@ -140,6 +141,7 @@ export class CampusRoom{
    member.teacherVariant='male';
    if(teacherAppearance!==undefined)member.teacherAppearance=resolveTeacherAppearance(teacherAppearance);
    if(rolePreference!==undefined)member.rolePreference=rolePreference==='teacher'?'teacher':'student';
+   if(member.rolePreference==='teacher')delete member.context.player._gesture;
   }
   if(variants.has(character)){
    member.character=character;
@@ -242,6 +244,8 @@ export class CampusRoom{
   // wait for arrival. Repeated floor commands still pass through validation.
   const chalkInput=command==='throwChalk'||command==='hold'&&args[0]===true;
   const lobbyTeacher=this.sim.stage==='gathering'&&member.rolePreference==='teacher';
+  if(command==='playGesture'&&(lobbyTeacher||!member.connected||member.role!=='student'||
+    !validGestureArgs(args)||args[0]!==null&&member.doorUse))return false;
   if(lobbyTeacher&&chalkInput){
    return this.withMember(member,sim=>{
     const next=sim._nextThrow,variant=sim.teacher.variant,lock=sim.attackLockedUntil;sim.attackLockedUntil=member.lobbyLock||0;sim.teacher.variant='male';sim._nextThrow=member.lobbyNextThrow||0;
@@ -249,7 +253,7 @@ export class CampusRoom{
     finally{member.lobbyLock=sim.attackLockedUntil;sim.attackLockedUntil=lock;sim.teacher.variant=variant;member.lobbyNextThrow=sim._nextThrow;sim._nextThrow=next;}
    });
   }
-  if(this.elevator.phase==='travel'&&!['setMovement','setLook','travelFloor'].includes(command))return false;
+  if(this.elevator.phase==='travel'&&!['setMovement','setLook','travelFloor','playGesture'].includes(command))return false;
   if(command==='startBell')return this.begin(member,args[0]);
   if(command==='continueAfterClass'||command==='rematch'){
    if(!member.connected||!this.sim.continueAfterClass())return false;
@@ -267,6 +271,7 @@ export class CampusRoom{
    if(!args[0]){member.doorUse=false;member.doorProgress=0;return true;}
    if(this.sim.status!=='playing'||!canOpenSchoolDoor(this.sim.stage,this.sim.layout,id,desired)||member.context.player.seated||this.sim._restrained(member.context.player)||!reachesSchoolDoor(member.context.player,this.sim.layout,id))return false;
    if(!member.doorUse||member.doorTarget!==desired||member.doorId!==id)member.doorProgress=0;
+   delete member.context.player._gesture;
    member.doorUse=true;member.doorId=id;member.doorTarget=desired;return true;
   }
   if(command==='travelFloor')return this.travelFloor(member,args[0]);
@@ -368,7 +373,7 @@ export class CampusRoom{
   state.events=this.events.filter(e=>(e.recipientId==null||e.recipientId===selfId)&&(e.networkSequence||0)>member.lastSequence&&(member.role!=='teacher'||!scoringEvents.has(e.type))&&(member.role==='teacher'||!teacherFeedbackEvents.has(e.type))).map(e=>({...e,...(e.actor!==undefined?{actor:e.studentId===selfId?'player':e.actor==='player'?'peer':e.actor}:{})}));
   member.lastSequence=this.sequence;state.sequence=this.sequence;return state;
  }
- disconnect(member){this.sim.fixtureUses.delete(member.context.player);if(member.role==='student'&&this.sim.radio?.studentId===member.studentId)this.sim._radioNextAt=Infinity;this.withMember(member,sim=>{sim.setExamUse(null);if(sim.player._examMode)sim.setExamMode('close');ClassroomRound.prototype.hold.call(sim,false);ClassroomRound.prototype.setComputerPlayback.call(sim,{playing:false,visible:false,mediaTime:0});ClassroomRound.prototype.setRescue.call(sim,null);});member.connected=false;this._syncFieldPopulation();member.context._movement={x:0,z:0};member.context.holding=false;member.context.player.holding=false;member.lastSeen=Date.now();}
+ disconnect(member){delete member.context.player._gesture;this.sim.fixtureUses.delete(member.context.player);if(member.role==='student'&&this.sim.radio?.studentId===member.studentId)this.sim._radioNextAt=Infinity;this.withMember(member,sim=>{sim.setExamUse(null);if(sim.player._examMode)sim.setExamMode('close');ClassroomRound.prototype.hold.call(sim,false);ClassroomRound.prototype.setComputerPlayback.call(sim,{playing:false,visible:false,mediaTime:0});ClassroomRound.prototype.setRescue.call(sim,null);});member.connected=false;this._syncFieldPopulation();member.context._movement={x:0,z:0};member.context.holding=false;member.context.player.holding=false;member.lastSeen=Date.now();}
  reconnect(member){
   if(!member.connected&&member.role==='student'&&this.sim.radio?.studentId===member.studentId)this.sim._radioNextAt=this.sim._sessionElapsed+1;
   member.connected=true;this._syncFieldPopulation();member.lastSeen=Date.now();

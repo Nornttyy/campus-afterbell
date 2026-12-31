@@ -1,5 +1,5 @@
 import {extras,locate,normalizeLayouts,padKeys,padPositions,playArea,profileId,saveCentre,sizeLimits} from './pad-layout337.js?v=campus-337&rev=337';
-import {touchIcon} from './touch-pad336.js?v=campus-336&rev=434';
+import {touchIcon} from './touch-pad336.js?v=campus-336&rev=436';
 
 const icons={
  exit:'M6 6l12 12M6 18 18 6',undo:'M8 4 3 9l5 5M4 9h10a6 6 0 0 1 0 12h-3',
@@ -8,7 +8,7 @@ const icons={
  stick:'M12 4v16M4 12h16M9 7l3-3 3 3M9 17l3 3 3-3M7 9l-3 3 3 3M17 9l3 3-3 3'
 };
 const svg=id=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[id]+'"/></svg>';
-const faces={stick:['移动','stick'],use:['使用','use'],e:['交互','hand'],q:['返回','back'],jump:['跳跃','jump'],crawl:['爬行','crawl'],skill:['老师技能','eraser'],pause:['暂停','pause'],cast1:['技能一'],cast2:['技能二'],cast3:['技能三'],cast4:['大招']};
+const faces={stick:['移动','stick'],use:['使用','use'],e:['交互','hand'],q:['返回','back'],jump:['跳跃','jump'],crawl:['爬行','crawl'],skill:['动作 / 技能','gesture'],pause:['暂停','pause'],cast1:['技能一'],cast2:['技能二'],cast3:['技能三'],cast4:['大招']};
 const tool=(id,label,name)=>'<button type="button" data-tool="'+id+'" title="'+label+'" aria-label="'+label+'">'+svg(name||id)+'</button>';
 
 // This dialog owns a private draft. Opening it, cancelling, rotating and

@@ -1,15 +1,15 @@
 import {field,text as setText} from './hud-write337.js?v=campus-337&rev=337';
-import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=434';
+import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=436';
 import {computerControls} from './computer-rules55.js?v=campus-287&rev=390';
-import {attacks} from './teacher-attacks129.js?v=campus-334&rev=434';
-import {readControls,keyLabel} from './control-settings64.js?v=campus-249&rev=434';
+import {attacks} from './teacher-attacks129.js?v=campus-334&rev=436';
+import {readControls,keyLabel,gestureKey} from './control-settings64.js?v=campus-249&rev=436';
 // Presentation consumes authoritative scores; names and points are never
 // invented from an animation or inferred from the number of eaten objects.
 export function hud54Model(s){
  const rows=(s.leaderboard||[]).filter(p=>Number.isFinite(p.points)&&p.points>=0).map(p=>({id:p.id,name:String(p.name||'同学'),points:p.points,caught:!!p.caught,isSelf:!!p.isSelf})).sort((a,b)=>b.points-a.points||a.id-b.id);
  return {rows,score:s.score,target:s.target,caught:s.caughtCount,total:s.teamSize,winner:s.status==='won'?'学生':'老师',reason:s.status==='won'?'捣蛋度已满':s.resultReason==='timeout'?'下课时间到':s.resultReason==='teacher-left'?'老师已离开':'所有学生已抓捕',teacherName:s.teacher?.name||'老师'};
 }
-import {heldUseLabel} from './round-guide287.js?v=campus-334&rev=434';
+import {heldUseLabel} from './round-guide287.js?v=campus-334&rev=436';
 export {heldUseLabel};
 export function createReferenceHUD({document:doc=globalThis.document,root,bindings=readControls,touchMode=()=>false}){
  if(!doc?.createElement||!root?.append)return {update(){},finish(){},dispose(){}};
@@ -57,11 +57,12 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
  return{
   update(s,actionText,closeLabel=''){
    const mobile=touchMode(),key=bindings().keys;
-   const guideKey=JSON.stringify([mobile,key]);
+   const wheelKey=gestureKey(key,!!s.workshop&&s.stage==='class');
+   const guideKey=JSON.stringify([mobile,key,wheelKey]);
    if(lastGuide!==guideKey){
     lastGuide=guideKey;
     const move=[key.forward,key.left,key.back,key.right].map(keyLabel).join(' / '),use=keyLabel(key.use),e=keyLabel(key.interact),q=keyLabel(key.return);
-    $('#student-controls').textContent=mobile?'摇杆移动 · 拖动画面转向 · 坐时起身 / 站时跳跃\n点交互打开、拿取或坐下，点返回关闭或放回\n长按使用 · 点爬行切换姿势':`${move} 移动 · 鼠标转向\n${e} 拿取 / 打开 / 坐下\n${q} 放回 / 关闭\n拿笔后 ${e} 切换转笔和写字\n长按 ${use} 使用 · 点击投掷\n按住 ${e} 解救 · 按住 ${keyLabel(key.crawl)} 爬行 · ${keyLabel(key.jump)} 坐时起身 / 站时跳跃\n机房方向键选项 · ${e} 确认 · ${q} 返回\n${keyLabel(key.mic)} 麦克风 · ${keyLabel(key.pause)} 暂停`;
+    $('#student-controls').textContent=mobile?'摇杆移动 · 拖动画面转向 · 坐时起身 / 站时跳跃\n点交互打开、拿取或坐下，点返回关闭或放回\n长按使用 · 点爬行切换姿势\n点动作打开轮盘 · 点箭头翻页':`${move} 移动 · 鼠标转向\n${e} 拿取 / 打开 / 坐下\n${q} 放回 / 关闭\n拿笔后 ${e} 切换转笔和写字\n长按 ${use} 使用 · 点击投掷\n按住 ${e} 解救 · 按住 ${keyLabel(key.crawl)} 爬行 · ${keyLabel(key.jump)} 坐时起身 / 站时跳跃\n机房方向键选项 · ${e} 确认 · ${q} 返回\n按住 ${keyLabel(wheelKey)} 选动作 · 滚轮翻页 · 松开确认\n轮盘中按 ${q} 停止动作\n${keyLabel(key.mic)} 麦克风 · ${keyLabel(key.pause)} 暂停`;
     $('#teacher-controls').textContent=mobile?'摇杆移动 · 拖动画面转向 · 起身 / 跳跃\n点奔跑切换速度 · 使用普攻 · 技能键释放老师技能\n点交互打开、抓住或绑住同学，点返回关闭或放下':`${move} 移动 · 按住 ${keyLabel(key.crawl)} 奔跑 · 鼠标转向 · ${keyLabel(key.jump)} 起身 / 跳跃\n${use} 普攻 · ${keyLabel(key.skill)} 老师技能 · ${e} 抓住眩晕同学\n木桩前 ${e} 绑住 · ${q} 放下\n${e} 打开 · ${q} 关闭\n黑板前按住 ${e} 写字 · ${q} 关闭播音器\n${keyLabel(key.mic)} 麦克风 · ${keyLabel(key.pause)} 暂停`;
    }
    field(bell,'hidden',s.stage!=='seating'||s.elevator?.phase==='travel');
@@ -110,7 +111,7 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
     setText(timer,remaining>0?remaining:'');
    }
    const closing=!!closeLabel;
-   const heldKey=JSON.stringify([closing,pc?.app,pcKeys?.primary,s.drawer.canReturn,s.drawer.source?.meal,s.drawer.source?.pot,s.drawer.open,carrying,reading,s.selected,p.penWriting,p.caught,p.seated,p.officeChair,s.paused,s.stage,s.teacher?.variant,s.role,s.map,p.crouched,p.onBed,p.lying,p.broomHook,s.exam?.mode,s.teacher?.carriedId,mobile,key,bound,p.bubble?.blowing,p.stunLeft>0]);
+   const heldKey=JSON.stringify([closing,pc?.app,pcKeys?.primary,s.drawer.canReturn,s.drawer.source?.meal,s.drawer.source?.pot,s.drawer.open,carrying,reading,s.selected,p.penWriting,p.caught,p.seated,p.officeChair,s.paused,s.stage,s.teacher?.variant,s.role,s.map,p.crouched,p.onBed,p.lying,p.broomHook,s.exam?.mode,s.teacher?.carriedId,mobile,key,bound,p.bubble?.blowing,p.stunLeft>0,wheelKey]);
    if(heldKey!==lastHeld){
     lastHeld=heldKey;held.replaceChildren();
     held.hidden=(p.caught&&!bound)||s.paused||p.stunLeft>0;
@@ -149,6 +150,7 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
       if(p.onBed)held.append(keyLine(keyLabel(key.crawl),p.lying?'坐起':'躺下'));
       if(p.seated)held.append(keyLine(keyLabel(key.jump),p.onBed?'下床':'起身'));
       else held.append(keyLine(keyLabel(key.crawl),s.role==='teacher'?'奔跑':p.crouched?'松开站立':'趴下'));
+      if(!mobile&&s.role==='student'&&!carrying&&!reading&&!p.onBed&&!s.drawer.open)held.append(keyLine(keyLabel(wheelKey),'动作'));
      }
     }
    }
