@@ -1,3 +1,4 @@
+import {BELL_FACE,startBellPosition} from './start-bell431.js?v=campus-431&rev=431';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 // Ground-floor excursion stop. The driver's partition, stair opening and each
 // seat originate from the same measurements used by both room authorities.
@@ -38,7 +39,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
  const world=new T.Group(),vehicle=new T.Group();world.name='excursion-route-world';vehicle.name='excursion-moving-coach';group.add(world);world.add(vehicle);
  const liftDock=new T.Group();liftDock.name='station-lift-mount';
  let road=null,restroom=null;
- let stop=null,batches=null,built=false,bell=null,driverGate=null,stationLeaf=null,sky=null,doorAmount=null,driverAmount=null,disposed=false;
+ let stop=null,batches=null,built=false,bell=null,bellCap=null,driverGate=null,stationLeaf=null,sky=null,doorAmount=null,driverAmount=null,disposed=false;
  function build(){
   if(built)return;built=true;
   const coach=new T.Group();stop=new T.Group();stop.name='excursion-origin-station';world.add(stop);vehicle.add(coach);shells.push(stop,coach);let fixed=stop;
@@ -319,9 +320,14 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   // frame on G, translated only along the corridor to meet the station wall.
   liftDock.position.set(END_ORIGIN.x,0,END_ORIGIN.z+BUS_LIFT_OFFSET);
   liftDock.rotation.y=Math.PI;stop.add(liftDock);
+  const mount=startBellPosition('bus');
   if(schoolBell){
-   bell=schoolBell.clone(true);bell.position.set(7.275-6.02,0,-4-2.60);bell.visible=true;stop.add(bell);
-  }else{bell=R(red,7.32,1.52,-4,.13,.37,.37,.067,stop);bell.userData.animated=true;B(cream,7.25,1.52,-4,.12,.48,.48);}
+   bell=schoolBell.clone(true);bell.position.set(mount.x,0,mount.z);bell.visible=true;stop.add(bell);
+   bellCap=bell.getObjectByName('school-start-button');
+  }else{
+   bell=R(red,mount.x+.045,BELL_FACE.y,mount.z,.13,.37,.37,.067,stop);
+   B(cream,mount.x-.025,BELL_FACE.y,mount.z,.12,.48,.48);
+  }
   bell.traverse(o=>{if(o.isMesh)o.userData.animated=true;});
   if(roleLocker){const locker=roleLocker.clone(true);locker.position.set(12.08,0,BUS.lockerZ+.44);
    stop.add(locker);locker.traverse(o=>{if(o.isMesh)o.userData.animated=true;});lockers.push({id:'role',object:locker});
@@ -1330,6 +1336,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
  function update(state,dt){
   if(!group.visible)return;
   restroom.update(state,dt);
+  if(bellCap)bellCap.position.x=state.stage==='seating'?BELL_FACE.pressedX:BELL_FACE.capX;
   // The first snapshot can already be on the road with both doors shut.
   // Initialise at that state and animate subsequent changes only.
   const approach=(x,target,speed)=>x==null||Math.abs(x-target)<.0005?target:T.MathUtils.damp(x,target,speed,Math.min(dt,.15));
@@ -1382,5 +1389,5 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   if(movingDrawer)batches.sync();
  }
  function dispose(){disposed=true;restroom?.dispose();road?.dispose();batches?.dispose();for(const geo of owned)geo.dispose();for(const t of ownedTextures)t.dispose();sky?.material.dispose();group.removeFromParent();}
- return {group,setActive,update,dispose,chairs,cabinets,lockers,shells,get restroom(){return restroom;},get bell(){return bell;},liftDock};
+ return {group,setActive,update,dispose,chairs,cabinets,lockers,shells,get restroom(){return restroom;},get bell(){return bell;},get bellCap(){return bellCap??bell;},liftDock};
 }

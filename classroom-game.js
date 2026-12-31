@@ -1,27 +1,27 @@
 import {field,text,attribute} from './hud-write337.js?v=campus-337&rev=337';
-import {createWorkshopPicker} from './workshop-pick320.js?v=campus-320&rev=429';
-import {createWorkshopHUD} from './workshop-menu309.js?v=campus-312&rev=429';
+import {createWorkshopPicker} from './workshop-pick320.js?v=campus-320&rev=431';
+import {createWorkshopHUD} from './workshop-menu309.js?v=campus-312&rev=431';
 import {isEnergy,ENERGY_VALUES,ENERGY_LABELS} from './workshop-items309.js?v=campus-309&rev=309';
-import {resolveTeacherAppearance,activeTeacherSnapshot} from './teacher-roster304.js?v=campus-337&rev=429';
+import {resolveTeacherAppearance,activeTeacherSnapshot} from './teacher-roster304.js?v=campus-337&rev=431';
 import {COMPUTER_GAMES,computerControls} from './computer-rules55.js?v=campus-287&rev=390';
-import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-334&rev=429';
-import {campusFloor} from './classroom-layout.js?v=campus-334&rev=429';
-import {inElevator} from './elevator-session.js?v=campus-334&rev=429';
-import {createLiftSelection} from './lift-selection351.js?v=campus-351&rev=429';
+import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-334&rev=431';
+import {campusFloor} from './classroom-layout.js?v=campus-334&rev=431';
+import {inElevator} from './elevator-session.js?v=campus-334&rev=431';
+import {createLiftSelection} from './lift-selection351.js?v=campus-351&rev=431';
 import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-299&rev=424';
 import {dishLabels} from './hotpot-food94.js?v=campus-94&rev=206';
 import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus-271&rev=271';
 import {readControls,actionForCode,keyLabel} from './control-settings64.js?v=campus-249&rev=364';
-import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=429';
-import {interactionIntent} from './interaction-intent54.js?v=campus-334&rev=429';
-import {createSessionUI} from './session-ui.js?v=campus-334&rev=429';
+import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=431';
+import {interactionIntent} from './interaction-intent54.js?v=campus-334&rev=431';
+import {createSessionUI} from './session-ui.js?v=campus-334&rev=431';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createVisionEffects} from './vision-effects.js?v=campus-111&rev=337';
 
-import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-334&rev=429';
+import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-334&rev=431';
 import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
-import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-334&rev=429';
+import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-334&rev=431';
 const liftKey=target=>target?.kind==='lift'||target?.kind==='lift-confirm';
 const liftFloorLabel=map=>floorLabel(campusFloor(map))+' 层';
 function liftPrompt(s,target){
@@ -362,6 +362,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     if(s.rescue?.id!=null&&(target?.kind!=='rescue'||target.id!==s.rescue.id))round.setRescue(null);
     if(s.exam?.using&&(s.exam.copyTarget!=null?(target?.kind!=='exam-copy'||target.id!==s.exam.copyTarget):s.exam.mode==='paper'&&target?.kind!=='exam-question'))round.setExamUse?.(null);
     if(s.fixtureUse&&(s.fixtureUse.id==='radio'?target?.kind!=='radio':s.fixtureUse.id.startsWith('sweep-')?target?.kind!=='ground-item'||'sweep-'+target.id!==s.fixtureUse.id:!['vending','clean-bin'].includes(target?.kind)||target.id!==s.fixtureUse.id))round.setFixtureUse?.(null);
+    field(data,'bellPrompt',String(target?.kind==='bell'));
     field(data,'examReading',String(s.exam?.mode==='card'));
     field(data,'drawerOpen',String(drawer.open));
     field(data,'selectedSlot',String(drawer.selectedSlot));
@@ -369,7 +370,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     const lockerLabel=target?.kind==='locker'?(target.role==='teacher'?(s.workshop?'变身两面宿傩':'变身男老师'):target.role==='student'?'变身学生':''):'';
     const lift=liftPrompt(s,target);
     const openIntent=lockerLabel?{label:lockerLabel}:interactionIntent(s,target,'E'),closeIntent=interactionIntent(s,target,'Q');
-    session.setActionLabels?.(lift||openIntent,s.elevator?.selectedMap?{label:'取消'}:closeIntent);
+    session.setActionLabels?.(target?.kind==='bell'?{label:'打铃'}:lift||openIntent,s.elevator?.selectedMap?{label:'取消'}:closeIntent);
     let actionText='';
     if(target?.kind==='computer'){
       if(!p.computerActive)actionText=session.touch?'使用电脑':'E 使用电脑';
