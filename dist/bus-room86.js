@@ -1,4 +1,4 @@
-import {BELL_FACE,startBellPosition} from './start-bell431.js?v=campus-431&rev=432';
+import {BELL_FACE,startBellPosition} from './start-bell431.js?v=campus-431&rev=433';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 // Ground-floor excursion stop. The driver's partition, stair opening and each
 // seat originate from the same measurements used by both room authorities.
@@ -9,8 +9,8 @@ import {createPanoramaBinding,anchorPanorama} from './campus-skyline284.js?v=cam
 import {createExcursionRoad} from './excursion-road91.js?v=campus-296&rev=430';
 import {END_ORIGIN} from './campus-ends.js?v=campus-101&rev=380';
 import {makeSchoolChair} from './school-furniture91.js?v=campus-283&rev=371';
-import {BUS,coachWindowBays,COACH_STORAGE,COACH_PANEL,coachPanelPose,coachStorageFor,coachItemOffset,coachSeatAhead,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=432';
-import {coachFoot,coachPostOffset,coachLockerShell,coachLinerCenter,seatPads,stationGlazing,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-299&rev=432';
+import {BUS,coachWindowBays,COACH_STORAGE,COACH_PANEL,coachPanelPose,coachStorageFor,coachItemOffset,coachSeatAhead,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=424';
+import {coachFoot,coachPostOffset,coachLockerShell,coachLinerCenter,seatPads,stationGlazing,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-299&rev=424';
 import {paintCityBays,paintFoliage} from './excursion-city93.js?v=campus-296&rev=430';
 import {wallRuns} from './wall-finish190.js?v=campus-296&rev=423';
 import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=423';
@@ -243,10 +243,11 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
     B(seal,x+side*.033,2.10,z,.036,2.10,width+.023);
     B(frame,x+side*.034,2.10,z,.14,2.16,width);
    }
+   // Recess the cross rails behind the continuous posts on both faces.
    for(const y of [1.07,2.71,3.14]){
-    B(seal,x+side*.033,y,centre,.036,.105,opening);
-    B(frame,x+side*.034,y,centre,.14,.079,opening+.07);
-    B(edgeLight,x+side*.108,y+.017,centre,.014,.018,opening+.05);
+    B(seal,x+side*.033,y,centre,.028,.105,opening);
+    B(frame,x+side*.034,y,centre,.128,.079,opening+.07);
+    B(edgeLight,x+side*.099,y+.017,centre,.008,.018,opening+.05);
    }
    B(frame,x+side*.127,1.84,centre,.034,.16,.038);
    B(edgeLight,x+side*.150,1.84,centre-.025,.025,.037,.081);
@@ -613,13 +614,18 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
     // A shallow sloping cove hides the deck beam behind the window
     // rubber. Only the edge facing the aisle catches the sky.
     const wallZ=sideZ-inward*.18;
-    moulding(cove,slab.minX,slab.maxX,wallZ,inward,[
+    // The roof projects beyond the raked glass. Finish all three interior
+    // strips inside the header at the top of the windscreen.
+    const trimEnd=Math.min(slab.maxX,crest-.045),run=trimEnd-slab.minX;
+    if(run<=0)continue;
+    const centre=slab.minX+run*.5;
+    moulding(cove,slab.minX,trimEnd,wallZ,inward,[
      [.121,.011],[.116,-.122],[.182,-.153],[.228,-.149],[.267,-.137],
      [.301,-.119],[.336,-.088],[.373,-.055],[.413,-.032],[.462,-.017],
      [.535,.004]
     ].map(([d,t])=>[d,ceiling+t]));
-    B(gasket,x,ceiling-.16,wallZ+inward*.169,w,.022,.1);
-    B(returnLip,x,ceiling-.022,wallZ+inward*.468,w,.010,.025);
+    B(gasket,centre,ceiling-.16,wallZ+inward*.169,run,.022,.1);
+    B(returnLip,centre,ceiling-.022,wallZ+inward*.468,run,.010,.025);
    }
   }
   const railFoot=new T.CylinderGeometry(.036,.061,.033,10);
@@ -729,7 +735,8 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
    sidePlate.rotation.y=Math.PI/2;
    B(blackSeal,x,1.672,near,.064,2.486,.13);
   }
-  B(blackSeal,threshold,2.913,near,entryWidth,.063,.132);
+  // Return the rubber across the inside of the painted door head.
+  B(blackSeal,threshold,2.954,near-.032,entryWidth,.145,.196);
   for(const side of [-1,1]){
    const jamb=new T.Group(),knuckle=new T.Group(),half=entryWidth/4;
    jamb.position.set(threshold+side*entryWidth/2,L-.35,near+.015);knuckle.position.x=-side*half;jamb.add(knuckle);vehicle.add(jamb);
@@ -1340,9 +1347,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   // The first snapshot can already be on the road with both doors shut.
   // Initialise at that state and animate subsequent changes only.
   const approach=(x,target,speed)=>x==null||Math.abs(x-target)<.0005?target:T.MathUtils.damp(x,target,speed,Math.min(dt,.15));
-  // Supplied amounts have already been eased by the simulation.
-  doorAmount=state.busDeparted?0:(state.doorMotion?.front?.amount??approach(doorAmount,state.frontDoorClosed?0:1,8));
-  driverAmount=state.doorMotion?.office?.amount??approach(driverAmount,(state.officeDoorClosed??state.officeLocked)?0:1,8);
+  doorAmount=approach(doorAmount,state.busDeparted?0:(state.doorMotion?.front?.amount??(state.frontDoorClosed?0:1)),8);driverAmount=approach(driverAmount,state.officeDoorClosed??state.officeLocked?0:1,8);
   stationLeaf.rotation.y=-Math.PI/2*(state.doorMotion?.rear?.amount??(state.rearDoorClosed?0:1));
   for(const {o,side,knuckle}of leaves){
    o.rotation.y=-side*doorAmount*1.48;knuckle.rotation.y=-2*o.rotation.y;

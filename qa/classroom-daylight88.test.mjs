@@ -134,7 +134,7 @@ test('school and courtyard glass scatter only when visible and restore normal bl
   const panes=[
    scene.getObjectByName('pale-blue-interior-pane').material,
    scene.getObjectByName('clear-exterior-pane').material,
-   scene.getObjectByName('staffroom-door-glass').material
+   scene.getObjectsByProperty('isMesh',true).find(o=>o.material?.name==='staffroom-window-glass').material
   ];
   const lights=scene.getObjectByName('daytime-paired-hall-lights'),single=scene.getObjectByName('single-row-hall-lights');
   const panels=scene.getObjectByName('corridor-lower-wall-panels');
@@ -166,7 +166,7 @@ test('school and courtyard glass scatter only when visible and restore normal bl
  }finally{dispose();}
 });
 
-test('both door leaves share the eye-level window finish across school floors and day/night changes',()=>{
+test('office doors stay opaque and classroom doors match their corridor windows across floors and lighting modes',()=>{
  const {scene,campus,dispose}=campusScene();
  try{
   for(const map of ['classroom','night','playground','tiered','computer','toilet','hotpot','cafeteria','exam','cleanup','classroom']){
@@ -191,7 +191,12 @@ test('both door leaves share the eye-level window finish across school floors an
    assert.equal(campus.officeDoors.length,2);
    for(const door of campus.officeDoors){
     const material=door.getObjectByName('staffroom-door-glass').material;
-    assert.ok(office.every(m=>m===material),map);
+    assert.ok(!office.includes(material),map);
+    assert.equal(material.transparent,false,map);
+    assert.equal(material.opacity,1,map);
+    assert.ok(material.depthWrite&&material.depthTest,map);
+    assert.equal(material.blending,T.NormalBlending,map);
+    assert.ok(scene.getObjectsByProperty('name','staffroom-transom').every(p=>p.material===material),map);
    }
    assert.equal(campus.doors.size,2);
    for(const door of campus.doors.values()){

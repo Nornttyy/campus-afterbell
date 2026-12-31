@@ -578,16 +578,19 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
   box(doorMetal,[plateX,1.64,-.239],[.075,.028,.012],null,interior);
   const windowGroup=new T.Group();windowGroup.name='dorm-end-window-'+room.id;windowGroup.position.set(0,1.99,d-.13);interior.add(windowGroup);
   box(blue,[0,0,0],[4.56,2.21,.12],null,windowGroup);
-  for(const x of[-1.65,-.55,.55,1.65]){
-   box(pane,[x,-.27,-.073],[1.045,1.51,.025],null,windowGroup).castShadow=false;
-   box(pane,[x,.795,-.073],[1.045,.47,.025],null,windowGroup).castShadow=false;
+  // Meet the actual edges of the centre rails, including the narrow
+  // transom. The blue backing stays behind all eight panes.
+  const pitch=1.1,stile=.045,railY=.523;
+  for(const i of [-1.5,-.5,.5,1.5])for(const [lo,hi] of [[-1.025,railY-stile/2],[railY+stile/2,1.03]]){
+   box(pane,[i*pitch,(lo+hi)/2,-.073],[pitch-stile,hi-lo,.025],null,windowGroup).castShadow=false;
   }
-  for(const x of[-1.1,0,1.1])box(sashMat,[x,0,-.103],[.045,2.12,.04],null,windowGroup);
-  box(sashMat,[0,.523,-.106],[4.47,.045,.045],null,windowGroup);
+  for(const x of[-pitch,0,pitch])box(sashMat,[x,0,-.103],[stile,2.12,.04],null,windowGroup);
+  box(sashMat,[0,railY,-.106],[4.47,stile,.045],null,windowGroup);
   box(paint,[0,-1.126,-.03],[4.70,.07,.28],null,windowGroup);
   for(const x of[-2.34,2.34])render(curtainGeo,curtainMat,[x,-.08,-.21],windowGroup);
-  for(const x of[-.058,.058]){
-   box(sashMat,[x,-.25,-.115],[.05,.19,.047],null,windowGroup);
+  for(const side of [-1,1]){
+   const pullWidth=.05,x=side*(stile+pullWidth)/2;
+   box(sashMat,[x,-.25,-.115],[pullWidth,.19,.047],null,windowGroup).name='dorm-sash-pull';
    box(steel,[x,-.25,-.149],[.024,.116,.027],null,windowGroup);
   }
   box(shadowTrim,[0,1.099,-.092],[4.61,.07,.092],null,windowGroup);

@@ -74,8 +74,8 @@ export function fitFieldLanding({group,box,mat,texture,assets,cream,skirting,ven
  }
  // The jamb leaves the width of one narrow wall notice on the pier.
  const end=8.88,w=end-windowStart,z=(end+windowStart)/2;
- const sill=1.42,head=3.19;
- for(const [lo,hi,base,y] of [[end,windowEnd,0,wallHeight],[windowStart,end,0,sill],[windowStart,end,head,wallHeight]]){
+ const sill=1.42,head=3.19,sillHeight=.052,sillBase=sill-.011-sillHeight,sashHeight=.059;
+ for(const [lo,hi,base,y] of [[end,windowEnd,0,wallHeight],[windowStart,end,0,sillBase],[windowStart,end,head+sashHeight/2,wallHeight]]){
   build('landing-window-reveal',cream,[maxX+.1,(y+base)/2,(lo+hi)/2],[.2,y-base,hi-lo]);
  }
  const frame=mat('#49615c',{roughness:.45,metalness:.15,emissive:'#233332'});
@@ -104,7 +104,7 @@ export function fitFieldLanding({group,box,mat,texture,assets,cream,skirting,ven
   if(mullion)build('landing-sash-latch',trim,[maxX-.017,1.645,a-.01],[.064,.097,.032]);
  }
  for(const y of bars){
-  build('landing-sash',frame,[maxX+.066,y,z],[.123,.059,w]);
+  build('landing-sash',frame,[maxX+.066,y,z],[.123,sashHeight,w]);
   build('landing-sash-seal',rubber,[maxX+.028,y-.031,z],[.036,.012,w]);
   build('landing-sash-bead',trim,[maxX,y+.013,z],[.014,.013,w]);
  }
@@ -115,7 +115,11 @@ export function fitFieldLanding({group,box,mat,texture,assets,cream,skirting,ven
    pane.castShadow=false;
   }
  }
- build('landing-sill',frame,[maxX+.024,sill-.037,z],[.25,.052,w+.098]);
+ // The wall stops beneath the sill, including along the outside face.
+ // Only the projecting lip crosses the jambs.
+ const sillY=sillBase+sillHeight/2;
+ build('landing-sill-seat',frame,[maxX+.1,sillY,z],[.2,sillHeight,w]);
+ build('landing-sill',frame,[maxX-.0505,sillY,z],[.101,sillHeight,w+.098]);
  build('landing-sill-edge',trim,[maxX-.102,sill-.015,z],[.015,.012,w+.101]);
  return stone;
 }
