@@ -3,7 +3,7 @@ import {createSchoolDoorLeaf} from './school-door-leaf393.js?v=campus-393&rev=39
 import {fitFieldLanding,bindLandingFloor} from './lift-landing377.js?v=campus-377&rev=423';
 import {platformGeometry,platformFinish} from './teaching-platform336.js?v=campus-336&rev=347';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
-import {createWindowCampus} from './campus-skyline284.js?v=campus-284&rev=428';
+import {createWindowCampus} from './campus-skyline284.js?v=campus-284&rev=430';
 import {createWallFinish,drawWashroomTiles,wallRuns,DORM_SKIRT} from './wall-finish190.js?v=campus-296&rev=423';
 import {DORM_CORRIDOR_SOLIDS} from './dorm-layout70.js?v=campus-299&rev=424';
 import {createBoardInk} from './board-ink93.js?v=campus-93&rev=196';

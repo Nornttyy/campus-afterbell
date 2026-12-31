@@ -111,7 +111,7 @@ test('the sky loads once for the three views, and a later bind recovers after an
  const seen=[],pending=[],materials=[];
  const bind=createPanoramaBinding(texture=>seen.push(texture),{
   load(url,done,progress,fail){
-   assert.match(url,/playground-sky249\.webp$/);
+   assert.match(url,/outing-sky119\.webp$/);
    const texture=new T.Texture();pending.push({done,fail});return texture;
   }
  });

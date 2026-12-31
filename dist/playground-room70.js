@@ -1,7 +1,7 @@
 import {printedPacket,supplyPacketGeometry} from './snack-pack111.js?v=campus-113&rev=426';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {POST_RADIUS,postGeometry,postTexture} from './post-timber328.js?v=campus-328&rev=328';
-import {fieldBlocks,fieldVerge,createCampusSkyline,createPanoramaBinding,anchorPanorama} from './campus-skyline284.js?v=campus-284&rev=428';
+import {fieldBlocks,fieldVerge,createCampusSkyline,createPanoramaBinding,anchorPanorama} from './campus-skyline284.js?v=campus-284&rev=430';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import {OFFICE,CORRIDOR} from './classroom-layout.js?v=campus-334&rev=429';
 import * as T from './vendor/three.module.js';
@@ -839,19 +839,20 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   const skyMaterial=new T.MeshBasicMaterial({side:T.BackSide,depthWrite:false,fog:false,toneMapped:false});
   const bindSky=finishes.bindSky||createPanoramaBinding(ownTexture);
   bindSky(skyMaterial);
-  // Only haze the saturated open sky. The cloud whites in the panorama stay distinct.
   skyMaterial.onBeforeCompile=shader=>{
-   anchorPanorama(shader);
    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+    #include <map_fragment>
     #ifdef USE_MAP
-    float h=vMapUv.y-.50;
-    vec2 summer=vec2(vMapUv.x*2.,vMapUv.y+.625*h*(1.-abs(h)*2.));
-    diffuseColor*=texture2D(map,summer);
-    float clearSky=smoothstep(.04,.46,diffuseColor.g-diffuseColor.r);
-    float horizon=1.-smoothstep(.0,.22,abs(h));
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.65,.904,.946),(.011+.28*horizon*horizon)*clearSky);
+     float h=max(0.,vMapUv.y-.5);
+     float blue=smoothstep(.05,.53,diffuseColor.g-diffuseColor.r);
+     // Lift the horizon between the roofs without erasing the cool
+     // undersides or the thin distant strands in the outing panorama.
+     vec3 haze=mix(vec3(.53,.924,.916),vec3(.055,.799,.743),smoothstep(.0,.20,h));
+     diffuseColor.rgb=mix(diffuseColor.rgb,haze,blue*(.70-.4*smoothstep(.12,.36,h)));
     #endif`);
+   anchorPanorama(shader);
   };
+  skyMaterial.customProgramCacheKey=()=>'playground-outing430';
   materials.add(skyMaterial);
   const sky=new T.Mesh(ownGeo(new T.SphereGeometry(90,32,16)),skyMaterial);sky.position.set(t.cx,0,t.cz);sky.name='playground-outdoor-sky';sky.renderOrder=-10;
   sky.frustumCulled=false;sky.raycast=()=>{};group.add(sky);

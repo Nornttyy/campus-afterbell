@@ -50,12 +50,12 @@ export function cityGlazing(atlas,fallback){
  material.onBeforeCompile=shader=>{
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float elevation; varying vec3 vElevation; varying vec2 vFace93;').replace('#include <uv_vertex>',`#include <uv_vertex>
     vec2 metres = vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz));
-    vec2 bay = elevation < .5 ? vec2(4.5,2.72) : (elevation < 1.5 ? vec2(2.45,2.72) : vec2(2.74,2.68));
+    vec2 bay = elevation < .5 ? vec2(4.5,2.72) : (elevation < 1.5 ? vec2(2.45,2.72) : (elevation>3.5 ? vec2(2.08,2.72) : vec2(2.74,2.68)));
     vFace93=uv;vElevation = vec3(uv * max(vec2(1.),floor(metres/bay+.5)),elevation);`);
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vElevation; varying vec2 vFace93;').replace('#include <map_fragment>',`
     vec2 pattern=vElevation.xy;
     vec2 tile=fract(pattern)*.986+.007;
-    vec2 sampleUV=vec2((vElevation.z+tile.x)*.25,tile.y);
+    vec2 sampleUV=vec2((min(3.,vElevation.z)+tile.x)*.25,tile.y);
     vec2 rate=vec2(.2465,.986);
     vec4 surface=textureGrad(map,sampleUV,dFdx(pattern)*rate,dFdy(pattern)*rate);
     float story=dot(floor(pattern),vec2(63.726,24.53));
@@ -69,8 +69,40 @@ export function cityGlazing(atlas,fallback){
     float shadow=1.-smoothstep(skyline-.016,skyline+.016,vFace93.y);
     float height=smoothstep(.05,.95,vFace93.y);
     surface.rgb*=1.+pane*((room-.5)*.12+.15*height-.26*shadow);
-    surface.rgb*=mix(.53,.84,smoothstep(.0,.19,vFace93.y));
-    diffuseColor *= surface;`);
+    // Pale mint horizontal bands on the tree-lined bank. Let the
+    // concrete at the edge of a slab pick up the same light as the piers.
+    if(vElevation.z<.5){
+     surface.rgb*=mix(vec3(1.17,1.15,1.12),vec3(1.36,1.20,1.37),pane);
+    }else if(vElevation.z<1.5){
+     // The narrow white verticals remain visible on the far elevations,
+     // where the projecting near piers are sub-pixel.
+     float seam=min(tile.x,1.-tile.x);
+     float width=min(.28,fwidth(pattern.x)*.66+.01);
+     float fin=1.-smoothstep(.087-width,.087+width,seam);
+     surface.rgb=mix(surface.rgb*vec3(.77,.88,1.02),vec3(.72,.724,.713),fin);
+    }else if(vElevation.z>3.5){
+     float post=min(tile.x,1.-tile.x),slab=min(tile.y,1.-tile.y);
+     vec2 px=min(vec2(.29),fwidth(pattern)*.60+.003);
+     float cross=1.-smoothstep(.020-px.y,.022+px.y,slab);
+     float stile=1.-smoothstep(.018-px.x,.019+px.x,post);
+     vec3 wall=mix(vec3(.012,.032,.069),vec3(.028,.087,.144),height);
+     wall*=.93+.10*room-.21*shadow;
+     wall=mix(wall,vec3(.22,.35,.437),.39*max(stile,cross));
+     float rim=1.-smoothstep(.007,.016,1.-vFace93.y);
+     surface.rgb=mix(wall,vec3(.41,.53,.55),rim);
+    }
+    surface.rgb*=mix(.54,.91,smoothstep(.0,.18,vFace93.y));
+    diffuseColor *= surface;`).replace('#include <opaque_fragment>',`
+    // The windows reflect daylight. The direct light for the roof deck
+    // would wash the blue out of the towers at shallow viewing angles.
+    if(vElevation.z>3.5){
+     vec3 skyTint=vec3(.52,.82,1.29)*diffuseColor.rgb;
+     outgoingLight=mix(skyTint,outgoingLight,.035);
+    }else if(vElevation.z>.5&&vElevation.z<1.5){
+     vec3 tint=diffuseColor.rgb*vec3(.75,.92,1.13);
+     outgoingLight=mix(tint,outgoingLight,.32);
+    }
+    #include <opaque_fragment>`);
  };
  return material;
 }
