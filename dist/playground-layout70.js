@@ -77,7 +77,7 @@ export function createPlaygroundLayout(options={}){
  // the lid to fall towards the next one. The two by the sign open right.
  const stationZ=minZ+4.45;
  const coolers=Object.freeze([cooler,...[-1.42,1.42].map(offset=>Object.freeze({x:maxX-1.18,z:stationZ+offset,yaw:-Math.PI/2,hinge:1}))]);
- const supplySign=Object.freeze({x:maxX-.084,z:stationZ,y:2.53,width:3.28,height:3.28,yaw:-Math.PI/2});
+ const supplySign=Object.freeze({x:maxX-.084,z:stationZ,y:1.57,width:4.05,height:1.18,yaw:-Math.PI/2});
  // The gate is visible beside the inner sign at 05:10 and 09:30.
  // Leave a direct sightline down the full width of the doorway.
  const innerWidth=5.6;
@@ -92,7 +92,7 @@ export function createPlaygroundLayout(options={}){
    yaw:v.yaw,width,height:1.10
   }));
  }
- notices.push(Object.freeze({id:'playground-supply-cover',x:maxX-8.47,z:stationZ,yaw:-Math.PI/2,width:4.85,height:1.20}));
+ notices.push(Object.freeze({id:'playground-supply-cover',x:maxX-2.90,z:stationZ,yaw:-Math.PI/2,width:4.85,height:1.20}));
  // Share the same framed panel dimensions with the renderer and collision.
  for(const [i,notice] of notices.entries()){
   const bottom=CRAWL_TUNING.clearance;
