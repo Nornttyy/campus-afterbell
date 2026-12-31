@@ -4,7 +4,7 @@ import {createPageContact} from './desk-hand-shadows108.js?v=campus-285&rev=412'
 import {DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-334&rev=439';
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
-import {createDeskItem} from './game-actors.js?v=campus-334&rev=439';
+import {createDeskItem} from './game-actors.js?v=campus-334&rev=440';
 import {CORRIDOR,CLASSROOM,CLASS_TURN,turnedClass} from './classroom-layout.js?v=campus-334&rev=439';
 import {restDeskItem} from './prop-assets.js?v=campus-83';
 import {SERVING_BELTS,SERVING_LAP,MEAL_COUNT,mealPortion,mealInReach,EXAM_QUESTIONS,EXAM_CARD_SLOTS} from './upper-floors85.js?v=campus-296&rev=439';
@@ -312,21 +312,42 @@ export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,
  // Pose the wrist relative to its desk. Mount the printed slip in the hand's
  // render pass so the thumb can cover the front and the index sit behind it.
  const slipPose=new T.Object3D(),slipIndex=new T.Vector3(),slipThumb=new T.Vector3();
- function gripAnswerSlip(hand){
+ // The large reading sheet has its own desk-space reference. Pose the
+ // wrist from the sheet so turning to look around never moves the text.
+ const slipGrip={
+  Thumb:[.694882,-.214809,-.115892,.711042,.479327],
+  Index:[-.339735,.043602,.403083,.078816],
+  Middle:[.024535,.256423,.326388,-.108099],
+  Pinky:[.064490,.367865,.264389,-.389376]
+ };
+ const slipWrist=new T.Quaternion(.48012977,.83459818,-.0861942,-.25591372).normalize();
+ const sheetRotation=new T.Quaternion(),parentRotation=new T.Quaternion();
+ function gripAnswerSlip(hand,poseFingers){
   if(mode!=='exam'||!held?.visible||!hand||!lastPaper)return;
-  hand.setCurl(.52);
   const palm=hand.group;
   lastPaper.desk.updateWorldMatrix(true,false);
   slipPose.matrixWorld.multiplyMatrices(lastPaper.desk.matrixWorld,slipPose.matrix);
-  slipIndex.set(-.113,-.128,-.005).applyMatrix4(slipPose.matrixWorld);
-  palm.parent.worldToLocal(slipIndex);
-  palm.position.copy(slipIndex).sub(hand.indexTip().multiply(palm.scale).applyQuaternion(palm.quaternion));
+  const fitted=poseFingers?.('Left',slipGrip);
+  if(fitted){
+   sheetRotation.setFromRotationMatrix(slipPose.matrixWorld);
+   palm.parent.getWorldQuaternion(parentRotation).invert();
+   palm.quaternion.copy(parentRotation).multiply(sheetRotation).multiply(slipWrist);
+   palm.position.set(-.170908,-.1861755,-.0185461).applyMatrix4(slipPose.matrixWorld);
+   palm.parent.worldToLocal(palm.position);
+  }else{
+   hand.setCurl(.52);
+   slipIndex.set(-.113,-.128,-.005).applyMatrix4(slipPose.matrixWorld);
+   palm.parent.worldToLocal(slipIndex);
+   palm.position.copy(slipIndex).sub(hand.indexTip().multiply(palm.scale).applyQuaternion(palm.quaternion));
+  }
   palm.updateWorldMatrix(true,false);
   if(held.parent!==palm)palm.add(held);
   held.matrix.multiplyMatrices(held.matrix.copy(palm.matrixWorld).invert(),slipPose.matrixWorld);
   held.matrix.decompose(held.position,held.quaternion,held.scale);
-  slipThumb.set(-.096,-.123,.005).applyMatrix4(slipPose.matrixWorld);
-  hand.aimThumb(palm.worldToLocal(slipThumb));
+  if(!fitted){
+   slipThumb.set(-.096,-.123,.005).applyMatrix4(slipPose.matrixWorld);
+   hand.aimThumb(palm.worldToLocal(slipThumb));
+  }
   return held;
  }
  function penContact(s){

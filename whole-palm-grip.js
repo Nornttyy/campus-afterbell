@@ -10,7 +10,9 @@ const V=()=>new T.Vector3(),Q=()=>new T.Quaternion();
 // same four finger chains for the entire pickup and carry.
 export function createWholePalmGrip(hand,side,studentView=false){
  const bones={};hand.group.traverse(o=>{if(o.isBone)bones[o.name.replace(/^mixamorig[:_]?/,'')]=o;});
- const prefix=side<0?'Left':'Right';if(!bones[prefix+'Hand']||side>0&&!(studentView&&hand.group.userData.viewHand===317)||hand.group.userData.characterRole==='teacher')return{fit:()=>null,apply:()=>false};
+ const prefix=side<0?'Left':'Right',teacher=hand.group.userData.characterRole==='teacher';
+ const toolHand=hand.group.userData.viewHand===317&&(studentView||teacher);
+ if(!bones[prefix+'Hand']||!toolHand&&(side>0||teacher))return{fit:()=>null,apply:()=>false};
  hand.setCurl(0);hand.group.updateMatrixWorld(true);const rig=createFingerRig(hand.group,bones,prefix),frame=handFrame(bones,prefix),chains={};
  for(const finger of ['Index','Middle','Pinky','Thumb','Ring']){const digits=rig.digits.filter(d=>d.finger===finger),inverse=digits[0].bone.getWorldQuaternion(Q()).invert();chains[finger]={digits,spread:frame.normal.clone().applyQuaternion(inverse),opposition:frame.along.clone().applyQuaternion(inverse)};}
  function wrap(profile,weight=1,closure=1,openProfile){
@@ -29,7 +31,7 @@ export function createWholePalmGrip(hand,side,studentView=false){
  }
  // The second grip is used only for two-handed tools. Keep ordinary
  // placements and serving mounts on the carrying hand.
- if(side>0)return {fit:()=>null,apply:()=>false,wrap};
+ if(side>0||teacher)return {fit:()=>null,apply:()=>false,wrap};
  const local=hand.group.getWorldQuaternion(Q()).invert();
  const axes=(y,z)=>{const up=y.clone().normalize(),back=z.clone().addScaledVector(up,-z.dot(up)).normalize();return Q().setFromRotationMatrix(new T.Matrix4().makeBasis(V().crossVectors(up,back),up,back));};
  const palmUp=axes(new T.Vector3(.82,.10,-.44),new T.Vector3(-.20,-.78,-.55)).multiply(axes(frame.along,frame.normal).premultiply(local).invert());

@@ -24,7 +24,7 @@ import {createStudentViewPose} from './student-view279.js?v=campus-300&rev=439';
 import {createSeatedHandAlignment,createSeatedMusicPose} from './seated-hands188.js?v=campus-334&rev=412';
 import {prepareDeskProps} from './prepare-desk-props.js?v=campus-117&rev=191';
 import {createPropGripLayer} from './item-grips.js?v=campus-117&rev=439';
-import {teacherGripProps,seatChalkInHand} from './grip-tools.js?v=campus-117&rev=200';
+import {teacherGripProps,seatChalkInHand,gripTeacherTool,aimHandTorch} from './grip-tools.js?v=campus-117&rev=440';
 import {VisibleGroup} from './visible-group158.js?v=campus-117&rev=158';
 import {createPointerView} from './pointer-view130.js?v=campus-334&rev=439';
 import {mountDoubao,teacherProjectiles} from './teacher-effects129.js?v=campus-334&rev=439';
@@ -36,7 +36,7 @@ import {TEXTBOOK,bookAngle,bookSpineHeight,setDeskBookReach,placeDeskPen,BOOK_PA
 import {pointingAtPot,POT_MOUTH} from './hotpot-rules94.js?v=campus-334&rev=439';
 import {setDish} from './hotpot-food94.js?v=campus-94&rev=206';
 import {CampusModelLoader} from './model-delivery93.js?v=campus-270&rev=270';
-import {looseItemView} from './field-fixtures116.js?v=campus-334&rev=439';
+import {looseItemView} from './field-fixtures116.js?v=campus-334&rev=440';
 import {broadcastBeat,broadcastScale,radioAvailable,reachesRadio} from './campus-radio93.js?v=campus-337&rev=439';
 import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=334';
 
@@ -65,7 +65,7 @@ import {createBubbleEffects} from './bubble-effects.js?v=campus-111';
 import {CAMPUS_ARTWORK_SOURCES,loadCampusArtwork,prepareEntryArtwork} from './campus-artwork.js?v=campus-249&rev=360';
 import {buildReferenceCampus} from './reference-campus.js?v=campus-334&rev=439';
 import {TEACHER_EYE_HEIGHT} from './classroom-layout.js?v=campus-334&rev=439';
-import {createRoomVariants} from './room-variants.js?v=campus-334&rev=439';
+import {createRoomVariants} from './room-variants.js?v=campus-334&rev=440';
 import {COMPUTER_GAMES,withinComputerReach} from './computer-rules55.js?v=campus-287&rev=390';
 import {createComputerScreenContent,desktopAppAtUV} from './computer-screen55.js?v=campus-287&rev=439';
 import * as THREE from './vendor/three.module.js';
@@ -74,11 +74,11 @@ import {createDayPicture} from './daylight-picture415.js?v=campus-415&rev=421';
 import {createSmokeEffects} from './smoke-effects.js?v=campus-294&rev=424';
 import {createItemOutline} from './item-outline.js?v=campus-280&rev=435';
 import {plungerPose} from './map-activity-pose77.js?v=campus-334&rev=439';
-import {createMapActivityView} from './map-activity-view77.js?v=campus-334&rev=439';
+import {createMapActivityView} from './map-activity-view77.js?v=campus-334&rev=440';
 import {dormBodyOffset,DORM_REST_VIEW} from './dorm-layout70.js?v=campus-299&rev=424';
 import {createSchoolMaterialFinish} from './school-material-finish77.js?v=campus-93&rev=212';
-import {createDeskHands,createDeskItem,FOOD_ITEM_KINDS,DESK_ITEM_KINDS,THROWABLE_ITEM_KINDS} from './game-actors.js?v=campus-334&rev=439';
-import {loadStudentAssets} from './student-assets.js?v=campus-337&rev=439';
+import {createDeskHands,createDeskItem,FOOD_ITEM_KINDS,DESK_ITEM_KINDS,THROWABLE_ITEM_KINDS} from './game-actors.js?v=campus-334&rev=440';
+import {loadStudentAssets} from './student-assets.js?v=campus-337&rev=440';
 import {CLASSROOM_PROP_SOURCES,restDeskItem} from './prop-assets.js?v=campus-83';
 import {createDrawerPickTarget,pickDrawerItem} from './drawer-picking.js?v=campus-83&rev=391';
 import {loadDeskModel,loadTeacherModel} from './imported-actors.js?v=campus-337&rev=439';
@@ -845,14 +845,24 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
       rightPalm.visible=!hasPointer;
       leftPalm.visible=(!hasPointer&&(!writing||Boolean(state.workshop)))||['night','dorm'].includes(mapKind(state.map));
       fpEraser.visible=cast?cast.held&&cast.kind==='eraser':!female&&!stunned&&!writing&&!carrying&&state.teacher.attackKind==='eraser'&&attackAge<.16;
-      if(fpEraser.visible){grip.setCurl(.75);fpEraser.position.copy(grip.indexTip());}
+      if(fpEraser.visible&&!gripTeacherTool(teacherHands,'eraser',fpEraser)){grip.setCurl(.75);fpEraser.position.copy(grip.indexTip());}
       if(stunned){rightPalm.position.set(.22,-.40,-.48);rightPalm.rotation.set(-.25,.12,.1);grip.setCurl(.25);grip.opposeThumb(.3);}
 
-      fpTorch.visible=!stunned&&state.teacher.carriedId==null&&['night','dorm'].includes(mapKind(state.map));if(fpTorch.visible){const l=teacherHands.getHand('left');l.setCurl(.8);l.opposeThumb(.8);fpTorch.position.copy(l.indexTip()).add(new THREE.Vector3(0,-.01,0));fpTorch.rotation.x=-.5;}
+      fpTorch.visible=!stunned&&state.teacher.carriedId==null&&['night','dorm'].includes(mapKind(state.map));
+      if(fpTorch.visible){
+        if(gripTeacherTool(teacherHands,'torch',fpTorch))aimHandTorch(fpTorch,variants.light);
+        else{
+          const l=teacherHands.getHand('left');
+          l.setCurl(.8);l.opposeThumb(.8);
+          fpTorch.position.copy(l.indexTip()).add(new THREE.Vector3(0,-.01,0));fpTorch.rotation.x=-.5;
+        }
+      }
       fpChalk.visible=cast?cast.held&&cast.kind==='chalk':!stunned&&state.teacher.carriedId==null&&(writing||throwing&&age<.20);
       if(fpChalk.visible){
-        fpChalk.quaternion.copy(chalkCastRotation);
-        seatChalkInHand(fpChalk,grip);
+        if(!gripTeacherTool(teacherHands,'chalk',fpChalk)){
+          fpChalk.quaternion.copy(chalkCastRotation);
+          seatChalkInHand(fpChalk,grip);
+        }
         teacherHands.applyItemGrip('chalk','right',fpChalk);
         if(writing&&teacher?.chalk?.visible)alignChalkInView(rightPalm,fpChalk,teacher.chalk,camera,
           state.workshop?null:boardSurface(mapVariant),state.teacher.writeProgress);
@@ -1836,7 +1846,7 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
     // The exam grip already follows the selected card or the pen tip. Do not
     // apply the ordinary third-person desk rest to that wrist a second time.
     if(gameplay?.exam?.mode==='card'){
-      const slip=variants.upper.gripAnswerSlip(hands.getHand('left'));
+      const slip=variants.upper.gripAnswerSlip(hands.getHand('left'),hands.wrapShaft);
       if(slip){hands.applyItemGrip('answerCard','left',slip);studentView.left=true;}
     }else if(gameplay?.exam?.mode==='paper')studentView.right=true;
     looseItems.update(gameplay?.groundItems,mapVariant);mapActivityView.update(gameplay);schoolFinish.update(mapVariant);updateTeacherTools(gameplay,frozen?0:dt);markStage('environment');updateItemHover();markStage('picking');
