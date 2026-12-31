@@ -4,16 +4,16 @@ function entry(id,label,page,slot,lead,rise,full=false){
   return Object.freeze({id,label,page,slot,lead,rise,full,duration:full?12:8});
 }
 export const GESTURES=Object.freeze([
-  entry('cross','双手交叉',0,0,.16,.11),
-  entry('defy','双手鄙视',0,1,.09,.24),
+  entry('cross','双手交叉',0,0,.132,.138),
+  entry('defy','双手鄙视',0,1,.073,.145),
   entry('rex','霸王龙',0,2,0,.14,true),
   entry('sway','摇摆舞步',0,3,0,.13,true),
-  entry('sign','以下犯上',0,4,.19,.08),
-  entry('point','指向前方',0,5,.13,.13),
-  entry('fan','扇鼻',0,6,.03,.14,true),
-  entry('down','双手倒赞',0,7,.09,.15),
-  entry('like','竖拇点赞',1,1,.22,.18),
-  entry('shrug','摊手无奈',1,2,.22,.18)
+  entry('sign','以下犯上',0,4,.061,.151),
+  entry('point','指向前方',0,5,.118,.151),
+  entry('fan','扇鼻',0,6,.064,.157,true),
+  entry('down','双手倒赞',0,7,.067,.176),
+  entry('like','竖拇点赞',1,1,.192,.159),
+  entry('shrug','摊手无奈',1,2,.176,.186)
 ]);
 const byId=new Map(GESTURES.map(g=>[g.id,g]));
 export const gestureById=id=>byId.get(id);
@@ -27,6 +27,22 @@ export function gestureBlock(g,p,busy=false){
   if(g.full&&(p.seated||p.captivity==='bound'||p.captivity==='carried'))return '需要站立';
   return '';
 }
+// The shoulder rocks once per second. The five wrist strokes within
+// that second have unequal reach. Each pair is [reversal, palm roll].
+// Blend extrema, not frame deltas, to preserve a smooth loop at any fps.
+const fanStrokes=[
+  [.036,-.99],[.145,.37],[.254,-1],[.363,.106],[.428,-.54],
+  [.536,1],[.643,-.73],[.767,.66],[.869,-.69],[.925,-.17],[1.036,-.99]
+];
+function fanStroke(age){
+  let t=age%1;
+  if(t<fanStrokes[0][0])t++;
+  let i=1;
+  while(t>fanStrokes[i][0])i++;
+  const [a,from]=fanStrokes[i-1],[b,to]=fanStrokes[i];
+  const u=(t-a)/(b-a),k=u*u*(3-2*u);
+  return {swing:(i%2?1:-1)*(2*k-1),roll:from+(to-from)*k};
+}
 export function gestureFrame(event,clock){
   const g=byId.get(event?.id);
   if(!g||!Number.isFinite(event.at)||!Number.isFinite(clock))return null;
@@ -35,16 +51,24 @@ export function gestureFrame(event,clock){
   const k=Math.max(0,Math.min(1,(age-g.lead)/g.rise,1-(age-g.duration)/LOWER_TIME));
   const weight=k*k*(3-2*k);
   const wave=(period,peak)=>Math.cos((age-peak)*2*Math.PI/period);
-  let beat=0,fan=0;
+  // Shape the trip through centre independently of the alternation
+  // interval. The turnarounds have zero velocity, including on a late join.
+  const dwell=(v,k)=>v+k*v*(1-v*v);
+  let beat=0,fan=0,roll=0,guard=0,support=0;
   switch(g.id){
-    case 'down':beat=wave(5/6,.4);break;
-    case 'rex':beat=wave(.92,.18);break;
-    case 'sway':beat=wave(.82,.13);break;
-    case 'fan':beat=wave(1,.25);fan=wave(.20,.17);break;
-    case 'shrug':beat=wave(.86,.50);break;
+    case 'down':beat=dwell(wave(5/6,.41),.111);break;
+    case 'rex':beat=wave(.92,.538);break;
+    case 'sway':beat=dwell(wave(.8,.496),.125);break;
+    case 'fan':
+      beat=wave(1,.54);
+      ({swing:fan,roll}=fanStroke(age));
+      guard=wave(.50,.227);
+      support=wave(1,.455);
+      break;
+    case 'shrug':beat=dwell(wave(.86,.503),.32);break;
   }
   // The knees lead the arm swing. They pass back through centre as
   // the outer hand reaches the end of its arc.
-  const step=g.id==='sway'?wave(.82,-.035):beat;
-  return {id:g.id,age,weight,beat,step,fan,full:g.full};
+  const step=g.id==='sway'?wave(.8,.338):beat;
+  return {id:g.id,age,weight,beat,step,fan,roll,guard,support,full:g.full};
 }

@@ -1,4 +1,4 @@
-import {BELL_FACE,startBellPosition} from './start-bell431.js?v=campus-431&rev=437';
+import {BELL_FACE,startBellPosition} from './start-bell431.js?v=campus-431&rev=438';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 // Ground-floor excursion stop. The driver's partition, stair opening and each
 // seat originate from the same measurements used by both room authorities.

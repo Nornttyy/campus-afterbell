@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
 import {handFrame} from './hand-motion.js?v=campus-337&rev=395';
-import {gestureFrame} from './gesture-rules436.js?v=campus-436&rev=437';
+import {gestureFrame} from './gesture-rules436.js?v=campus-436&rev=438';
 
 const V=(...xyz)=>new T.Vector3(...xyz),Q=()=>new T.Quaternion();
 const at=b=>b.getWorldPosition(V()),rotation=b=>b.getWorldQuaternion(Q());
@@ -18,11 +18,31 @@ function direction(shape,f,j,side,view){
     let path;
     switch(shape){
       case 'thumb':
-        path=view?[[1,.15,-.12],[1,.12,-.12],[1,.08,-.14]]:[[1,.40,-.22],[1,.18,-.16],[1,.11,-.13]];
+        path=view?[[1,.14,-.174],[1,.135,-.11],[1,.17,-.038]]:[[1,.40,-.22],[1,.18,-.16],[1,.11,-.13]];
         break;
       case 'lower':
-        path=view?[[.73,-.79,-.36],[.54,-.79,-.49],[.61,-.83,-.37]]:
-          [[.68,-.68,-.29],[.51,-.82,-.21],[.33,-.94,-.09]];
+        path=view?[[.925,-.46,-.31],[.89,-.53,-.29],[.86,-.61,-.14]]:
+          [[.51,-.85,-.205],[.35,-.94,-.18],[.24,-.97,-.08]];
+        break;
+      case 'xRear':
+        path=[[.89,.42,.18],[.93,.51,.29],[.85,.53,.42]];
+        break;
+      case 'xFront':
+        path=[[.46,.79,-.32],[.32,.88,-.24],[.09,.92,-.19]];
+        break;
+      case 'fanOpen':
+        path=[[1,.22,-.4],[.91,.24,-.15],[.97,.25,-.02]];
+        break;
+      case 'fanGuard':
+        path=[[.65,.76,-.31],[.32,.93,-.33],[.03,.95,-.41]];
+        break;
+      case 'pair':
+        path=view?[[.36,.69,-.67],[-.31,.81,-.46],[-.81,.41,-.38]]:
+          [[.54,.69,-.62],[.13,.84,-.55],[-.48,.76,-.46]];
+        break;
+      case 'index':
+        path=view?[[.51,.71,-.49],[.06,.76,-.59],[-.65,.67,-.41]]:
+          [[.54,.69,-.62],[.13,.84,-.55],[-.48,.76,-.46]];
         break;
       case 'palm':case 'loose':
         path=[[.91,.67,-.44],[.62,.76,-.34],[.44,.81,-.41]];
@@ -34,7 +54,7 @@ function direction(shape,f,j,side,view){
         path=[[.03,.91,-.39],[-.18,.92,-.46],[-.67,.52,-.52]];
         break;
       case 'middle':
-        path=view?[[.44,.83,-.29],[-.42,.67,-.59],[-.79,.45,-.31]]:
+        path=view?[[.07,.78,-.65],[-.47,.76,-.44],[-.97,.21,-.17]]:
           [[.60,.74,-.18],[.35,.79,-.38],[-.32,.84,-.42]];
         break;
       default:
@@ -42,6 +62,47 @@ function direction(shape,f,j,side,view){
           [[.54,.69,-.62],[.13,.84,-.55],[-.48,.76,-.46]];
     }
     const [x,y,z]=path[j];return V(side*x,y,z).normalize();
+  }
+  // Finger directions are absolute bends from the palm. The index,
+  // middle and little fingers have different lengths and knuckle heights
+  // on the close-up rig. Keep the unused ring chain moving with the hand.
+  if(view){
+    const i=f==='Index'?0:f==='Middle'?1:2;
+    let bend,spread=0;
+    switch(shape){
+      case 'middle':
+        bend=[[1.27,2.34,2.98],[.012,.033,.07],[1.34,2.35,3.03]][i];
+        spread=[.092,.022,-.092][i];break;
+      case 'lower':
+        bend=[[1.20,2.39,3.06],[1.08,2.26,3.08],[1.02,2.24,3.03]][i];
+        spread=[-.025,.008,.074][i];break;
+      case 'thumb':
+        bend=[[1.18,2.30,2.89],[1.09,2.27,2.91],[1.14,2.31,2.87]][i];
+        spread=[.053,.012,.255][i];break;
+      case 'index':
+        bend=[[.055,.13,.20],[1.13,2.025,2.81],[.99,2.20,2.84]][i];
+        spread=[.08,0,.18][i];break;
+      case 'xRear':case 'xFront':
+        bend=shape==='xFront'?[[.158,.254,.315],[.046,.16,.22],[.10,.18,.22]][i]:
+          [[.045,.072,.113],[.018,.031,.079],[.038,.07,.096]][i];
+        spread=(shape==='xFront'?[.083,.011,-.154]:[.12,.008,-.055])[i];break;
+      case 'pair':
+        bend=i===2?[1.26,2.34,2.97]:[.012,.034,.062];
+        spread=[-.016,.005,.025][i];break;
+      case 'hook':
+        bend=i===2?[1.27,2.43,3.06]:[.50,1.03,1.33];
+        spread=[-.03,.016,.033][i];break;
+      case 'fanOpen':case 'fanGuard':
+        bend=shape==='fanOpen'?[[.095,.125,.16],[.051,.09,.17],[.11,.17,.24]][i]:[[.055,.12,.18],[.075,.14,.21],[.105,.23,.33]][i];
+        spread=(shape==='fanOpen'?[-.115,.02,.205]:[.022,0,-.03])[i];break;
+      case 'palm':
+        bend=[[.08,.25,.44],[.145,.31,.52],[.22,.38,.57]][i];
+        spread=[.125,0,-.133][i];break;
+      case 'loose':
+        bend=[[.67,1.20,1.50],[.74,1.28,1.55],[.82,1.29,1.55]][i];
+        spread=[.033,0,-.012][i];break;
+    }
+    if(bend)return V(side*spread,Math.cos(bend[j]),-Math.sin(bend[j])).normalize();
   }
   const pair=shape==='pair'||shape==='hook';
   const open=['flat','palm','cup','loose'].includes(shape)||pair&&['Index','Middle'].includes(f)
@@ -106,24 +167,58 @@ function viewTarget(f,s){
   // Each target describes a point inside the palm, not a moving wrist cap.
   switch(f.id){
     case 'cross':return s>0?
-      ['flat',[.061,-.029,-.390],[.90,.77,-.07],[.34,.05,1]]:
-      ['cup',[.010,-.076,-.276],[-1,.64,-.22],[-.16,.9,.47]];
-    case 'defy':return ['middle',[-s*.170,-.065,-.381],[s*.34,.96,.04],[s*.115,-.08,-1]];
-    case 'sign':return s>0?['pair',[-.032,-.035,-.331],[.222,1,-.13],[0,.12,1]]:
-      ['hook',[.088,-.049,-.457],[1,-.53,-.44],[.07,1,-.75]];
-    case 'like':return s<0?['thumb',[.133,-.086,-.363],[-.277,.26,-1],[1,-.075,-.63]]:null;
-    case 'shrug':return ['palm',[-s*.156,-.189,-.316],[-s*.12,.82,-.68],[0,-1,-.81]];
-    case 'point':return s<0?['index',[.149,-.074,-.372],[-.44,.25,-1],[.18,.92,.03]]:null;
+      ['xRear',[.079,-.058,-.364],[.94,.716,.087],[.34,-.11,1]]:
+      ['xFront',[.012,-.101,-.263],[-.96,.604,.182],[-.038,.96,.348]];
+    case 'defy':return ['middle',[-s*.154,-.046-.009*s,-.334],[s*.24,.91,-.41],[-s*.34,-.105,-1]];
+    case 'sign':return s>0?['pair',[-.037,-.10,-.30],[.203,.855,-.50],[-.188,.62,.79]]:
+      ['hook',[.047,-.131,-.411],[-.80,.316,-.91],[.12,.90,-.12]];
+    case 'like':return s<0?['thumb',[.142,-.104,-.316],[-.021,.076,-1],[1,.089,-.032]]:null;
+    // Both palms are open. The left is below the eye line until
+    // the player looks down. Keep it in the scene at all times.
+    case 'shrug':return ['palm',[-s*.167,s>0?-.389:-.224,-.295],[s*.033,.814,-.598],[s*.073,-1,-.80]];
+    case 'point':return s<0?['index',[.156,-.074,-.364],[-.257,.419,-.92],[.255,.91,.125]]:null;
     case 'down':{
-      const d=.344-.060*a;
-      return ['lower',[-s*.385*d,d*(.048+.174*a),-d],[s*.315,.96,-.075],[s*.18,.05,1]];
+      // Advance the high fist, turning its little-finger edge towards
+      // the viewer. The lower thumb stays tucked alongside the wrist.
+      // The right hand leads the pickup, then the left briefly springs
+      // above the alternating stroke. Only the first lift has this accent.
+      const pulse=(at,width)=>Math.max(0,1-((f.age-at)/width)**2)**2;
+      const kick=.50*pulse(.236,.064)+.107*pulse(.294,.062)-.48*pulse(.167,.034);
+      const stroke=s*(f.beat+kick),depth=.311-.041*stroke;
+      const entry=s>0?pulse(.181,.093):0;
+      return ['lower',[-s*(.095-.017*stroke)-.048*entry,.005+.062*stroke-.006*stroke*stroke+.023*kick+.012*pulse(.165,.032),-depth],
+        [s*(.39-.13*stroke),.92,-.23-.076*stroke*stroke],[s*(.50+.11*stroke),.107,1]];
     }
-    case 'fan':return s>0?['cup',[-.067-.021*f.beat,-.138,-.203],[1,.12,-.23],[.11,-.09,-1]]:
-      ['flat',[.093+.046*f.fan,-.128-.015*f.beat,-.311-.034*f.fan],[.74*f.fan,.75,-.21],[-.85,.13,.22-.6*f.fan]];
-    case 'rex':return ['fist',[-s*(.271+.20*a),-.275+.134*Math.max(-a,0),-.351-.056*a],
-      [s*(.54-.64*a),-.18-.53*a,-.77],[-s,.41+.39*a,.04]];
-    case 'sway':return ['loose',[-s*(.179+.161*a),-.304+.130*Math.max(a,0),-.394+.050*a],
-      [-s*(.35+.82*a),-.66+.38*a,-.28],[0,.78,.76]];
+    case 'fan':{
+      // One slow weight shift carries both arms. The free hand turns
+      // edge-on as it passes the guard, opening on the outer stroke.
+      const {beat,guard,support,roll:turn}=f;
+      if(s>0)return ['fanGuard',[-.071-.046*support+.009*guard,-.180+.009*guard-.002*beat,-.204],
+        [1,.063+.05*beat,-.041],[.07,-.23,1]];
+      // Roll through a vertical, edge-on palm. The shoulder moves the
+      // middle of the arc, so only one stroke opens all the way out.
+      const bend=turn*turn;
+      return ['fanOpen',[.096+.013*beat+.048*turn-.014*bend,-.177-.014*guard-.01*beat-.014*bend,-.344-.006*turn],
+        [.064+.904*turn-.098*bend,.935+.112*turn-.574*bend,-.33+.06*turn+.044*bend],
+        [-.867+.144*turn+.581*bend,.26+.655*turn-.279*bend,.432+.075*turn+.253*bend]];
+    }
+    case 'rex':{
+      const high=Math.max(a,0),low=Math.max(-a,0);
+      // A short exchange separates two longer holds. The returning
+      // fist passes under the chin, wrist out and knuckles inward.
+      const tuck=low*(1.99-.99*low),swing=high*(2-high);
+      return ['fist',[-s*(.184+.359*swing-.242*tuck),-.416-.155*tuck+.183*swing,-.063+.011*tuck+.125*swing],
+        [s*(.26+.74*tuck-.83*swing),-.914+.956*tuck,-.12+.063*tuck+.75*swing],
+        [-s*.71,.591-.97*tuck-.42*swing,.44+.046*swing]];
+    }
+    case 'sway':{
+      const high=Math.max(a,0),low=Math.max(-a,0);
+      // Wrists roll in as the low hand crosses the middle. The knees
+      // are already changing direction at the apex of the swing.
+      const trail=s*f.step,carry=trail*(1-a*a);
+      return ['loose',[-s*(.249+.324*high-.363*low-.018*carry),-.544+.164*high+.073*low,-.303-.025*low+.175*high-.014*carry],
+        [-s*(.228+1.16*a),-.85+.39*high+.084*carry,-.37-.18*low],[s*(.017+.71*low),.37,-1]];
+    }
     default:return null;
   }
 }
@@ -140,17 +235,17 @@ function approach(f,s,pos,basis){
     basis.premultiply(Q().setFromEuler(new T.Euler(tilt*t,0,s*roll*t)));
   };
   switch(f.id){
-    case 'cross':arc(.122,.319,.116,-.66,.72,s*.24);break;
-    case 'defy':arc(.054,.29,.092,-.79,.36);break;
+    case 'cross':arc(.057,.362,.068,-.39,-1.87+.88*k,s*.09-.073);break;
+    case 'defy':arc(.081,.348,.117,-.69,-2.40+.71*k,s*.315-.012);break;
     case 'sign':
-      if(s>0)arc(.063,.312,.069,-.47,.22);
-      else arc(.131,.270,.05,-.58,-.47,.21);
+      if(s>0)arc(.119,.345,.094,-.61,-2.10,.5);
+      else arc(.09,.347,.09,-.68,-.12,-.2);
       break;
-    case 'down':arc(.065,.329,.052,-1.32,-.68);break;
-    case 'point':arc(.092,.244,.196,-.62,-.12);break;
-    case 'like':arc(.039,.239,.09,-.66,.40);break;
-    case 'shrug':arc(-.038,.206,.054,-.31,-.72);break;
-    case 'fan':arc(.080,.22,.054,-.61,.23,-s*.26);break;
+    case 'down':arc(.131,.333,.10,-.69,1.45,-.11*s);break;
+    case 'point':arc(.025,.259,.123,-.45,.08,.15);break;
+    case 'like':arc(.035,.275,.096,-.68,.64,-.538);break;
+    case 'shrug':arc(-.032,.238,.084,-.38,-.76,.192*s);break;
+    case 'fan':arc(.054,.213,.075,-.18,.11,s*.67);break;
     case 'rex':case 'sway':arc(.042,.182,.127,-.66,.23);break;
   }
 }
@@ -195,9 +290,12 @@ export function createGestureView(hands){
       const o=t.o;t.visible=o.visible;t.p.copy(o.position);t.q.copy(o.quaternion);
       o.position.set(0,0,0);o.quaternion.identity();o.visible=true;
     }
-    // The two low, travelling arm swings stay visible when looking down
-    // at the track. Static signs remain body-relative, even when turning.
-    if(f.id==='sway'||f.id==='rex')root.rotation.x=-Math.min(.45,Math.max(0,pitch)*.32);
+    // The bus has a wider lens than the classroom. Fit the reach of
+    // the face-level gestures to the lens without scaling a single bone
+    // or steering the player's view. Low dance swings stay body-relative.
+    const lens=root.userData.viewCamera?.fov;
+    const reach=lens&&aspect>=.9&&f.id!=='rex'&&f.id!=='sway'?
+      Math.tan(31*Math.PI/180)/Math.tan(T.MathUtils.clamp(lens,56,68)*Math.PI/360):1;
     for(const o of root.children)if(o.visible&&!groups.includes(o)){o.visible=false;hidden.push(o);}
     for(const {group,arm,palm,mount,offset,s} of palms){
       const target=viewTarget(f,s);
@@ -206,7 +304,7 @@ export function createGestureView(hands){
       const [shape,pos,along,back]=target,basis=palmBasis(along,back);
       approach(f,s,pos,basis);
       group.quaternion.copy(basis).multiply(mount);
-      group.position.set(...pos);
+      group.position.set(pos[0],pos[1],pos[2]*reach);
       // Keep the same hand size on narrow screens. Increase the eye
       // distance only when the two hands otherwise leave the frustum.
       group.position.z-=Math.max(0,1.29-aspect)*.25;
