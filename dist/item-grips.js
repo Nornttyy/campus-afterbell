@@ -1,4 +1,4 @@
-import {SUPPLY_LABELS} from './supply-list439.js?v=campus-439&rev=439';
+import {SUPPLY_LABELS} from './supply-list439.js?v=campus-439&rev=441';
 import {servingEdits,servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
 import {Euler, Quaternion, Vector3} from './vendor/three.module.js';
 import {dishLabels} from './hotpot-food94.js?v=campus-94&rev=206';

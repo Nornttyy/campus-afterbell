@@ -1,12 +1,12 @@
 import {dormSwitch,DORM_SWITCHES,switchLabel,facesSwitch,pressDormSwitch,SWITCH_TIME} from './dorm-switch439.js?v=campus-439&rev=439';
-import {actorEyePosition,actorBodyVolume,segmentBox,walkableFootprint,DOORS,queueLayoutDoors,teachingRoomHeight,floorHeight} from './classroom-layout.js?v=campus-334&rev=439';
-import {projectileVolumes} from './smoke-physics.js?v=campus-334&rev=439';
+import {actorEyePosition,actorBodyVolume,segmentBox,walkableFootprint,DOORS,queueLayoutDoors,teachingRoomHeight,floorHeight} from './classroom-layout.js?v=campus-334&rev=441';
+import {projectileVolumes} from './smoke-physics.js?v=campus-334&rev=441';
 import {toiletPlanForSeats,stallDoor,toiletDoorPose} from './toilet-layout70.js?v=campus-299&rev=390';
 import {dormDoorPose,DORM_ROOMS} from './dorm-layout70.js?v=campus-299&rev=424';
 import {BUS_RESTROOM,BUS} from './bus-layout86.js?v=campus-299&rev=424';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
-import {radioAnchor} from './campus-radio93.js?v=campus-337&rev=439';
-import {DRONE_REACH,EFFECT_TIME} from './supply-list439.js?v=campus-439&rev=439';
+import {radioAnchor} from './campus-radio93.js?v=campus-337&rev=441';
+import {DRONE_REACH,EFFECT_TIME} from './supply-list439.js?v=campus-439&rev=441';
 
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);

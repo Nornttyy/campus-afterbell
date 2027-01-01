@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {strugglePose} from './capture-poses.js?v=campus-83&rev=395';
+import {strugglePose} from './capture-poses.js?v=campus-83&rev=441';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Q=()=>new T.Quaternion();
 // Pose the palm using the actual digit bases. The female right rig has its
 // transverse axis reversed, so a left/right sign alone is not sufficient.
@@ -73,9 +73,10 @@ export function createStudentHandMotion(group,bones,{seed=0,authoredNeutral=fals
    const freeMood=!seated&&!carrying&&['writing','computer','phone','snack','thinking','chat','hero'].includes(mood)?'resting':mood;
    const kind=capture&&capture.kind!=='free'?capture.kind:restraint==='free'?freeMood:restraint;
    const poseTime=capture?.age??time;
+   const struggle=kind==='carried'?strugglePose(poseTime):null;
    const posed=['carried','bound','rescuing','stunned','recovering'].includes(kind);restraintBlend=T.MathUtils.damp(restraintBlend,posed?1:0,11,dt);
    for(const h of hands){
-    const {sign,side,values}=h,right=side==='Right',effort=poseTime*4+sign*1.8,squeeze=.5+.5*Math.sin(effort),turn=Math.sin(effort-.55),release=.5+.5*Math.sin(effort-1.1);
+    const {sign,side,values}=h,right=side==='Right',effort=(struggle?.beat??poseTime*4)+sign*1.8,squeeze=.5+.5*Math.sin(effort),turn=Math.sin(effort-.55),release=.5+.5*Math.sin(effort-1.1);
     // Most of the time a hand simply stays relaxed or holds its contact point.
     // Visible wrist articulation belongs to a gesture, not a constant idle wobble.
     let curl=authoredNeutral?.08:.18,rx=0,ry=0,rz=0,thumb=authoredNeutral?.05:.12,activeGrip=posed;
@@ -83,7 +84,7 @@ export function createStudentHandMotion(group,bones,{seed=0,authoredNeutral=fals
      activeGrip=right;curl=right?(authoredNeutral?.24:.52):.16;thumb=right?(authoredNeutral?.35:.55):.12;rx=right?.025*Math.sin(phase*5.4):0;
     }else if(['phone','snack'].includes(kind)||(carrying&&restraint==='free'&&kind!=='recovering')){
      const holds=!right||(!authoredNeutral&&carrying);activeGrip=holds;curl=holds?.63:.19;thumb=holds?.56:.15;
-    }else if(kind==='carried'){const lift=T.MathUtils.smoothstep(strugglePose(poseTime)[side.toLowerCase()][1],-.08,.10);curl=.46+.31*lift;thumb=.50+.15*lift;}
+    }else if(kind==='carried'){const lift=T.MathUtils.smoothstep(struggle[side.toLowerCase()][1],-.14,.12);curl=.24+.33*lift;thumb=.35+.18*lift;}
     else if(kind==='bound'){curl=.32+.018*squeeze;thumb=.42;}
     else if(kind==='rescuing'){curl=.25+.38*squeeze;thumb=.30+.22*squeeze;}
     else if(kind==='stunned'){curl=.22;thumb=.13;}
@@ -105,9 +106,11 @@ export function createStudentHandMotion(group,bones,{seed=0,authoredNeutral=fals
       // A permanently negative Y target made every sampled pose point down.
       const forearm=h.wrist.getWorldPosition(V()).sub(bones[side+'ForeArm'].getWorldPosition(V())).normalize();
       forearm.applyQuaternion(group.getWorldQuaternion(Q()).invert());
-      const pull=T.MathUtils.smoothstep(strugglePose(poseTime)[side.toLowerCase()][1],-.10,.08);
-      along=V(sign*.14,-.86,.28).normalize().lerp(forearm,pull).normalize();
-      dorsal=V(sign*.45*turn,.10+.20*release,1);
+      const pull=T.MathUtils.smoothstep(struggle[side.toLowerCase()][1],-.14,.12);
+      along=V(sign*.28,-.76,.35).normalize().lerp(forearm,.12+.79*pull).normalize();
+      // Keep a lateral component even when the forearm points
+      // forward, so the back of the hand cannot flip through its axis.
+      dorsal=V(-sign*(.78+.12*turn),.10+.17*release,.75);
      }
      // Palm backs face away from the post, and the digits curl around its
      // sides. Once attached, wrist orientation must not oscillate off wood.
@@ -121,7 +124,7 @@ export function createStudentHandMotion(group,bones,{seed=0,authoredNeutral=fals
       // Filter in character space: the palm can lag the moving forearm, but
       // must travel with its carrier through a turn. World-space history left
       // the hand behind, and even reversed it while the recovery faded out.
-      h.previous=(h.previous||character.clone().invert().multiply(h.wrist.getWorldQuaternion(Q()))).slerp(target,1-Math.exp(-6*dt));}
+      h.previous=(h.previous||character.clone().invert().multiply(h.wrist.getWorldQuaternion(Q()))).slerp(target,1-Math.exp(-(struggle?17:6)*dt));}
      if(h.previous)h.wrist.quaternion.slerp(h.wrist.parent.getWorldQuaternion(Q()).invert().multiply(character).multiply(h.previous),restraintBlend);
     }else h.previous=null;
     // In ordinary standing/walking the back of each hand faces out and its

@@ -1,13 +1,14 @@
-import {fitHandItem,heldFingers} from './hand-sockets439.js?v=campus-439&rev=439';
-import {applyAnswer} from './answer-card439.js?v=campus-439&rev=439';
-import {isSupply, isStaining, SUPPLIES, SUPPLY_IDS} from './supply-list439.js?v=campus-439&rev=439';
-import {supplyModel, handSupply, supplyWaste, presentSupply} from './supply-models439.js?v=campus-439&rev=439';
+import {createTongsGrip} from './tongs-grip441.js?v=campus-441&rev=441';
+import {fitHandItem,heldFingers} from './hand-sockets439.js?v=campus-439&rev=441';
+import {applyAnswer} from './answer-card439.js?v=campus-439&rev=441';
+import {isSupply, isStaining, SUPPLIES, SUPPLY_IDS} from './supply-list439.js?v=campus-439&rev=441';
+import {supplyModel, handSupply, supplyWaste, presentSupply} from './supply-models439.js?v=campus-439&rev=441';
 import {canisterModel} from './canister-models385.js?v=campus-385&rev=386';
-import {createStudentPenGrip} from './pen-grip352.js?v=campus-352&rev=440';
+import {createStudentPenGrip} from './pen-grip352.js?v=campus-352&rev=441';
 import {isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
 import {createEnergyOrb,presentEnergyOrb} from './workshop-orbs309.js?v=campus-309&rev=439';
 import {servingBase} from './serving-pose206.js?v=campus-206&rev=206';
-import {createGripLayer,createPropGripLayer,gripKey} from './item-grips.js?v=campus-117&rev=439';
+import {createGripLayer,createPropGripLayer,gripKey} from './item-grips.js?v=campus-117&rev=441';
 import {writingPageY} from './study-book58.js?v=campus-281&rev=412';
 import {printedPacket,reverseHeldPanels,supplyPacketGeometry} from './snack-pack111.js?v=campus-113&rev=426';
 import {labelColaCan} from './cola-label.js?v=campus-117&rev=178';
@@ -22,7 +23,7 @@ import * as THREE from './vendor/three.module.js';
 import {crawlWrist} from './crawl-profile.js?v=campus-83&rev=424';
 import {clonePropAsset,propContact} from './prop-assets.js?v=campus-83';
 import {createFirstPersonHandMotion,sampleFoodGesture,fitFirstPersonSurface,firstPersonBookContacts} from './first-person-hand-motion.js?v=campus-281&rev=412';
-import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-334&rev=440';
+import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-334&rev=441';
 export {loadPropAssets} from './prop-assets.js?v=campus-83';
 
 // Independent gameplay actors. Teacher coordinates: ground y=0, front +Z.
@@ -1205,6 +1206,7 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
     }
 
   }
+  let tongs=null;
   const pressingHand=studentView&&{group:arms[1].hand.group,pose:articulation[1].applyAuthoredFingers};
   let displayingWaste=false,displayingEnergy=null,displayingSupply=null,heldPose;
   let supplyKind=null,supplyAt=0;
@@ -1236,6 +1238,7 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
     if(displayingEnergy)props[displayingEnergy].visible=false;
     displayingEnergy=state?.carrying&&isEnergy(state.action)?state.action:null;
     displayingSupply=state?.carrying&&isSupply(state.action)?state.action:null;
+    if(displayingSupply!=='tongs')tongs?.reset();
     if(displayingSupply){
       const supply=SUPPLIES[displayingSupply],kind=supply.grip;
       // The pose is sampled on the existing palm. New objects own their own
@@ -1248,6 +1251,13 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
       }
       if(displayingSupply==='examKey')applyAnswer(props[displayingSupply],state.cardQuestion);
       const hand=studentView&&arms[0].hand.group;
+      if(displayingSupply==='tongs'&&hand?.userData.viewHand===317){
+        tongs??=createTongsGrip(group,arms,props.tongs,wrapShaft);
+        props[kind].visible=false;
+        studentView.left=studentView.right=true;
+        tongs.update(time,state);
+        return;
+      }
       presentSupply(props[displayingSupply],props[kind],state,true,hand,pressingHand);
       return;
     }
@@ -1275,7 +1285,10 @@ export function createDeskHands({createHand,gripForItem,studentView}={}){
     wholeGrips[i].wrap(profile);
     return true;
   }
-  update(0);return{group,update,setSupplyPackets,applyItemGrip,wrapShaft,getProp:kind=>props[kind],getItemState:()=>({active:displayingSupply||displayingEnergy||(displayingWaste?'foodWaste':active),visible:props[displayingSupply||displayingEnergy||(displayingWaste?'foodWaste':active)].visible,extension}),getExtension:()=>extension,getHand:side=>arms[side==='left'?0:1].hand,getFocus(){return focus;},getDebug(){
+  function frameTongs(camera,target){
+    return displayingSupply==='tongs'&&tongs?.frame(camera,target);
+  }
+  update(0);return{group,update,frameTongs,setSupplyPackets,applyItemGrip,wrapShaft,getProp:kind=>props[kind],getItemState:()=>({active:displayingSupply||displayingEnergy||(displayingWaste?'foodWaste':active),visible:props[displayingSupply||displayingEnergy||(displayingWaste?'foodWaste':active)].visible,extension}),getExtension:()=>extension,getHand:side=>arms[side==='left'?0:1].hand,getFocus(){return focus;},getDebug(){
     const camera=group.userData.viewCamera||(group.parent?.isCamera?group.parent:null),prop=props[displayingSupply||active];
     const position=prop.getWorldPosition(v(0,0,0));if(camera)position.project(camera);
     return{palmsOnly:!arms[0].hand.group.userData.shortForearm,idleHandsVisible:extension<.001,focus:Number(focus.toFixed(3)),extension:Number(extension.toFixed(3)),active:displayingSupply||active,visible:prop.visible,propNDC:position.toArray().map(n=>Number(n.toFixed(3))),groupPitch:Number(group.rotation.x.toFixed(3)),foodPhase:Number(foodPhase.toFixed(3)),foodAmount:Number(foodAmount.toFixed(3)),penWriteBlend,penAge,bookBlend,drawerBlend,authoredAnimation:Boolean(group.userData.authoredAnimation),articulation:articulation.map(rig=>rig.diagnostics())};

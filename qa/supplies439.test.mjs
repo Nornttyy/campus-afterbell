@@ -6,7 +6,7 @@ import {actorBodyVolume,actorEyePosition,OFFICE_DESK,OFFICE_CHAIR} from '../dist
 import {equipLoose,takeLoose} from '../dist/field-items116.js';
 import {mealPortion,SERVING_LAP} from '../dist/upper-floors85.js';
 import {supplyRoll,cleaningReward,outdoorReward,mealAt,BUFFET_MENU,LAB_REWARDS,earnLabReward,
-  SUPPLIES,SUPPLY_IDS,EXTRA_FOODS,SMALL_SCALE,GADGETS} from '../dist/supply-list439.js';
+  SUPPLIES,SUPPLY_IDS,EXTRA_FOODS,SMALL_SCALE,GADGETS,DRAWER_TOOLS} from '../dist/supply-list439.js';
 import {clawAim} from '../dist/supply-effects439.js';
 
 function play(map='classroom',seed=73){
@@ -40,10 +40,11 @@ test('sources are limited to teaching rounds on the existing floors',()=>{
    const expected=[];
    if(['classroom','night','tiered','toilet','cleanup'].includes(map))expected.push(...fruits);
    assert.deepEqual(draws(n=>supplyRoll(map,n,false)),new Set(expected),map);
+   if(['classroom','night','tiered','hotpot','exam','bus','cleanup'].includes(map))expected.push(...DRAWER_TOOLS);
    if(['classroom','night','tiered','toilet','dorm','hotpot','exam','bus'].includes(map))expected.push(...GADGETS,'fakeBell');
    assert.deepEqual(draws(n=>supplyRoll(map,n,true)),new Set(expected),map);
  }
- assert.deepEqual(draws(outdoorReward),new Set(GADGETS));
+ assert.deepEqual(draws(outdoorReward),new Set([...GADGETS,'smoke','flash']));
  assert.deepEqual(draws(n=>cleaningReward(true,n)),new Set(GADGETS));
  assert.deepEqual(draws(n=>cleaningReward(false,n)),new Set([...GADGETS,...fruits]));
  assert.deepEqual(new Set(Array.from({length:2500},(_,i)=>mealAt(i%10,1+Math.floor(i/10)))),new Set(BUFFET_MENU));

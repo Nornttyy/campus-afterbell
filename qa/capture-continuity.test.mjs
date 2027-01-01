@@ -1,9 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.module.js';
-import {createRiggedStudent} from '../dist/student-assets.js';
-import {strugglePose} from '../dist/capture-poses.js';
+import {POST_RADIUS} from '../dist/post-timber328.js';
+import {STUDENT_ASSETS,createRiggedStudent} from '../dist/student-assets.js';
+import {strugglePose,STRUGGLE_PERIOD} from '../dist/capture-poses.js';
 import {loadGeometry} from './gltf-geometry.mjs';
+import {TONG_HANDLE} from '../dist/supply-models439.js';
+import {countGripIntersections} from './whole-palm-geometry54.mjs';
 
 const V=()=>new T.Vector3(),Q=()=>new T.Quaternion();
 const cases=[['boy','student-boy-v3.glb'],['girl','student-girl-v3.glb'],['glasses','student-glasses-v1.glb']];
@@ -69,13 +72,157 @@ for(const [name,file]of cases)test(`${name}: turning the carrier does not twist 
 
 test('carried wrist keeps travelling between pull and release instead of stopping at sampled poses',()=>{
  const epsilon=.0001,speed=t=>(strugglePose(t+epsilon).left[1]-strugglePose(t-epsilon).left[1])/(2*epsilon);
- // The reference changes continuously from a high left wrist to a low one.
- // A reconstruction must not introduce three extra full stops mid-stroke.
- for(let t=.20;t<.90;t+=.002)assert.ok(speed(t)<-.055,`left wrist stalls during its downward stroke at ${t.toFixed(3)} s (${speed(t)})`);
+ // Follow the entire descending and ascending parts of the faster cycle,
+ // excluding the natural reversal at the two extremes.
+ assert.equal(STRUGGLE_PERIOD,.75);
+ for(let t=.01;t<STRUGGLE_PERIOD/2-.01;t+=.002){
+   assert.ok(speed(t)<-.055,'left wrist stalls on descent at '+t);
+   assert.ok(speed(t+STRUGGLE_PERIOD/2)>.055,'left wrist stalls on ascent at '+t);
+ }
  // Loop joins also preserve velocity rather than creating a separate reset.
  for(const key of ['roll','pitch']){
-  const before=(strugglePose(2-epsilon)[key]-strugglePose(2-2*epsilon)[key])/epsilon;
+  const before=(strugglePose(STRUGGLE_PERIOD-epsilon)[key]-strugglePose(STRUGGLE_PERIOD-2*epsilon)[key])/epsilon;
   const after=(strugglePose(2*epsilon)[key]-strugglePose(epsilon)[key])/epsilon;
   assert.ok(Math.abs(before-after)<.02,`${key} jumps in velocity at the loop seam`);
  }
+});
+
+function postGaps(actor){
+ const surfaces=[];
+ actor.group.traverse(mesh=>{
+  if(!mesh.isSkinnedMesh)return;
+  const {position,skinIndex,skinWeight}=mesh.geometry.attributes;
+  const hand=[],head=[];
+  for(let i=0;i<position.count;i++){
+   let best=0,name='';
+   for(let j=0;j<4;j++){
+    const w=skinWeight.getComponent(i,j);
+    if(w>best){best=w;name=mesh.skeleton.bones[skinIndex.getComponent(i,j)].name;}
+   }
+   if(name.includes('Hand'))hand.push(i);
+   if(name.includes('Head'))head.push(i);
+  }
+  surfaces.push({mesh,hand,head});
+ });
+ const p=V(),local=new T.Matrix4(),inv=new T.Matrix4();
+ return ()=>{
+  actor.group.updateMatrixWorld(true);
+  inv.copy(actor.group.matrixWorld).invert();
+  const min={head:Infinity,hand:Infinity};
+  for(const surface of surfaces){
+   const {mesh}=surface;
+   mesh.skeleton.update();
+   local.multiplyMatrices(inv,mesh.matrixWorld);
+   for(const key of ['head','hand'])for(const index of surface[key]){
+    mesh.getVertexPosition(index,p).applyMatrix4(local);
+    if(p.y>1.86||p.y<-.2)continue;
+    min[key]=Math.min(min[key],p.x*p.x+(p.z+.39)**2);
+   }
+  }
+  return [Math.sqrt(min.head)-POST_RADIUS,Math.sqrt(min.hand)-POST_RADIUS];
+ };
+}
+
+for(const [variant,{file}] of Object.entries(STUDENT_ASSETS))test(variant+': opposing limbs on the carry beat, clear hair and wrists while settling on the post',async t=>{
+ const actor=createRiggedStudent(await loadGeometry(file+'.glb'),{variant,seated:false});
+ t.after(()=>actor.dispose());
+ actor.setMood('resting');
+ assert.ok(actor.group.userData.cast300);
+ const position=key=>actor.group.worldToLocal(actor.bones[key].getWorldPosition(V()));
+ const gaps=postGaps(actor);
+ let time=0;
+ for(const frames of [45,56,68,79]){
+  actor.setMotion({restraint:'carried',restraintStartedAt:time,seated:false,speed:0,lookYaw:0,lookPitch:0});
+  for(let n=1;n<=frames;n++){
+   actor.update(time+=1/60);
+   if(n===45||n===68){
+    const side=n===45?1:-1;
+    const delta=k=>side*(position('Left'+k).y-position('Right'+k).y);
+    assert.ok(delta('Hand')>.23&&delta('Arm')>.035,'raised wrist and shoulder');
+    assert.ok(delta('Foot')<-.12,'the opposite heel tucks up');
+   }
+  }
+  const start=time;
+  actor.setMotion({restraint:'bound',restraintStartedAt:start,seated:false,speed:0,lookPitch:0,lookYaw:0});
+  for(let i=1;i<=90;i++){
+   actor.update(time+=1/60);
+   if(i!==1&&i%3)continue;
+   const [head,fingers]=gaps();
+   assert.ok(head>0&&head<Infinity&&fingers>0&&fingers<Infinity,
+     variant+' frame '+i+' post gaps '+[head,fingers]);
+  }
+  assert.ok(gaps()[1]<.025,'fingers still touch the edge of the post');
+  assert.ok(Math.abs(position('LeftFoot').y-position('RightFoot').y)<.02);
+  for(const side of ['Left','Right']){
+   const elbow=position(side+'ForeArm'),wrist=position(side+'Hand');
+   assert.ok(elbow.y> wrist.y+.045&&elbow.z>wrist.z+.10&&wrist.z<-.22,side+' arm should reach back and down');
+  }
+  for(const yaw of [-.45,.45]){
+   actor.setMotion({restraint:'bound',restraintStartedAt:start,seated:false,speed:0,lookPitch:.45,lookYaw:yaw});
+   for(let n=0;n<28;n++)actor.update(time+=1/60);
+   assert.ok(gaps().every(v=>v>0),'looking around while tied');
+  }
+ }
+});
+
+// Check the live character files as well as the 317 first-person palms.
+// A correct jaw animation alone does not guarantee the other player's
+// hand skin stays on the lever when their elbows extend.
+for(const [variant,{file}] of Object.entries(STUDENT_ASSETS))test(variant+': both red handles stay in the observer palms',async t=>{
+ const actor=createRiggedStudent(await loadGeometry(file+'.glb'),{variant,seated:false});
+ t.after(()=>actor.dispose());
+ const model=actor.group.children[0],target=new T.Group();
+ const hands={Left:[],Right:[]};
+ model.traverse(mesh=>{
+  if(!mesh.isSkinnedMesh)return;
+  const {skinIndex,skinWeight}=mesh.geometry.attributes;
+  for(let i=0;i<skinIndex.count;i++){
+   let best=0,key='';
+   for(let j=0;j<4;j++){
+    const w=skinWeight.getComponent(i,j);
+    if(w>best){best=w;key=mesh.skeleton.bones[skinIndex.getComponent(i,j)].name;}
+   }
+   const m=key.match(/(Left|Right)Hand(Thumb|Index|Middle|Pinky|Ring)?[0-9]?$/);
+   if(m)hands[m[1]].push([mesh,i,m[2]||'Palm']);
+  }
+ });
+ actor.setMood('drink');
+ let time=0;
+ for(const [clamping,lookPitch,speed] of [[false,0,0],[true,0,0],[true,.9,1.2],[true,-.9,1.5],[false,.35,.6]]){
+  target.position.set(0,T.MathUtils.clamp(.41-.58*Math.sin(lookPitch),0,.62),.78);
+  actor.setMotion({seated:false,carrying:true,heldAction:'tongs',speed,clamping,lookPitch,clampTarget:clamping?target:null});
+  for(let i=0;i<28;i++){
+   actor.update(time+=1/60);
+   if(i!==0&&i!==2&&i!==27)continue;
+   actor.group.updateMatrixWorld(true);
+   const prop=actor.group.getObjectByName('student-tongs');
+   assert.ok(prop?.visible);
+   model.traverse(m=>{if(m.isSkinnedMesh)m.skeleton.update();});
+   assert.equal(countGripIntersections(model,prop),0,'sleeves, body or fingers crossed the tool');
+   for(const side of ['Left','Right']){
+    const sign=side==='Left'?1:-1,part=prop.children.find(c=>c.userData.sign===-sign);
+    const inv=part.matrixWorld.clone().invert(),p=V(),axis=V().set(0,0,1);
+    const centre=V().set(sign*TONG_HANDLE.x,TONG_HANDLE.y,0);
+    const gaps={Thumb:Infinity,Index:Infinity,Middle:Infinity,Pinky:Infinity,Palm:Infinity};
+    for(const [m,id,digit] of hands[side]){
+     m.getVertexPosition(id,p).applyMatrix4(m.matrixWorld).applyMatrix4(inv).sub(centre);
+     p.applyAxisAngle(axis,-sign*TONG_HANDLE.angle);
+     if(p.y<-.073||p.y>.028||!(digit in gaps))continue;
+     const gap=(Math.hypot(p.x,p.z)-TONG_HANDLE.radius)*prop.scale.x;
+     gaps[digit]=Math.min(gaps[digit],gap);
+    }
+    for(const [digit,gap] of Object.entries(gaps))assert.ok(gap>=0&&gap<.0035,side+' '+digit+' '+gap);
+    const at=key=>actor.bones[side+key].getWorldPosition(V());
+    const forearm=at('Hand').sub(at('ForeArm')),palm=at('HandMiddle1').sub(at('Hand'));
+    assert.ok(palm.angleTo(forearm)<Math.PI/3,'wrist bend');
+    if(i===27&&clamping){
+     const end=V().set(-sign*.054,.065,0).applyMatrix4(part.matrixWorld).sub(target.position);
+     assert.ok(end.y>.55&&end.y<1.02&&end.z>-.20&&end.z<-.12,'grip must follow the lifted pupil');
+    }
+   }
+  }
+ }
+ actor.setMotion({seated:false,carrying:false,heldAction:null,clamping:false});
+ actor.update(time+=1/60);
+ assert.equal(actor.group.getObjectByName('student-tongs').visible,false);
 });

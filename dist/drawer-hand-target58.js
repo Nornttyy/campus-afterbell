@@ -1,5 +1,5 @@
 import {coachStorageFor,coachItemOffset,coachPanelPose} from './bus-layout86.js?v=campus-299&rev=424';
-import {mapKind,OFFICE_DESKS,deskReach} from './classroom-layout.js?v=campus-334&rev=439';
+import {mapKind,OFFICE_DESKS,deskReach} from './classroom-layout.js?v=campus-334&rev=441';
 export const DESK_DRAWER_TRAVEL=.40;
 export const LAB_DRAWER_TRAVEL=.36;
 // Maintain the same open-tray reach when the chair slides under the desk.

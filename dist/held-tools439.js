@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {broomFrame} from './map-activity-pose77.js?v=campus-334&rev=439';
+import {broomFrame} from './map-activity-pose77.js?v=campus-334&rev=441';
 
 // World-space tools are animated at their working end. Both palms follow
 // the shaft. The left and right thumbs have different rest frames on 317.
@@ -26,6 +26,12 @@ const grips={
     Pinky:[0.132894, 0.512431, 0.422414, 0.033571],
   }),
 };
+// A rigid mount for a Y-aligned shaft. Cache once for each moving handle.
+export function shaftMount(side,back){
+  const {origin,inverse,angles}=grips[side];
+  const rotation=basis(new T.Vector3(0,1,0),back).multiply(inverse);
+  return {angles,rotation,wrist:origin.clone().negate().applyQuaternion(rotation)};
+}
 export function placeShaftHand(hands,hand,side,a,target,origin){
   const grip=grips[side];
   if(!hands.wrapShaft?.(side,grip.angles))return false;

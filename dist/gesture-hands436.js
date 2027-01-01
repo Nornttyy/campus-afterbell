@@ -1,5 +1,6 @@
 import * as T from './vendor/three.module.js';
-import {handFrame} from './hand-motion.js?v=campus-337&rev=395';
+import {handFrame} from './hand-motion.js?v=campus-337&rev=441';
+import {strugglePose} from './capture-poses.js?v=campus-83&rev=441';
 import {gestureFrame} from './gesture-rules436.js?v=campus-436&rev=438';
 
 const V=(...xyz)=>new T.Vector3(...xyz),Q=()=>new T.Quaternion();
@@ -156,8 +157,13 @@ export function makePalm(bones,name,view=false){
     }
     return poses.get(shape);
   }
-  return {mount,wrist,basis,apply(shape,save){
-    for(const [bone,target] of pose(shape)){save(bone);bone.quaternion.copy(target);}
+  return {mount,wrist,basis,apply(shape,save,flex=0){
+    const relaxed=flex?pose('loose'):null;
+    let i=0;
+    for(const [bone,target] of pose(shape)){
+      save(bone);bone.quaternion.copy(target);
+      if(relaxed)bone.quaternion.slerp(relaxed[i++][1],flex);
+    }
   }};
 }
 
@@ -166,6 +172,12 @@ function viewTarget(f,s){
   // s=+1 is the student's left. View coordinates are right, up, back.
   // Each target describes a point inside the palm, not a moving wrist cap.
   switch(f.id){
+    case 'struggle':{
+      const [x,y,z]=s>0?f.pose.left:f.pose.right;
+      const lift=T.MathUtils.smoothstep(y,-.14,.12);
+      return ['palm',[-x*.81,-.178+y*.49,-.224-z*.87],
+        [s*.22,.45+.44*lift,-.88+.30*lift],[-s*.68,.7,.42],.19+.78*lift];
+    }
     case 'cross':return s>0?
       ['xRear',[.079,-.058,-.364],[.94,.716,.087],[.34,-.11,1]]:
       ['xFront',[.012,-.101,-.263],[-.96,.604,.182],[-.038,.96,.348]];
@@ -266,7 +278,7 @@ function viewPalm(hand,name){
 }
 export function createGestureView(hands){
   const palms=['Left','Right'].map(side=>viewPalm(hands.getHand(side.toLowerCase()),side));
-  if(!palms.every(Boolean))return {apply:()=>false,restore(){}};
+  if(!palms.every(Boolean))return {apply:()=>false,struggle:()=>false,restore(){}};
   const root=hands.group,groups=[root,...palms.flatMap(p=>[p.arm,p.group])];
   const transforms=groups.map(o=>({o,p:V(),q:Q(),visible:true}));
   const saved=new Map(),hidden=[];
@@ -282,8 +294,13 @@ export function createGestureView(hands){
     root.updateMatrixWorld(true);active=false;
   }
   function apply(event,clock,aspect=16/9,pitch=0){
+    return applyFrame(gestureFrame(event,clock),aspect);
+  }
+  function struggle(age,aspect){
+    return applyFrame({id:'struggle',pose:strugglePose(age),beat:0,weight:1},aspect);
+  }
+  function applyFrame(f,aspect){
     restore();
-    const f=gestureFrame(event,clock);
     if(!f||!root.visible)return false;
     active=true;
     for(const t of transforms){
@@ -301,7 +318,7 @@ export function createGestureView(hands){
       const target=viewTarget(f,s);
       arm.visible=!!target&&f.weight>0;
       if(!arm.visible)continue;
-      const [shape,pos,along,back]=target,basis=palmBasis(along,back);
+      const [shape,pos,along,back,flex]=target,basis=palmBasis(along,back);
       approach(f,s,pos,basis);
       group.quaternion.copy(basis).multiply(mount);
       group.position.set(pos[0],pos[1],pos[2]*reach);
@@ -309,10 +326,10 @@ export function createGestureView(hands){
       // distance only when the two hands otherwise leave the frustum.
       group.position.z-=Math.max(0,1.29-aspect)*.25;
       group.position.sub(V(0,.045,0).applyQuaternion(basis)).sub(offset.clone().applyQuaternion(group.quaternion));
-      palm.apply(shape,save);
+      palm.apply(shape,save,flex);
     }
     root.updateMatrixWorld(true);
     return true;
   }
-  return {apply,restore};
+  return {apply,struggle,restore};
 }

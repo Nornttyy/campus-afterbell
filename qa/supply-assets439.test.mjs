@@ -19,10 +19,10 @@ import {looseItemView} from '../dist/field-fixtures116.js';
 import {GROUND_ITEM_ANCHOR} from '../dist/ground-item-size191.js';
 import {supplyModel,handSupply,flightBody,dartModel,presentSupply} from '../dist/supply-models439.js';
 // Match the wall and pocket module URL so the test exercises one hardware cache.
-import {mountBell,pressBell} from '../dist/bell-hardware439.js?v=campus-439&rev=439';
+import {mountBell,pressBell} from '../dist/bell-hardware439.js?v=campus-439&rev=441';
 import {BELL_FACE} from '../dist/start-bell431.js';
 import {CLIPS,createSupplySound} from '../dist/supply-sound439.js';
-import {SUPPLY_IDS} from '../dist/supply-list439.js';
+import {SUPPLY_IDS,EXTRA_FOODS} from '../dist/supply-list439.js';
 
 const files={...CLASSROOM_PROP_SOURCES};
 delete files.garlic;
@@ -337,7 +337,7 @@ test('sound bank contains 14 distinct bounded, non-silent mono cues',()=>{
   }
 });
 
-test('letting go cuts a bite and landing cuts the rotor loop even when the student is still moving',async t=>{
+test('supplies never layer bites over the shared recording and still stop the paper and rotor cues',async t=>{
   const played=[],gain={setTargetAtTime(){}};
   const context={currentTime:1,state:'running',decodeAudioData:async()=>({duration:9.217}),
     createGain:()=>({gain,connect(){},disconnect(){}}),
@@ -350,11 +350,24 @@ test('letting go cuts a bite and landing cuts the rotor loop even when the stude
   const audio={context,fx:{}},sounds=createSupplySound(audio);
   await sounds.warm().ready;
   const state={status:'playing',selected:'fries',actionProgress:.2,player:{x:0,z:0,eating:true,moving:true}};
+  for(const selected of ['snack','drink',...EXTRA_FOODS]){
+    state.selected=selected;
+    for(const progress of [.01,.1,.48,.61,.97]){
+      state.actionProgress=progress;
+      sounds.update(state,true);
+    }
+    sounds.event({type:'complete',action:selected,studentId:1},{id:1});
+    sounds.update(state,false);
+    assert.equal(played.length,0,selected);
+  }
+  state.selected='examKey';
+  state.player.eating=false;
   sounds.update(state,true);
-  close(played[0].args[1],CLIPS.crisp[0]);
+  sounds.update(state,true);
+  assert.equal(played.length,1);
+  close(played[0].args[1],CLIPS.paper[0]);
   sounds.update(state,false);
   assert.ok(played[0].src.stopAt<1.04);
-  state.player.eating=false;
   state.flights=[{x:1,z:0}];
   context.currentTime=2;
   sounds.update(state,false);
@@ -364,4 +377,55 @@ test('letting go cuts a bite and landing cuts the rotor loop even when the stude
   sounds.update(state,false);
   assert.ok(played[1].src.stopAt<2.16);
   sounds.stop();
+});
+test('the two hands follow separate tong handles through pickup, walking, pitch, grip and release',t=>{
+  const {hands,skin,motion}=fixture(t);
+  const camera=new T.PerspectiveCamera(70,16/9,.01,150);
+  hands.group.userData.viewCamera=camera;
+  const left=hands.getHand('left'),right=hands.getHand('right');
+  const checks=[{sign:1,hand:left,rig:skin},{sign:-1,hand:right,rig:handSamplingRig(right,{side:'Right',samples:Infinity})}];
+  const neck=new T.Object3D(),hip=new T.Object3D();
+  hip.position.set(0,1,-1);neck.position.set(0,1.3,-1);
+  const rotations=[];
+  for(let i=0;i<=90;i++){
+    const time=i/60,clamping=i>=30&&i<63;
+    const state={action:'tongs',role:'student',character:'boy',seated:false,freeLook:true,
+      carrying:true,viewPitch:1.17*Math.sin(time*2),movement:.6,walkPhase:time*7,clamping};
+    camera.aspect=i<28?4/3:16/9;camera.updateProjectionMatrix();
+    camera.position.set(.05,1.5,.3);camera.rotation.set(-state.viewPitch,.12,0);
+    camera.updateMatrixWorld(true);
+    hands.update(time,{...state,animationPose:motion.sample(state,time)});
+    assert.ok(hands.frameTongs(camera,clamping?{Neck:neck,Hips:hip}:null));
+    hands.group.updateMatrixWorld(true);
+    const prop=hands.getProp('tongs');
+    assert.ok(prop.visible&&!hands.getProp('drink').visible);
+    for(const c of checks){
+      const arm=prop.children.find(v=>v.userData.sign===c.sign);
+      const palm=c.hand.group;
+      assert.ok(palm.visible&&palm.parent.visible);
+      const inv=arm.matrixWorld.clone().invert(),relative=inv.clone().multiply(palm.matrixWorld);
+      c.initial??=relative.clone();
+      relative.elements.forEach((n,j)=>close(n,c.initial.elements[j]));
+      if(c.sign===1)rotations.push(arm.rotation.z);
+      if(![1,25,32,60,64,89].includes(i))continue;
+      // Test the rendered half in its own coordinate space. The nearest
+      // touch for every digit and the palm must be on the long red sleeve.
+      const surface=propSurface(arm),scale=arm.getWorldScale(new T.Vector3()).x;
+      for(const digit of ['Thumb','Index','Middle','Pinky','Palm']){
+        let gap=Infinity;
+        for(const pt of c.rig.points(digit)){
+          if(!pt.pad)continue;
+          pt.applyMatrix4(relative);
+          if(pt.y<-.178||pt.y>-.079||Math.sign(pt.x)!==-c.sign)continue;
+          gap=Math.min(gap,surface.query(pt).distance*scale);
+        }
+        assert.ok(gap<.002,c.sign+' '+digit+' '+gap);
+      }
+      assert.equal(countGripIntersections(palm,prop),0,'fingers intersect tongs');
+    }
+  }
+  assert.ok(rotations[29]===0&&rotations[30]>0&&rotations[32]>rotations[30]&&rotations[60]>.12);
+  assert.ok(rotations[64]<rotations[63]&&rotations[89]<.0001);
+  hands.update(2,{role:'student',action:'snack',carrying:true,seated:false});
+  assert.ok(!hands.frameTongs(camera)&&!hands.getProp('tongs').visible&&hands.getProp('snack').visible);
 });

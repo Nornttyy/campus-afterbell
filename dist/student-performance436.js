@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
 import {gestureFrame} from './gesture-rules436.js?v=campus-436&rev=438';
-import {makePalm,palmBasis} from './gesture-hands436.js?v=campus-436&rev=438';
+import {makePalm,palmBasis} from './gesture-hands436.js?v=campus-436&rev=441';
 
 const V=(...a)=>new T.Vector3(...a),Q=()=>new T.Quaternion();
 const point=b=>V().setFromMatrixPosition(b.matrixWorld);
