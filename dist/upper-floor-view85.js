@@ -1,4 +1,4 @@
-import {hallPrintTexture,hallPrintUV} from './hall-signs448.js?v=campus-448&rev=449';
+import {hallPrintTexture,hallPrintUV} from './hall-signs448.js?v=campus-448&rev=450';
 import {printAnswer} from './answer-card439.js?v=campus-439&rev=447';
 import {isSupply} from './supply-list439.js?v=campus-439&rev=447';
 import {createPageContact} from './desk-hand-shadows108.js?v=campus-285&rev=412';

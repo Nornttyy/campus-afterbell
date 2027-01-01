@@ -1,6 +1,6 @@
-import {installWashFixtures} from './hall-washstand449.js?v=campus-449&rev=449';
-import {hallPrintTexture} from './hall-signs448.js?v=campus-448&rev=449';
-import {drawWashroomTiles} from './wall-finish190.js?v=campus-296&rev=423';
+import {installWashFixtures} from './hall-washstand449.js?v=campus-449&rev=450';
+import {hallPrintTexture} from './hall-signs448.js?v=campus-448&rev=450';
+import {drawWashroomTiles} from './wall-finish190.js?v=campus-296&rev=450';
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {placeFurniture67} from './furniture-assets67.js?v=campus-99';

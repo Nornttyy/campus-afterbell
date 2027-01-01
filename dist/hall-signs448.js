@@ -1,9 +1,10 @@
+import {hallTexture} from './hall-texture450.js?v=campus-450&rev=450';
+
 import * as T from './vendor/three.module.js';
 
 export function hallPrintTexture(sheet='hall'){
  const file=sheet+(['campus','decals','school','outing','plates'].includes(sheet)?'449':'448')+'.webp';
- const map=typeof Image==='undefined'||typeof document==='undefined'?new T.Texture():
-  new T.TextureLoader().load(new URL('./assets/posters/'+file,import.meta.url).href);
+ const map=hallTexture(new URL('./assets/posters/'+file,import.meta.url).href,sheet);
  map.name=file;
  map.colorSpace=T.SRGBColorSpace;
  map.anisotropy=4;
