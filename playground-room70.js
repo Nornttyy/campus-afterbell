@@ -1,4 +1,4 @@
-import {hallPrintTexture,hallPrintUV} from './hall-signs448.js?v=campus-448&rev=449';
+import {hallPrintTexture,hallPrintUV} from './hall-signs448.js?v=campus-448&rev=450';
 import {printedPacket,supplyPacketGeometry} from './snack-pack111.js?v=campus-113&rev=426';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {POST_RADIUS,postGeometry,postTexture} from './post-timber328.js?v=campus-328&rev=328';

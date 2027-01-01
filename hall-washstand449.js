@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js';
 import {HALL,officePlan,END_ORIGIN} from './campus-ends.js?v=campus-101&rev=449';
 import {SHOWER_OFFSET} from './toilet-layout70.js?v=campus-299&rev=449';
-import {hallPrintUV} from './hall-signs448.js?v=campus-448&rev=449';
+import {hallPrintUV} from './hall-signs448.js?v=campus-448&rev=450';
 
 // Hall side only. The basin group uses local -X into the aisle and +Z
 // towards the elevator. The coach has neither this wall nor the fixtures.

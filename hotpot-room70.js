@@ -1,4 +1,4 @@
-import {hallPrintUV} from './hall-signs448.js?v=campus-448&rev=449';
+import {hallPrintUV} from './hall-signs448.js?v=campus-448&rev=450';
 import {POT_MOUTH,POUR_PROFILE} from './hotpot-rules94.js?v=campus-334&rev=449';
 import {hotpotFood,setDish} from './hotpot-food94.js?v=campus-94&rev=206';
 import * as T from './vendor/three.module.js';

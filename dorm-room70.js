@@ -1,8 +1,8 @@
-import {hallPrintTexture,hallPrintUV} from './hall-signs448.js?v=campus-448&rev=449';
+import {hallPrintTexture,hallPrintUV} from './hall-signs448.js?v=campus-448&rev=450';
 import {circuits} from './dorm-lighting439.js?v=campus-439&rev=449';
 import {DORM_SWITCHES} from './dorm-switch439.js?v=campus-439&rev=449';
 import {createSchoolDoorLeaf} from './school-door-leaf393.js?v=campus-393&rev=393';
-import {createWallFinish,DORM_SKIRT} from './wall-finish190.js?v=campus-296&rev=423';
+import {createWallFinish,DORM_SKIRT} from './wall-finish190.js?v=campus-296&rev=450';
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {HALL} from './campus-ends.js?v=campus-101&rev=449';

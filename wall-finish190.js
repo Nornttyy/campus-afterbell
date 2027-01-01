@@ -1,3 +1,5 @@
+import {hallTexture} from './hall-texture450.js?v=campus-450&rev=450';
+
 import * as T from './vendor/three.module.js';
 
 // The dorm uses its own corridor shell but shares both end walls.
@@ -57,7 +59,7 @@ export function createWallFinish(ownedTextures,limits=null,room=null){
    if(!finish)return;
    if(!cache.has(finish)){
     const path=new URL('./assets/materials/wall-'+finish+'190.png',import.meta.url);
-    const t=typeof Image==='undefined'?new T.Texture():new T.TextureLoader().load(path.href);
+    const t=hallTexture(path.href,finish);
     t.wrapS=T.RepeatWrapping;t.wrapT=T.ClampToEdgeWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
     cache.set(finish,t);ownedTextures.add(t);
    }
