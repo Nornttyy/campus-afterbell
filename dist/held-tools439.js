@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {broomFrame} from './map-activity-pose77.js?v=campus-334&rev=445';
+import {broomFrame} from './map-activity-pose77.js?v=campus-334&rev=446';
 
 // World-space tools are animated at their working end. Both palms follow
 // the shaft. The left and right thumbs have different rest frames on 317.

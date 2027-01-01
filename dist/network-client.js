@@ -1,9 +1,9 @@
-import {freeToJump,JUMP_SPEED,jumpBounds,stepJump} from './actor-jump90.js?v=campus-334&rev=445';
-import {createLayoutContext,updateLayoutDoors,updateSpecialFurnitureCollisions,moveInRoom} from './classroom-layout.js?v=campus-334&rev=445';
+import {freeToJump,JUMP_SPEED,jumpBounds,stepJump} from './actor-jump90.js?v=campus-334&rev=446';
+import {createLayoutContext,updateLayoutDoors,updateSpecialFurnitureCollisions,moveInRoom} from './classroom-layout.js?v=campus-334&rev=446';
 import {groundMoveSpeed,movementScale} from './movement55.js?v=campus-299&rev=429';
-import {moveElevatorPassenger} from './elevator-session.js?v=campus-334&rev=445';
+import {moveElevatorPassenger} from './elevator-session.js?v=campus-334&rev=446';
 import {applyNetworkDelta} from './network-state65.js?v=campus-83';
-import {playableCampusMap} from './campus-destinations.js?v=campus-334&rev=445';
+import {playableCampusMap} from './campus-destinations.js?v=campus-334&rev=446';
 // Server-authoritative room adapter. No client command can assign scores,
 // positions, inventory, another player's identity or the room's teacher.
 const NO_ROOM_SERVICE='这个地址没有多人房间服务，请先玩单人模式，或填写已部署的联机服务器地址。';
@@ -288,7 +288,18 @@ export class NetworkRound{
  _interpolatedActors(){
   const frames=this._frames;if(frames.length<2)return{};const target=performance.now()-70-(this._jitter||0)*1.4;let a=frames[0],b=frames[frames.length-1];for(let i=1;i<frames.length;i++)if(frames[i].time>=target){a=frames[i-1];b=frames[i];break;}
   const t=Math.max(0,Math.min(1,(target-a.time)/Math.max(1,b.time-a.time))),blend=(x,y)=>{if(!x||!y||x.captivity!==y.captivity||x.seated!==y.seated||x.mapActivity?.id!==y.mapActivity?.id||x.mapActivity?.kind!==y.mapActivity?.kind||x.visible!==y.visible||Math.hypot(x.x-y.x,x.z-y.z)>2)return y;const turn=Math.atan2(Math.sin(y.yaw-x.yaw),Math.cos(y.yaw-x.yaw));return{...y,x:x.x+(y.x-x.x)*t,z:x.z+(y.z-x.z)*t,yaw:x.yaw+turn*t,...(x.jumpHeight||y.jumpHeight?{jumpHeight:(x.jumpHeight||0)+((y.jumpHeight||0)-(x.jumpHeight||0))*t}:{})};};
-  return{students:this._state.students.map(p=>p.isPlayer?p:blend(a.students?.get(p.id),b.students?.get(p.id))||p),teacher:this._state.role==='teacher'?this._state.teacher:blend(a.state.teacher,b.state.teacher)};
+  const view={students:this._state.students.map(p=>p.isPlayer?p:blend(a.students?.get(p.id),b.students?.get(p.id))||p),teacher:this._state.role==='teacher'?this._state.teacher:blend(a.state.teacher,b.state.teacher)};
+  // Render moving hinges on the same timeline as their operators. Only
+  // interpolate active leaves, so a new latch always wins over old frames.
+  const active=this._state.doorSwing;
+  if(active&&a.state.map===this._state.map&&b.state.map===this._state.map&&a.state.stage===this._state.stage&&b.state.stage===this._state.stage){
+   view.doorSwing={...active};
+   for(const id in active){
+    const start=a.state.doorSwing?.[id],end=b.state.doorSwing?.[id];
+    if(start!=null&&end!=null)view.doorSwing[id]=start+(end-start)*t;
+   }
+  }
+  return view;
  }
  pause(value=true){this._localPaused=Boolean(value);if(value){this.command('setComputerPlayback',{playing:false,visible:false,mediaTime:0});this.command('setMovement',0,0);this.command('hold',false);this.command(this.player?.id===-1||this._state?.role==='teacher'?'setSprint':'setCrouch',false);this.command('setRescue',null);}return this.snapshot();}
  setPreference(rolePreference,character,teacherVariant,teacherAppearance){return this.command('setPreference',{rolePreference,character,teacherVariant,teacherAppearance});}

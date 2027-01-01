@@ -1,13 +1,13 @@
-import {circuits} from './dorm-lighting439.js?v=campus-439&rev=445';
-import {DORM_SWITCHES} from './dorm-switch439.js?v=campus-439&rev=445';
+import {circuits} from './dorm-lighting439.js?v=campus-439&rev=446';
+import {DORM_SWITCHES} from './dorm-switch439.js?v=campus-439&rev=446';
 import {createSchoolDoorLeaf} from './school-door-leaf393.js?v=campus-393&rev=393';
 import {createWallFinish,DORM_SKIRT} from './wall-finish190.js?v=campus-296&rev=423';
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {HALL} from './campus-ends.js?v=campus-101&rev=380';
-import {DORM_FOUNTAIN,DORM_BOARD} from './dorm-layout70.js?v=campus-299&rev=445';
-import {DORM_BUNKS,DORM_BEDS,DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_PILLOW,DORM_CABINET,DORM_RUNGS,DORM_SHELVES,DORM_ROOM_BOUNDS,DORM_ROOMS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,DORM_HALL_CABINETS,DORM_TABLE_Z,DORM_BUNK_ROWS,dormDoorPose,dormDoorSolids,dormPoint,dormCabinetDoorPose,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-299&rev=445';
-export * from './dorm-layout70.js?v=campus-299&rev=445';
+import {DORM_FOUNTAIN,DORM_BOARD} from './dorm-layout70.js?v=campus-299&rev=446';
+import {DORM_BUNKS,DORM_BEDS,DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_PILLOW,DORM_CABINET,DORM_RUNGS,DORM_SHELVES,DORM_ROOM_BOUNDS,DORM_ROOMS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,DORM_HALL_CABINETS,DORM_TABLE_Z,DORM_BUNK_ROWS,dormDoorPose,dormDoorSolids,dormPoint,dormCabinetDoorPose,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-299&rev=446';
+export * from './dorm-layout70.js?v=campus-299&rev=446';
 
 const stateValue=(source,id,fallback)=>{const entry=source instanceof Map?source.get(id):source?.[id];return entry==null?fallback:typeof entry==='number'?Math.max(0,Math.min(1,entry)):typeof entry==='object'?!!entry.open:!!entry;};
 const damp=(a,b,dt)=>a+(b-a)*(1-Math.exp(-10*Math.max(0,Math.min(.1,Number.isFinite(dt)?dt:0))));
@@ -819,7 +819,10 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
    for(const [mask,tube] of tubes)tube.emissiveIntensity=(lit&mask)?1.38:0;
    for(const {lever,point} of switches.values())lever.rotation.x=(lit&point.mask)?-.26:.26;
    const people=[...(state.students||[]),...(state.player?[state.player]:[])];
-   for(const[id,door]of doors){door.open=stateValue(state.dormDoors,id,1);door.group.rotation.y=dormDoorPose(id,door.open).angle;}
+   for(const [id,door] of doors){
+    door.open=stateValue(state.dormDoors,id,1);
+    door.group.rotation.y=dormDoorPose(id,state.doorSwing?.[id]??door.open).angle;
+   }
    for(const[id,c]of cabinets){
     const local=(state.player?.bedId??state.player?.seatId)===id&&state.player?.seated&&state.drawer?.open,remote=people.some(p=>(p.bedId??p.seatId)===id&&p.seated&&(p.drawerOpen??p.drawer?.open));const cabinetState=stateValue(state.dormCabinets,id,!!(local||remote));
     const next=typeof cabinetState==='number'?cabinetState:damp(c.open,cabinetState?1:0,dt);

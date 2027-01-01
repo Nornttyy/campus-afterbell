@@ -1,5 +1,5 @@
-import {mountBell} from './bell-hardware439.js?v=campus-439&rev=445';
-import {BELL_FACE,startBellPosition} from './start-bell431.js?v=campus-431&rev=445';
+import {mountBell} from './bell-hardware439.js?v=campus-439&rev=446';
+import {BELL_FACE,startBellPosition} from './start-bell431.js?v=campus-431&rev=446';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 // Ground-floor excursion stop. The driver's partition, stair opening and each
 // seat originate from the same measurements used by both room authorities.

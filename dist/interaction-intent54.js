@@ -1,9 +1,9 @@
-import {dormSwitch,switchLabel} from './dorm-switch439.js?v=campus-439&rev=445';
-import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=445';
-import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-337&rev=445';
-import {withinSeatReach,withinOfficeReach,OFFICE_CHAIRS,officeChairForDesk} from './classroom-layout.js?v=campus-334&rev=445';
-import {reachesSchoolDoor,reachesDormDoor} from './door-interaction54.js?v=campus-334&rev=445';
-import {withinPickupReach,coolerPoint,coolerLidPoint} from './field-items116.js?v=campus-337&rev=445';
+import {dormSwitch,switchLabel} from './dorm-switch439.js?v=campus-439&rev=446';
+import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=446';
+import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-337&rev=446';
+import {withinSeatReach,withinOfficeReach,OFFICE_CHAIRS,officeChairForDesk} from './classroom-layout.js?v=campus-334&rev=446';
+import {reachesSchoolDoor,reachesDormDoor} from './door-interaction54.js?v=campus-334&rev=446';
+import {withinPickupReach,coolerPoint,coolerLidPoint} from './field-items116.js?v=campus-337&rev=446';
 
 function canSit(s,id){
  const seat=s.seats?.[id],p=s.player;
@@ -33,7 +33,7 @@ const intent=(method,args,label,hold=false)=>({method,args,label,hold});
 function doorIntent(s,target,id,closed){
  if(s.player.seated||s.player.mapActivity||!['seating','class'].includes(s.stage))return null;
  if(target.kind==='dorm-door'){
-  if(s.map!=='dorm'||target.open!==closed||!reachesDormDoor(s.player,id,s.dormDoors?.[id]))return null;
+  if(s.map!=='dorm'||target.open!==closed||!reachesDormDoor(s.player,id,s.dormDoors?.[id],s.doorSwing?.[id]))return null;
  }else if(!canOpenSchoolDoor(s.stage,s,id,closed)||!reachesSchoolDoor(s.player,s,id))return null;
  return intent('setDoorUse',id==='rear'&&!target.doorId?[true,closed]:[true,closed,id],closed?'关门':'开门',true);
 }

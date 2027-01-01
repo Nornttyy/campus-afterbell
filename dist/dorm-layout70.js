@@ -169,7 +169,10 @@ export function dormDoorPose(id,openness=1){
  return {...p,y:.02,angle,openness:clamp(openness),handle:{x:p.x+Math.cos(angle)*reach,z:p.z-Math.sin(angle)*reach,y:.02+3.04*(1-.542)}};
 }
 export function dormDoorSolids(id,openness=1){
- const p=dormDoorPose(id,openness);if(!p||openness>0&&openness<1)return[];
+ return openness>0&&openness<1?[]:dormDoorSegments(id,openness);
+}
+export function dormDoorSegments(id,openness){
+ const p=dormDoorPose(id,openness);if(!p)return[];
  const step=1.6/12,c=Math.cos(p.angle),s=Math.sin(p.angle),rx=Math.abs(c)*step/2+Math.abs(s)*.025,rz=Math.abs(s)*step/2+Math.abs(c)*.025;
  return Array.from({length:12},(_,i)=>{const q=(i+.5)*step,x=p.x+c*q,z=p.z-s*q;return volume('dorm-room-door-'+id+'-'+i,x-rx,x+rx,z-rz,z+rz,.02,3.06);});
 }
