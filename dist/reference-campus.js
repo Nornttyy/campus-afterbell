@@ -1,6 +1,6 @@
 import {bindAlcoveFloor,createAlcoveLight} from './daylight-picture415.js?v=campus-415&rev=421';
 import {createSchoolDoorLeaf} from './school-door-leaf393.js?v=campus-393&rev=393';
-import {fitFieldLanding,bindLandingFloor} from './lift-landing377.js?v=campus-377&rev=433';
+import {fitFieldLanding,bindLandingFloor} from './lift-landing377.js?v=campus-377&rev=442';
 import {platformGeometry,platformFinish} from './teaching-platform336.js?v=campus-336&rev=347';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {createWindowCampus} from './campus-skyline284.js?v=campus-284&rev=430';
@@ -15,7 +15,7 @@ import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
 import {createCampusWallProps} from './campus-wall-props54.js?v=campus-334&rev=441';
 import {buildDesktop55} from './computer-hardware55.js?v=campus-334&rev=441';
-import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-270&rev=270';
+import {surfaceHeight,drawBoardSurface,setWallSurfaceUV,addWallContact} from './surface-materials.js?v=campus-270&rev=442';
 import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-290&rev=415';
 import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=441';
 import {FIELD_LANDING,CLASS_TURN,turnedClass,hasWideCourtyard,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-334&rev=441';

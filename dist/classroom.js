@@ -63,13 +63,13 @@ import {prefersMobileRendering,initialQuality,renderPixelRatio,createRenderBudge
 import {createItemEffects50} from './item-effects50.js?v=campus-274&rev=441';
 import {createBubbleEffects} from './bubble-effects.js?v=campus-111';
 import {CAMPUS_ARTWORK_SOURCES,loadCampusArtwork,prepareEntryArtwork} from './campus-artwork.js?v=campus-249&rev=360';
-import {buildReferenceCampus} from './reference-campus.js?v=campus-334&rev=441';
+import {buildReferenceCampus} from './reference-campus.js?v=campus-334&rev=442';
 import {TEACHER_EYE_HEIGHT} from './classroom-layout.js?v=campus-334&rev=441';
 import {createRoomVariants} from './room-variants.js?v=campus-334&rev=441';
 import {COMPUTER_GAMES,withinComputerReach} from './computer-rules55.js?v=campus-287&rev=390';
 import {createComputerScreenContent,desktopAppAtUV} from './computer-screen55.js?v=campus-287&rev=439';
 import * as THREE from './vendor/three.module.js';
-import {CAMPUS_SURFACE_SOURCES,restoreOfficeBoardGrain,loadCampusSurfaces,surfaceHeight,addTerrazzoGrout} from './surface-materials.js?v=campus-270&rev=270';
+import {CAMPUS_SURFACE_SOURCES,restoreOfficeBoardGrain,loadCampusSurfaces,surfaceHeight,addTerrazzoGrout} from './surface-materials.js?v=campus-270&rev=442';
 import {createDayPicture} from './daylight-picture415.js?v=campus-415&rev=421';
 import {createSmokeEffects} from './smoke-effects.js?v=campus-294&rev=424';
 import {createItemOutline} from './item-outline.js?v=campus-280&rev=435';
