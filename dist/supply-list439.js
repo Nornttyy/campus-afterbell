@@ -170,7 +170,7 @@ export function restoreLabFood(slot) {
   return action?{id:slot.id,action,progress:0,readyAt:0}:null;
 }
 export const EFFECT_TIME=Object.freeze({stain:8,potion:30,drone:30,dart:5});
-export const SMALL_SCALE=.38;
+export const SMALL_SCALE=.32;
 export const CLAW_USES=3;
 export const DRONE_REACH=1.5;
 export const MAX_DART_RANGE=40;

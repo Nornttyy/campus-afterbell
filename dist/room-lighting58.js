@@ -67,7 +67,7 @@ export function placeCampusSun(map,sun,track){
    // The high windows look straight through the break between the two banks.
    // Clear the end screen and centre the light on the transverse walk.
    sun.position.set(-17,10.96,-1.626);
-  }else if(map==='tiered')sun.position.set(-17,8.36,1.18);
+  }else if(map==='tiered')sun.position.set(-17,8.42,2.64);
   else sun.position.set(-17,7.4,.4);
   if(map==='classroom'){
    // Fit the hall and office too. No larger shadow atlas on phones.

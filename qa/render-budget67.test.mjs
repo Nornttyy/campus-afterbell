@@ -22,8 +22,15 @@ test('sustained load, background stalls and recovery never silently reduce resol
 import {createSmokeEffects} from '../dist/smoke-effects.js';
 import * as T from '../dist/vendor/three.module.js';
 
-test('3D buffer drops ten percent on each axis, including on pixel-limited screens',()=>{
- for(const [width,height,dpr,old] of [[1280,720,1,1],[1040,600,2,1.6],[3840,2160,2,Math.sqrt(3600000/(3840*2160))]]){
+test('desktop high quality preserves native detail at 1x without supersampling zoomed-out screens',()=>{
+ for(const [width,height] of [[1280,720],[1860,1054],[1920,1080]]){
+  for(const dpr of [.8,1])assert.equal(renderPixelRatio({width,height,dpr}),dpr);
+  assert.equal(renderPixelRatio({width,height,dpr:1,quality:'low'}),.9);
+  assert.equal(renderPixelRatio({width,height,dpr:1,mobile:true}),.9);
+ }
+});
+test('dense and pixel-limited screens retain the ten percent headroom on each axis',()=>{
+ for(const [width,height,dpr,old] of [[1280,720,1.25,1.25],[1040,600,2,1.6],[3840,2160,2,Math.sqrt(3600000/(3840*2160))]]){
   const ratio=renderPixelRatio({width,height,dpr});
   assert.ok(Math.abs(ratio/old-.9)<1e-6);
  }

@@ -1,14 +1,15 @@
+import {smokeBlocks} from './smoke-physics.js?v=campus-334&rev=454';
 import {chalkStaminaCost,canThrowWithStamina} from './round-settings55.js?v=campus-271&rev=309';
-import {enableRadar,recordNoise,deploySurveillance,viewSurveillance,closeSurveillance} from './surveillance54.js?v=campus-334&rev=452';
-import {ClassroomRound,chalkHit} from './classroom-rules.js?v=campus-337&rev=452';
+import {enableRadar,recordNoise,deploySurveillance,viewSurveillance,closeSurveillance} from './surveillance54.js?v=campus-334&rev=454';
+import {ClassroomRound,chalkHit} from './classroom-rules.js?v=campus-337&rev=454';
 import {teacherViewHeight} from './camera-height58.js?v=campus-83&rev=372';
-import {DETENTION,teacherSpawnFor,TEACHER_SPAWN,BOARD,mapKind,OFFICE_CHAIR,clearWallSegment,actorFloorHeight} from './classroom-layout.js?v=campus-334&rev=452';
+import {DETENTION,teacherSpawnFor,TEACHER_SPAWN,BOARD,mapKind,OFFICE_CHAIR,clearWallSegment,actorFloorHeight} from './classroom-layout.js?v=campus-334&rev=454';
 // Shared with the AI teacher: a visible projectile must hit before it can stun.
-export {chalkHit,segmentBox} from './classroom-rules.js?v=campus-337&rev=452';
+export {chalkHit,segmentBox} from './classroom-rules.js?v=campus-337&rev=454';
 import {PLAYGROUND_BOARD} from './playground-layout70.js?v=campus-299&rev=449';
-import {facesDormBoard} from './dorm-layout70.js?v=campus-299&rev=449';
+import {facesDormBoard} from './dorm-layout70.js?v=campus-299&rev=454';
 import {BOARD_SECONDS} from './board-lesson93.js?v=campus-93&rev=196';
-import {castTeacherAttack} from './teacher-attacks129.js?v=campus-334&rev=452';
+import {castTeacherAttack} from './teacher-attacks129.js?v=campus-334&rev=454';
 export class TeacherRound extends ClassroomRound{
   reset(seed){
     super.reset(seed);
@@ -74,7 +75,7 @@ export class TeacherRound extends ClassroomRound{
     if(!clearWallSegment(a,this.students[hit.id],this.layout))return null;
     // Opaque smoke masks the intervening part of the ray, not the whole room.
     const end={x:a.x+(b.x-a.x)*hit.t,y:a.y+(b.y-a.y)*hit.t,z:a.z+(b.z-a.z)*hit.t};
-    for(const s of this.smokes){if(s.density<.3)continue;const dx=end.x-a.x,dz=end.z-a.z,len=dx*dx+dz*dz,t=len?Math.max(0,Math.min(1,((s.x-a.x)*dx+(s.z-a.z)*dz)/len)):0;if(Math.hypot(a.x+dx*t-s.x,a.z+dz*t-s.z)<s.radius)return null;}
+    for(const s of this.smokes)if((s.density??1)>=.3&&smokeBlocks(s,a,end,this.layout))return null;
     return this.students[hit.id];
   }
   bindTarget(){

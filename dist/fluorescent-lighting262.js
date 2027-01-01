@@ -7,11 +7,15 @@ const clamp01=value=>Math.max(0,Math.min(1,value));
 const distanceToRoom=(v,min,max)=>Math.max(min-v,0,v-max);
 
 function deskTransmission(desks,x,y,z,lampX,lampY,lampZ,top=.98){
- if(!desks.length||y>=top)return 1;
- const t=(top-y)/(lampY-y),hitX=x+(lampX-x)*t,hitZ=z+(lampZ-z)*t;
+ if(!desks.length||y>=top||lampY<=y)return 1;
+ // All desks share a light ray, but on stairs they intersect it at
+ // different heights. Express the ray in metres of rise.
+ const slopeX=(lampX-x)/(lampY-y),slopeZ=(lampZ-z)/(lampY-y);
  let edge=.12;
  for(const desk of desks){
-  const dx=hitX-desk.x,dz=hitZ-desk.z;
+  const rise=(desk.top??top)-y;
+  if(rise<=0||rise>=lampY-y)continue;
+  const dx=x+slopeX*rise-desk.x,dz=z+slopeZ*rise-desk.z;
   const outside=Math.max(Math.abs(dx*desk.cos-dz*desk.sin)-desk.width/2,
                          Math.abs(dx*desk.sin+dz*desk.cos)-desk.depth/2);
   edge=Math.min(edge,outside);
@@ -20,7 +24,7 @@ function deskTransmission(desks,x,y,z,lampX,lampY,lampZ,top=.98){
  return .13+.87*T.MathUtils.smoothstep(edge,-.12,.12);
 }
 
-function bake(rooms,previous=null,desksOnly=true){
+function bake(rooms,previous=null,updateBelow=Infinity){
  const minY=-.04-Math.max(...rooms.map(r=>r.maxLift??0));
  const min=new T.Vector3(Math.min(...rooms.map(r=>r.minX))-.15,minY,Math.min(...rooms.map(r=>r.minZ))-.15);
  const max=new T.Vector3(Math.max(...rooms.map(r=>r.maxX))+.15,Math.max(...rooms.map(r=>r.height))+.07,Math.max(...rooms.map(r=>r.maxZ))+.15);
@@ -43,7 +47,7 @@ function bake(rooms,previous=null,desksOnly=true){
   const desks=blockers.get(nearest),samples=emitters.get(nearest),indirect=nearest.housingSpill??.17;
   for(let iy=0;iy<h;iy++){
    const y=min.y+span.y*iy/(h-1);
-   if(previous&&desksOnly&&y>=nearest.deskHeight)break;
+   if(y>=updateBelow)break;
    let energy=0,mx=0,my=0,mz=0;
    for(const lamp of samples){
     const dx=lamp.x-x,dy=lamp.y-y,dz=lamp.z-z;
@@ -99,19 +103,21 @@ export function createFluorescentLighting(campusRooms,assets){
  const mainTubes=campusRooms[2]?.lamps;
  const classTubes=mainTubes&&campusRooms[2].boardLamps?[...mainTubes,...campusRooms[2].boardLamps]:mainTubes;
  const bound=new WeakSet(),plans={campus:{rooms:[...campusRooms]},station:null};
- // The lamp volume is shared between floors. Only redo the cells below
- // the writing surface on a change of desks, including leaving this room.
+ // The lamp volume is shared between floors. Changing layouts only
+ // invalidates cells below the higher of the old and new writing surfaces.
  let deskLayout='',selected=null;
  function setClassroomDesks(seats){
   const plan=plans.campus,room=plan.rooms[2];
   if(!room)return;
-  const key=seats.map(s=>[s.deskX,s.deskZ,s.yaw||0].join(',')).join('|');
+  const key=seats.map(s=>[s.deskX,s.deskZ,s.yaw||0,s.deskTop].join(',')).join('|');
   if(key===deskLayout)return;
   deskLayout=key;
-  plan.rooms[2]={...room,deskHeight:.875,desks:seats.map(s=>({
-   x:s.deskX,z:s.deskZ,yaw:s.yaw||0,width:1.198,depth:.846
-  }))};
-  if(plan.field)bake(plan.rooms,plan.field);
+  const desks=seats.map(s=>({
+   x:s.deskX,z:s.deskZ,yaw:s.yaw||0,width:1.198,depth:.846,top:s.deskTop??.875
+  }));
+  const deskHeight=Math.max(0,...desks.map(d=>d.top));
+  plan.rooms[2]={...room,deskHeight,desks};
+  if(plan.field)bake(plan.rooms,plan.field,Math.max(room.deskHeight??.98,deskHeight));
  }
  function activate(day,map,classroomLift=0,suspensionDrop=0){
   const plan=map==='bus'?plans.station:plans.campus;
@@ -126,7 +132,7 @@ export function createFluorescentLighting(campusRooms,assets){
    const room=plan.rooms[2],lamps=map==='classroom'?classTubes:mainTubes;
    if(room.lamps!==lamps){
     plan.rooms[2]={...room,lamps};
-    if(plan.field)bake(plan.rooms,plan.field,false);
+    if(plan.field)bake(plan.rooms,plan.field);
    }
   }
   bounds(uniforms.schoolClassBounds.value,classroomLift!=null?plan.rooms[2]:null);

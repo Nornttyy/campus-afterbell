@@ -14,9 +14,47 @@ export function createStaminaVision(renderer){
   gl_FragColor=vec4(color/weight,1.);
  }`});
  const quad=new T.Mesh(new T.PlaneGeometry(2,2),material);scene.add(quad);let image=null,intensity=0;
+ // Render just the local student's outline in display colours, over the
+ // finished 3D view but under the HUD. No scene copy or colour grading.
+ const veil=new T.ShaderMaterial({
+  transparent:true,depthTest:false,depthWrite:false,toneMapped:false,
+  uniforms:{time:{value:0},extent:{value:new T.Vector2()}},
+  vertexShader:material.vertexShader,
+  fragmentShader:`varying vec2 v;uniform vec2 extent;uniform float time;
+   void main(){
+    vec2 sides=min(v,1.-v)*extent;
+    // A rounded distance field keeps the flowing bands joined at corners.
+    float d=sides.x*sides.y/max(length(sides),.00001);
+    if(d>.175)discard;
+    vec2 uv=(v-.5)*extent;
+    float a=uv.x+uv.y,b=uv.x-uv.y;
+    float flow=.010*sin(12.*a-1.7*time)+.005*sin(22.*b+2.1*time);
+    float t=d+flow;
+    float crest=sin(139.*t-3.6*time+1.2*sin(5.*b-.9*time));
+    float echo=sin(94.*(d-flow)+2.3*time+sin(13.*a+1.2*time));
+    float band=smoothstep(.53,1.,crest)*.72+smoothstep(.76,1.,echo)*.35;
+    float fade=1.-smoothstep(.008,.156,t);
+    vec3 blue=mix(vec3(.035,.31,.99),vec3(.11,.65,1.),smoothstep(0.,.08,d));
+    vec3 color=mix(blue,vec3(.50,.95,1.),band);
+    gl_FragColor=vec4(color,fade*(.40+.30*band+.05*echo));
+   }`
+ });
+ function draw(pass){
+  const auto=renderer.autoClear;renderer.autoClear=false;quad.material=pass;
+  try{renderer.render(scene,camera);}finally{renderer.autoClear=auto;quad.material=material;}
+ }
  return{
   render(snapshot,dt){
-   const active=snapshot?.role==='teacher'&&snapshot.status==='playing';
+   if(snapshot?.role==='student'&&snapshot.status==='playing'&&snapshot.player?.invisible&&!snapshot.flight){
+    intensity=0;
+    const u=veil.uniforms;
+    if(!snapshot.paused)u.time.value=(u.time.value+Math.max(0,dt||0))%(20*Math.PI);
+    renderer.getDrawingBufferSize(size);
+    u.extent.value.copy(size).divideScalar(Math.max(1,Math.min(size.x,size.y)));
+    draw(veil);return;
+   }
+   veil.uniforms.time.value=0;
+   const active=snapshot?.role==='teacher'&&snapshot.status==='playing'&&!snapshot.workshop;
    const stamina=active?(snapshot.teacher?.stamina??snapshot.player?.stamina??100):100;
    intensity=active?smoothFatigue(intensity,stamina,snapshot.paused?0:dt):0;
    if(intensity<.001){if(stamina>=15)intensity=0;return;}
@@ -26,10 +64,9 @@ export function createStaminaVision(renderer){
    // buffer are not portable across WebGL drivers and can yield a black image.
    if(!image||image.image.width!==size.x||image.image.height!==size.y){image?.dispose();image=new T.FramebufferTexture(size.x,size.y);image.colorSpace=T.NoColorSpace;image.minFilter=image.magFilter=T.LinearFilter;material.uniforms.image.value=image;}
    material.uniforms.amount.value=intensity;material.uniforms.aspect.value=size.x/size.y;
-   renderer.copyFramebufferToTexture(image);const auto=renderer.autoClear;renderer.autoClear=false;
-   try{renderer.render(scene,camera);}finally{renderer.autoClear=auto;}
+   renderer.copyFramebufferToTexture(image);draw(material);
   },
-  reset(){intensity=0;},diagnostics:()=>({intensity}),
-  dispose(){image?.dispose();material.dispose();quad.geometry.dispose();}
+  reset(){intensity=0;veil.uniforms.time.value=0;},diagnostics:()=>({intensity}),
+  dispose(){image?.dispose();veil.dispose();material.dispose();quad.geometry.dispose();}
  };
 }

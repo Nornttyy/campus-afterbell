@@ -1,14 +1,14 @@
 import {hallPrintTexture,hallPrintUV} from './hall-signs448.js?v=campus-448&rev=450';
-import {circuits} from './dorm-lighting439.js?v=campus-439&rev=449';
-import {DORM_SWITCHES} from './dorm-switch439.js?v=campus-439&rev=449';
+import {circuits} from './dorm-lighting439.js?v=campus-439&rev=454';
+import {DORM_SWITCHES} from './dorm-switch439.js?v=campus-439&rev=454';
 import {createSchoolDoorLeaf} from './school-door-leaf393.js?v=campus-393&rev=393';
 import {createWallFinish,DORM_SKIRT} from './wall-finish190.js?v=campus-296&rev=450';
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {HALL} from './campus-ends.js?v=campus-101&rev=449';
-import {DORM_FOUNTAIN,DORM_RATING_FOUNTAIN,DORM_BENCH_PARTS,DORM_CHAIR_PARTS,DORM_CHAIR,DORM_LOCKER,dormNumberOffset,DORM_BOARD} from './dorm-layout70.js?v=campus-299&rev=449';
-import {DORM_BUNKS,DORM_BEDS,DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_PILLOW,DORM_CABINET,DORM_RUNGS,DORM_SHELVES,DORM_ROOM_BOUNDS,DORM_ROOMS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,DORM_HALL_CABINETS,DORM_TABLE_Z,DORM_BUNK_ROWS,dormDoorPose,dormDoorSolids,dormPoint,dormCabinetDoorPose,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-299&rev=449';
-export * from './dorm-layout70.js?v=campus-299&rev=449';
+import {DORM_FOUNTAIN,DORM_RATING_FOUNTAIN,DORM_BENCH_PARTS,DORM_CHAIR_PARTS,DORM_CHAIR,DORM_LOCKER,dormNumberOffset,DORM_BOARD} from './dorm-layout70.js?v=campus-299&rev=454';
+import {DORM_BUNKS,DORM_BEDS,DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_PILLOW,DORM_CABINET,DORM_RUNGS,DORM_SHELVES,DORM_ROOM_BOUNDS,DORM_ROOMS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,DORM_HALL_CABINETS,DORM_TABLE_Z,DORM_BUNK_ROWS,dormDoorPose,dormDoorSolids,dormPoint,dormCabinetDoorPose,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-299&rev=454';
+export * from './dorm-layout70.js?v=campus-299&rev=454';
 
 const stateValue=(source,id,fallback)=>{const entry=source instanceof Map?source.get(id):source?.[id];return entry==null?fallback:typeof entry==='number'?Math.max(0,Math.min(1,entry)):typeof entry==='object'?!!entry.open:!!entry;};
 const damp=(a,b,dt)=>a+(b-a)*(1-Math.exp(-10*Math.max(0,Math.min(.1,Number.isFinite(dt)?dt:0))));

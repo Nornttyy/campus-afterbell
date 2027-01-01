@@ -33,13 +33,13 @@ test('lowering the tubes keeps the ceiling boundary fixed and restores the previ
  const landing=scene.getObjectByName('classroom-maple-landing');
  campus.fluorescents.bind(landing);
  const u=uniforms(landing.material);
- for(const map of ['classroom','tiered','night','cleanup','classroom']){
+ for(const map of ['classroom','tiered','night','cleanup','computer','classroom']){
   const day=map!=='night',ordinary=map==='classroom';
   campus.setMap(map);campus.setDaylight(day);
   campus.daylight.setOrdinary(day,ordinary||map==='cleanup');
   const lift=campus.ceilingRig.position.y;
   campus.fluorescents.activate(day,map,lift,ordinary?lift:0);
-  assert.equal(u.mapleDay.value,ordinary);
+  assert.equal(u.mapleDay.value,ordinary||map==='tiered');
   assert.equal(u.schoolTubesOn.value,day);
   if(!day)continue;
   assert.equal(u.schoolClassLift.value,ordinary?0:lift);

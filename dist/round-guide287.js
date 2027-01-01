@@ -1,7 +1,7 @@
-import {SUPPLIES} from './supply-list439.js?v=campus-439&rev=447';
-import {campusFloor,mapKind} from './classroom-layout.js?v=campus-334&rev=452';
-import {destinations} from './reference-notices55.js?v=campus-334&rev=452';
-import {QUESTION_COUNT} from './upper-floors85.js?v=campus-296&rev=447';
+import {SUPPLIES} from './supply-list439.js?v=campus-439&rev=454';
+import {campusFloor,mapKind} from './classroom-layout.js?v=campus-334&rev=454';
+import {destinations} from './reference-notices55.js?v=campus-334&rev=454';
+import {QUESTION_COUNT} from './upper-floors85.js?v=campus-296&rev=454';
 
 // Only use the public snapshot here. A teacher must never learn who is
 // actually misbehaving, or which desk has stock, through a hint.
@@ -11,7 +11,7 @@ const lessons={
  tiered:['后排看得远，也容易从侧面被看见。试试立起书本。','沿台阶换个高度，从侧面观察后排。'],
  computer:['对准屏幕选应用，返回桌面后再退出电脑。','从侧面查看屏幕，别漏掉靠窗的一排。'],
  toilet:['打开隔间门，坐下后查看门边的柜子。','沿两排隔间巡查，留意开门和冲水声。'],
- hotpot:['拿出食材，对准锅下菜。煮熟后再夹起来吃。','一桌共用一口锅。观察谁在夹菜。'],
+ hotpot:['近处对准锅口下锅，也能把食材抛到别桌。煮熟后夹起，低头吃。','一桌共用一口锅。观察谁在夹菜。'],
  dorm:['坐在床上开柜取物。躺下后要先坐起来。','留意床底和过道，逐间查寝。'],
  cafeteria:['对准传送带上的餐点取餐。每份只有一人能拿。','沿传送带巡查两边的餐桌。'],
  exam:['看答案卡获得灵感，换红笔后对准试卷答题。','沿过道观察谁在看别人的试卷。'],
@@ -19,15 +19,21 @@ const lessons={
  bus:['走前后楼梯换层，坐下后查看座旁的柜子。','两座楼梯都能换层，别漏掉上层的桌区。'],
  playground:['在补给站打开推车，或捡起售货机掉出的零食。','沿跑道巡查，留意补给站和牌子后面。']
 };
-const itemUses={bananaPeel:'扔蕉皮',banana:'吃香蕉',drink:'喝饮料',burger:'吃汉堡',hotpotPlate:'下食材',hotpotBite:'吃涮菜',snack:'吃零食',chips:'吃零食',noodles:'吃零食',lunch:'吃便当',phone:'玩手机',smoke:'投掷',flash:'投掷',ink:'投掷'};
-export function heldUseLabel(action){return SUPPLIES[action]?.label||itemUses[action]||'使用';}
+const itemUses={bananaPeel:'扔蕉皮',banana:'吃香蕉',drink:'喝饮料',burger:'吃汉堡',hotpotPlate:'投掷食材',hotpotBite:'吃涮菜',snack:'吃零食',chips:'吃零食',noodles:'吃零食',lunch:'吃便当',phone:'玩手机',smoke:'投掷',flash:'投掷',ink:'投掷'};
+export function canTossDish(state){
+ return state.map==='hotpot'&&state.drawer?.drawnSlot!=null&&
+   (state.selected==='hotpotPlate'||state.selected==='hotpotBite'&&state.player.pitch<.62);
+}
+export function heldUseLabel(action,state){
+ if(action==='hotpotBite'&&state&&canTossDish(state))return '投掷涮菜';
+ return SUPPLIES[action]?.label||itemUses[action]||'使用';}
 export function useVerb(s){
  const p=s.player;
  if((s.lobbyRole||s.role)==='teacher')return s.teacher?.variant==='doubao'?'横劈':'扔粉笔';
  if(p.captivity==='bound')return '吹泡泡';
  if(p.burpReadyLeft>0)return '打嗝';
  if(s.exam?.mode)return s.exam.mode==='card'?'看答案':'答题';
- if(s.drawer?.drawnSlot!=null)return heldUseLabel(s.selected);
+ if(s.drawer?.drawnSlot!=null)return heldUseLabel(s.selected,s);
  if(s.cleanup&&p.broomHook!=null)return '清扫';
  return '使用';
 }
@@ -54,7 +60,6 @@ export function courseInfo(s){
    task='已答 '+count+' / '+QUESTION_COUNT+'　灵感 '+s.exam.hints.length+' / 4　可抄 '+Math.max(0,2-s.exam.copies)+' 次';
   }else if(s.cleanup&&p.broomHook!=null&&s.drawer?.drawnSlot==null)task='全班已清扫 '+s.cleanup.cleaned+' 处 · 对准地上的旧包装';
   else if(p.onBed&&p.lying)task='躺卧中 · 坐起后才能打开柜子';
-  else if(s.selected==='hotpotPlate'&&s.drawer?.drawnSlot!=null)task='对准锅面下菜，等煮熟后夹起';
  }
  return {map,location,role,teacher,intro,task};
 }

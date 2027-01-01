@@ -116,6 +116,8 @@
  position:absolute;bottom:max(1.12vh,env(safe-area-inset-bottom));right:max(3.1%,36px,env(safe-area-inset-right));
  display:grid;gap:0;pointer-events:none;font-size:var(--hud-small);
 }
+#play-ui .held-input-hint .input-line[aria-disabled=true]{opacity:.72}
+#play-ui .held-input-hint .pot-status{padding-left:2.08em;font-size:.9em}
 #play-ui .input-line{display:inline-flex;align-items:center;gap:.53em}
 #play-ui .held-input-hint .input-line{
  display:grid;grid-template-columns:1.63em auto;align-items:center;column-gap:.45em;min-height:2.72em;

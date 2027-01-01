@@ -15,6 +15,23 @@ function lookAtSide(p,t){
  p.pitch=Math.atan2(eye-1.01,d-.73*t.centreScale);
  return new T.Raycaster(new T.Vector3(p.x,eye,p.z),new T.Vector3(Math.sin(p.yaw),-Math.tan(p.pitch),Math.cos(p.yaw)).normalize());
 }
+test('food floating over the soup cannot hide the pot when pouring, cooking or picking up',()=>{
+ const plan=hotpotLayout(73,true),helper=hotpotHelpers(new T.Group());
+ const room=createHotpotRoom({...helper,seats:plan.seats});
+ try{
+  const t=plan.tables[0];
+  for(const time of [1,11]){
+   room.update(time,[{id:t.id,pieces:[{id:1,dish:'beef',readyAt:10}]}]);
+   room.group.updateMatrixWorld(true);
+   const piece=room.group.getObjectByName('hotpot-food-0:1');
+   const ray=new T.Raycaster(new T.Vector3(piece.position.x,2,piece.position.z),new T.Vector3(0,-1,0));
+   assert.equal(piece.userData.foodStyle,time<10?'raw':'cooked');
+   assert.ok(ray.intersectObject(room.targets[0],true).length>0);
+   assert.ok(ray.intersectObject(room.pourTargets[0],true).length>0);
+   assert.equal(ray.intersectObject(piece,true).length,0);
+  }
+ }finally{room.dispose();helper.dispose();}
+});
 for(const seed of [73,74]){
  const plan=hotpotLayout(seed,true);
  test(plan.pattern+' allows pouring over the near basin wall, never picking through it',()=>{
@@ -37,7 +54,7 @@ for(const seed of [73,74]){
   r.setDrawerOpen(true);assert.ok(r.takeSlot(0));const dish=r.snapshot().drawer.source.dish;
   p.yaw=Math.atan2(t.x-p.x,t.z-p.z);lookAtSide(p,t);
   const target={kind:'hotpot',id:t.id},intent=interactionIntent(r.snapshot(),target,'E');
-  assert.deepEqual(intent,{method:'hold',args:[true,t.id],label:'下菜',hold:false});
+  assert.deepEqual(intent,{method:'hold',args:[true,t.id],label:'下锅',hold:false});
   assert.equal(r.hold(true,(t.id+1)%r.hotpots.length),false);
   assert.equal(r[intent.method](...intent.args),true);assert.equal(r.hold(true,t.id),false);
   assert.equal(t.pieces.length,HOTPOT_RECIPES[dish]);assert.equal(r.score,0);

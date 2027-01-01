@@ -1,5 +1,5 @@
 import {HALL} from './campus-ends.js?v=campus-101&rev=449';
-import {cleaningReward,cleaningFoodStart,refillRoll} from './supply-list439.js?v=campus-439&rev=447';
+import {cleaningReward,cleaningFoodStart,refillRoll} from './supply-list439.js?v=campus-439&rev=454';
 import {GROUND_ITEM_ANCHOR} from './ground-item-size191.js?v=campus-274&rev=274';
 // Board 01, 01:30 and 03:20–03:25. Two hooks under each bank of windows.
 // The same normal locates the rack, its front and the return interaction.

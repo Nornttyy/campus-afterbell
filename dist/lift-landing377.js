@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
 import {wallRuns} from './wall-finish190.js?v=campus-296&rev=450';
-import {setWallSurfaceUV} from './surface-materials.js?v=campus-270&rev=442';
+import {setWallSurfaceUV} from './surface-materials.js?v=campus-270&rev=454';
 
 // The outer sash beside the sports gate sits in a shorter, higher opening
 // than the teaching floors. Use the same wall thickness and pier endpoints.

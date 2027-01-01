@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createSmokeProjectile,stepSmokeProjectile,smokeEnvelope} from '../dist/smoke-physics.js';
+import {createSmokeProjectile,stepSmokeProjectile,smokeEnvelope,SMOKE_RADIUS} from '../dist/smoke-physics.js';
 import {ROOM,DESKS,AISLES,TEACHER_SPAWN,teachingRoomHeight,CAMPUS_MAPS,ceilingVolumes} from '../dist/classroom-layout.js';
 
 const actor={id:9,x:AISLES[1],z:-4,yaw:0,pitch:0,seated:false};
@@ -52,7 +52,9 @@ test('settled canisters stay at rest instead of jittering or sinking into a surf
 });
 test('smoke expands before reaching full cover and fades before removal',()=>{
   const start=smokeEnvelope(0,7),mid=smokeEnvelope(.6,6.4),full=smokeEnvelope(2,5),end=smokeEnvelope(6.9,.1);
-  assert.equal(start.density,0);assert.ok(mid.radius>start.radius&&mid.radius<full.radius);assert.ok(full.radius<=1.9);
+  assert.equal(start.density,0);assert.ok(mid.radius>start.radius&&mid.radius<full.radius);assert.equal(start.radius,.22);
+  assert.equal(SMOKE_RADIUS,2.25);assert.equal(full.radius,SMOKE_RADIUS);
+  assert.equal(smokeEnvelope(1.35,5.65).radius,SMOKE_RADIUS);assert.equal(end.radius,SMOKE_RADIUS);
   assert.ok(end.density<.1);assert.equal(smokeEnvelope(7,0).density,0);
 });
 

@@ -520,20 +520,25 @@ test('a standing diner can hand the same meal back to the belt and cannot return
   f.target(null);f.key('KeyQ');assert.equal(r.groundItems.size,1);
  }finally{f.close();}
 });
-test('clicking with a hotpot plate requires the highlighted pot, and never uses a neighboring pot',()=>{
- const f=fixture({map:'hotpot'});try{
-  const r=f.round,p=r.player,pot=r.hotpots[r.seats[p.seatId].tableId];
-  r.setDrawerOpen(true);assert.ok(r.takeSlot(0));const dish=r.snapshot().drawer.source.dish;
-  const dx=pot.x-p.x,dz=pot.z-p.z;
-  r.setLook(Math.atan2(dx,dz),Math.atan2(actorEyeHeight(p,r.map)-1.10,Math.hypot(dx,dz)));
-  for(const target of [null,{kind:'hotpot',id:(pot.id+1)%r.hotpots.length}]){
-   f.target(target);f.mouse(true);f.mouse(false);
-   assert.equal(pot.pieces.length,0);assert.equal(r.snapshot().drawer.source.dish,dish);
-  }
-  f.target({kind:'hotpot',id:pot.id});f.mouse(true);f.mouse(false);
-  assert.equal(pot.pieces.length,HOTPOT_RECIPES[dish]);assert.equal(r.snapshot().drawer.drawnSlot,null);
-  assert.equal(r.score,0);
- }finally{f.close();}
+test('left click tosses one serving along the reticle even without a near prompt or with a stale target',()=>{
+ for(const stale of [false,true]){
+  const f=fixture({map:'hotpot'});try{
+   const r=f.round,p=r.player,pot=r.hotpots[r.seats[p.seatId].tableId];
+   r.setDrawerOpen(true);assert.ok(r.takeSlot(0));const dish=r.snapshot().drawer.source.dish;
+   const dx=pot.x-p.x,dz=pot.z-p.z;
+   r.setLook(Math.atan2(dx,dz),Math.atan2(actorEyeHeight(p,r.map)-1.15,Math.hypot(dx,dz)));
+   f.target(stale?{kind:'hotpot',id:(pot.id+1)%r.hotpots.length}:null);
+   f.mouse(true);f.mouse(false);
+   assert.equal(r.snapshot().drawer.drawnSlot,null);
+   assert.equal(pot.pieces.length,0);
+   assert.equal(r.groundItems.size,1);
+   assert.equal(r.snapshot().groundItems[0].dish,dish);
+   r.step(1.25);
+   assert.equal(pot.pieces.length,HOTPOT_RECIPES[dish]);
+   assert.equal(r.groundItems.size,0);
+   assert.equal(r.score,0);
+  }finally{f.close();}
+ }
 });
 
 test('menu solo entry can detach the room and start successive rounds without losing layout rotation',()=>{

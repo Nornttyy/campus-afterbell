@@ -31,7 +31,7 @@ export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInV
   const fragment=`precision highp sampler3D;
     uniform sampler3D noiseField;uniform sampler2D sceneDepth;
     uniform mat4 inverseVP;uniform vec2 resolution;
-    uniform vec3 center,extent;uniform float clock,life,density,baseY,seedOffset;
+    uniform vec3 center,extent,boxMin,boxMax;uniform float clock,life,density,baseY,seedOffset;
     in vec3 world;out vec4 fragColor;
     float field(vec3 w){
       vec3 p=(w-center)/extent*1.22;
@@ -50,7 +50,7 @@ export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInV
     void main(){
       vec2 uv=gl_FragCoord.xy/resolution;
       vec3 ray=normalize(world-cameraPosition),safeRay=ray+vec3(1e-7);
-      vec3 t0=(center-extent-cameraPosition)/safeRay,t1=(center+extent-cameraPosition)/safeRay;
+      vec3 t0=(boxMin-cameraPosition)/safeRay,t1=(boxMax-cameraPosition)/safeRay;
       vec3 mn=min(t0,t1),mx=max(t0,t1);
       float begin=max(0.,max(mn.x,max(mn.y,mn.z))),end=min(mx.x,min(mx.y,mx.z));
       float depth=texture(sceneDepth,uv).r;
@@ -77,7 +77,7 @@ export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInV
     }`;
   function makeCloud(){
     const material=new T.ShaderMaterial({glslVersion:T.GLSL3,transparent:true,depthTest:false,depthWrite:false,side:T.BackSide,toneMapped:false,
-      uniforms:{noiseField:{value:noise},sceneDepth:{value:opaque.depthTexture},inverseVP:{value:inverse},resolution:{value:new T.Vector2()},center:{value:new T.Vector3()},extent:{value:new T.Vector3()},clock:{value:0},life:{value:0},density:{value:0},baseY:{value:0},seedOffset:{value:0}},vertexShader:vertex,fragmentShader:fragment});
+      uniforms:{noiseField:{value:noise},sceneDepth:{value:opaque.depthTexture},inverseVP:{value:inverse},resolution:{value:new T.Vector2()},center:{value:new T.Vector3()},extent:{value:new T.Vector3()},boxMin:{value:new T.Vector3()},boxMax:{value:new T.Vector3()},clock:{value:0},life:{value:0},density:{value:0},baseY:{value:0},seedOffset:{value:0}},vertexShader:vertex,fragmentShader:fragment});
     const mesh=new T.Mesh(bounds,material);mesh.frustumCulled=false;volumeScene.add(mesh);pool.push(mesh);return mesh;
   }
   const composite=new T.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:true,
@@ -164,6 +164,13 @@ export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInV
       const radius=s.radius||.22,h=radius*.83+.15,u=mesh.material.uniforms;
       mesh.position.set(s.x,s.y+h*.86,s.z);mesh.scale.set(radius*1.28,h,radius*1.28);
       u.center.value.copy(mesh.position);u.extent.value.copy(mesh.scale);u.baseY.value=s.y;
+      const lo=u.boxMin.value.subVectors(mesh.position,mesh.scale),hi=u.boxMax.value.addVectors(mesh.position,mesh.scale);
+      if(s.clip){
+        const [left,right,back,front,top]=s.clip;
+        lo.x=Math.max(lo.x,left);hi.x=Math.min(hi.x,right);
+        lo.z=Math.max(lo.z,back);hi.z=Math.min(hi.z,front);hi.y=Math.min(hi.y,top);
+        mesh.position.lerpVectors(lo,hi,.5);mesh.scale.subVectors(hi,lo).multiplyScalar(.5);
+      }
       u.clock.value=s.age;u.life.value=s.remaining;u.density.value=s.density??1;u.seedOffset.value=s.id*3.137;
     }
   }

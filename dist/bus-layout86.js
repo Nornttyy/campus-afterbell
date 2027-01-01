@@ -236,13 +236,15 @@ for(let i=1;i<cuts.length;i++){
  for(const [lo,hi] of spans)slabs.push(volume('upper-floor-'+slabs.length,a,b,lo,hi,high-.17,high));
 }
 export const BUS_DECK_SLABS=Object.freeze(slabs);
-const decks=[0,1].map(deck=>[...BUS_WALLS,...BUS_FURNITURE].filter(s=>!/^(coach-chair-|upper-chair-|driver-seat$)/.test(s.id)&&(deck?s.minY>=high:s.minY<high)));
+const isCoachSeat=s=>/^(coach-chair-|upper-chair-|driver-seat$)/.test(s.id);
+const decks=[0,1].map(deck=>[...BUS_WALLS,...BUS_FURNITURE].filter(s=>!isCoachSeat(s)&&(deck?s.minY>=high:s.minY<high)));
 // Grid-aligned steps may land a few ulps to either side of the stair rail.
 const touches=(s,x,z,r)=>x>s.minX-r+1e-9&&x<s.maxX+r-1e-9&&z>s.minZ-r+1e-9&&z<s.maxZ+r-1e-9;
 const chairDecks=[0,1].map(d=>chairs.filter(f=>f.minY===(d?high:low)));
 // A brief stun or a dropped carrier may leave someone overlapping their
 // original chair. Permit walking off that chair, never entering another.
 const chairPadding=r=>Math.max(0,r-.055);
+export const busWalkPadding=(solid,r)=>isCoachSeat(solid)?chairPadding(r):r;
 function chairBlocks(x,z,r,deck,ox,oz){
  const padding=chairPadding(r);
  return chairDecks[deck===1?1:0].some(f=>touches(f,x,z,padding)&&(ox===undefined||!touches(f,ox,oz,padding)));
@@ -327,14 +329,19 @@ function transition(x,z,nx,nz,deck){
  if(!was&&next&&(x>next.minX&&x<next.maxX||deck!==Number(progress(next,x)>.5)))return -1;
  return next?Number(progress(next,nx)>.5):deck;
 }
-export function moveOnBus(pos,dx,dz,r=.18,ctx={}){
+export function moveOnBus(pos,dx,dz,r=.18,ctx={},requireFullStep=false){
  let {x,z}=pos,deck=pos.busDeck===1?1:0;
  const n=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dz))/.075));
  for(let i=0;i<n;i++)for(const [a,b]of [[dx/n,0],[0,dz/n]]){
   if(!a&&!b)continue;
   const nx=x+a,nz=z+b,d=transition(x,z,nx,nz,deck);
-  if(d<0||d===0&&pos.isPlayer===false&&!pos.networkHuman&&insideRestroom(nx,nz,r))continue;
-  if(busBlocked(nx,nz,r,d,ctx,pos.crouched&&pos.id!==-1,x,z))continue;
+  if(d<0||d===0&&pos.isPlayer===false&&!pos.networkHuman&&insideRestroom(nx,nz,r)||
+     busBlocked(nx,nz,r,d,ctx,(pos.crouched||pos.small&&!pos.seated)&&pos.id!==-1,x,z)){
+   // Walking can slide along a wall. A size-restoration sweep cannot
+   // reach its exact endpoint after losing even one axis substep.
+   if(requireFullStep)return null;
+   continue;
+  }
   x=nx;z=nz;deck=d;
  }
  return{x,z,busDeck:deck};

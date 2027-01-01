@@ -1,13 +1,13 @@
-import {BUS} from './bus-layout86.js?v=campus-299&rev=452';
-import {DORM_ROOMS,DORM_ROOM_BOUNDS} from './dorm-layout70.js?v=campus-299&rev=449';
+import {BUS} from './bus-layout86.js?v=campus-299&rev=454';
+import {DORM_ROOMS,DORM_ROOM_BOUNDS} from './dorm-layout70.js?v=campus-299&rev=454';
 // Server-authoritative consumables, physical tools and short-lived status.
 // No Three.js, DOM, timers or input frames here. The lesson clock pauses with
 // the room and one desk item can be spent by only one participant.
-import {actorEyePosition,actorBodyVolume,segmentBox,CLASSROOM,blocked,mapKind,teachingRoomHeight} from './classroom-layout.js?v=campus-334&rev=452';
-import {projectileVolumes} from './smoke-physics.js?v=campus-334&rev=452';
-import {QUESTION_COUNT} from './upper-floors85.js?v=campus-296&rev=447';
-import {EFFECT_TIME,SMALL_SCALE,CLAW_USES,MAX_DART_RANGE,isStaining,isVial} from './supply-list439.js?v=campus-439&rev=447';
-import {launchDrone,canLaunch,stopDrone,advanceDrones,flightSnapshot} from './rescue-drone439.js?v=campus-439&rev=452';
+import {actorEyePosition,actorBodyVolume,segmentBox,CLASSROOM,blocked,nearestStandingSpot,mapKind,teachingRoomHeight} from './classroom-layout.js?v=campus-334&rev=454';
+import {projectileVolumes} from './smoke-physics.js?v=campus-334&rev=454';
+import {QUESTION_COUNT} from './upper-floors85.js?v=campus-296&rev=454';
+import {EFFECT_TIME,SMALL_SCALE,CLAW_USES,MAX_DART_RANGE,isStaining,isVial} from './supply-list439.js?v=campus-439&rev=454';
+import {launchDrone,canLaunch,stopDrone,advanceDrones,flightSnapshot} from './rescue-drone439.js?v=campus-439&rev=454';
 
 const eps=1e-8;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -49,16 +49,23 @@ export function supplySnapshot(r,p){
     ...flightSnapshot(r,p)
   };
 }
-export function cancelPotions(r,p){
-  if(p.small&&!p.seated&&blocked(p.x,p.z,.18,r.layout,p.busDeck||0)){
-    // Under a desk, stay low. In a narrow side gap, back out to the most
-    // recent full-width position before restoring the ordinary silhouette.
-    const back=p._fullSizeAt;
-    if(back&&dist(p,back)<.5&&!blocked(back.x,back.z,.18,r.layout,back.busDeck||0))Object.assign(p,back);
-    else p.crouched=true;
+function restoreSize(r,p){
+  if(!p.small)return;
+  if(!p.seated&&blocked(p.x,p.z,.18,r.layout,p.busDeck||0)){
+    const spot=nearestStandingSpot(p,r.layout);
+    // A temporary enclosure (e.g. moving doors) can seal every exit.
+    // Retry on the next simulation tick instead of growing inside a wall.
+    if(!spot){p._smallUntil=r.elapsed;return;}
+    if(p._clampedBy!=null)releaseClamp(r,r.students[p._clampedBy]);
+    r._endJump(p);
+    Object.assign(p,spot);
+    if(p._returnRoute)p._returnRoute=[];
   }
-  delete p._fullSizeAt;
+  if(p._standWhenClear){p.crouched=false;p._standWhenClear=false;}
   delete p._smallUntil;delete p.small;
+}
+export function cancelPotions(r,p){
+  restoreSize(r,p);
   delete p._invisibleUntil;delete p.invisible;
 }
 export function clearEquipment(r,p){
@@ -149,7 +156,7 @@ function obstruction(r,a,b){
 function fire(r,p){
   const a=actorEyePosition(p,r.map);
   r.darts.push({...a,id:++r._supplySeq,owner:p.id,remaining:MAX_DART_RANGE,yaw:p.yaw||0,pitch:p.pitch||0});
-  r._events.push({type:'dart-shot',studentId:p.id,...a});
+  r._events.push({type:'dart-shot',dartId:r._supplySeq,studentId:p.id,...a});
   r._hear(p,.35,'throw');
 }
 function stepDarts(r,dt){
@@ -162,7 +169,8 @@ function stepDarts(r,dt){
       const t=segmentBox(dart,end,volume);
       if(t!=null&&t<first){first=t;hit=actor;}
     }
-    if(first<=1)r._events.push({type:'dart-hit',studentId:dart.owner,x:dart.x+(end.x-dart.x)*first,z:dart.z+(end.z-dart.z)*first});
+    if(first<=1)r._events.push({type:'dart-hit',dartId:dart.id,studentId:dart.owner,
+      x:dart.x+(end.x-dart.x)*first,y:dart.y+(end.y-dart.y)*first,z:dart.z+(end.z-dart.z)*first});
     if(hit)r._stunAny(hit,EFFECT_TIME.dart,'blowpipe');
     if(first<=1||dart.remaining<=d+eps){r.darts.splice(i,1);continue;}
     Object.assign(dart,end);dart.remaining-=d;
@@ -329,15 +337,7 @@ export function stepSupplies(r,dt){
     }
     if(s._markUntil<=r.elapsed+eps){delete s._redUntil;delete s._powderUntil;delete s._markUntil;}
     if(s.invisible&&s._invisibleUntil<=r.elapsed+eps){delete s.invisible;delete s._invisibleUntil;}
-    if(s.small){
-      if(s._smallUntil<=r.elapsed+eps){
-        const until=s._invisibleUntil;
-        cancelPotions(r,s);
-        if(until>r.elapsed){s.invisible=true;s._invisibleUntil=until;}
-      }else if(!s.seated&&!blocked(s.x,s.z,.18,r.layout,s.busDeck||0)){
-        s._fullSizeAt={x:s.x,z:s.z,...(r.map==='bus'?{busDeck:s.busDeck||0}:{})};
-      }
-    }
+    if(s.small&&s._smallUntil<=r.elapsed+eps)restoreSize(r,s);
   }
   if(r.darts.length)stepDarts(r,dt);
   if(r.flights.size)advanceDrones(r,dt);

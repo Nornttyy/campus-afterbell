@@ -138,7 +138,7 @@ export const DORM_WALK_SOLIDS=Object.freeze([DORM_CHAIR,...DORM_HALL_CABINETS,DO
  Object.freeze({...rotateVolume(volume('dorm-bunk-footprint-'+b.id,-1.28,1.28,-.70,.70,0,3.01),b),crawlUnder:true,crawlClearance:DORM_BED_SIZE.lower-.27}),
  ...[-1,1].flatMap(x=>[-1,1].map(z=>rotateVolume(volume('dorm-leg-'+b.id,x*1.22-.06,x*1.22+.06,z*.65-.05,z*.65+.05,0,3.01),b))),
  rotateVolume(volume('dorm-ladder-foot-'+b.id,.595,1.175,.685,.805,0,2.86),b)
-]),...DORM_TABLES.map(t=>rotateVolume(volume('dorm-table-footprint-'+t.id,-.51,.51,-.72,.72,0,.78),t))]);
+]),...DORM_TABLES.map(t=>({...rotateVolume(volume('dorm-table-footprint-'+t.id,-.51,.51,-.72,.72,0,.78),t),smallUnder:true}))]);
 export const DORM_SOLIDS=Object.freeze([...DORM_CHAIR_PARTS,...DORM_HALL_CABINETS,...DORM_FOUNTAIN,...DORM_RATING_FOUNTAIN,...DORM_BENCH_PARTS,...DORM_BUNKS.flatMap(world=>{
  const b={id:world.id,x:0,z:0};
  const volumes=[];
