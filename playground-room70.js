@@ -1,14 +1,15 @@
+import {hallPrintTexture,hallPrintUV} from './hall-signs448.js?v=campus-448&rev=448';
 import {printedPacket,supplyPacketGeometry} from './snack-pack111.js?v=campus-113&rev=426';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {POST_RADIUS,postGeometry,postTexture} from './post-timber328.js?v=campus-328&rev=328';
 import {fieldBlocks,fieldVerge,createCampusSkyline,createPanoramaBinding,anchorPanorama} from './campus-skyline284.js?v=campus-284&rev=430';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
-import {OFFICE,CORRIDOR} from './classroom-layout.js?v=campus-334&rev=447';
+import {OFFICE,CORRIDOR} from './classroom-layout.js?v=campus-334&rev=448';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
-import {createDeskItem} from './game-actors.js?v=campus-334&rev=447';
-import {VEND_WELL,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-299&rev=429';
-export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-299&rev=429';
+import {createDeskItem} from './game-actors.js?v=campus-334&rev=448';
+import {FIELD_HALL_NOTICE,VEND_WELL,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-299&rev=448';
+export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-299&rev=448';
 
 // The reference has an OPEN sports ground, not desks standing on a green floor.
 // The track, platform and vending machines share their placement with the rules.
@@ -284,7 +285,7 @@ function receiveFieldSun(material,fill){
  material.customProgramCacheKey=()=>cacheKey+'-field-sun-'+fill;
 }
 
-export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width,length,includeBackground=true,includeSky=true,finishes={},boardInk=null}={}){
+export function createPlaygroundRoom({hallPrint=null,parent=null,layout=PLAYGROUND_LAYOUT,width,length,includeBackground=true,includeSky=true,finishes={},boardInk=null}={}){
  if(width!==undefined||length!==undefined)layout=createPlaygroundLayout({width,length});
  const group=new T.Group();group.name='playground70-independent-outdoor';if(parent)parent.add(group);
  const geometries=new Set(),materials=new Set(),textures=new Set(),batches=new Map(),referenceObjects=[];
@@ -621,6 +622,26 @@ export function createPlaygroundRoom({parent=null,layout=PLAYGROUND_LAYOUT,width
   const paired=notice.id.startsWith('playground-vending-notice-');
   const poster=notice.id==='playground-supply-cover'?stationPrint:paired?rules:colors[i];
   uprightBoard(notice,poster,paired);
+ }
+ // Lift end of the 1F corridor (09:36). Low blue channels, two capped
+ // legs, no canopy or lamp. The paper faces the aisle, not the field.
+ {
+  const {x,z,width:w,height:h,bottom,depth:d,legInset}=FIELD_HALL_NOTICE;
+  const y=bottom+h/2,rail=.055,edge=mat('#1171c2'),leg=mat('#c1c5c3');
+  satinColours.add(edge);satinColours.add(leg);
+  const paper=mat('#fff',{map:hallPrint||ownTexture(hallPrintTexture()),roughness:.96});
+  paper.name='field-hall-sports';
+  box(noticeBacking,[x-.012,y,z],[d-.03,h-.08,w-.08]);
+  for(const side of [-1,1]){
+   const foot=z+side*(w/2-legInset);
+   box(leg,[x,bottom/2,foot],[.08,bottom,.08]);
+   box(frame,[x,.038,foot],[.092,.076,.092]);
+   box(edge,[x,y,z+side*(w-rail)/2],[d,h-2*rail,rail]);
+   box(edge,[x,y+side*(h-rail)/2,z],[d,rail,w]);
+   box(blue,[x+d/2+.001,y+side*(h-rail*1.72)/2,z],[.004,.009,w-2*rail]);
+   box(amber,[x,bottom+h+.021,z+side*(w-rail)/2],[.088,.042,.068]);
+  }
+  hallPrintUV(panel(paper,[x+d/2-.013,y,z],w-2*rail,h-2*rail,Math.PI/2),'sports');
  }
  function wallPoster(material,p,width,height,yaw){
   const bottom=.34,top=1.99;

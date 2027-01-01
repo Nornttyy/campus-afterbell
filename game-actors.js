@@ -1,8 +1,8 @@
-import {createTongsGrip} from './tongs-grip441.js?v=campus-441&rev=447';
+import {createTongsGrip} from './tongs-grip441.js?v=campus-441&rev=448';
 import {fitHandItem,heldFingers} from './hand-sockets439.js?v=campus-439&rev=441';
 import {applyAnswer} from './answer-card439.js?v=campus-439&rev=447';
 import {isSupply, isStaining, SUPPLIES, SUPPLY_IDS} from './supply-list439.js?v=campus-439&rev=447';
-import {supplyModel, handSupply, supplyWaste, presentSupply} from './supply-models439.js?v=campus-439&rev=447';
+import {supplyModel, handSupply, supplyWaste, presentSupply} from './supply-models439.js?v=campus-439&rev=448';
 import {canisterModel} from './canister-models385.js?v=campus-385&rev=386';
 import {createStudentPenGrip} from './pen-grip352.js?v=campus-352&rev=444';
 import {isEnergy} from './workshop-items309.js?v=campus-309&rev=309';

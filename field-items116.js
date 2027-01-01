@@ -1,9 +1,10 @@
+import {lockedWaste} from './cleanup215.js?v=campus-337&rev=448';
 import {outdoorReward,TOOL_CHANCE,refillRoll} from './supply-list439.js?v=campus-439&rev=447';
 import {drawEnergy} from './workshop-items309.js?v=campus-309&rev=309';
-import {simulateLooseItems,distanceToItem} from './loose-rigid-body200.js?v=campus-334&rev=447';
-import {createSmokeProjectile} from './smoke-physics.js?v=campus-334&rev=447';
-import {actorEyePosition} from './classroom-layout.js?v=campus-334&rev=447';
-import {PLAYGROUND_LAYOUT,vendingPoint,CART} from './playground-layout70.js?v=campus-299&rev=429';
+import {simulateLooseItems,distanceToItem} from './loose-rigid-body200.js?v=campus-334&rev=448';
+import {createSmokeProjectile} from './smoke-physics.js?v=campus-334&rev=448';
+import {actorEyePosition} from './classroom-layout.js?v=campus-334&rev=448';
+import {PLAYGROUND_LAYOUT,vendingPoint,CART} from './playground-layout70.js?v=campus-299&rev=448';
 
 const foods=['snack','drink','burger','noodles','chips','gum'];
 export const COOLER=PLAYGROUND_LAYOUT.cooler;
@@ -83,7 +84,7 @@ function extent(item,map){
  if(map==='toilet'&&item.action==='plunger')return schoolPlunger;
  return item.action==='foodWaste'?(wasteFootprints[item.dish]||wasteFootprints.chips):(dishFootprints[item.action+'-'+item.dish]||footprints[item.action]||footprints.snack);}
 export function canPick(round,p,point){
- return p._drawnSlot==null&&canReach(round,p,point);
+ return p._drawnSlot==null&&!lockedWaste(round,point)&&canReach(round,p,point);
 }
 function canReach(round,p,point){
  if(p._shadow||!point||round.status!=='playing'||round.paused||p.id<0||round._restrained(p)||p.mapActivity)return false;

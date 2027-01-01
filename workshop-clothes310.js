@@ -1,5 +1,5 @@
 import {BufferGeometry,Color,DoubleSide,Float32BufferAttribute,MeshBasicMaterial,SkinnedMesh,Uint16BufferAttribute} from './vendor/three.module.js';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=447';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=448';
 
 // One additional draw per student. These are the GLB's bind coordinates,
 // not world-space attachments. Only the enabled workshop needs this mesh.

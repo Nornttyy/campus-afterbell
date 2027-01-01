@@ -1,9 +1,10 @@
-import {dormSwitch,switchLabel} from './dorm-switch439.js?v=campus-439&rev=446';
-import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=447';
-import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-337&rev=447';
-import {withinSeatReach,withinOfficeReach,OFFICE_CHAIRS,officeChairForDesk} from './classroom-layout.js?v=campus-334&rev=447';
-import {reachesSchoolDoor,reachesDormDoor} from './door-interaction54.js?v=campus-334&rev=447';
-import {withinPickupReach,coolerPoint,coolerLidPoint} from './field-items116.js?v=campus-337&rev=447';
+import {lockedWaste,lockedBin} from './cleanup215.js?v=campus-337&rev=448';
+import {dormSwitch,switchLabel} from './dorm-switch439.js?v=campus-439&rev=448';
+import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=448';
+import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-337&rev=448';
+import {withinSeatReach,withinOfficeReach,OFFICE_CHAIRS,officeChairForDesk} from './classroom-layout.js?v=campus-334&rev=448';
+import {reachesSchoolDoor,reachesDormDoor} from './door-interaction54.js?v=campus-334&rev=448';
+import {withinPickupReach,coolerPoint,coolerLidPoint} from './field-items116.js?v=campus-337&rev=448';
 
 function canSit(s,id){
  const seat=s.seats?.[id],p=s.player;
@@ -50,7 +51,10 @@ export function interactionIntent(s,target,key){
  }
  if(key==='E'){
   if(s.stage==='dismissal'||p.caught||p.computerActive||p.mapActivity||s.exam?.mode||['stunned','carried','bound'].includes(p.captivity))return null;
-  if(target?.kind==='ground-item'&&s.groundItems&&!withinPickupReach(p,s.map,s.groundItems.find(item=>item.id===target.id)))return null;
+  if(target?.kind==='ground-item'&&s.groundItems){
+   const item=s.groundItems.find(item=>item.id===target.id);
+   if(lockedWaste(s,item)||!withinPickupReach(p,s.map,item))return null;
+  }
  }
  if(target?.kind==='dorm-light'){
   const light=dormSwitch(target.id);
@@ -63,8 +67,11 @@ export function interactionIntent(s,target,key){
    if(p.broomHook!=null&&target.id!=='hook-'+p.broomHook||s.students?.some(o=>o.id!==p.id&&o.broomHook!=null&&target.id==='hook-'+o.broomHook))return null;
    return intent('setFixtureUse',[target.id],p.broomHook!=null?'放回物品':'拿起扫帚');
   }
-  if(key==='E'&&target?.kind==='clean-bin'&&s.cleanup.ready?.[Number(target.id.split('-').at(-1))]===false)return null;
-  if(target?.kind==='clean-bin'&&key==='E')return intent('setFixtureUse',[target.id],'获取物品',true);
+  if(target?.kind==='clean-bin'&&key==='E'){
+   const index=Number(target.id.split('-').at(-1));
+   if(lockedBin(s,index)||s.cleanup.ready?.[index]===false)return null;
+   return intent('setFixtureUse',[target.id],'获取物品',true);
+  }
   if(target?.kind==='clean-drawer'){
    // Send the desired state. Two players opening the same drawer must
    // never close it on one another when the second request arrives.

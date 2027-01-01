@@ -1,8 +1,8 @@
-import {heldBroomGeometry} from './held-tools439.js?v=campus-439&rev=447';
+import {heldBroomGeometry} from './held-tools439.js?v=campus-439&rev=448';
 import * as T from './vendor/three.module.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
-import {broomHooks,cleaningBins} from './cleanup215.js?v=campus-337&rev=447';
-import {broomFrame} from './map-activity-pose77.js?v=campus-334&rev=447';
+import {broomHooks,cleaningBins,lockedBin} from './cleanup215.js?v=campus-337&rev=448';
+import {broomFrame} from './map-activity-pose77.js?v=campus-334&rev=448';
 
 // Clone a posed inventory item, sharing its geometry and materials. Measure
 // once, in tray coordinates, before adding it to the moving drawer. The
@@ -180,7 +180,7 @@ export function createCleanupView(parent){
   const p=state.player,list=[];
   hooks.forEach((h,i)=>{if(h.tool.visible&&p.broomHook==null||p.broomHook===i)list.push({object:h.holder,kind:'clean-hook',id:'hook-'+i});});
   bins.forEach(({body},i)=>{
-   if(state.cleanup?.ready?.[i]!==false)list.push({object:body,kind:'clean-bin',id:'bin-'+i});
+   if(!lockedBin(state,i)&&state.cleanup?.ready?.[i]!==false)list.push({object:body,kind:'clean-bin',id:'bin-'+i});
   });
   return list;
  }
