@@ -19,7 +19,7 @@ import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus
 import {readControls,actionForCode,keyLabel,gestureKey} from './control-settings64.js?v=campus-249&rev=436';
 import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=452';
 import {interactionIntent,isCloseIntent} from './interaction-intent54.js?v=campus-334&rev=452';
-import {createSessionUI} from './session-ui.js?v=campus-334&rev=452';
+import {createSessionUI} from './session-ui.js?v=campus-334&rev=453';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createVisionEffects} from './vision-effects.js?v=campus-111&rev=337';
