@@ -27,7 +27,14 @@ export function restoreOfficeBoardGrain(board){
  const source=board?.userData.fullGrain;
  if(!source)return;
  delete board.userData.fullGrain;
- new T.ImageLoader().load(source,image=>{board.image=image;board.needsUpdate=true;},undefined,()=>{board.userData.fullGrain=source;});
+ new T.ImageLoader().load(source,image=>{
+  // The 512px entry print can already be resident in immutable WebGL2
+  // storage. Release that allocation before uploading the larger image.
+  // The material keeps the same Texture, sampling settings and UVs.
+  if(board.image?.width!==image.width||board.image?.height!==image.height)board.dispose();
+  board.image=image;
+  board.needsUpdate=true;
+ },undefined,()=>{board.userData.fullGrain=source;});
 }
 
 export function surfaceHeight(source,assets,repeatX=1,repeatY=1){
