@@ -1,5 +1,5 @@
-import {actorEyeHeight,actorEyePosition} from './classroom-layout.js?v=campus-334&rev=454';
-import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=424';
+import {actorEyeHeight,actorEyePosition} from './classroom-layout.js?v=campus-334&rev=456';
+import {diningPlanForSeats,HOTPOT_TABLE_HEIGHT} from './hotpot-layout70.js?v=campus-298&rev=424';
 export const HOTPOT_RECIPES=Object.freeze({beef:3,cabbage:3,meatball:2,lotus:3,luncheon:1,shiitake:3});
 export const COOK_SECONDS=10;
 const dishes=Object.keys(HOTPOT_RECIPES);
@@ -13,6 +13,11 @@ function inReach(round,actor,pot){
 // Taking food still requires aiming into the opening. K 00:14.89 shows
 // the pour cue with the reticle on the near metal wall below the stock.
 export const POT_MOUTH={height:1.15,radius:.73,reach:2.55};
+export const STOCK_LEVEL=.214;
+// The open rim is the interaction target. Splashes start at the liquid.
+function splash(round,pot,studentId,x,z,poured){
+ round._events.push({type:'hotpot-splash',studentId,potId:pot.id,x,y:HOTPOT_TABLE_HEIGHT+STOCK_LEVEL,z,poured});
+}
 // Outer profile of the spun bowl, measured from its rim. The selector
 // and the host use the same tapered sections, including the smaller tables.
 export const POUR_PROFILE=Object.freeze([
@@ -64,6 +69,13 @@ export function pourPlate(round,actor,slot,pot){
  const count=HOTPOT_RECIPES[slot.dish];
  if(!pot||!count||pot.pieces.length+count>48)return false;
  for(let i=0;i<count;i++)pot.pieces.push({id:pot.nextPiece++,dish:slot.dish,readyAt:round.elapsed+COOK_SECONDS});
+ if(actor){
+  // A plate tips towards the near side. Airborne food instead uses its
+  // actual crossing point and emits a single impact in catchIngredient.
+  const x=actor.x-pot.x,z=actor.z-pot.z;
+  const fraction=.38*POT_MOUTH.radius*(pot.centreScale??1)/Math.max(.01,Math.hypot(x,z));
+  splash(round,pot,actor.id,pot.x+x*fraction,pot.z+z*fraction,true);
+ }
  return true;
 }
 // The reticle supplies a launch direction, never a client-selected destination.
@@ -91,7 +103,7 @@ export function catchIngredient(round,item,x,z){
   if(pot.pieces.length>=48)return false;
   pot.pieces.push({id:pot.nextPiece++,dish:item.dish,readyAt:round.elapsed});
  }else if(!pourPlate(round,null,item,pot))return false;
- round._events.push({type:'hotpot-splash',studentId:item.ownerId,potId:pot.id,x,y:POT_MOUTH.height,z});
+ splash(round,pot,item.ownerId,x,z,false);
  return true;
 }
 

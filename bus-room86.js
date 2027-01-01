@@ -1,6 +1,7 @@
+import {streamedMap} from './streamed-map456.js?v=campus-456&rev=456';
 import {hallPrintUV} from './hall-signs448.js?v=campus-448&rev=450';
-import {mountBell} from './bell-hardware439.js?v=campus-439&rev=454';
-import {BELL_FACE,startBellPosition} from './start-bell431.js?v=campus-431&rev=454';
+import {mountBell} from './bell-hardware439.js?v=campus-439&rev=456';
+import {BELL_FACE,startBellPosition} from './start-bell431.js?v=campus-431&rev=456';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 // Ground-floor excursion stop. The driver's partition, stair opening and each
 // seat originate from the same measurements used by both room authorities.
@@ -15,7 +16,7 @@ import {BUS,coachWindowBays,COACH_STORAGE,COACH_PANEL,coachPanelPose,coachStorag
 import {coachFoot,coachPostOffset,coachLockerShell,coachLinerCenter,seatPads,stationGlazing,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-299&rev=454';
 import {paintCityBays,paintFoliage} from './excursion-city93.js?v=campus-296&rev=430';
 import {wallRuns} from './wall-finish190.js?v=campus-296&rev=450';
-import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=454';
+import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=456';
 
 // Adjacent lockers share a single framed panel on the aisle side. Keep their
 // seat IDs, moving drawers and collision volumes independent.
@@ -95,7 +96,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
    return shape(geometry,material,x,y,z);
   }
   const wall=(x,y,z,w,h,d)=>tiledSlab(plaster,x,y,z,w,h,d,1.05);
-  function art(name){const tex=new T.TextureLoader().load(new URL('./assets/posters/'+name,import.meta.url).href,t=>{if(disposed)t.dispose();});tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;ownedTextures.push(tex);return tex;}
+  function art(name){const tex=streamedMap(name.replace('190.webp',''),new URL('./assets/posters/'+name,import.meta.url).href);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;ownedTextures.push(tex);return tex;}
   const fabric={map:finishes.upholstery||null,vertexColors:true};
   const felt=C(finishes.upholstery?'#ffbcac':'#bb5129',.74,fabric);
   const cushionTop=C(finishes.upholstery?'#f2d2b0':'#bc652c',.75,fabric);
@@ -959,15 +960,15 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
      #endif
      float aisle=1.-smoothstep(.42,2.47,across);
      if(height<1.){
-      reflectedLight.indirectDiffuse*=mix(vec3(.815,.849,.865),vec3(.924,.905,.858),aisle);
+      reflectedLight.indirectDiffuse*=mix(vec3(.76,.758,.763),vec3(.97,.895,.793),aisle);
       // Let the window highlights taper off before the sun
       // desaturates the rubber. Preserve the dark mounting points.
-      reflectedLight.directDiffuse*=vec3(1.035,.952,.862);
+      reflectedLight.directDiffuse*=vec3(1.062,1.009,.897);
       #ifdef USE_AOMAP
        // The floor AO already masks the sky. Return a little light
        // from the pale sidewall under the pan, away from the steel foot.
        float footwell=smoothstep(.01,.19,ambientOcclusion)*(1.-smoothstep(.23,.78,ambientOcclusion));
-       reflectedLight.indirectDiffuse*=1.+footwell*vec3(.73,.68,.58);
+       reflectedLight.indirectDiffuse*=1.+footwell*vec3(.69,.595,.545);
       #endif
       // The rubber picks up a broad reflection of the end windows when
       // looking down the aisle. Keep the contact shadow underneath the seats.
@@ -976,7 +977,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
       vec3 aperture=vec3(reflected.x<0. ? ${(min+.076).toFixed(3)} : ${crest.toFixed(3)},2.354,${midZ.toFixed(3)});
       float through=smoothstep(.70,.954,dot(reflected,normalize(aperture-vCoachPoint)));
       float edge=1.-smoothstep(.24,.86,abs(eye.y));
-      reflectedLight.indirectSpecular+=reflectedLight.indirectDiffuse*vec3(.375,.38,.41)*through*edge*aisle;
+      reflectedLight.indirectSpecular+=reflectedLight.indirectDiffuse*vec3(.251,.252,.236)*through*edge*aisle;
      }else{
       // Yellow side panels warm the shaded rubber along the rail.
       float railReturn=smoothstep(1.47,2.48,across);
@@ -991,7 +992,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
      // with cooler daylight at the rim and occlusion behind the coves.
      float rim=smoothstep(.32,2.21,across);
      float lining=smoothstep(1.20,1.72,across)*(1.-smoothstep(1.72,2.12,across));
-     reflectedLight.indirectDiffuse*=mix(vec3(.863,.956,1.14),vec3(.619,.764,.895),rim)
+     reflectedLight.indirectDiffuse*=mix(vec3(.826,.929,1.146),vec3(.612,.746,.891),rim)
       +vec3(.09,.11,.17)*lining;
      reflectedLight.indirectDiffuse*=1.-.27*smoothstep(1.75,2.12,across);
      `:material===riser||material===rearRiser?`

@@ -1,5 +1,5 @@
 import {BUS_DECK_SLABS,coachDoorVolumes,busDoorState} from './bus-layout86.js?v=campus-299&rev=454';
-import {mapBounds,DESKS,enclosureVolumes,lecternForMap,officeSolidsForMap,floorTiles,floorHeight,actorEyePosition,mapKind} from './classroom-layout.js?v=campus-334&rev=454';
+import {mapBounds,DESKS,enclosureVolumes,lecternForMap,officeSolidsForMap,floorTiles,floorHeight,actorEyePosition,mapKind} from './classroom-layout.js?v=campus-334&rev=456';
 const R=.075,GRAVITY=9.8;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const colliderCache=new Map();
@@ -130,12 +130,18 @@ export function smokeBounds(s,layout){
    if(z<=minZ&&front>minZ){front=minZ;clipped=true;}
   }
  }
+ // Both sides of the same deck slab separate the two sightlines.
+ // Do not cap an open flight of stairs.
+ let bottom;
  if(bus)for(const slab of BUS_DECK_SLABS){
-  if(x>=slab.minX&&x<=slab.maxX&&z>=slab.minZ&&z<=slab.maxZ&&y<slab.minY){
-   top=slab.minY;clipped=true;break;
-  }
+  if(x<slab.minX||x>slab.maxX||z<slab.minZ||z>slab.maxZ)continue;
+  if(y<slab.minY)top=slab.minY;
+  else if(y>=slab.maxY)bottom=slab.maxY;
+  else continue;
+  clipped=true;break;
  }
  const clip=clipped?[left,right,back,front,top]:null;
+ if(bottom!==undefined)clip.push(bottom);
  clipCache.set(s,{walls:layout.walls,key:doorKey,x,y,z,clip});
  return clip;
 }
@@ -154,7 +160,7 @@ export function smokeBlocks(s,a,b,layout,spatial=false){
    lo=Math.max(lo,Math.min(l,h));hi=Math.min(hi,Math.max(l,h));return lo<=hi;
   };
   if(!trim(a.x,x,clip[0],clip[1])||!trim(a.z,z,clip[2],clip[3]))return false;
-  if(Number.isFinite(a.y)&&Number.isFinite(b.y)&&!trim(a.y,b.y-a.y,-Infinity,clip[4]))return false;
+  if(Number.isFinite(a.y)&&Number.isFinite(b.y)&&!trim(a.y,b.y-a.y,clip[5]??-Infinity,clip[4]))return false;
  }
  t=clamp(t,lo,hi);
  return (dx-t*x)**2+(dy-t*y)**2+(dz-t*z)**2<s.radius**2;

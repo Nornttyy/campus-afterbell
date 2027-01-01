@@ -1,3 +1,4 @@
+import {streamedMap} from './streamed-map456.js?v=campus-456&rev=456';
 import * as T from './vendor/three.module.js';
 
 const wrappers = {
@@ -10,7 +11,7 @@ const templates = new Map(), materials = new Map(), rewrapped = new WeakMap();
 function ink(kind){
   if(materials.has(kind))return materials.get(kind);
   const url=new URL('./assets/packets111/'+kind+'.webp',import.meta.url);
-  const map=typeof document==='undefined'?null:new T.TextureLoader().load(url.href);
+  const map=typeof document==='undefined'?null:streamedMap(kind,url.href);
   if(map)map.colorSpace=T.SRGBColorSpace;
   const surface=new T.MeshStandardMaterial({map,color:map?0xffffff:wrappers[kind].edge,roughness:.96,metalness:0});
   materials.set(kind,surface);

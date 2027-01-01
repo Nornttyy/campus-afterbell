@@ -1,3 +1,4 @@
+import {streamedMap} from './streamed-map456.js?v=campus-456&rev=456';
 import {hallPrintTexture,hallPrintUV} from './hall-signs448.js?v=campus-448&rev=450';
 import {circuits} from './dorm-lighting439.js?v=campus-439&rev=454';
 import {DORM_SWITCHES} from './dorm-switch439.js?v=campus-439&rev=454';
@@ -504,7 +505,7 @@ export function createDormRoom({hallPrint=null,schoolPrint=null,parent,box,round
  // the drinking fountain. The opposite wall carries the tutorial.
  const waterZ=(DORM_FOUNTAIN[0].minZ+DORM_FOUNTAIN[0].maxZ)/2;
  for(const [index,key] of ['dormclean','dormday'].entries()){
-  const map=typeof Image==='undefined'?new T.Texture():new T.TextureLoader().load(new URL('./assets/posters/'+key+'190.webp',import.meta.url).href);
+  const map=streamedMap(key,new URL('./assets/posters/'+key+'190.webp',import.meta.url).href);
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;textures.add(map);
   const sheet=render(own(new T.PlaneGeometry(.85,1.275)),hallReturn(material('#fff',{map,roughness:.96})),[HALL.maxX-.008,2.04,waterZ-.99+index*.99],fixed,[0,-Math.PI/2,0]);
   sheet.name='dorm-hall-print-'+index;sheet.castShadow=false;

@@ -50,12 +50,13 @@ export function placeCampusSun(map,sun,track){
   sun.target.position.set(track.cx,0,track.cz);
   Object.assign(camera,{left:-56,right:56,top:56,bottom:-56,far:160});
  }else if(map==='bus'){
-  // Shallow diagonal across the side windows, aimed between the decks.
-  sun.position.set(-3.8,28.65,-40.5);
+  // Keep the diagonal shallow in plan. In elevation the centre-aisle
+  // ray must pass above the inner locker and below the window seal.
+  sun.position.set(-2.21,29.1,-40.5);
   sun.target.position.set(3,1,-9);
   // Enclose the apron, both decks and the G lift at the far end.
   // Spend the remaining texels on narrow uprights and locker shadows.
-  Object.assign(camera,{left:-15,right:15,top:18.8,bottom:-9.1,far:87});
+  Object.assign(camera,{left:-15,right:15,top:18.8,bottom:-10.5,far:87});
  }else{
   sun.target.position.set(0,.65,-2);
   if(map==='classroom'){
@@ -67,7 +68,7 @@ export function placeCampusSun(map,sun,track){
    // The high windows look straight through the break between the two banks.
    // Clear the end screen and centre the light on the transverse walk.
    sun.position.set(-17,10.96,-1.626);
-  }else if(map==='tiered')sun.position.set(-17,8.42,2.64);
+  }else if(map==='tiered')sun.position.set(-17,9.15,2.64);
   else sun.position.set(-17,7.4,.4);
   if(map==='classroom'){
    // Fit the hall and office too. No larger shadow atlas on phones.

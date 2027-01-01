@@ -1,11 +1,11 @@
 import {hallPrintUV} from './hall-signs448.js?v=campus-448&rev=450';
-import {POT_MOUTH,POUR_PROFILE} from './hotpot-rules94.js?v=campus-334&rev=454';
+import {POT_MOUTH,POUR_PROFILE,STOCK_LEVEL} from './hotpot-rules94.js?v=campus-334&rev=456';
 import {hotpotFood,setDish} from './hotpot-food94.js?v=campus-94&rev=206';
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 
-import {CORRIDOR,ROLE_LOCKER} from './classroom-layout.js?v=campus-334&rev=454';
-import {diningPlanForSeats,HOTPOT_BRACE,diningBrace} from './hotpot-layout70.js?v=campus-298&rev=424';
+import {CORRIDOR,ROLE_LOCKER} from './classroom-layout.js?v=campus-334&rev=456';
+import {diningPlanForSeats,HOTPOT_BRACE,diningBrace,HOTPOT_TABLE_HEIGHT} from './hotpot-layout70.js?v=campus-298&rev=424';
 export {HOTPOT_TABLE_SIZE,HOTPOT_TABLE_HEIGHT,HOTPOT_TABLES,HOTPOT_SEATS,HOTPOT_SCREENS,HOTPOT_SOLIDS} from './hotpot-layout70.js?v=campus-298&rev=424';
 // Trace each joinery section around the cut corners. The top's UVs are
 // distances from its centre in metres. Uprights carry the grain lengthwise.
@@ -152,7 +152,7 @@ export function createHotpotRoom({daylight,parent,box,mat,texture,bakeStatic,fin
  });
  spun.colorSpace=T.NoColorSpace;spun.wrapT=T.RepeatWrapping;ownedTextures.add(spun);
  const potSteel=material('#afa7a1',{map:spun,roughnessMap:spun,metalness:.65,roughness:.34,vertexColors:true}),silver=material('#c6bfbc',{metalness:.68,roughness:.29});
- const broth=material(finishes.broth?'#bc5875':'#860712',{map:finishes.broth||null,roughness:.36,metalness:0});
+ const broth=material(finishes.broth?'#a8405a':'#760510',{map:finishes.broth||null,roughness:.46,metalness:0});
  // The slab's upper UVs are in metres around its own centre, before batching.
  // The bowl base has a .55 m radius. Soften its shadow out past the flared rim.
  wood.defines={...wood.defines,USE_UV:1};
@@ -161,15 +161,15 @@ export function createHotpotRoom({daylight,parent,box,mat,texture,bakeStatic,fin
    float diningTop=smoothstep(.42,.94,dot(normal,viewMatrix[1].xyz));
    float potDistance=length(vUv);
    float potOcclusion=.13+.87*smoothstep(.55,1.09,potDistance);
-   vec3 returned=mix(vec3(.57,.43,.35),vec3(1.19,1.23,1.24)*potOcclusion,diningTop);
+   vec3 returned=mix(vec3(.57,.43,.35),vec3(1.135,1.159,1.14)*potOcclusion,diningTop);
    reflectedLight.indirectDiffuse*=returned;
    reflectedLight.directDiffuse*=returned;
   `);
  };
- wood.customProgramCacheKey=()=> 'dining-slab-contact290';
+ wood.customProgramCacheKey=()=> 'dining-slab-contact456';
  potSteel.userData.campusReflection=.93;
  silver.userData.campusReflection=1.06;
- broth.userData.campusReflection=.32;
+ broth.userData.campusReflection=.18;
  // The oil film changes the reflection at the edge of the red broth.
  if(finishes.broth){broth.bumpMap=finishes.broth;broth.bumpScale=.0014;}
  // A thin dark meniscus at the steel wall, leaving reflected light
@@ -180,11 +180,20 @@ export function createHotpotRoom({daylight,parent,box,mat,texture,bakeStatic,fin
   shader.uniforms.hotpotTime=soupTime;
   if(shader.fragmentShader)shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
    float wall=smoothstep(.425,.5,length(vUv-.5));
-   diffuseColor.rgb*=mix(vec3(1.24,.9,.84),vec3(.33,.23,.21),wall);`);
+   diffuseColor.rgb*=mix(vec3(1.08,.85,.78),vec3(.36,.25,.21),wall);`)
+   .replace('#include <aomap_fragment>',`#include <aomap_fragment>
+    // Suppress the broad white hotspot at the window reflection. The
+    // polished rim is separate and still catches the full highlight.
+    // Limit the peak of the sun glint, retaining the much smaller
+    // highlights from the oil and the warmer reflected room light.
+    vec3 glint=reflectedLight.directSpecular;
+    float peak=max(glint.r,max(glint.g,glint.b));
+    reflectedLight.directSpecular=glint*vec3(.20,.155,.12)/(1.+3.4*peak);
+    reflectedLight.indirectSpecular*=vec3(.66,.55,.49);`);
   shader.vertexShader='uniform float hotpotTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
    transformed.z += .0016 * sin(uv.x*19. + hotpotTime*1.5) * cos(uv.y*17. - hotpotTime);`);
  };
- broth.customProgramCacheKey=()=> 'hotpot-broth70';
+ broth.customProgramCacheKey=()=> 'hotpot-broth456';
  for(const m of [wood,pedestal,screenWood,screenLight,potSteel,silver,broth])daylight?.bind(m,'fixture');
  for(const m of [wood,pedestal,screenWood,screenLight])surfaceDetail(m,'polymer',.68);
  surfaceDetail(silver,'steel',1.05,.67);
@@ -233,8 +242,8 @@ export function createHotpotRoom({daylight,parent,box,mat,texture,bakeStatic,fin
   }
   const scale=t.centreScale;
   for(const geometry of [footGeo,neckGeo,capGeo])render(geometry,pedestal,[0,0,0],table).scale.set(scale,1,scale);
-  const pot=new T.Group();pot.name='hotpot-pot-'+t.id;pot.position.y=.875;pot.scale.set(scale,1,scale);table.add(pot);
-  render(bowlGeo,potSteel,[0,0,0],pot);render(rimGeo,silver,[0,.276,0],pot,[Math.PI/2,0,0]);const soup=render(soupGeo,broth,[0,.214,0],pot,[-Math.PI/2,0,0]);soup.userData.animated=true;
+  const pot=new T.Group();pot.name='hotpot-pot-'+t.id;pot.position.y=HOTPOT_TABLE_HEIGHT;pot.scale.set(scale,1,scale);table.add(pot);
+  render(bowlGeo,potSteel,[0,0,0],pot);render(rimGeo,silver,[0,.276,0],pot,[Math.PI/2,0,0]);const soup=render(soupGeo,broth,[0,STOCK_LEVEL,0],pot,[-Math.PI/2,0,0]);soup.userData.animated=true;
   const target=render(pickGeometry,pickMaterial,[t.x,POT_MOUTH.height,t.z],group,[-Math.PI/2,0,0]);target.scale.set(scale,scale,1);target.castShadow=target.receiveShadow=false;targets.push(target);
   const pour=render(hull,pickMaterial,[t.x,POT_MOUTH.height,t.z],group);
   pour.scale.set(scale,1,scale);pour.castShadow=pour.receiveShadow=false;pourTargets.push(pour);

@@ -27,24 +27,27 @@ export function createStaminaVision(renderer){
     // keeping a clear central window on every aspect ratio.
     vec2 p=2.*v-1.;
     vec2 p2=p*p;
-    float d=.5*(1.-sqrt(sqrt(dot(p2,p2)+.48*p2.x*p2.y)));
-    if(d>=.322)discard;
+    float d=.5*(1.-sqrt(sqrt(dot(p2,p2)+.36*p2.x*p2.y)));
+    if(d>=.352)discard;
     vec2 uv=(v-.5)*min(extent,vec2(2.35));
     float a=uv.x+.67*uv.y,b=uv.y-.79*uv.x;
     float drift=sin(9.*a+1.4*time+1.3*sin(8.*b-.9*time));
     float eddy=sin(15.*b-1.7*time+1.1*drift);
     // Moving toward the centre increases d. Both trains have negative
     // time phase, so the smaller trailing wake travels inwards too.
-    float front=d+.018*drift+.009*eddy;
+    // Break up the highlight into travelling ripples. Keep the
+    // underlying blue veil continuous where two fronts separate.
+    float flow=sin(5.8*a-6.4*b+1.2*time+.92*eddy);
+    float front=d+.027*drift+.015*eddy+.011*flow;
     float wave=cos(41.*front-4.6*time);
     float wake=cos(65.*(d+.01*drift-.008*eddy)-6.4*time);
-    float crest=smoothstep(.05,1.,wave)*(.64+.25*eddy);
-    float foam=crest*smoothstep(.36,1.,wake);
+    float crest=smoothstep(-.42,1.,wave)*(.52+.21*eddy+.21*flow);
+    float foam=crest*smoothstep(.16,1.,wake);
     float energy=crest+.24*smoothstep(.38,1.,wake);
-    float fade=1.-smoothstep(.012,.322,d);
-    vec3 tint=mix(vec3(.012,.56,.89),vec3(.015,.78,.965),smoothstep(-.03,.21,front));
-    vec3 color=mix(tint,vec3(.29,1.,1.),min(.86,.63*energy+.42*foam));
-    float opacity=fade*(.46+.24*energy+.04*drift);
+    float fade=1.-smoothstep(.035,.352,d);
+    vec3 tint=mix(vec3(.01,.54,.88),vec3(.008,.801,.99),smoothstep(-.07,.205,front));
+    vec3 color=mix(tint,vec3(.22,.97,1.),min(.84,.56*energy+.48*foam));
+    float opacity=fade*(.474+.198*energy+.039*drift);
     gl_FragColor=vec4(color,opacity*smoothstep(0.,.26,time));
    }`
  });
@@ -54,7 +57,7 @@ export function createStaminaVision(renderer){
  }
  return{
   render(snapshot,dt){
-   if(snapshot?.role==='student'&&snapshot.status==='playing'&&snapshot.player?.invisible&&!snapshot.flight){
+   if(snapshot?.role==='student'&&snapshot.status==='playing'&&snapshot.player?.invisible){
     intensity=0;
     const u=veil.uniforms;
     if(!snapshot.paused){
@@ -63,6 +66,8 @@ export function createStaminaVision(renderer){
      u.time.value+=Math.max(0,dt||0);
      if(u.time.value>20*Math.PI+1)u.time.value-=20*Math.PI;
     }
+    // Leave the drone feed clear while the player's wave keeps time.
+    if(snapshot.flight)return;
     renderer.getDrawingBufferSize(size);
     u.extent.value.copy(size).divideScalar(Math.max(1,Math.min(size.x,size.y)));
     draw(veil);return;

@@ -1,14 +1,14 @@
-import {facePrint439,loadSupplySurface} from './supply-models439.js?v=campus-439&rev=454';
+import {facePrint439,loadSupplySurface} from './supply-models439.js?v=campus-439&rev=456';
 import {finishCastSurface} from './cast-lighting409.js?v=campus-409&rev=409';
 import {shapeBody366} from './cast-body366.js?v=campus-366&rev=414';
 import {shapeHair366,PONYTAIL_START,fitPostTail} from './cast-hair366.js?v=campus-366&rev=443';
 import {castCavities} from './cast-cavities366.js?v=campus-366&rev=406';
 import {pupilProjection} from './eye-projection350.js?v=campus-350&rev=350';
 import {bindTeacherFace} from './workshop-teacher-face312.js?v=campus-312&rev=312';
-import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=454';
-import {bindWorkshopUniform} from './workshop-uniform309.js?v=campus-334&rev=454';
+import {bindWorkshopHead} from './workshop-head310.js?v=campus-310&rev=456';
+import {bindWorkshopUniform} from './workshop-uniform309.js?v=campus-334&rev=456';
 import {BufferAttribute,Color,MathUtils,Matrix4,Quaternion,Vector3,Vector4} from './vendor/three.module.js';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=454';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=456';
 
 // Fixed eye centers (x mirrored about the face, y, z) and student pupil
 // radii in authored head coordinates. Lenses are a separate opaque mesh.
