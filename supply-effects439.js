@@ -3,11 +3,11 @@ import {DORM_ROOMS,DORM_ROOM_BOUNDS} from './dorm-layout70.js?v=campus-299&rev=4
 // Server-authoritative consumables, physical tools and short-lived status.
 // No Three.js, DOM, timers or input frames here. The lesson clock pauses with
 // the room and one desk item can be spent by only one participant.
-import {actorEyePosition,actorBodyVolume,segmentBox,CLASSROOM,blocked,mapKind,teachingRoomHeight} from './classroom-layout.js?v=campus-334&rev=446';
-import {projectileVolumes} from './smoke-physics.js?v=campus-334&rev=446';
-import {QUESTION_COUNT} from './upper-floors85.js?v=campus-296&rev=445';
-import {EFFECT_TIME,SMALL_SCALE,CLAW_USES,MAX_DART_RANGE,isStaining,isVial} from './supply-list439.js?v=campus-439&rev=445';
-import {launchDrone,canLaunch,stopDrone,advanceDrones,flightSnapshot} from './rescue-drone439.js?v=campus-439&rev=446';
+import {actorEyePosition,actorBodyVolume,segmentBox,CLASSROOM,blocked,mapKind,teachingRoomHeight} from './classroom-layout.js?v=campus-334&rev=447';
+import {projectileVolumes} from './smoke-physics.js?v=campus-334&rev=447';
+import {QUESTION_COUNT} from './upper-floors85.js?v=campus-296&rev=447';
+import {EFFECT_TIME,SMALL_SCALE,CLAW_USES,MAX_DART_RANGE,isStaining,isVial} from './supply-list439.js?v=campus-439&rev=447';
+import {launchDrone,canLaunch,stopDrone,advanceDrones,flightSnapshot} from './rescue-drone439.js?v=campus-439&rev=447';
 
 const eps=1e-8;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);

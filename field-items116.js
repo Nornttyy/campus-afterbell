@@ -1,8 +1,8 @@
-import {outdoorReward,TOOL_CHANCE} from './supply-list439.js?v=campus-439&rev=445';
+import {outdoorReward,TOOL_CHANCE,refillRoll} from './supply-list439.js?v=campus-439&rev=447';
 import {drawEnergy} from './workshop-items309.js?v=campus-309&rev=309';
-import {simulateLooseItems,distanceToItem} from './loose-rigid-body200.js?v=campus-334&rev=446';
-import {createSmokeProjectile} from './smoke-physics.js?v=campus-334&rev=446';
-import {actorEyePosition} from './classroom-layout.js?v=campus-334&rev=446';
+import {simulateLooseItems,distanceToItem} from './loose-rigid-body200.js?v=campus-334&rev=447';
+import {createSmokeProjectile} from './smoke-physics.js?v=campus-334&rev=447';
+import {actorEyePosition} from './classroom-layout.js?v=campus-334&rev=447';
 import {PLAYGROUND_LAYOUT,vendingPoint,CART} from './playground-layout70.js?v=campus-299&rev=429';
 
 const foods=['snack','drink','burger','noodles','chips','gum'];
@@ -33,8 +33,9 @@ export function coolerLidPoint(id,open,p){
  const reach=Math.min(2*CART.half,Math.max(0,(along-CART.half)/Math.cos(tilt)));
  return cartPoint(cart,s*(CART.half+reach*Math.cos(tilt)),CART.rim+CART.lid/2-reach*Math.sin(tilt),0);
 }
-export function nextSnack(round,occupied){
- const roll=round._random(),supply=outdoorReward(roll,occupied);
+export function nextSnack(round,occupied,source){
+ const draw=round._random(),roll=source?refillRoll(round,source,draw):draw;
+ const supply=outdoorReward(roll,occupied);
  if(supply)return supply;
  const r=(roll-TOOL_CHANCE)/(1-TOOL_CHANCE);
  const banana=.09/.95;
@@ -179,7 +180,7 @@ export function dropLoose(round){
 export function advanceLoose(round,dt){
  if(round.map==='playground')for(const [i,slot] of round.coolerSlots.entries())if(!slot.action&&round._sessionElapsed>=slot.readyAt){
   if(round.workshop==='curse'&&i%3===2){slot.action=drawEnergy(round);continue;}
-  const base=i-i%3,occupied=round.coolerSlots.slice(base,base+3).map(s=>s.action),result=nextSnack(round,occupied);
+  const base=i-i%3,occupied=round.coolerSlots.slice(base,base+3).map(s=>s.action),result=nextSnack(round,occupied,PLAYGROUND_LAYOUT.coolers[base/3]);
   const choices=foods.filter(k=>!occupied.includes(k));
   slot.action=occupied.includes(result)?choices[Math.floor(round._random()*choices.length)]:result;
  }

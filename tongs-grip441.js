@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js';
 import {leverFits} from './tongs-fit441.js?v=campus-441&rev=441';
-import {shaftMount,SHAFT_RADIUS} from './held-tools439.js?v=campus-439&rev=446';
-import {TONG_HANDLE,clawSight} from './supply-models439.js?v=campus-439&rev=446';
+import {shaftMount,SHAFT_RADIUS} from './held-tools439.js?v=campus-439&rev=447';
+import {TONG_HANDLE,clawSight} from './supply-models439.js?v=campus-439&rev=447';
 
 // Keep the 317 palms at their normal scale. The open and shut positions
 // share one pivot, and each wrist is rigidly attached to its own red handle.

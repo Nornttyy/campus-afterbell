@@ -1,4 +1,4 @@
-import {cleaningReward,cleaningFoodStart} from './supply-list439.js?v=campus-439&rev=445';
+import {cleaningReward,cleaningFoodStart,refillRoll} from './supply-list439.js?v=campus-439&rev=447';
 import {GROUND_ITEM_ANCHOR} from './ground-item-size191.js?v=campus-274&rev=274';
 // Board 01, 01:30 and 03:20–03:25. Two hooks under each bank of windows.
 // The same normal locates the rack, its front and the return interaction.
@@ -146,7 +146,8 @@ export function finishCleaning(round,p,id,point){
  // Among the ordinary finds keep the one-in-four drink chance. A new packet should be visibly
  // different from the wrapper that was just removed at the same position.
  const packets=bin?wrappers:wrappers.filter(kind=>kind!==point.dish);
- const roll=round._random(),supply=cleaningReward(bin,roll);
+ // A cleaner's successful searches share a streak, independent of the bots.
+ const roll=refillRoll(round,p,round._random()),supply=cleaningReward(bin,roll);
  const left=cleaningFoodStart(bin),other=(roll-left)/(1-left);
  const reward=supply||(other<.25?'drink':packets[Math.floor((other-.25)/.75*packets.length)]);
  const find=bin?binFind(round,point,reward):floorItem(round,point,reward);
