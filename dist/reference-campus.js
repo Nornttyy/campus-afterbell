@@ -17,7 +17,7 @@ import {createCampusWallProps} from './campus-wall-props54.js?v=campus-334&rev=4
 import {buildDesktop55} from './computer-hardware55.js?v=campus-334&rev=454';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV} from './surface-materials.js?v=campus-270&rev=454';
 import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-290&rev=454';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=454';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=455';
 import {FIELD_LANDING,CLASS_TURN,turnedClass,hasWideCourtyard,hasLongHallWindow,HALL_WINDOW,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-334&rev=454';
 import {buildLiftCabin} from './lift-cabin376.js?v=campus-376&rev=454';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=449';
@@ -1123,9 +1123,9 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    for(const {x,z,u,v,top:h,bottom} of risers){
     const band=(y0,y1,ca,cb)=>quad(sides,[[u,y1,v],[x,y1,z],[x,y0,z],[u,y0,v]],[cb,cb,ca,ca]);
     const lip=h-.017,foot=bottom+Math.min(.07,(h-bottom)*.42);
-    band(lip,h,.546,.737);
-    band(foot,lip,.48,.574);
-    band(bottom,foot,.23,.48);
+    band(lip,h,.515,.737);
+    band(foot,lip,.36,.475);
+    band(bottom,foot,.16,.36);
    }
    const parts=[];
    for(const [data,finish,name] of [[top,floorMat,'treads'],[sides,riser,'risers']]){
