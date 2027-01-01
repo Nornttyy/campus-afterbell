@@ -1,31 +1,31 @@
-import {radarHud,supplyIntent,supplyStatusText} from './supply-hud439.js?v=campus-439&rev=445';
+import {radarHud,supplyIntent,supplyStatusText} from './supply-hud439.js?v=campus-439&rev=446';
 import {createSupplySound} from './supply-sound439.js?v=campus-439&rev=441';
 import {SUPPLY_LABELS, isSupply, SUPPLIES} from './supply-list439.js?v=campus-439&rev=445';
 import {createGestureWheel} from './gesture-wheel436.js?v=campus-436&rev=438';
 import {field,text,attribute} from './hud-write337.js?v=campus-337&rev=337';
-import {createWorkshopPicker} from './workshop-pick320.js?v=campus-320&rev=445';
-import {createWorkshopHUD} from './workshop-menu309.js?v=campus-312&rev=445';
+import {createWorkshopPicker} from './workshop-pick320.js?v=campus-320&rev=446';
+import {createWorkshopHUD} from './workshop-menu309.js?v=campus-312&rev=446';
 import {isEnergy,ENERGY_VALUES,ENERGY_LABELS} from './workshop-items309.js?v=campus-309&rev=309';
-import {resolveTeacherAppearance,activeTeacherSnapshot} from './teacher-roster304.js?v=campus-337&rev=445';
+import {resolveTeacherAppearance,activeTeacherSnapshot} from './teacher-roster304.js?v=campus-337&rev=446';
 import {COMPUTER_GAMES,computerControls} from './computer-rules55.js?v=campus-287&rev=390';
-import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-334&rev=445';
-import {campusFloor} from './classroom-layout.js?v=campus-334&rev=445';
-import {inElevator} from './elevator-session.js?v=campus-334&rev=445';
-import {createLiftSelection} from './lift-selection351.js?v=campus-351&rev=445';
-import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-299&rev=445';
+import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-334&rev=446';
+import {campusFloor} from './classroom-layout.js?v=campus-334&rev=446';
+import {inElevator} from './elevator-session.js?v=campus-334&rev=446';
+import {createLiftSelection} from './lift-selection351.js?v=campus-351&rev=446';
+import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-299&rev=446';
 import {dishLabels} from './hotpot-food94.js?v=campus-94&rev=206';
 import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus-271&rev=271';
 import {readControls,actionForCode,keyLabel,gestureKey} from './control-settings64.js?v=campus-249&rev=436';
-import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=445';
-import {interactionIntent,isCloseIntent} from './interaction-intent54.js?v=campus-334&rev=445';
-import {createSessionUI} from './session-ui.js?v=campus-334&rev=445';
+import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=446';
+import {interactionIntent,isCloseIntent} from './interaction-intent54.js?v=campus-334&rev=446';
+import {createSessionUI} from './session-ui.js?v=campus-334&rev=446';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createVisionEffects} from './vision-effects.js?v=campus-111&rev=337';
 
-import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-334&rev=445';
+import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-334&rev=446';
 import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
-import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-334&rev=445';
+import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-334&rev=446';
 const liftKey=target=>target?.kind==='lift'||target?.kind==='lift-confirm';
 const liftFloorLabel=map=>floorLabel(campusFloor(map))+' 层';
 function liftPrompt(s,target){
@@ -453,7 +453,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     }
     else if(s.exam?.mode==='paper')actionText=s.exam.hint!=null?'对准试卷 · 按住左键答第'+(s.exam.hint+1)+'题':s.exam.complete?'试卷已完成 · Q 放下红笔':'Q 放下红笔';
     else if(openIntent?.method==='setDoorUse'||closeIntent?.method==='setDoorUse'){
-      actionText=openIntent?.method==='setDoorUse'?'按住 E 开门（3 秒）':'按住 Q 关门（3 秒）';
+      actionText=openIntent?.method==='setDoorUse'?'按住 E 开门':'按住 Q 关门';
     }
     else if(closeLabel&&!openIntent)actionText='Q '+closeLabel;
     else if(target?.kind==='toilet-bowl'&&target.blocked&&!openIntent)actionText=s.toiletClogs[target.id]?'马桶堵塞':'正在冲水';

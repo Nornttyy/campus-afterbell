@@ -18,7 +18,7 @@ export function supplyIntent(s){
   if(s.flight){
     const aim=s.flight.target;
     if(aim?.close!=null)return {use:aim.close?null:aim.label,back:aim.close?aim.label:'退出',
-      text:'按住 '+(aim.close?'Q ':'E ')+aim.label+'（3 秒）'};
+      text:'按住 '+(aim.close?'Q ':'E ')+aim.label};
     return {use:aim?.label,back:'退出',text:aim?(aim.type==='rescue'||aim.type==='light'?'按住 ':'')+'E '+aim.label:''};
   }
   if(p.clampedBy!=null)return {back:'挣脱',text:'Q 挣脱'};
