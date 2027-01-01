@@ -1,4 +1,4 @@
-import {validSupplyArgs} from './supply-list439.js?v=campus-439&rev=445';
+import {validSupplyArgs} from './supply-list439.js?v=campus-439&rev=447';
 import {validGestureArgs} from './gesture-rules436.js?v=campus-436&rev=438';
 const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 export function validCommand(command){

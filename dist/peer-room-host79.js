@@ -1,6 +1,6 @@
-import {CampusRoom,RoomError} from './room-simulation.js?v=campus-337&rev=446';
+import {CampusRoom,RoomError} from './room-simulation.js?v=campus-337&rev=447';
 import {diffNetworkState} from './network-state65.js?v=campus-83';
-import {validCommand,validVoice} from './room-validation79.js?v=campus-83&rev=445';
+import {validCommand,validVoice} from './room-validation79.js?v=campus-83&rev=447';
 
 // One authoritative simulation per host. Transport identities are assigned by
 // the data connection, never by fields inside a guest's packet.

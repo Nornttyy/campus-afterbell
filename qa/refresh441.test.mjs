@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import {ClassroomRound} from '../dist/classroom-rules.js';
 import {advanceLoose,nextSnack} from '../dist/field-items116.js';
 import {advancePoolStock} from '../dist/pool-stock.js';
-import {cleaningReward,mealAt,TOOL_CHANCE} from '../dist/supply-list439.js';
+import {cleaningReward,mealAt,TOOL_CHANCE,TOOL_GUARANTEE} from '../dist/supply-list439.js';
 
 const basic=['phone','smoke','flash','ink'];
 const gadgets=['invisibility','shrink','blowpipe','drone','tongs'];
 const indoor=[...gadgets,'fakeBell'],all=[...basic,...indoor];
 const full=['classroom','night','tiered','hotpot','exam','bus'];
 const samples=10000;
-test('one 10% gate per mixed refill, followed by one uniform draw from eligible tools',()=>{
+test('before a guarantee the mixed refill gate is 10%, with a uniform draw from eligible tools',()=>{
   assert.equal(TOOL_CHANCE,.1);
   for(const map of [...full,'toilet','dorm','cleanup','computer']){
     const r=new ClassroomRound({map,seed:73});
@@ -86,14 +86,19 @@ test('pool opportunities respect the tool cap and exclude the upper boundary',()
 });
 test('the buffet preserves the opening circuit and rolls one shared item per slot and lap',()=>{
   let n=0;const seen=new Set();
-  for(let i=0;i<10;i++){
-    assert.ok(!all.includes(mealAt(i,0)));
-    for(let lap=1;lap<=5000;lap++){
+  for(let i=0;i<10;i++)assert.ok(!all.includes(mealAt(i,0)));
+  // The last position of each five-place belt wraps first.
+  for(const start of [0,5]){
+    let misses=0;
+    for(let lap=1;lap<=5000;lap++)for(let i=start+4;i>=start;i--){
       const item=mealAt(i,lap);
       assert.equal(mealAt(i,lap),item);
-      if(all.includes(item)){n++;seen.add(item);}
+      if(all.includes(item)){n++;seen.add(item);misses=0;}
+      else assert.ok(++misses<TOOL_GUARANTEE,'belt '+start+' lap '+lap);
     }
   }
-  assert.ok(Math.abs(n/50000-.10)<.005,String(n));
+  // The rate now includes the forced last draw of the truncated wait.
+  const effective=TOOL_CHANCE/(1-(1-TOOL_CHANCE)**TOOL_GUARANTEE);
+  assert.ok(Math.abs(n/50000-effective)<.005,String(n));
   assert.deepEqual(seen,new Set(all));
 });

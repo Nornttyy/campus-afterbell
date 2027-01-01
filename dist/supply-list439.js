@@ -36,6 +36,25 @@ export const GADGETS = Object.freeze(['invisibility','shrink','blowpipe','drone'
 // A single draw partitions the unit interval. A miss must only yield
 // food, never a second opportunity to roll an older gadget.
 export const TOOL_CHANCE=.10;
+export const TOOL_GUARANTEE=15;
+
+// Reuse the original die. On a guaranteed drop, map its food interval
+// uniformly onto the tool interval without consuming an extra random draw.
+function guaranteedRoll(roll){
+  return roll<TOOL_CHANCE?roll:(roll-TOOL_CHANCE)/(1-TOOL_CHANCE)*TOOL_CHANCE;
+}
+// Called once per actual mixed refill. The source is the physical drawer,
+// cart, machine or other stock owner, shared by every client of this round.
+export function refillRoll(round,source,roll){
+  const streaks=round._toolMisses;
+  const count=(streaks.get(source)||0)+1;
+  if(roll<TOOL_CHANCE||count>=TOOL_GUARANTEE){
+    streaks.delete(source);
+    return guaranteedRoll(roll);
+  }
+  streaks.set(source,count);
+  return roll;
+}
 export const DRAWER_TOOLS=Object.freeze(['phone','smoke','flash','ink']);
 const indoor=[...GADGETS,'fakeBell'];
 const fullGear=[...DRAWER_TOOLS,...indoor];
@@ -45,6 +64,7 @@ const shelf={
   classroom:fullGear,night:fullGear,tiered:fullGear,hotpot:fullGear,exam:fullGear,bus:fullGear,
   dorm:indoor,toilet:indoor,cleanup:DRAWER_TOOLS
 };
+export const hasDrawerTools=map=>!!shelf[map]?.length;
 const foodRefills={classroom:.018,night:.019,tiered:.020,cleanup:.028};
 function toolAt(roll,pool,pick=roll/TOOL_CHANCE){
   if(roll>=TOOL_CHANCE||!pool?.length)return null;
@@ -96,12 +116,32 @@ function picker(weights){
   };
 }
 const beltPick=picker(buffetWeight),labPick=picker(computerWeight);
-export function mealAt(id,lap) {
-  if(!lap)return initial[id];
+function mealRoll(id,lap){
   let hash=(Math.imul(lap,0x9e3779b9)+Math.imul(id+1,0x27d4eb2d))>>>0;
   hash=Math.imul(hash^(hash>>>16),0x7feb352d);
   hash=Math.imul(hash^(hash>>>15),0x846ca68b);
-  const roll=((hash^(hash>>>16))>>>0)/4294967296;
+  return ((hash^(hash>>>16))>>>0)/4294967296;
+}
+// Each belt wraps its five positions in descending order. Reconstruct the
+// run since the last natural hit, including the current miss. Each complete
+// group of 15 had a guaranteed tool. Reads and late joins never advance it.
+const beltSize=initial.length/2;
+function beltGuarantee(id,lap){
+  const slot=id%beltSize,base=id-slot,ordinal=lap*beltSize-slot;
+  if(ordinal<TOOL_GUARANTEE)return false;
+  let misses=1;
+  for(;misses<ordinal;misses++){
+    const prev=slot+misses;
+    if(mealRoll(base+prev%beltSize,lap-Math.floor(prev/beltSize))<TOOL_CHANCE)break;
+  }
+  return misses%TOOL_GUARANTEE===0;
+}
+export function mealAt(id,lap) {
+  if(!lap)return initial[id];
+  if(!Number.isSafeInteger(lap)||lap<0)return null;
+  let roll=mealRoll(id,lap);
+  if(roll>=TOOL_CHANCE&&beltGuarantee(id,lap))
+    roll=guaranteedRoll(roll);
   return toolAt(roll,fullGear)??beltPick((roll-TOOL_CHANCE)/(1-TOOL_CHANCE));
 }
 export function earnLabReward(round,p,game,row=null) {

@@ -1,4 +1,4 @@
-import {isDrink} from './supply-list439.js?v=campus-439&rev=445';
+import {isDrink} from './supply-list439.js?v=campus-439&rev=447';
 import {Box3,Color,Matrix4,DodecahedronGeometry,DynamicDrawUsage,InstancedMesh,MeshLambertMaterial,Object3D,Vector3} from './vendor/three.module.js';
 
 // Only consumable food. A gum bubble, a plate being tipped into the pot,
