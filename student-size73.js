@@ -2,7 +2,7 @@ import {createDeskSkinSupport,deskRestSurface} from './desk-rest189.js?v=campus-
 import * as T from './vendor/three.module.js';
 import {TEXTBOOK,writingPageY} from './study-book58.js?v=campus-281&rev=412';
 import {STUDENT_PROPORTIONS} from './student-proportions73.js?v=campus-83';
-import {STANDING_SLEEVE_ANGLE} from './walking-arm-pose.js?v=campus-300&rev=406';
+import {STANDING_SLEEVE_ANGLE} from './walking-arm-pose.js?v=campus-300&rev=443';
 const V=()=>new T.Vector3(),Q=()=>new T.Quaternion();
 // Retarget the accepted pose to a shorter body. Keep the furniture and held
 // objects in physical units, and preserve the calibrated arm and palm/finger size.
@@ -38,6 +38,14 @@ const writingSupports={
  glasses: {reach:.187,socket:.036, elbow:-.19},
  ponytail:{reach:.14, socket:.015, elbow:-.34, back:.058, incline:.176, roll:.014, lift:.035}
 };
+// At full draw both wrists are behind the centre line at z = -.39 m.
+// Articulate the existing shoulder sockets; never scale an arm to reach.
+const postFits={
+ boy:{back:.059,swing:.91,width:.161,height:.856,z:-.422},
+ girl:{back:.025,swing:.97,width:.165,height:.882,z:-.428},
+ glasses:{back:.043,swing:.96,width:.164,height:.878,z:-.425},
+ ponytail:{back:.047,swing:.55,width:.164,height:.851,z:-.422}
+};
 const classroomDesk=deskRestSurface('classroom');
 export function createStudentSize(group,model,bones,variant){
  const factor=STUDENT_PROPORTIONS.height/STUDENT_PROPORTIONS.sourceHeight;
@@ -68,6 +76,9 @@ export function createStudentSize(group,model,bones,variant){
   return mount;
  });
  const armOffsets=armRoots.map(()=>V());let shouldersShifted=false;
+ const postJoints=cast?['Spine','Spine2',...['Left','Right'].flatMap(side=>['Shoulder','Arm','ForeArm','Hand']
+   .map(key=>side+key))].map(key=>({bone:bones[key],rotation:Q()})):[];
+ let returnTime=0,postZ=0,tailPost=null;
  const spread=V(),shoulderWorld=V(),basis=Q(),outAxis=V(),armParent=Q(),outTurn=Q();
  const sleeveClearance=cast ? {boy:.133,girl:.103,glasses:.131,ponytail:.184}[variant] : STANDING_SLEEVE_ANGLE[variant]??0;
  // Forward reach and ankle height at the sole, in local metres, for
@@ -75,6 +86,12 @@ export function createStudentSize(group,model,bones,variant){
  const toePivot={boy:[.164,.119],glasses:[.159,.098],girl:[.18,.131],ponytail:[.178,.11]}[variant];
  const palmReturn=cast?{boy:.020,girl:.022,glasses:.012,ponytail:.059}[variant]:0;
  function save(b){if(!saved.has(b))saved.set(b,b.quaternion.clone());}
+ function turnJoint(bone,axis,angle){
+  save(bone);
+  bone.parent.getWorldQuaternion(armParent);
+  outTurn.setFromAxisAngle(axis,angle);
+  bone.quaternion.premultiply(outTurn.multiply(armParent).premultiply(armParent.invert()));
+ }
  // One pose owns the hierarchy until apply() returns. Read the joint
  // matrices directly after synchronizing it. getWorldPosition() would
  // recompose the entire chain through the scene root on every sample.
@@ -140,14 +157,28 @@ export function createStudentSize(group,model,bones,variant){
  }
  return {
   restore(){for(const [b,q] of saved)b.quaternion.copy(q);saved.clear();bones.Spine.position.copy(spinePosition);model.scale.copy(sourceScale);model.position.copy(sourcePosition);armRoots.forEach((b,i)=>{b.scale.copy(armScales[i]);if(shouldersShifted)mounts[i].position.copy(armOffsets[i]);});shouldersShifted=false;},
-  apply({classroomDesk:ordinary=false,restDesk=null,freeHandDesk=null,cutStudy=false,seated,crawling,restraint,dt,reset,tableSupport=true,pairedHands=false,deskArms=false,schoolChair=false,emptyLeft=0,emptyRight=0,walking=false,heelLift=0,freeSwing=0,studyPose,writingTip,lookYaw=0}){
+  apply({post=0,wrap=0,tail=0,classroomDesk:ordinary=false,restDesk=null,freeHandDesk=null,cutStudy=false,seated,crawling,restraint,dt,reset,tableSupport=true,pairedHands=false,deskArms=false,schoolChair=false,emptyLeft=0,emptyRight=0,walking=false,heelLift=0,freeSwing=0,studyPose,writingTip,lookYaw=0}){
    // The seated clip changes immediately. Switch pelvis, shoulder mounts
    // and desk supports on the same frame as the new book or pen target.
    const seatCut=reset||(cast&&cutStudy);
    seatedBlend=seatCut?(seated?1:0):T.MathUtils.damp(seatedBlend,seated?1:0,10,dt);
-   for(const mesh of jacketMeshes)mesh.morphTargetInfluences[mesh.morphTargetDictionary.SeatedJacket]=seatedBlend;
    group.getWorldQuaternion(frame);
    local.copy(group.matrixWorld).invert();
+   // The ponytail can unfold as soon as the student leaves the timber.
+   // Releasing control alone does not move the pupil away from the post.
+   if(cast==='ponytail'&&restraint==='bound'){
+    (tailPost??=V()).set(0,0,-.39).applyMatrix4(group.matrixWorld);
+   }else if(tailPost){
+    const pole=tmpPosition.copy(tailPost).applyMatrix4(local);
+    const gap=Math.hypot(pole.x,pole.z+.35);
+    if(gap>=.30||restraint!=='free'||crawling||seated)tailPost=null;
+    else tail=1-T.MathUtils.smoothstep(gap,.16,.30);
+   }
+   for(const mesh of jacketMeshes){
+    const {SeatedJacket,PostTail}=mesh.morphTargetDictionary;
+    mesh.morphTargetInfluences[SeatedJacket]=seatedBlend;
+    if(PostTail!==undefined)mesh.morphTargetInfluences[PostTail]=tail;
+   }
    model.updateMatrixWorld(true);
    const resting=restDesk&&seated&&!crawling&&restraint==='free';
    const atChair=seated&&schoolChair&&!crawling&&restraint==='free';
@@ -175,7 +206,31 @@ export function createStudentSize(group,model,bones,variant){
    const seatBack=atChair&&!fit?(seatFit.seatBack??0):0;
    const seatForward=(seatFit.forward+(fit?.forward??0)-seatBack)*chairBlend;
    model.position.y+=(.063+hipLift)*chairBlend;
+   const postFit=post>0?postFits[variant]:null;
    model.position.z+=seatForward;
+   if(postFit){
+    // Set the hips and feet a little closer to the timber. Cancel the
+    // small bend at the upper spine so the head and neck stay upright.
+    model.position.z-=postFit.back*post;
+    outAxis.set(1,0,0).applyQuaternion(frame);
+    // A turned head needs slightly more clearance over its shoulder.
+    const yaw=Math.abs(Math.atan2(Math.sin(lookYaw),Math.cos(lookYaw)));
+    const settle=(.10+.072*T.MathUtils.smoothstep(yaw,0,.45))*post;
+    turnJoint(bones.Spine,outAxis,settle);
+    turnJoint(bones.Spine2,outAxis,-settle);
+    model.updateMatrixWorld(true);
+    shouldersShifted=true;
+    for(const [i,mount] of mounts.entries()){
+     armOffsets[i].copy(mount.position);
+     // Rotate the standing clavicle about its own joint on a fixed
+     // radius. The sleeve keeps the same reach as the free student.
+     const sign=i===0?1:-1,shoulder=mount.parent;
+     spread.set(sign*(shoulderFit[0]+(hasGlasses?.020:.016)),shoulderFit[1],hasGlasses||variant==='ponytail'?-.007:0);
+     mount.getWorldPosition(shoulderWorld).add(spread.multiplyScalar(post).applyQuaternion(frame));
+     mount.position.copy(shoulder.worldToLocal(shoulderWorld));
+     turnJoint(shoulder,outAxis.set(0,1,0).applyQuaternion(frame),sign*postFit.swing*post);
+    }
+   }
    armRoots.forEach((b,i)=>b.scale.copy(armScales[i]).multiplyScalar(1/factor));model.updateMatrixWorld(true);
    // A relaxed student's sleeves hang just outside the wide jacket, with
    // the wrist below its hem. Desk poses keep their calibrated arm roots.
@@ -400,8 +455,13 @@ export function createStudentSize(group,model,bones,variant){
      // Resizing the body changes the shoulder-to-wrist distance. Keep
      // the elbow out to the side as the bound hands reach behind the back.
      const atPost=cast&&restraint==='bound';
-     const postWeight=atPost?T.MathUtils.smoothstep(-hand.position.z,.08,.245):0;
-     const deskBend=atPost ? -.12 : reading ? (cast&&ordinary ? -.2 : .36) : supportDesk ? -.16 : writingReach>.0001 ? (left?paperElbow:penElbow) : null;
+     if(postFit){
+      const {width,height,z}=postFit;
+      const flank=side==='Left'?1:-1;
+      hand.position.lerp(V().set(flank*T.MathUtils.lerp(.277,width,wrap),height,z),post);
+     }
+     const postWeight=atPost?T.MathUtils.smoothstep(post,.89,1):0;
+     const deskBend=atPost ? .09 : reading ? (cast&&ordinary ? -.2 : .36) : supportDesk ? -.16 : writingReach>.0001 ? (left?paperElbow:penElbow) : null;
      const deskPole=deskBend===null?null:V().set(side==='Left'?1:-1,deskBend,0).applyQuaternion(frame);
      const upper=bones[side+'Arm'],fore=bones[side+'ForeArm'],wrist=bones[side+'Hand'];
      current.lerp(hand.position,weight);limb(upper,fore,wrist,current.applyMatrix4(group.matrixWorld),hand.rotation,palmAlong,deskPole,atPost?postWeight:reading||supportDesk?1:writingReach);
@@ -423,6 +483,25 @@ export function createStudentSize(group,model,bones,variant){
        limb(upper,fore,wrist,target,hand.rotation);
       }
      }
+    }
+   }
+   if(cast&&restraint==='bound'){
+    for(const {bone,rotation} of postJoints)rotation.copy(bone.quaternion);
+    postZ=model.position.z;
+    returnTime=.21;
+   }else if(returnTime>0){
+    // No rescue action: fade the last joint rotations directly to idle.
+    // Walking or picking up an item takes control immediately.
+    if(reset||seated||crawling||walking||restraint!=='free'||!emptyLeft||!emptyRight)returnTime=0;
+    else{
+     returnTime=Math.max(0,returnTime-dt);
+     const mix=T.MathUtils.smoothstep(returnTime,0,.21);
+     // Return the body and both hands together so the wrists clear the wood.
+     model.position.z=T.MathUtils.lerp(model.position.z,postZ,mix);
+     for(const {bone,rotation} of postJoints){
+      save(bone);bone.quaternion.slerp(rotation,mix);
+     }
+     model.updateMatrixWorld(true);
     }
    }
   },

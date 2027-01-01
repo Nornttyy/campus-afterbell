@@ -108,3 +108,35 @@ export function shapeHair366(geometry,role,unit,seatedIndex){
  if(geometry.boundingBox)geometry.computeBoundingBox();
  if(geometry.boundingSphere)geometry.computeBoundingSphere();
 }
+
+// On the post the loose tail rests beside the timber. Pivot it at the
+// hair tie, leaving the scalp, neck, seated morph and shared rest mesh alone.
+export function fitPostTail(mesh,unit){
+ const g=mesh.geometry,targets=g.morphAttributes.position;
+ if(!g.morphTargetsRelative||!targets||!mesh.morphTargetInfluences)return;
+ const name='PostTail';
+ let slot=targets.findIndex(t=>t.name===name);
+ if(slot<0){
+  const {position:p,normal:n}=g.attributes,delta=p.clone(),turned=n.clone();
+  delta.name=turned.name=name;
+  delta.array.fill(0);turned.array.fill(0);
+  // A quarter turn about the vertical axis through the tie.
+  const pivot=-90*unit;
+  for(let i=PONYTAIL_START;i<cuts.ponytail[1];i++){
+   const x=p.getX(i),z=p.getZ(i)-pivot;
+   delta.setXYZ(i,-z-x,0,x-z);
+   const nx=n.getX(i),nz=n.getZ(i);
+   turned.setXYZ(i,-nz-nx,0,nx-nz);
+  }
+  // Keep normals aligned with the turned locks under the room lights.
+  // Existing position-only targets have zero relative normal deltas.
+  const normals=g.morphAttributes.normal??=[];
+  for(let i=0;i<targets.length;i++)if(!normals[i]){
+   normals[i]=n.clone();normals[i].array.fill(0);
+  }
+  slot=targets.push(delta)-1;
+  normals[slot]=turned;
+ }
+ mesh.morphTargetDictionary[name]=slot;
+ mesh.morphTargetInfluences[slot]=0;
+}

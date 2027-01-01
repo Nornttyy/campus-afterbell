@@ -1,10 +1,10 @@
-import {createTongsGrip} from './tongs-grip441.js?v=campus-441&rev=441';
+import {createTongsGrip} from './tongs-grip441.js?v=campus-441&rev=443';
 import {fitHandItem,heldFingers} from './hand-sockets439.js?v=campus-439&rev=441';
 import {applyAnswer} from './answer-card439.js?v=campus-439&rev=441';
 import {isSupply, isStaining, SUPPLIES, SUPPLY_IDS} from './supply-list439.js?v=campus-439&rev=441';
-import {supplyModel, handSupply, supplyWaste, presentSupply} from './supply-models439.js?v=campus-439&rev=441';
+import {supplyModel, handSupply, supplyWaste, presentSupply} from './supply-models439.js?v=campus-439&rev=443';
 import {canisterModel} from './canister-models385.js?v=campus-385&rev=386';
-import {createStudentPenGrip} from './pen-grip352.js?v=campus-352&rev=441';
+import {createStudentPenGrip} from './pen-grip352.js?v=campus-352&rev=443';
 import {isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
 import {createEnergyOrb,presentEnergyOrb} from './workshop-orbs309.js?v=campus-309&rev=439';
 import {servingBase} from './serving-pose206.js?v=campus-206&rev=206';
@@ -23,7 +23,7 @@ import * as THREE from './vendor/three.module.js';
 import {crawlWrist} from './crawl-profile.js?v=campus-83&rev=424';
 import {clonePropAsset,propContact} from './prop-assets.js?v=campus-83';
 import {createFirstPersonHandMotion,sampleFoodGesture,fitFirstPersonSurface,firstPersonBookContacts} from './first-person-hand-motion.js?v=campus-281&rev=412';
-import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-334&rev=441';
+import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-334&rev=443';
 export {loadPropAssets} from './prop-assets.js?v=campus-83';
 
 // Independent gameplay actors. Teacher coordinates: ground y=0, front +Z.

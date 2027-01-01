@@ -1,7 +1,7 @@
 import {field,text as setText} from './hud-write337.js?v=campus-337&rev=337';
-import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=441';
+import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=443';
 import {computerControls} from './computer-rules55.js?v=campus-287&rev=390';
-import {attacks} from './teacher-attacks129.js?v=campus-334&rev=441';
+import {attacks} from './teacher-attacks129.js?v=campus-334&rev=443';
 import {readControls,keyLabel,gestureKey} from './control-settings64.js?v=campus-249&rev=436';
 // Presentation consumes authoritative scores; names and points are never
 // invented from an animation or inferred from the number of eaten objects.
@@ -9,7 +9,7 @@ export function hud54Model(s){
  const rows=(s.leaderboard||[]).filter(p=>Number.isFinite(p.points)&&p.points>=0).map(p=>({id:p.id,name:String(p.name||'同学'),points:p.points,caught:!!p.caught,isSelf:!!p.isSelf})).sort((a,b)=>b.points-a.points||a.id-b.id);
  return {rows,score:s.score,target:s.target,caught:s.caughtCount,total:s.teamSize,winner:s.status==='won'?'学生':'老师',reason:s.status==='won'?'捣蛋度已满':s.resultReason==='timeout'?'下课时间到':s.resultReason==='teacher-left'?'老师已离开':'所有学生已抓捕',teacherName:s.teacher?.name||'老师'};
 }
-import {heldUseLabel} from './round-guide287.js?v=campus-334&rev=441';
+import {heldUseLabel} from './round-guide287.js?v=campus-334&rev=443';
 export {heldUseLabel};
 export function createReferenceHUD({document:doc=globalThis.document,root,bindings=readControls,touchMode=()=>false}){
  if(!doc?.createElement||!root?.append)return {update(){},finish(){},dispose(){}};
@@ -118,7 +118,7 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
     if(!held.hidden){
      const use=keyLabel(key.use),back=keyLabel(key.return),interact=keyLabel(key.interact);
      if(s.flight){
-      held.append(keyLine(interact,s.flight.target?.label||'救援'),keyLine(keyLabel(key.jump),'上升'),keyLine('CTRL / '+keyLabel(key.crawl),'下降'),keyLine(back,'退出'));
+      held.append(keyLine(interact,s.flight.target?.label||'救援'),keyLine(keyLabel(key.jump),'上升'),keyLine('SHIFT','下降'),keyLine(back,'退出'));
      }else if(p.clampedBy!=null||p.clampId!=null){
       held.append(keyLine(back,p.clampedBy!=null?'挣脱':'松开'));
      }else if(bound){

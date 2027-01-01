@@ -1,12 +1,13 @@
-import {radarAnchor} from './surveillance54.js?v=campus-334&rev=441';
+import {radarAnchor} from './surveillance54.js?v=campus-334&rev=443';
 import * as T from './vendor/three.module.js';
-import {flightBody,dartModel,supplyModel,receiverBody} from './supply-models439.js?v=campus-439&rev=441';
+import {flightBody,dartModel,supplyModel,receiverBody} from './supply-models439.js?v=campus-439&rev=443';
 
 // Pool by type. A participant leaving the room, a round ending or an
 // expired dart removes the visual immediately, even on an empty packet.
 function pool(scene,make) {
   const all=[],active=new Map(),free=[];
   let stamp=0,template=null;
+  const attitude=new T.Quaternion(),angles=new T.Euler(0,0,0,'YXZ');
   function update(list,dt,own){
     if(!active.size&&!list?.length)return;
     stamp++;
@@ -32,7 +33,12 @@ function pool(scene,make) {
         model.position.lerp(state,rate);
       }
       const heading=flying&&state.id===own?.id?own:state;
-      model.rotation.set(flying?heading.pitch*.16:heading.pitch,heading.yaw,0,'YXZ');
+      if(flying){
+        // The gimbal tracks the reticle independently of the shell. Smooth
+        // packet boundaries on the shortest arc, even across ±pi.
+        attitude.setFromEuler(angles.set(heading.pitch*.16+(state.lean||0),state.bodyYaw??heading.yaw,state.bank||0));
+        model.quaternion.slerp(attitude,fresh?1:1-Math.exp(-dt*21));
+      }else model.rotation.set(heading.pitch,heading.yaw,0,'YXZ');
       if(flying)for(const rotor of model.children){
         if(rotor.userData.sign)rotor.rotation.y=(rotor.rotation.y+rotor.userData.sign*dt*74)%(Math.PI*2);
       }

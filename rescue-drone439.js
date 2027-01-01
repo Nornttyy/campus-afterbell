@@ -1,11 +1,11 @@
 import {dormSwitch,DORM_SWITCHES,switchLabel,facesSwitch,pressDormSwitch,SWITCH_TIME} from './dorm-switch439.js?v=campus-439&rev=439';
-import {actorEyePosition,actorBodyVolume,segmentBox,walkableFootprint,DOORS,queueLayoutDoors,teachingRoomHeight,floorHeight} from './classroom-layout.js?v=campus-334&rev=441';
-import {projectileVolumes} from './smoke-physics.js?v=campus-334&rev=441';
+import {actorEyePosition,actorBodyVolume,segmentBox,walkableFootprint,DOORS,queueLayoutDoors,teachingRoomHeight,floorHeight} from './classroom-layout.js?v=campus-334&rev=443';
+import {projectileVolumes} from './smoke-physics.js?v=campus-334&rev=443';
 import {toiletPlanForSeats,stallDoor,toiletDoorPose} from './toilet-layout70.js?v=campus-299&rev=390';
 import {dormDoorPose,DORM_ROOMS} from './dorm-layout70.js?v=campus-299&rev=424';
 import {BUS_RESTROOM,BUS} from './bus-layout86.js?v=campus-299&rev=424';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
-import {radioAnchor} from './campus-radio93.js?v=campus-337&rev=441';
+import {radioAnchor} from './campus-radio93.js?v=campus-337&rev=443';
 import {DRONE_REACH,EFFECT_TIME} from './supply-list439.js?v=campus-439&rev=441';
 
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -40,7 +40,8 @@ export function canLaunch(r,p){return Boolean(spawnPoint(r,p));}
 export function launchDrone(r,p){
   const start=spawnPoint(r,p);if(!start)return false;
   const d={...start,id:++r._supplySeq,owner:p.id,until:r.elapsed+EFFECT_TIME.drone,
-    yaw:p.yaw||0,pitch:clamp(p.pitch||0,-.6,.6),dx:0,dz:0,lift:0,task:null,progress:0};
+    yaw:p.yaw||0,pitch:clamp(p.pitch||0,-.6,.6),dx:0,dz:0,lift:0,
+    vx:0,vy:0,vz:0,bodyYaw:p.yaw||0,lean:0,bank:0,task:null,progress:0};
   p._piloting=true;p._drawerOpen=false;
   if(r.player===p){r._movement={x:0,z:0};r.setRescue(null);}
   r.flights.set(p.id,d);
@@ -148,22 +149,55 @@ export function droneInput(r,p,op){
   if(type==='radio')return r._switchRadio(true,p,d);
   return false;
 }
+// Velocity stays in world space. Looking around while coasting changes
+// the camera and next input, never the travel already in progress.
+const CRUISE=2.5,CLIMB=1.5;
+function flyAxis(r,d,axis,velocity,target,tau,step,blend){
+  const speed=d[velocity]??0;
+  if(!target&&!speed){d[velocity]=0;return;}
+  // Exact integral of exponential speed response over one collision step.
+  const start=d[axis];
+  d[axis]+=target*step+(speed-target)*tau*blend;
+  if(!clear(r,d)){
+    d[axis]=start;
+    d[velocity]=0;
+    return;
+  }
+  const next=speed+(target-speed)*blend;
+  d[velocity]=!target&&Math.abs(next)<.005?0:next;
+}
+function fly(r,d,dt){
+  // Keep every sweep below 5 cm even at full speed. A blocked axis sheds
+  // its momentum without cancelling a slide along the wall or ceiling.
+  const steps=Math.max(1,Math.ceil(dt*CRUISE/.05)),step=dt/steps;
+  const horizontal=(d.dx||d.dz) ? .17 : .135,vertical=d.lift ? .14 : .115;
+  const h=-Math.expm1(-step/horizontal),v=-Math.expm1(-step/vertical);
+  const turn=-Math.expm1(-step*10),rightX=Math.cos(d.yaw),rightZ=-Math.sin(d.yaw);
+  d.bodyYaw??=d.yaw;
+  for(let i=0;i<steps;i++){
+    const x=d.vx||0,z=d.vz||0;
+    flyAxis(r,d,'x','vx',d.dx*CRUISE,horizontal,step,h);
+    flyAxis(r,d,'z','vz',d.dz*CRUISE,horizontal,step,h);
+    flyAxis(r,d,'y','vy',d.lift*CLIMB,vertical,step,v);
+    // Turn with the mean sideways speed during this step, on the shortest
+    // arc. A slow frame and a host tick then trace the same banking turn.
+    const lateral=((x+d.vx)*rightX+(z+d.vz)*rightZ)/(2*CRUISE);
+    const offset=d.yaw+lateral*.32-d.bodyYaw;
+    d.bodyYaw+=Math.atan2(Math.sin(offset),Math.cos(offset))*turn;
+  }
+  // Bank with actual velocity so a release or wall contact unwinds the tilt.
+  if(Math.abs(d.bodyYaw)>Math.PI)d.bodyYaw-=Math.sign(d.bodyYaw)*2*Math.PI;
+  const sin=Math.sin(d.bodyYaw),cos=Math.cos(d.bodyYaw);
+  d.lean=(d.vx*sin+d.vz*cos)*.245/CRUISE;
+  d.bank=(d.vz*sin-d.vx*cos)*.30/CRUISE;
+}
 export function advanceDrones(r,dt){
   for(const [owner,d] of r.flights){
     const p=r.students[owner];
     if(!p||!p._piloting||p.visible===false||p.captivity!=='free'||p._stillUntil>r.elapsed||r.elapsed+1e-8>=d.until){
       if(p)stopDrone(r,p);r.flights.delete(owner);continue;
     }
-    // Leave the player's body at the controls. Integrate only bounded input
-    // and collide one axis at a time to slide alongside the real furnishings.
-    const sub=Math.max(1,Math.ceil(dt*4.2/.055));
-    for(let i=0;i<sub;i++){
-      for(const [axis,amount] of [['x',d.dx*4.2],['z',d.dz*4.2],['y',d.lift*2.75]]){
-        if(!amount)continue;
-        const previous=d[axis];d[axis]+=dt*amount/sub;
-        if(!clear(r,d))d[axis]=previous;
-      }
-    }
+    fly(r,d,dt);
     if(d.task==null)continue;
     const target=objective(r,d);
     const light=!!dormSwitch(d.task);
@@ -180,15 +214,14 @@ export function flightSnapshot(r,p){
   if(!r.flights?.size)return {};
   const flights=[];
   for(const d of r.flights.values()){
-    const {id,x,y,z,yaw,pitch,owner}=d;
-    const info={id,x,y,z,yaw,pitch,owner};
-    flights.push(info);
+    const {id,x,y,z,yaw,pitch,owner,bodyYaw,bank,lean}=d;
+    flights.push({id,x,y,z,yaw,pitch,owner,bodyYaw,bank,lean});
   }
   const d=r.flights.get(p.id);
   if(!d)return {flights};
   const view=flights.find(f=>f.owner===p.id);
   const {camera,near}=droneCamera(d,r.map,r.layout);
-  return {flights,flight:{...view,camera,near,moving:!!(d.dx||d.dz||d.lift),remaining:Math.ceil(d.until-r.elapsed),target:objective(r,d),progress:d.progress}};
+  return {flights,flight:{...view,camera,near,moving:!!(d.vx||d.vz||d.vy),remaining:Math.ceil(d.until-r.elapsed),target:objective(r,d),progress:d.progress}};
 }
 
 // Apply the very same swept camera to a new local heading while an

@@ -51,8 +51,8 @@ export function createWalkingArmPose(group,bones){
    for(const joint of applied){joint.bone.quaternion.copy(joint.rotation);joint.active=false;}
    applied.length=0;
   },
-  apply({run=0,stride=0,weight=0,seated=false,crawling=false,restraint='free',mood='resting',carrying=false,walkTime=0,cycleDuration=1,teacher=false,jumpHeight=0,occupiedSide=carrying?'Left':null}={}){
-   if(seated||crawling||restraint!=='free'||mood==='rescuing'||(weight<.00001&&jumpHeight<=0))return;
+  apply({run=0,stride=0,weight=0,seated=false,crawling=false,restraint='free',carrying=false,walkTime=0,cycleDuration=1,teacher=false,jumpHeight=0,occupiedSide=carrying?'Left':null}={}){
+   if(seated||crawling||restraint!=='free'||(weight<.00001&&jumpHeight<=0))return;
    group.updateMatrixWorld(true);
    group.getWorldQuaternion(character);
    if(jumpHeight>0){
