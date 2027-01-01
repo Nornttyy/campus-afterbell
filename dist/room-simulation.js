@@ -1,24 +1,21 @@
-import {dormSwitch} from './dorm-switch439.js?v=campus-439&rev=439';
-import {clearEquipment,cancelPotions} from './supply-effects439.js?v=campus-439&rev=443';
-import {validSupplyArgs} from './supply-list439.js?v=campus-439&rev=441';
+import {dormSwitch} from './dorm-switch439.js?v=campus-439&rev=445';
+import {clearEquipment,cancelPotions} from './supply-effects439.js?v=campus-439&rev=445';
+import {validSupplyArgs} from './supply-list439.js?v=campus-439&rev=445';
 import {validGestureArgs} from './gesture-rules436.js?v=campus-436&rev=438';
-import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-337&rev=443';
-import {cleanupKey} from './cleanup215.js?v=campus-337&rev=443';
+import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-337&rev=445';
+import {cleanupKey} from './cleanup215.js?v=campus-337&rev=445';
 import {nextStudentAppearance} from './class-dismissal92.js?v=campus-102';
-import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=334';
-import {MEAL_COUNT,QUESTION_COUNT,validCardSlot} from './upper-floors85.js?v=campus-296&rev=441';
-import {reachesSchoolDoor} from './door-interaction54.js?v=campus-334&rev=443';
-import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
+import {MEAL_COUNT,QUESTION_COUNT,validCardSlot} from './upper-floors85.js?v=campus-296&rev=445';
 import {validComputerPlayback} from './computer-rules55.js?v=campus-287&rev=390';
 import {DEFAULT_ROUND_SETTINGS,validRoundSettings} from './round-settings55.js?v=campus-271&rev=309';
 import {movementScale,groundMoveSpeed} from './movement55.js?v=campus-299&rev=429';
 const randomToken=()=>Array.from(globalThis.crypto.getRandomValues(new Uint8Array(24)),n=>n.toString(16).padStart(2,'0')).join('');
 const newMemberId=()=>globalThis.crypto.randomUUID?.()??randomToken();
-import {ClassroomRound,CLASSROOM_ACTIONS,AI_WALK_SPEEDS} from './classroom-rules.js?v=campus-337&rev=443';
-import {TeacherRound} from './teacher-rules.js?v=campus-337&rev=443';
-import * as Layout from './classroom-layout.js?v=campus-334&rev=443';
-import {playableCampusMap} from './campus-destinations.js?v=campus-334&rev=443';
-import {transferLiftPose,createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-334&rev=443';
+import {ClassroomRound,CLASSROOM_ACTIONS,AI_WALK_SPEEDS} from './classroom-rules.js?v=campus-337&rev=445';
+import {TeacherRound} from './teacher-rules.js?v=campus-337&rev=445';
+import * as Layout from './classroom-layout.js?v=campus-334&rev=445';
+import {playableCampusMap} from './campus-destinations.js?v=campus-334&rev=445';
+import {transferLiftPose,createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-334&rev=445';
 const finite=n=>typeof n==='number'&&Number.isFinite(n);
 const variants=new Set(['boy','girl','glasses','ponytail']);
 const cleanName=value=>String(value||'同学').replace(/[\u0000-\u001f<>]/g,'').slice(0,16)||'同学';
@@ -36,7 +33,6 @@ class SharedRound extends TeacherRound{
   for(const member of this.room?.members.values()||[]){
    if(member.context.player!==actor)continue;
    Object.assign(member.context,{holding:false,_movement:{x:0,z:0},_rescueId:null,_rescueProgress:0});
-   member.doorUse=false;member.doorProgress=0;
   }
  }
  _finishDismissal(){/* CampusRoom restores all member contexts together after the tick. */}
@@ -188,14 +184,15 @@ export class CampusRoom{
   this.map=map;this.seed=seed>>>0;this.floor=Layout.campusFloor(map);
   this.sim=new SharedRound({...this.settings,seed:this.seed,map});this.sim.room=this;this.teacherActor=this.sim.player;this.teacherContext=context(this.teacherActor);this.teacherMember=null;this.sim.start({gathering:true});this.sim._team=new Set();this.events=[];
   this._initializeStudents();
-  let i=0;for(const m of this.members.values()){m.role='student';m.continued=false;m.lobbyNextThrow=0;m.doorUse=false;m.doorProgress=0;m.lastInput=Date.now();const actor=this.sim.students[m.studentId];this._prepareHuman(m,actor,i++);m.context=context(actor);this.sim._team.add(actor.id);}
+  let i=0;for(const m of this.members.values()){m.role='student';m.continued=false;m.lobbyNextThrow=0;m.lastInput=Date.now();const actor=this.sim.students[m.studentId];this._prepareHuman(m,actor,i++);m.context=context(actor);this.sim._team.add(actor.id);}
   this.sequence++;return true;
  }
  travelFloor(member,map){
   const people=[...this.members.values()].map(m=>({player:m.context.player,connected:m.connected}));
   const error=departureError(this.elevator,people,{map,currentMap:this.map,stage:this.sim.stage,status:this.sim.status,host:member.id===this.hostId});
   if(error)throw new RoomError(member.id!==this.hostId?403:Layout.isCampusMap(map)?409:400,error);
-  for(const m of this.members.values()){m.context._movement={x:0,z:0};m.context.holding=false;m.context.player.holding=false;m.context.player.crouched=false;m.context.player.sprinting=false;m.context._rescueId=null;m.context._rescueProgress=0;m.doorUse=false;m.doorProgress=0;}
+  for(const m of this.members.values()){m.context._movement={x:0,z:0};m.context.holding=false;m.context.player.holding=false;m.context.player.crouched=false;m.context.player.sprinting=false;m.context._rescueId=null;m.context._rescueProgress=0;}
+  this.sim.doorUses.clear();
   for(const {player} of people)this.sim._endJump(player);
   departElevator(this.elevator,map,this.map);Layout.updateLayoutDoors(this.sim.layout,{elevatorClosed:liftLeafClosed(this.elevator)});this.events.push({type:'elevator-start',map:this.elevator.targetMap,networkSequence:++this.sequence});return true;
  }
@@ -261,7 +258,7 @@ export class CampusRoom{
   if((pilot._piloting||pilot._clampedBy!=null)&&!['setLook','setMovement','controlSupply'].includes(command)
       &&!(command==='hold'&&args[0]===false)&&command!=='releaseUse')return false;
   if(command==='playGesture'&&(lobbyTeacher||!member.connected||member.role!=='student'||
-    !validGestureArgs(args)||args[0]!==null&&member.doorUse))return false;
+    !validGestureArgs(args)||args[0]!==null&&this.sim.doorUses.has(member.context.player)))return false;
   if(lobbyTeacher&&chalkInput){
    return this.withMember(member,sim=>{
     const next=sim._nextThrow,variant=sim.teacher.variant,lock=sim.attackLockedUntil;sim.attackLockedUntil=member.lobbyLock||0;sim.teacher.variant='male';sim._nextThrow=member.lobbyNextThrow||0;
@@ -281,14 +278,10 @@ export class CampusRoom{
   if(workshopActor._stillUntil>this.sim.elapsed+1e-8||workshopActor._shadow&&!['setCrouch','setLook','setMovement'].includes(command))return false;
   if(command==='castWorkshop'&&(!Array.isArray(args)||args.length!==1||!Number.isInteger(args[0])||args[0]<0||args[0]>3))return false;
   if(command==='setDoorUse'){
-   const id=args[2]??'rear',key=id==='office'?'officeDoorClosed':id+'DoorClosed';
-   if(typeof args[0]!=='boolean'||args[1]!==undefined&&typeof args[1]!=='boolean'||!['rear','front','office'].includes(id))throw new RoomError(400,'无效交互');
-   const desired=args[1]??!this.sim.layout[key];
-   if(!args[0]){member.doorUse=false;member.doorProgress=0;return true;}
-   if(this.sim.status!=='playing'||!canOpenSchoolDoor(this.sim.stage,this.sim.layout,id,desired)||member.context.player.seated||this.sim._restrained(member.context.player)||!reachesSchoolDoor(member.context.player,this.sim.layout,id))return false;
-   if(!member.doorUse||member.doorTarget!==desired||member.doorId!==id)member.doorProgress=0;
-   delete member.context.player._gesture;
-   member.doorUse=true;member.doorId=id;member.doorTarget=desired;return true;
+   const [held,closed,id='rear']=args;
+   if(args.length>3||typeof held!=='boolean'||closed!==undefined&&typeof closed!=='boolean'||
+      !['rear','front','office'].includes(id)&&!(Number.isInteger(id)&&Object.hasOwn(this.sim.dormDoors,id)))throw new RoomError(400,'无效交互');
+   return this.withMember(member,sim=>sim.setDoorUse(held,closed,id));
   }
   if(command==='travelFloor')return this.travelFloor(member,args[0]);
   if(command==='setPreference'){
@@ -357,18 +350,13 @@ export class CampusRoom{
    this._returnClassToHall();
    return;
   }
-  for(const member of this.members.values()){
-   if(!member.doorUse)continue;const p=member.context.player,id=member.doorId||'rear';
-   if(!member.connected||this.sim.status!=='playing'||!canOpenSchoolDoor(this.sim.stage,this.sim.layout,id,member.doorTarget)||!reachesSchoolDoor(p,this.sim.layout,id)||this.sim._restrained(p)||p.seated){member.doorUse=false;member.doorProgress=0;continue;}
-   member.doorProgress=Math.min(1,(member.doorProgress||0)+dt/INTERACTION_SECONDS);if(member.doorProgress>=1-1e-9){ClassroomRound.prototype.setSchoolDoor.call(this.sim,id,member.doorTarget);member.doorUse=false;member.doorProgress=0;}
-  }
   const incoming=this.sim.drainEvents();for(const event of incoming)this.events.push({...event,networkSequence:++this.sequence});
   if(this.events.length>100)this.events.splice(0,this.events.length-100);this.sequence++;
  }
  publicRoom(self){return {notes:self.notes||[],settings:{...this.settings},code:this.code,hostId:this.hostId,selfId:self.id,stage:this.sim.stage,seed:this.seed,floor:this.floor,map:this.map,maxPlayers:this.maxPlayers,members:[...this.members.values()].map(m=>({id:m.id,name:m.name,friendSent:self.invited?.has(m.id)===true,friendReceived:m.invited?.has(self.id)===true,character:m.character,rolePreference:m.rolePreference,role:m.role,connected:m.connected,...(self.role==='teacher'&&m.id!==self.id?{}:{studentId:m.role==='teacher'?-1:m.studentId})}))};}
  snapshot(member){
   const state=this.withMember(member,sim=>TeacherRound.prototype.snapshot.call(sim));
-  state.doorUse={holding:Boolean(member.doorUse),id:member.doorId||'rear',progress:member.doorProgress||0};state.interaction={kind:member.doorUse?'rear-door':null,doorId:member.doorId||'rear',progress:member.doorProgress||0};
+  state.doorUse={holding:!!state.interaction.kind,id:state.interaction.doorId,progress:state.interaction.progress};
   state.continued=!!member.continued;state.teamSize=this.sim._team.size;state.network=true;state.floor=this.floor;state.layoutSeed=this.seed;state.room=this.publicRoom(member);
   state.elevator=elevatorSnapshot(this.elevator,[...this.members.values()].map(m=>({player:m.context.player,connected:m.connected})),{stage:state.stage,status:state.status,map:this.map,host:member.id===this.hostId});
   state.lobbyRole=state.stage==='gathering'?member.rolePreference:null;
@@ -395,7 +383,7 @@ export class CampusRoom{
    clearEquipment(this.sim,member.context.player);
    cancelPotions(this.sim,member.context.player);
   }
-  delete member.context.player._gesture;this.sim.fixtureUses.delete(member.context.player);if(member.role==='student'&&this.sim.radio?.studentId===member.studentId)this.sim._radioNextAt=Infinity;this.withMember(member,sim=>{sim.setExamUse(null);if(sim.player._examMode)sim.setExamMode('close');ClassroomRound.prototype.hold.call(sim,false);ClassroomRound.prototype.setComputerPlayback.call(sim,{playing:false,visible:false,mediaTime:0});ClassroomRound.prototype.setRescue.call(sim,null);});member.connected=false;this._syncFieldPopulation();member.context._movement={x:0,z:0};member.context.holding=false;member.context.player.holding=false;member.lastSeen=Date.now();}
+  delete member.context.player._gesture;this.sim.fixtureUses.delete(member.context.player);this.sim.doorUses.delete(member.context.player);if(member.role==='student'&&this.sim.radio?.studentId===member.studentId)this.sim._radioNextAt=Infinity;this.withMember(member,sim=>{sim.setExamUse(null);if(sim.player._examMode)sim.setExamMode('close');ClassroomRound.prototype.hold.call(sim,false);ClassroomRound.prototype.setComputerPlayback.call(sim,{playing:false,visible:false,mediaTime:0});ClassroomRound.prototype.setRescue.call(sim,null);});member.connected=false;this._syncFieldPopulation();member.context._movement={x:0,z:0};member.context.holding=false;member.context.player.holding=false;member.lastSeen=Date.now();}
  reconnect(member){
   if(!member.connected&&member.role==='student'&&this.sim.radio?.studentId===member.studentId)this.sim._radioNextAt=this.sim._sessionElapsed+1;
   member.connected=true;this._syncFieldPopulation();member.lastSeen=Date.now();

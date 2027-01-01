@@ -54,7 +54,7 @@ test('the bell opens only the blackboard entrance and releases the office after 
  for(const key of ['E','Q'])assert.equal(interactionIntent(r.snapshot(),{kind:'rear-door',doorId:'office'},key),null);
 });
 
-test('two room members see the same eased opening and cannot close classroom or office manually',async()=>{
+test('both peers see the same three-second opening and only the classroom can be closed by hand',async()=>{
  const {CampusRoom}=await import('../server/room-simulation.js');
  const room=new CampusRoom({code:'650065',seed:73}),a=room.join({rolePreference:'teacher'}),b=room.join();
  room.begin(a);for(let i=0;i<310;i++)room.tick(.1);
@@ -62,12 +62,20 @@ test('two room members see the same eased opening and cannot close classroom or 
  Object.assign(b.context.player,{x:6.2,z:7,yaw:Math.PI/2,seated:false});
  assert.equal(reachesSchoolDoor(b.context.player,room.sim.layout,'front'),true);
  assert.equal(room.command(b,'setDoorUse',[true,false,'front']),true);
- for(let i=0;i<21;i++)room.tick(.1);
+ for(let i=0;i<29;i++)room.tick(.1);
+ assert.equal(room.snapshot(a).doorMotion.front.amount,0);
+ assert.ok(room.snapshot(b).interaction.progress>.96);
+ room.tick(.1);
  const leaf=room.snapshot(b).doorMotion.front;
- assert.equal(leaf.target,1);assert.ok(leaf.amount>0&&leaf.amount<1);
+ assert.equal(leaf.target,1);assert.equal(leaf.amount,1);
  assert.deepEqual(room.snapshot(a).doorMotion,room.snapshot(b).doorMotion);
  for(let i=0;i<20;i++)room.tick(.1);
  assert.equal(room.snapshot(a).doorMotion.front.amount,1);
- for(const id of ['front','office'])assert.equal(room.command(a,'setDoorUse',[true,true,id]),false);
+ Object.assign(a.context.player,{x:8.1,z:7,yaw:0,seated:false});
+ assert.equal(room.command(a,'setDoorUse',[true,true,'office']),false);
+ assert.ok(room.command(a,'setDoorUse',[true,true,'front']));
+ room.tick(3);
+ assert.equal(room.snapshot(b).doorMotion.front.amount,0);
+ assert.deepEqual(room.snapshot(a).doorMotion,room.snapshot(b).doorMotion);
  assert.equal(room.elevator.phase,'idle');
 });

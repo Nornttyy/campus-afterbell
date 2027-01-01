@@ -11,7 +11,7 @@ import {syncCleanupStock} from '../dist/cleanup-view215.js';
 
 import {PLAYGROUND_LAYOUT} from '../dist/playground-layout70.js';
 import {stallPoint} from '../dist/toilet-layout70.js';
-import {dormRoomPoint} from '../dist/dorm-layout70.js';
+import {dormRoomPoint,dormDoorPose} from '../dist/dorm-layout70.js';
 
 const target={kind:'clean-drawer',id:'clean-drawer-2',open:false};
 const stock={kind:'clean-stock',id:'clean-stock-2'};
@@ -122,29 +122,42 @@ test('both carts close on Q over the lid or an item, without dropping the new sn
  }
 });
 
-test('repeating E or Q before the door animation catches up cannot invert a stall or dorm door',()=>{
+test('repeating E or Q during a swing or a timed dorm hold cannot invert the door or restart the timer',()=>{
  for(const map of ['bus','toilet','dorm']){
   const room=new CampusRoom({map,seed:42});
   const host=room.join({rolePreference:'teacher'}),a=room.join({});
   room.begin(host);room.tick(30);
   const p=a.context.player,dorm=map==='dorm',id=dorm?1:map==='bus'?38:0;
-  const door={kind:dorm?'dorm-door':'toilet-door',id,open:dorm};
+  const door={kind:dorm?'dorm-door':'toilet-door',id,open:false};
   if(map==='toilet'){
    const seat=room.sim.seats[id];
    Object.assign(p,{x:seat.x,z:seat.z,seatId:id,seated:true});
   }
-  if(dorm)Object.assign(p,dormRoomPoint(id,0,.45),{seated:false,seatId:null});
+  if(dorm)Object.assign(p,dormRoomPoint(id,0,.76),{seated:false,seatId:null});
   if(map==='bus')Object.assign(p,stallPoint(room.sim.seats[id],.5,2.12),{seated:false,seatId:null,busDeck:0});
   const intent=k=>interactionIntent(room.snapshot(a),door,k);
   const send=({method,args})=>room.command(a,method,args);
-  for(const key of dorm?['Q','E']:['E','Q']){
+  for(const key of ['E','Q']){
+   if(dorm){
+    const {handle}=dormDoorPose(id,Number(door.open));
+    p.yaw=Math.atan2(handle.x-p.x,handle.z-p.z);
+   }
    const request=intent(key);
    assert.equal(request.label,key==='Q'?'关门':'开门',map);
-   assert.equal(request.args[1],key==='E');
+   assert.equal(request.args[1],dorm?key==='Q':key==='E');
    assert.ok(send(request),map+' '+key);
-   assert.equal(send(request),false,map+' duplicate '+key);
    assert.throws(()=>room.command(a,request.method,[id,1]),/无效/);
-   room.tick(.5);
+   if(dorm){
+    room.tick(1.5);
+    assert.ok(send(request));
+    room.tick(1.49);
+    assert.equal(room.snapshot(a).dormDoors[id],Number(door.open));
+    room.tick(.01);
+    assert.equal(send(request),false,map+' stale '+key);
+   }else{
+    assert.equal(send(request),false,map+' duplicate '+key);
+    room.tick(.5);
+   }
    const state=room.snapshot(a)[dorm?'dormDoors':'toiletDoors'][id];
    assert.ok(key==='E'?state>.95:state<.05,map+' '+key+' '+state);
    door.open=key==='E';

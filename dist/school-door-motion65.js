@@ -1,8 +1,11 @@
 // Shared door poses: 0 = shut, 1 = open. School doors are independent of the lift.
 export const SCHOOL_DOOR_IDS=Object.freeze(['rear','front','office']);
-// The office and bell animations are driven by the round, never a player's key.
+// Manual holds are independent of automatic bell and office animations.
+export const DOOR_HOLD_SECONDS=3;
 export function canOpenSchoolDoor(stage,state,id,close=false){
- return (stage==='seating'||stage==='class') && (id==='front'||id==='rear') && close===false && state[id+'DoorClosed']===true;
+ const leaf=state.doorMotion?.[id];
+ return (!leaf||leaf.amount===leaf.target) && (stage==='seating'||stage==='class') && state.map!=='dorm' && state.map!=='bus' &&
+  (id==='front'||id==='rear') && typeof close==='boolean' && state[id+'DoorClosed']===!close;
 }
 const clamp=n=>Math.max(0,Math.min(1,Number(n)||0));
 export function createSchoolDoorMotion(closed={}){return Object.fromEntries(SCHOOL_DOOR_IDS.map(id=>[id,{amount:closed[id]?0:1,target:closed[id]?0:1}]));}

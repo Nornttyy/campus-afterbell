@@ -1,4 +1,4 @@
-import {CORRIDOR,LIFT,mapKind} from './classroom-layout.js?v=campus-334&rev=443';
+import {CORRIDOR,LIFT,mapKind} from './classroom-layout.js?v=campus-334&rev=445';
 import {BUS_LIFT_OFFSET} from './bus-layout86.js?v=campus-299&rev=424';
 // Only in-game notices verified in the supplied screenshots / reference audit.
 // Never forward server text, AI observations or debug events into subtitles.

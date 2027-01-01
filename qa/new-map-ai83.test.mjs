@@ -38,7 +38,7 @@ for(const map of ['dorm','toilet','hotpot'])test(`${map} patrol reaches checkpoi
  const r=quiet(map),seen=new Set,levels=new Set;
  for(let i=0;i<2400;i++){
   r.step(.1);
-  if(map==='dorm'){assert.notEqual(r.teacher.phase,'board');if(r._plan.intent==='inspect'&&!r._plan.route.length)levels.add(r.teacher.pitch>0?'lower':'upper');}
+  if(map==='dorm'){if(r.teacher.phase==='board')assert.ok(Math.hypot(r.teacher.x-r.board.x,r.teacher.z-r.board.z)<.15);if(r._plan.intent==='inspect'&&!r._plan.route.length)levels.add(r.teacher.pitch>0?'lower':'upper');}
   for(const [key,at] of Object.entries(r._inspectionVisits))if(!seen.has(key)){
    seen.add(key);const p=inspectionPoints(map,r.seats).find(p=>p.checkpointId===key);
    assert.ok(Math.hypot(p.x-r.teacher.x,p.z-r.teacher.z)<.3,`${key} marked at a distance`);

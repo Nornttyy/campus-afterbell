@@ -58,7 +58,7 @@ test('seat ownership, item completion and door duration are authoritative for se
  updateLayoutDoors(r.sim.layout,{rearDoorClosed:true});Object.assign(a.context.player,{x:6.30,z:door.center,yaw:-Math.PI/2,seated:false});
  assert.equal(r.command(a,'setDoorUse',[true,false]),false,'looking away cannot operate the door');
  a.context.player.yaw=Math.PI/2;assert.equal(r.command(a,'setDoorUse',[true,false]),true);
- for(let i=0;i<19;i++)r.tick(.1);assert.equal(r.sim.layout.rearDoorClosed,true);
+ for(let i=0;i<29;i++)r.tick(.1);assert.equal(r.sim.layout.rearDoorClosed,true);
  r.tick(.11);assert.equal(r.sim.layout.rearDoorClosed,false);
  assert.equal(r.command(a,'setDoorUse',[true,true]),false);
  a.context.player._slots=[{id:0,action:'banana',readyAt:0,progress:0}];a.context.player._selectedSlot=0;a.context.player._drawnSlot=0;a.context.player.seated=true;a.context.player.action='banana';a.context.selected='banana';r.command(a,'hold',[true]);for(let i=0;i<31;i++)r.tick(.1);assert.equal(r.snapshot(a).selected,'bananaPeel');assert.equal(a.context.player._slots[0].action,'bananaPeel');

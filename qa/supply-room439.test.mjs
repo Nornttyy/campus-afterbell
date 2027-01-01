@@ -151,6 +151,8 @@ test('drone rescue needs a continuous nearby hold, cancels on range loss, and op
  const front=DOORS.find(a=>a.id==='front');updateLayoutDoors(r.layout,{frontDoorClosed:true});
  Object.assign(d,{x:6.38,y:1.22,z:front.minZ+.23,yaw:Math.PI/2});
  assert.equal(flightSnapshot(r,p).flight.target?.type,'door');assert.ok(r.controlSupply('use'));
+ advanceDrones(r,2.99);assert.equal(r.layout.doorMotion.front.target,0);
+ advanceDrones(r,.01);
  assert.equal(r.layout.doorMotion.front.target,1);
  assert.ok(r.controlSupply('exit'));assert.equal(r.controlSupply('use'),false);
 });
@@ -197,17 +199,22 @@ test('wire validation rejects extra fields, non-finite motion and unsupported fl
  assert.equal(steerDrone(r,r.player,'move',Infinity,0),false);assert.equal(steerDrone(r,r.player,'look',1,NaN),false);
 });
 
-test('the front leaf has to finish its swing and its open handle can be pulled shut',()=>{
+test('drone E opens and Q closes the front leaf after a full hold on the correct handle',()=>{
  const r=solo(),p=r.player,door=DOORS.find(a=>a.id==='front');
  assert.ok(launchDrone(r,p));const d=r.flights.get(p.id);
  updateLayoutDoors(r.layout,{frontDoorClosed:true});
  Object.assign(d,{x:6.35,y:1.22,z:door.minZ+.23,yaw:Math.PI/2});
  assert.equal(r.snapshot().flight.target.label,'开门');assert.ok(r.controlSupply('use'));
- assert.equal(r.snapshot().flight.target, null);assert.equal(r.controlSupply('use'),false);
- updateLayoutDoors(r.layout,{frontDoorClosed:false});
+ advanceDrones(r,2);assert.equal(r.controlSupply('use'),false);
+ assert.ok(r.controlSupply('cancel'));advanceDrones(r,2);
+ assert.equal(r.layout.doorMotion.front.amount,0);
+ assert.ok(r.controlSupply('use'));advanceDrones(r,3);
+ assert.equal(r.layout.doorMotion.front.amount,1);
  assert.equal(r.snapshot().flight.target,null);
  Object.assign(d,{x:7.30+door.maxZ-door.minZ-.23,z:door.maxZ-.67,yaw:0});
- assert.equal(r.snapshot().flight.target.label,'关门');assert.ok(r.controlSupply('use'));
+ assert.equal(r.snapshot().flight.target.label,'关门');assert.equal(r.controlSupply('use'),false);
+ assert.ok(r.controlSupply('close'));advanceDrones(r,2.99);assert.equal(r.layout.doorMotion.front.target,1);
+ advanceDrones(r,.01);
  assert.equal(r.layout.doorMotion.front.target,0);
 });
 
@@ -226,7 +233,11 @@ test('a drone operates real dorm and toilet leaves and the two outdoor radio swi
    const targets=type==='stall'?r._toiletDoorTargets:r._dormDoorTargets;
    const before=targets?.[id],aim=r.snapshot().flight.target;
    assert.equal(aim?.type,type,map);assert.equal(aim?.id,id,map);
-   assert.ok(r.controlSupply('use'),map);
+   assert.ok(r.controlSupply(aim.close?'close':'use'),map);
+   if(type==='dorm'){
+     advanceDrones(r,2.9);assert.equal(targets[id],before);
+     advanceDrones(r,.1);
+   }
    if(type==='radio'){
      const song=r.radio?.track;assert.ok(song);
      assert.ok(r.controlSupply('use'));assert.notEqual(r.radio?.track,song);

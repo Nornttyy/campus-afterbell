@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.module.js';
 import {CampusRoom} from '../dist/room-simulation.js';
-import {DORM_ROOMS,DORM_ROOM_BOUNDS,DORM_BUNKS,DORM_PILLOW,DORM_CABINET,DORM_SEATS,dormRoomPoint} from '../dist/dorm-layout70.js';
+import {DORM_ROOMS,DORM_ROOM_BOUNDS,DORM_BUNKS,DORM_PILLOW,DORM_CABINET,DORM_SEATS,dormRoomPoint,dormDoorPose} from '../dist/dorm-layout70.js';
 import {createDormRoom} from '../dist/dorm-room70.js';
 import {createLayoutContext} from '../dist/classroom-layout.js';
 import {cameraControlApproach,cameraOptics,restAngles,surveillanceMounts} from '../dist/surveillance54.js';
@@ -13,15 +13,23 @@ test('teacher and student can close and reopen each dorm door in the same sessio
  const host=r.join({rolePreference:'teacher'}),guest=r.join({rolePreference:'student'});
  r.begin(host);r.tick(30);
  assert.equal(host.role,'teacher');assert.equal(guest.role,'student');
+ const shut={1:0,2:0,3:0,4:0};
+ assert.deepEqual(r.snapshot(host).dormDoors,shut,'countdown closes all four rooms');
  for(const {id} of DORM_ROOMS){
   for(const member of [host,guest]){
-   Object.assign(member.context.player,dormRoomPoint(id,0,.45),{seated:false,seatId:null});
-   assert.ok(r.command(member,'toggleDormDoor',[id]),member.role+' '+id);
-   r.tick(.3);
+   const close=member===guest;
+   const p=member.context.player;
+   Object.assign(p,dormRoomPoint(id,0,.76),{seated:false,seatId:null,pitch:0});
+   const handle=dormDoorPose(id,close?1:0).handle;
+   p.yaw=Math.atan2(handle.x-p.x,handle.z-p.z);
+   assert.ok(r.command(member,'setDoorUse',[true,close,id]),member.role+' '+id);
+   r.tick(2.9);
+   assert.equal(r.snapshot(member).interaction.kind,'dorm-door');
+   assert.equal(r.snapshot(member).dormDoors[id],close?1:0);
+   r.tick(.1);
    const state=r.snapshot(host).dormDoors;
    assert.deepEqual(r.snapshot(guest).dormDoors,state);
-   assert.ok(member===host?state[id]<.1:state[id]>.9);
-   for(const other of DORM_ROOMS)if(other.id!==id)assert.ok(state[other.id]>.9);
+   assert.deepEqual(state,{...shut,[id]:close?0:1});
   }
  }
  for(const args of [[0],[5],['4'],[2.5],[],[1,2]])assert.throws(()=>r.command(host,'toggleDormDoor',args),/无效宿舍/);

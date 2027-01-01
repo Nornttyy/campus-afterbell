@@ -1,9 +1,9 @@
-import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-337&rev=443';
-import {ClassroomRound} from './classroom-rules.js?v=campus-337&rev=443';
-import {TeacherRound} from './teacher-rules.js?v=campus-337&rev=443';
-import {playableCampusMap} from './campus-destinations.js?v=campus-334&rev=443';
-import {updateLayoutDoors,campusFloor} from './classroom-layout.js?v=campus-334&rev=443';
-import {transferLiftPose,createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-334&rev=443';
+import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-337&rev=445';
+import {ClassroomRound} from './classroom-rules.js?v=campus-337&rev=445';
+import {TeacherRound} from './teacher-rules.js?v=campus-337&rev=445';
+import {playableCampusMap} from './campus-destinations.js?v=campus-334&rev=445';
+import {updateLayoutDoors,campusFloor} from './classroom-layout.js?v=campus-334&rev=445';
+import {transferLiftPose,createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-334&rev=445';
 const elevatorRound=Base=>class extends Base{
  reset(seed){
   const appearance=this.teacher?.appearance;
@@ -39,7 +39,7 @@ const elevatorRound=Base=>class extends Base{
  travelFloor(map){
   const error=departureError(this.elevator,[{player:this.player}],{map,currentMap:this.map,stage:this.stage,status:this.status});
   if(error||this.paused){if(error)this._events.push({type:'elevator-denied',message:error});return false;}
-  this.hold(false);this._movement={x:0,z:0};this._doorUse=false;this._doorProgress=0;this.player.crouched=false;
+  this.hold(false);this._movement={x:0,z:0};this.setDoorUse(false);this.player.crouched=false;
   this._endJump(this.player);departElevator(this.elevator,map,this.map);updateLayoutDoors(this.layout,{elevatorClosed:liftLeafClosed(this.elevator)});this._events.push({type:'elevator-start',map:this.elevator.targetMap});return true;
  }
  step(dt){

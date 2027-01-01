@@ -24,7 +24,12 @@ export function createBoardTracker(scene,ink){
    if(plane||!o.isMesh||o.material!==ink)return;
    o.updateWorldMatrix(true,false);
    const {min,max}=new Box3().setFromObject(o);
-   if(max.z-min.z>.05||max.x-min.x<.3||max.y-min.y<.3)return;
+   if(max.y-min.y<.3)return;
+   if(max.x-min.x<=.05&&max.z-min.z>=.3){
+    plane={left:min.z,right:max.z,bottom:min.y,top:max.y,x:(min.x+max.x)/2};
+    return;
+   }
+   if(max.z-min.z>.05||max.x-min.x<.3)return;
    plane={left:min.x,right:max.x,bottom:min.y,top:max.y,z:(min.z+max.z)/2};
   });
   return plane;
@@ -34,6 +39,13 @@ export function createBoardTracker(scene,ink){
 // Only the rendered stance takes the last step towards the writing surface.
 // This keeps a short arm in reach without stretching the palm or the chalk.
 export function faceBoard(root,plane,yaw){
+ if(plane.x!=null){
+  const facing=Math.sin(yaw)<0?-1:1;
+  root.rotation.y=facing*Math.PI/2;
+  root.position.z=MathUtils.clamp(root.position.z,plane.left+.38,plane.right-.38);
+  root.position.x=plane.x-facing*BOARD_REACH;
+  return;
+ }
  const facing=Math.cos(yaw)<0?-1:1;
  root.rotation.y=facing<0?Math.PI:0;
  root.position.x=MathUtils.clamp(root.position.x,plane.left+.38,plane.right-.38);
@@ -90,9 +102,9 @@ export function alignChalkInView(palm,prop,worldChalk,camera,board=null,progress
  if(board){
   // Roll the entire pinch out of the line of sight. The fingers
   // otherwise hide the exposed end when viewed from below.
-  direction.x*=1.75;
+  direction.x*=board.x==null?1.75:.47;
   direction.y+=.48;
-  direction.z*=.47;
+  direction.z*=board.x==null?.47:1.75;
   direction.normalize();
  }
  const rotation=new Quaternion().setFromUnitVectors(shaft(prop),direction);
@@ -106,9 +118,9 @@ export function alignChalkInView(palm,prop,worldChalk,camera,board=null,progress
  if(board){
   const line=progress*4,phase=line%1;
   const across=MathUtils.smoothstep(phase,0,.82)-MathUtils.smoothstep(phase,.82,1);
-  const facing=Math.sign(ray.z)||1;
-  const x=eye.x+ray.x-facing*(.014+.67*across);
-  ray.x=MathUtils.clamp(x,board.left+.03,board.right-.03)-eye.x;
+  const side=board.x==null?'x':'z',facing=Math.sign(board.x==null?ray.z:-ray.x)||1;
+  const offset=eye[side]+ray[side]-facing*(.014+.67*across);
+  ray[side]=MathUtils.clamp(offset,board.left+.03,board.right-.03)-eye[side];
   const y=board.top-.38-.117*(1-Math.cos(line*Math.PI*2))+.045*Math.sin(line*12*Math.PI);
   ray.y=MathUtils.clamp(y,board.bottom+.08,board.top-.04)-eye.y;
  }

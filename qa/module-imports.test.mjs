@@ -65,8 +65,14 @@ test('multiplayer worker and authoritative rules use the current release cache k
   for(const name of ['workshop-kits309.js','workshop-pick320.js','workshop-menu309.js','workshop-fx309.js']){
     assert.equal(urlFor(name).searchParams.get('rev'),patch,'stale workshop module '+name);
   }
+  const motion=urlFor('school-door-motion65.js');
+  assert.equal(motion.searchParams.get('rev'),patch);
+  for(const file of ['classroom-rules.js','interaction-intent54.js','rescue-drone439.js']){
+    const source=await readFile(new URL('../dist/'+file,import.meta.url),'utf8');
+    assert.ok(source.includes("'./school-door-motion65.js"+motion.search+"'"),file+' has stale door rules');
+  }
   const hostSource=await readFile(new URL('../dist/room-simulation.js',import.meta.url),'utf8');
-  for(const name of ['teacher-roster304.js','item-rules50.js','classroom-rules.js','teacher-rules.js','elevator-session.js','campus-destinations.js','classroom-layout.js']){
+  for(const name of ['teacher-roster304.js','classroom-rules.js','teacher-rules.js','elevator-session.js','campus-destinations.js','classroom-layout.js']){
     assert.ok(hostSource.includes(`'./${name}${urlFor(name).search}'`),'worker and page must share '+name);
   }
 });
