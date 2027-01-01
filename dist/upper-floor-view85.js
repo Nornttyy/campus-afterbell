@@ -1,11 +1,12 @@
+import {hallPrintTexture,hallPrintUV} from './hall-signs448.js?v=campus-448&rev=448';
 import {printAnswer} from './answer-card439.js?v=campus-439&rev=447';
 import {isSupply} from './supply-list439.js?v=campus-439&rev=447';
 import {createPageContact} from './desk-hand-shadows108.js?v=campus-285&rev=412';
-import {DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-334&rev=447';
+import {DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-334&rev=448';
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
-import {createDeskItem} from './game-actors.js?v=campus-334&rev=447';
-import {CORRIDOR,CLASSROOM,CLASS_TURN,turnedClass} from './classroom-layout.js?v=campus-334&rev=447';
+import {createDeskItem} from './game-actors.js?v=campus-334&rev=448';
+import {CORRIDOR,CLASSROOM,CLASS_TURN,turnedClass} from './classroom-layout.js?v=campus-334&rev=448';
 import {restDeskItem} from './prop-assets.js?v=campus-83';
 import {SERVING_BELTS,SERVING_LAP,MEAL_COUNT,mealPortion,mealInReach,EXAM_QUESTIONS,EXAM_CARD_SLOTS} from './upper-floors85.js?v=campus-296&rev=447';
 
@@ -48,7 +49,7 @@ function runnerGeometry(run,width){
  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
  geo.setIndex(index);geo.computeVertexNormals();return geo;
 }
-export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,drawerRecords}){
+export function createUpperFloorView({hallPrints,daylight,scene,box,mat,texture,bakeStatic,drawerRecords}){
  const root=new T.Group();root.name='upper-floor-furnishings';root.visible=false;scene.add(root);
  const wings={},portions=[],paperSeats=new Map(),cards=[],cardPrint=new Map(),paperPrint=new Map();
  const geometry=new Set(),own=g=>(geometry.add(g),g);
@@ -148,8 +149,17 @@ export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,
     box(orange,[(tip+corner)/2,b.top+.003,z],[Math.abs(tip-corner),.006,.036],null,fixed);
    }
   }
-  const label=printedMap('canteen');
-  face(fixed,mat('#fff',{map:label}),CORRIDOR.maxX-.075,2.12,CORRIDOR.minZ+7.8,2.34*1080/515,2.34,-Math.PI/2);
+  // The gold double rim belongs to the upper half of the wall. Keep the
+  // plate on the yellow band and the phone outside the edge of the frame.
+  const label=hallPrints?.dining||hallPrintTexture('dining');
+  if(!hallPrints)prints.push(label);
+  const signZ=CORRIDOR.minZ+6.97,signY=2.34,signH=2.08,signW=4.27;
+  const gold=mat('#e8a337',{roughness:.55});
+  box(orange,[CORRIDOR.maxX-.029,signY,signZ],[.058,signH+.184,signW+.184],null,fixed);
+  box(gold,[CORRIDOR.maxX-.059,signY,signZ],[.026,signH+.128,signW+.128],null,fixed);
+  box(orange,[CORRIDOR.maxX-.073,signY,signZ],[.012,signH+.052,signW+.052],null,fixed);
+  const sign=face(fixed,mat('#fff',{map:label}),CORRIDOR.maxX-.082,signY,signZ,signW,signH,-Math.PI/2);
+  sign.name='cafeteria-hall-sign';hallPrintUV(sign.geometry,'canteen');
   const cutlery=texture(640,240,(c,w,h)=>{
    c.fillStyle='#fff7de';c.strokeStyle=c.fillStyle;c.lineWidth=9;c.lineCap='round';
    c.beginPath();c.arc(w*.50,h*.51,h*.44,0,2*Math.PI);c.fill();
@@ -159,7 +169,7 @@ export function createUpperFloorView({daylight,scene,box,mat,texture,bakeStatic,
    c.moveTo(148,72);c.quadraticCurveTo(160,117,172,72);c.moveTo(160,94);c.lineTo(160,214);c.stroke();
    c.beginPath();c.moveTo(474,22);c.quadraticCurveTo(444,56,454,128);c.lineTo(466,128);c.lineTo(466,212);c.quadraticCurveTo(469,221,475,212);c.closePath();c.fill();
   });
-  face(fixed,mat('#fff',{map:cutlery,transparent:true,alphaTest:.25}),CORRIDOR.maxX-.078,.56,CORRIDOR.minZ+7.8,2.64,1.00,-Math.PI/2);
+  face(fixed,mat('#fff',{map:cutlery,transparent:true,alphaTest:.25}),CORRIDOR.maxX-.078,.61,signZ,2.37,.89,-Math.PI/2);
   bakeStatic?.(fixed);
   for(let id=0;id<MEAL_COUNT;id++){
    const carrier=new T.Group();carrier.name='serving-portion-'+id;group.add(carrier);

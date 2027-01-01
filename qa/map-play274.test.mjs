@@ -182,7 +182,7 @@ test('a short respawn interval cannot bury an unclaimed find',()=>{
 test('bin lid starts with the search, cancels and shares cooldown with both clients',()=>{
  const room=new CampusRoom({code:'bin274',map:'cleanup',seed:73});
  const host=room.join({rolePreference:'teacher'}),one=room.join({}),two=room.join({});
- room.begin(host);room.sim.tuning.binCooldown=4;
+ room.begin(host);room.sim._beginClass();room.sim.tuning.binCooldown=4;
  const observe=(open,ready)=>{
   for(const m of [host,one,two]){
    const c=room.snapshot(m).cleanup;

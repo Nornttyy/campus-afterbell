@@ -1,5 +1,5 @@
 import {CRAWL_TUNING,fitsCrawlHeight} from './crawl-profile.js?v=campus-83&rev=424';
-import {buildPlan,toiletDynamicSolids,stallFrontZ,stallPoint} from './toilet-layout70.js?v=campus-299&rev=390';
+import {buildPlan,toiletDynamicSolids,stallFrontZ,stallPoint} from './toilet-layout70.js?v=campus-299&rev=448';
 // The station stays in lift coordinates. The two saloons occupy the same x/z
 // footprint, so a position on the coach includes its deck.
 import {HALL,endBounds,liftPlan} from './campus-ends.js?v=campus-101&rev=380';

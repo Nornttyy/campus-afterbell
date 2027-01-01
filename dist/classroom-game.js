@@ -1,31 +1,32 @@
+import {showBroomUse} from './cleanup215.js?v=campus-337&rev=448';
 import {radarHud,supplyIntent,supplyStatusText} from './supply-hud439.js?v=campus-439&rev=446';
 import {createSupplySound} from './supply-sound439.js?v=campus-439&rev=441';
 import {SUPPLY_LABELS, isSupply, SUPPLIES} from './supply-list439.js?v=campus-439&rev=447';
 import {createGestureWheel} from './gesture-wheel436.js?v=campus-436&rev=438';
 import {field,text,attribute} from './hud-write337.js?v=campus-337&rev=337';
-import {createWorkshopPicker} from './workshop-pick320.js?v=campus-320&rev=447';
-import {createWorkshopHUD} from './workshop-menu309.js?v=campus-312&rev=447';
+import {createWorkshopPicker} from './workshop-pick320.js?v=campus-320&rev=448';
+import {createWorkshopHUD} from './workshop-menu309.js?v=campus-312&rev=448';
 import {isEnergy,ENERGY_VALUES,ENERGY_LABELS} from './workshop-items309.js?v=campus-309&rev=309';
-import {resolveTeacherAppearance,activeTeacherSnapshot} from './teacher-roster304.js?v=campus-337&rev=447';
+import {resolveTeacherAppearance,activeTeacherSnapshot} from './teacher-roster304.js?v=campus-337&rev=448';
 import {COMPUTER_GAMES,computerControls} from './computer-rules55.js?v=campus-287&rev=390';
-import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-334&rev=447';
-import {campusFloor} from './classroom-layout.js?v=campus-334&rev=447';
-import {inElevator} from './elevator-session.js?v=campus-334&rev=447';
-import {createLiftSelection} from './lift-selection351.js?v=campus-351&rev=447';
-import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-299&rev=446';
+import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-334&rev=448';
+import {campusFloor} from './classroom-layout.js?v=campus-334&rev=448';
+import {inElevator} from './elevator-session.js?v=campus-334&rev=448';
+import {createLiftSelection} from './lift-selection351.js?v=campus-351&rev=448';
+import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-299&rev=448';
 import {dishLabels} from './hotpot-food94.js?v=campus-94&rev=206';
 import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus-271&rev=271';
 import {readControls,actionForCode,keyLabel,gestureKey} from './control-settings64.js?v=campus-249&rev=436';
-import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=447';
-import {interactionIntent,isCloseIntent} from './interaction-intent54.js?v=campus-334&rev=447';
-import {createSessionUI} from './session-ui.js?v=campus-334&rev=447';
+import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=448';
+import {interactionIntent,isCloseIntent} from './interaction-intent54.js?v=campus-334&rev=448';
+import {createSessionUI} from './session-ui.js?v=campus-334&rev=448';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createVisionEffects} from './vision-effects.js?v=campus-111&rev=337';
 
-import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-334&rev=447';
+import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-334&rev=448';
 import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
-import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-334&rev=447';
+import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-334&rev=448';
 const liftKey=target=>target?.kind==='lift'||target?.kind==='lift-confirm';
 const liftFloorLabel=map=>floorLabel(campusFloor(map))+' 层';
 function liftPrompt(s,target){
@@ -483,7 +484,9 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     text($('#drawer-hint'),supplyStatusText(s));
     renderUseProgress(s);
     field(canvas.dataset,'carriedItem',carrying?drawer.slots[drawer.drawnSlot]?.action||'':'');
-    field($('#crosshair'),'hidden',Boolean(p.caught||s.paused));session.update(s,round);referenceHUD.update(s,actionText,closeLabel);
+    field($('#crosshair'),'hidden',Boolean(p.caught||s.paused));
+    const showSweep=showBroomUse(s,target);
+    session.update(s,round,showSweep);referenceHUD.update(s,actionText,closeLabel,showSweep);
   }
   function renderUseProgress(s){
     const ring=$('#use-progress'),rescuing=s.rescue?.id!=null,bubble=s.player.bubble,blowing=Boolean(bubble?.blowing),plunging=s.player.mapActivity?.kind==='plunge',door=s.interaction?.kind==='rear-door'||s.interaction?.kind==='dorm-door',cycles=Number(bubble?.cycles)||0;

@@ -61,6 +61,15 @@ function cabinetBox(s,part,x1,x2,z1,z2,y1,y2){
 }
 // The porcelain projects from the locker wall into the 6F corridor only.
 export const HALL_BASIN=Object.freeze(volume('washstand',11.72,12.44,-7.14,-6.06,.025,1.21));
+// A forward tilt puts the tip of the schoolboy's hair 0.60 m ahead
+// of the pivot. Both roles need headroom at the front edge of the shelf.
+export const HALL_MIRROR=Object.freeze({
+ x:HALL_BASIN.maxX-.061,y:1.98,z:-1.72,width:4.16,height:1.80
+});
+const {z:mirrorZ,width:mirrorW,height:mirrorH,y:mirrorY}=HALL_MIRROR;
+export const HALL_MIRROR_SILL=Object.freeze(volume('washroom-mirror-sill',
+ HALL_BASIN.maxX-.58,HALL_BASIN.maxX-.005,mirrorZ-mirrorW/2-.059,mirrorZ+mirrorW/2+.059,
+ mirrorY-mirrorH/2-.055,mirrorY-mirrorH/2-.021));
 export function buildPlan(pattern,positions,columns=8,firstId=0){
  const stalls=Object.freeze(positions.map((s,id)=>Object.freeze({...s,id:firstId+id})));
  const seats=Object.freeze(stalls.map(s=>seatFor(s,pattern)));
@@ -74,7 +83,7 @@ export function buildPlan(pattern,positions,columns=8,firstId=0){
  });
  const c=cabinetFor(stalls[0]),half=c.width/2,depth=c.depth/2,inner=half-c.shelfThickness;
  const coach=c===coachCabinet,front=c.track.shelfFront;
- if(!coach)fixed.push(HALL_BASIN);
+ if(!coach)fixed.push(HALL_BASIN,HALL_MIRROR_SILL);
  const solids=Object.freeze([...fixed,...stalls.flatMap(s=>[
   cabinetBox(s,'back',-half,half,coach?-.174:-depth,coach?-.146:-depth+c.shelfThickness,0,c.height),
   cabinetBox(s,'left',-half,-inner,-depth,depth,0,c.height),cabinetBox(s,'right',inner,half,-depth,depth,0,c.height),

@@ -1,11 +1,11 @@
 import {watchPadLayout} from './pad-layout337.js?v=campus-337&rev=337';
 import {text,field,attribute} from './hud-write337.js?v=campus-337&rev=337';
 import {touchIcon,setTouchFace,stickAxes} from './touch-pad336.js?v=campus-336&rev=436';
-import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=447';
-import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-337&rev=447';
-import {useVerb} from './round-guide287.js?v=campus-334&rev=447';
+import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=448';
+import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-337&rev=448';
+import {useVerb} from './round-guide287.js?v=campus-334&rev=448';
 import {computerControls} from './computer-rules55.js?v=campus-287&rev=390';
-import {createRadioUI} from './radio-player93.js?v=campus-334&rev=447';
+import {createRadioUI} from './radio-player93.js?v=campus-334&rev=448';
 import {RULE_FIELDS,tuningForm,readTuning} from './round-tuning93.js?v=campus-271&rev=271';
 import {readControls,applyTouchStyle,actionForCode,usesTouchControls} from './control-settings64.js?v=campus-249&rev=436';
 // Browser input and presentation only; score, inventory and Snake live on the server.
@@ -238,7 +238,7 @@ export function createSessionUI({root,commands}){
   tap('#touch-skill',()=>{if(touch&&!computer&&!inFlight)(canAim?commands.aimSupply:studentWheel?commands.gesture:commands.skill)?.();});
   tap('#touch-jump',()=>{if(touch&&!inFlight)commands.jump?.();});
   tap('#touch-crawl',()=>{if(inFlight)return;if(commands.bedPosture?.()){clearCrawl();return;}crawl=!crawl;$('#touch-crawl').setAttribute('aria-pressed',String(crawl));});
-  return{get touch(){return touch;},clearCrawl,startBell,openSettings,setActionLabels(open,close){setTouchFace($('#touch-e'),'e',open?.label||'交互');if(!computer)setTouchFace($('#touch-q'),'q',close?.label||'返回');},get modal(){return $('#session-settings').open;},setMicrophoneError(message){microphoneError=String(message||'');$('#session-mic').title=microphoneError;},axes:()=>({side:touchSide,forward:touchForward,crawl}),get computer(){return computer;},update(s,round){
+  return{get touch(){return touch;},clearCrawl,startBell,openSettings,setActionLabels(open,close){setTouchFace($('#touch-e'),'e',open?.label||'交互');if(!computer)setTouchFace($('#touch-q'),'q',close?.label||'返回');},get modal(){return $('#session-settings').open;},setMicrophoneError(message){microphoneError=String(message||'');$('#session-mic').title=microphoneError;},axes:()=>({side:touchSide,forward:touchForward,crawl}),get computer(){return computer;},update(s,round,showSweep=true){
   padLayout.workshop(!!s.workshop&&s.stage==='class');
   if(s.radio||s.map==='playground'&&['seating','class'].includes(s.stage))ensureRadio().update(s);else radio?.update(s);
   if(s.paused&&!paused)clearTouchInput();const r=round.room;
@@ -269,8 +269,9 @@ export function createSessionUI({root,commands}){
     field($('#touch-e'),'hidden',computer||clamped);
     field($('#touch-q'),'hidden',false);
     if(pc)setTouchFace($('#touch-q'),'q',pc.back);
-    field($('#touch-use'),'hidden',inFlight||clamped||s.player.clampId!=null||!!pc&&!pc.primary);
-    setTouchFace($('#touch-use'),'use',pc?.primary||useVerb(s));
+    const primary=pc?.primary||useVerb(s);
+    field($('#touch-use'),'hidden',inFlight||clamped||s.player.clampId!=null||!!pc&&!pc.primary||!showSweep);
+    setTouchFace($('#touch-use'),'use',primary);
     const jump=$('#touch-jump'),posture=$('#touch-crawl');
     field(jump,'hidden',clamped||computer&&!s.player.seated);
     field(jump,'disabled',!inFlight&&!!s.player.crouched&&!s.player.seated);

@@ -1,17 +1,18 @@
-import {circuits} from './dorm-lighting439.js?v=campus-439&rev=446';
-import {DORM_SWITCHES} from './dorm-switch439.js?v=campus-439&rev=446';
+import {hallPrintTexture,hallPrintUV} from './hall-signs448.js?v=campus-448&rev=448';
+import {circuits} from './dorm-lighting439.js?v=campus-439&rev=448';
+import {DORM_SWITCHES} from './dorm-switch439.js?v=campus-439&rev=448';
 import {createSchoolDoorLeaf} from './school-door-leaf393.js?v=campus-393&rev=393';
 import {createWallFinish,DORM_SKIRT} from './wall-finish190.js?v=campus-296&rev=423';
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {HALL} from './campus-ends.js?v=campus-101&rev=380';
-import {DORM_FOUNTAIN,DORM_BOARD} from './dorm-layout70.js?v=campus-299&rev=446';
-import {DORM_BUNKS,DORM_BEDS,DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_PILLOW,DORM_CABINET,DORM_RUNGS,DORM_SHELVES,DORM_ROOM_BOUNDS,DORM_ROOMS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,DORM_HALL_CABINETS,DORM_TABLE_Z,DORM_BUNK_ROWS,dormDoorPose,dormDoorSolids,dormPoint,dormCabinetDoorPose,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-299&rev=446';
-export * from './dorm-layout70.js?v=campus-299&rev=446';
+import {DORM_FOUNTAIN,DORM_RATING_FOUNTAIN,DORM_BENCH_PARTS,DORM_BOARD} from './dorm-layout70.js?v=campus-299&rev=448';
+import {DORM_BUNKS,DORM_BEDS,DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_PILLOW,DORM_CABINET,DORM_RUNGS,DORM_SHELVES,DORM_ROOM_BOUNDS,DORM_ROOMS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,DORM_HALL_CABINETS,DORM_TABLE_Z,DORM_BUNK_ROWS,dormDoorPose,dormDoorSolids,dormPoint,dormCabinetDoorPose,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-299&rev=448';
+export * from './dorm-layout70.js?v=campus-299&rev=448';
 
 const stateValue=(source,id,fallback)=>{const entry=source instanceof Map?source.get(id):source?.[id];return entry==null?fallback:typeof entry==='number'?Math.max(0,Math.min(1,entry)):typeof entry==='object'?!!entry.open:!!entry;};
 const damp=(a,b,dt)=>a+(b-a)*(1-Math.exp(-10*Math.max(0,Math.min(.1,Number.isFinite(dt)?dt:0))));
-export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finishes={},boardInk}){
+export function createDormRoom({hallPrint=null,parent,box,rounded,mat,texture,bakeStatic,finishes={},boardInk}){
  const group=new T.Group();group.name='dorm-classroom-furniture';parent.add(group);
  const fixed=new T.Group();fixed.name='dorm-fixed-furniture';group.add(fixed);
  const geometries=new Set(),materials=new Set(),textures=new Set(),borrowed=new Set();
@@ -371,7 +372,7 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
  // their shared night settings. World space also covers the moving doors.
  const hallWidth=HALL.maxX-HALL.minX,hallLength=HALL.maxZ-HALL.minZ;
  const midX=(HALL.minX+HALL.maxX)*.5,midZ=(HALL.minZ+HALL.maxZ)*.5;
- const footprintGLSL=[...DORM_HALL_CABINETS,DORM_FOUNTAIN[0]].map(c=>{
+ const footprintGLSL=[...DORM_HALL_CABINETS,DORM_FOUNTAIN[0],DORM_RATING_FOUNTAIN[0],...DORM_BENCH_PARTS.slice(1)].map(c=>{
   const rect=[(c.minX+c.maxX)*.5,(c.minZ+c.maxZ)*.5,(c.maxX-c.minX)*.5,(c.maxZ-c.minZ)*.5];
   return 'shadowDistance=min(shadowDistance,dormEdge(dormPoint378.xz,vec4('+rect.map(x=>x.toFixed(3)).join(',')+')));';
  }).join('\n');
@@ -501,7 +502,7 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
  }
  // Looking at the lift, the two prints sit beyond room 2's post, over
  // the drinking fountain. The opposite wall carries the tutorial.
- const [pedestal,back]=DORM_FOUNTAIN,waterZ=(pedestal.minZ+pedestal.maxZ)/2;
+ const waterZ=(DORM_FOUNTAIN[0].minZ+DORM_FOUNTAIN[0].maxZ)/2;
  for(const [index,key] of ['dormclean','dormday'].entries()){
   const map=typeof Image==='undefined'?new T.Texture():new T.TextureLoader().load(new URL('./assets/posters/'+key+'190.webp',import.meta.url).href);
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;textures.add(map);
@@ -515,24 +516,62 @@ export function createDormRoom({parent,box,rounded,mat,texture,bakeStatic,finish
  });textures.add(levelMap);
  const level=render(own(new T.PlaneGeometry(.87,.87)),hallReturn(material('#fff',{map:levelMap,transparent:true,depthWrite:false})),[HALL.maxX-.014,2.72,5.69],fixed,[0,-Math.PI/2,0]);
  level.name='dorm-hall-floor-mark';level.castShadow=false;
- const fountain=new T.Group();fountain.name='dorm-hall-drinking-fountain';fixed.add(fountain);
  const caseMat=hallReturn(material('#8a9bab',{roughness:.52,metalness:.09}),'door');
  const trayMat=hallReturn(material('#495b65',{roughness:.41,metalness:.16}),'door');
- for(const bounds of DORM_FOUNTAIN){
-  const {minX,maxX,minZ,maxZ,minY,maxY,id}=bounds;
-  rounded(caseMat,[(minX+maxX)/2,(minY+maxY)/2,waterZ],[maxX-minX,maxY-minY,maxZ-minZ],.027,null,fountain).name=id;
+ const hotTap=hallReturn(material('#b55235'),'door');
+ function drinkingFountain(parts,name){
+  const fountain=new T.Group();fountain.name=name;fixed.add(fountain);
+  const [pedestal,back]=parts,waterZ=(pedestal.minZ+pedestal.maxZ)/2;
+  for(const bounds of parts){
+   const {minX,maxX,minZ,maxZ,minY,maxY,id}=bounds;
+   rounded(caseMat,[(minX+maxX)/2,(minY+maxY)/2,waterZ],[maxX-minX,maxY-minY,maxZ-minZ],.027,null,fountain).name=id;
+  }
+  const lip=pedestal.maxY,center=(back.minX+pedestal.minX)/2;
+  rounded(trayMat,[center,lip+.008,waterZ],[.30,.019,.706],.008,null,fountain);
+  for(let j=-4;j<=4;j++)box(caseMat,[center,lip+.021,waterZ+j*.072],[.235,.008,.022],null,fountain);
+  rounded(trayMat,[back.minX-.005,1.045,waterZ],[.021,.63,.705],.009,null,fountain);
+  for(const side of [-1,1]){
+   const z=waterZ+side*.18;
+   rounded(caseMat,[back.minX-.08,1.19,z],[.15,.058,.087],.012,null,fountain);
+   box(trayMat,[back.minX-.127,1.137,z],[.051,.058,.051],null,fountain);
+   box(side===1?hotTap:trayMat,[back.minX-.01,1.48,z],[.023,.042,.093],null,fountain);
+  }
  }
- const lip=pedestal.maxY,center=(back.minX+pedestal.minX)/2;
- rounded(trayMat,[center,lip+.008,waterZ],[.30,.019,.706],.008,null,fountain);
- for(let j=-4;j<=4;j++)box(caseMat,[center,lip+.021,waterZ+j*.072],[.235,.008,.022],null,fountain);
- rounded(trayMat,[back.minX-.005,1.045,waterZ],[.021,.63,.705],.009,null,fountain);
- for(const side of [-1,1]){
-  const z=waterZ+side*.18;
-  rounded(caseMat,[back.minX-.08,1.19,z],[.15,.058,.087],.012,null,fountain);
-  box(trayMat,[back.minX-.127,1.137,z],[.051,.058,.051],null,fountain);
-  box(side===1?hallReturn(material('#b55235'),'door'):trayMat,[back.minX-.01,1.48,z],[.023,.042,.093],null,fountain);
- }
+ drinkingFountain(DORM_FOUNTAIN,'dorm-hall-drinking-fountain');
+ drinkingFountain(DORM_RATING_FOUNTAIN,'dorm-hall-ratings-fountain');
  const hallWood=hallReturn(material('#ac5d35',{roughness:.62}),'cabinet'),inset=hallReturn(material('#603523',{roughness:.75}),'cabinet');
+ // The two prints share one diffuse material, so they take the same
+ // torch, night fill and occlusion as the other wall signs.
+ {
+  const map=hallPrint||hallPrintTexture();if(!hallPrint)textures.add(map);
+  const paper=hallReturn(material('#fff',{map,roughness:.94}),'number');
+  const [base]=DORM_RATING_FOUNTAIN,z=(base.minZ+base.maxZ)/2;
+  const ratingWidth=2.49,ratingHeight=.917;
+  box(inset,[HALL.maxX-.025,2.53,z],[.05,ratingHeight+.076,ratingWidth+.076],null,fixed);
+  const rating=render(own(hallPrintUV(new T.PlaneGeometry(ratingWidth,ratingHeight),'ratings')),paper,
+    [HALL.maxX-.052,2.53,z],fixed,[0,-Math.PI/2,0]);
+  rating.name='dorm-hall-ratings';rating.castShadow=false;
+  const banner=render(own(hallPrintUV(new T.PlaneGeometry(2.94,.647),'quiet')),paper,
+    [HALL.minX+.009,2.82,.06],fixed,[0,Math.PI/2,0]);
+  banner.name='dorm-hall-quiet';banner.castShadow=false;
+ }
+ {
+  const [seat,...supports]=DORM_BENCH_PARTS;
+  const bench=new T.Group();bench.name='dorm-hall-bench';fixed.add(bench);
+  const x=(seat.minX+seat.maxX)/2,z=(seat.minZ+seat.maxZ)/2,w=seat.maxX-seat.minX,length=seat.maxZ-seat.minZ;
+  const enamel=hallReturn(material('#d4d9d6',{metalness:.15,roughness:.55}),'door');
+  const varnish=hallReturn(material('#b9723d',{roughness:.55}),'cabinet');
+  for(let i=-1;i<=1;i++)rounded(varnish,[x+i*w/3,seat.maxY-.025,z],[w/3-.006,.05,length],.009,null,bench);
+  for(const leg of supports){
+   const at=(leg.minZ+leg.maxZ)/2;
+   box(enamel,[x,seat.minY+.014,at],[leg.maxX-leg.minX,.03,.066],null,bench);
+   for(const foot of [leg.minX+.028,leg.maxX-.028]){
+    box(enamel,[foot,leg.maxY/2+.01,at],[.056,leg.maxY-.02,.057],null,bench);
+    box(trayMat,[foot,.016,at],[.062,.032,.065],null,bench);
+   }
+  }
+  for(const side of [-1,1])box(enamel,[x+side*(w/2-.06),seat.minY+.015,z],[.035,.03,length-.038],null,bench);
+ }
  for(const cab of DORM_HALL_CABINETS){
   const x=(cab.minX+cab.maxX)/2,z=(cab.minZ+cab.maxZ)/2,w=cab.maxX-cab.minX,d=cab.maxZ-cab.minZ;
   const cabinet=new T.Group();cabinet.name=cab.id;fixed.add(cabinet);

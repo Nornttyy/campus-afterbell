@@ -1,4 +1,4 @@
-import {DORM_ROOMS,DORM_ROOM_BOUNDS} from './dorm-layout70.js?v=campus-299&rev=446';
+import {DORM_ROOMS,DORM_ROOM_BOUNDS} from './dorm-layout70.js?v=campus-299&rev=448';
 
 // A single uniform for four separate circuits. Use the shaded point's
 // world position, not the camera room. The same batched rail or skinned

@@ -1,10 +1,26 @@
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=424';
-import {HALL_DOORS} from './campus-ends.js?v=campus-101&rev=380';
+import {HALL,HALL_DOORS} from './campus-ends.js?v=campus-101&rev=380';
 // Observed layout: research70 first-detail 0300/0310/0320/0340/0540/0570.
 // Reconstructed from the track/character/stage ratios in 0300, 0310, 0340
 // with the central platform and freestanding board placed along the field axis.
 // Keep the track anchored to the door closest to the field board.
 const volume=(id,minX,maxX,minZ,maxZ,minY=0,maxY=2.2,extra={})=>Object.freeze({id,minX,maxX,minZ,maxZ,minY,maxY,...extra});
+// Freestanding corridor board on the lift side of the field entrance.
+// Share the same footprint between the renderer and collision code.
+export const FIELD_HALL_NOTICE=Object.freeze({
+ x:HALL.minX+.205,z:HALL_DOORS[1].maxZ+1.32,width:2.32,height:1.01,bottom:.565,
+ depth:.112,legInset:.084
+});
+function hallNoticeSolids({x,z,width,height,bottom,depth,legInset}){
+ const half=width/2;
+ return [
+  volume('field-hall-board',x-depth/2,x+depth/2,z-half,z+half,bottom,bottom+height),
+  ...[-1,1].map(side=>{
+   const foot=z+side*(half-legInset);
+   return volume('field-hall-post-'+(side<0?'near':'far'),x-.046,x+.046,foot-.046,foot+.046,0,bottom);
+  })
+ ];
+}
 const finite=(value,fallback)=>Number.isFinite(value)?value:fallback;
 export const CART=Object.freeze({half:.70,depth:.912,rim:.937,base:.376,floor:.442,lid:.169,tilt:.454});
 export const VEND_WELL=Object.freeze({offset:-.23,half:.229,low:.317,high:.811,depth:.388});
@@ -127,7 +143,8 @@ export function createPlaygroundLayout(options={}){
     const z=n.z+side*(n.width/2-.08);
     return volume(n.id+'-leg-'+side,n.x-.035,n.x+.035,z-.035,z+.035,0,n.postHeight,{kind:'notice-leg'});
    })
-  ])
+  ]),
+  ...hallNoticeSolids(FIELD_HALL_NOTICE)
  ];
  return Object.freeze({cooler,coolers,supplySign,speaker,bounds:Object.freeze({minX,maxX,minZ,maxZ,width,length}),track,steps:Object.freeze(steps),stageParts,posts:Object.freeze(posts),board,bars:Object.freeze(bars),vending:Object.freeze(vending),notices:Object.freeze(notices),colliders:Object.freeze(colliders),entrances,connectors,entrance,connector:connectors[1],evidence:'reference-ratio reconstruction from 0300/0310/0340; exact dimensions unmeasured'});
 }

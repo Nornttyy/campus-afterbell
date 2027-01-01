@@ -99,20 +99,33 @@ export const DORM_HALL_CABINETS=Object.freeze([
 ]);
 // On the side of room 2 beyond its post, facing into the aisle. The low
 // drip tray projects farther into the corridor than the upright water tank.
-export const DORM_FOUNTAIN=Object.freeze([
- volume('dorm-fountain-base',HALL.maxX-.78,HALL.maxX,8.08,8.92,0,.64),
- volume('dorm-fountain-back',HALL.maxX-.44,HALL.maxX,8.08,8.92,.64,1.68)
+function fountainAt(id,z){
+ return Object.freeze([
+  volume(id+'-base',HALL.maxX-.78,HALL.maxX,z-.42,z+.42,0,.64),
+  volume(id+'-back',HALL.maxX-.44,HALL.maxX,z-.42,z+.42,.64,1.68)
+ ]);
+}
+export const DORM_FOUNTAIN=fountainAt('dorm-fountain',8.50);
+// The second unit is under the ratings sheet, between doors 2 and 4.
+export const DORM_RATING_FOUNTAIN=fountainAt('dorm-ratings-fountain',-3.40);
+// A low seat along the wall adjoining the projecting cabinet by door 3.
+// A single walking envelope, separate seat and supports for loose goods.
+export const DORM_HALL_BENCH=volume('dorm-hall-bench',HALL.minX+.05,HALL.minX+.515,-.88,.905,0,.50);
+const {minX:bx,maxX:ex,minZ:bz,maxZ:ez,maxY:by}=DORM_HALL_BENCH;
+export const DORM_BENCH_PARTS=Object.freeze([
+ volume('dorm-bench-seat',bx,ex,bz,ez,by-.08,by),
+ ...[bz+.105,ez-.105].map((z,i)=>volume('dorm-bench-support-'+i,bx+.015,ex-.015,z-.033,z+.033,0,by-.08))
 ]);
 const tableSolids=DORM_TABLES.flatMap(t=>[
  volume('dorm-table-top-'+t.id,-.51,.51,-.72,.72,.735,.78),
  ...[-1,1].flatMap(x=>[-1,1].map(z=>volume('dorm-table-leg-'+t.id+'-'+x+'-'+z,x*.445-.022,x*.445+.022,z*.65-.022,z*.65+.022,0,.735)))
 ].map(v=>rotateVolume(v,t)));
-export const DORM_WALK_SOLIDS=Object.freeze([...DORM_HALL_CABINETS,DORM_FOUNTAIN[0],...DORM_BUNKS.flatMap(b=>[
+export const DORM_WALK_SOLIDS=Object.freeze([...DORM_HALL_CABINETS,DORM_FOUNTAIN[0],DORM_RATING_FOUNTAIN[0],DORM_HALL_BENCH,...DORM_BUNKS.flatMap(b=>[
  Object.freeze({...rotateVolume(volume('dorm-bunk-footprint-'+b.id,-1.28,1.28,-.70,.70,0,3.01),b),crawlUnder:true,crawlClearance:DORM_BED_SIZE.lower-.27}),
  ...[-1,1].flatMap(x=>[-1,1].map(z=>rotateVolume(volume('dorm-leg-'+b.id,x*1.22-.06,x*1.22+.06,z*.65-.05,z*.65+.05,0,3.01),b))),
  rotateVolume(volume('dorm-ladder-foot-'+b.id,.595,1.175,.685,.805,0,2.86),b)
 ]),...DORM_TABLES.map(t=>rotateVolume(volume('dorm-table-footprint-'+t.id,-.51,.51,-.72,.72,0,.78),t))]);
-export const DORM_SOLIDS=Object.freeze([...DORM_HALL_CABINETS,...DORM_FOUNTAIN,...DORM_BUNKS.flatMap(world=>{
+export const DORM_SOLIDS=Object.freeze([...DORM_HALL_CABINETS,...DORM_FOUNTAIN,...DORM_RATING_FOUNTAIN,...DORM_BENCH_PARTS,...DORM_BUNKS.flatMap(world=>{
  const b={id:world.id,x:0,z:0};
  const volumes=[];
  for(const sx of[-1,1])for(const sz of[-1,1])volumes.push(volume(`dorm-post-${b.id}-${sx}-${sz}`,b.x+sx*1.22-.06,b.x+sx*1.22+.06,b.z+sz*.65-.05,b.z+sz*.65+.05,.025,3.01));

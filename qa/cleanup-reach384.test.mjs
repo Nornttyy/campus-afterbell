@@ -55,7 +55,7 @@ test('solo E picks up a broom by its upper handle but not through the corridor w
 test('a bin face within reach can be searched online and still checks range, aim and cooldown',async()=>{
  const room=new CampusRoom({code:'clean',map:'cleanup',seed:73});
  const host=room.join({rolePreference:'teacher'}),first=room.join({}),second=room.join({});
- room.begin(host);
+ room.begin(host);room.sim._beginClass();
  const p=first.context.player,bin=cleaningBins[1];
  assert.ok(room.command(first,'setLook',aim(p,bin,3,.65)));
  assert.equal(room.command(first,'setFixtureUse',['bin-1']),false);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {Scene,Raycaster,Vector3} from '../dist/vendor/three.module.js';
 import {CampusRoom} from '../dist/room-simulation.js';
 import {createSoloRound} from '../dist/solo-round.js';
-import {actorEyePosition} from '../dist/classroom-layout.js';
+import {CORRIDOR,actorEyePosition} from '../dist/classroom-layout.js';
 import {broomHooks,cleaningBins} from '../dist/cleanup215.js';
 import {looseItemView} from '../dist/field-fixtures116.js';
 import {interactionIntent} from '../dist/interaction-intent54.js';
@@ -12,7 +12,7 @@ import {useVerb} from '../dist/round-guide287.js';
 function party(){
  const room=new CampusRoom({code:'clean387',map:'cleanup',seed:106});
  const teacher=room.join({rolePreference:'teacher'}),a=room.join({}),b=room.join({});
- room.begin(teacher);
+ room.begin(teacher);room.sim._beginClass();
  return {room,a,b};
 }
 function aim(p,at,dx,dz,height=at.y){
@@ -23,10 +23,10 @@ const discoveries=r=>[...r.groundItems.values()].filter(i=>!i.litterSite);
 
 test('11F: a visible packet at the pickup limit supports a whole sweep and separate collection',()=>{
  const r=createSoloRound({map:'cleanup',role:'student',seed:106});
- r.start({gathering:true});
+ r.start();
  aim(r.player,broomHooks[0],.8,0);
  assert.ok(r.setFixtureUse('hook-0'));
- const packet=[...r.groundItems.values()].at(-1),id='sweep-'+packet.id;
+ const packet=[...r.groundItems.values()].find(i=>i.x>=CORRIDOR.minX&&i.z<0),id='sweep-'+packet.id;
  const scene=new Scene(),items=looseItemView(scene);
  items.update([...r.groundItems.values()]);scene.updateMatrixWorld(true);
  aim(r.player,packet,0,-2.1,.045);
@@ -53,7 +53,7 @@ test('11F: direct pickup cancels an active sweep for both clients without creati
  const {room,a,b}=party(),pa=a.context.player,pb=b.context.player;
  aim(pa,broomHooks[0],.8,0);
  assert.ok(room.command(a,'setFixtureUse',['hook-0']));
- const packet=[...room.sim.groundItems.values()].at(-1),id='sweep-'+packet.id;
+ const packet=[...room.sim.groundItems.values()].find(i=>i.x>=CORRIDOR.minX&&i.z<0),id='sweep-'+packet.id;
  aim(pa,packet,0,-2.4);
  assert.equal(room.command(a,'setFixtureUse',[id]),false);
  aim(pa,packet,0,-2.1,.045);
@@ -73,7 +73,7 @@ test('11F: reconnect keeps the borrowed broom but clears held input, and rematch
  const {room,a,b}=party(),p=a.context.player;
  aim(p,broomHooks[0],.8,0);
  assert.ok(room.command(a,'setFixtureUse',['hook-0']));
- const packet=[...room.sim.groundItems.values()].at(-1),id='sweep-'+packet.id;
+ const packet=[...room.sim.groundItems.values()].find(i=>i.x>=CORRIDOR.minX&&i.z<0),id='sweep-'+packet.id;
  aim(p,packet,0,-1.2);
  assert.ok(room.command(a,'setFixtureUse',[id]));
  room.tick(.8);assert.ok(room.snapshot(a).fixtureUse.progress>.15);
@@ -82,7 +82,7 @@ test('11F: reconnect keeps the borrowed broom but clears held input, and rematch
  assert.equal(room.snapshot(a).player.broomHook,0);
  assert.ok(room.command(a,'setFixtureUse',[id]));
  room.tick(.2);assert.ok(room.snapshot(a).fixtureUse.progress<.05);
- room.sim.stage='class';room.sim._finish('won','mischief');room.tick(6);
+ room.sim._finish('won','mischief');room.tick(6);
  const state=room.snapshot(a);
  assert.equal(state.stage,'gathering');assert.equal(state.player.broomHook,null);
  assert.equal(state.fixtureUse,null);assert.equal(state.cleanup.cleaned,0);

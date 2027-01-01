@@ -1,7 +1,7 @@
 import {applyAnswer} from './answer-card439.js?v=campus-439&rev=447';
 import {isSupply, SUPPLIES} from './supply-list439.js?v=campus-439&rev=447';
-import {observerTongs} from './tongs-grip441.js?v=campus-441&rev=447';
-import {presentSupply} from './supply-models439.js?v=campus-439&rev=447';
+import {observerTongs} from './tongs-grip441.js?v=campus-441&rev=448';
+import {presentSupply} from './supply-models439.js?v=campus-439&rev=448';
 import {createStudentPerformance,gestureHeadLook} from './student-performance436.js?v=campus-436&rev=444';
 import {fitStudentWrists} from './student-wrists409.js?v=campus-409&rev=409';
 import {roundStudentEyes} from './student-eyes408.js?v=campus-408&rev=408';
@@ -11,7 +11,7 @@ import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-300
 import {fitRestingHands} from './student-rest-hands184.js?v=campus-334&rev=444';
 import {useViewHandShadows} from './view-hand-shading318.js?v=campus-318&rev=439';
 import {useStudentHandSkin,useTeacherWristSkin} from './first-person-skin112.js?v=campus-281&rev=281';
-import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=447';
+import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=448';
 import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
 import {servingFrames} from './serving-pose206.js?v=campus-206&rev=206';
 import {setHeldDish} from './hotpot-food94.js?v=campus-94&rev=206';
@@ -24,14 +24,14 @@ import {THIRD_PALM_PROFILES} from './third-palm-profiles55.js?v=campus-83';
 import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-337&rev=444';
 import {createCapturePose} from './capture-poses.js?v=campus-83&rev=444';
 import {createToiletSeatPose} from './toilet-seat78.js?v=campus-334&rev=444';
-import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-334&rev=444';
+import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-334&rev=448';
 import {createBedPose} from './bed-pose78.js?v=campus-334&rev=444';
-import {createMapActivityPose} from './map-activity-pose77.js?v=campus-334&rev=447';
+import {createMapActivityPose} from './map-activity-pose77.js?v=campus-334&rev=448';
 import * as T from './vendor/three.module.js';
-import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-334&rev=447';
+import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-334&rev=448';
 import {propContact} from './prop-assets.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-270&rev=270';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=447';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=448';
 import {createCrawlPose} from './crawl-pose.js?v=campus-334&rev=444';
 import {createStudentGestures} from './student-gestures.js?v=campus-334&rev=444';
 import {createSeatedHandClearance} from './seated-hand-clearance.js?v=campus-249&rev=249';
@@ -40,7 +40,7 @@ import {createSchoolPen,SCHOOL_PEN,createPenFingerContact,penTwirlQuaternion} fr
 import {createStudentFaceShape} from './student-face-shape75.js?v=campus-285&rev=285';
 import {createStudentEyes} from './student-eyes56.js?v=campus-297&rev=349';
 import {createStudyBook,writingPageY} from './study-book58.js?v=campus-281&rev=412';
-import {NORMAL_WALK_SPEEDS,normalWalkCycleRate} from './movement55.js?v=campus-299&rev=429';
+import {NORMAL_WALK_SPEEDS,normalWalkCycleRate} from './movement55.js?v=campus-299&rev=448';
 import {writingStroke,thirdPersonPenTime} from './study-motion64.js?v=campus-280&rev=280';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 export const STUDENT_ASSETS=Object.freeze({

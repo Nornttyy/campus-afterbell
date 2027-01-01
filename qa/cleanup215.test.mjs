@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CampusRoom} from '../dist/room-simulation.js';
 import {createSoloRound} from '../dist/solo-round.js';
-import {actorEyePosition,campusFloor,detentionForMap,postApproach,LIFT} from '../dist/classroom-layout.js';
+import {CORRIDOR,actorEyePosition,campusFloor,detentionForMap,postApproach,LIFT} from '../dist/classroom-layout.js';
 import {radioAnchor} from '../dist/campus-radio93.js';
 import {broomHooks,cleaningBins,cleanupRules} from '../dist/cleanup215.js';
 
@@ -32,17 +32,17 @@ test('a party boards the ordinary elevator together and arrives on floor 11 with
  }
  assert.deepEqual(room.snapshot(host).groundItems,room.snapshot(guest).groundItems);
 });
-test('floor 11 keeps the ordinary desks, never seats pupils and supports direct pickup before class',()=>{
+test('floor 11 keeps the ordinary desks, never seats pupils and allows direct pickup inside the classroom before class',()=>{
  const r=createSoloRound({map:'cleanup',role:'student',seed:73});r.start({gathering:true});
  assert.equal(campusFloor('cleanup'),11);assert.equal(campusFloor('bus'),0);
  assert.ok(r.seats.length&&r.seats.every(s=>s.standing&&s.hideBook&&s.hidePen));
- const wrapper=[...r.groundItems.values()].at(-1);aim(r.player,wrapper);
+ const wrapper=[...r.groundItems.values()].find(i=>i.x<CORRIDOR.minX);aim(r.player,wrapper);
  assert.equal(r.takeGroundItem(wrapper.id),true);assert.equal(r.snapshot().selected,'foodWaste');assert.equal(r.cleanup.cleaned,0);
 });
 test('two brooms can sweep the same packet, which is replaced once and picked up separately',()=>{
  const {room,teacher,one,two}=openRoom();tool(room,one,0);
  aim(two.context.player,broomHooks[0],.8,0);assert.equal(room.command(two,'setFixtureUse',['hook-0']),false);tool(room,two,1);
- const wrapper=[...room.sim.groundItems.values()].at(-1),count=room.sim.groundItems.size;
+ const wrapper=[...room.sim.groundItems.values()].find(i=>i.x<CORRIDOR.minX),count=room.sim.groundItems.size;
  for(const member of [one,two]){
   aim(member.context.player,wrapper);assert.equal(room.command(member,'setFixtureUse',['sweep-'+wrapper.id]),true);
  }
@@ -58,7 +58,7 @@ test('two brooms can sweep the same packet, which is replaced once and picked up
  assert.equal(room.snapshot(two).player.broomHook,1);assert.equal(room.snapshot(two).selected,found.action);
 });
 test('turning away, releasing input and being stunned discard only the current cleaning progress',()=>{
- const {room,one}=openRoom();tool(room,one,2);const p=one.context.player,item=[...room.sim.groundItems.values()].at(-1);
+ const {room,one}=openRoom();tool(room,one,2);const p=one.context.player,item=[...room.sim.groundItems.values()].find(i=>i.x<CORRIDOR.minX);
  const use=()=>room.command(one,'setFixtureUse',['sweep-'+item.id]);
  for(const action of ['look','release','stun']){
   aim(p,item);assert.equal(use(),true);room.tick(.3);
@@ -110,7 +110,7 @@ for(const [target,score,detained] of [[150,99,7],[150,150,3],[80,82,3]]){
 
 test('a long bin cooldown starts on the first search, and the broom returns only to its own rack',()=>{
  const {room,one}=openRoom();const p=one.context.player;
- room.sim.tuning.binCooldown=2000;tool(room,one,3);
+ room.sim._beginClass();room.sim.tuning.binCooldown=2000;tool(room,one,3);
  aim(p,cleaningBins[1],-.9,0);
  assert.equal(room.command(one,'setFixtureUse',['return-broom']),false);
  assert.equal(room.command(one,'setFixtureUse',['bin-1']),true);
@@ -129,6 +129,7 @@ test('the wall racks work from both aisles, and each bin has its own search cool
   assert.ok(room.command(one,'setFixtureUse',['return-broom']));
   assert.equal(p.broomHook,null);
  }
+ room.sim._beginClass();
  assert.equal(cleaningBins.length,3);
  for(const [i,bin] of cleaningBins.entries()){
   aim(p,bin,.90*Math.sin(bin.yaw),.90*Math.cos(bin.yaw));
