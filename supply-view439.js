@@ -1,6 +1,7 @@
-import {radarAnchor} from './surveillance54.js?v=campus-334&rev=452';
+import {createDartPowder} from './dart-powder454.js?v=campus-454&rev=454';
+import {radarAnchor} from './surveillance54.js?v=campus-334&rev=454';
 import * as T from './vendor/three.module.js';
-import {flightBody,dartModel,supplyModel,receiverBody} from './supply-models439.js?v=campus-439&rev=452';
+import {flightBody,dartModel,supplyModel,receiverBody} from './supply-models439.js?v=campus-439&rev=454';
 
 // Pool by type. A participant leaving the room, a round ending or an
 // expired dart removes the visual immediately, even on an empty packet.
@@ -60,7 +61,7 @@ function pool(scene,make) {
 }
 
 export function createSupplyView(world,anchor){
-  const drones=pool(world,flightBody),darts=pool(world,dartModel);
+  const drones=pool(world,flightBody),darts=pool(world,dartModel),powder=createDartPowder(world);
   const sight=new T.Group();
   sight.name='student-tool-sight';
   sight.visible=false;sight.matrixAutoUpdate=false;
@@ -100,7 +101,7 @@ export function createSupplyView(world,anchor){
   function update(state,dt){
     receiverView(state);
     drones.update(state?.flights,dt,state?.flight);
-    darts.update(state?.darts,dt);
+    darts.update(state?.darts,dt);powder.update(state,dt);
     sight.visible=false;
   }
   function frame(state,camera,hands,dt,time,motion){
@@ -125,7 +126,7 @@ export function createSupplyView(world,anchor){
     return true;
   }
   function dispose(){
-    drones.dispose();darts.dispose();
+    drones.dispose();darts.dispose();powder.dispose();
     sight.removeFromParent();
     if(receiver){
       receiver.removeFromParent();
@@ -133,5 +134,5 @@ export function createSupplyView(world,anchor){
       led.material.dispose();preview.dispose();
     }
   }
-  return {update,frame,dispose,get radar(){return receiver?.visible?receiver:null;}};
+  return {update,frame,emit:powder.emit,dispose,get radar(){return receiver?.visible?receiver:null;}};
 }

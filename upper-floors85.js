@@ -1,4 +1,4 @@
-import {mealAt, BUFFET_MENU} from './supply-list439.js?v=campus-439&rev=447';
+import {mealAt, BUFFET_MENU} from './supply-list439.js?v=campus-439&rev=454';
 // The camera passes between two separate counters at 32:51. The returns
 // face inwards at the board and rear wall (32:49, 32:52 and 38:33).
 // Retain the original end lines, desktop clearance, slot IDs and lap clock.

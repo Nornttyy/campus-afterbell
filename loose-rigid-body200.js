@@ -1,12 +1,34 @@
 import {isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
 import {World, SAPBroadphase, ObjectCollisionMatrix, Body, Vec3, Box, Sphere, Cylinder, Quaternion, Plane} from './vendor/cannon-es-0.20.0.min.js';
-import {projectileVolumes} from './smoke-physics.js?v=campus-334&rev=452';
-import {mapBounds, mapKind, PODIUM, CLASS_TURN, turnedClass, floorTiles} from './classroom-layout.js?v=campus-334&rev=452';
-import {BUS,busPropDeck} from './bus-layout86.js?v=campus-299&rev=452';
+import {POT_MOUTH,ingredientAim,catchIngredient} from './hotpot-rules94.js?v=campus-334&rev=454';
+import {projectileVolumes} from './smoke-physics.js?v=campus-334&rev=454';
+import {mapBounds, mapKind, PODIUM, CLASS_TURN, turnedClass, floorTiles} from './classroom-layout.js?v=campus-334&rev=454';
+import {BUS,busPropDeck} from './bus-layout86.js?v=campus-299&rev=454';
 import {BASIN} from './pool-layout.js?v=campus-117&rev=180';
 
 import {GROUND_ITEM_ANCHOR as anchorHeight} from './ground-item-size191.js?v=campus-274&rev=274';
-const worlds=new WeakMap(), step=1/120;
+const worlds=new WeakMap(), step=1/120,gravity=9.81,drag=.18;
+// Launch the food as a single serving. Solve the initial velocity once, using
+// the same drag and gravity as the loose-item world. Screens, walls, other
+// throws and the table itself can all interrupt the arc after release.
+export function launchIngredient(round,p,item){
+ const pot=ingredientAim(round,p);
+ item.tossed=true;item.yaw=p.yaw||0;
+ if(item.action==='hotpotPlate')item.looseServing=true;
+ if(pot){
+  const dx=pot.x-item.x,dz=pot.z-item.z,seconds=.33+Math.hypot(dx,dz)*.074;
+  item.tossDuration=seconds;
+  const k=-Math.log(1-drag),travel=-Math.expm1(-k*seconds)/k;
+  item.vx=dx/travel;item.vz=dz/travel;
+  item.vy=(POT_MOUTH.height+anchorHeight+.045-item.y+gravity*(seconds-travel)/k)/travel+gravity*step*.5;
+ }else{
+  const angle=Math.min(1.17,.45-(p.pitch||0)),speed=7.9;
+  item.vx=Math.sin(item.yaw)*Math.cos(angle)*speed;
+  item.vz=Math.cos(item.yaw)*Math.cos(angle)*speed;
+  item.vy=Math.sin(angle)*speed;
+ }
+ round._events.push({type:'ingredient-throw',studentId:p.id,x:item.x,y:item.y,z:item.z});
+}
 const weights={drink:.33,burger:.145,phone:.175,lunch:.27,snack:.035,noodles:.045,chips:.04,gum:.013,foodWaste:.008,hotpotPlate:.20,hotpotBite:.025};
 const sideways=new Quaternion().setFromAxisAngle(new Vec3(1,0,0),Math.PI/2);
 const centerOffset=new Vec3(),offset=new Vec3();
@@ -66,7 +88,7 @@ class LooseBroadphase extends SAPBroadphase {
  }
 }
 function createWorld(round){
- const world=new World({gravity:new Vec3(0,-9.81,0),allowSleep:true});
+ const world=new World({gravity:new Vec3(0,-gravity,0),allowSleep:true});
  world.broadphase=new LooseBroadphase(world);
  // Sparse contacts avoid clearing a triangle of N² entries at 120 Hz.
  world.collisionMatrix=new ObjectCollisionMatrix();
@@ -74,7 +96,7 @@ function createWorld(round){
  world.solver.iterations=18;world.solver.tolerance=1e-6;
  Object.assign(world.defaultContactMaterial,{friction:.52,restitution:.10,contactEquationStiffness:2e7});
  terrain(world,round.map,round.layout);
- const state={world,items:new Map(),statics:new Map(),volumes:null,time:0};
+ const state={world,items:new Map(),tosses:new Map(),statics:new Map(),volumes:null,time:0};
  worlds.set(round.groundItems,state);return state;
 }
 function wakeNear(state,body){
@@ -117,7 +139,7 @@ function addItem(state,item,extent){
  const [w,h,d]=extent(item).map(mm=>mm/1000);
  const fixture=!Number.isFinite(item.age)&&item.settled;
  const body=new Body({mass:fixture?0:weights[item.action]??.065,allowSleep:true,sleepSpeedLimit:.095,sleepTimeLimit:.48,
-  linearDamping:.18,angularDamping:.35});
+  linearDamping:drag,angularDamping:.35});
  attachShape(body,item,w,h,d);
  body.quaternion.setFromEuler(item.spinX||0,item.yaw||0,item.spinZ||0,'YXZ');
  body.anchorOffset=new Vec3(0,h/2-anchorHeight,0);
@@ -129,21 +151,38 @@ function addItem(state,item,extent){
  const dispensing=item.origin?.startsWith('playground-vending-');
  const spin=dispensing?speed*.14:speed;
  // Curved fruit tips off the shelf and uncurls towards the ground.
- if(dispensing&&item.action==='banana'&&spin)body.angularVelocity.set(-Math.cos(item.yaw)*3.54,0,Math.sin(item.yaw)*3.54);
+ if(item.tossed){
+  body.angularVelocity.set(0,item.looseServing ? .85 : 3.2,0);
+  state.tosses.set(item,{body,rim:POT_MOUTH.height+h/2+.05});
+ }else if(dispensing&&item.action==='banana'&&spin)body.angularVelocity.set(-Math.cos(item.yaw)*3.54,0,Math.sin(item.yaw)*3.54);
  else if(spin)body.angularVelocity.set(Math.cos(item.yaw)*spin*3,spin*.7,Math.sin(item.yaw)*spin*2.4);
  state.world.addBody(body);state.items.set(item,body);
+}
+function checkPots(round,state){
+ for(const [item,{body,rim}] of state.tosses){
+  const a=body.previousPosition,b=body.position;
+  if(a.y>=rim&&b.y<rim){
+   const t=(a.y-rim)/(a.y-b.y);
+   if(catchIngredient(round,item,a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t)){
+    round.groundItems.delete(item.id);
+    state.world.removeBody(body);state.items.delete(item);
+   }
+  }else if(body.sleepState!==Body.SLEEPING&&item.age<3)continue;
+  // Misses remain ordinary loose food with their original serving size.
+  delete item.tossed;delete item.tossDuration;state.tosses.delete(item);
+ }
 }
 export function simulateLooseItems(round,delta,extent){
  let state=worlds.get(round.groundItems);
  if(!state){if(!round.groundItems.size||[...round.groundItems.values()].every(i=>i.settled))return;state=createWorld(round);}
  syncMap(state,projectileVolumes(round.map,round.layout));
- for(const [item,body] of state.items)if(round.groundItems.get(item.id)!==item){wakeNear(state,body);state.world.removeBody(body);state.items.delete(item);}
+ for(const [item,body] of state.items)if(round.groundItems.get(item.id)!==item){wakeNear(state,body);state.world.removeBody(body);state.items.delete(item);state.tosses.delete(item);}
  for(const item of round.groundItems.values())if(!state.items.has(item))addItem(state,item,extent);
  let active=false;
  for(const body of state.items.values())if(body.mass&&body.sleepState!==Body.SLEEPING){active=true;break;}
  if(!active){state.time=0;return;}
  state.time+=delta;
- while(state.time+1e-9>=step){state.world.step(step);state.time-=step;}
+ while(state.time+1e-9>=step){state.world.step(step);if(state.tosses.size)checkPots(round,state);state.time-=step;}
  for(const [item,body] of state.items){
   if(!body.mass)continue;
   body.quaternion.vmult(body.anchorOffset,centerOffset);

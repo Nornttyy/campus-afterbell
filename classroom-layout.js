@@ -1,15 +1,15 @@
 import {EXAM_HALL_SOLIDS,EXAM_PORTALS} from './exam-hall449.js?v=campus-449&rev=449';
-import {SMALL_SCALE} from './supply-list439.js?v=campus-439&rev=447';
-import {cleaningBins,cautionSigns} from './cleanup215.js?v=campus-337&rev=452';
+import {SMALL_SCALE} from './supply-list439.js?v=campus-439&rev=454';
+import {cleaningBins,cautionSigns} from './cleanup215.js?v=campus-337&rev=454';
 import {POOL_HALL,POOL_SEATS,POOL_BOARD,POOL_POSTS,POOL_WALLS,POOL_FIXTURES,poolFloor} from './pool-layout.js?v=campus-117&rev=180';
-import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,busArrivalClear,moveOnBus} from './bus-layout86.js?v=campus-299&rev=452';
-import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-296&rev=447';
+import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,onBus,onBusStair,busPropDeck,busSight,busBlocked,busWalkPadding,busFootprint,busFloorHeight,busRoute,busArrivalClear,moveOnBus} from './bus-layout86.js?v=campus-299&rev=454';
+import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-296&rev=454';
 import {STUDENT_PROPORTIONS} from './student-proportions73.js?v=campus-83';
 import {hotpotLayout,diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=424';
 import {toiletPlan,toiletPlanForSeats,toiletDynamicSolids,stallPoint} from './toilet-layout70.js?v=campus-299&rev=452';
-import {DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_BOUNDS,DORM_ROOMS,DORM_ROOM_RECTS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,dormDoorSolids,DORM_BOARD,DORM_LOCKER,DORM_POSTS,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-299&rev=449';
+import {DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_BOUNDS,DORM_ROOMS,DORM_ROOM_RECTS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,dormDoorSolids,DORM_BOARD,DORM_LOCKER,DORM_POSTS,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-299&rev=454';
 import {playgroundForPlayers,PLAYGROUND_SEATS,PLAYGROUND_LAYOUT,PLAYGROUND_SOLIDS,PLAYGROUND_BOARD,PLAYGROUND_POSTS,playgroundFloorHeight,playgroundWalkable} from './playground-layout70.js?v=campus-299&rev=449';
-import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSegments,schoolDoorSnapshot,SCHOOL_DOOR_IDS} from './school-door-motion65.js?v=campus-92&rev=452';
+import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSegments,schoolDoorSnapshot,SCHOOL_DOOR_IDS} from './school-door-motion65.js?v=campus-92&rev=454';
 import {CRAWL_TUNING,fitsCrawlHeight} from './crawl-profile.js?v=campus-83&rev=424';
 // Elevator operation is enabled; boarding and per-round limits are authoritative.
 export const ELEVATOR_ENABLED=true;
@@ -950,16 +950,16 @@ function movementStepClear(x,z,nextX,nextZ,radius,context){
   const coordinate=axis==='x'?nextX:nextZ,span=spans[axis];
   return !context.walkSolids.some(d=>inside(d,nextX,nextZ)&&(!dynamic.includes(d)||coordinate<span.min||coordinate>span.max));
 }
-const crawlContexts=new WeakMap(),vaultContexts=new WeakMap();
-function crawlContext(layout,vault){
- const cache=vault?vaultContexts:crawlContexts;
+const crawlContexts=new WeakMap(),vaultContexts=new WeakMap(),smallContexts=new WeakMap();
+function crawlContext(layout,vault,small){
+ const cache=vault?vaultContexts:small?smallContexts:crawlContexts;
  let result=cache.get(layout.walkSolids);
  if(!result){
   result=Object.create(layout);
   // Desk drawers slide within their parent's passage. Their separate
   // hit boxes still stop projectiles and actors trying to stand up.
   result.walkSolids=layout.walkSolids.filter(s=>{
-   if(layout.dynamicSolids?.includes(s))return false;
+   if(layout.dynamicSolids?.includes(s)||small&&s.smallUnder)return false;
    return !s.crawlUnder||(!vault&&!fitsCrawlHeight(s.crawlClearance??s.minY));
   });
   result.dynamicSolids=[];
@@ -978,15 +978,107 @@ export function vaultSupport(p,context,radius=.18){
 export function moveInRoom(pos,dx,dz,radius=.18,context=defaultLayout){
   // Swept substeps prevent crossing a thin desk when a frame arrives late.
   context??=defaultLayout;
-  if(pos.small&&pos.id!==-1&&!pos.seated)radius*=SMALL_SCALE;
+  const small=!!pos.small&&pos.id!==-1&&!pos.seated;
+  if(small)radius*=SMALL_SCALE;
   if(context.map==='bus')return moveOnBus(pos,dx,dz,radius,context);
   const vault=clearsDesktop(pos)&&context.desks.length>0;
-  if((pos.crouched&&pos.id!==-1)||vault)context=crawlContext(context,vault);
+  // A standing miniature fits every opening a full-size crawling student fits.
+  // Keep the real posture for controls, camera, hand poses and movement speed.
+  if(small||(pos.crouched&&pos.id!==-1)||vault)context=crawlContext(context,vault,small);
   const steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dz))/.08));
   let x=pos.x,z=pos.z;
   for(let i=0;i<steps;i++){if(dx&&movementStepClear(x,z,x+dx/steps,z,radius,context))x+=dx/steps;if(dz&&movementStepClear(x,z,x,z+dz/steps,radius,context))z+=dz/steps;}
   return{x,z};
 }
+
+// Resolve the size change against the same live doors, drawers and deck as
+// walking. The nearest free point of an axis-aligned obstacle union is an
+// edge projection or an intersection of edges. Keep a millimetre of slack
+// for network rounding, and sweep *before* growing to reject wall shortcuts.
+export function nearestStandingSpot(pos,context=defaultLayout,r=.18){
+ const {x,z}=pos,deck=pos.busDeck??0,bus=context.map==='bus';
+ if(!blocked(x,z,r,context,deck))return {x,z};
+ // Chairs normally let players get close enough to sit. Don't materialize
+ // in the middle of a seat when resolving an obstruction under the desk.
+ const range=2.8,margin=range+r+.002;
+ const near=s=>s.minX<x+margin&&s.maxX>x-margin&&s.minZ<z+margin&&s.maxZ>z-margin;
+ const seats=context.desks?.length&&context.seats?.length&&context.map!=='cleanup'?studyChairs(context).filter(near):[];
+ // Sweep only against the fixtures inside the search box. A washroom
+ // can have hundreds of partitions and open doors outside this area.
+ const local=bus?context:Object.assign(Object.create(context),{
+  walkSolids:context.walkSolids.filter(near),
+  dynamicSolids:context.dynamicSolids?.filter(near),
+  furnitureDynamicSolids:context.furnitureDynamicSolids?.filter(near)
+ });
+ let layout=local;
+ const free=(a,b)=>!blocked(a,b,r,layout,deck)&&Number.isFinite(floorHeight(a,b,context.map,deck,context))&&
+  (!bus||!onBusStair(a,b)||busPropDeck({x:a,z:b})===deck);
+ const onSeat=(a,b)=>seats.some(s=>a>s.minX-r&&a<s.maxX+r&&b>s.minZ-r&&b<s.maxZ+r);
+ const body={...pos,small:true,seated:false,_vault:false};
+ const reached=(at,a,b)=>{
+  const q=bus?moveOnBus(at,a-at.x,b-at.z,r*SMALL_SCALE,context,true):moveInRoom(at,a-at.x,b-at.z,r,layout);
+  return q&&(q.busDeck??deck)===deck&&Math.abs(q.x-a)<1e-6&&Math.abs(q.z-b)<1e-6;
+ };
+ const xs=new Set([x]),zs=new Set([z]),pad=r+.001;
+ const edges=(s,d)=>{
+  xs.add(s.minX-d);xs.add(s.maxX+d);zs.add(s.minZ-d);zs.add(s.maxZ+d);
+ };
+ for(const s of local.walkSolids){
+  if(bus&&(!near(s)||Number(s.minY>=BUS.high)!==deck))continue;
+  edges(s,bus?busWalkPadding(s,r)+.001:pad);
+ }
+ for(const s of seats)edges(s,pad);
+ if(bus&&!deck)for(const s of [...coachDoorVolumes(context),...(context.furnitureDynamicSolids??coachDoorSolids())])edges(s,pad);
+ const bounds=bus?[BUS.body,BUS.apron,BUS.forecourt,BUS.station,BUS.lift]:
+  [CORRIDOR,OFFICE,LIFT,{...ALCOVE_ENTRY,minX:ALCOVE_ENTRY.stopX,maxX:ALCOVE_ENTRY.wallX}];
+ if(!bus){
+  const kind=mapKind(context.map);
+  if(kind==='dorm')bounds.push(...DORM_ROOM_RECTS);
+  else if(kind==='playground')bounds.push(PLAYGROUND_LAYOUT.bounds,...PLAYGROUND_LAYOUT.connectors);
+  else bounds.push(kind==='pool'?POOL_HALL:CLASSROOM);
+ }
+ for(const s of bounds)edges(s,-pad);
+ const offsets=(values,v)=>[...values].filter(Number.isFinite).sort((a,b)=>Math.abs(a-v)-Math.abs(b-v));
+ const ax=offsets(xs,x),az=offsets(zs,z);
+ let best=null,best2=range*range,backup=null,backup2=Infinity;
+ for(const a of ax){
+  const dx2=(a-x)**2;
+  if(dx2>=best2)break;
+  for(const b of az){
+   const dist2=dx2+(b-z)**2;
+   if(dist2>=best2)break;
+   if(dist2<=0||!free(a,b))continue;
+   if(!onSeat(a,b)&&reached(body,a,b)){best={x:a,z:b};best2=dist2;break;}
+   // Only used if there is no walkable way out, e.g. sealed in the
+   // 15 cm strip behind the coach lavatory. Never jump off the coach.
+   if(dist2<backup2&&(!bus||onBus(x,z)===onBus(a,b))){backup={x:a,z:b};backup2=dist2;}
+  }
+ }
+ if(best)return best;
+
+ layout=context;
+ // A bent passage can have no direct exit. Search connected miniature
+ // positions only, retaining the deck even on a coach staircase.
+ const queue=[body],seen=new Set([0]),step=.08;
+ let first=Infinity;
+ for(let i=0;i<queue.length&&i<4096;i++){
+  const from=queue[i],ix=Math.round((from.x-x)/step),iz=Math.round((from.z-z)/step);
+  if(Math.abs(ix)+Math.abs(iz)>first+2)break;
+  for(const [u,v] of [[ix-1,iz],[ix+1,iz],[ix,iz-1],[ix,iz+1]]){
+   const key=u*16384+v;
+   if(seen.has(key))continue;
+   const a=x+step*u,b=z+step*v;
+   if(!reached(from,a,b))continue;
+   seen.add(key);
+   if(free(a,b)&&!onSeat(a,b)){
+    if(!best||u*u+v*v<best2){best={x:a,z:b};best2=u*u+v*v;}
+    first=Math.min(first,Math.abs(u)+Math.abs(v));
+   }else queue.push({...body,x:a,z:b});
+  }
+ }
+ return best??backup;
+}
+
 
 // Plan from the current furniture, never from student IDs or team membership.
 // A student can approach a chair to sit. A patrolling teacher should go round it.

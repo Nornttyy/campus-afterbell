@@ -1,11 +1,11 @@
-import {validSupplyArgs} from './supply-list439.js?v=campus-439&rev=447';
+import {validSupplyArgs} from './supply-list439.js?v=campus-439&rev=454';
 import {validGestureArgs} from './gesture-rules436.js?v=campus-436&rev=438';
 const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 export function validCommand(command){
  if(!object(command)||typeof command.name!=='string'||!command.name.length||command.name.length>64)return false;
  const args=command.args??[];
  if(!Array.isArray(args)||args.length>3||command.args===null||command.inputSeq!==undefined&&(!Number.isSafeInteger(command.inputSeq)||command.inputSeq<0))return false;
- if(command.name==='enableRadar')return args.length===0;
+ if(command.name==='enableRadar'||command.name==='throwIngredient')return args.length===0;
  if(command.name==='controlSupply')return validSupplyArgs(args);
  if(command.name==='playGesture')return validGestureArgs(args);
  if(command.name==='castWorkshop')return args.length===1&&Number.isInteger(args[0])&&args[0]>=0&&args[0]<4;

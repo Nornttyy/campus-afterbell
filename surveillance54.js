@@ -1,11 +1,11 @@
 import {PLAYGROUND_BOARD} from './playground-layout70.js?v=campus-299&rev=449';
 import {teacherViewHeight} from './camera-height58.js?v=campus-83&rev=372';
-import {actorEyePosition,blocked,clearWallSegment,floorHeight,mapKind,segmentBox,teachingRoomHeight,CLASSROOM} from './classroom-layout.js?v=campus-334&rev=452';
-import {BUS} from './bus-layout86.js?v=campus-299&rev=452';
-import {DORM_ROOMS,DORM_ROOM_BOUNDS,dormPoint} from './dorm-layout70.js?v=campus-299&rev=449';
+import {actorEyePosition,blocked,clearWallSegment,floorHeight,mapKind,segmentBox,teachingRoomHeight,CLASSROOM} from './classroom-layout.js?v=campus-334&rev=454';
+import {BUS} from './bus-layout86.js?v=campus-299&rev=454';
+import {DORM_ROOMS,DORM_ROOM_BOUNDS,dormPoint} from './dorm-layout70.js?v=campus-299&rev=454';
 import {COMPUTER_GAMES} from './computer-rules55.js?v=campus-287&rev=390';
 import {ITEM50_TUNING} from './item-rules50.js?v=campus-117';
-import {projectileVolumes} from './smoke-physics.js?v=campus-334&rev=452';
+import {smokeBlocks,projectileVolumes} from './smoke-physics.js?v=campus-334&rev=454';
 
 const rad=Math.PI/180,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const CAMERA_TRAP=Object.freeze({sweep:75*rad,speed:20*rad,rest:5,trackSpeed:120*rad,alarm:5,check:.5,halfAngle:15*rad,range:12});
@@ -125,9 +125,7 @@ function sees(round,m,p,volumes){
  if(rayFraction(eye,to,volumes,-Infinity)<.999)return false;
  for(const cloud of round.smokes){
   if(cloud.remaining<=0||(cloud.density??1)<=.3)continue;
-  const cx=cloud.x-eye.x,cy=(cloud.y??0)+.8-eye.y,cz=cloud.z-eye.z;
-  const t=Math.max(0,Math.min(1,(cx*x+cy*y+cz*z)/(d*d)));
-  if(Math.hypot(cx-t*x,cy-t*y,cz-t*z)<cloud.radius)return false;
+  if(smokeBlocks(cloud,eye,to,round.layout,true))return false;
  }
  return true;
 }

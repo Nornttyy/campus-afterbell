@@ -1,6 +1,6 @@
-import {circuits} from './dorm-lighting439.js?v=campus-439&rev=449';
-import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-297&rev=411';
-import {CLASSROOM} from './classroom-layout.js?v=campus-334&rev=452';
+import {circuits} from './dorm-lighting439.js?v=campus-439&rev=454';
+import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-297&rev=454';
+import {CLASSROOM} from './classroom-layout.js?v=campus-334&rev=454';
 import {handSkinShading} from './first-person-skin112.js?v=campus-281&rev=281';
 import * as T from './vendor/three.module.js';
 

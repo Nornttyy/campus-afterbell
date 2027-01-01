@@ -1,10 +1,10 @@
 import {hallPrintUV} from './hall-signs448.js?v=campus-448&rev=450';
-import {POT_MOUTH,POUR_PROFILE} from './hotpot-rules94.js?v=campus-334&rev=452';
+import {POT_MOUTH,POUR_PROFILE} from './hotpot-rules94.js?v=campus-334&rev=454';
 import {hotpotFood,setDish} from './hotpot-food94.js?v=campus-94&rev=206';
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 
-import {CORRIDOR,ROLE_LOCKER} from './classroom-layout.js?v=campus-334&rev=452';
+import {CORRIDOR,ROLE_LOCKER} from './classroom-layout.js?v=campus-334&rev=454';
 import {diningPlanForSeats,HOTPOT_BRACE,diningBrace} from './hotpot-layout70.js?v=campus-298&rev=424';
 export {HOTPOT_TABLE_SIZE,HOTPOT_TABLE_HEIGHT,HOTPOT_TABLES,HOTPOT_SEATS,HOTPOT_SCREENS,HOTPOT_SOLIDS} from './hotpot-layout70.js?v=campus-298&rev=424';
 // Trace each joinery section around the cut corners. The top's UVs are
@@ -275,7 +275,13 @@ export function createHotpotRoom({daylight,parent,box,mat,texture,bakeStatic,fin
    for(const p of pot.pieces){
     const key=pot.id+':'+p.id;seen.add(key);let mesh=pieces.get(key);
     const style=p.readyAt<=time+1e-6?'cooked':'raw';
-    if(!mesh){mesh=hotpotFood(style,p.dish);mesh.name='hotpot-food-'+key;group.add(mesh);pieces.set(key,mesh);}
+    if(!mesh){
+     mesh=hotpotFood(style,p.dish);mesh.name='hotpot-food-'+key;
+     // The pot owns the hit area. A slice that bobs above the soup
+     // must not occlude that same area when aiming at the food.
+     mesh.raycast=()=>false;
+     group.add(mesh);pieces.set(key,mesh);
+    }
     else setDish(mesh,p.dish,style);
     const angle=p.id*2.39996+pot.id*.62,r=spread*Math.sqrt(((p.id*13+7)%47)/47);
     mesh.position.set(table.x+r*Math.cos(angle),1.081+.003*Math.sin(time*2+p.id),table.z+r*Math.sin(angle));mesh.rotation.y=angle;mesh.scale.setScalar(2.5);

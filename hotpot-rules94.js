@@ -1,4 +1,4 @@
-import {actorEyeHeight} from './classroom-layout.js?v=campus-334&rev=452';
+import {actorEyeHeight,actorEyePosition} from './classroom-layout.js?v=campus-334&rev=454';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=424';
 export const HOTPOT_RECIPES=Object.freeze({beef:3,cabbage:3,meatball:2,lotus:3,luncheon:1,shiitake:3});
 export const COOK_SECONDS=10;
@@ -66,6 +66,35 @@ export function pourPlate(round,actor,slot,pot){
  for(let i=0;i<count;i++)pot.pieces.push({id:pot.nextPiece++,dish:slot.dish,readyAt:round.elapsed+COOK_SECONDS});
  return true;
 }
+// The reticle supplies a launch direction, never a client-selected destination.
+// Prefer the bowl closest to that ray in angle: two tables can line up.
+export function ingredientAim(round,actor){
+ const eye=actorEyePosition(actor,round.map),sx=Math.sin(actor.yaw),sz=Math.cos(actor.yaw);
+ let selected=null,best=Infinity;
+ for(const pot of round.hotpots){
+  const x=pot.x-eye.x,z=pot.z-eye.z,along=x*sx+z*sz,cross=x*sz-z*sx;
+  if(along<.35||along>10||Math.abs(cross)>POT_MOUTH.radius*pot.centreScale)continue;
+  const vertical=eye.y-POT_MOUTH.height-along*Math.tan(actor.pitch||0);
+  if(Math.abs(vertical)>.20+along*.015)continue;
+  const error=(cross*cross+vertical*vertical)/(along*along);
+  if(error<best&&round._clearWallSegment(actor,pot)){selected=pot;best=error;}
+ }
+ return selected;
+}
+// Only a real descending crossing of the open rim counts. A loose cooked
+// piece keeps its doneness and cannot create a second raw plate of food.
+export function catchIngredient(round,item,x,z){
+ const cooked=item.action==='hotpotBite';
+ const pot=round.hotpots.find(p=>Math.hypot(p.x-x,p.z-z)<POT_MOUTH.radius*p.centreScale);
+ if(!pot)return false;
+ if(cooked){
+  if(pot.pieces.length>=48)return false;
+  pot.pieces.push({id:pot.nextPiece++,dish:item.dish,readyAt:round.elapsed});
+ }else if(!pourPlate(round,null,item,pot))return false;
+ round._events.push({type:'hotpot-splash',studentId:item.ownerId,potId:pot.id,x,y:POT_MOUTH.height,z});
+ return true;
+}
+
 export function takeCookedPiece(round,id,pieceId,p=round.player){
  const pot=round.hotpots?.[id];
  if(!round._classInputAllowed()||p.id<0||round._restrained(p)||p._drawnSlot!==null||!pot||aimedPot(round,p)!==pot)return false;

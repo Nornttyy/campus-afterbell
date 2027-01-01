@@ -1,10 +1,10 @@
-import {applyAnswer} from './answer-card439.js?v=campus-439&rev=447';
+import {applyAnswer} from './answer-card439.js?v=campus-439&rev=454';
 import {CART} from './playground-layout70.js?v=campus-299&rev=449';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import * as T from './vendor/three.module.js';
 import {GROUND_ITEM_ANCHOR} from './ground-item-size191.js?v=campus-274&rev=274';
-import {coolerPoint,GROUND_ITEM_SCALE} from './field-items116.js?v=campus-337&rev=452';
-import {createDeskItem,setWasteModel} from './game-actors.js?v=campus-334&rev=452';
+import {coolerPoint,GROUND_ITEM_SCALE} from './field-items116.js?v=campus-337&rev=454';
+import {createDeskItem,setWasteModel} from './game-actors.js?v=campus-334&rev=454';
 import {restDeskItem} from './prop-assets.js?v=campus-83';
 import {setDish} from './hotpot-food94.js?v=campus-94&rev=206';
 
@@ -58,11 +58,17 @@ export function looseItemView(scene,lightModel,fieldPackets){
     const scale=map==='toilet'&&item.action==='plunger'?1:GROUND_ITEM_SCALE;
     const packet=map==='playground'?fieldPackets?.()?.get(item.action):null;
     const crescent=map==='playground'&&item.action==='banana';
-    const key=(packet||crescent?'field:':'')+item.action+':'+(item.dish??item.question??'')+':'+scale;let record=roots.get(item.id);
+    const key=(item.looseServing?'serving:':packet||crescent?'field:':'')+item.action+':'+(item.dish??item.question??'')+':'+scale;let record=roots.get(item.id);
     if(record?.key!==key){
      record?.root.removeFromParent();
      if(!templates.has(key)){
       const template=stockModel(item.action,item.dish,true,scale,packet);
+      if(item.looseServing){
+       const tray=template.getObjectByName('serving-tray');
+       // Throw the contents, not a spinning porcelain dish. A miss leaves
+       // a single recoverable serving with exactly the same ingredients.
+       tray?.removeFromParent();
+      }
       if(item.action==='examKey')applyAnswer(template,item.question);
       if(crescent)template.traverse(o=>{
        if(!o.isMesh||!o.material.map)return;
@@ -74,6 +80,20 @@ export function looseItemView(scene,lightModel,fieldPackets){
      const root=new T.Group();root.name='loose-'+item.action;root.add(templates.get(key).clone(true));group.add(root);
      if(crescent||item.action==='tongs'||item.action==='blowpipe')root.raycast=pickCentreGap;
      record={root,key};roots.set(item.id,record);
+     if(item.looseServing){
+      record.pieces=[];
+      root.traverse(o=>{if(o.isMesh)record.pieces.push({mesh:o,at:o.position.clone(),rotation:o.rotation.clone()});});
+     }
+    }
+    if(record.pieces){
+     const progress=item.tossed ? item.tossPhase||0 : 0;
+     const spread=4*progress*(1-progress);
+     for(const [i,part] of record.pieces.entries()){
+      const m=part.mesh,side=i-(record.pieces.length-1)*.5;
+      m.position.copy(part.at);m.rotation.copy(part.rotation);
+      m.position.x+=side*.088*spread;m.position.y+=.068*(i%2)*spread;
+      m.rotation.z+=side*spread;m.rotation.x+=.42*spread;
+     }
     }
     record.root.position.set(item.x,item.y,item.z);
     if(item.rotation)record.root.quaternion.fromArray(item.rotation);

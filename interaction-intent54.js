@@ -1,10 +1,10 @@
-import {lockedWaste,lockedBin} from './cleanup215.js?v=campus-337&rev=452';
-import {dormSwitch,switchLabel} from './dorm-switch439.js?v=campus-439&rev=449';
-import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=452';
-import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-337&rev=452';
-import {withinSeatReach,withinOfficeReach,OFFICE_CHAIRS,officeChairForDesk} from './classroom-layout.js?v=campus-334&rev=452';
-import {reachesSchoolDoor,reachesDormDoor} from './door-interaction54.js?v=campus-334&rev=452';
-import {withinPickupReach,coolerPoint,coolerLidPoint} from './field-items116.js?v=campus-337&rev=452';
+import {lockedWaste,lockedBin} from './cleanup215.js?v=campus-337&rev=454';
+import {dormSwitch,switchLabel} from './dorm-switch439.js?v=campus-439&rev=454';
+import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=454';
+import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-337&rev=454';
+import {withinSeatReach,withinOfficeReach,OFFICE_CHAIRS,officeChairForDesk} from './classroom-layout.js?v=campus-334&rev=454';
+import {reachesSchoolDoor,reachesDormDoor} from './door-interaction54.js?v=campus-334&rev=454';
+import {withinPickupReach,coolerPoint,coolerLidPoint} from './field-items116.js?v=campus-337&rev=454';
 
 function canSit(s,id){
  const seat=s.seats?.[id],p=s.player;
@@ -134,7 +134,7 @@ export function interactionIntent(s,target,key){
   return null;
  }
  if(key!=='E')return null;
- if(!teacher&&carrying&&s.stage==='class'&&s.map==='hotpot'&&s.selected==='hotpotPlate'&&target?.kind==='hotpot')return intent('hold',[true,target.id],'下菜');
+ if(!teacher&&carrying&&s.stage==='class'&&s.map==='hotpot'&&s.selected==='hotpotPlate'&&target?.kind==='hotpot')return intent('hold',[true,target.id],'下锅');
  if(!teacher&&carrying&&s.selected==='plunger'&&target?.kind==='toilet-bowl'&&target.clogged)return !p.seated?intent('startMapActivity',['plunge',target.id],'疏通',true):null;
  if(!teacher&&carrying&&s.stage==='class'&&target?.kind==='toilet-bowl')return target.blocked?null:intent('dropIntoToilet',[target.id],'丢进马桶');
  if(!teacher&&!carrying&&s.stage==='class'){

@@ -1,4 +1,4 @@
-import {TOOL_CHANCE,refillRoll} from './supply-list439.js?v=campus-439&rev=447';
+import {TOOL_CHANCE,refillRoll} from './supply-list439.js?v=campus-439&rev=454';
 import {BASIN,POOL_LOCKERS,poolFloor} from './pool-layout.js?v=campus-117&rev=180';
 const snacks=['drink','snack','chips','noodles','burger','gum'];
 const tools=['flash','smoke','ink'];

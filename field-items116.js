@@ -1,9 +1,9 @@
-import {lockedWaste} from './cleanup215.js?v=campus-337&rev=452';
-import {outdoorReward,TOOL_CHANCE,refillRoll} from './supply-list439.js?v=campus-439&rev=447';
+import {lockedWaste} from './cleanup215.js?v=campus-337&rev=454';
+import {outdoorReward,TOOL_CHANCE,refillRoll} from './supply-list439.js?v=campus-439&rev=454';
 import {drawEnergy} from './workshop-items309.js?v=campus-309&rev=309';
-import {simulateLooseItems,distanceToItem} from './loose-rigid-body200.js?v=campus-334&rev=452';
-import {createSmokeProjectile} from './smoke-physics.js?v=campus-334&rev=452';
-import {actorEyePosition} from './classroom-layout.js?v=campus-334&rev=452';
+import {simulateLooseItems,distanceToItem,launchIngredient} from './loose-rigid-body200.js?v=campus-334&rev=454';
+import {createSmokeProjectile} from './smoke-physics.js?v=campus-334&rev=454';
+import {actorEyePosition} from './classroom-layout.js?v=campus-334&rev=454';
 import {PLAYGROUND_LAYOUT,vendingPoint,CART} from './playground-layout70.js?v=campus-299&rev=449';
 
 const foods=['snack','drink','burger','noodles','chips','gum'];
@@ -84,7 +84,7 @@ function extent(item,map){
  if(map==='toilet'&&item.action==='plunger')return schoolPlunger;
  return item.action==='foodWaste'?(wasteFootprints[item.dish]||wasteFootprints.chips):(dishFootprints[item.action+'-'+item.dish]||footprints[item.action]||footprints.snack);}
 export function canPick(round,p,point){
- return p._drawnSlot==null&&!lockedWaste(round,point)&&canReach(round,p,point);
+ return p._drawnSlot==null&&!point?.tossed&&!lockedWaste(round,point)&&canReach(round,p,point);
 }
 function canReach(round,p,point){
  if(p._shadow||!point||round.status!=='playing'||round.paused||p.id<0||round._restrained(p)||p.mapActivity)return false;
@@ -159,10 +159,11 @@ export function putPlungerBack(round,p=round.player){
  if(p===round.player){round.selected=p._slots[0]?.action||'snack';round.holding=false;}
  return true;
 }
-export function dropLoose(round){
+export function dropLoose(round,toss=false){
  const p=round.player,slot=p._slots[p._drawnSlot];if(p._shadow||!slot?.action||round._restrained(p)||!round._inputAllowed())return false;
  if(slot.action==='plunger'&&putPlungerBack(round,p))return true;
  const body=spawnLoose(round,p,slot.action,slot.dish);
+ if(toss)launchIngredient(round,p,body);
  if(slot.action==='examKey')body.question=slot.question;
  if(slot.action==='tongs'&&slot.grabs)body.grabs=slot.grabs;
  if(round.map==='bus'){

@@ -1,7 +1,7 @@
 import {field,text as setText} from './hud-write337.js?v=campus-337&rev=337';
-import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=452';
+import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=454';
 import {computerControls} from './computer-rules55.js?v=campus-287&rev=390';
-import {attacks} from './teacher-attacks129.js?v=campus-334&rev=452';
+import {attacks} from './teacher-attacks129.js?v=campus-334&rev=454';
 import {readControls,keyLabel,gestureKey} from './control-settings64.js?v=campus-249&rev=436';
 // Presentation consumes authoritative scores; names and points are never
 // invented from an animation or inferred from the number of eaten objects.
@@ -9,7 +9,7 @@ export function hud54Model(s){
  const rows=(s.leaderboard||[]).filter(p=>Number.isFinite(p.points)&&p.points>=0).map(p=>({id:p.id,name:String(p.name||'同学'),points:p.points,caught:!!p.caught,isSelf:!!p.isSelf})).sort((a,b)=>b.points-a.points||a.id-b.id);
  return {rows,score:s.score,target:s.target,caught:s.caughtCount,total:s.teamSize,winner:s.status==='won'?'学生':'老师',reason:s.status==='won'?'捣蛋度已满':s.resultReason==='timeout'?'下课时间到':s.resultReason==='teacher-left'?'老师已离开':'所有学生已抓捕',teacherName:s.teacher?.name||'老师'};
 }
-import {heldUseLabel} from './round-guide287.js?v=campus-334&rev=452';
+import {heldUseLabel,canTossDish} from './round-guide287.js?v=campus-334&rev=454';
 export {heldUseLabel};
 export function createReferenceHUD({document:doc=globalThis.document,root,bindings=readControls,touchMode=()=>false}){
  if(!doc?.createElement||!root?.append)return {update(){},finish(){},dispose(){}};
@@ -55,7 +55,7 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
   line.append(cap,make('span',null,label));return line;
  }
  return{
-  update(s,actionText,closeLabel='',showSweep=true){
+  update(s,actionText,closeLabel='',showSweep=true,potHint=''){
    const mobile=touchMode(),key=bindings().keys;
    const wheelKey=gestureKey(key,!!s.workshop&&s.stage==='class');
    const guideKey=JSON.stringify([mobile,key,wheelKey]);
@@ -111,7 +111,7 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
     setText(timer,remaining>0?remaining:'');
    }
    const closing=!!closeLabel;
-   const heldKey=JSON.stringify([!!s.flight,s.flight?.target?.label,p.clampId,p.clampedBy,closing,pc?.app,pcKeys?.primary,s.drawer.canReturn,s.drawer.source?.meal,s.drawer.source?.pot,s.drawer.open,carrying,reading,s.selected,p.penWriting,p.caught,p.seated,p.officeChair,s.paused,s.stage,s.teacher?.variant,s.role,s.map,p.crouched,p.onBed,p.lying,p.broomHook,showSweep,s.exam?.mode,s.teacher?.carriedId,mobile,key,bound,p.bubble?.blowing,p.stunLeft>0,wheelKey]);
+   const heldKey=JSON.stringify([potHint,canTossDish(s),!!s.flight,s.flight?.target?.label,p.clampId,p.clampedBy,closing,pc?.app,pcKeys?.primary,s.drawer.canReturn,s.drawer.source?.meal,s.drawer.source?.pot,s.drawer.open,carrying,reading,s.selected,p.penWriting,p.caught,p.seated,p.officeChair,s.paused,s.stage,s.teacher?.variant,s.role,s.map,p.crouched,p.onBed,p.lying,p.broomHook,showSweep,s.exam?.mode,s.teacher?.carriedId,mobile,key,bound,p.bubble?.blowing,p.stunLeft>0,wheelKey]);
    if(heldKey!==lastHeld){
     lastHeld=heldKey;held.replaceChildren();
     held.hidden=(p.caught&&!bound)||s.paused||p.stunLeft>0;
@@ -147,13 +147,20 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
        if(!closing)held.append(keyLine(back,'放回扫帚'));
        if(showSweep)held.append(keyLine(use,'清扫'));
       }
+      if(potHint==='cooking')held.append(make('span','pot-status','正在煮'));
+      else if(potHint==='toss')held.append(make('span','pot-status','低头食用'));
+      else if(potHint==='aim'){
+       const cue=keyLine(interact,'对准锅口下锅');
+       cue.setAttribute('aria-disabled','true');
+       held.append(cue);
+      }else if(potHint&&potHint!=='eat')held.append(keyLine(interact,potHint));
       if(carrying||reading){
        const canReturn=reading||s.drawer.canReturn!==false&&(p.seated||s.drawer.source?.meal!=null||s.drawer.source?.pot!=null);
        if(!closing)held.append(keyLine(back,canReturn?'放回':'放下'));
        if(pen&&!p.officeChair)held.append(keyLine(interact,p.penWriting?'转笔':'写字'));
        else if(!pen&&!reading){
         if(s.selected==='blowpipe')held.append(keyLine(keyLabel('Mouse2'),'瞄准'));
-        held.append(keyLine(use,heldUseLabel(s.selected)));
+        held.append(keyLine(use,(potHint==='eat'?'按住':'')+heldUseLabel(s.selected,s)));
        }
       }
       if(p.onBed)held.append(keyLine(keyLabel(key.crawl),p.lying?'坐起':'躺下'));
