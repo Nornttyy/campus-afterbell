@@ -134,7 +134,7 @@ export const SMALL_SCALE=.38;
 export const CLAW_USES=3;
 export const DRONE_REACH=1.5;
 export const MAX_DART_RANGE=40;
-const inputOps=new Set(['up','down','level','cancel','use','exit','release']);
+const inputOps=new Set(['up','down','level','cancel','use','close','exit','release']);
 export function validSupplyArgs(args){
   return Array.isArray(args)&&args.length===1&&inputOps.has(args[0]);
 }

@@ -1,9 +1,9 @@
-import {dormSwitch,switchLabel} from './dorm-switch439.js?v=campus-439&rev=439';
-import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=334';
-import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-337&rev=443';
-import {withinSeatReach,withinOfficeReach,OFFICE_CHAIRS,officeChairForDesk} from './classroom-layout.js?v=campus-334&rev=443';
-import {reachesSchoolDoor} from './door-interaction54.js?v=campus-334&rev=443';
-import {withinPickupReach,coolerPoint,coolerLidPoint} from './field-items116.js?v=campus-337&rev=443';
+import {dormSwitch,switchLabel} from './dorm-switch439.js?v=campus-439&rev=445';
+import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=445';
+import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-337&rev=445';
+import {withinSeatReach,withinOfficeReach,OFFICE_CHAIRS,officeChairForDesk} from './classroom-layout.js?v=campus-334&rev=445';
+import {reachesSchoolDoor,reachesDormDoor} from './door-interaction54.js?v=campus-334&rev=445';
+import {withinPickupReach,coolerPoint,coolerLidPoint} from './field-items116.js?v=campus-337&rev=445';
 
 function canSit(s,id){
  const seat=s.seats?.[id],p=s.player;
@@ -19,7 +19,8 @@ function canUseOffice(s,chair){
 export function isCloseIntent(op){
  if(!op)return false;
  switch(op.method){
-  case 'toggleDormDoor':case 'toggleToiletDoor':return op.args[1]===false;
+  case 'setDoorUse':return op.args[1]===true;
+  case 'toggleToiletDoor':return op.args[1]===false;
   case 'setDrawerOpen':case 'setOfficeDrawerOpen':case 'setCoolerOpen':case 'changeRadio':return op.args[0]===false;
   case 'setFixtureUse':return op.args[0]?.startsWith('clean-close-')===true;
   case 'closeSurveillance':return true;
@@ -29,6 +30,13 @@ export function isCloseIntent(op){
 // A key resolves to ONE explicit action. In particular, returning a pen must
 // never fall through to opening the drawer underneath the crosshair.
 const intent=(method,args,label,hold=false)=>({method,args,label,hold});
+function doorIntent(s,target,id,closed){
+ if(s.player.seated||s.player.mapActivity||!['seating','class'].includes(s.stage))return null;
+ if(target.kind==='dorm-door'){
+  if(s.map!=='dorm'||target.open!==closed||!reachesDormDoor(s.player,id,s.dormDoors?.[id]))return null;
+ }else if(!canOpenSchoolDoor(s.stage,s,id,closed)||!reachesSchoolDoor(s.player,s,id))return null;
+ return intent('setDoorUse',id==='rear'&&!target.doorId?[true,closed]:[true,closed,id],closed?'关门':'开门',true);
+}
 export function interactionIntent(s,target,key){
  const p=s.player,d=s.drawer||{},carrying=d.drawnSlot!=null,teacher=s.role==='teacher',doorId=target?.doorId||target?.id||'rear';
  const stallSeat=s.map==='toilet'||s.seats?.[p.seatId]?.surface==='toilet';
@@ -75,7 +83,7 @@ export function interactionIntent(s,target,key){
   if(target?.kind==='ground-item'&&target.litter&&key==='E'&&!carrying)return intent('takeGroundItem',[target.id],'拿起');
  }
  if(target?.kind==='radio'&&radioAvailable(s.map,s.stage)&&reachesRadio(s.map,p,s.radioCorner)){
-  const power=radioPowerFor(s.role,s.radio,s.map);
+  const power=radioPowerFor(s.role,s.radio);
   if(power===true&&key==='E')return intent('setFixtureUse',['radio'],s.radio?'换歌':s.cleanup?'打开捣蛋音乐':'打开播音器',true);
   if(power===false&&key==='Q'&&s.teacher?.carriedId==null)return intent('changeRadio',[false],'关闭播音器');
   if(key==='E')return null;
@@ -102,8 +110,9 @@ export function interactionIntent(s,target,key){
   if(p.computerActive||target?.kind==='computer')return null;
   if(p.caught||['stunned','carried','bound'].includes(p.captivity))return null;
   if(teacher&&s.teacher.carriedId!=null)return intent('dropStudent',[s.teacher.carriedId],'放下同学');
+  if(target?.kind==='rear-door'&&canOpenSchoolDoor(s.stage,s,doorId,true))return doorIntent(s,target,doorId,true);
   if(target?.open&&s.stage!=='gathering'&&s.stage!=='dismissal'){
-   if(target.kind==='dorm-door'&&!p.seated)return intent('toggleDormDoor',[target.id,false],'关门');
+   if(target.kind==='dorm-door')return doorIntent(s,target,doorId,true);
    if(target.kind==='toilet-door')return intent('toggleToiletDoor',[target.id,false],'关门');
   }
   if(carrying&&s.selected==='plunger')return intent('dropItem',[],'放回马桶搋子');
@@ -131,7 +140,7 @@ export function interactionIntent(s,target,key){
   if(target?.kind==='exam-paper')return intent('setExamMode',['paper'],'拿起红笔');
   if(target?.kind==='exam-card')return intent('setExamMode',['card',target.id],'拿起答案卡');
  }
- if(target?.kind==='dorm-door')return s.stage!=='gathering'&&s.stage!=='dismissal'&&!target.open?intent('toggleDormDoor',[target.id,true],'开门'):null;
+ if(target?.kind==='dorm-door')return doorIntent(s,target,doorId,false);
  if(target?.kind==='toilet-door')return s.stage!=='gathering'&&s.stage!=='dismissal'&&!target.open?intent('toggleToiletDoor',[target.id,true],'开门'):null;
  if(target?.kind==='bed'&&!teacher)return !p.seated&&canSit(s,target.id)?intent('interact',[target.id],'上床'):null;
  if(target?.kind==='vending'&&!teacher&&!carrying&&target.ready){
@@ -146,7 +155,7 @@ export function interactionIntent(s,target,key){
  if(target?.kind==='radar'&&teacher)return s.radar?.ready?intent('enableRadar',[],'启用声音雷达'):null;
  if(target?.kind==='surveillance'&&teacher)return target.installed?intent('viewSurveillance',[target.id],'查看监控'):target.ready?intent('deploySurveillance',[target.id],'启用监控'):null;
  if(carrying&&s.selected==='pen'&&p.seated)return p.officeChair?null:intent('togglePenMode',[],p.penWriting?'转笔':'写字');
- if(target?.kind==='rear-door')return !p.seated&&canOpenSchoolDoor(s.stage,s,doorId)&&reachesSchoolDoor(p,s,doorId)?intent('setDoorUse',target?.doorId?[true,false,doorId]:[true,false],'开门',true):null;
+ if(target?.kind==='rear-door')return doorIntent(s,target,doorId,false);
  if(target?.kind==='office-chair'){
   const chair=OFFICE_CHAIRS.find(c=>c.id===(target.id||'office-chair'));
   return !p.seated&&canUseOffice(s,chair)?intent('interact',[chair.id],'坐下'):null;

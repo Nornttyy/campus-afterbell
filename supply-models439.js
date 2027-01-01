@@ -1,5 +1,5 @@
 import {fitHandItem} from './hand-sockets439.js?v=campus-439&rev=441';
-import {pocketBell,pressBell} from './bell-hardware439.js?v=campus-439&rev=443';
+import {pocketBell,pressBell} from './bell-hardware439.js?v=campus-439&rev=445';
 import * as T from './vendor/three.module.js';
 import {requireModelBudget} from './model-budget64.js';
 

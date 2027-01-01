@@ -24,6 +24,21 @@ export const DORM_TABLE_Z=2.42;
 export const DORM_TABLES=Object.freeze(DORM_ROOMS.map(r=>Object.freeze({id:r.id,...dormPoint(r,0,DORM_TABLE_Z),yaw:r.yaw,width:1.02,depth:1.44,height:.78})));
 export const DORM_TABLE=DORM_TABLES[0];
 export const DORM_WATCH=Object.freeze({x:10.3,z:5.8});
+// Shared slate on the west wall, in the clear span between the two posts.
+// The writing surface, crosshair test and AI stand point use the same face.
+const slateX=HALL.minX+.085,slateZ=-3.40;
+export const DORM_BOARD=Object.freeze({
+ x:slateX,y:1.94,z:slateZ,width:2.26,height:1.26,
+ writePosition:Object.freeze({x:slateX+.78,z:slateZ,yaw:-Math.PI/2})
+});
+export function facesDormBoard(actor,eyeY){
+ const b=DORM_BOARD,dx=actor.x-b.x,forward=-Math.sin(actor.yaw);
+ if(dx<=0||dx>1.88||forward<.60||Math.abs(actor.z-b.z)>b.width/2+.12)return false;
+ const reach=dx/forward;
+ const z=actor.z+Math.cos(actor.yaw)*reach;
+ const y=eyeY-Math.tan(actor.pitch||0)*reach;
+ return reach<=2.1&&Math.abs(z-b.z)<=b.width/2&&Math.abs(y-b.y)<=b.height/2;
+}
 // The end-window post faces the room entrance (BV1KPCyzhEmT 06:41).
 const hallPosts=[[12.02,-4.85],[12.02,-1.95],[7.82,-4.85],[7.82,-1.95],[12.02,6.35]];
 export const DORM_POSTS=Object.freeze([

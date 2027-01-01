@@ -1,14 +1,20 @@
-import {DOORS} from './classroom-layout.js?v=campus-334&rev=443';
-import {OFFICE} from './classroom-layout.js?v=campus-334&rev=443';
-import {schoolDoorSegments,schoolDoorMotionBlocked,SCHOOL_DOOR_IDS} from './school-door-motion65.js?v=campus-92&rev=334';
+import {dormDoorSolids} from './dorm-layout70.js?v=campus-299&rev=445';
+import {DOORS,OFFICE} from './classroom-layout.js?v=campus-334&rev=445';
+import {schoolDoorSegments,schoolDoorMotionBlocked,SCHOOL_DOOR_IDS} from './school-door-motion65.js?v=campus-92&rev=445';
 // Aim at the actual animated leaf, not an invisible doorway centre.
 export function reachesSchoolDoor(player,layout,id='rear'){
  if(!SCHOOL_DOOR_IDS.includes(id))return false;
  const amount=layout.doorMotion?.[id]?.amount??(id==='office'?layout.officeLocked?0:1:layout[id+'DoorClosed']?0:1);
  const leaves=schoolDoorSegments(id,amount,{doors:DOORS,office:OFFICE});
+ return aimsAtLeaf(player,leaves,1.9);
+}
+export function reachesDormDoor(player,id,amount){
+ return (amount===0||amount===1)&&aimsAtLeaf(player,dormDoorSolids(id,amount),2.4);
+}
+function aimsAtLeaf(player,leaves,range){
  return leaves.some(leaf=>{
   let lo=0,hi=1;
-  for(const [axis,direction]of [['X',Math.sin(player.yaw)*1.9],['Z',Math.cos(player.yaw)*1.9]]){
+  for(const [axis,direction]of [['X',Math.sin(player.yaw)*range],['Z',Math.cos(player.yaw)*range]]){
    const origin=player[axis.toLowerCase()],min=leaf['min'+axis]-.10,max=leaf['max'+axis]+.10;
    if(Math.abs(direction)<1e-8){if(origin<min||origin>max)return false;continue;}
    let a=(min-origin)/direction,b=(max-origin)/direction;if(a>b)[a,b]=[b,a];lo=Math.max(lo,a);hi=Math.min(hi,b);if(lo>hi)return false;

@@ -1,12 +1,13 @@
-import {dormSwitch,DORM_SWITCHES,switchLabel,facesSwitch,pressDormSwitch,SWITCH_TIME} from './dorm-switch439.js?v=campus-439&rev=439';
-import {actorEyePosition,actorBodyVolume,segmentBox,walkableFootprint,DOORS,queueLayoutDoors,teachingRoomHeight,floorHeight} from './classroom-layout.js?v=campus-334&rev=443';
-import {projectileVolumes} from './smoke-physics.js?v=campus-334&rev=443';
+import {DOOR_HOLD_SECONDS} from './school-door-motion65.js?v=campus-92&rev=445';
+import {dormSwitch,DORM_SWITCHES,switchLabel,facesSwitch,pressDormSwitch,SWITCH_TIME} from './dorm-switch439.js?v=campus-439&rev=445';
+import {actorEyePosition,actorBodyVolume,segmentBox,walkableFootprint,DOORS,teachingRoomHeight,floorHeight} from './classroom-layout.js?v=campus-334&rev=445';
+import {projectileVolumes} from './smoke-physics.js?v=campus-334&rev=445';
 import {toiletPlanForSeats,stallDoor,toiletDoorPose} from './toilet-layout70.js?v=campus-299&rev=390';
-import {dormDoorPose,DORM_ROOMS} from './dorm-layout70.js?v=campus-299&rev=424';
+import {dormDoorPose,DORM_ROOMS} from './dorm-layout70.js?v=campus-299&rev=445';
 import {BUS_RESTROOM,BUS} from './bus-layout86.js?v=campus-299&rev=424';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
-import {radioAnchor} from './campus-radio93.js?v=campus-337&rev=443';
-import {DRONE_REACH,EFFECT_TIME} from './supply-list439.js?v=campus-439&rev=441';
+import {radioAnchor} from './campus-radio93.js?v=campus-337&rev=445';
+import {DRONE_REACH,EFFECT_TIME} from './supply-list439.js?v=campus-439&rev=445';
 
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
@@ -68,7 +69,7 @@ export function steerDrone(r,p,kind,a,b){
 function objective(r,d){
   let best=null,priority=Infinity;
   const cp=Math.cos(d.pitch),fx=Math.sin(d.yaw)*cp,fy=-Math.sin(d.pitch),fz=Math.cos(d.yaw)*cp;
-  function consider(type,id,p,label,skip=null){
+  function consider(type,id,p,label,skip=null,close=null){
     const len=distance(d,p);
     if(!Number.isFinite(len)||len>DRONE_REACH)return;
     const dot=((p.x-d.x)*fx+(p.y-d.y)*fy+(p.z-d.z)*fz)/Math.max(.01,len);
@@ -81,6 +82,7 @@ function objective(r,d){
       if(t!=null&&t*len<len-.16)return;
     }
     priority=score;best={type,id,label};
+    if(close!==null)best.close=close;
   }
   for(const s of r.students){
     if(s.captivity!=='bound'||s.visible===false||!r._team.has(s.id))continue;
@@ -95,7 +97,7 @@ function objective(r,d){
       // visibility ray. A wall between the drone and the handle still wins.
       const angle=node.amount*Math.PI/2,radius=door.maxZ-door.minZ-.23;
       const point={x:7.30+radius*Math.sin(angle),y:1.22,z:door.maxZ-radius*Math.cos(angle)};
-      consider('door',door.id,point,node.target?'关门':'开门',b=>b.doorId===door.id);
+      consider('door',door.id,point,node.target?'关门':'开门',b=>b.doorId===door.id,!!node.target);
     }
   }
   if(r.map==='toilet'||r.map==='bus'){
@@ -111,7 +113,7 @@ function objective(r,d){
   }
   if(r.map==='dorm')for(const room of DORM_ROOMS){
     const pose=dormDoorPose(room.id,r.dormDoors[room.id]);
-    if(pose)consider('dorm',room.id,{y:1.1,...pose.handle},r._dormDoorTargets[room.id]?'关宿舍门':'开宿舍门',b=>String(b.id||'').startsWith('dorm-room-door-'+room.id+'-'));
+    if(pose)consider('dorm',room.id,{y:1.1,...pose.handle},r._dormDoorTargets[room.id]?'关宿舍门':'开宿舍门',b=>String(b.id||'').startsWith('dorm-room-door-'+room.id+'-'),!!r._dormDoorTargets[room.id]);
   }
   if(r.map==='playground'||r.map==='bus'){
     const point=radioAnchor(r.map,r.radioCorner);
@@ -127,24 +129,20 @@ export function droneInput(r,p,op){
     d.lift=op==='up'?1:op==='down'?-1:0;return true;
   }
   if(op==='cancel'){d.task=null;d.progress=0;return true;}
-  if(op!=='use'||d.task!=null)return false;
+  if((op!=='use'&&op!=='close')||d.task!=null)return false;
   const target=objective(r,d);
   if(!target)return false;
   const {type,id}=target;
+  if(target.close!=null){
+    if(target.close!==(op==='close'))return false;
+    d.task=target;d.progress=0;return true;
+  }
+  if(op==='close')return false;
   if(type==='rescue'||type==='light'){
     d.task=id;d.progress=0;
     if(type==='light')d.wasOn=!!(r.dormLights&dormSwitch(id).mask);
     return true;
   }
-  if(type==='door'){
-    if(!r.layout.doorMotion[id].target)return r.setSchoolDoor(id,false);
-    // The drone has a powered pull. Ordinary player controls stay one-way.
-    // Use the normal swept motion so an occupant still blocks the leaf.
-    queueLayoutDoors(r.layout,{[id+'DoorClosed']:true});
-    r._events.push({type:'rear-door',doorId:id,closed:true});
-    return true;
-  }
-  if(type==='dorm'){r._dormDoorTargets[id]=!r._dormDoorTargets[id];return true;}
   if(type==='stall'){r._setStallDoor(id,!r._toiletDoorTargets[id]);return true;}
   if(type==='radio')return r._switchRadio(true,p,d);
   return false;
@@ -200,11 +198,14 @@ export function advanceDrones(r,dt){
     fly(r,d,dt);
     if(d.task==null)continue;
     const target=objective(r,d);
-    const light=!!dormSwitch(d.task);
-    if(target?.type!==(light?'light':'rescue')||target.id!==d.task){d.task=null;d.progress=0;continue;}
-    d.progress+=dt/(light?SWITCH_TIME:INTERACTION_SECONDS);
+    const door=typeof d.task==='object',light=!door&&!!dormSwitch(d.task);
+    const valid=door?target?.type===d.task.type&&target.id===d.task.id&&target.close===d.task.close:
+      target?.type===(light?'light':'rescue')&&target.id===d.task;
+    if(!valid){d.task=null;d.progress=0;continue;}
+    d.progress+=dt/(door?DOOR_HOLD_SECONDS:light?SWITCH_TIME:INTERACTION_SECONDS);
     if(d.progress>=1-1e-8){
-      if(light)pressDormSwitch(r,d.task,d.wasOn,p);
+      if(door)r._finishDoorUse(target.id,target.close);
+      else if(light)pressDormSwitch(r,d.task,d.wasOn,p);
       else r._release(r.students[d.task],p);
       d.progress=0;d.task=null;
     }

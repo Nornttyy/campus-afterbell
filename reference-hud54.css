@@ -104,7 +104,8 @@
 #play-ui[data-bell-prompt="true"] .play-bottom{
  left:50%;top:78%;transform:translate(-50%,-50%);align-items:center;
 }
-#play-ui[data-bell-prompt="true"] #interaction-prompt{
+#play-ui[data-bell-prompt="true"] #interaction-prompt,
+#play-ui[data-door-prompt="true"] #interaction-prompt{
  text-shadow:0 .06em .18em #251d16c9,0 0 .38em #251d1699;
 }
 #play-ui #interaction-prompt{

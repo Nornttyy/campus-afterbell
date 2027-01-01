@@ -1,5 +1,5 @@
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
-import {mealPortion,mealInReach,examCards,validCardSlot,QUESTION_COUNT} from './upper-floors85.js?v=campus-296&rev=441';
+import {mealPortion,mealInReach,examCards,validCardSlot,QUESTION_COUNT} from './upper-floors85.js?v=campus-296&rev=445';
 export function takeMeal(round,id,expectedLap){
  const p=round.player,portion=mealPortion(id,round._sessionElapsed);
  // A slot wraps around the belt. Even when the same dish comes back,

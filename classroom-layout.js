@@ -1,14 +1,14 @@
-import {SMALL_SCALE} from './supply-list439.js?v=campus-439&rev=441';
-import {cleaningBins} from './cleanup215.js?v=campus-337&rev=443';
+import {SMALL_SCALE} from './supply-list439.js?v=campus-439&rev=445';
+import {cleaningBins} from './cleanup215.js?v=campus-337&rev=445';
 import {POOL_HALL,POOL_SEATS,POOL_BOARD,POOL_POSTS,POOL_WALLS,POOL_FIXTURES,poolFloor} from './pool-layout.js?v=campus-117&rev=180';
 import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,busSight,busBlocked,busFootprint,busFloorHeight,busRoute,busArrivalClear,moveOnBus} from './bus-layout86.js?v=campus-299&rev=424';
-import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-296&rev=441';
+import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-296&rev=445';
 import {STUDENT_PROPORTIONS} from './student-proportions73.js?v=campus-83';
 import {hotpotLayout,diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=424';
 import {toiletPlan,toiletPlanForSeats,toiletDynamicSolids,stallPoint} from './toilet-layout70.js?v=campus-299&rev=390';
-import {DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_BOUNDS,DORM_ROOMS,DORM_ROOM_RECTS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,dormDoorSolids,DORM_WATCH,DORM_POSTS,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-299&rev=424';
+import {DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_BOUNDS,DORM_ROOMS,DORM_ROOM_RECTS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,dormDoorSolids,DORM_BOARD,DORM_POSTS,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-299&rev=445';
 import {playgroundForPlayers,PLAYGROUND_SEATS,PLAYGROUND_LAYOUT,PLAYGROUND_SOLIDS,PLAYGROUND_BOARD,PLAYGROUND_POSTS,playgroundFloorHeight,playgroundWalkable} from './playground-layout70.js?v=campus-299&rev=429';
-import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSegments,schoolDoorSnapshot,SCHOOL_DOOR_IDS} from './school-door-motion65.js?v=campus-92&rev=334';
+import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSegments,schoolDoorSnapshot,SCHOOL_DOOR_IDS} from './school-door-motion65.js?v=campus-92&rev=445';
 import {CRAWL_TUNING,fitsCrawlHeight} from './crawl-profile.js?v=campus-83&rev=424';
 // Elevator operation is enabled; boarding and per-round limits are authoritative.
 export const ELEVATOR_ENABLED=true;
@@ -544,7 +544,7 @@ export function postApproach(post,map,distance=1.10){
   ...(post.busDeck!=null?{busDeck:post.busDeck}:{})};
 }
 export const teacherSpawnFor=map=>map==='bus'?{...BUS.driver,busDeck:0}:TEACHER_SPAWN;
-export function boardForMap(map='classroom'){if(map==='pool')return POOL_BOARD;if(map==='bus')return BUS.board;return mapKind(map)==='playground'?PLAYGROUND_BOARD.writePosition:mapKind(map)==='dorm'?DORM_WATCH:turnedClass(map)?BOARD:prefabBoard;}
+export function boardForMap(map='classroom'){if(map==='pool')return POOL_BOARD;if(map==='bus')return BUS.board;return mapKind(map)==='playground'?PLAYGROUND_BOARD.writePosition:mapKind(map)==='dorm'?DORM_BOARD.writePosition:turnedClass(map)?BOARD:prefabBoard;}
 export function detentionForMap(map='classroom'){
  switch(mapKind(map)){
   case 'classroom':return DETENTION;
@@ -891,6 +891,7 @@ function rebuildDoorCollisions(context){
  if(context.elevatorClosed)leaves.push(liftThreshold());
  const walls=kind==='pool'?poolWalls:outdoor?outdoorWalls:kind==='dorm'?[...dormCommonWalls,...DORM_CORRIDOR_SOLIDS.filter(s=>s.minY===0),...DORM_SHELL_SOLIDS.filter(s=>s.minY===0)]:baseWalls;
  context._buildingWalls=[...walls,...leaves];
+ context.classroomLeaves=leaves.filter(b=>b.doorId==='front'||b.doorId==='rear');
  context.wallVolumes=[...walls.map(d=>V(d.minX,d.maxX,d.minZ,d.maxZ,d.minY??0,d.maxY??CEILING_HEIGHT)),...leaves,...(outdoor?outdoorHeaders:kind==='dorm'?headers.slice(2):headers),...(kind==='dorm'?[...DORM_SHELL_SOLIDS,...DORM_CORRIDOR_SOLIDS].filter(s=>s.minY>0):[])];
  return rebuildWalkCollisions(context);
 }
@@ -911,9 +912,13 @@ export function chairExit(seat,radius=.18,context=defaultLayout){
 }
 function movementStepClear(x,z,nextX,nextZ,radius,context){
   const dynamic=[...(context.dynamicSolids||[]),...(context.furnitureDynamicSolids||[])],inside=(d,px,pz)=>px>d.minX-radius+1e-9&&px<d.maxX+radius-1e-9&&pz>d.minZ-radius+1e-9&&pz<d.maxZ+radius-1e-9;
-  if(!dynamic.some(d=>inside(d,x,z)))return !blocked(nextX,nextZ,radius,context);
-  // A drawer may open while someone is beside it. Only that newly overlapping
-  // dynamic geometry permits an outward step; static walls/desks remain solid.
+  if(!dynamic.some(d=>inside(d,x,z))){
+    if(!blocked(nextX,nextZ,radius,context))return true;
+    if(!context.classroomLeaves?.some(d=>inside(d,x,z)))return false;
+    // A leaf can finish across an occupied threshold. As with dorm doors,
+    // allow only the nearest way out. Static walls and desks stay solid.
+    dynamic.push(...context.classroomLeaves);
+  }
   // Merge touching intervals so adjacent drawers cannot demand opposite exits.
   const at={x,z},spans={};
   for(const axis of ['x','z']){

@@ -1,5 +1,5 @@
-import {CLASSROOM,floorHeight,teachingRoomHeight} from './classroom-layout.js?v=campus-334&rev=443';
-import {DORM_ROOMS,DORM_ROOM_BOUNDS,dormPoint} from './dorm-layout70.js?v=campus-299&rev=424';
+import {CLASSROOM,floorHeight,teachingRoomHeight} from './classroom-layout.js?v=campus-334&rev=445';
+import {DORM_ROOMS,DORM_ROOM_BOUNDS,dormPoint} from './dorm-layout70.js?v=campus-299&rev=445';
 import {POOL_HALL} from './pool-layout.js?v=campus-117&rev=180';
 import {radioBeats} from './radio-beats156.js?v=campus-117&rev=194';
 import {BUS,onBus} from './bus-layout86.js?v=campus-299&rev=424';
@@ -26,8 +26,8 @@ export const radioSong=id=>RADIO_SONGS.find(s=>s.id===id);
 export function radioAvailable(map,stage){
  return stage==='class'||(map==='playground'&&stage==='seating');
 }
-export function radioPowerFor(role,radio,map){
- if(role==='student'&&(!radio||map==='playground'))return true;
+export function radioPowerFor(role,radio){
+ if(role==='student')return true;
  if(role==='teacher'&&radio)return false;
  return null;
 }
@@ -56,8 +56,11 @@ export function radioAnchor(map,corner=0){
  if(map==='playground')return PLAYGROUND_LAYOUT.speaker;
  const index=corner&3,east=(index&1)!==0,back=(index&2)!==0;
  if(map==='dorm'){
-  const room=DORM_ROOMS[index],p=dormPoint(room,back?2.38:-2.38,9.51);
-  return {...p,y:DORM_ROOM_BOUNDS.height-.54,yaw:room.yaw+Math.PI};
+  // The window curtains cover the old end-wall mount. Keep the bracket
+  // flush against the adjoining side wall, facing the open foot of the bunks.
+  const room=DORM_ROOMS[index],side=back?1:-1;
+  const p=dormPoint(room,side*(DORM_ROOM_BOUNDS.maxX-.095),DORM_ROOM_BOUNDS.maxZ-.96);
+  return {...p,y:DORM_ROOM_BOUNDS.height-.54,yaw:room.yaw-side*Math.PI/2};
  }
  if(map==='cleanup')return {x:CLASSROOM.maxX-.11,y:3.06,z:CLASSROOM.maxZ-.50,yaw:-Math.PI/2};
  if(map==='bus')return BUS.speaker;
