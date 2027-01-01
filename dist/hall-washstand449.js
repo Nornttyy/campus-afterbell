@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
 import {HALL,officePlan,END_ORIGIN} from './campus-ends.js?v=campus-101&rev=449';
-import {SHOWER_OFFSET} from './toilet-layout70.js?v=campus-299&rev=451';
+import {SHOWER_OFFSET,WASHSTAND_MIRROR} from './toilet-layout70.js?v=campus-299&rev=452';
 import {hallPrintUV} from './hall-signs448.js?v=campus-448&rev=450';
 
 // Hall side only. The basin group uses local -X into the aisle and +Z
@@ -39,8 +39,9 @@ export function installWashFixtures({fixed,wash,own,material,render,box,steel,sh
  // Black frame stops just above the tiled cap. Its face sits slightly
  // inside the trim so the poster stays legible at a grazing angle.
  const panel=new T.Group();panel.name='washroom-flush-notice';wash.add(panel);
- panel.position.set(-.029,2.55,1.73);panel.rotation.y=-Math.PI/2;
  const w=1.36,h=2.34,r=.063;
+ const mirrorEnd=WASHSTAND_MIRROR.z+WASHSTAND_MIRROR.width/2+WASHSTAND_MIRROR.rim;
+ panel.position.set(-.029,2.55,mirrorEnd-wash.position.z+.035+w/2);panel.rotation.y=-Math.PI/2;
  trim(enamel,[0,0,0],[w,h,.05],panel);
  for(const s of [-1,1]){
   trim(enamel,[0,s*(h-r)/2,.041],[w,r,.033],panel);

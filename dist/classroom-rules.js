@@ -1,44 +1,44 @@
 import {dormSwitch,facesSwitch,pressDormSwitch,SWITCH_TIME} from './dorm-switch439.js?v=campus-439&rev=449';
-import {teacherSlips,resetSupplies,stepSupplies,canUseSupply,useSupply,cancelPotions,clearEquipment,endSupplies,supplySnapshot,supplyStatus,hasPliers,clampPupil,releaseClamp,bellStep} from './supply-effects439.js?v=campus-439&rev=451';
-import {steerDrone,droneInput} from './rescue-drone439.js?v=campus-439&rev=451';
+import {teacherSlips,resetSupplies,stepSupplies,canUseSupply,useSupply,cancelPotions,clearEquipment,endSupplies,supplySnapshot,supplyStatus,hasPliers,clampPupil,releaseClamp,bellStep} from './supply-effects439.js?v=campus-439&rev=452';
+import {steerDrone,droneInput} from './rescue-drone439.js?v=campus-439&rev=452';
 import {SUPPLIES, EXTRA_FOODS, TOOL_CHANCE, DRAWER_TOOLS, hasDrawerTools, refillRoll, supplyRoll, earnLabReward, restoreLabFood, isDrink, isVial, isSupply} from './supply-list439.js?v=campus-439&rev=447';
 import {gestureById,gestureBlock,LOWER_TIME} from './gesture-rules436.js?v=campus-436&rev=438';
-import {startBellPosition,facesBellLabel} from './start-bell431.js?v=campus-431&rev=451';
-import {WorkshopRound} from './workshop-rules309.js?v=campus-337&rev=451';
+import {startBellPosition,facesBellLabel} from './start-bell431.js?v=campus-431&rev=452';
+import {WorkshopRound} from './workshop-rules309.js?v=campus-337&rev=452';
 import {ENERGY_ITEMS,ENERGY_LABELS,drawEnergy,energyStock,absorbEnergy,isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
-import {createSurveillance,radarSnapshot,surveillanceSnapshot,advanceSurveillance,visitCameraControl} from './surveillance54.js?v=campus-334&rev=451';
-import {createCleanup,cleanupSnapshot,cleanDuration,cleanupKey,cleanupTarget,setCleanupTool,finishCleaning,restockLitter,removeLitter,advanceJanitor,cleaningHands} from './cleanup215.js?v=campus-337&rev=451';
-import {BUS_RESTROOM,BUS_SEATS as coachSeats,inCoachRestroom} from './bus-layout86.js?v=campus-299&rev=451';
+import {createSurveillance,radarSnapshot,surveillanceSnapshot,advanceSurveillance,visitCameraControl} from './surveillance54.js?v=campus-334&rev=452';
+import {createCleanup,cleanupSnapshot,cleanDuration,cleanupKey,cleanupTarget,setCleanupTool,finishCleaning,restockLitter,removeLitter,advanceJanitor,cleaningHands} from './cleanup215.js?v=campus-337&rev=452';
+import {BUS_RESTROOM,BUS_SEATS as coachSeats,inCoachRestroom} from './bus-layout86.js?v=campus-299&rev=452';
 import {startPoolStock,advancePoolStock} from './pool-stock.js?v=campus-117&rev=447';
-import {GROUND_ITEM_SCALE,stockBusLunch,equipLoose,putPlungerBack,advanceLoose,dropLoose,takeLoose,takeCooler,setCoolerOpen,nextSnack,spawnLoose,withinPickupReach} from './field-items116.js?v=campus-337&rev=451';
-import {drawIngredient,makeCookingRound,aimedPot,pourPlate,takeCookedPiece,canReplacePiece} from './hotpot-rules94.js?v=campus-334&rev=451';
-import {RADIO_SONGS,radioSong,radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-337&rev=451';
+import {GROUND_ITEM_SCALE,stockBusLunch,equipLoose,putPlungerBack,advanceLoose,dropLoose,takeLoose,takeCooler,setCoolerOpen,nextSnack,spawnLoose,withinPickupReach} from './field-items116.js?v=campus-337&rev=452';
+import {drawIngredient,makeCookingRound,aimedPot,pourPlate,takeCookedPiece,canReplacePiece} from './hotpot-rules94.js?v=campus-334&rev=452';
+import {RADIO_SONGS,radioSong,radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-337&rev=452';
 import {expandTuning} from './round-tuning93.js?v=campus-271&rev=271';
 import {RESULT_SECONDS,nextStudentAppearance} from './class-dismissal92.js?v=campus-102';
-import {canOpenSchoolDoor,schoolDoorSegments,DOOR_HOLD_SECONDS} from './school-door-motion65.js?v=campus-92&rev=451';
-import {freeToJump,JUMP_SPEED,jumpBounds,stepJump} from './actor-jump90.js?v=campus-334&rev=451';
+import {canOpenSchoolDoor,schoolDoorSegments,DOOR_HOLD_SECONDS} from './school-door-motion65.js?v=campus-92&rev=452';
+import {freeToJump,JUMP_SPEED,jumpBounds,stepJump} from './actor-jump90.js?v=campus-334&rev=452';
 import {takeMeal,canReturnMeal,examMode,examUse,copyExam,examSnapshot,advanceExams,cancelExamAction} from './upper-floor-rules85.js?v=campus-296&rev=447';
-import {advancePoolPupil,advancePlaygroundPupil,inspectionPoints,startFieldWalkers,walkFieldBeforeClass} from './new-map-ai83.js?v=campus-334&rev=451';
+import {advancePoolPupil,advancePlaygroundPupil,inspectionPoints,startFieldWalkers,walkFieldBeforeClass} from './new-map-ai83.js?v=campus-334&rev=452';
 import {DORM_ROOMS,DORM_REST_VIEW,DORM_WATCH,facesDormBoard,dormDoorPose,dormRoomPoint} from './dorm-layout70.js?v=campus-299&rev=449';
-import {activitySnapshot,startMapActivity,releaseMapActivity,advanceMapActivities} from './map-activities77.js?v=campus-334&rev=451';
-import {toiletPlanForSeats,stallPoint,stallDoor,plungerHome,toiletDoorPose,toiletDoorReach} from './toilet-layout70.js?v=campus-299&rev=451';
+import {activitySnapshot,startMapActivity,releaseMapActivity,advanceMapActivities} from './map-activities77.js?v=campus-334&rev=452';
+import {toiletPlanForSeats,stallPoint,stallDoor,plungerHome,toiletDoorPose,toiletDoorReach} from './toilet-layout70.js?v=campus-299&rev=452';
 import {playgroundForPlayers,PLAYGROUND_LAYOUT,vendingPoint,canReachVending,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-299&rev=449';
 import {floatingBubblePosition,bubbleTouchesHead} from './bubble-flight69.js?v=campus-83';
-import {syncDrawerCollisions} from './drawer-collision58.js?v=campus-334&rev=451';
-import {ordinaryStudyState} from './npc-study58.js?v=campus-299&rev=451';
+import {syncDrawerCollisions} from './drawer-collision58.js?v=campus-334&rev=452';
+import {ordinaryStudyState} from './npc-study58.js?v=campus-299&rev=452';
 import {movementScale,spendTeacherMovement,NORMAL_WALK_SPEEDS,groundMoveSpeed,musicPace} from './movement55.js?v=campus-299&rev=449';
-import {reachesSchoolDoor,reachesDormDoor} from './door-interaction54.js?v=campus-334&rev=451';
+import {reachesSchoolDoor,reachesDormDoor} from './door-interaction54.js?v=campus-334&rev=452';
 import {INTERACTION_SECONDS,ITEM50_TUNING,COMPUTER_DRAWER_FOODS,createSnake,turnSnake,stepSnake,snakeSnapshot} from './item-rules50.js?v=campus-117';
 import {validRoundSettings,chalkStaminaCost,canThrowWithStamina} from './round-settings55.js?v=campus-271&rev=309';
 import {advanceBoard} from './board-lesson93.js?v=campus-93&rev=196';
 import {createArcade,advanceArcade,arcadeInput,arcadeSnapshot} from './classroom-arcade93.js?v=campus-93&rev=439';
 import {COMPUTER_APPS,COMPUTER_GAMES,nextComputerApp,canonicalComputerApp,withinComputerReach,reportComputerPlayback,resetComputerPlayback,advanceComputerPlayback} from './computer-rules55.js?v=campus-287&rev=390';
-import {smokeEnvelope,projectileVolumes} from './smoke-physics.js?v=campus-334&rev=451';
+import {smokeEnvelope,projectileVolumes} from './smoke-physics.js?v=campus-334&rev=452';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=424';
-import {createThrowableProjectile,stepThrowableProjectile,effectEye,flashExposure,inkExposure,PROJECTILE_EFFECT_TUNING} from './projectile-effects-rules.js?v=campus-334&rev=451';
-import {BUS} from './bus-layout86.js?v=campus-299&rev=451';
+import {createThrowableProjectile,stepThrowableProjectile,effectEye,flashExposure,inkExposure,PROJECTILE_EFFECT_TUNING} from './projectile-effects-rules.js?v=campus-334&rev=452';
+import {BUS} from './bus-layout86.js?v=campus-299&rev=452';
 import {coachDistanceAt,COACH_BRAKE_SECONDS} from './excursion-journey91.js?v=campus-93';
-import {isStudyRoom, studyStops, studyWalk, seatArrival, fanOutArrival, CLASSROOM, vaultSupport, segmentBox, seatInteractionPoint, withinSeatReach, officeChairForDesk, withinOfficeReach, LAB_MONITOR, schoolSeatPitch, ROOM, CORRIDOR, SEATS, createSeatLayout, createLayoutContext, updateLayoutDoors, queueLayoutDoors, advanceLayoutDoors, layoutDoorSnapshot, mapKind, OFFICE_DESK, OFFICE_CHAIR, OFFICE_DESKS, OFFICE_CHAIRS, LIFT, STUDENT_ENTRY, START_BELL_POSITION, PLAYER_SEAT, FRIEND_SEATS, COVERED_SEATS, AISLES, lecternForMap, turnedClass, BOARD, DETENTION, TEACHER_SPAWN, moveInRoom, walkRoute, arrivalPath, blocked, chairExit, clearWallSegment, isCampusMap, teacherSpawnFor, TEACHER_EYE_HEIGHT, enclosureVolumes, LECTERN, officeSolidsForMap, floorTiles, floorHeight, actorFloorHeight, actorEyeHeight, actorEyePosition, actorBodyVolume, boardForMap, DOORS, detentionForMap, postApproach, orientedVolume, updateSpecialFurnitureCollisions } from './classroom-layout.js?v=campus-334&rev=451';
+import {isStudyRoom, studyStops, studyWalk, seatArrival, fanOutArrival, CLASSROOM, vaultSupport, segmentBox, seatInteractionPoint, withinSeatReach, officeChairForDesk, withinOfficeReach, LAB_MONITOR, schoolSeatPitch, ROOM, CORRIDOR, SEATS, createSeatLayout, createLayoutContext, updateLayoutDoors, queueLayoutDoors, advanceLayoutDoors, layoutDoorSnapshot, mapKind, OFFICE_DESK, OFFICE_CHAIR, OFFICE_DESKS, OFFICE_CHAIRS, LIFT, STUDENT_ENTRY, START_BELL_POSITION, PLAYER_SEAT, FRIEND_SEATS, COVERED_SEATS, AISLES, lecternForMap, turnedClass, BOARD, DETENTION, TEACHER_SPAWN, moveInRoom, walkRoute, arrivalPath, blocked, chairExit, clearWallSegment, isCampusMap, teacherSpawnFor, TEACHER_EYE_HEIGHT, enclosureVolumes, LECTERN, officeSolidsForMap, floorTiles, floorHeight, actorFloorHeight, actorEyeHeight, actorEyePosition, actorBodyVolume, boardForMap, DOORS, detentionForMap, postApproach, orientedVolume, updateSpecialFurnitureCollisions } from './classroom-layout.js?v=campus-334&rev=452';
 /** 120 is the goal visible in the supplied video; remaining values are local prototype tuning. */
 export const DEVELOPMENT_TUNING = Object.freeze({ target:120, fov:110, viewRange:9, evidenceRate:38, evidenceDecay:.45, chalkWindup:.7, smokeDuration:7, smokeRadius:1.9, walkSpeed:NORMAL_WALK_SPEEDS.student, teacherWalkSpeed:NORMAL_WALK_SPEEDS.teacher, crouchSpeed:CRAWL_TUNING.speed, teammateRestMin:3, teammateRestMax:7, drawerRefill:3 });
 // Metres per second. Urgent rescue/chase and human movement have separate rules.
@@ -49,7 +49,7 @@ export const RESCUE_DURATION=INTERACTION_SECONDS;
 // belong to another pupil, so this action awards no points without more evidence.
 export const BUBBLE_TUNING=Object.freeze({duration:6,cycle:ITEM50_TUNING.gumCycleSeconds,cooldown:10,pointsPerSecond:0,maxPoints:10,lifetime:6});
 export const FOOD_ACTIONS=Object.freeze(['snack','noodles','chips','drink','burger','banana','lunch','hotpotBite',...EXTRA_FOODS]);
-import {DRAWER_LOOK_PITCH} from './drawer-hand-target58.js?v=campus-334&rev=451';
+import {DRAWER_LOOK_PITCH} from './drawer-hand-target58.js?v=campus-334&rev=452';
 export const EATING_PITCH=Object.freeze({enter:DRAWER_LOOK_PITCH,leave:DRAWER_LOOK_PITCH-.035});
 export const START_BELL=START_BELL_POSITION;
 export const CLASS_START_TIMING=Object.freeze({seating:30,classDuration:600,firstArrival:.15,arrivalSpacing:.36});
@@ -227,7 +227,7 @@ export function propVisibility(observer,target,smokes=[],layout=null){
 
 // Segment tests share real desk/book/monitor positions with the renderer.
 // Chalk speed, cooldown and stagger are local tuning, not measured original values.
-export {segmentBox} from './classroom-layout.js?v=campus-334&rev=451';
+export {segmentBox} from './classroom-layout.js?v=campus-334&rev=452';
 export function chalkHit(a,b,students,books,map,layout=null,throwerId=null){
   let nearest=null;
   const test=(box,kind,id)=>{const t=segmentBox(a,b,box);if(t!==null&&(!nearest||t<nearest.t))nearest={t,kind,id};};
@@ -251,7 +251,7 @@ export function chalkHit(a,b,students,books,map,layout=null,throwerId=null){
   return nearest;
 }
 
-import {attacks,castTeacherAttack,advanceWave,eraserImpact} from './teacher-attacks129.js?v=campus-334&rev=451';
+import {attacks,castTeacherAttack,advanceWave,eraserImpact} from './teacher-attacks129.js?v=campus-334&rev=452';
 const fixtureDuration=(id,tuning)=>dormSwitch(id)?SWITCH_TIME:id.startsWith('playground-vending-')?1:cleanDuration(id,tuning);
 export class ClassroomRound{
   constructor({seed=73,duration=600,target=DEVELOPMENT_TUNING.target,map='classroom',chalkStamina=false,tuning,workshop,soloTeammates}={}){

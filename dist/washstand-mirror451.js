@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {WASHSTAND_MIRROR} from './toilet-layout70.js?v=campus-299&rev=451';
+import {WASHSTAND_MIRROR} from './toilet-layout70.js?v=campus-299&rev=452';
 import {createSmokeEffects} from './smoke-effects.js?v=campus-294&rev=424';
 
 // Local X runs along the corridor, Y up the pane, Z out towards the viewer.

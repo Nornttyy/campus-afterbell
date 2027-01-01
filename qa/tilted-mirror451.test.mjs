@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.module.js';
 import {HALL_BASIN,WASHSTAND_MIRROR,createToiletRoom} from '../dist/toilet-room70.js';
 import {blocked,createLayoutContext,createSeatLayout} from '../dist/classroom-layout.js';
+import {TEACHER_PROPORTIONS} from '../dist/teacher-proportions73.js';
+import {STUDENT_PROPORTIONS} from '../dist/student-proportions73.js';
 import {hotpotHelpers} from './hotpot70-helpers.mjs';
 
 const {x,y,z,width,height,tilt}=WASHSTAND_MIRROR;
@@ -46,6 +48,9 @@ test('6F: a single leaning mirror sits on its feet between the sink and the noti
  assert.ok(tilt>0&&tilt<Math.PI/18);
  assert.ok(hi.x>lo.x&&hi.x<HALL_BASIN.maxX);
  assert.ok(outer.containsBox(pane)&&outer.min.z>HALL_BASIN.maxZ&&outer.max.z<notice.min.z);
+ // Keep both gaps open, even where the green tile trim and the frame meet.
+ assert.ok(outer.min.z-HALL_BASIN.maxZ>=.02&&notice.min.z-outer.max.z>=.03);
+ assert.ok(bounds(scene.getObjectByName('washroom-shower')).min.z-notice.max.z>.15);
  assert.ok(outer.min.x>HALL_BASIN.minX&&outer.max.x<=HALL_BASIN.maxX+.003);
  const s=room.solids.find(s=>s.id==='washstand-mirror');
  const ctx=createLayoutContext(createSeatLayout(73,null,'toilet'));
@@ -61,6 +66,26 @@ test('6F: a single leaning mirror sits on its feet between the sink and the noti
   assert.ok(blocked(s.minX-r+.002,z,r,ctx));
   assert.ok(!blocked(s.minX-r-.002,z,r,ctx));
   for(let at=z-.72;at<=z+.72;at+=.02)assert.ok(!blocked(HALL_BASIN.minX-r-.02,at,r,ctx));
+ }
+});
+
+test('6F: shorter, wider glass covers both roles head to toe at the basin and keeps the near face visible',t=>{
+ const {glass}=build(t);
+ const normal=glass.getWorldDirection(new T.Vector3());
+ const plane=new T.Plane().setFromNormalAndCoplanarPoint(normal,glass.position);
+ const aperture=new T.Box3().setFromBufferAttribute(glass.geometry.attributes.position);
+ approx(aperture.max.x-aperture.min.x,.62);
+ approx(aperture.max.y-aperture.min.y,2.14);
+ for(const role of [STUDENT_PROPORTIONS,TEACHER_PROPORTIONS]){
+  for(const px of [10.05,11.55]){
+   const eye=new T.Vector3(px,role.eyeHeight,z);
+   const reflected=eye.clone().addScaledVector(normal,-2*plane.distanceToPoint(eye));
+   for(const [py,side] of [[0,0],[role.height,0],[role.eyeHeight,-.45],[role.eyeHeight,.45]]){
+    const ray=new T.Line3(reflected,new T.Vector3(px,py,z+side));
+    const hit=glass.worldToLocal(plane.intersectLine(ray,new T.Vector3()));
+    assert.ok(aperture.containsPoint(new T.Vector3(hit.x,hit.y,0)));
+   }
+  }
  }
 });
 
