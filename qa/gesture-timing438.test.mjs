@@ -39,13 +39,25 @@ async function setup(){
   const before=cam.matrixWorld.clone();
   hands.update(t+offset,{seated:false,carrying:false});
   try{
-   assert.equal(view.apply({id,at:offset},t+offset,aspect,pitch),true);
+   assert.equal(id==='struggle'?view.struggle(t,aspect):view.apply({id,at:offset},t+offset,aspect,pitch),true);
    assert.ok(cam.matrixWorld.equals(before));assert.equal(cam.fov,fov);
    return meshes.map(project);
   }finally{view.restore();}
  };
 }
 
+
+test('lifted view hands alternate height every half cycle while leaving the sight line clear',async()=>{
+ const pose=await setup();
+ for(const aspect of [16/9,4/3,9/16]){
+  for(let i=0;i<=24;i++){
+   const [left,right]=pose('struggle',.75*i/24,0,62,aspect);
+   assert.ok(left.inside>0&&right.inside>0);
+   assert.ok(left.x<.4&&right.x>.6&&Math.min(left.y0,right.y0)>.54);
+   if(i%12===0)assert.ok((i===12?-1:1)*(right.y-left.y)>.16);
+  }
+ }
+});
 
 const near=(v,expected,tolerance,label)=>assert.ok(Math.abs(v-expected)<=tolerance,
   label+' got '+v+' expected '+expected+' within '+tolerance);

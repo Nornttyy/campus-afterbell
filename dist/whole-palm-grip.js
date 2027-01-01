@@ -2,7 +2,7 @@ import {ponytailGrips} from './ponytail-grips165.js?v=campus-117&rev=174';
 import {studentCarryFits,servingFits} from './student-carry338.js?v=campus-338&rev=439';
 import {FIRST_PERSON_FOOD_FITS} from './first-person-packet-grips112.js?v=campus-114&rev=171';
 import * as T from './vendor/three.module.js';
-import {createFingerRig,handFrame} from './hand-motion.js?v=campus-337&rev=443';
+import {createFingerRig,handFrame} from './hand-motion.js?v=campus-337&rev=444';
 import {WHOLE_PALM_PROFILES} from './whole-palm-profiles54.js?v=campus-112&rev=386';
 const V=()=>new T.Vector3(),Q=()=>new T.Quaternion();
 

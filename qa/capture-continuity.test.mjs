@@ -4,6 +4,7 @@ import * as T from '../dist/vendor/three.module.js';
 import {POST_RADIUS} from '../dist/post-timber328.js';
 import {STUDENT_ASSETS,createRiggedStudent} from '../dist/student-assets.js';
 import {strugglePose,STRUGGLE_PERIOD} from '../dist/capture-poses.js';
+import {captureMotionKind,sampleActorMotion,sampleActorHeading,captureBodyYaw} from '../dist/classroom.js';
 import {loadGeometry} from './gltf-geometry.mjs';
 import {TONG_HANDLE} from '../dist/supply-models439.js';
 import {countGripIntersections} from './whole-palm-geometry54.mjs';
@@ -85,6 +86,61 @@ test('carried wrist keeps travelling between pull and release instead of stoppin
   const after=(strugglePose(2*epsilon)[key]-strugglePose(epsilon)[key])/epsilon;
   assert.ok(Math.abs(before-after)<.02,`${key} jumps in velocity at the loop seam`);
  }
+});
+
+test('a moving or turning carrier never adds a walk stride to either kind of lift',()=>{
+ for(const attachment of [{captivity:'carried'},{captivity:'free',clampedBy:0}]){
+  const pupil={x:0,z:0,seated:false,yaw:0,captivity:'free'};
+  let motion=sampleActorMotion(null,pupil,0),heading=sampleActorHeading(null,pupil,0);
+  for(let i=1;i<=45;i++){
+   const time=i/60,yaw=.05*i;
+   Object.assign(pupil,attachment,{x:time*2.4,z:time*.2,yaw});
+   const facing=captureBodyYaw(pupil,{teacher:{yaw:yaw-Math.PI}});
+   heading=sampleActorHeading(heading,pupil,time,facing);
+   motion=sampleActorMotion(motion,pupil,time);
+   assert.equal(captureMotionKind(pupil),'carried');
+   assert.equal(heading.lock,'carried');
+   assert.ok(Math.abs(heading.yaw-yaw)<1e-6);
+   assert.equal(motion.speed,0);
+  }
+  Object.assign(pupil,{clampedBy:null,captivity:'free'});
+  assert.equal(captureMotionKind(pupil),'free');
+  motion=sampleActorMotion(motion,pupil,46/60);
+  pupil.x+=.02;
+  assert.ok(sampleActorMotion(motion,pupil,47/60).speed>0);
+ }
+});
+
+for(const [variant,asset] of Object.entries(STUDENT_ASSETS))test(variant+': suspended elbows fold and extend as each heel sweeps behind the hip',async()=>{
+ const actor=createRiggedStudent(await loadGeometry(asset.file+'.glb'),{variant,seated:false});
+ actor.setMood('resting');
+ actor.setMotion({restraint:'carried',restraintStartedAt:0,seated:false,speed:0});
+ const sides=['Left','Right'],range=sides.map(()=>({elbow:[],heel:[],sole:[]}));
+ const pos=k=>actor.group.worldToLocal(actor.bones[k].getWorldPosition(V()));
+ for(let i=1;i<=135;i++){
+  actor.update(i/60);
+  if(i<90)continue;
+  actor.group.updateMatrixWorld(true);
+  for(const [j,side] of sides.entries()){
+   const segment=(a,b)=>pos(side+a).sub(pos(side+b));
+   const foot=segment('ToeBase','Foot');
+   range[j].elbow.push(segment('Hand','ForeArm').angleTo(segment('ForeArm','Arm')));
+   range[j].heel.push(segment('Foot','UpLeg').z);
+   range[j].sole.push(Math.atan2(-foot.y,foot.z));
+  }
+  if(i===90||i===113){
+   const sign=i===90?1:-1;
+   const gap=(part,axis)=>sign*(pos('Left'+part)[axis]-pos('Right'+part)[axis]);
+   assert.ok(gap('Hand','y')>.23&&gap('Foot','z')<-.17,'heel sweeps back on the raised side');
+   assert.ok(gap('Arm','z')>.012,'shoulder turns into the reach');
+  }
+ }
+ for(const {elbow,heel,sole} of range){
+  assert.ok(Math.max(...elbow)-Math.min(...elbow)>.58,'elbows stayed rigid');
+  assert.ok(Math.min(...heel)<-.16&&Math.max(...heel)>.06,'foot only moved vertically');
+  assert.ok(Math.max(...sole)-Math.min(...sole)>.8,'sole never turned away');
+ }
+ actor.dispose();
 });
 
 function postGaps(actor){

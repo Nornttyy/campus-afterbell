@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {strugglePose} from './capture-poses.js?v=campus-83&rev=443';
+import {strugglePose} from './capture-poses.js?v=campus-83&rev=444';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Q=()=>new T.Quaternion();
 // Pose the palm using the actual digit bases. The female right rig has its
 // transverse axis reversed, so a left/right sign alone is not sufficient.
@@ -87,8 +87,10 @@ export function createStudentHandMotion(group,bones,{seed=0,authoredNeutral=fals
      activeGrip=right;curl=right?(authoredNeutral?.24:.52):.16;thumb=right?(authoredNeutral?.35:.55):.12;rx=right?.025*Math.sin(phase*5.4):0;
     }else if(['phone','snack'].includes(kind)||(carrying&&restraint==='free'&&kind!=='recovering')){
      const holds=!right||(!authoredNeutral&&carrying);activeGrip=holds;curl=holds?.63:.19;thumb=holds?.56:.15;
-    }else if(kind==='carried'){const lift=T.MathUtils.smoothstep(struggle[side.toLowerCase()][1],-.14,.12);curl=.24+.33*lift;thumb=.35+.18*lift;}
-    else if(kind==='bound'){
+    }else if(kind==='carried'){
+     const flex=.5+.5*sign*struggle.squeeze;
+     curl=.31+.5*flex;thumb=.33+.31*flex;
+    }else if(kind==='bound'){
      curl=school?(boy?.40:variant==='ponytail'?.34:.29):.32+.018*squeeze;
      thumb=school?(boy?1.15:.91):.42;
     }
@@ -111,7 +113,7 @@ export function createStudentHandMotion(group,bones,{seed=0,authoredNeutral=fals
       // A permanently negative Y target made every sampled pose point down.
       const forearm=h.wrist.getWorldPosition(V()).sub(bones[side+'ForeArm'].getWorldPosition(V())).normalize();
       forearm.applyQuaternion(group.getWorldQuaternion(Q()).invert());
-      const pull=T.MathUtils.smoothstep(struggle[side.toLowerCase()][1],-.14,.12);
+      const pull=.5+.5*sign*struggle.squeeze;
       along=V(sign*.28,-.76,.35).normalize().lerp(forearm,.12+.79*pull).normalize();
       // Keep a lateral component even when the forearm points
       // forward, so the back of the hand cannot flip through its axis.

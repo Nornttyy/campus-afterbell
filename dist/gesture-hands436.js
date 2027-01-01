@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
-import {handFrame} from './hand-motion.js?v=campus-337&rev=443';
-import {strugglePose} from './capture-poses.js?v=campus-83&rev=443';
+import {handFrame} from './hand-motion.js?v=campus-337&rev=444';
+import {strugglePose} from './capture-poses.js?v=campus-83&rev=444';
 import {gestureFrame} from './gesture-rules436.js?v=campus-436&rev=438';
 
 const V=(...xyz)=>new T.Vector3(...xyz),Q=()=>new T.Quaternion();
@@ -174,9 +174,9 @@ function viewTarget(f,s){
   switch(f.id){
     case 'struggle':{
       const [x,y,z]=s>0?f.pose.left:f.pose.right;
-      const lift=T.MathUtils.smoothstep(y,-.14,.12);
-      return ['palm',[-x*.81,-.178+y*.49,-.224-z*.87],
-        [s*.22,.45+.44*lift,-.88+.30*lift],[-s*.68,.7,.42],.19+.78*lift];
+      const lift=.5+.5*s*f.pose.squeeze,out=s*f.pose.sweep;
+      return ['palm',[(-x*.84-s*.026)*f.spread,-.182+y*.55,-.275-z*.56],
+        [s*(.24+.22*out),.35+.56*lift,-.89+.32*lift],[-s*.68,.7,.42],.29+.69*lift];
     }
     case 'cross':return s>0?
       ['xRear',[.079,-.058,-.364],[.94,.716,.087],[.34,-.11,1]]:
@@ -297,7 +297,10 @@ export function createGestureView(hands){
     return applyFrame(gestureFrame(event,clock),aspect);
   }
   function struggle(age,aspect){
-    return applyFrame({id:'struggle',pose:strugglePose(age),beat:0,weight:1},aspect);
+    // Keep the lateral sweep in view on narrower displays. Only the
+    // projection changes, the wrists follow the same beat at every aspect.
+    const spread=Math.min(1,.25+.47*aspect);
+    return applyFrame({id:'struggle',pose:strugglePose(age),spread,beat:0,weight:1},aspect);
   }
   function applyFrame(f,aspect){
     restore();
