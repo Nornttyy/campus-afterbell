@@ -61,15 +61,14 @@ function cabinetBox(s,part,x1,x2,z1,z2,y1,y2){
 }
 // The porcelain projects from the locker wall into the 6F corridor only.
 export const HALL_BASIN=Object.freeze(volume('washstand',11.72,12.44,-7.14,-6.06,.025,1.21));
-// A forward tilt puts the tip of the schoolboy's hair 0.60 m ahead
-// of the pivot. Both roles need headroom at the front edge of the shelf.
-export const HALL_MIRROR=Object.freeze({
- x:HALL_BASIN.maxX-.061,y:1.98,z:-1.72,width:4.16,height:1.80
-});
-const {z:mirrorZ,width:mirrorW,height:mirrorH,y:mirrorY}=HALL_MIRROR;
-export const HALL_MIRROR_SILL=Object.freeze(volume('washroom-mirror-sill',
- HALL_BASIN.maxX-.58,HALL_BASIN.maxX-.005,mirrorZ-mirrorW/2-.059,mirrorZ+mirrorW/2+.059,
- mirrorY-mirrorH/2-.055,mirrorY-mirrorH/2-.021));
+export const SHOWER_OFFSET=3.10;
+const showerZ=(HALL_BASIN.minZ+HALL_BASIN.maxZ)/2+SHOWER_OFFSET;
+const waterPart=(part,depth,width,lo,hi,offset=0)=>Object.freeze(volume('washroom-shower-'+part,
+ HALL_BASIN.maxX-depth,HALL_BASIN.maxX-offset,showerZ-width/2,showerZ+width/2,lo,hi));
+const showerPipe=waterPart('pipe',.154,.058,.56,3.24,.094);
+const showerValve=waterPart('valve',.293,.204,1.37,1.49,.094);
+// The elbow and spray plate can stop a thrown item, but are above the walk path.
+const showerOverhead=[waterPart('head',1.072,.562,3.128,3.236,.51),waterPart('elbow',.822,.058,3.20,3.37,.094)];
 export function buildPlan(pattern,positions,columns=8,firstId=0){
  const stalls=Object.freeze(positions.map((s,id)=>Object.freeze({...s,id:firstId+id})));
  const seats=Object.freeze(stalls.map(s=>seatFor(s,pattern)));
@@ -83,8 +82,8 @@ export function buildPlan(pattern,positions,columns=8,firstId=0){
  });
  const c=cabinetFor(stalls[0]),half=c.width/2,depth=c.depth/2,inner=half-c.shelfThickness;
  const coach=c===coachCabinet,front=c.track.shelfFront;
- if(!coach)fixed.push(HALL_BASIN,HALL_MIRROR_SILL);
- const solids=Object.freeze([...fixed,...stalls.flatMap(s=>[
+ if(!coach)fixed.push(HALL_BASIN,showerPipe,showerValve);
+ const solids=Object.freeze([...fixed,...(coach?[]:showerOverhead),...stalls.flatMap(s=>[
   cabinetBox(s,'back',-half,half,coach?-.174:-depth,coach?-.146:-depth+c.shelfThickness,0,c.height),
   cabinetBox(s,'left',-half,-inner,-depth,depth,0,c.height),cabinetBox(s,'right',inner,half,-depth,depth,0,c.height),
   ...(coach?[cabinetBox(s,'slide-back',-inner,inner,front-.014,front,c.doorHeight,c.height-c.shelfThickness)]:[]),

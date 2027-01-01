@@ -1,6 +1,6 @@
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import * as T from './vendor/three.module.js';
-import {END_ORIGIN,officePlan as office,officeDeskPlans,officeBinPlan as bin} from './campus-ends.js?v=campus-101&rev=380';
+import {END_ORIGIN,officePlan as office,officeDeskPlans,officeBinPlan as bin} from './campus-ends.js?v=campus-101&rev=449';
 
 // Window bounce is localized to the staffroom. The adjacent hallway shares
 // neither its ceiling finish nor its window, including on the touch renderer.

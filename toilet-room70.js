@@ -1,10 +1,11 @@
-import {createHallMirror} from './hall-mirror448.js?v=campus-448&rev=448';
+import {installWashFixtures} from './hall-washstand449.js?v=campus-449&rev=449';
+import {hallPrintTexture} from './hall-signs448.js?v=campus-448&rev=449';
 import {drawWashroomTiles} from './wall-finish190.js?v=campus-296&rev=423';
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {placeFurniture67} from './furniture-assets67.js?v=campus-99';
-import {HALL_BASIN,TOILET_BOUNDS,bowlX,stallPoint,stallFrontZ,stallHeight,stallDoorHeight,hasLeftPanel,hasRightPanel,stallWidth,stallDoor,stallPiers,toiletPlanForSeats,toiletDoorPose,TOILET_STALL_SIZE,TOILET_CABINET,toiletCabinetDoorPose,toiletDoorSolids,toiletCabinetDoorSolids} from './toilet-layout70.js?v=campus-299&rev=448';
-export * from './toilet-layout70.js?v=campus-299&rev=448';
+import {HALL_BASIN,TOILET_BOUNDS,bowlX,stallPoint,stallFrontZ,stallHeight,stallDoorHeight,hasLeftPanel,hasRightPanel,stallWidth,stallDoor,stallPiers,toiletPlanForSeats,toiletDoorPose,TOILET_STALL_SIZE,TOILET_CABINET,toiletCabinetDoorPose,toiletDoorSolids,toiletCabinetDoorSolids} from './toilet-layout70.js?v=campus-299&rev=449';
+export * from './toilet-layout70.js?v=campus-299&rev=449';
 
 function ellipseRing(outerX,outerZ,innerX,innerZ,height){
  const shape=new T.Shape();shape.absellipse(0,0,outerX,outerZ,0,Math.PI*2,false);const hole=new T.Path();hole.absellipse(0,0,innerX,innerZ,0,Math.PI*2,true);shape.holes.push(hole);
@@ -42,7 +43,7 @@ export function toiletFixtures({own,render,rounded,box,porcelain,seatMat,water,s
  };
 }
 
-export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeStatic,batchHardware,finishes={},layoutSeats,plan=toiletPlanForSeats(layoutSeats),standaloneFloor=true}){
+export function createToiletRoom({hallPrint,daylight,parent,box,rounded,mat,texture,bakeStatic,batchHardware,finishes={},layoutSeats,plan=toiletPlanForSeats(layoutSeats),standaloneFloor=true}){
  const stallsById=new Map(plan.stalls.map(s=>[s.id,s]));
  const group=new T.Group();group.name='toilet-classroom-furniture';parent.add(group);
  const fixed=new T.Group();fixed.name='toilet-fixed-partitions';group.add(fixed);
@@ -175,7 +176,7 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
  // Register the hardware shade in leaf UVs, so its occlusion follows
  // both faces of a swinging door. The inside faces away from the aisle.
  const aisleSides=new Map();
- let mirror,doorFinish,leafGeometry,backFinish,waterLabel,sideLabel,sideFinish,sideGeometry;
+ let doorFinish,leafGeometry,backFinish,waterLabel,sideLabel,sideFinish,sideGeometry;
  // One network request per print, shared across all stalls. Never submit
  // an opaque black rectangle while the browser is decoding a texture.
  function printMaterial(file){
@@ -225,7 +226,7 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
   daylight?.bind(backFinish,'toiletPanel');surfaceDetail(backFinish,'enamel',.38);
   waterLabel=printMaterial('posters/toilet-water375.webp');
   sideLabel=printMaterial('posters/toilet-care375.webp');
-  // Wall hung hand basin. Centre the rim and trap on the collision plan.
+  // Pedestal basin. Centre the rim and trap on the collision plan.
   // The porcelain is a single revolved section with an open, recessed bowl.
   const wash=new T.Group(),zMid=(HALL_BASIN.minZ+HALL_BASIN.maxZ)/2;
   wash.name='corridor-washstand';wash.position.set(HALL_BASIN.maxX,0,zMid);fixed.add(wash);
@@ -258,12 +259,9 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
   rounded(porcelain,[-.032,.952,0],[.062,.144,.91],.02,null,wash);
   turned([[0,.744],[.045,.745],[.045,.749],[0,.749]],steel,-.388);
   turned([[0,.749],[.029,.750],[.029,.752],[0,.752]],shadow,-.388);
-  turned([[0,.932],[.049,.932],[.055,.947],[.04,.954],[.038,1.145],[.033,1.151],[0,1.151]],steel,-.126);
-  rounded(steel,[-.228,1.087,0],[.217,.052,.051],.014,null,wash);
-  rounded(steel,[-.33,1.07,0],[.038,.056,.049],.008,null,wash);
-  rounded(steel,[-.174,1.166,0],[.164,.027,.06],.01,null,wash);
-  render(own(new T.PlaneGeometry(.94,1.41)),waterLabel,[-.011,2.15,1.76],wash,[0,-Math.PI/2,0]);
-  mirror=createHallMirror({group,fixed,box,steel,edge,shadow,own,render});
+  const campusSheet=hallPrint||hallPrintTexture('campus');
+  if(!hallPrint)textures.add(campusSheet);
+  installWashFixtures({fixed,wash,own,material,render,box,steel,shadow,campusSheet});
   // Keep the rear corners shaded while the leading edge sees the aisle.
   // Each long face runs in the opposite UV direction, so address both
   // from the same local Z instead of mirroring the lighting.
@@ -574,7 +572,7 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
  let disposed=false,batchReady=false;
  // An instanced contact must never intercept the interaction ray.
  for(const m of group.children)if(m.isInstancedMesh&&m.material===doorShade)m.raycast=()=>{};
- return{group,mirror,seats,cabinets,doors,solids:plan.solids,pattern:plan.pattern,
+ return{group,seats,cabinets,doors,solids:plan.solids,pattern:plan.pattern,
   update(state={},dt=0){
    if(disposed)return;const people=[...(state.students||[]),...(state.player?[state.player]:[])];const occupied=new Set(people.filter(p=>p.seated&&!p.caught&&!p.officeChair).map(p=>p.seatId));
    if(doorShade){
@@ -588,6 +586,6 @@ export function createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeSt
    if(batch&&moved&&group.visible){batch.sync();batchReady=true;}
   },
   dynamicSolids(){return[...doors].flatMap(([id,d])=>toiletDoorSolids(stallsById.get(id),d.open)).concat([...cabinets].flatMap(([id,c])=>toiletCabinetDoorSolids(stallsById.get(id),c.open)));},
-  dispose(){if(disposed)return;disposed=true;mirror?.dispose();batch?.dispose();group.removeFromParent();for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();}
+  dispose(){if(disposed)return;disposed=true;batch?.dispose();group.removeFromParent();for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();}
  };
 }

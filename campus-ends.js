@@ -10,7 +10,9 @@ export function endBounds(b){return {...b,minX:END_ORIGIN.x-b.maxX,maxX:END_ORIG
 const liftDoorZ=END_ORIGIN.z-HALL.maxZ;
 // Both swinging leaves meet on the hallway axis. The rendered doors and
 // their swept volumes are derived from these same two jambs.
-const doorCenter=9.20,leafWidth=1.28;
+// Equal returns either side of the entrance leave two usable poster piers.
+// The reversed end-room transform fixes the centre line of the corridor.
+const doorCenter=(HALL.minX+HALL.maxX)/2,leafWidth=1.28;
 export const officePlan=Object.freeze({minX:3.05,maxX:HALL.maxX,minZ:9.02,maxZ:16.94,height:3.92,corner:.32,doorX:doorCenter,doorMinX:doorCenter-leafWidth,doorMaxX:doorCenter+leafWidth});
 // The cabin, the station and the walkable portal share this clear width.
 const liftX=(HALL.minX+HALL.maxX)/2,halfOpening=1.54;

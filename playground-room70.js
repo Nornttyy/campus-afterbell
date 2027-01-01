@@ -1,15 +1,15 @@
-import {hallPrintTexture,hallPrintUV} from './hall-signs448.js?v=campus-448&rev=448';
+import {hallPrintTexture,hallPrintUV} from './hall-signs448.js?v=campus-448&rev=449';
 import {printedPacket,supplyPacketGeometry} from './snack-pack111.js?v=campus-113&rev=426';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {POST_RADIUS,postGeometry,postTexture} from './post-timber328.js?v=campus-328&rev=328';
 import {fieldBlocks,fieldVerge,createCampusSkyline,createPanoramaBinding,anchorPanorama} from './campus-skyline284.js?v=campus-284&rev=430';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
-import {OFFICE,CORRIDOR} from './classroom-layout.js?v=campus-334&rev=448';
+import {OFFICE,CORRIDOR} from './classroom-layout.js?v=campus-334&rev=449';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
-import {createDeskItem} from './game-actors.js?v=campus-334&rev=448';
-import {FIELD_HALL_NOTICE,VEND_WELL,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-299&rev=448';
-export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-299&rev=448';
+import {createDeskItem} from './game-actors.js?v=campus-334&rev=449';
+import {FIELD_HALL_NOTICE,VEND_WELL,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-299&rev=449';
+export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-299&rev=449';
 
 // The reference has an OPEN sports ground, not desks standing on a green floor.
 // The track, platform and vending machines share their placement with the rules.
@@ -627,21 +627,24 @@ export function createPlaygroundRoom({hallPrint=null,parent=null,layout=PLAYGROU
  // legs, no canopy or lamp. The paper faces the aisle, not the field.
  {
   const {x,z,width:w,height:h,bottom,depth:d,legInset}=FIELD_HALL_NOTICE;
-  const y=bottom+h/2,rail=.055,edge=mat('#1171c2'),leg=mat('#c1c5c3');
+  const y=bottom+h/2,rail=.065,edge=mat('#158cca'),leg=mat('#c1c5c3');
   satinColours.add(edge);satinColours.add(leg);
-  const paper=mat('#fff',{map:hallPrint||ownTexture(hallPrintTexture()),roughness:.96});
+  const paper=mat('#fff',{map:hallPrint||ownTexture(hallPrintTexture('campus')),roughness:.96});
   paper.name='field-hall-sports';
+  const support=new T.CylinderGeometry(.047,.047,bottom+h+.02,12);
+  const cap=new T.SphereGeometry(.059,12,6,0,Math.PI*2,0,Math.PI/2);
   box(noticeBacking,[x-.012,y,z],[d-.03,h-.08,w-.08]);
   for(const side of [-1,1]){
    const foot=z+side*(w/2-legInset);
-   box(leg,[x,bottom/2,foot],[.08,bottom,.08]);
+   add(support,leg,[x+.017,(bottom+h+.02)/2,foot]);
    box(frame,[x,.038,foot],[.092,.076,.092]);
-   box(edge,[x,y,z+side*(w-rail)/2],[d,h-2*rail,rail]);
+   box(edge,[x,y,z+side*(w-rail*3)/2],[d,h-2*rail,rail]);
    box(edge,[x,y+side*(h-rail)/2,z],[d,rail,w]);
    box(blue,[x+d/2+.001,y+side*(h-rail*1.72)/2,z],[.004,.009,w-2*rail]);
-   box(amber,[x,bottom+h+.021,z+side*(w-rail)/2],[.088,.042,.068]);
+   add(cap,amber,[x+.017,bottom+h+.02,foot]);
   }
-  hallPrintUV(panel(paper,[x+d/2-.013,y,z],w-2*rail,h-2*rail,Math.PI/2),'sports');
+  support.dispose();cap.dispose();
+  hallPrintUV(panel(paper,[x+d/2-.013,y,z],w-4*rail,h-2*rail,Math.PI/2),'sports');
  }
  function wallPoster(material,p,width,height,yaw){
   const bottom=.34,top=1.99;

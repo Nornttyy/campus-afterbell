@@ -1,8 +1,8 @@
 import {CRAWL_TUNING,fitsCrawlHeight} from './crawl-profile.js?v=campus-83&rev=424';
-import {buildPlan,toiletDynamicSolids,stallFrontZ,stallPoint} from './toilet-layout70.js?v=campus-299&rev=448';
+import {buildPlan,toiletDynamicSolids,stallFrontZ,stallPoint} from './toilet-layout70.js?v=campus-299&rev=449';
 // The station stays in lift coordinates. The two saloons occupy the same x/z
 // footprint, so a position on the coach includes its deck.
-import {HALL,endBounds,liftPlan} from './campus-ends.js?v=campus-101&rev=380';
+import {HALL,endBounds,liftPlan} from './campus-ends.js?v=campus-101&rev=449';
 const stationEndZ=8.8;
 export const BUS_LIFT_OFFSET=stationEndZ-(HALL.maxZ+.10);
 const schoolCabin=endBounds(liftPlan);
@@ -28,7 +28,7 @@ export const BUS=Object.freeze({
  // The cabinet and cone must clear the ceiling cove even at full beat.
  speaker:{x:-1.80,y:2.61,z:-15.71,yaw:0},
  low:.70, high:3.28, stationDoor:Object.freeze({x:7.18,minZ:-6.04,maxZ:-4.44}), driver:{x:12.29,z:-14.18,yaw:-Math.PI/2,pitch:0},
- cab,board:{x:boardX,z:cab.z+.84,faceZ:cab.z+.13,yaw:Math.PI}, lockerZ:-5.02
+ cab,board:{x:boardX,z:cab.z+.84,faceZ:cab.z+.13,yaw:Math.PI}, lockerZ:-5.355
 });
 const {low,high,body}=BUS;
 // The boarding-side run ends in a short quarter light at the front
@@ -223,6 +223,7 @@ for(const s of BUS_SEATS.filter(s=>s.surface==='bus-seat')){
 const {x:tx,z:tz,size}=BUS.table;
 fixedFurniture.push(wall('upper-table-center',tx-size/2,tx+size/2,tz-size/2,tz+size/2,1,BUS.table.top));
 for(const p of BUS_POSTS)fixedFurniture.push(wall((p.busDeck?'upper-post-':'lower-post-')+p.id,p.x-.10,p.x+.10,p.z-.10,p.z+.10,p.busDeck,2.06));
+fixedFurniture.push(volume('station-role-locker',11.675,12.42,BUS.lockerZ-1.40,BUS.lockerZ+1.40,0,2.26));
 fixedFurniture.push(wall('driver-seat',12.47,12.91,-15.14,-14.53,0,.99));
 fixedFurniture.push(...BUS_RESTROOM.solids.filter(s=>!fixtureWall(s)).map(onLowerDeck));
 export const BUS_FURNITURE=Object.freeze(fixedFurniture);

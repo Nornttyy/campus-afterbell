@@ -1,5 +1,5 @@
-import {createSmokeProjectile,stepSmokeProjectile} from './smoke-physics.js?v=campus-334&rev=448';
-import {enclosureVolumes,OFFICE_SOLIDS,floorTiles,floorHeight,actorEyePosition as effectEye,actorBodyVolume,mapKind} from './classroom-layout.js?v=campus-334&rev=448';
+import {createSmokeProjectile,stepSmokeProjectile} from './smoke-physics.js?v=campus-334&rev=449';
+import {enclosureVolumes,officeSolidsForMap,floorTiles,floorHeight,actorEyePosition as effectEye,actorBodyVolume,mapKind} from './classroom-layout.js?v=campus-334&rev=449';
 // Local reconstruction parameters, not measured single-projectile durations.
 export const PROJECTILE_EFFECT_TUNING=Object.freeze({flashFuse:1.2,flashRange:8,flashWhite:4.5,flashFade:2.5,inkRange:2.2,inkDuration:7});
 const clamp=n=>Math.max(0,Math.min(1,n)),occluders=new Map();
@@ -7,7 +7,7 @@ function boxesFor(map,layout=null){
  if(map==='bus')return enclosureVolumes(map,layout);
  if(!layout&&occluders.has(map))return occluders.get(map);
  const tiles=mapKind(map)==='playground'?[]:floorTiles(map,layout).map(t=>({...t,minY:0,maxY:t.height}));
- const boxes=[...enclosureVolumes(map,layout),...OFFICE_SOLIDS,...tiles];
+ const boxes=[...enclosureVolumes(map,layout),...officeSolidsForMap(map),...tiles];
  if(!layout)occluders.set(map,boxes);
  return boxes;
 }

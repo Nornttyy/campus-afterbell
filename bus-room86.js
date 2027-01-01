@@ -1,5 +1,6 @@
-import {mountBell} from './bell-hardware439.js?v=campus-439&rev=448';
-import {BELL_FACE,startBellPosition} from './start-bell431.js?v=campus-431&rev=448';
+import {hallPrintUV} from './hall-signs448.js?v=campus-448&rev=449';
+import {mountBell} from './bell-hardware439.js?v=campus-439&rev=449';
+import {BELL_FACE,startBellPosition} from './start-bell431.js?v=campus-431&rev=449';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 // Ground-floor excursion stop. The driver's partition, stair opening and each
 // seat originate from the same measurements used by both room authorities.
@@ -8,13 +9,13 @@ import {instanceRigidProps} from './rigid-instances.js?v=campus-83';
 import {coachDistanceAt,COACH_BRAKE_SECONDS,ROAD_SECTION_LENGTH,sectionRandom} from './excursion-journey91.js?v=campus-93';
 import {createPanoramaBinding,anchorPanorama} from './campus-skyline284.js?v=campus-284&rev=430';
 import {createExcursionRoad} from './excursion-road91.js?v=campus-296&rev=430';
-import {END_ORIGIN} from './campus-ends.js?v=campus-101&rev=380';
+import {END_ORIGIN} from './campus-ends.js?v=campus-101&rev=449';
 import {makeSchoolChair} from './school-furniture91.js?v=campus-283&rev=371';
-import {BUS,coachWindowBays,COACH_STORAGE,COACH_PANEL,coachPanelPose,coachStorageFor,coachItemOffset,coachSeatAhead,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=448';
-import {coachFoot,coachPostOffset,coachLockerShell,coachLinerCenter,seatPads,stationGlazing,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-299&rev=448';
+import {BUS,coachWindowBays,COACH_STORAGE,COACH_PANEL,coachPanelPose,coachStorageFor,coachItemOffset,coachSeatAhead,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=449';
+import {coachFoot,coachPostOffset,coachLockerShell,coachLinerCenter,seatPads,stationGlazing,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-299&rev=449';
 import {paintCityBays,paintFoliage} from './excursion-city93.js?v=campus-296&rev=430';
 import {wallRuns} from './wall-finish190.js?v=campus-296&rev=423';
-import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=448';
+import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=449';
 
 // Adjacent lockers share a single framed panel on the aisle side. Keep their
 // seat IDs, moving drawers and collision volumes independent.
@@ -30,7 +31,7 @@ export function coachPanelSpans(){
  return spans;
 }
 
-export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationDoorModel,roleLocker,schoolBell,hallLamp,boardInk,stationFloor,fluorescents,finishes={}}){
+export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationDoorModel,roleLocker,hallPhone,outing,schoolBell,hallLamp,boardInk,stationFloor,fluorescents,finishes={}}){
  const group=new T.Group();group.name='excursion-ground-floor';scene.add(group);group.visible=false;
  const shells=[],chairs=new Map(),cabinets=new Map(),lockers=[],owned=new Set(),ownedTextures=[],leaves=[],wheels=[];
  // Keep the four wooden table chairs and the driver outside the cloth mask.
@@ -203,10 +204,13 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
    m.customProgramCacheKey=()=>'station-wall-junctions';
   }
   const frame=C('#435b59',.44,{metalness:.29}),edgeLight=C('#81948f',.39,{metalness:.45});
-  const posters=['trip190.webp','journal190.webp','thanks190.webp','excursion-posters93.webp'].map(file=>C('#fff',.85,{map:art(file)}));
-  function excursionPoster(side,x,z,which,w,h){
-   // A paper-thin sheet on the plaster, not an extra panel over the glass.
-   sign(posters[which],x+side*.076,2.055,z,w,h,side*Math.PI/2);
+  const travelInk=C('#fff',.85,{map:outing||art('outing449.webp')});
+  const posters={trip:travelInk,route:travelInk,journal:C('#fff',.85,{map:art('journal190.webp')}),thanks:C('#fff',.85,{map:art('thanks190.webp')})};
+  function excursionPoster(side,x,z,which,w,h,y=2.055){
+   const m=posters[which];
+   const poster=sign(m,x+side*.076,y,z,w,h,side*Math.PI/2);
+   poster.name='station-'+which;
+   if(m===travelInk)hallPrintUV(poster.geometry,which);
   }
   const {start,end,lights,mullion}=stationGlazing;
   const opening=end-start,centre=(start+end)*.5;
@@ -254,14 +258,18 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
    B(edgeLight,x+side*.150,1.84,centre-.025,.025,.037,.081);
    B(edgeLight,x+side*.081,1.02,centre,.26,.052,opening+.12);
    if(side===1){
-    excursionPoster(side,x,3.45,0,1.32,1.98);
+    excursionPoster(side,x,3.58,'trip',1.415,2.245,2.185);
     const ink='#2c4669',mark=shape(new T.RingGeometry(.394,.43,48),C(ink),x+.076,2.38,5.18);
     mark.rotation.y=Math.PI/2;mark.castShadow=false;
     sign(label('G',null,ink,185),x+.077,2.38,5.18,2.12,.85,Math.PI/2);
    }else{
-    excursionPoster(side,x,3.23,1,.88,1.32);
-    excursionPoster(side,x,4.35,2,.965,1.29);
-    excursionPoster(side,x,-2.59,3,1.04,1.04);
+    excursionPoster(side,x,3.23,'journal',.88,1.32);
+    excursionPoster(side,x,4.35,'thanks',.965,1.29);
+    excursionPoster(side,x,-2.726,'route',1.35,1.045,2.13);
+    if(hallPhone){
+     const call=hallPhone.clone(true);call.name='station-phone';
+     call.position.set(x-.09,1.484,-3.668);call.scale.setScalar(1.21);stop.add(call);
+    }
    }
   }
   // The painted meadow stays in the station's own coordinates as the
@@ -327,7 +335,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   bellCap=schoolBell?bell.getObjectByName('school-start-button'):mountBell(bell,BELL_FACE.y);
   bell.position.set(mount.x,0,mount.z);bell.visible=true;stop.add(bell);
   bell.traverse(o=>{if(o.isMesh)o.userData.animated=true;});
-  if(roleLocker){const locker=roleLocker.clone(true);locker.position.set(12.08,0,BUS.lockerZ+.44);
+  if(roleLocker){const locker=roleLocker.clone(true);locker.rotation.y=0;locker.position.set(12.08,0,BUS.lockerZ);
    stop.add(locker);locker.traverse(o=>{if(o.isMesh)o.userData.animated=true;});lockers.push({id:'role',object:locker});
   }
   // The yard and a continuous road beyond the coach windows.

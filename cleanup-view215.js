@@ -1,8 +1,8 @@
-import {heldBroomGeometry} from './held-tools439.js?v=campus-439&rev=448';
+import {heldBroomGeometry} from './held-tools439.js?v=campus-439&rev=449';
 import * as T from './vendor/three.module.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
-import {broomHooks,cleaningBins,lockedBin} from './cleanup215.js?v=campus-337&rev=448';
-import {broomFrame} from './map-activity-pose77.js?v=campus-334&rev=448';
+import {broomHooks,cleaningBins,lockedBin} from './cleanup215.js?v=campus-337&rev=449';
+import {broomFrame} from './map-activity-pose77.js?v=campus-334&rev=449';
 
 // Clone a posed inventory item, sharing its geometry and materials. Measure
 // once, in tray coordinates, before adding it to the moving drawer. The
@@ -155,6 +155,11 @@ export function createCleanupView(parent){
    const contents=attach(model,bagContents,plastic,0,.646,.045);
    contents.scale.set(1.05,.38,.87);
    bin.body.add(model);
+   // The imported front slopes forward as it rises. Keep the mark on the
+   // bin body, a few millimetres clear of the shell as the lid swings.
+   const badge=attach(bin.body,sign,pictogram,0,.56,.264);
+   badge.name='cleanup-sort-mark';badge.rotation.x=.02644;
+   badge.scale.setScalar(1.26);badge.castShadow=false;
    bin.fallback.visible=false;
   }
  }).catch(error=>console.warn('Classroom cleanup bin could not load',error));

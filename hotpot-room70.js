@@ -1,10 +1,10 @@
-import {hallPrintUV} from './hall-signs448.js?v=campus-448&rev=448';
-import {POT_MOUTH,POUR_PROFILE} from './hotpot-rules94.js?v=campus-334&rev=448';
+import {hallPrintUV} from './hall-signs448.js?v=campus-448&rev=449';
+import {POT_MOUTH,POUR_PROFILE} from './hotpot-rules94.js?v=campus-334&rev=449';
 import {hotpotFood,setDish} from './hotpot-food94.js?v=campus-94&rev=206';
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 
-import {CORRIDOR,ROLE_LOCKER} from './classroom-layout.js?v=campus-334&rev=448';
+import {CORRIDOR,ROLE_LOCKER} from './classroom-layout.js?v=campus-334&rev=449';
 import {diningPlanForSeats,HOTPOT_BRACE,diningBrace} from './hotpot-layout70.js?v=campus-298&rev=424';
 export {HOTPOT_TABLE_SIZE,HOTPOT_TABLE_HEIGHT,HOTPOT_TABLES,HOTPOT_SEATS,HOTPOT_SCREENS,HOTPOT_SOLIDS} from './hotpot-layout70.js?v=campus-298&rev=424';
 // Trace each joinery section around the cut corners. The top's UVs are
@@ -127,7 +127,7 @@ const steamFragment=`uniform float uTime; varying vec2 vUv; varying float phase;
   gl_FragColor=vec4(.94,.94,.91,dot(ribbons,vec2(.23,.18))*fade*(.18+cloud));
  }`;
 
-export function createHotpotRoom({daylight,parent,box,mat,texture,bakeStatic,finishes={},dining=null,vegetables=null,seats=null}){
+export function createHotpotRoom({daylight,parent,box,mat,texture,bakeStatic,finishes={},dining=null,outing=null,vegetables=null,seats=null}){
  const plan=diningPlanForSeats(seats);
  const group=new T.Group();group.name='hotpot-classroom-furniture';parent.add(group);
  const fixed=new T.Group();fixed.name='hotpot-fixed-furniture';group.add(fixed);
@@ -243,21 +243,26 @@ export function createHotpotRoom({daylight,parent,box,mat,texture,bakeStatic,fin
  buildScreens(plan,fixed,render,ownGeometry,screenWood,screenLight,silver);
  const rebate=surfaceDetail(material('#683f2e',{roughness:.64}),'oak');
  const hall=new T.Group();hall.name='hotpot-corridor-wainscot';fixed.add(hall);
- function wallMenu(name,x,y,z,angle,w,h,image,paired){
+ function wallMenu(name,x,y,z,angle,w,h,image,printKey=null){
   const frame=new T.Group();
   frame.name=name;frame.position.set(x,y,z);
   frame.rotation.y=angle;hall.add(frame);
   box(rebate,[0,0,0],[w+.14,h+.14,.046],null,frame);
   box(silver,[0,0,.025],[w+.055,h+.055,.012],null,frame);
   const g=ownGeometry(new T.PlaneGeometry(w,h));
-  if(paired)hallPrintUV(g,'menu');
+  if(printKey)hallPrintUV(g,printKey);
   const print=surfaceDetail(material('#fff',{map:image,roughness:.86}),'paper',.65);
   render(g,print,[0,0,.034],frame).name=name+'-print';
  }
  // The two red prints share a frame by the phone. The single greens
  // print by the window clears both the bell and its lettering.
- if(dining)wallMenu('hotpot-corridor-menu',CORRIDOR.maxX-.026,2.35,ROLE_LOCKER.z+1.98+.52+1.545,-Math.PI/2,3.09,2.00,dining,true);
- if(vegetables)wallMenu('hotpot-window-menu',CORRIDOR.minX+.026,2.87,-1.32,Math.PI/2,1.01,1.515,vegetables,false);
+ if(dining)wallMenu('hotpot-corridor-menu',CORRIDOR.maxX-.026,2.35,ROLE_LOCKER.z+1.98+.52+1.545,-Math.PI/2,3.09,2.00,dining,'menu');
+ if(vegetables)wallMenu('hotpot-window-menu',CORRIDOR.minX+.026,2.87,-1.32,Math.PI/2,1.01,1.515,vegetables);
+ if(outing){
+  for(const [key,x] of [['greens',CORRIDOR.minX+.65],['beef',CORRIDOR.maxX-.65]]){
+   wallMenu('hotpot-office-'+key,x,2.32,CORRIDOR.minZ+.027,0,.90,1.39,outing,key);
+  }
+ }
  if(bakeStatic){bakeStatic(fixed);fixed.traverse(o=>{if(o.isMesh)ownedGeometries.add(o.geometry);});}
  let disposed=false;
  function showPieces(pots,time){
