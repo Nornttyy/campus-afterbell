@@ -1,4 +1,4 @@
-import {isDrink} from './supply-list439.js?v=campus-439&rev=439';
+import {isDrink} from './supply-list439.js?v=campus-439&rev=441';
 import {Box3,Color,Matrix4,DodecahedronGeometry,DynamicDrawUsage,InstancedMesh,MeshLambertMaterial,Object3D,Vector3} from './vendor/three.module.js';
 
 // Only consumable food. A gum bubble, a plate being tipped into the pot,
@@ -12,7 +12,7 @@ const palette={
  fries:[0xf5b133,0xfde38f,0xdb8c21],
  friedChicken:[0xe78323,0x923e19,0xffba56],
  invisibility:[0x56c3e4,0x7df5fa,0xd1faff],
- shrink:[0x9760ef,0xdba3ff,0xe2c6fc],
+ shrink:[0xff7d10,0xffa629,0xfff9f0],
  drink:[0x411e0c,0x633016,0x32190f],
  chips:[0xf9bc43,0xe3962a,0xffdc79],
  snack:[0xab4218,0xe57626,0xf29a39],

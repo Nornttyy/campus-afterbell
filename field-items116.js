@@ -1,8 +1,8 @@
-import {outdoorReward} from './supply-list439.js?v=campus-439&rev=439';
+import {outdoorReward,TOOL_CHANCE} from './supply-list439.js?v=campus-439&rev=441';
 import {drawEnergy} from './workshop-items309.js?v=campus-309&rev=309';
-import {simulateLooseItems,distanceToItem} from './loose-rigid-body200.js?v=campus-334&rev=439';
-import {createSmokeProjectile} from './smoke-physics.js?v=campus-334&rev=439';
-import {actorEyePosition} from './classroom-layout.js?v=campus-334&rev=439';
+import {simulateLooseItems,distanceToItem} from './loose-rigid-body200.js?v=campus-334&rev=441';
+import {createSmokeProjectile} from './smoke-physics.js?v=campus-334&rev=441';
+import {actorEyePosition} from './classroom-layout.js?v=campus-334&rev=441';
 import {PLAYGROUND_LAYOUT,vendingPoint,CART} from './playground-layout70.js?v=campus-299&rev=429';
 
 const foods=['snack','drink','burger','noodles','chips','gum'];
@@ -33,14 +33,13 @@ export function coolerLidPoint(id,open,p){
  const reach=Math.min(2*CART.half,Math.max(0,(along-CART.half)/Math.cos(tilt)));
  return cartPoint(cart,s*(CART.half+reach*Math.cos(tilt)),CART.rim+CART.lid/2-reach*Math.sin(tilt),0);
 }
-export function nextSnack(round){
- const roll=round._random(),supply=outdoorReward(roll);
+export function nextSnack(round,occupied){
+ const roll=round._random(),supply=outdoorReward(roll,occupied);
  if(supply)return supply;
- const r=(roll-.075)/.925;
- if(r<.025)return 'flash';
- if(r<.05)return 'smoke';
- if(r<.14)return 'banana';
- return foods[Math.min(foods.length-1,Math.floor((r-.14)/.86*foods.length))];
+ const r=(roll-TOOL_CHANCE)/(1-TOOL_CHANCE);
+ const banana=.09/.95;
+ if(r<banana)return 'banana';
+ return foods[Math.min(foods.length-1,Math.floor((r-banana)/(1-banana)*foods.length))];
 }
 // Resting extents of the game meshes, measured in their ground orientation (mm).
 import {GROUND_ITEM_ANCHOR,GROUND_ITEM_SCALE} from './ground-item-size191.js?v=campus-274&rev=274';
@@ -180,7 +179,7 @@ export function dropLoose(round){
 export function advanceLoose(round,dt){
  if(round.map==='playground')for(const [i,slot] of round.coolerSlots.entries())if(!slot.action&&round._sessionElapsed>=slot.readyAt){
   if(round.workshop==='curse'&&i%3===2){slot.action=drawEnergy(round);continue;}
-  const base=i-i%3,occupied=round.coolerSlots.slice(base,base+3).map(s=>s.action),result=nextSnack(round);
+  const base=i-i%3,occupied=round.coolerSlots.slice(base,base+3).map(s=>s.action),result=nextSnack(round,occupied);
   const choices=foods.filter(k=>!occupied.includes(k));
   slot.action=occupied.includes(result)?choices[Math.floor(round._random()*choices.length)]:result;
  }

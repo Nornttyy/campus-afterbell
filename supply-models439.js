@@ -1,5 +1,5 @@
-import {fitHandItem} from './hand-sockets439.js?v=campus-439&rev=439';
-import {pocketBell,pressBell} from './bell-hardware439.js?v=campus-439&rev=439';
+import {fitHandItem} from './hand-sockets439.js?v=campus-439&rev=441';
+import {pocketBell,pressBell} from './bell-hardware439.js?v=campus-439&rev=441';
 import * as T from './vendor/three.module.js';
 import {requireModelBudget} from './model-budget64.js';
 
@@ -379,8 +379,8 @@ function bucket(art){
 // shoulder and a stepped push nozzle. The print follows the waist itself.
 function flask(art,small){
   const {put,cylinder}=art,ink=small?4:3;
-  const foot=small?0x9752d7:0x0874db,water=small?0xc790fd:0x41dfed;
-  const mid=small?0xb477f4:0x31b5fb,light=small?0xf2ecff:0xe8ffff;
+  const foot=small?0xe85b06:0x0874db,water=small?0xff941b:0x41dfed;
+  const mid=small?0xff7d10:0x31b5fb,light=small?0xfff5df:0xe8ffff;
   const shape=[[-91,0,.88],[-92,22],[-94,27],[-94,32],[ -92.5,35],[ -89,36],
     [-87,36],[-85.5,35.2],[-84.5,34.2],[-83,34.6],[-81.6,35.4],
     [-79,35.4],[-72,35],[-64,34],[-47,31.8],[-34,30.3],
@@ -478,12 +478,9 @@ const builders={
 const templates=new Map();
 export function handSupply(kind){
   if(kind!=='tongs')return supplyModel(kind);
-  // Squeeze the handles together at the pivot to fit the gripping hand.
-  // Leave the loose and drawer copies open, and the aiming rig independent.
   const item=clawSight();
   item.name='supply-tongs';
   item.userData.supply=kind;
-  for(const arm of item.children)if(arm.userData.sign)arm.rotation.z=.30*arm.userData.sign;
   return item;
 }
 export function supplyModel(kind){
@@ -707,39 +704,59 @@ export function presentSupply(prop,proxy,state,local,hand,free){
 
 // The jaw and the opposite handle are one moving part. Offset only the
 // overlapping steel near the axle, never the two grips or two tips.
-function clawArm({put,ball},side){
-  const jaw=0x99cf08,stem=0x81bd06;
+export const TONG_HANDLE=Object.freeze({x:.061,y:-.106,angle:.146,radius:.014});
+function clawArm({put},side,held=false){
+  const jaw=0x246009,stem=0x266608;
   const s=side;
   const tips=[[0,0,s*4],[s*29,4,s*2],[s*55,13,0],[s*68,26,0],[s*69,41,0],[s*62,55,0],[s*54,65,0]];
   put(trace(tips,6.8,19),jaw);
   // Rounded outer face and the slightly flattened pad on the working end.
-  put(turned([[-6,6.9],[-1,7.14],[5,7.1],[6.4,5.6],[6.4,0]],14),0xa5d710,s*54,65,0,[0,0,s*.66]);
-  put(trace([[0,0,s*4],[-s*27,-19,s*1.5],[-s*44,-39,0],[-s*56,-62,0],[-s*62,-87,0]],8.5),stem);
-  // Make the grip slightly thicker at the heel, with a rolled upper lip.
-  const grip=turned([[-37,0,.55],[-36.5,10,.64],[-35.4,13,.8],[-33,14.5,.96],
+  put(turned([[-6,6.9],[-1,7.14],[5,7.1],[6.4,5.6],[6.4,0]],14),0x367308,s*54,65,0,[0,0,s*.66]);
+  const path=held?[[0,0,s*4],[-s*24,-19,s*1.5],[-s*42,-39,0],[-s*53,-62,0],[-s*58,-87,0]]
+    :[[0,0,s*4],[-s*27,-19,s*1.5],[-s*44,-39,0],[-s*56,-62,0],[-s*62,-87,0]];
+  put(trace(path,8.5),stem);
+  // Keep the entire contact zone cylindrical. The longer view sleeves
+  // have room for all three curled fingers and the opposing thumb.
+  const r=1000*TONG_HANDLE.radius;
+  const grip=turned(held?[[-77,0,.55],[-76.5,10,.64],[-75,13,.8],[-73,r,.96],
+    [-58,r],[-45,r],[-24,r],[0,r],[18,r],[25,r],[28,r+.25],[30,r+.3],
+    [32,13.5],[32,10,.86],[31,8.3,.74],[28,7,.69],[28,0,.65]]:[[-37,0,.55],[-36.5,10,.64],[-35.4,13,.8],[-33,14.5,.96],
     [-30,14.8],[-26,14.5],[-12,13.9],[14,13.6],[25,13.95],[29,14.6],[31,14.5],
     [32,13.5],[32,10,.86],[31,8.3,.74],[28,7,.69],[28,0,.65]],18);
-  put(grip,0xe72a23,-s*67,-106,0,[0,0,-s*.206]);
+  const lever=held?TONG_HANDLE:{x:.067,y:-.106,angle:.206};
+  put(grip,0xb21a16,-s*lever.x*1000,lever.y*1000,0,[0,0,-s*lever.angle]);
 }
 function clawAxle({put}){
   const hub=turned([[-16,0],[-16,6.8],[-15,8.6],[-12.3,9],[-12.3,16],[-11,18.1],
     [-9.6,18.5],[-7,18.4],[-6.3,17.5],[6.3,17.5],[7,18.4],[9.6,18.5],
     [11,18.1],[12.3,16],[12.3,9],[15,8.6],[16,6.8],[16,0]],22);
-  put(hub,0xbce60e,0,0,0,[half]);
+  put(hub,0x94be13,0,0,0,[half]);
 }
 
 // The two halves turn about a shared axle. The drawer and dropped item
-// keep their single draw call. The hand and aiming copies articulate.
+// keep their single draw call. Both hands follow this one articulated tool.
+// Shade along the curved steel and rubber, using local normals. Both
+// handles still share the food atlas and follow the scene lighting.
+function clawFinish(mesh){
+  const {normal,color}=mesh.geometry.attributes;
+  for(let i=0;i<normal.count;i++){
+    const facing=normal.getZ(i),key=-.48*normal.getX(i)+.38*normal.getY(i)+.79*facing;
+    const gloss=Math.pow(Math.max(0,key),8);
+    const tone=.66+.45*Math.max(0,key)+.23*Math.max(0,facing);
+    color.setXYZ(i,color.getX(i)*tone+.059*gloss,color.getY(i)*tone+.072*gloss,color.getZ(i)*tone+.02*gloss);
+  }
+  return mesh;
+}
 export function clawSight(){
   const root=new T.Group();
   for(const sign of [-1,1]){
     const part=painter();
-    clawArm(part,sign);
-    const arm=part.mesh('claw-arm');
+    clawArm(part,sign,true);
+    const arm=clawFinish(part.mesh('claw-arm'));
     arm.userData.sign=sign;
     root.add(arm);
   }
-  const hub=painter();clawAxle(hub);root.add(hub.mesh('axle'));
+  const hub=painter();clawAxle(hub);root.add(clawFinish(hub.mesh('axle')));
   return requireModelBudget(root,'clawSight');
 }
 

@@ -397,10 +397,14 @@ export function createStudentSize(group,model,bones,variant){
      // With an upright book a hanging elbow would cross the desktop.
      const reading=atChair&&studyPose==='reading';
      const paperElbow=writingDesk?.elbow??supportElbow;
-     const deskBend=reading ? (cast&&ordinary ? -.2 : .36) : supportDesk ? -.16 : writingReach>.0001 ? (left?paperElbow:penElbow) : null;
+     // Resizing the body changes the shoulder-to-wrist distance. Keep
+     // the elbow out to the side as the bound hands reach behind the back.
+     const atPost=cast&&restraint==='bound';
+     const postWeight=atPost?T.MathUtils.smoothstep(-hand.position.z,.08,.245):0;
+     const deskBend=atPost ? -.12 : reading ? (cast&&ordinary ? -.2 : .36) : supportDesk ? -.16 : writingReach>.0001 ? (left?paperElbow:penElbow) : null;
      const deskPole=deskBend===null?null:V().set(side==='Left'?1:-1,deskBend,0).applyQuaternion(frame);
      const upper=bones[side+'Arm'],fore=bones[side+'ForeArm'],wrist=bones[side+'Hand'];
-     current.lerp(hand.position,weight);limb(upper,fore,wrist,current.applyMatrix4(group.matrixWorld),hand.rotation,palmAlong,deskPole,reading||supportDesk?1:writingReach);
+     current.lerp(hand.position,weight);limb(upper,fore,wrist,current.applyMatrix4(group.matrixWorld),hand.rotation,palmAlong,deskPole,atPost?postWeight:reading||supportDesk?1:writingReach);
      if(supportDesk){
       const bottom=deskSkin[side](),height=group.matrixWorld.elements[13]+supportDesk.top;
       if(Number.isFinite(bottom)){

@@ -1,3 +1,4 @@
+import {TOOL_CHANCE} from './supply-list439.js?v=campus-439&rev=441';
 import {BASIN,POOL_LOCKERS,poolFloor} from './pool-layout.js?v=campus-117&rev=180';
 const snacks=['drink','snack','chips','noodles','burger','gum'];
 const tools=['flash','smoke','ink'];
@@ -36,6 +37,6 @@ export function advancePoolStock(round){
  }
  if(now>=t.tool){
   t.tool=now+30;
-  if(!stock.some(i=>i.poolSource==='tool')&&roll()<.25)add(round,bottomPoint(round),pick(tools,roll),'tool');
+  if(!stock.some(i=>i.poolSource==='tool')&&roll()<TOOL_CHANCE)add(round,bottomPoint(round),pick(tools,roll),'tool');
  }
 }

@@ -1,6 +1,5 @@
 // Original, trimmed mono effects. Offsets are seconds within one 24 kHz
 // recording. Decode on demand and share across rounds on the same context.
-import {isVial} from './supply-list439.js?v=campus-439&rev=439';
 
 export const CLIPS=Object.freeze({
   bell:[0,.914],snap:[.958,.312],release:[1.314,.316],dart:[1.674,.350],
@@ -9,11 +8,6 @@ export const CLIPS=Object.freeze({
   soft:[7.203,.688],fruit:[7.935,.591],packet:[8.570,.603]
 });
 const recorded=new WeakMap();
-const bites=new Map([
-  ['fries','crisp'],['drumstick','crisp'],['friedChicken','crisp'],
-  ['coconutPowder','packet'],['dragonFruit','fruit'],['steamedBun','soft'],['cakeSlice','soft']
-]);
-const biteVolume={crisp:.73,fruit:.82,soft:.35,packet:.66,vial:.4};
 const near=(a,b)=>Number.isFinite(a?.x)&&Number.isFinite(a?.z)?Math.hypot(a.x-b.x,a.z-b.z):0;
 const attenuation=d=>Math.max(0,1-d/10)**1.6;
 function asset(context){
@@ -28,7 +22,7 @@ function asset(context){
   return result;
 }
 export function createSupplySound(audio){
-  let ctx=null,clips=null,motor=null,using=null,tick=-1,bite=null,revision=0;
+  let ctx=null,clips=null,motor=null,using=null,trigger=null,revision=0;
   const voices=new Set(),last=new Map();
   function warm(){
     const c=audio?.context;
@@ -36,7 +30,7 @@ export function createSupplySound(audio){
     if(c!==ctx){stop();ctx=c;clips=asset(c);}
     return clips;
   }
-  function play(name,volume,{loop=false,rate=1}={}){
+  function play(name,volume,{loop=false}={}){
     if(!clips?.buffer||!ctx||ctx.state!=='running'||audio.muted||volume<=0||voices.size>=15)return null;
     const now=ctx.currentTime,prev=last.get(name);
     if(!loop&&prev!=null&&now-prev<.032)return null;
@@ -44,7 +38,6 @@ export function createSupplySound(audio){
     const voice={source,gain,off:false};
     last.set(name,now);voices.add(voice);
     source.buffer=clips.buffer;
-    source.playbackRate.value=rate;
     if(loop){source.loop=true;source.loopStart=offset;source.loopEnd=offset+length;}
     gain.gain.value=loop?0:volume;
     if(loop)gain.gain.setTargetAtTime(volume,now,.052);
@@ -62,7 +55,7 @@ export function createSupplySound(audio){
     voice.source.stop(time+seconds);
   }
   function interrupt(){
-    fade(bite);bite=null;using=null;tick=-1;
+    fade(trigger);trigger=null;using=null;
   }
   function stop(){
     revision++;interrupt();motor=null;last.clear();
@@ -88,10 +81,8 @@ export function createSupplySound(audio){
         cue='bell';gain=.9;break;
       case 'radar-on':cue='ping';gain=.28;break;
       case 'complete':
-        if(!local)return;
-        if(e.action==='examKey')cue='paper';
-        else if(isVial(e.action)){cue='switch';gain=.45;}
-        else return;
+        if(!local||e.action!=='examKey')return;
+        cue='paper';
         break;
       default:return;
     }
@@ -107,22 +98,14 @@ export function createSupplySound(audio){
       if(voices.size||using||motor)stop();
       return;
     }
-    const kind=state.selected,liquid=isVial(kind),sound=liquid?'vial':bites.get(kind);
-    const active=holding&&(state.player.eating&&sound||kind==='drone'||kind==='examKey');
+    const kind=state.selected;
+    const active=holding&&(kind==='drone'||kind==='examKey');
     if(!active&&using)interrupt();
     if(!active&&!state.flights?.length&&!motor)return;
     if(!warm()?.buffer||ctx.state!=='running')return;
-    if(active){
-      if(using!==kind){interrupt();using=kind;}
-      const phase=state.actionProgress||0;
-      const step=sound?(phase<.07?-1:phase<.56?0:1):0;
-      if(step!==tick&&step>=0){
-        fade(bite);
-        const name=sound||(kind==='drone'?'switch':'paper');
-        const rate=liquid?(step?.95:1.04):name==='crisp'?(step?1.32:1.17):step?1.10:1;
-        bite=play(name,biteVolume[name]??.49,{rate});
-      }
-      tick=step;
+    if(active&&using!==kind){
+      interrupt();using=kind;
+      trigger=play(kind==='drone'?'switch':'paper',.49);
     }
     // One moving sound bed, using the closest rotor. The pilot hears the
     // vehicle from the chase camera, not from the abandoned student.
@@ -137,5 +120,5 @@ export function createSupplySound(audio){
       motor.level=volume;motor.gain.gain.setTargetAtTime(volume,ctx.currentTime,.07);
     }
   }
-  return {warm,stop,interrupt,event,update,customBite:kind=>!!clips?.buffer&&(isVial(kind)||bites.has(kind))};
+  return {warm,stop,interrupt,event,update};
 }

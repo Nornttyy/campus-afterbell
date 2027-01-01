@@ -33,35 +33,47 @@ export const isVial = id=>id==='invisibility'||id==='shrink';
 export const isDrink = id=>id==='drink'||isVial(id);
 export const isStaining = id=>id==='dragonFruit'||id==='coconutPowder';
 export const GADGETS = Object.freeze(['invisibility','shrink','blowpipe','drone','tongs']);
-const fullGear = [...GADGETS,'fakeBell'];
-const rareFood = ['dragonFruit','coconutPowder'];
-const shelf = Object.freeze({
-  classroom:fullGear, night:fullGear, tiered:fullGear, dorm:fullGear,
-  hotpot:fullGear, toilet:fullGear, exam:fullGear, bus:fullGear
-});
-// A rare roll is separate from the ordinary drawer stream. A miss means
-// the existing pick for this desk / lap is retained without remapping.
+// A single draw partitions the unit interval. A miss must only yield
+// food, never a second opportunity to roll an older gadget.
+export const TOOL_CHANCE=.10;
+export const DRAWER_TOOLS=Object.freeze(['phone','smoke','flash','ink']);
+const indoor=[...GADGETS,'fakeBell'];
+const fullGear=[...DRAWER_TOOLS,...indoor];
+const fieldGear=[...GADGETS,'smoke','flash'];
+const rareFood=['dragonFruit','coconutPowder'];
+const shelf={
+  classroom:fullGear,night:fullGear,tiered:fullGear,hotpot:fullGear,exam:fullGear,bus:fullGear,
+  dorm:indoor,toilet:indoor,cleanup:DRAWER_TOOLS
+};
 const foodRefills={classroom:.018,night:.019,tiered:.020,cleanup:.028};
-export function supplyRoll(map,roll,refill,index=0) {
-  const choices=shelf[map];
+function toolAt(roll,pool,pick=roll/TOOL_CHANCE){
+  if(roll>=TOOL_CHANCE||!pool?.length)return null;
+  return pool[Math.min(pool.length-1,Math.floor(pick*pool.length))];
+}
+export function supplyRoll(map,roll,refill,index=0,pick){
+  // Opening stock uses the established food and basic tool lists. New
+  // equipment enters the same pool on refill. Lockers start with food.
+  const pool=refill?shelf[map]:null;
+  const tool=toolAt(roll,pool,pick);
+  if(tool)return tool;
   const rare=map==='toilet'?(refill ? .007 : .010):
-    foodRefills[map]?(refill ? foodRefills[map] : index===2 ? .030 : .028):0;
-  const tools=refill&&choices ? (map==='night' ? .013 : map==='hotpot'||map==='classroom' ? .014 : .0125) : 0;
-  const end=rare*2+tools*(choices?.length||0);
-  if(roll<rare*2)return rareFood[Math.floor(roll/rare)];
-  if(roll<end)return choices[Math.min(choices.length-1,Math.floor((roll-rare*2)/tools))];
+    foodRefills[map]?(refill?foodRefills[map]:index===2 ? .030 : .028):0;
+  const at=roll-(pool?TOOL_CHANCE:0);
+  return at<rare*2?rareFood[Math.floor(at/rare)]:null;
+}
+// Never replace a winning tool roll with food when one compartment of
+// the same cart already contains that tool.
+export function outdoorReward(roll,occupied){
+  const pool=occupied?.length?fieldGear.filter(k=>!occupied.includes(k)):fieldGear;
+  return toolAt(roll,pool);
+}
+export function cleaningReward(bin,roll){
+  const tool=toolAt(roll,GADGETS);
+  if(tool||bin)return tool;
+  if(roll<TOOL_CHANCE+.008)return rareFood[roll<TOOL_CHANCE+.004?0:1];
   return null;
 }
-// The trolley, vending outlet and cleanup bins never dispense the indoor bell.
-export function outdoorReward(roll) {
-  return roll<.075?GADGETS[Math.min(4,Math.floor(roll/.015))]:null;
-}
-export function cleaningReward(bin,roll) {
-  const gear=outdoorReward(bin?roll:roll*5);
-  if(gear||bin)return gear;
-  if(roll<.023)return rareFood[roll<.019?0:1];
-  return null;
-}
+export function cleaningFoodStart(bin){return TOOL_CHANCE+(bin?0:.008);}
 // The same belt slot and lap must resolve to the same pickup on all peers.
 // Distribute the five buffet dishes over both belts in the starting circuit.
 // The two starter runs keep the established slots, including the cola on
@@ -69,11 +81,10 @@ export function cleaningReward(bin,roll) {
 // the renderer, room, guests and a delayed click always agree.
 const initial=['steamedBun','cakeSlice','fries','banana','burger','drink','drumstick','friedChicken','chips','snack'];
 const buffetWeight={snack:750,chips:750,burger:380,steamedBun:750,cakeSlice:750,drumstick:750,fries:750,
-  friedChicken:750,dragonFruit:220,coconutPowder:220,drink:130,gum:250,phone:670,smoke:350,flash:330,ink:300,
-  banana:400,invisibility:125,shrink:125,blowpipe:125,drone:125,tongs:125,fakeBell:125};
+  friedChicken:750,dragonFruit:220,coconutPowder:220,drink:130,gum:250,banana:400};
 const computerWeight={drink:67,invisibility:67,shrink:67,blowpipe:67,fakeBell:67,drone:67,
   tongs:92,smoke:164,flash:164,banana:180};
-export const BUFFET_MENU=Object.freeze(Object.keys(buffetWeight));
+export const BUFFET_MENU=Object.freeze([...Object.keys(buffetWeight),...fullGear]);
 export const LAB_REWARDS=Object.freeze(Object.keys(computerWeight));
 function picker(weights){
   const items=Object.entries(weights);
@@ -90,7 +101,8 @@ export function mealAt(id,lap) {
   let hash=(Math.imul(lap,0x9e3779b9)+Math.imul(id+1,0x27d4eb2d))>>>0;
   hash=Math.imul(hash^(hash>>>16),0x7feb352d);
   hash=Math.imul(hash^(hash>>>15),0x846ca68b);
-  return beltPick(((hash^(hash>>>16))>>>0)/4294967296);
+  const roll=((hash^(hash>>>16))>>>0)/4294967296;
+  return toolAt(roll,fullGear)??beltPick((roll-TOOL_CHANCE)/(1-TOOL_CHANCE));
 }
 export function earnLabReward(round,p,game,row=null) {
   if(round.map!=='computer'||p._officeChair||!p.seated||(!p.isPlayer&&!p.networkHuman))return;
