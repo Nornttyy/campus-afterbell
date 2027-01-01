@@ -1,12 +1,12 @@
-import {createWashstandMirror} from './washstand-mirror451.js?v=campus-451&rev=451';
-import {installWashFixtures} from './hall-washstand449.js?v=campus-449&rev=451';
+import {createWashstandMirror} from './washstand-mirror451.js?v=campus-451&rev=452';
+import {installWashFixtures} from './hall-washstand449.js?v=campus-449&rev=452';
 import {hallPrintTexture} from './hall-signs448.js?v=campus-448&rev=450';
 import {drawWashroomTiles} from './wall-finish190.js?v=campus-296&rev=450';
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {placeFurniture67} from './furniture-assets67.js?v=campus-99';
-import {HALL_BASIN,TOILET_BOUNDS,bowlX,stallPoint,stallFrontZ,stallHeight,stallDoorHeight,hasLeftPanel,hasRightPanel,stallWidth,stallDoor,stallPiers,toiletPlanForSeats,toiletDoorPose,TOILET_STALL_SIZE,TOILET_CABINET,toiletCabinetDoorPose,toiletDoorSolids,toiletCabinetDoorSolids} from './toilet-layout70.js?v=campus-299&rev=451';
-export * from './toilet-layout70.js?v=campus-299&rev=451';
+import {HALL_BASIN,TOILET_BOUNDS,bowlX,stallPoint,stallFrontZ,stallHeight,stallDoorHeight,hasLeftPanel,hasRightPanel,stallWidth,stallDoor,stallPiers,toiletPlanForSeats,toiletDoorPose,TOILET_STALL_SIZE,TOILET_CABINET,toiletCabinetDoorPose,toiletDoorSolids,toiletCabinetDoorSolids} from './toilet-layout70.js?v=campus-299&rev=452';
+export * from './toilet-layout70.js?v=campus-299&rev=452';
 
 function ellipseRing(outerX,outerZ,innerX,innerZ,height){
  const shape=new T.Shape();shape.absellipse(0,0,outerX,outerZ,0,Math.PI*2,false);const hole=new T.Path();hole.absellipse(0,0,innerX,innerZ,0,Math.PI*2,true);shape.holes.push(hole);

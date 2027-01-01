@@ -3,8 +3,8 @@ import {CART} from './playground-layout70.js?v=campus-299&rev=449';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import * as T from './vendor/three.module.js';
 import {GROUND_ITEM_ANCHOR} from './ground-item-size191.js?v=campus-274&rev=274';
-import {coolerPoint,GROUND_ITEM_SCALE} from './field-items116.js?v=campus-337&rev=451';
-import {createDeskItem,setWasteModel} from './game-actors.js?v=campus-334&rev=451';
+import {coolerPoint,GROUND_ITEM_SCALE} from './field-items116.js?v=campus-337&rev=452';
+import {createDeskItem,setWasteModel} from './game-actors.js?v=campus-334&rev=452';
 import {restDeskItem} from './prop-assets.js?v=campus-83';
 import {setDish} from './hotpot-food94.js?v=campus-94&rev=206';
 

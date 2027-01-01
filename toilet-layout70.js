@@ -61,12 +61,12 @@ function cabinetBox(s,part,x1,x2,z1,z2,y1,y2){
 }
 // The porcelain projects from the locker wall into the 6F corridor only.
 export const HALL_BASIN=Object.freeze(volume('washstand',11.72,12.44,-7.14,-6.06,.025,1.21));
-// One narrow floor mirror fits the gap beside the basin, clear of the
-// notice. The top leans towards the wall. Dimensions are local to this map.
-const tilt=6*Math.PI/180,mirrorHeight=2.32,mirrorWidth=.438,rim=.023;
+// The mirror leans back from the floor. Anchor its near edge to the basin
+// so the frame and collision footprint keep the same clearance as it widens.
+const tilt=6*Math.PI/180,mirrorHeight=2.14,mirrorWidth=0.62,rim=.023;
 export const WASHSTAND_MIRROR=Object.freeze({
  x:HALL_BASIN.maxX-.061-Math.sin(tilt)*mirrorHeight/2,
- y:.057+Math.cos(tilt)*mirrorHeight/2,z:HALL_BASIN.maxZ+.255,
+ y:.057+Math.cos(tilt)*mirrorHeight/2,z:HALL_BASIN.maxZ+.025+rim+mirrorWidth/2,
  width:mirrorWidth,height:mirrorHeight,tilt,rim
 });
 const {x:mx,y:my,z:mz}=WASHSTAND_MIRROR;
