@@ -54,7 +54,7 @@ import {ROOM_LIGHTING,applyRoomLighting,applyDayMapLighting,placeCampusSun} from
 import {createRolePortraits,teacherLobbyActor} from './role-figures57.js?v=campus-300&rev=300';
 import {gameplayFov,deskViewFov} from './view-tuning55.js?v=campus-281&rev=411';
 import {setCharacterNight,setCharacterClassroomDay,setCharacterDormLights} from './character-materials.js?v=campus-334&rev=454';
-import {createStaminaVision} from './stamina-vision55.js?v=campus-281&rev=454';
+import {createStaminaVision} from './stamina-vision55.js?v=campus-281&rev=455';
 import {createChalkPowder} from './chalk-powder55.js?v=campus-83&rev=166';
 import {createSurveillanceView} from './surveillance-view54.js?v=campus-334&rev=454';
 import {STUDENT_VIEW_HEIGHT} from './camera-height58.js?v=campus-83&rev=372';
@@ -65,7 +65,7 @@ import {prefersMobileRendering,initialQuality,renderPixelRatio,createRenderBudge
 import {createItemEffects50} from './item-effects50.js?v=campus-274&rev=454';
 import {createBubbleEffects} from './bubble-effects.js?v=campus-111';
 import {CAMPUS_ARTWORK_SOURCES,loadCampusArtwork,prepareEntryArtwork} from './campus-artwork.js?v=campus-249&rev=448';
-import {buildReferenceCampus} from './reference-campus.js?v=campus-334&rev=454';
+import {buildReferenceCampus} from './reference-campus.js?v=campus-334&rev=455';
 import {TEACHER_EYE_HEIGHT} from './classroom-layout.js?v=campus-334&rev=454';
 import {createRoomVariants} from './room-variants.js?v=campus-334&rev=454';
 import {COMPUTER_GAMES,withinComputerReach} from './computer-rules55.js?v=campus-287&rev=390';

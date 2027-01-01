@@ -14,29 +14,38 @@ export function createStaminaVision(renderer){
   gl_FragColor=vec4(color/weight,1.);
  }`});
  const quad=new T.Mesh(new T.PlaneGeometry(2,2),material);scene.add(quad);let image=null,intensity=0;
- // Render just the local student's outline in display colours, over the
- // finished 3D view but under the HUD. No scene copy or colour grading.
+ // Invisibility stays between the completed world and the DOM HUD.
+ // No scene copy, refraction of the aim point or second world render.
  const veil=new T.ShaderMaterial({
   transparent:true,depthTest:false,depthWrite:false,toneMapped:false,
   uniforms:{time:{value:0},extent:{value:new T.Vector2()}},
   vertexShader:material.vertexShader,
   fragmentShader:`varying vec2 v;uniform vec2 extent;uniform float time;
    void main(){
-    vec2 sides=min(v,1.-v)*extent;
-    // A rounded distance field keeps the flowing bands joined at corners.
-    float d=sides.x*sides.y/max(length(sides),.00001);
-    if(d>.175)discard;
-    vec2 uv=(v-.5)*extent;
-    float a=uv.x+uv.y,b=uv.x-uv.y;
-    float flow=.010*sin(12.*a-1.7*time)+.005*sin(22.*b+2.1*time);
-    float t=d+flow;
-    float crest=sin(139.*t-3.6*time+1.2*sin(5.*b-.9*time));
-    float echo=sin(94.*(d-flow)+2.3*time+sin(13.*a+1.2*time));
-    float band=smoothstep(.53,1.,crest)*.72+smoothstep(.76,1.,echo)*.35;
-    float fade=1.-smoothstep(.008,.156,t);
-    vec3 blue=mix(vec3(.035,.31,.99),vec3(.11,.65,1.),smoothstep(0.,.08,d));
-    vec3 color=mix(blue,vec3(.50,.95,1.),band);
-    gl_FragColor=vec4(color,fade*(.40+.30*band+.05*echo));
+    // Distance from a rounded perimeter in fractions of each screen axis.
+    // Give wide phones the same coverage at the sides as a desktop, while
+    // keeping a clear central window on every aspect ratio.
+    vec2 p=2.*v-1.;
+    vec2 p2=p*p;
+    float d=.5*(1.-sqrt(sqrt(dot(p2,p2)+.48*p2.x*p2.y)));
+    if(d>=.322)discard;
+    vec2 uv=(v-.5)*min(extent,vec2(2.35));
+    float a=uv.x+.67*uv.y,b=uv.y-.79*uv.x;
+    float drift=sin(9.*a+1.4*time+1.3*sin(8.*b-.9*time));
+    float eddy=sin(15.*b-1.7*time+1.1*drift);
+    // Moving toward the centre increases d. Both trains have negative
+    // time phase, so the smaller trailing wake travels inwards too.
+    float front=d+.018*drift+.009*eddy;
+    float wave=cos(41.*front-4.6*time);
+    float wake=cos(65.*(d+.01*drift-.008*eddy)-6.4*time);
+    float crest=smoothstep(.05,1.,wave)*(.64+.25*eddy);
+    float foam=crest*smoothstep(.36,1.,wake);
+    float energy=crest+.24*smoothstep(.38,1.,wake);
+    float fade=1.-smoothstep(.012,.322,d);
+    vec3 tint=mix(vec3(.012,.56,.89),vec3(.015,.78,.965),smoothstep(-.03,.21,front));
+    vec3 color=mix(tint,vec3(.29,1.,1.),min(.86,.63*energy+.42*foam));
+    float opacity=fade*(.46+.24*energy+.04*drift);
+    gl_FragColor=vec4(color,opacity*smoothstep(0.,.26,time));
    }`
  });
  function draw(pass){
@@ -48,7 +57,12 @@ export function createStaminaVision(renderer){
    if(snapshot?.role==='student'&&snapshot.status==='playing'&&snapshot.player?.invisible&&!snapshot.flight){
     intensity=0;
     const u=veil.uniforms;
-    if(!snapshot.paused)u.time.value=(u.time.value+Math.max(0,dt||0))%(20*Math.PI);
+    if(!snapshot.paused){
+     // All oscillators share a 20-pi period. A second dose extends the
+     // effect, so wrap beyond the entrance fade without triggering it again.
+     u.time.value+=Math.max(0,dt||0);
+     if(u.time.value>20*Math.PI+1)u.time.value-=20*Math.PI;
+    }
     renderer.getDrawingBufferSize(size);
     u.extent.value.copy(size).divideScalar(Math.max(1,Math.min(size.x,size.y)));
     draw(veil);return;
