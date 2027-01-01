@@ -222,7 +222,8 @@ test('a drone operates real dorm and toilet leaves and the two outdoor radio swi
  const goals=[
    ['toilet','stall',0,-5,4.52,1.05,.39],
    ['bus','stall',38,-5.47,-13.66,1.75,0],
-   ['dorm','dorm',1,5.81,-9.65,1.41,0],
+   ['dorm','dorm',4,5.81,-9.65,1.41,0],
+   ['dorm','dorm',1,14.03,-6.35,1.41,Math.PI],
    ['playground','radio',0,-20.80,-33.13,1.18,0],
    ['bus','radio',0,-1.80,-16.56,2.61,0]
  ];

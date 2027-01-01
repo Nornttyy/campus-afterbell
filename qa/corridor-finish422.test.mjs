@@ -110,18 +110,24 @@ test('the washroom rail follows the tiled walls without crossing the windows, do
  const e=ALCOVE_ENTRY;
  assert.ok(covers(caps,minX+.01,y,e.minZ+e.rightWidth-.01));
  assert.ok(!covers(caps,minX+.01,y,e.minZ+e.rightWidth+.01));
- let checked=0;
+ let low=0,raised=0;
  scene.traverseVisible(o=>{
   if(o.name!=='window-plaster-apron')return;
   const {min,max}=bounds(o);
   if(max.x<minX-.001)return;
   const x=min.x<minX?minX+.01:maxX-.01;
-  assert.ok(!covers(caps,x,y,(max.z+min.z)/2));
+  if(x>maxX-.02){
+   assert.ok(max.y>1.266);
+   assert.ok(covers(caps,x,y,(max.z+min.z)/2));
+   raised++;
+  }else{
+   assert.ok(!covers(caps,x,y,(max.z+min.z)/2));
+   low++;
+  }
   assert.ok(covers(caps,x,y,min.z-.002));
   assert.ok(covers(caps,x,y,max.z+.002));
-  checked++;
  });
- assert.equal(checked,4);
+ assert.equal(raised,1);assert.equal(low,2);
 });
 
 test('the G station meadow has one physical repeat on all four sides and a clear boarding threshold',t=>{

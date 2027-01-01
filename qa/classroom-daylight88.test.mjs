@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.module.js';
 import {BUS} from '../dist/bus-layout86.js';
-import {CLASSROOM,CORRIDOR,DOORS,OFFICE_DESKS,START_BELL_POSITION} from '../dist/classroom-layout.js';
+import {CLASSROOM,CORRIDOR,HALL_WINDOW,DOORS,OFFICE_DESKS,START_BELL_POSITION} from '../dist/classroom-layout.js';
 import {createPlaygroundRoom} from '../dist/playground-room70.js';
 import {setCharacterClassroomDay,setCharacterNight} from '../dist/character-materials.js';
 import {campusScene} from './campus-geometry54-helpers.mjs';
@@ -118,7 +118,9 @@ test('daylight comes through real openings and follows both rows of hall fixture
   assert.ok(at(-6,.8)[1]>at(0,.8)[1]+90,'the courtyard window lights the nearest desk');
   const between=at(0,-.70)[2];
   for(const tube of campus.classroomLamps)assert.ok(at(tube.x,tube.z)[2]>between+160);
-  assert.ok(at(12.3,CORRIDOR.maxZ-6.7)[0]>at(12.3,-6)[0]+90,'the lift-side exterior window lights the hall floor');
+  const light=at(12.3,(HALL_WINDOW.start+HALL_WINDOW.end)/2)[0];
+  assert.ok(light>at(12.3,-6)[0]+90,'the exterior window lights the hall floor');
+  assert.ok(light>at(12.3,CORRIDOR.maxZ-6.7)[0]+90,'the solid return by the lift remains shaded');
   const mid=(CORRIDOR.minX+CORRIDOR.maxX)/2,z=CORRIDOR.minZ+3+4.5;
   for(const x of [mid-1.16,mid+1.16]){
    assert.ok(at(x,z)[2]>at(mid,z)[2]+70);

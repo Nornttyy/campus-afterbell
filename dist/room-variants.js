@@ -1,23 +1,24 @@
-import {createHallPrints} from './hall-signs448.js?v=campus-448&rev=448';
-import {createCleanupView} from './cleanup-view215.js?v=campus-334&rev=448';
-import {createBusRoom} from './bus-room86.js?v=campus-299&rev=448';
-import {createPoolRoom} from './pool-room.js?v=campus-299&rev=448';
+import {createHallSigns} from './hall-details449.js?v=campus-449&rev=449';
+import {createHallPrints} from './hall-signs448.js?v=campus-448&rev=449';
+import {createCleanupView} from './cleanup-view215.js?v=campus-334&rev=449';
+import {createBusRoom} from './bus-room86.js?v=campus-299&rev=449';
+import {createPoolRoom} from './pool-room.js?v=campus-299&rev=449';
 import {VisibleGroup} from './visible-group158.js?v=campus-117&rev=158';
-import {mountCooler} from './field-fixtures116.js?v=campus-334&rev=448';
-import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-334&rev=448';
-import {createUpperFloorView} from './upper-floor-view85.js?v=campus-334&rev=448';
-import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=448';
-import {createDormRoom} from './dorm-room70.js?v=campus-299&rev=448';
-import {createPlaygroundRoom} from './playground-room70.js?v=campus-334&rev=448';
+import {mountCooler} from './field-fixtures116.js?v=campus-334&rev=449';
+import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-334&rev=449';
+import {createUpperFloorView} from './upper-floor-view85.js?v=campus-334&rev=449';
+import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=449';
+import {createDormRoom} from './dorm-room70.js?v=campus-299&rev=449';
+import {createPlaygroundRoom} from './playground-room70.js?v=campus-334&rev=449';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=424';
-import {createHotpotRoom} from './hotpot-room70.js?v=campus-334&rev=448';
+import {createHotpotRoom} from './hotpot-room70.js?v=campus-334&rev=449';
 import {placeFurniture67,hasComputer67,MONITOR67} from './furniture-assets67.js?v=campus-99';
 import * as T from './vendor/three.module.js';
-import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-334&rev=448';
-import {buildLaptop55,buildComputerDrawer55,computerDrawerMaterials} from './computer-hardware55.js?v=campus-334&rev=448';
+import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-334&rev=449';
+import {buildLaptop55,buildComputerDrawer55,computerDrawerMaterials} from './computer-hardware55.js?v=campus-334&rev=449';
 import {createComputerChair} from './computer-chair273.js?v=campus-273&rev=330';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
-import {CLASSROOM,SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,OFFICE,LAB_LAPTOP,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-334&rev=448';
+import {CLASSROOM,SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,OFFICE,LAB_LAPTOP,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-334&rev=449';
 // Static baking puts the divider strips and writing surface in workstation
 // coordinates. Reuse those coordinates across all instances and seat layouts.
 function labBounce(material,desk,imported=false){
@@ -74,15 +75,16 @@ function labBounce(material,desk,imported=false){
 }
 export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeStatic,batchHardware,boardInk,finishes={},vegetables=null,drawerRecords=null,screenContent=null,officeScreens=new Map(),coachFixtures}){
  const hallPrints=createHallPrints();
+ const signs=createHallSigns({scene,box,mat,rounded,bakeStatic,hallPrints});
  const upper=createUpperFloorView({hallPrints,daylight,scene,box,mat,texture,bakeStatic,drawerRecords,finishes});
  const builders={
   cleanup:parent=>createCleanupView(parent),
-  bus:parent=>createBusRoom({scene:parent,box,rounded,mat,texture,bakeStatic,boardInk,finishes,...coachFixtures}),
-  hotpot:parent=>createHotpotRoom({daylight,parent,box,rounded,mat,texture,bakeStatic,finishes,dining:hallPrints.dining,vegetables,seats}),
-  toilet:parent=>createToiletRoom({daylight,parent,box,rounded,mat,texture,bakeStatic,batchHardware,finishes,layoutSeats:seats}),
-  dorm:parent=>createDormRoom({hallPrint:hallPrints.hall,parent,box,rounded,mat,texture,bakeStatic,finishes,boardInk}),
+  bus:parent=>createBusRoom({outing:hallPrints.outing,scene:parent,box,rounded,mat,texture,bakeStatic,boardInk,finishes,...coachFixtures}),
+  hotpot:parent=>createHotpotRoom({daylight,parent,box,rounded,mat,texture,bakeStatic,finishes,dining:hallPrints.dining,outing:hallPrints.outing,vegetables,seats}),
+  toilet:parent=>createToiletRoom({hallPrint:hallPrints.campus,daylight,parent,box,rounded,mat,texture,bakeStatic,batchHardware,finishes,layoutSeats:seats}),
+  dorm:parent=>createDormRoom({hallPrint:hallPrints.hall,schoolPrint:hallPrints.school,parent,box,rounded,mat,texture,bakeStatic,finishes,boardInk}),
   pool:parent=>createPoolRoom({parent,box,rounded,mat,texture,bakeStatic,boardInk}),
-  playground:parent=>createPlaygroundRoom({hallPrint:hallPrints.hall,parent,finishes,boardInk})
+  playground:parent=>createPlaygroundRoom({hallPrint:hallPrints.campus,parent,finishes,boardInk})
  };
  // Keep stable roots for raycasting and materials. A floor's furnishings are
  // built once when its elevator is called, or immediately on direct entry.
@@ -318,7 +320,7 @@ export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeS
   cabinetFor(id){if(currentMap==='bus')return rooms.bus.view.cabinets.get(id)||rooms.bus.view.restroom.cabinets.get(id);return mapKind(currentMap)==='toilet'?rooms.toilet.view.cabinets.get(id):mapKind(currentMap)==='dorm'?rooms.dorm.view.cabinets.get(id):null;},
   seatTarget(id){if(mapKind(currentMap)==='computer')return chairs.get(id);if(currentMap==='bus')return rooms.bus.view.chairs.get(id)||rooms.bus.view.restroom.seats.get(id)?.target;if(currentMap==='pool')return rooms.pool.view?.seatTargets.get(id);return mapKind(currentMap)==='toilet'?rooms.toilet.view.seats.get(id)?.target:mapKind(currentMap)==='dorm'?rooms.dorm.view.beds.get(id)?.target:null;},screens,stations,chairs,drawers,hardwareRoots,get teacherScreen(){return teacherScreen;},light,setSeats,updateDrawers,
   setMap(map){
-   currentMap=map;const kind=mapKind(map);if(kind==='computer')buildLab();
+   currentMap=map;const kind=mapKind(map);signs.show(kind);if(kind==='computer')buildLab();
    const active=prepareFloor(kind);
    for(const [name,slot] of Object.entries(rooms)){
     slot.root.visible=name===kind;
@@ -378,6 +380,6 @@ export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeS
      light.target.position.set(t.x+sx*6,height-Math.tan(pitch)*6,t.z+sz*6);
     }
    }
-  },dispose(){windowSpill.removeFromParent();radio.dispose();upper.dispose();for(const slot of Object.values(rooms)){slot.view?.dispose();slot.root.removeFromParent();}hallPrints.dispose();screenContent?.dispose();hardwareBatch?.dispose();chairModel?.dispose();labMonitorGeometry?.dispose();screenGeo?.dispose();cableGeometry?.dispose();laptop?.screen.geometry.dispose();reflector?.dispose();light.shadow.map?.dispose();}
+  },dispose(){signs.dispose();windowSpill.removeFromParent();radio.dispose();upper.dispose();for(const slot of Object.values(rooms)){slot.view?.dispose();slot.root.removeFromParent();}hallPrints.dispose();screenContent?.dispose();hardwareBatch?.dispose();chairModel?.dispose();labMonitorGeometry?.dispose();screenGeo?.dispose();cableGeometry?.dispose();laptop?.screen.geometry.dispose();reflector?.dispose();light.shadow.map?.dispose();}
  };
 }

@@ -1,116 +1,73 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.module.js';
-import {HALL_BASIN,HALL_MIRROR,HALL_MIRROR_SILL,createToiletRoom} from '../dist/toilet-room70.js';
+import {HALL_BASIN,SHOWER_OFFSET,createToiletRoom} from '../dist/toilet-room70.js';
 import {BUS_RESTROOM} from '../dist/bus-layout86.js';
-import {blocked,createLayoutContext,createSeatLayout} from '../dist/classroom-layout.js';
+import {blocked,createLayoutContext,createSeatLayout,HALL_WINDOW,CORRIDOR,OFFICE} from '../dist/classroom-layout.js';
 import {hotpotHelpers} from './hotpot70-helpers.mjs';
 
-const {x,y,z,width,height}=HALL_MIRROR;
-const approx=(a,b)=>assert.ok(Math.abs(a-b)<1e-5,a+' != '+b);
+const bounds=mesh=>new T.Box3().setFromObject(mesh,true);
+const centre=(HALL_BASIN.minZ+HALL_BASIN.maxZ)/2;
 function build(t,coach=false){
  const scene=new T.Scene(),tools=hotpotHelpers(scene);
  const room=createToiletRoom({...tools,...(coach?{plan:BUS_RESTROOM,standaloneFloor:false}:{})});
  t.after(()=>{room.dispose();tools.dispose();});
  scene.updateMatrixWorld(true);
- const camera=new T.PerspectiveCamera(57,16/9,.08,70);
- camera.position.set(10,1.53,z);camera.lookAt(x,1.53,z);
- const glass=scene.getObjectByName('washroom-hall-mirror');
- const body=new T.Group();body.visible=false;scene.add(body);scene.add(camera);
- return {scene,room,glass,mirror:room.mirror,camera,body};
-}
-function fakeRenderer(){
- const initial={target:'main',face:3,mip:2};
- return {initial,current:initial,autoClear:false,xr:{enabled:true},shadowMap:{autoUpdate:true,needsUpdate:true},
-  getRenderTarget(){return this.current.target;},
-  getActiveCubeFace(){return this.current.face;},
-  getActiveMipmapLevel(){return this.current.mip;},
-  setRenderTarget(target,face=0,mip=0){this.current={target,face,mip};}
- };
+ return {scene,room,get:name=>scene.getObjectByName(name)};
 }
 
-test('6F: mirror, offset notice and basin do not overlap. The physical lip stops both roles short of the glass',t=>{
- const {scene,glass}=build(t);
- const sill=scene.getObjectByName('washroom-mirror-sill');
- const s=HALL_MIRROR_SILL,bounds=new T.Box3().setFromObject(sill);
- for(const axis of ['X','Y','Z']){
-  approx(bounds.min[axis.toLowerCase()],s['min'+axis]);
-  approx(bounds.max[axis.toLowerCase()],s['max'+axis]);
- }
- const outer=new T.Box3().setFromObject(scene.getObjectByName('washroom-mirror-frame'));
- const sign=new T.Box3().setFromObject(scene.getObjectByName('corridor-washstand'));
- assert.ok(outer.min.z>sign.max.z&&sign.max.z>HALL_BASIN.maxZ);
- assert.ok(outer.max.z<4.69);
- assert.ok(outer.min.x>=s.minX-.001&&outer.max.x<=HALL_BASIN.maxX+.001);
- assert.equal(glass.geometry.attributes.uv.getX(0),1);
- assert.ok(scene.getObjectByName('washroom-mirror-rail'));
- const context=createLayoutContext(createSeatLayout(73,null,'toilet'));
- for(const r of [.18,.23]){
-  assert.ok(blocked(s.minX-r+.003,z,r,context));
-  assert.ok(!blocked(s.minX-r-.003,z,r,context));
-  assert.ok(x-(s.minX-r)>.68);
- }
- const coach=build(t,true);
- assert.ok(!coach.glass&&!coach.mirror&&!BUS_RESTROOM.solids.some(p=>p.id===s.id));
+test('6F: sink, framed flush reminder and valve are on the solid pier before the long exterior window',t=>{
+ const {get,room}=build(t);
+ assert.ok(!get('washroom-hall-mirror')&&!get('washroom-mirror-frame')&&!get('washroom-mirror-rail'));
+ assert.ok(!room.mirror&&!room.solids.some(o=>o.id?.includes('mirror')));
+ const wash=get('corridor-washstand'),notice=bounds(get('washroom-flush-notice')),shower=bounds(get('washroom-shower'));
+ assert.equal(wash.position.x,HALL_BASIN.maxX);assert.equal(wash.position.z,centre);
+ assert.ok(HALL_BASIN.maxZ<notice.min.z&&notice.max.z<shower.min.z&&shower.max.z<HALL_WINDOW.start);
+ assert.ok(notice.min.y>1.266&&notice.max.y<3.83);
+ const print=get('washroom-hall-wash');
+ assert.ok(print.material.map.isTexture);assert.equal(print.material.map.name,'campus449.webp');
+ const hit=new T.Raycaster(new T.Vector3(9.4,2.55,(notice.min.z+notice.max.z)/2),new T.Vector3(1,0,0));
+ assert.equal(hit.intersectObject(get('washroom-flush-notice'),true)[0].object,print);
+ const signs=['women','men'].map(key=>bounds(get('washroom-hall-'+key)));
+ assert.ok(signs[0].min.x>CORRIDOR.minX&&signs[0].max.x<signs[1].min.x&&signs[1].max.x<OFFICE.doorMinX);
 });
 
-test('6F: reflected rays meet the same spot on the glass straight on, at either end and at arm’s length',t=>{
- const {mirror,scene,glass,camera,body}=build(t),renderer=fakeRenderer();
- let calls=0,texture=null;
- for(const [dx,dy,dz] of [[2.35,1.53,0],[1.98,2.07,3.1],[3.2,.22,-4.5],[.38,1.53,.73],[.51,2.07,-.6]]){
-  camera.position.set(x-dx,dy,z+dz);camera.lookAt(x,1.76,z+dz*.52);
-  assert.ok(mirror.prepare(camera,200*calls));
-  renderer.render=(world,view)=>{
-   calls++;
-   assert.equal(world,scene);assert.notEqual(view,camera);
-   assert.equal(glass.visible,false);assert.equal(body.visible,true);assert.equal(camera.visible,false);
-   assert.ok(!renderer.shadowMap.autoUpdate&&!renderer.shadowMap.needsUpdate&&!renderer.xr.enabled);
-   approx(view.position.x,x+dx);
-   assert.equal(view.position.y,dy);approx(view.position.z,z+dz);
-   const map=renderer.current.target.texture;
-   if(texture)assert.equal(map,texture);
-   texture=map;
-   for(const sign of [-1,1]){
-    const spot=new T.Vector3(x,1.76+.052*sign,z+dz*.35+.09*sign);
-    const reflected=view.position.clone().lerp(spot,1.6);
-    const ndc=reflected.clone().project(view);
-    assert.ok(ndc.z>-1&&ndc.z<1);
-    approx((ndc.x+1)/2,(.5-(spot.z-z)/width)*map.repeat.x+map.offset.x);
-    approx((ndc.y+1)/2,(.5+(spot.y-y)/height)*map.repeat.y+map.offset.y);
-   }
-   assert.ok(new T.Vector3(x+.01,y,z).project(view).z < -1);
-  };
-  mirror.render(renderer,scene,camera,body);
-  assert.equal(glass.visible,true);assert.equal(body.visible,false);assert.equal(camera.visible,true);
-  assert.deepEqual(renderer.initial,renderer.current);
+test('6F: the tap and overhead spray head connect to the pipe, only the lower fittings obstruct walking',t=>{
+ const {get,room}=build(t);
+ const ctx=createLayoutContext(createSeatLayout(73,null,'toilet'));
+ for(const key of ['pipe','head','valve']){
+  const id='washroom-shower-'+key,mesh=bounds(get(id)),s=room.solids.find(o=>o.id===id);
+  assert.ok(s&&ctx.furnitureVolumes.some(v=>v.id===id));
+  for(const axis of ['X','Y','Z']){
+   assert.ok(mesh.min[axis.toLowerCase()]>=s['min'+axis]-.001,id);
+   assert.ok(mesh.max[axis.toLowerCase()]<=s['max'+axis]+.001,id);
+  }
  }
- assert.equal(calls,5);
+ const shower=get('washroom-shower');
+ assert.equal(shower.position.z,SHOWER_OFFSET);
+ assert.ok(bounds(get('washroom-shower-head')).min.y>3.10);
+ const parts=shower.children.map(bounds),connected=new Set([0]);
+ for(const i of connected)parts.forEach((part,j)=>{
+  if(parts[i].clone().expandByScalar(.002).intersectsBox(part))connected.add(j);
+ });
+ assert.equal(connected.size,parts.length,'no detached valve, cap or spray head');
+ const valve=room.solids.find(o=>o.id==='washroom-shower-valve');
+ for(const radius of [.18,.23]){
+  for(const s of [valve,HALL_BASIN]){
+   const z=(s.minZ+s.maxZ)/2;
+   assert.ok(blocked(s.minX-radius+.003,z,radius,ctx));
+   assert.ok(!blocked(s.minX-radius-.003,z,radius,ctx));
+  }
+  assert.ok(!blocked(11.65,centre+SHOWER_OFFSET,radius,ctx));
+  for(let z=HALL_WINDOW.start;z<HALL_WINDOW.end;z+=.18)assert.ok(!blocked(CORRIDOR.maxX-radius-.05,z,radius,ctx));
+ }
 });
 
-test('6F: culls offscreen, skips duplicate draws, and restores every state if the reflected pass fails',t=>{
- const {room,mirror,scene,glass,camera,body}=build(t),renderer=fakeRenderer();
- camera.lookAt(0,y,z);
- assert.equal(mirror.prepare(camera,100),false);
- assert.equal(glass.material.map,null);
- camera.lookAt(x,y,z);
- assert.ok(mirror.prepare(camera,110,true));
- const peer=new T.Sphere(new T.Vector3(8.36,1.52,z+.5),.54);
- assert.ok(mirror.intersectsSphere(peer));
- assert.ok(!mirror.intersectsSphere(new T.Sphere(new T.Vector3(x+1,y,z),.12)));
- const label=new T.Sprite();label.name='teammate-name';scene.add(label);
- let calls=0,disposed=0;
- renderer.render=()=>{assert.equal(label.visible,false);calls++;const target=renderer.current.target;assert.equal(target.width,512);
-  target.addEventListener('dispose',()=>disposed++);throw Error('test interrupted frame');};
- assert.throws(()=>mirror.render(renderer,scene,camera,body,{mobile:true}),/interrupted frame/);
- assert.deepEqual(renderer.current,renderer.initial);
- assert.equal(label.visible,true);label.material.dispose();
- assert.equal(renderer.autoClear,false);
- assert.ok(renderer.xr.enabled&&renderer.shadowMap.autoUpdate&&renderer.shadowMap.needsUpdate);
- assert.ok(glass.visible&&camera.visible&&!body.visible);
- assert.equal(mirror.intersectsSphere(peer),false);
- assert.equal(mirror.prepare(camera,115,true),false);
- mirror.render(renderer,scene,camera,body);
- assert.equal(calls,1);
- room.dispose();room.dispose();
- assert.equal(disposed,1);assert.equal(mirror.prepare(camera,900),false);
+test('the coach stalls never import the washroom corridor, and the hall sheet is released once',t=>{
+ const {get,room}=build(t),coach=build(t,true);
+ assert.ok(!coach.get('corridor-washstand')&&!coach.get('washroom-shower')&&!coach.get('washroom-hall-men'));
+ assert.ok(!BUS_RESTROOM.solids.some(v=>v.id?.startsWith('washroom-')||v.id==='washstand'));
+ let freed=0;
+ get('washroom-hall-wash').material.map.addEventListener('dispose',()=>freed++);
+ room.dispose();room.dispose();assert.equal(freed,1);assert.ok(!room.group.parent);
 });

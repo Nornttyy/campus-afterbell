@@ -1,4 +1,4 @@
-import {HALL} from './campus-ends.js?v=campus-101&rev=380';
+import {HALL} from './campus-ends.js?v=campus-101&rev=449';
 import {cleaningReward,cleaningFoodStart,refillRoll} from './supply-list439.js?v=campus-439&rev=447';
 import {GROUND_ITEM_ANCHOR} from './ground-item-size191.js?v=campus-274&rev=274';
 // Board 01, 01:30 and 03:20–03:25. Two hooks under each bank of windows.
@@ -12,6 +12,12 @@ export const cleaningBins=Object.freeze([
  {x:11.93,y:.66,z:-6.55,yaw:-Math.PI/2},
  {x:2.10,y:.66,z:8.24,yaw:Math.PI}
 ].map(Object.freeze));
+// The two floor signs face both directions along the hall. One shared
+// footprint drives the moulded feet, actor clearance and dropped items.
+export const cautionSigns=Object.freeze([
+ {id:'bell',x:HALL.minX+.405,z:1.99,yaw:-.05},
+ {id:'window',x:HALL.maxX-.43,z:3.81,yaw:.08}
+].map(s=>Object.freeze({...s,width:.51,depth:.55,height:.87})));
 export const cleanupRules=Object.freeze({sweepSeconds:5,binSeconds:2,binCooldown:22,litterRespawn:45,scorePerBag:0});
 // The item location decides availability, even when reached through a door.
 // Normal food and classroom stations keep their existing rules.

@@ -229,7 +229,7 @@ test('a slow notice image leaves the door visible until all 28 inside prints are
  assert.equal(batch.count,28);
  assert.ok(leaf.panel.material.visible);
  assert.equal(batch.material.visible,false);
- assert.equal(pending.size,3);
+ assert.deepEqual([...pending.keys()].sort(),['campus449.webp','toilet-care375.webp','toilet-notice185.webp','toilet-water375.webp']);
  for(const [name,file] of [['toilet-side-print','toilet-care375.webp'],['toilet-cistern-label','toilet-water375.webp']]){
   const print=room.group.getObjectByName(name);
   assert.equal(print.material.visible,false);

@@ -108,19 +108,23 @@ test('actual pitched surveillance housings and hoods remain inside the classroom
 });
 
 
-test('the dorm chalk tutorial fits entirely on a fixed wall through every door angle and map change',()=>{
+test('the dorm lockers stay on their own wall clear of the door sweep and restore with the tutorial',()=>{
  const {scene,campus,dispose}=campusScene();
  try{
+  campus.setMap('classroom');
   const drawing=scene.getObjectByName('corridor-student-tutorial'),ordinary=bounds(drawing);
-  campus.setMap('dorm');const ink=bounds(drawing);
+  const locker=campus.roleLocker,initial=bounds(locker);
+  campus.setMap('dorm');const bank=bounds(locker);
   const wall=DORM_CORRIDOR_SOLIDS.find(w=>w.id==='dorm-hall-left-end');
-  assert.ok(ink.min.x>wall.maxX&&ink.max.x<wall.maxX+.025);
-  assert.ok(ink.min.z>wall.minZ+.2&&ink.max.z<wall.maxZ-.2);
-  assert.ok(ink.min.y>1.34&&ink.max.y<wall.maxY);
+  assert.equal(drawing.visible,false);assert.ok(visible(locker));
+  assert.ok(bank.min.x>wall.maxX&&bank.max.x<wall.maxX+.84);
+  assert.ok(bank.min.z>wall.minZ+.2&&bank.max.z<wall.maxZ-.2);
+  assert.ok(bank.min.y>=-.01&&bank.max.y<wall.maxY);
   for(const room of DORM_ROOMS)for(const t of [0,.25,.5,.75,1]){
-   for(const part of dormDoorSolids(room.id,t))assert.ok(part.maxZ<ink.min.z||part.minZ>ink.max.z);
+   for(const part of dormDoorSolids(room.id,t))assert.ok(part.maxZ<bank.min.z||part.minZ>bank.max.z);
   }
   campus.setMap('classroom');assert.ok(bounds(drawing).equals(ordinary));
-  campus.setMap('dorm');assert.ok(bounds(drawing).equals(ink));
+  assert.ok(drawing.visible);assert.ok(bounds(locker).equals(initial));
+  campus.setMap('dorm');assert.ok(bounds(locker).equals(bank));assert.ok(!drawing.visible);
  }finally{dispose();}
 });

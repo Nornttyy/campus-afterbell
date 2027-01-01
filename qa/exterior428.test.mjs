@@ -47,7 +47,7 @@ test('the low window shows the infield, straight and court through the same sash
  const left=sight(teacher,[-38,8,14],'classroom-clear-sash','school-wing');
  const middle=sight(teacher,[-39,8,-.25],'classroom-clear-sash','school-wing');
  assert.notEqual(left.object,middle.object);
- const east=sight([11.62,1.53,8.25],[34,4,11.6],'courtyard-clear-pane','school-wing');
+ const east=sight([11.62,1.73,1.65],[34,4,11.6],'courtyard-clear-pane','school-wing');
  const office=sight([12.58,1.53,-17.91],[21.35,3,-38.6],'staffroom-window-glass','school-wing');
  assert.notEqual(east.object,office.object);
 });

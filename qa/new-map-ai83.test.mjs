@@ -55,9 +55,17 @@ test('toilet closed door hides seated food user and opened door reveals them',()
 });
 
 test('dorm lower and upper bunk visibility uses their real heights and each room wall',()=>{
- const r=quiet('dorm'),point=inspectionPoints('dorm')[0];
- for(const a of r.students.filter(a=>r.seats[a.seatId].roomId===1&&r.seats[a.seatId].row===0))assert.equal(canSee(face({...r.teacher,...point},a),a,[],r.layout),true);
- const remote=r.students.find(a=>r.seats[a.seatId].roomId===2);assert.equal(canSee(face({...r.teacher,...point},remote),remote,[],r.layout),false);
+ const r=quiet('dorm'),points=inspectionPoints('dorm').filter(p=>p.row===0);
+ assert.equal(points.length,4);
+ for(const point of points){
+  const bunks=r.students.filter(a=>r.seats[a.seatId].roomId===point.roomId&&r.seats[a.seatId].row===0);
+  assert.deepEqual(new Set(bunks.map(a=>r.seats[a.seatId].level)),new Set([0,1]));
+  for(const a of bunks)assert.equal(canSee(face({...r.teacher,...point},a),a,[],r.layout),true);
+  for(const other of points)if(point!==other){
+   const remote=r.students.find(a=>r.seats[a.seatId].roomId===other.roomId);
+   assert.equal(canSee(face({...r.teacher,...point},remote),remote,[],r.layout),false);
+  }
+ }
 });
 
 for(const [seed,places] of [[73,32],[6,36]])test('hotpot all eight orientations preserve their own book, drawer and chair exit for '+places+' seats',()=>{

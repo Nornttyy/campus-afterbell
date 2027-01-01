@@ -100,10 +100,10 @@ test('the dorm writing plane faces into the corridor, shares lesson ink, and sur
  closeTo(board.x,DORM_BOARD.x);closeTo((board.left+board.right)/2,DORM_BOARD.z);
  closeTo((board.top+board.bottom)/2,DORM_BOARD.y);
  const actor=new T.Group();actor.position.set(9,0,DORM_BOARD.z);
- faceBoard(actor,board,-Math.PI/2);
- assert.ok(actor.position.x>board.x);closeTo(actor.rotation.y,-Math.PI/2);
+ faceBoard(actor,board,Math.PI/2);
+ assert.ok(actor.position.x<board.x);closeTo(actor.rotation.y,Math.PI/2);
  parent.updateMatrixWorld(true);
- const hit=new T.Raycaster(new T.Vector3(actor.position.x,DORM_BOARD.y+.12,DORM_BOARD.z),new T.Vector3(-1,0,0)).intersectObjects([sheet,face]);
+ const hit=new T.Raycaster(new T.Vector3(actor.position.x,DORM_BOARD.y+.12,DORM_BOARD.z),new T.Vector3(1,0,0)).intersectObjects([sheet,face]);
  assert.equal(hit[0].object,sheet);assert.equal(hit[1].object,face);
  room.dispose();assert.equal(disposed,false);
 });
@@ -118,7 +118,7 @@ test('dorm teacher writes only on the actual slate, regenerates while writing, s
  assert.equal(op.method,'setWriting');assert.ok(room.command(teacher,op.method,op.args));
  room.tick(2);const view=room.snapshot(a);
  assert.equal(view.teacher.writing,true);closeTo(view.teacher.boardAmount,.2);closeTo(r.teacher.stamina,40);
- p.yaw=Math.PI/2;room.tick(.1);
+ p.yaw=-Math.PI/2;room.tick(.1);
  assert.equal(room.snapshot(a).teacher.writing,false);
  room.tick(3);closeTo(r.teacher.stamina,40);closeTo(r.teacher.boardAmount,0);
  stand(p,DORM_BOARD.writePosition);p.pitch=1.25;assert.ok(!room.snapshot(teacher).writeBoardAvailable);

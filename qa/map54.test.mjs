@@ -5,7 +5,7 @@ import {loadGeometry} from './gltf-geometry.mjs';
 import {buildReferenceCampus} from '../dist/reference-campus.js';
 import {createSoloRound} from '../dist/solo-round.js';
 import {ClassroomRound} from '../dist/classroom-rules.js';
-import {CAMPUS_MAPS,LAYOUT_PATTERNS,LIFT,CLASSROOM,CORRIDOR,boardForMap,BOARD,OFFICE,TEACHER_SPAWN,createSeatLayout,createLayoutContext,mapKind,floorHeight,floorTiles,blocked,chairExit,walkRoute,moveInRoom} from '../dist/classroom-layout.js';
+import {HALL_WINDOW,CAMPUS_MAPS,LAYOUT_PATTERNS,LIFT,CLASSROOM,CORRIDOR,boardForMap,BOARD,OFFICE,TEACHER_SPAWN,createSeatLayout,createLayoutContext,mapKind,floorHeight,floorTiles,blocked,chairExit,walkRoute,moveInRoom} from '../dist/classroom-layout.js';
 
 function campusScene(){
  const scene=new T.Scene(),room=new T.Group();scene.add(room);const assets=new Set(),materials=new Set();
@@ -84,11 +84,28 @@ test('tier floor rendered surfaces are non-overlapping and exactly match walking
  }finally{dispose();}
 });
 
-test('corridor has glazing only at lift end, while other outer wall spans are actual solid geometry',()=>{
- const {scene,dispose}=campusScene();try{
-  const panes=scene.getObjectsByProperty('name','clear-exterior-pane').filter(o=>{const p=o.getWorldPosition(new T.Vector3());return p.x>CORRIDOR.maxX-.01&&p.x<CORRIDOR.maxX+.20;});assert.equal(panes.length,8);
-  for(const pane of panes){const p=pane.getWorldPosition(new T.Vector3());assert.ok(p.z>=CORRIDOR.maxZ-9.5&&p.z<=CORRIDOR.maxZ-3.9);assert.equal(pane.material.opacity,.23);assert.ok(pane.material.transparent&&!pane.material.depthWrite);}
-  for(const z of[-9.0,-3.8,0,3.2,11.7]){const hit=new T.Raycaster(new T.Vector3(CORRIDOR.maxX-.5,2,z),new T.Vector3(1,0,0),0,1).intersectObject(scene,true).find(h=>h.object.name==='corridor-solid-outer-wall');assert.ok(hit,`hole at z=${z}`);assert.ok(Math.abs(hit.point.x-CORRIDOR.maxX)<1e-6);assert.equal(hit.object.material.transparent,false);}
+test('raised four-light corridor windows have eight panes and solid end piers',()=>{
+ const {scene,campus,dispose}=campusScene();try{
+  for(const key of ['classroom','toilet','computer','tiered','cleanup','night','cafeteria','hotpot','exam']){
+   campus.setMap(key);scene.updateMatrixWorld(true);
+   const wall=scene.getObjectByName('corridor-long-window-wall'),panes=[];
+   assert.ok(wall.visible);assert.equal(scene.getObjectByName('corridor-landing-window-wall').visible,false);
+   wall.traverseVisible(o=>{if(o.name==='clear-exterior-pane')panes.push(o);});
+   assert.equal(panes.length,8,key);
+   const {start,end,sill,top}=HALL_WINDOW;
+   for(const pane of panes){
+    const p=pane.getWorldPosition(new T.Vector3());
+    assert.ok(p.z>=start&&p.z<=end&&p.y>sill&&p.y<top);
+    assert.ok(p.x>CORRIDOR.maxX-.01&&p.x<CORRIDOR.maxX+.20);
+    assert.equal(pane.material.opacity,.23);
+    assert.ok(pane.material.transparent&&!pane.material.depthWrite);
+   }
+   for(const z of[-9.0,-3.8,5.89,11.7]){
+    const hit=new T.Raycaster(new T.Vector3(CORRIDOR.maxX-.5,2,z),new T.Vector3(1,0,0),0,1).intersectObject(wall,true).find(h=>h.object.name==='corridor-long-wall-pier');
+    assert.ok(hit,key+' hole at z='+z);assert.ok(Math.abs(hit.point.x-CORRIDOR.maxX)<1e-6);
+    assert.equal(hit.object.material.transparent,false);
+   }
+  }
   const inner=scene.getObjectsByProperty('name','pale-blue-interior-pane');assert.ok(inner.length>10);assert.deepEqual([...new Set(inner.map(p=>p.material.opacity))].sort(),[.57,.67]);
  }finally{dispose();}
 });

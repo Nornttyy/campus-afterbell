@@ -2,8 +2,8 @@ import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-297&rev=411';
 import * as T from './vendor/three.module.js';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=424';
 import {SERVING_SOLIDS} from './upper-floors85.js?v=campus-296&rev=447';
-import {toiletPlanForSeats,TOILET_STALL_SIZE,stallPoint} from './toilet-layout70.js?v=campus-299&rev=448';
-import {CLASSROOM,CLASS_TURN,PODIUM,CORRIDOR,OFFICE,teachingRoomHeight,hasWideCourtyard,floorTiles} from './classroom-layout.js?v=campus-334&rev=448';
+import {toiletPlanForSeats,TOILET_STALL_SIZE,stallPoint} from './toilet-layout70.js?v=campus-299&rev=449';
+import {CLASSROOM,CLASS_TURN,PODIUM,CORRIDOR,OFFICE,teachingRoomHeight,hasWideCourtyard,hasLongHallWindow,floorTiles} from './classroom-layout.js?v=campus-334&rev=449';
 // The three colour channels store window bounce near the floor, window bounce
 // at eye height, and light near the suspended tubes in each room. One bilinear
 // lookup covers the architecture on both desktop and touch devices.
@@ -701,16 +701,17 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[],
   flatSchoolDesks.value=flatDesks.has(map);
   nightClass.value=map==='night';diningCounters.value=map==='cafeteria';lateCleanup.value=map==='cleanup';
   const key=map==='classroom'||map==='hotpot'||map==='tiered'||map==='toilet'?map:hasWideCourtyard(map)?'poster':'standard';
-  let plan=plans.get(key);
+  const longHall=hasLongHallWindow(map),planKey=longHall?key+'-long-hall':key;
+  let plan=plans.get(planKey);
   if(!plan){
    const facade={classroom:0,poster:0,standard:0,tiered:1,toilet:2,hotpot:3}[key];
-   const panes=openings.filter(p=>p.side===2||(p.facade===facade&&(!p.bay||p.bay===key)));
+   const panes=openings.filter(p=>p.side===2?!!p.longHall===longHall:p.facade===facade&&(!p.bay||p.bay===key));
    // Cull individual bays. A single box around the building would force
    // a full-screen resolve even when a mobile player faces a solid wall.
    const exterior=panes.filter(p=>p.side!==1).map(p=>new T.Box3(
     new T.Vector3(p.x-.10,p.bottom,p.minZ),new T.Vector3(p.x+.10,p.top,p.maxZ)));
    plan={panes,exterior,bounce:makeBounceMap(panes,lamps,classroomLamps)};
-   assets.add(plan.bounce);plans.set(key,plan);
+   assets.add(plan.bounce);plans.set(planKey,plan);
   }
   outerBounds=map==='bus'?[]:map==='playground'?plan.exterior.filter(box=>box.min.x>0):plan.exterior;
   const mask=map==='classroom'?'fineMask':'mask';

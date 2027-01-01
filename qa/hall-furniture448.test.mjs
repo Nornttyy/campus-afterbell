@@ -45,18 +45,18 @@ test('1F: the two-legged notice faces the corridor beyond the open front door',t
  const ray=new T.Raycaster(new T.Vector3(x+1,bottom+height/2,z),new T.Vector3(-1,0,0),0,1.03);
  const hit=ray.intersectObject(room.group,true)[0];
  assert.equal(hit?.object.material.name,'field-hall-sports');
- checkUV(hit.object,4,498,1254);checkFile(hit.object.material.map);
+ assert.equal(hit.object.material.map.name,'campus449.webp');checkUV(hit.object,18,677,1024);checkFile(hit.object.material.map);
 });
 
 test('8F: two water units and a wall bench fit without blocking doors, switches, chalkboard or the bell',t=>{
  const helpers=hotpotHelpers(new T.Group()),prints=createHallPrints(),map=prints.hall;
  let frees=0;map.addEventListener('dispose',()=>frees++);
- const room=createDormRoom({...helpers,hallPrint:map});
+ const room=createDormRoom({...helpers,hallPrint:map,schoolPrint:prints.school});
  t.after(()=>{room.dispose();helpers.dispose();prints.dispose();});
  const {layout}=sceneFor('dorm');
  const sign=room.group.getObjectByName('dorm-hall-ratings'),quiet=room.group.getObjectByName('dorm-hall-quiet');
- assert.equal(sign.material.map,map);assert.equal(quiet.material.map,map);
- checkUV(sign,507,965,1254);checkUV(quiet,977,1249,1254);
+ assert.equal(sign.material.map,prints.school);assert.equal(quiet.material.map,map);
+ checkUV(sign,565,1014,1024);checkUV(quiet,977,1249,1254);
  assert.ok(sign.position.y-sign.geometry.parameters.height/2>DORM_RATING_FOUNTAIN[1].maxY);
  assert.equal(sign.position.z,centre(DORM_RATING_FOUNTAIN[0])[1]);
  assert.ok(room.group.getObjectByName('dorm-hall-bench'));

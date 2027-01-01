@@ -1,5 +1,5 @@
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=424';
-import {HALL,HALL_DOORS} from './campus-ends.js?v=campus-101&rev=380';
+import {HALL,HALL_DOORS} from './campus-ends.js?v=campus-101&rev=449';
 // Observed layout: research70 first-detail 0300/0310/0320/0340/0540/0570.
 // Reconstructed from the track/character/stage ratios in 0300, 0310, 0340
 // with the central platform and freestanding board placed along the field axis.
@@ -8,8 +8,8 @@ const volume=(id,minX,maxX,minZ,maxZ,minY=0,maxY=2.2,extra={})=>Object.freeze({i
 // Freestanding corridor board on the lift side of the field entrance.
 // Share the same footprint between the renderer and collision code.
 export const FIELD_HALL_NOTICE=Object.freeze({
- x:HALL.minX+.205,z:HALL_DOORS[1].maxZ+1.32,width:2.32,height:1.01,bottom:.565,
- depth:.112,legInset:.084
+ x:HALL.minX+.205,z:HALL_DOORS[1].maxZ+1.32,width:2.32,height:1.35,bottom:.565,
+ depth:.112,legInset:.033
 });
 function hallNoticeSolids({x,z,width,height,bottom,depth,legInset}){
  const half=width/2;
@@ -17,7 +17,7 @@ function hallNoticeSolids({x,z,width,height,bottom,depth,legInset}){
   volume('field-hall-board',x-depth/2,x+depth/2,z-half,z+half,bottom,bottom+height),
   ...[-1,1].map(side=>{
    const foot=z+side*(half-legInset);
-   return volume('field-hall-post-'+(side<0?'near':'far'),x-.046,x+.046,foot-.046,foot+.046,0,bottom);
+   return volume('field-hall-post-'+(side<0?'near':'far'),x-.046,x+.046,foot-.046,foot+.046,0,bottom+height+.055);
   })
  ];
 }

@@ -1,12 +1,12 @@
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=424';
-import {HALL} from './campus-ends.js?v=campus-101&rev=380';
+import {HALL} from './campus-ends.js?v=campus-101&rev=449';
 // Eight beds per room. Keep established seat IDs stable when adding the fourth room.
 export const DORM_ROOM_BOUNDS=Object.freeze({minX:-3.1,maxX:3.1,minZ:0,maxZ:9.62,height:3.45});
 export const DORM_ROOMS=Object.freeze([
- {id:1,x:7.2,z:-8,yaw:-Math.PI/2},
+ {id:4,x:7.2,z:-8,yaw:-Math.PI/2},
  {id:3,x:7.2,z:2.8,yaw:-Math.PI/2},
  {id:2,x:12.64,z:2.8,yaw:Math.PI/2},
- {id:4,x:12.64,z:-8,yaw:Math.PI/2}
+ {id:1,x:12.64,z:-8,yaw:Math.PI/2}
 ].map(Object.freeze));
 export function dormPoint(b,x,z){const c=Math.cos(b.yaw),s=Math.sin(b.yaw);return{x:b.x+c*x+s*z,z:b.z-s*x+c*z};}
 export function dormRoomPoint(id,x,z){const room=DORM_ROOMS.find(r=>r.id===Number(id));return room?dormPoint(room,x,z):null;}
@@ -24,15 +24,19 @@ export const DORM_TABLE_Z=2.42;
 export const DORM_TABLES=Object.freeze(DORM_ROOMS.map(r=>Object.freeze({id:r.id,...dormPoint(r,0,DORM_TABLE_Z),yaw:r.yaw,width:1.02,depth:1.44,height:.78})));
 export const DORM_TABLE=DORM_TABLES[0];
 export const DORM_WATCH=Object.freeze({x:10.3,z:5.8});
-// Shared slate on the west wall, in the clear span between the two posts.
+// Looking from the lift towards the office, 3/4 are on the left,
+// 2/1 on the right. Preserve bed indices and switch by room number.
+export const dormNumberOffset=id=>id===1||id===3?1.22:-1.22;
+export const DORM_LOCKER=Object.freeze({x:HALL.minX+.36,z:10.86,yaw:Math.PI/2});
+// The board ends to the left of room 1, above the end of the skirting.
 // The writing surface, crosshair test and AI stand point use the same face.
-const slateX=HALL.minX+.085,slateZ=-3.40;
+const slateX=HALL.maxX-.085,slateZ=-10.84;
 export const DORM_BOARD=Object.freeze({
  x:slateX,y:1.94,z:slateZ,width:2.26,height:1.26,
- writePosition:Object.freeze({x:slateX+.78,z:slateZ,yaw:-Math.PI/2})
+ writePosition:Object.freeze({x:slateX-.78,z:slateZ,yaw:Math.PI/2})
 });
 export function facesDormBoard(actor,eyeY){
- const b=DORM_BOARD,dx=actor.x-b.x,forward=-Math.sin(actor.yaw);
+ const b=DORM_BOARD,dx=b.x-actor.x,forward=Math.sin(actor.yaw);
  if(dx<=0||dx>1.88||forward<.60||Math.abs(actor.z-b.z)>b.width/2+.12)return false;
  const reach=dx/forward;
  const z=actor.z+Math.cos(actor.yaw)*reach;
@@ -43,7 +47,9 @@ export function facesDormBoard(actor,eyeY){
 const hallPosts=[[12.02,-4.85],[12.02,-1.95],[7.82,-4.85],[7.82,-1.95],[12.02,6.35]];
 export const DORM_POSTS=Object.freeze([
  ...hallPosts.map(([x,z],id)=>Object.freeze({id,x,z,yaw:x<10?Math.PI/2:-Math.PI/2})),
- ...DORM_ROOMS.map((r,i)=>Object.freeze({id:hallPosts.length+i,...dormPoint(r,0,DORM_ROOM_BOUNDS.maxZ-.58),yaw:r.yaw+Math.PI}))
+ ...DORM_ROOMS.map((r,i)=>Object.freeze({id:hallPosts.length+i,...dormPoint(r,0,DORM_ROOM_BOUNDS.maxZ-.58),yaw:r.yaw+Math.PI})),
+ // Append rather than renumber the four in-room detention points.
+ Object.freeze({id:hallPosts.length+DORM_ROOMS.length,x:7.82,z:6.52,yaw:Math.PI/2})
 ]);
 // 30:30 — the two end frames form a narrow break, not a second aisle.
 // Keep their common midpoint and derive all access, light and AI anchors
@@ -106,10 +112,18 @@ function fountainAt(id,z){
  ]);
 }
 export const DORM_FOUNTAIN=fountainAt('dorm-fountain',8.50);
-// The second unit is under the ratings sheet, between doors 2 and 4.
+// The second unit is under the ratings sheet, between doors 1 and 2.
 export const DORM_RATING_FOUNTAIN=fountainAt('dorm-ratings-fountain',-3.40);
 // A low seat along the wall adjoining the projecting cabinet by door 3.
 // A single walking envelope, separate seat and supports for loose goods.
+export const DORM_CHAIR=volume('dorm-side-chair',HALL.maxX-.536,HALL.maxX-.058,-9.555,-9.035,0,.886);
+const chair=DORM_CHAIR;
+export const DORM_CHAIR_PARTS=Object.freeze([
+ volume('dorm-chair-seat',chair.minX,chair.maxX,chair.minZ,chair.maxZ,.43,.491),
+ volume('dorm-chair-back',chair.maxX-.045,chair.maxX,chair.minZ,chair.maxZ,.65,chair.maxY),
+ ...[chair.minX+.042,chair.maxX-.035].flatMap((x,i)=>[chair.minZ+.035,chair.maxZ-.035].map((z,j)=>
+  volume('dorm-chair-leg-'+i+'-'+j,x-.014,x+.014,z-.014,z+.014,0,i?.68:.43)))
+]);
 export const DORM_HALL_BENCH=volume('dorm-hall-bench',HALL.minX+.05,HALL.minX+.515,-.88,.905,0,.50);
 const {minX:bx,maxX:ex,minZ:bz,maxZ:ez,maxY:by}=DORM_HALL_BENCH;
 export const DORM_BENCH_PARTS=Object.freeze([
@@ -120,12 +134,12 @@ const tableSolids=DORM_TABLES.flatMap(t=>[
  volume('dorm-table-top-'+t.id,-.51,.51,-.72,.72,.735,.78),
  ...[-1,1].flatMap(x=>[-1,1].map(z=>volume('dorm-table-leg-'+t.id+'-'+x+'-'+z,x*.445-.022,x*.445+.022,z*.65-.022,z*.65+.022,0,.735)))
 ].map(v=>rotateVolume(v,t)));
-export const DORM_WALK_SOLIDS=Object.freeze([...DORM_HALL_CABINETS,DORM_FOUNTAIN[0],DORM_RATING_FOUNTAIN[0],DORM_HALL_BENCH,...DORM_BUNKS.flatMap(b=>[
+export const DORM_WALK_SOLIDS=Object.freeze([DORM_CHAIR,...DORM_HALL_CABINETS,DORM_FOUNTAIN[0],DORM_RATING_FOUNTAIN[0],DORM_HALL_BENCH,...DORM_BUNKS.flatMap(b=>[
  Object.freeze({...rotateVolume(volume('dorm-bunk-footprint-'+b.id,-1.28,1.28,-.70,.70,0,3.01),b),crawlUnder:true,crawlClearance:DORM_BED_SIZE.lower-.27}),
  ...[-1,1].flatMap(x=>[-1,1].map(z=>rotateVolume(volume('dorm-leg-'+b.id,x*1.22-.06,x*1.22+.06,z*.65-.05,z*.65+.05,0,3.01),b))),
  rotateVolume(volume('dorm-ladder-foot-'+b.id,.595,1.175,.685,.805,0,2.86),b)
 ]),...DORM_TABLES.map(t=>rotateVolume(volume('dorm-table-footprint-'+t.id,-.51,.51,-.72,.72,0,.78),t))]);
-export const DORM_SOLIDS=Object.freeze([...DORM_HALL_CABINETS,...DORM_FOUNTAIN,...DORM_RATING_FOUNTAIN,...DORM_BENCH_PARTS,...DORM_BUNKS.flatMap(world=>{
+export const DORM_SOLIDS=Object.freeze([...DORM_CHAIR_PARTS,...DORM_HALL_CABINETS,...DORM_FOUNTAIN,...DORM_RATING_FOUNTAIN,...DORM_BENCH_PARTS,...DORM_BUNKS.flatMap(world=>{
  const b={id:world.id,x:0,z:0};
  const volumes=[];
  for(const sx of[-1,1])for(const sz of[-1,1])volumes.push(volume(`dorm-post-${b.id}-${sx}-${sz}`,b.x+sx*1.22-.06,b.x+sx*1.22+.06,b.z+sz*.65-.05,b.z+sz*.65+.05,.025,3.01));
