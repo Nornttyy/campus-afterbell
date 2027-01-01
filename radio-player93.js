@@ -1,3 +1,4 @@
+import {createRadioAcoustics} from './radio-acoustics453.js?v=campus-453&rev=453';
 import {radioAvailable,radioSong,setRadioClock} from './campus-radio93.js?v=campus-337&rev=452';
 const fieldMarch={id:'field-march'};
 const radioLevel=.25,marchLevel=.23;
@@ -38,19 +39,27 @@ function connectSpeaker(ctx,audio){
   // Bind the media element last so unsupported browsers retain native playback.
   own(ctx.createMediaElementSource(audio)).connect(bass);
   audio.volume=1;
-  let playing=null;
+  let playing=null,volume=0,previous=null;
   return {
-   set(track,field){
-    if(playing===track)return;
-    playing=track;
+   set(track,field,mix){
+    if(playing===track&&previous===mix)return;
     const time=ctx.currentTime;
-    level.gain.cancelScheduledValues(time);
-    level.gain.setValueAtTime(0,time);
-    if(track){
+    if(playing!==track){
+     playing=track;previous=null;
+     level.gain.cancelScheduledValues(time);
+     level.gain.setValueAtTime(0,time);
+     if(!track)return;
+     volume=levelFor(track)*10**((hornTrim[track.id]??0)/20);
      send.gain.value=field ? .085 : .055;
-     const volume=levelFor(track)*10**((hornTrim[track.id]??0)/20);
-     level.gain.setTargetAtTime(volume,time,.014);
+     treble.frequency.cancelScheduledValues(time);
+     treble.frequency.setValueAtTime(mix.cutoff,time);
     }
+    if(!track)return;
+    // The filter is upstream of both the direct and reflected paths.
+    // Moving only changes their targets. Never retrigger a track or its attack.
+    if(previous&&previous.cutoff!==mix.cutoff)treble.frequency.setTargetAtTime(mix.cutoff,time,.065);
+    if(previous?.gain!==mix.gain)level.gain.setTargetAtTime(volume*mix.gain,time,previous ? .065 : .014);
+    previous=mix;
    },
    disconnect
   };
@@ -61,13 +70,13 @@ function connectSpeaker(ctx,audio){
 }
 export function createRadioUI(doc,muted,radioContext){
  const audio=doc.createElement('audio');audio.preload='none';audio.loop=true;audio.volume=radioLevel;
- let speaker=null,tried=false,field=false;
+ const acoustics=createRadioAcoustics();
+ let speaker=null,tried=false,field=false,mix;
  let key='',song=null,age=0,active=false,pending=false,blocked=false,epoch=0;
  function select(track){
   speaker?.set(null);audio.pause();pending=blocked=false;
   const src=new URL('./assets/audio/'+track.id+'.m4a',import.meta.url);
   src.searchParams.set('audio',track.id===fieldMarch.id?'165':'155');
-  if(!speaker)audio.volume=levelFor(track);
   audio.src=src.href;play();
  }
  function play(){
@@ -85,7 +94,11 @@ export function createRadioUI(doc,muted,radioContext){
     tried=true;speaker=connectSpeaker(ctx,audio);
    }
   }
-  speaker?.set(song,field);
+  if(speaker)speaker.set(song,field,mix);
+  else{
+   const volume=levelFor(song)*mix.gain;
+   if(audio.volume!==volume)audio.volume=volume;
+  }
   const duration=audio.duration;
   if(Number.isFinite(duration)&&duration>0&&Math.abs(age%duration-audio.currentTime)>.75)audio.currentTime=age%duration;
   if(!audio.paused||blocked||pending)return;
@@ -101,6 +114,7 @@ export function createRadioUI(doc,muted,radioContext){
   field=live&&s.map==='playground';
   const next=r?radioSong(r.track):field?fieldMarch:null;
   if(!next){if(song)reset();return;}
+  mix=acoustics(s);
   const id=next.id+'-'+(r?.activation||0);
   const startedAt=r?.startedAt??s.fieldMarchAt??0;
   age=Math.max(0,s.sceneElapsed-startedAt);active=!s.paused||!!s.network;
