@@ -1,5 +1,5 @@
 import {CatmullRomCurve3,Euler,Quaternion,Vector3} from './vendor/three.module.js';
-import {createFingerRig} from './hand-motion.js?v=campus-337&rev=441';
+import {createFingerRig} from './hand-motion.js?v=campus-337&rev=443';
 import {SCHOOL_PEN} from './pen-motion.js?v=campus-117&rev=191';
 
 // Calibrated on the continuous student view mesh, in metres and radians.

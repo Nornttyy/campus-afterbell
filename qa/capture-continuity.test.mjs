@@ -24,7 +24,7 @@ function fingerSamples(actor){
     if(weight>.55)indices.push(i);
    }
    const stride=Math.max(1,Math.ceil(indices.length/6));
-   for(let i=0;i<indices.length;i+=stride)samples.push({mesh,index:indices[i]});
+   for(let i=0;i<indices.length;i+=stride)samples.push({mesh,index:indices[i],side,digit});
   }
  });
  return samples;
@@ -130,11 +130,31 @@ for(const [variant,{file}] of Object.entries(STUDENT_ASSETS))test(variant+': opp
  assert.ok(actor.group.userData.cast300);
  const position=key=>actor.group.worldToLocal(actor.bones[key].getWorldPosition(V()));
  const gaps=postGaps(actor);
+ const digitSamples=fingerSamples(actor);
+ const arms=['Left','Right'].map(side=>{
+  const parts=['Shoulder','Arm','ForeArm','Hand'].map(part=>side+part);
+  const lengths=()=>parts.slice(1).map((name,i)=>position(name).distanceTo(position(parts[i])));
+  const digits=digitSamples.filter(s=>s.side===side&&s.digit!=='Thumb');
+  return {side,lengths,digits};
+ });
  let time=0;
+ actor.setMotion({restraint:'free',seated:false,speed:0,lookYaw:0,lookPitch:0});
+ for(let n=0;n<75;n++)actor.update(time+=1/60);
+ for(const arm of arms)arm.idle=arm.lengths();
+ const collar=actor.bones.Neck.getWorldQuaternion(Q());
+ function checkArms(){
+  for(const {side,idle,lengths} of arms){
+   const [socket,upper,forearm]=lengths();
+   assert.ok(socket<idle[0]+.001,side+' shoulder pulled out past its standing reach');
+   assert.ok(Math.abs(upper-idle[1])<.0001&&Math.abs(forearm-idle[2])<.0001,
+     side+' upper arm or forearm stretched to reach the timber');
+  }
+ }
  for(const frames of [45,56,68,79]){
   actor.setMotion({restraint:'carried',restraintStartedAt:time,seated:false,speed:0,lookYaw:0,lookPitch:0});
   for(let n=1;n<=frames;n++){
    actor.update(time+=1/60);
+   checkArms();
    if(n===45||n===68){
     const side=n===45?1:-1;
     const delta=k=>side*(position('Left'+k).y-position('Right'+k).y);
@@ -146,21 +166,63 @@ for(const [variant,{file}] of Object.entries(STUDENT_ASSETS))test(variant+': opp
   actor.setMotion({restraint:'bound',restraintStartedAt:start,seated:false,speed:0,lookPitch:0,lookYaw:0});
   for(let i=1;i<=90;i++){
    actor.update(time+=1/60);
+   checkArms();
    if(i!==1&&i%3)continue;
    const [head,fingers]=gaps();
    assert.ok(head>0&&head<Infinity&&fingers>0&&fingers<Infinity,
      variant+' frame '+i+' post gaps '+[head,fingers]);
   }
-  assert.ok(gaps()[1]<.025,'fingers still touch the edge of the post');
+  const [hair,pads]=gaps();
+  assert.ok(hair<.021,'the back of the head should rest close to the post');
+  assert.ok(position('Hips').z<-.020,'hips settle back towards the timber');
+  assert.ok(actor.bones.Neck.getWorldQuaternion(Q()).angleTo(collar)<.025,'keep neck upright');
+  assert.ok(pads<.025,'fingers still touch the edge of the post');
   assert.ok(Math.abs(position('LeftFoot').y-position('RightFoot').y)<.02);
-  for(const side of ['Left','Right']){
+  for(const {side,digits} of arms){
    const elbow=position(side+'ForeArm'),wrist=position(side+'Hand');
+   const tips=skinPoints(actor,digits);
+   assert.ok(wrist.z<-.39&&tips.length>=3&&tips.every(p=>p.z<-.39),side+' hand stays behind post axis');
+   assert.ok(tips.some(p=>p.z<-.39-POST_RADIUS&&Math.abs(p.x)<POST_RADIUS),side+' fingertips wrap onto far side');
    assert.ok(elbow.y> wrist.y+.045&&elbow.z>wrist.z+.10&&wrist.z<-.22,side+' arm should reach back and down');
   }
-  for(const yaw of [-.45,.45]){
-   actor.setMotion({restraint:'bound',restraintStartedAt:start,seated:false,speed:0,lookPitch:.45,lookYaw:yaw});
+  for(const [yaw,pitch] of [[-.45,0],[.45,0],[-.45,.45],[.45,.45]]){
+   actor.setMotion({restraint:'bound',restraintStartedAt:start,seated:false,speed:0,lookPitch:pitch,lookYaw:yaw});
    for(let n=0;n<28;n++)actor.update(time+=1/60);
    assert.ok(gaps().every(v=>v>0),'looking around while tied');
+  }
+  actor.setMotion({restraint:'free',seated:false,speed:0,lookPitch:0,lookYaw:0});
+  for(let n=0;n<18;n++){
+   actor.update(time+=1/60);
+   checkArms();
+   assert.ok(gaps().every(v=>v>0),'hand or hair crossed the timber on release at '+n);
+  }
+  assert.equal(actor.diagnostics().capture.kind,'free');
+  assert.ok(position('LeftHand').z>-.15&&position('RightHand').z>-.15);
+ }
+ if(variant==='ponytail'){
+  const mesh=actor.group.getObjectByProperty('isSkinnedMesh',true);
+  const slot=mesh.morphTargetDictionary.PostTail;
+  assert.equal(mesh.morphTargetInfluences[slot],1);
+  actor.group.position.z+=.4;
+  actor.update(time+=1/60);
+  assert.equal(mesh.morphTargetInfluences[slot],0,'free hair after stepping away');
+ }
+});
+
+test('a student helping at the post keeps the ordinary idle pose through hold and cancellation',async t=>{
+ const make=async()=>createRiggedStudent(await loadGeometry(STUDENT_ASSETS.boy.file+'.glb'),{variant:'boy',seated:false,seed:19});
+ const idle=await make(),helper=await make();
+ t.after(()=>{idle.dispose();helper.dispose();});
+ for(const a of [idle,helper]){
+  a.setMood('resting');a.setMotion({restraint:'free',seated:false,speed:0});
+ }
+ for(let n=0;n<160;n++){
+  if(n===10)helper.setMood('rescuing');
+  if(n===130)helper.setMood('resting');
+  for(const a of [idle,helper])a.update(n/60);
+  assert.equal(helper.diagnostics().capture.weight,0);
+  for(const bone of ['Spine1','Neck','LeftArm','RightArm','LeftHand','RightHand','LeftHandIndex2','RightHandIndex2']){
+   assert.ok(idle.bones[bone].quaternion.angleTo(helper.bones[bone].quaternion)<.001,bone+' moved while helping');
   }
  }
 });

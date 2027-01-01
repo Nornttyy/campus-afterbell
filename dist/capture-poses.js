@@ -38,19 +38,18 @@ function limb(group,a,b,c,target,pole,weight){
   const along=(l1*l1-l2*l2+d*d)/(2*d),elbow=origin.clone().addScaledVector(direction,along).addScaledVector(bend,Math.sqrt(Math.max(0,l1*l1-along*along)));
   aimBone(a,b,elbow,weight);aimBone(b,c,origin.clone().addScaledVector(direction,d),weight);
 }
-// The wrists sit on the sides of the post, rather than disappearing into the
-// spine. The bound body is 0.39 m in front of the post; fingers reach its sides.
+// Legacy reach for the older rigs. On the school cast, first open the
+// elbows clear of the chest. Finish around the timber after the body fit.
 export const POST_GRIP={left:[.29,.98,-.32],right:[-.29,.975,-.32]};
-// Two hand spans on the four school meshes. Keep the fingers at the
-// sides of the same upright without lengthening the forearms.
+// Use an intermediate wrist on each flank during the approach.
 export function createCapturePose(group,bones){
   const school=!!group.userData.cast300;
   const short=group.userData.character==='girl'||group.userData.character==='glasses';
   const span=short?.258:.276,reach=short?-.326:-.312;
   const grip=school?{left:[span,.78,reach],right:[-span,.78,reach]}:POST_GRIP;
-  let weight=0,lastKind='free',inputKind='free',enteredAt=0,age=0,approach=0;
+  let post=0,wrap=0,tail=0,weight=0,lastKind='free',inputKind='free',enteredAt=0,age=0,approach=0;
   const saved=new Map(),outputs=new Map(),savedPositions=new Map(),positionOutputs=new Map(),lastWrists={},entryWrists={};
-  const confined=kind=>['carried','bound','stunned','rescuing'].includes(kind);
+  const confined=kind=>['carried','bound','stunned'].includes(kind);
   function offsetPelvis(y,z=0){
     const hip=bones.Hips;if(!hip)return;
     const p=group.worldToLocal(hip.getWorldPosition(V()));p.y+=y;p.z+=z;
@@ -58,7 +57,7 @@ export function createCapturePose(group,bones){
   }
   return{
     restore(){for(const [bone,q]of saved)bone.quaternion.copy(q);for(const [bone,p]of savedPositions)bone.position.copy(p);saved.clear();savedPositions.clear();},
-    state:()=>({kind:lastKind,age,weight}),
+    state:()=>({kind:lastKind,age,weight,post,wrap,tail}),
     apply(kind,time,dt,{startedAt=null,reset=false}={}){
       const rewound=reset||time<enteredAt;
       if(rewound){weight=0;inputKind=lastKind='free';outputs.clear();positionOutputs.clear();for(const side of ['Left','Right']){delete lastWrists[side];delete entryWrists[side];}}
@@ -69,21 +68,30 @@ export function createCapturePose(group,bones){
         // skeleton approaches the timber, never the rescue/collision point.
         approach=school&&!rewound&&kind==='bound'&&inputKind==='carried'
           ?(group.userData.character==='ponytail'?.39:.22):0;
-        lastKind=confined(kind)?kind:confined(inputKind)?'recovering':'free';
+        // Releasing a school pupil goes straight back to normal motion.
+        // Only the last solved arm angles blend out in the size pass.
+        const released=school&&kind==='free'&&inputKind==='bound';
+        if(released)weight=0;
+        lastKind=confined(kind)?kind:!released&&confined(inputKind)?'recovering':'free';
         for(const side of ['Left','Right'])if(lastWrists[side])entryWrists[side]=lastWrists[side].clone();
         enteredAt=Number.isFinite(startedAt)?Math.min(time,startedAt):time;inputKind=kind;
       }
       age=Math.max(0,time-enteredAt);
       // State changes are tracked even while the mesh is culled. If the
       // transition finished off camera, restore its current pose immediately.
-      const resumed=rewound||(changed&&age>.65);
+      const resumed=rewound||(changed&&age>(school&&kind==='bound'?.70:.65));
       if(resumed)approach=0;
+      // Swing round the outside before closing behind the post.
+      const onPost=school&&kind==='bound';
+      post=onPost?T.MathUtils.smoothstep(age,.275,.535):0;
+      wrap=onPost?T.MathUtils.smoothstep(age,.50,.70):0;
+      tail=onPost?(approach?T.MathUtils.smoothstep(age,0,.10):1):0;
       const active=confined(kind)||(lastKind==='recovering'&&age<.65);
       weight=resumed?(active?1:0):T.MathUtils.damp(weight,active?1:0,13,dt);if(weight<.001){outputs.clear();positionOutputs.clear();if(!active)lastKind='free';return resumed;}
       for(const bone of Object.values(bones))saved.set(bone,bone.quaternion.clone());
       if(bones.Hips)savedPositions.set(bones.Hips,bones.Hips.position.clone());
       group.updateMatrixWorld(true);
-      const phase=age*4.0,wave=Math.sin(phase),bound=lastKind==='bound',carried=lastKind==='carried',help=lastKind==='rescuing',stunned=lastKind==='stunned',recover=lastKind==='recovering',struggle=carried?strugglePose(age):null;
+      const phase=age*4.0,wave=Math.sin(phase),bound=lastKind==='bound',carried=lastKind==='carried',stunned=lastKind==='stunned',recover=lastKind==='recovering',struggle=carried?strugglePose(age):null;
       const baseFeet={};for(const side of ['Left','Right'])if(bones[side+'Foot'])baseFeet[side]=group.worldToLocal(bones[side+'Foot'].getWorldPosition(V()));
       if(stunned){
         // All stuns use the same seated-on-floor silhouette. Lower the hips
@@ -106,14 +114,13 @@ export function createCapturePose(group,bones){
         rotateInCharacterSpace(group,bones.Neck,struggle.pitch*.35,0,-struggle.roll*.18,weight);
       }
       const bob=group.userData.character==='girl',tie=group.userData.character==='ponytail';
-      const lean=school?(bob?.155:tie?.086:.060):(bob?.214:tie?.06:.10);
-      const neckTilt=bob?(school?.205:.285):0;
+      const lean=school?0:bob?.214:tie?.06:.10;
+      const neckTilt=!school&&bob?.285:0;
       if(bound){
-        // The bob hair reaches lower than the other original meshes. A small
-        // forward shoulder bend clears the wood without cutting hair or stretching bones.
+        // Keep the school neck in its authored upright pose.
         rotateInCharacterSpace(group,bones.Spine1,lean*.5,0,.012*Math.sin(age*2.3),weight);
         rotateInCharacterSpace(group,bones.Spine2,lean*.5,0,-.008*Math.sin(age*2.3),weight);
-        if(bob)rotateInCharacterSpace(group,bones.Neck,neckTilt,0,0,weight);
+        if(neckTilt)rotateInCharacterSpace(group,bones.Neck,neckTilt,0,0,weight);
       }
       if(recover){
         const settle=1-T.MathUtils.smoothstep(age,.05,.60);
@@ -121,7 +128,7 @@ export function createCapturePose(group,bones){
         rotateInCharacterSpace(group,bones.Spine1,.10*settle,0,.025*settle,weight);
       }
       for(const [side,sign]of [['Left',1],['Right',-1]]){
-        if(carried||bound||help||stunned||recover){
+        if(carried||bound||stunned||recover){
           // Carried wrist targets are relative to each animated shoulder;
           // one reaches up/forward while the other drops, then they exchange.
           // Bound wrists remain behind the back at the post.
@@ -130,8 +137,7 @@ export function createCapturePose(group,bones){
           let target=carried?shoulder.clone().add(V(...offset))
             :bound?V(...grip[side.toLowerCase()])
             :stunned?V(sign*.34,.23,-.14)
-            :recover?V(sign*.28,.72,.08)
-            :V(sign*.15,.94+Math.sin(phase+sign)*.022,.35);
+            :V(sign*.28,.72,.08);
           if((bound||recover)&&age<.52&&entryWrists[side]){
             // Move around the flank before approaching/leaving the post. A
             // direct front-to-back wrist lerp went through the chest.
@@ -160,12 +166,10 @@ export function createCapturePose(group,bones){
       if(bones.Head){
         if(carried)rotateInCharacterSpace(group,bones.Head,struggle.pitch*.65,0,-struggle.roll*.12,weight);
         else if(bound){
-          // Counter the forward lean that clears the post. The hands and
-          // the trunk stay planted while the resting gaze remains level.
-          // The tied ponytail needs extra clearance behind the head.
-          rotateInCharacterSpace(group,bones.Head,tie?(school?.215:.30):-lean-neckTilt-(bob?(school?.15:.215):.025),wave*.035,Math.sin(age*2.3)*.018,weight);
+          const pitch=school?0:tie?.30:-lean-neckTilt-(bob?.215:.025);
+          rotateInCharacterSpace(group,bones.Head,pitch,wave*.035,Math.sin(age*2.3)*.018,weight);
         }
-        else if(help){rotateInCharacterSpace(group,bones.Head,.12,wave*.035,0,weight);}}
+      }
       // Blend the solved local joints across pose changes, including carried → bound.
       // The mixer remains the untouched base; previous IK never feeds back into it.
       // Retain a soft handover at capture. Once suspended, follow the

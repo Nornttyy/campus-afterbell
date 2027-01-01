@@ -1,18 +1,18 @@
 import {CHALK_AXIS,chalkStroke} from './teacher-hand-pose278.js?v=campus-281&rev=317';
 import {createDeskSkinSupport} from './desk-rest189.js?v=campus-281&rev=281';
-import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=441';
+import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=443';
 import {TEACHER_PROPORTIONS} from './teacher-proportions73.js?v=campus-83&rev=372';
 import {createFacialEffects} from './facial-effects64.js?v=campus-300&rev=424';
 import {requireModelBudget} from './model-budget64.js';
-import {createCapturePose} from './capture-poses.js?v=campus-83&rev=441';
+import {createCapturePose} from './capture-poses.js?v=campus-83&rev=443';
 import * as THREE from './vendor/three.module.js';
 import {normalWalkCycleRate,NORMAL_WALK_SPEEDS,TEACHER_RUN_SPEED} from './movement55.js?v=campus-299&rev=429';
 import {cloneCharacter as cloneSkin} from './clone-character57.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-270&rev=270';
-import {createCrawlPose} from './crawl-pose.js?v=campus-334&rev=441';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=441';
-import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-337&rev=441';
-import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-300&rev=406';
+import {createCrawlPose} from './crawl-pose.js?v=campus-334&rev=443';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=443';
+import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-337&rev=443';
+import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-300&rev=443';
 
 export async function loadTeacherModel(){
   const url=new URL('./assets/models/teacher-male300.glb?v=mesh-307',import.meta.url);

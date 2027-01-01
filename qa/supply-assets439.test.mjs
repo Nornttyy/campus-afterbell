@@ -18,11 +18,22 @@ import {heldBroomGeometry,SHAFT_RADIUS} from '../dist/held-tools439.js';
 import {looseItemView} from '../dist/field-fixtures116.js';
 import {GROUND_ITEM_ANCHOR} from '../dist/ground-item-size191.js';
 import {supplyModel,handSupply,flightBody,dartModel,presentSupply} from '../dist/supply-models439.js';
-// Match the wall and pocket module URL so the test exercises one hardware cache.
-import {mountBell,pressBell} from '../dist/bell-hardware439.js?v=campus-439&rev=441';
 import {BELL_FACE} from '../dist/start-bell431.js';
 import {CLIPS,createSupplySound} from '../dist/supply-sound439.js';
 import {SUPPLY_IDS,EXTRA_FOODS} from '../dist/supply-list439.js';
+
+// Follow the shipping imports. A stale hard-coded revision creates a second
+// geometry cache in Node even if all three browser imports match.
+function bellModule(file){
+ const source=new URL('../dist/'+file,import.meta.url);
+ const ref=readFileSync(source,'utf8').match(/from\s*['"](\.\/bell-hardware439\.js\?[^'"]+)['"]/);
+ assert.ok(ref,'missing bell import in '+file);
+ return new URL(ref[1],source).href;
+}
+const hardware=bellModule('supply-models439.js');
+assert.equal(bellModule('classroom.js'),hardware);
+assert.equal(bellModule('bus-room86.js'),hardware);
+const {mountBell,pressBell}=await import(hardware);
 
 const files={...CLASSROOM_PROP_SOURCES};
 delete files.garlic;

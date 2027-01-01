@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
-import {handFrame} from './hand-motion.js?v=campus-337&rev=441';
-import {strugglePose} from './capture-poses.js?v=campus-83&rev=441';
+import {handFrame} from './hand-motion.js?v=campus-337&rev=443';
+import {strugglePose} from './capture-poses.js?v=campus-83&rev=443';
 import {gestureFrame} from './gesture-rules436.js?v=campus-436&rev=438';
 
 const V=(...xyz)=>new T.Vector3(...xyz),Q=()=>new T.Quaternion();

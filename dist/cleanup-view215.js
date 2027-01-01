@@ -1,8 +1,8 @@
-import {heldBroomGeometry} from './held-tools439.js?v=campus-439&rev=441';
+import {heldBroomGeometry} from './held-tools439.js?v=campus-439&rev=443';
 import * as T from './vendor/three.module.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
-import {broomHooks,cleaningBins} from './cleanup215.js?v=campus-337&rev=441';
-import {broomFrame} from './map-activity-pose77.js?v=campus-334&rev=441';
+import {broomHooks,cleaningBins} from './cleanup215.js?v=campus-337&rev=443';
+import {broomFrame} from './map-activity-pose77.js?v=campus-334&rev=443';
 
 // Clone a posed inventory item, sharing its geometry and materials. Measure
 // once, in tray coordinates, before adding it to the moving drawer. The

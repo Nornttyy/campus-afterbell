@@ -3,29 +3,29 @@ import {createSupplySound} from './supply-sound439.js?v=campus-439&rev=441';
 import {SUPPLY_LABELS, isSupply, SUPPLIES} from './supply-list439.js?v=campus-439&rev=441';
 import {createGestureWheel} from './gesture-wheel436.js?v=campus-436&rev=438';
 import {field,text,attribute} from './hud-write337.js?v=campus-337&rev=337';
-import {createWorkshopPicker} from './workshop-pick320.js?v=campus-320&rev=441';
-import {createWorkshopHUD} from './workshop-menu309.js?v=campus-312&rev=441';
+import {createWorkshopPicker} from './workshop-pick320.js?v=campus-320&rev=443';
+import {createWorkshopHUD} from './workshop-menu309.js?v=campus-312&rev=443';
 import {isEnergy,ENERGY_VALUES,ENERGY_LABELS} from './workshop-items309.js?v=campus-309&rev=309';
-import {resolveTeacherAppearance,activeTeacherSnapshot} from './teacher-roster304.js?v=campus-337&rev=441';
+import {resolveTeacherAppearance,activeTeacherSnapshot} from './teacher-roster304.js?v=campus-337&rev=443';
 import {COMPUTER_GAMES,computerControls} from './computer-rules55.js?v=campus-287&rev=390';
-import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-334&rev=441';
-import {campusFloor} from './classroom-layout.js?v=campus-334&rev=441';
-import {inElevator} from './elevator-session.js?v=campus-334&rev=441';
-import {createLiftSelection} from './lift-selection351.js?v=campus-351&rev=441';
+import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-334&rev=443';
+import {campusFloor} from './classroom-layout.js?v=campus-334&rev=443';
+import {inElevator} from './elevator-session.js?v=campus-334&rev=443';
+import {createLiftSelection} from './lift-selection351.js?v=campus-351&rev=443';
 import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-299&rev=424';
 import {dishLabels} from './hotpot-food94.js?v=campus-94&rev=206';
 import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus-271&rev=271';
 import {readControls,actionForCode,keyLabel,gestureKey} from './control-settings64.js?v=campus-249&rev=436';
-import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=441';
-import {interactionIntent,isCloseIntent} from './interaction-intent54.js?v=campus-334&rev=441';
-import {createSessionUI} from './session-ui.js?v=campus-334&rev=441';
+import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=443';
+import {interactionIntent,isCloseIntent} from './interaction-intent54.js?v=campus-334&rev=443';
+import {createSessionUI} from './session-ui.js?v=campus-334&rev=443';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createVisionEffects} from './vision-effects.js?v=campus-111&rev=337';
 
-import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-334&rev=441';
+import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-334&rev=443';
 import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
-import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-334&rev=441';
+import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-334&rev=443';
 const liftKey=target=>target?.kind==='lift'||target?.kind==='lift-confirm';
 const liftFloorLabel=map=>floorLabel(campusFloor(map))+' 层';
 function liftPrompt(s,target){
@@ -511,7 +511,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     let side=touch.side+(keys.has('right')?1:0)-(keys.has('left')?1:0),forward=touch.forward+(keys.has('forward')?1:0)-(keys.has('back')?1:0);if(computerStation!=null||session.computer||session.modal||resultDialog.open||round.paused)side=forward=0;const len=Math.hypot(side,forward)||1;side/=len;forward/=len;
     round.setMovement(Math.sin(yaw)*forward-Math.cos(yaw)*side,Math.cos(yaw)*forward+Math.sin(yaw)*side);if(!keys.has('crawl'))waitForCrawlRelease=false;
     if(flight){
-      const lift=(touchUp||keys.has('jump')?1:0)-(touchDown||keys.has('crawl')||keys.has('lowerDrone')?1:0);
+      const lift=(touchUp||keys.has('jump')?1:0)-(touchDown||keys.has('lowerDrone')?1:0);
       const op=round.paused||session.modal?'level':lift>0?'up':lift<0?'down':'level';
       if(lastLift!==op){lastLift=op;round.controlSupply(op);}
       return;
@@ -735,11 +735,10 @@ if((s.stage==='gathering'?s.lobbyRole||s.role:s.role)==='teacher'&&controls.keys
   pauseDialog.addEventListener('cancel',e=>{e.preventDefault();pause(false);});resultDialog.addEventListener('cancel',e=>{e.preventDefault();exit();});
   document.addEventListener('keydown',e=>{
     if(!active||picker?.open||pauseDialog.open||resultDialog.open||session.modal||document.querySelector('#settings-dialog')?.open)return;
-    // Ctrl descends only during a flight. Keep the crawl key as an
-    // alternative for browsers that reserve Ctrl + movement shortcuts.
-    const action=actionForCode(e.code,controls)||(inFlight()&&/^Control(Left|Right)$/.test(e.code)?'lowerDrone':null);
+    // Both physical Shift keys descend, independent of crawl bindings.
+    const action=inFlight()&&/^Shift(Left|Right)$/.test(e.code)?'lowerDrone':actionForCode(e.code,controls);
     if(wheel.key(e,action)){e.preventDefault();return;}
-    if(e.code===gestureKey(controls.keys,workshopActive)&&!session.computer&&computerStation==null){
+    if(action!=='lowerDrone'&&e.code===gestureKey(controls.keys,workshopActive)&&!session.computer&&computerStation==null){
       e.preventDefault();if(!e.repeat)openGestures(e.code);return;
     }
     if(workshopActive&&!session.computer&&computerStation==null){

@@ -92,6 +92,53 @@ test('flying does not move the pilot, respects walls and stops automatically aft
  assert.ok(!p._piloting&&r.setMovement(0,-1));
 });
 
+test('flight accelerates, coasts in world space, turns and settles independently of frame rate',()=>{
+ const fly=fps=>{
+  const r=solo(),p=r.player;assert.ok(launchDrone(r,p));
+  const d=r.flights.get(p.id),x=d.x,z=d.z;
+  const step=s=>{for(let i=0;i<Math.round(s*fps);i++)advanceDrones(r,1/fps);};
+  assert.ok(steerDrone(r,p,'move',1,0));
+  step(.1);assert.ok(d.vx>0&&d.vx<1.6&&d.bank>.05);
+  step(.3);assert.ok(d.vx>2&&d.vx<=2.5);
+  assert.ok(d.bodyYaw<Math.PI-.1&&d.bodyYaw>Math.PI-.33);
+  const turn=[d.x-x,d.vx,d.bodyYaw,d.bank];
+  assert.ok(steerDrone(r,p,'move',0,0));
+  assert.ok(steerDrone(r,p,'look',-Math.PI+.015,0));
+  const previous=d.bodyYaw;
+  step(.1);assert.ok(d.vx>0&&d.vx<turn[1]&&d.bank>0&&d.bank<turn[3]);
+  assert.ok(Math.cos(d.bodyYaw-previous)>.96,'yaw takes the short arc');
+  assert.equal(flightSnapshot(r,p).flight.moving,true);
+  assert.ok(steerDrone(r,p,'look',.68,.31));
+  step(1.2);assert.ok(d.x-x>turn[0]+.20&&d.x-x<turn[0]+.355);
+  assert.equal(d.z,z);assert.equal(flightSnapshot(r,p).flight.moving,false);
+  assert.ok(Math.abs(d.bodyYaw-.68)<.001&&!d.bank&&!d.lean);
+  return [...turn,d.x-x];
+ };
+ const fine=fly(120);
+ for(const fps of [10,20,30,60]){
+  const sample=fly(fps);
+  assert.ok(sample.every((v,i)=>Math.abs(v-fine[i])<.001),'unstable turn or braking distance at '+fps);
+ }
+});
+
+test('diagonal speed is limited, thrust can reverse and the ceiling stops only vertical motion',()=>{
+ const r=solo(),p=r.player;assert.ok(launchDrone(r,p));
+ const d=r.flights.get(p.id);
+ steerDrone(r,p,'move',1,-1);r.controlSupply('up');
+ advanceDrones(r,.34);
+ assert.ok(Math.hypot(d.vx,d.vz)<=2.5&&d.vx>1&&d.vz< -1);
+ assert.ok(d.vy>1&&d.vy<=1.5&&d.bank>0&&d.lean>0);
+ steerDrone(r,p,'move',-1,0);advanceDrones(r,.025);
+ assert.ok(d.vx>0&&d.bank>0,'no instant flip on reversal');
+ advanceDrones(r,.27);assert.ok(d.vx<0&&d.bank<0);
+ steerDrone(r,p,'move',0,0);advanceDrones(r,3);
+ const top=d.y;assert.equal(d.vy,0);
+ steerDrone(r,p,'move',1,0);advanceDrones(r,.22);
+ assert.ok(d.vx>1&&d.y===top&&d.vy===0,'slide along ceiling');
+ r.controlSupply('down');advanceDrones(r,.15);
+ assert.ok(d.y<top&&d.vy<0&&d.vy>=-1.5);
+});
+
 test('drone rescue needs a continuous nearby hold, cancels on range loss, and operates an actual door',()=>{
  const r=solo(),p=r.player,s=r.students.find(a=>a!==p);r._team.add(s.id);
  assert.ok(launchDrone(r,p));const d=r.flights.get(p.id);
@@ -121,6 +168,13 @@ test('a peer can steer only their own drone and cannot move its pilot or see ano
  assert.ok(room.command(a,'controlSupply',['up']));assert.ok(room.command(a,'setMovement',[0,-1]));
  tick(room,.22);const moving=room.snapshot(a);assert.ok(moving.flight.y>mine.flight.y);
  assert.equal(moving.player.z,mine.player.z);assert.equal(r.flights.size,1);
+ assert.ok(moving.flight.lean>.05);
+ assert.ok(room.command(a,'setMovement',[1,0]));tick(room,.22);
+ const bank=room.snapshot(a).flight;assert.ok(bank.bank>.05);
+ for(const observer of [b,host]){
+  const seen=room.snapshot(observer).flights[0];
+  for(const key of ['x','y','z','bodyYaw','bank','lean'])assert.equal(seen[key],bank[key]);
+ }
  assert.ok(room.command(a,'controlSupply',['level']));
  room.disconnect(a);assert.equal(r.flights.size,0);assert.equal(p._piloting,undefined);
  assert.equal(room.snapshot(b).flights,undefined);
