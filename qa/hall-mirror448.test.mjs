@@ -19,7 +19,8 @@ function build(t,coach=false){
 test('6F: sink, framed flush reminder and valve are on the solid pier before the long exterior window',t=>{
  const {get,room}=build(t);
  assert.ok(!get('washroom-hall-mirror')&&!get('washroom-mirror-frame')&&!get('washroom-mirror-rail'));
- assert.ok(!room.mirror&&!room.solids.some(o=>o.id?.includes('mirror')));
+ assert.ok(room.mirror&&get('washstand-mirror'));
+ assert.equal(room.solids.filter(o=>o.id?.includes('mirror')).length,1);
  const wash=get('corridor-washstand'),notice=bounds(get('washroom-flush-notice')),shower=bounds(get('washroom-shower'));
  assert.equal(wash.position.x,HALL_BASIN.maxX);assert.equal(wash.position.z,centre);
  assert.ok(HALL_BASIN.maxZ<notice.min.z&&notice.max.z<shower.min.z&&shower.max.z<HALL_WINDOW.start);
@@ -65,6 +66,7 @@ test('6F: the tap and overhead spray head connect to the pipe, only the lower fi
 
 test('the coach stalls never import the washroom corridor, and the hall sheet is released once',t=>{
  const {get,room}=build(t),coach=build(t,true);
+ assert.ok(!coach.room.mirror&&!coach.get('washstand-mirror'));
  assert.ok(!coach.get('corridor-washstand')&&!coach.get('washroom-shower')&&!coach.get('washroom-hall-men'));
  assert.ok(!BUS_RESTROOM.solids.some(v=>v.id?.startsWith('washroom-')||v.id==='washstand'));
  let freed=0;

@@ -34,7 +34,7 @@ test('late joins, local mute, restoring the march and the shared beat follow the
  const a=fixture(),b=fixture();
  for(const f of [a,b]){
   f.ui.update({...state(),stage:'gathering'});assert.equal(f.audio.src,undefined);
-  f.ui.update({...state(),stage:'seating',fieldMarchAt:3});assert.equal(f.audio.paused,false);assert.equal(f.audio.volume,.38);
+  f.ui.update({...state(),stage:'seating',fieldMarchAt:3});assert.equal(f.audio.paused,false);assert.equal(f.audio.volume,.23);
   const march=f.audio.src;assert.ok(new URL(march).pathname.endsWith('/field-march.m4a'));assert.equal(f.audio.currentTime,16);
   f.ui.update({...state(null,36),fieldMarchAt:3});assert.equal(f.audio.src,march);assert.equal(f.audio.currentTime,33);
   f.ui.update(state(station,19));assert.ok(new URL(f.audio.src).pathname.endsWith(station.track+'.m4a'));assert.equal(f.audio.currentTime,9);
@@ -73,7 +73,7 @@ test('all maps directly play the complete broadcast catalogue on a fresh client'
    const src=new URL(f.audio.src);
    assert.ok(src.pathname.endsWith('/assets/audio/'+song.id+'.m4a'));
    assert.equal(f.audio.paused,false);
-   assert.equal(f.audio.volume,.38*(song.gain??1));
+   assert.equal(f.audio.volume,.25*(song.gain??1));
    assert.equal(f.audio.loop,true);
   }
   f.ui.dispose();

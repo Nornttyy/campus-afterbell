@@ -61,6 +61,18 @@ function cabinetBox(s,part,x1,x2,z1,z2,y1,y2){
 }
 // The porcelain projects from the locker wall into the 6F corridor only.
 export const HALL_BASIN=Object.freeze(volume('washstand',11.72,12.44,-7.14,-6.06,.025,1.21));
+// One narrow floor mirror fits the gap beside the basin, clear of the
+// notice. The top leans towards the wall. Dimensions are local to this map.
+const tilt=6*Math.PI/180,mirrorHeight=2.32,mirrorWidth=.438,rim=.023;
+export const WASHSTAND_MIRROR=Object.freeze({
+ x:HALL_BASIN.maxX-.061-Math.sin(tilt)*mirrorHeight/2,
+ y:.057+Math.cos(tilt)*mirrorHeight/2,z:HALL_BASIN.maxZ+.255,
+ width:mirrorWidth,height:mirrorHeight,tilt,rim
+});
+const {x:mx,y:my,z:mz}=WASHSTAND_MIRROR;
+const mirrorFootprint=Object.freeze(volume('washstand-mirror',
+ mx-(mirrorHeight/2+rim)*Math.sin(tilt)-.036,HALL_BASIN.maxX,
+ mz-mirrorWidth/2-rim,mz+mirrorWidth/2+rim,0,my+(mirrorHeight/2+rim)*Math.cos(tilt)+.005));
 export const SHOWER_OFFSET=3.10;
 const showerZ=(HALL_BASIN.minZ+HALL_BASIN.maxZ)/2+SHOWER_OFFSET;
 const waterPart=(part,depth,width,lo,hi,offset=0)=>Object.freeze(volume('washroom-shower-'+part,
@@ -82,7 +94,7 @@ export function buildPlan(pattern,positions,columns=8,firstId=0){
  });
  const c=cabinetFor(stalls[0]),half=c.width/2,depth=c.depth/2,inner=half-c.shelfThickness;
  const coach=c===coachCabinet,front=c.track.shelfFront;
- if(!coach)fixed.push(HALL_BASIN,showerPipe,showerValve);
+ if(!coach)fixed.push(HALL_BASIN,mirrorFootprint,showerPipe,showerValve);
  const solids=Object.freeze([...fixed,...(coach?[]:showerOverhead),...stalls.flatMap(s=>[
   cabinetBox(s,'back',-half,half,coach?-.174:-depth,coach?-.146:-depth+c.shelfThickness,0,c.height),
   cabinetBox(s,'left',-half,-inner,-depth,depth,0,c.height),cabinetBox(s,'right',inner,half,-depth,depth,0,c.height),
