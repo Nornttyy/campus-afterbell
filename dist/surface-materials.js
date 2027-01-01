@@ -1,3 +1,4 @@
+import {streamedMap} from './streamed-map456.js?v=campus-456&rev=456';
 import * as T from './vendor/three.module.js';
 
 const root='./assets/materials/';
@@ -14,9 +15,15 @@ export async function loadCampusSurfaces(files=CAMPUS_SURFACE_SOURCES,{corridorE
   const entryBoard=corridorEntry&&key==='board';
   const source=entryBoard?root+'classroom-board-print259.webp':file;
   let map;
-  try{map=await loader.loadAsync(new URL(source,import.meta.url).href);}
-  catch(error){if(!entryBoard)throw error;map=await loader.loadAsync(new URL(file,import.meta.url).href);}
-  if(entryBoard)map.userData.fullGrain=new URL(file,import.meta.url).href;
+  try{
+   map=await loader.loadAsync(new URL(source,import.meta.url).href);
+   if(entryBoard)map.userData.fullGrain=new URL(file,import.meta.url).href;
+  }
+  catch{
+   // One missing surface must not discard the other rooms' full textures.
+   if(entryBoard)map=await loader.loadAsync(new URL(file,import.meta.url).href).catch(()=>null);
+   if(!map)map=streamedMap(key);
+  }
   map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=key.startsWith('book')?T.ClampToEdgeWrapping:['wall','board'].includes(key)?T.MirroredRepeatWrapping:T.RepeatWrapping;
   map.anisotropy=4;return[key,map];
  }));

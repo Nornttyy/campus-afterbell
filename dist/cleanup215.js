@@ -1,4 +1,4 @@
-import {HALL} from './campus-ends.js?v=campus-101&rev=449';
+import {HALL,endBounds,officePlan} from './campus-ends.js?v=campus-101&rev=449';
 import {cleaningReward,cleaningFoodStart,refillRoll} from './supply-list439.js?v=campus-439&rev=454';
 import {GROUND_ITEM_ANCHOR} from './ground-item-size191.js?v=campus-274&rev=274';
 // Board 01, 01:30 and 03:20–03:25. Two hooks under each bank of windows.
@@ -21,14 +21,16 @@ export const cautionSigns=Object.freeze([
 export const cleanupRules=Object.freeze({sweepSeconds:5,binSeconds:2,binCooldown:22,litterRespawn:45,scorePerBag:0});
 // The item location decides availability, even when reached through a door.
 // Normal food and classroom stations keep their existing rules.
-function hallClosed(stage,point){
- return stage!=='class'&&point.x>=HALL.minX&&point.x<=HALL.maxX&&point.z>=HALL.minZ&&point.z<=HALL.maxZ;
+const office=endBounds(officePlan);
+const inside=(area,p)=>p.x>=area.minX&&p.x<=area.maxX&&p.z>=area.minZ&&p.z<=area.maxZ;
+function cleaningAreaClosed(state,point){
+ return state.stage!=='class'&&(inside(HALL,point)||state.map==='cleanup'&&inside(office,point));
 }
 // The contextual prompt and the persistent controls must agree. A packet
 // reached through a doorway can still be on the classroom side.
 export function showBroomUse(state,target){
  const p=state.player;
- if(!state.cleanup||p.broomHook==null||!hallClosed(state.stage,p))return true;
+ if(!state.cleanup||p.broomHook==null||!cleaningAreaClosed(state,p))return true;
  if(state.drawer?.drawnSlot!=null||p.burpReadyLeft>0||p.captivity==='bound')return true;
  const item=target?.litter&&state.groundItems?.find(i=>i.id===target.id);
  return !!item&&!lockedWaste(state,item);
@@ -36,10 +38,10 @@ export function showBroomUse(state,target){
 export function lockedWaste(state,item){
  // The washroom can also leave loose wrappers on the school corridor.
  // The coach has its own decks at overlapping world coordinates.
- return item?.action==='foodWaste'&&state.map!=='bus'&&hallClosed(state.stage,item);
+ return item?.action==='foodWaste'&&state.map!=='bus'&&cleaningAreaClosed(state,item);
 }
 export function lockedBin(state,index){
- return !cleaningBins[index]||hallClosed(state.stage,cleaningBins[index]);
+ return !cleaningBins[index]||cleaningAreaClosed(state,cleaningBins[index]);
 }
 const wrappers=['snack','chips','noodles'];
 function floorItem(round,point,action,dish,yaw=round._random()*Math.PI*2){
@@ -47,8 +49,8 @@ function floorItem(round,point,action,dish,yaw=round._random()*Math.PI*2){
  const item={id,action,dish,x:point.x,z:point.z,y:GROUND_ITEM_ANCHOR,yaw,spinX:0,spinZ:0,settled:true,map:'cleanup'};
  round.groundItems.set(id,item);return item;
 }
-function placeLitter(round,site,yaw){
- const item=floorItem(round,site,'foodWaste',site.dish,yaw);
+function placeLitter(round,site,yaw,point=site){
+ const item=floorItem(round,point,'foodWaste',site.dish,yaw);
  item.litterSite=site;site.next=Infinity;return item;
 }
 export function createCleanup(round){
@@ -66,7 +68,14 @@ export function createCleanup(round){
  const scatter=[
   [-1.87,5.07],[-1.53,1.48],[-1.93,-2.86],[2.46,4.20],[2.12,.17],[2.37,-4.49],
   [-3.33,-6.72],[4.31,-6.31],
-  [10.83,8.91],[9.78,3.31],[11.55,-1.43],[9.85,-6.14]
+  [10.83,8.91],[9.78,3.31],[11.55,-1.43],[9.85,-6.14],
+  // Append so earlier packets retain their IDs, positions, wrappers and yaw.
+  // Cross aisles, outer desk ends and the board-side walk.
+  [-4.56,4.51],[3.41,2.06],[4.32,-.50],[-.36,-3.32],[6.25,-4.15],[-.73,-7.55],
+  // Corridor, outside classroom and office door sweeps.
+  [11.44,5.64],[8.84,.12],[10.10,-3.46],[9.04,-10.59],
+  // Staffroom, on the approach sides of the desks and beside the shelves.
+  [8.78,-15.09],[10.85,-15.92],[11.54,-18.10],[12.66,-16.80],[12.93,-14.28],[15.52,-13.43]
  ];
  // Give the extra scatter its own seed so it cannot reroll the original
  // wrappers, first tool find, or the classmates' opening decisions.
@@ -93,12 +102,44 @@ export function removeLitter(round,item){
  clearAttempts(round,'sweep-'+item.id);
  item.litterSite.next=round._sessionElapsed+(round.tuning?.litterRespawn??cleanupRules.litterRespawn);
 }
+// Sweeping leaves the prize where the old wrapper was. Never move it, and
+// always search from the original site so repeated refills cannot drift.
+const directions=[[1,0],[-1,0],[0,1],[0,-1]];
+const diagonals=directions.map(([x,z])=>[(x+z)*Math.SQRT1_2,(x-z)*Math.SQRT1_2]);
+const alternatives=[...directions,...diagonals];
+function refillSpot(round,site){
+ function free(point){
+  for(const item of round.groundItems.values()){
+   if(Math.hypot(point.x-item.x,point.z-item.z)<.52)return false;
+  }
+  return true;
+ }
+ function reachable(point){
+  if(round._blocked(point.x,point.z,.22))return false;
+  return directions.some(([x,z])=>{
+   const from={x:point.x+x*.82,z:point.z+z*.82};
+   return !round._blocked(from.x,from.z,.20)&&round._clearWallSegment(from,point);
+  });
+ }
+ if(free(site)&&reachable(site))return site;
+ const area=inside(office,site)?office:inside(HALL,site)?HALL:null;
+ for(const radius of [.61,.96]){
+  for(const [dx,dz] of alternatives){
+   const point={x:site.x+radius*dx,z:site.z+radius*dz};
+   if(area ? !inside(area,point) : point.x>=HALL.minX)continue;
+   if(!free(point)||!round._clearWallSegment(site,point))continue;
+   if(round.cleanup.sites.some(other=>other!==site&&Math.hypot(other.x-point.x,other.z-point.z)<.53))continue;
+   if(reachable(point))return point;
+  }
+ }
+}
 export function restockLitter(round){
  for(const site of round.cleanup.sites){
   if(site.next>round._sessionElapsed)continue;
-  // A discovery belongs to the floor until someone actually picks it up.
-  if([...round.groundItems.values()].some(i=>Math.hypot(i.x-site.x,i.z-site.z)<.36)){site.next=round._sessionElapsed+1;continue;}
-  placeLitter(round,site);
+  const point=refillSpot(round,site);
+  if(!point){site.next=round._sessionElapsed+1;continue;}
+  site.dish=wrappers[(wrappers.indexOf(site.dish)+1)%wrappers.length];
+  placeLitter(round,site,undefined,point);
  }
 }
 const fixtureReach=2.55;
@@ -181,7 +222,7 @@ function binFind(round,bin,reward){
 }
 export function finishCleaning(round,p,id,point){
  const bin=id.startsWith('bin-');
- if(hallClosed(round.stage,point))return;
+ if(cleaningAreaClosed(round,point))return;
  if(bin){clearAttempts(round,id);round.cleanup.bins[Number(id.slice(4))]=round._sessionElapsed;}
  else{if(!round.groundItems.delete(point.id))return;removeLitter(round,point);round.cleanup.cleaned++;}
  const points=round.tuning?.scorePerBag??cleanupRules.scorePerBag;

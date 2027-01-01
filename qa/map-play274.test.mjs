@@ -175,9 +175,15 @@ test('a short respawn interval cannot bury an unclaimed find',()=>{
  r.groundItems.delete(i.id);
  r.groundItems.set(i.id,{id:i.id,action:'chips',x:i.x,y:i.y,z:i.z});
  site.next=0;restockLitter(r);
- assert.equal([...r.groundItems.values()].filter(v=>v.litterSite===site).length,0);
+ // The site may now refill beside the prize. It must never cover
+ // the prize, or issue a second wrapper once the prize is claimed.
+ const packets=()=>[...r.groundItems.values()].filter(v=>v.litterSite===site);
+ assert.equal(packets().length,1);
+ const [replacement]=packets();
+ assert.ok(Math.hypot(replacement.x-i.x,replacement.z-i.z)>=.52);
+ assert.equal(r.groundItems.get(i.id).action,'chips');
  r.groundItems.delete(i.id);r._sessionElapsed+=1.01;restockLitter(r);
- assert.equal([...r.groundItems.values()].filter(v=>v.litterSite===site).length,1);
+ assert.deepEqual(packets(),[replacement]);
 });
 test('bin lid starts with the search, cancels and shares cooldown with both clients',()=>{
  const room=new CampusRoom({code:'bin274',map:'cleanup',seed:73});

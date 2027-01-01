@@ -41,51 +41,79 @@ export function createDartPowder(scene){
   cloud.onBeforeRender=renderer=>{material.uniforms.screenH.value=renderer.getDrawingBufferSize(size).y;};
   scene.add(cloud);
  }
- function spawn(x,y,z,burst,soup=false,age=0){
-  const a=random()*Math.PI*2,speed=(soup?1.36:burst?.94:.48)*(.28+random()*.72),t=random(),soft=!soup&&random()<.23;
+ function spawn(x,y,z,burst,soup=false,age=0,poured=false){
+  const a=random()*Math.PI*2,speed=(soup?(poured?.72:1.16):burst?.94:.48)*(.28+random()*.72),t=random(),soft=!soup&&random()<.23;
   const g={
-   x,y,z,vx:Math.sin(a)*speed,vz:Math.cos(a)*speed,vy:soup?.72+random()*1.26:(random()-.28)*speed,
+   x,y,z,vx:Math.sin(a)*speed,vz:Math.cos(a)*speed,vy:soup?.85+random()*(poured?.74:1.24):(random()-.28)*speed,
    age,life:soup?.29+random()*.10:(burst?.25:.17)+random()*.15,
    size:soup?.024+random()*.051:soft?.026+random()*.040:.007+random()*.012,soft,soup,
    r:soup?1.:.035+.43*t,g:soup?.28+t*.43:.58+.42*t,b:soup?.045:.045+.16*t
   };
   if(grains.length<limit)grains.push(g);else grains[serial++%limit]=g;
  }
+ // Events and interpolated snapshots may be offset by several frames.
+ // Keep a short history even when the latest snapshot contains no darts.
+ // Sampling carries the unused part of the last interval across frames.
+ const spacing=.034;
+ function trail(a,b){
+  const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,len=Math.hypot(dx,dy,dz);
+  if(len<.00001)return;
+  const skip=Math.max(0,Math.ceil((len-a.next)/spacing)-145);
+  let s=a.next+skip*spacing;
+  for(;s<len;s+=spacing){
+   const u=s/len;
+   spawn(a.x+dx*u,a.y+dy*u,a.z+dz*u,false,false,(len-s)/26);
+  }
+  a.next=s-len;
+ }
+ function remember(id,point,shot){
+  const t={x:point.x,y:point.y,z:point.z,next:0,age:0,hit:false,
+   first:shot?null:{x:point.x,y:point.y,z:point.z}};
+  tracks.set(id,t);return t;
+ }
  function trace(id,to){
   const a=tracks.get(id);
-  if(!a){tracks.set(id,{x:to.x,y:to.y,z:to.z});return;}
-  const dx=to.x-a.x,dy=to.y-a.y,dz=to.z-a.z,len=Math.hypot(dx,dy,dz);
-  if(len<.00001)return;
-  // A whole short flight can fall between two network snapshots.
-  const n=Math.min(145,Math.ceil(len/.034));
-  for(let i=0;i<n;i++){
-   const u=1-(i+random())*.034/len;
-   if(u<0)break;
-   spawn(a.x+dx*u,a.y+dy*u,a.z+dz*u,false,false,(1-u)*len/26);
+  if(!a)return remember(id,to,false);
+  if(!a.hit){
+   trail(a,to);
+   a.x=to.x;a.y=to.y;a.z=to.z;a.age=0;
   }
-  a.x=to.x;a.y=to.y;a.z=to.z;
+  return a;
  }
  function emit(e){
   if(!e||![e.x,e.y,e.z].every(Number.isFinite))return;
-  if(e.type==='dart-shot'){tracks.set(e.dartId,{x:e.x,y:e.y,z:e.z});return;}
+  const t=tracks.get(e.dartId);
+  if(e.type==='dart-shot'){
+   if(!t)remember(e.dartId,e,true);
+   else if(t.first){
+    // The first snapshot arrived before the shot event. Fill the
+    // missing prefix once, without pulling the live trail backwards.
+    trail({x:e.x,y:e.y,z:e.z,next:0},t.first);t.first=null;
+   }
+   return;
+  }
   const splash=e.type==='hotpot-splash';
-  if(!splash&&e.type!=='dart-hit')return;
-  if(!splash){trace(e.dartId,e);tracks.delete(e.dartId);}
-  for(let i=0;i<(splash?21:46);i++)spawn(e.x,e.y,e.z,true,splash);
+  if(!splash){
+   if(e.type!=='dart-hit'||t?.hit)return;
+   trace(e.dartId,e).hit=true;
+  }
+  const count=splash?(e.poured?11:21):46;
+  for(let i=0;i<count;i++)spawn(e.x,e.y,e.z,true,splash,0,e.poured);
  }
  function clear(){tracks.clear();grains.length=0;if(cloud)cloud.visible=false;}
  function update(state,dt){
   if(!state||state.status!=='playing'){clear();return;}
+  const step=state.paused?0:Math.min(.08,Math.max(0,dt||0));
   for(const dart of state.darts||[])trace(dart.id,dart);
-  for(const id of tracks.keys())if(!state.darts?.some(d=>d.id===id))tracks.delete(id);
+  for(const [id,t] of tracks)if((t.age+=step)>.52)tracks.delete(id);
   if(!grains.length)return;
   if(!cloud)init();
-  const step=state.paused?0:Math.min(.08,Math.max(0,dt||0));
   let n=0;
   for(const g of grains){
    g.age+=step;
    const a=g.age/g.life;if(a>=1)continue;
    const t=g.age;
+   if(g.soup&&g.vy<4.905*t)continue;
    position.setXYZ(n,g.x+g.vx*t,g.y+g.vy*t-(g.soup?4.905:1.09)*t*t,g.z+g.vz*t);
    tint.setXYZ(n,g.r,g.g,g.b);
    style.setXY(n,g.size*(g.soft?1+a*.58:1-a*.65),(g.soft?.17:.92)*(1-a*a));

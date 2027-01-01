@@ -1,8 +1,8 @@
 import * as THREE from './vendor/three.module.js';
-import {createCameraFixtures} from './camera-trap-view271.js?v=campus-334&rev=454';
-import {createSmokeEffects} from './smoke-effects.js?v=campus-294&rev=454';
+import {createCameraFixtures} from './camera-trap-view271.js?v=campus-334&rev=456';
+import {createSmokeEffects} from './smoke-effects.js?v=campus-294&rev=456';
 
-export function createSurveillanceView(scene,renderer,{beforeRender=null,glassInView=null,layout=null}={}){
+export function createSurveillanceView(scene,renderer,{beforeRender=null,glassInView=null,layout=null,torch=null}={}){
  const fixtures=createCameraFixtures(scene,layout);
  const width=384,height=216,target=new THREE.WebGLRenderTarget(width,height,{depthBuffer:false}),linear=new THREE.WebGLRenderTarget(width,height,{type:THREE.HalfFloatType,depthBuffer:true}),camera=new THREE.PerspectiveCamera(79,width/height,.1,55),pixels=new Uint8Array(width*height*4),view=document.createElement('aside');
  const monitorSmoke=createSmokeEffects(renderer,{width,height,samples:0,glassInView}),frustum=new THREE.Frustum(),projectionView=new THREE.Matrix4(),outputScene=new THREE.Scene(),outputCamera=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
@@ -39,7 +39,7 @@ export function createSurveillanceView(scene,renderer,{beforeRender=null,glassIn
    cleanup=beforeRender?.();m.device.visible=false;m.cone.visible=false;renderer.xr.enabled=false;renderer.autoClear=true;
    // setRenderTarget applies its own physical viewport and scissor. Calling
    // setViewport here would multiply 384×216 by the main renderer's DPR.
-   monitorSmoke.update(state.smokes||[]);renderer.setRenderTarget(linear);monitorSmoke.render(scene,camera,'low',fixtures.beams);
+   monitorSmoke.update(state.smokes||[],state,torch?.(),layout?.());renderer.setRenderTarget(linear);monitorSmoke.render(scene,camera,'low',fixtures.beams);
    outputMaterial.uniforms.exposure.value=renderer.toneMappingExposure??1;renderer.setRenderTarget(target);renderer.render(outputScene,outputCamera);renderer.readRenderTargetPixels(target,0,0,width,height,pixels);
    for(let y=0;y<height;y++)image.data.set(pixels.subarray((height-1-y)*width*4,(height-y)*width*4),y*width*4);
    context.putImageData(image,0,0);label.textContent=('监控 '+(fixtures.records.indexOf(m)+1))+'   Q 关闭';

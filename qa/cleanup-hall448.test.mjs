@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import {createSoloRound} from '../dist/solo-round.js';
 import {CampusRoom} from '../dist/room-simulation.js';
 import {CLASS_START_TIMING} from '../dist/classroom-rules.js';
-import {CORRIDOR,actorEyePosition} from '../dist/classroom-layout.js';
+import {CORRIDOR,OFFICE,actorEyePosition} from '../dist/classroom-layout.js';
 import {interactionIntent} from '../dist/interaction-intent54.js';
 import {lockedWaste,broomHooks,cleaningBins,restockLitter,showBroomUse} from '../dist/cleanup215.js';
 import {canPick,spawnLoose} from '../dist/field-items116.js';
 
-const hall=i=>i.x>=CORRIDOR.minX;
+const hall=i=>i.x>=CORRIDOR.minX&&i.z>=CORRIDOR.minZ&&i.z<=CORRIDOR.maxZ;
+const office=i=>i.x>=OFFICE.minX&&i.x<=OFFICE.maxX&&i.z>=OFFICE.minZ&&i.z<=OFFICE.maxZ;
 const bin=cleaningBins.find(hall),binId='bin-'+cleaningBins.indexOf(bin);
 const target=item=>item===bin?{kind:'clean-bin',id:binId}:{kind:'ground-item',id:item.id,action:item.action,litter:true};
 function aim(p,item,dx=0,dz=-.9){
@@ -21,12 +22,14 @@ function solo(seed=73){
  return r;
 }
 
-test('11F: 28 interior packets and six corridor packets fit the floor and have a clear approach',()=>{
+test('11F: 34 classroom, ten corridor and six office packets fit the floor and have a clear approach',()=>{
  const locations=new Set();
  for(const seed of [0,1,73,106,929,7357,88317,0xFFFFFFFF]){
   const r=solo(seed),sites=r.cleanup.sites;
-  assert.equal(sites.length,34);
-  assert.equal(sites.filter(hall).length,6);
+  assert.equal(sites.length,50);
+  assert.equal(sites.filter(hall).length,10);
+  assert.equal(sites.filter(office).length,6);
+  assert.equal(sites.filter(p=>p.x<CORRIDOR.minX).length,34);
   assert.equal(r.groundItems.size,sites.length);
   assert.deepEqual([...r.groundItems.values()],[...solo(seed).groundItems.values()]);
   locations.add(sites.at(-1).z);
@@ -43,11 +46,11 @@ test('11F: 28 interior packets and six corridor packets fit the floor and have a
 });
 
 test('11F: lobby and countdown reject E, broom and bin requests until the first class tick',()=>{
- const r=solo(),p=r.player,hallItems=[...r.groundItems.values()].filter(hall);
+ const r=solo(),p=r.player,outside=[...r.groundItems.values()].filter(i=>hall(i)||office(i));
  const pickup=i=>interactionIntent(r.snapshot(),target(i),'E');
  function locked(){
   p.broomHook=0;
-  for(const i of hallItems){
+  for(const i of outside){
    aim(p,i);
    assert.equal(pickup(i),null);
    assert.equal(canPick(r,p,i),false);
@@ -59,7 +62,7 @@ test('11F: lobby and countdown reject E, broom and bin requests until the first 
   assert.equal(pickup(bin),null);
   assert.equal(r.setFixtureUse(binId),false);
   assert.equal(r.snapshot().fixtureUse,null);
-  assert.equal(r.groundItems.size,34);
+  assert.equal(r.groundItems.size,50);
   assert.equal(r.cleanup.cleaned,0);
   assert.ok(r.cleanup.bins.every(time=>time==null));
   p.broomHook=null;
@@ -75,7 +78,7 @@ test('11F: lobby and countdown reject E, broom and bin requests until the first 
  aim(p,bin,-.91,0);assert.equal(pickup(bin).method,'setFixtureUse');
  assert.ok(r.setFixtureUse(binId));r.step(.3);assert.ok(r.snapshot().cleanup.searching[1]);
  assert.ok(r.setFixtureUse(null));
- const i=hallItems[0];
+ const i=outside[0];
  aim(p,i);p.broomHook=0;
  assert.equal(pickup(i).method,'takeGroundItem');
  assert.ok(r.setFixtureUse('sweep-'+i.id));

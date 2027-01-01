@@ -13,6 +13,9 @@ test('a playground preview releases its GPU storage before the full poster uploa
   if(doc===undefined)delete globalThis.document;else globalThis.document=doc;
   if(img===undefined)delete globalThis.Image;else globalThis.Image=img;
  });
+ // Snack artwork also streams while the field is built. Keep its
+ // full-size request in flight independently of the posters below.
+ t.mock.method(T.ImageLoader.prototype,'load',()=>new Image());
  t.mock.method(T.TextureLoader.prototype,'load',function(url,onLoad){
   const map=new T.Texture();
   if(url.includes('/posters/'))pending.push({url,map,onLoad});

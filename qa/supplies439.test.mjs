@@ -207,13 +207,13 @@ test('a pocket bell has to finish indoors and rings once per completed press',()
  assert.equal(r.hold(true),false);r.step(1.8);assert.equal(rings(),1);
 });
 
-test('one listener gets a vacant seat, 60 percent is exclusive and an active trip cannot be re-rolled',()=>{
+test('one listener gets a vacant seat, 70 percent is exclusive and an active trip cannot be re-rolled',()=>{
  const r=play(),[first,second,guest]=r.students.filter(s=>s!==r.player);
  for(const [i,s] of [first,second,guest].entries()){
    const desk=r.seats[i];
    Object.assign(s,{x:desk.x,z:desk.z,visible:true,seated:true,seatId:i,captivity:'free',networkHuman:s===guest});
  }
- const draws=[.599999,.60];r._random=()=>draws.shift()??.60;
+ const draws=[.699999,.70];r._random=()=>draws.shift()??.70;
  equipLoose(r,r.player,'fakeBell');r._completeAction(r.player,r.player._slots[0]);
  assert.deepEqual(draws,[]);assert.ok(first._bellTrip);
  assert.ok(![0,1,2].includes(first._targetSeatId));assert.equal(first.seated,false);

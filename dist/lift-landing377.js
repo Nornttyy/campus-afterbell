@@ -1,6 +1,7 @@
+import {streamedMap} from './streamed-map456.js?v=campus-456&rev=456';
 import * as T from './vendor/three.module.js';
 import {wallRuns} from './wall-finish190.js?v=campus-296&rev=450';
-import {setWallSurfaceUV} from './surface-materials.js?v=campus-270&rev=454';
+import {setWallSurfaceUV} from './surface-materials.js?v=campus-270&rev=456';
 
 // The outer sash beside the sports gate sits in a shorter, higher opening
 // than the teaching floors. Use the same wall thickness and pier endpoints.
@@ -15,8 +16,7 @@ export function fitFieldLanding({group,box,mat,texture,assets,cream,skirting,ven
  };
  function surface(name){
   const file='landing-'+name+'377.webp';
-  const canLoad=typeof document!=='undefined'&&typeof Image!=='undefined';
-  const map=canLoad?new T.TextureLoader().load(new URL('./assets/materials/'+file,import.meta.url).href):new T.Texture();
+  const map=streamedMap(name,new URL('./assets/materials/'+file,import.meta.url).href);
   map.name=file;map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
   map.wrapS=map.wrapT=T.MirroredRepeatWrapping;
   assets.add(map);return map;

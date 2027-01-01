@@ -11,6 +11,10 @@ export function staffroomFinish(material,kind,day){
   shader.uniforms.staffroomDay=day;
   shader.vertexShader='varying vec3 staffPosition;\n'+shader.vertexShader.replace('#include <worldpos_vertex>',
    '#include <worldpos_vertex>\n staffPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
+  if(kind==='floor'){
+   shader.vertexShader='attribute float deskContact; varying float vDeskContact;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vDeskContact=deskContact;');
+   shader.fragmentShader='varying float vDeskContact;\n'+shader.fragmentShader;
+  }
   shader.fragmentShader='varying vec3 staffPosition; uniform bool staffroomDay;\n'+shader.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
    if(staffroomDay){
     vec2 p=vec2(${END_ORIGIN.x.toFixed(3)},${END_ORIGIN.z.toFixed(3)})-staffPosition.xz;
@@ -24,7 +28,12 @@ export function staffroomFinish(material,kind,day){
      // The oak floor carries a baked footprint for each desk in its vertex colours.
      vec3 woodBounce=mix(vec3(1.40,1.54,1.76),vec3(1.43,1.48,1.38),nearGlass);
      #ifdef USE_COLOR
-      woodBounce*=mix(.71,1.0,smoothstep(.45,1.,vColor.r));
+      // Darken the recess beneath a desk and the points where the
+      // two end panels meet the floor, leaving the walkway unobstructed.
+      float openOak=1.-vDeskContact;
+      woodBounce*=mix(.71,1.,smoothstep(.45,1.,vColor.r))*mix(.34,1.,openOak);
+      reflectedLight.directDiffuse*=mix(.48,1.,openOak);
+      reflectedLight.indirectSpecular*=mix(.28,1.,openOak);
      #endif
      reflectedLight.indirectDiffuse*=woodBounce*mix(.78,1.,smoothstep(.02,.61,edge));`
     :`float footing=smoothstep(.1,.86,staffPosition.y)*smoothstep(.0,.48,3.95-staffPosition.y);
@@ -40,23 +49,29 @@ export function staffroomFinish(material,kind,day){
 // is per vertex, so the room needs no extra lamps, textures or shadow passes.
 export function makeOfficeFloor(material,assets,mesh,parent){
  const {minX,maxX,minZ,maxZ}=office,w=maxX-minX,d=maxZ-minZ+.22,x0=(minX+maxX)/2,z0=maxZ-d/2;
- const geo=new T.BoxGeometry(w,.20,d,60,1,54),pos=geo.attributes.position,uv=geo.attributes.uv,colors=[];
+ const geo=new T.BoxGeometry(w,.20,d,60,1,54),pos=geo.attributes.position,uv=geo.attributes.uv,colors=[],contacts=[];
  for(let i=0;i<pos.count;i++){
   const x=x0+pos.getX(i),z=z0+pos.getZ(i);
   uv.setXY(i,x/4.68,z/2.40);
   const edge=Math.max(0,Math.min(x-minX,maxX-x,z-minZ,maxZ-z));
   const windowRay=Math.max(0,1-Math.abs(x-x0)/(w*.41))*Math.max(0,(z-minZ)/(maxZ-minZ));
   let shade=.86+.18*windowRay-.24*Math.exp(-edge*1.7);
+  let contact=0;
   for(const desk of officeDeskPlans){
    const c=Math.cos(desk.yaw),s=Math.sin(desk.yaw),lx=(x-desk.x)*c-(z-desk.z)*s,lz=(x-desk.x)*s+(z-desk.z)*c;
    const dx=Math.max(0,Math.abs(lx)-.55),dz=Math.max(0,Math.abs(lz)-.24);
    shade-=.35*Math.exp(-dx*dx*4.5-dz*dz*8);
    shade-=.13*Math.exp(-lx*lx*5-(lz+.91)**2*5);
+   const side=Math.abs(lx)-desk.width*.41,end=Math.max(0,Math.abs(lz)-desk.depth*.43);
+   const envelope=.63*Math.exp(-dx*dx*5.6-dz*dz*8);
+   contact+=envelope+.53*Math.exp(-side*side*66-end*end*43)+.55*Math.exp(-lx*lx*6-(lz+.91)**2*6);
   }
   const dx=Math.max(0,Math.abs(x-bin.x)-bin.width*.46),dz=Math.max(0,Math.abs(z-bin.z)-bin.depth*.46);
   shade-=.31*Math.exp(-28*(dx*dx+dz*dz));
+  contacts.push(Math.min(1,contact));
   colors.push(shade,shade,shade);
  }
+ geo.setAttribute('deskContact',new T.Float32BufferAttribute(contacts,1));
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));assets.add(geo);
  const floor=mesh(geo,material,[x0,-.10,z0],[1,1,1],null,parent);floor.name='campus-continuous-floor';floor.userData.surface='staffroom-honey-oak';
 }

@@ -1,12 +1,13 @@
+import {streamedMap} from './streamed-map456.js?v=campus-456&rev=456';
 import {hallPrintTexture,hallPrintUV} from './hall-signs448.js?v=campus-448&rev=450';
 import {printAnswer} from './answer-card439.js?v=campus-439&rev=454';
 import {isSupply} from './supply-list439.js?v=campus-439&rev=454';
 import {createPageContact} from './desk-hand-shadows108.js?v=campus-285&rev=412';
-import {DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-334&rev=454';
+import {DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-334&rev=456';
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
-import {createDeskItem} from './game-actors.js?v=campus-334&rev=454';
-import {CORRIDOR,CLASSROOM,CLASS_TURN,turnedClass} from './classroom-layout.js?v=campus-334&rev=454';
+import {createDeskItem} from './game-actors.js?v=campus-334&rev=456';
+import {CORRIDOR,CLASSROOM,CLASS_TURN,turnedClass} from './classroom-layout.js?v=campus-334&rev=456';
 import {restDeskItem} from './prop-assets.js?v=campus-83';
 import {SERVING_BELTS,SERVING_LAP,MEAL_COUNT,mealPortion,mealInReach,EXAM_QUESTIONS,EXAM_CARD_SLOTS} from './upper-floors85.js?v=campus-296&rev=454';
 
@@ -55,7 +56,7 @@ export function createUpperFloorView({hallPrints,daylight,scene,box,mat,texture,
  const geometry=new Set(),own=g=>(geometry.add(g),g);
  const prints=[];
  function printedMap(key){
-  const t=typeof Image==='undefined'?new T.Texture():new T.TextureLoader().load(new URL('./assets/posters/'+key+'190.webp',import.meta.url).href);
+  const t=streamedMap(key,new URL('./assets/posters/'+key+'190.webp',import.meta.url).href);
   t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;prints.push(t);return t;
  }
  const dishPool=new Map();

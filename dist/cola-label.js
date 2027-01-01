@@ -1,10 +1,11 @@
+import {streamedMap} from './streamed-map456.js?v=campus-456&rev=456';
 import * as T from './vendor/three.module.js';
 
 const shells=new WeakMap(),materialSets=new WeakMap();
 let enamel;
 function labelMaterial(){
  if(!enamel){
-  const map=typeof document==='undefined'?null:new T.TextureLoader().load(new URL('./assets/packets111/coca-cola-cn.webp',import.meta.url).href);
+  const map=typeof document==='undefined'?null:streamedMap('coca-cola-cn',new URL('./assets/packets111/coca-cola-cn.webp',import.meta.url).href);
   if(map){map.colorSpace=T.SRGBColorSpace;map.wrapS=T.RepeatWrapping;}
   enamel=new T.MeshStandardMaterial({name:'可口可乐罐身',map,color:map?0xffffff:0xed1726,roughness:.37,metalness:.17});
  }

@@ -1,3 +1,4 @@
+import {streamedMap} from './streamed-map456.js?v=campus-456&rev=456';
 import * as T from './vendor/three.module.js';
 export const CAMPUS_ARTWORK_SOURCES=Object.freeze({
  hotpotVegetables:'./assets/posters/hotpot-vegetables85.webp',
@@ -27,28 +28,21 @@ export const CAMPUS_ARTWORK_SOURCES=Object.freeze({
 export async function loadCampusArtwork(sources=CAMPUS_ARTWORK_SOURCES,{loader=new T.TextureLoader()}={}){
  const entries=await Promise.all(Object.entries(sources).map(async([key,path])=>{
   try{const image=await loader.loadAsync(new URL(path,import.meta.url).href);image.colorSpace=T.SRGBColorSpace;image.anisotropy=4;return[key,image];}
-  catch{return null;}
+  catch{return key.endsWith('Tutorial')?null:[key,streamedMap(key)];}
  }));return Object.fromEntries(entries.filter(Boolean));
 }
 
 // The first playable position is in the corridor. Keep the tutorials on its
 // critical path and stream the prints behind the classroom doors after entry.
 export function prepareEntryArtwork(sources){
- const loader=new T.TextureLoader(),later=[],textures={},entry={};
+ const later=[],textures={},entry={};
  for(const [key,path] of Object.entries(sources)){
   if(key==='studentTutorial'||key==='teacherTutorial'){entry[key]=path;continue;}
-  const map=new T.Texture();
-  map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
-  textures[key]=map;
-  later.push(async()=>{
-   const loaded=await loader.loadAsync(new URL(path,import.meta.url).href);
-   map.image=loaded.image;map.needsUpdate=true;
-   loaded.dispose();
-  });
+  textures[key]=streamedMap(key,new URL(path,import.meta.url).href,later);
  }
  let started=false;
  return {
   ready:loadCampusArtwork(entry).then(first=>Object.assign(textures,first)),
-  start(){if(!started){started=true;for(const load of later)load().catch(error=>console.warn('Classroom print unavailable',error));}}
+  start(){if(!started){started=true;for(const load of later)load();later.length=0;}}
  };
 }

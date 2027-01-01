@@ -101,7 +101,14 @@ test('the contact mask follows each chair foot through rotations and clears on m
    assert.ok(read(u+.08,v-.03,1)>75);
    assert.ok(read(u+.08,v-.03,1)>read(u-.08,v+.03,1));
    assert.ok(read(u+.08,v-.03,0)<24);
-   light.setSeats([{...desk,map:'cleanup',standing:true}]);
+   for(const map of ['exam','cafeteria','cleanup']){
+    light.setSeats([{...desk,map,standing:map==='cleanup'}]);
+    assert.ok(read(u,v)>225,'desk foot stays on the floor in '+map);
+    const x=.225,z=-.84-.277;
+    const foot=read(x*Math.cos(yaw)+z*Math.sin(yaw),z*Math.cos(yaw)-x*Math.sin(yaw));
+    assert.equal(foot>225,map!=='cleanup','only grounded chairs have foot contacts');
+   }
+   light.setSeats([{...desk,map:'night'}]);
    assert.ok(data.every(v=>v===0));
   }
  }finally{mat.dispose();dispose();}

@@ -3,11 +3,11 @@ import {DORM_ROOMS,DORM_ROOM_BOUNDS} from './dorm-layout70.js?v=campus-299&rev=4
 // Server-authoritative consumables, physical tools and short-lived status.
 // No Three.js, DOM, timers or input frames here. The lesson clock pauses with
 // the room and one desk item can be spent by only one participant.
-import {actorEyePosition,actorBodyVolume,segmentBox,CLASSROOM,blocked,nearestStandingSpot,mapKind,teachingRoomHeight} from './classroom-layout.js?v=campus-334&rev=454';
-import {projectileVolumes} from './smoke-physics.js?v=campus-334&rev=454';
+import {actorEyePosition,actorBodyVolume,segmentBox,CLASSROOM,blocked,nearestStandingSpot,mapKind,teachingRoomHeight} from './classroom-layout.js?v=campus-334&rev=456';
+import {projectileVolumes} from './smoke-physics.js?v=campus-334&rev=456';
 import {QUESTION_COUNT} from './upper-floors85.js?v=campus-296&rev=454';
 import {EFFECT_TIME,SMALL_SCALE,CLAW_USES,MAX_DART_RANGE,isStaining,isVial} from './supply-list439.js?v=campus-439&rev=454';
-import {launchDrone,canLaunch,stopDrone,advanceDrones,flightSnapshot} from './rescue-drone439.js?v=campus-439&rev=454';
+import {launchDrone,canLaunch,stopDrone,advanceDrones,flightSnapshot} from './rescue-drone439.js?v=campus-439&rev=456';
 
 const eps=1e-8;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -183,7 +183,7 @@ function ringBell(r,p){
   const zone=bellZone(r,p);
   const candidates=r.students.filter(s=>s!==p&&!human(s)&&s.visible!==false&&!r._restrained(s)&&
     !s.mapActivity&&!s._officeChair&&!s._bellTrip&&!r._seatingRoutes.has(s.id)&&!s._leavingStall&&
-    (s._stillUntil||0)<=r.elapsed+eps&&bellZone(r,s)===zone&&r._random()<.6);
+    (s._stillUntil||0)<=r.elapsed+eps&&bellZone(r,s)===zone&&r._random()<.70);
   // A cyclic permutation within each support group cannot allocate two
   // occupants to one chair or send someone to a different bus deck/bunk.
   const groups=new Map(),nextSeat=new Map();

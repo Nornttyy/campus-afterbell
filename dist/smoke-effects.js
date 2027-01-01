@@ -1,6 +1,38 @@
 import * as T from './vendor/three.module.js';
 import {ALCOVE_ALPHA} from './daylight-picture415.js?v=campus-415&rev=421';
 import {SHADED_FACE_ALPHA} from './surface-contact281.js?v=campus-294&rev=424';
+import {OFFICE,clearWallSegment} from './classroom-layout.js?v=campus-334&rev=456';
+import {DORM_ROOMS,DORM_ROOM_RECTS} from './dorm-layout70.js?v=campus-299&rev=454';
+
+function inside(p,area){
+  return p.x>=area.minX&&p.x<=area.maxX&&p.z>=area.minZ&&p.z<=area.maxZ;
+}
+// The same scattering response is used in the world and the monitor feed.
+// Keep the range and opacity independent of whether the smoke is illuminated.
+function setSmokeLight(u,cloud,state,torch,layout){
+  u.lamp.value.w=0;
+  const room=state?.map;
+  if(room!=='night'&&room!=='dorm'){u.sky.value.set(1,1,1);return;}
+  if(inside(cloud,OFFICE)){u.sky.value.set(.72,.682,.59);return;}
+  if(room==='dorm'){
+    // The walkable rectangles include a short threshold out in the hall.
+    // A room switch controls only the interior side of its door.
+    const i=DORM_ROOM_RECTS.findIndex((area,index)=>{
+      if(!inside(cloud,area))return false;
+      const {x,z,yaw}=DORM_ROOMS[index];
+      return (cloud.x-x)*Math.sin(yaw)+(cloud.z-z)*Math.cos(yaw)>=0;
+    });
+    const lit=i>=0&&(state.dormLights&(1<<(DORM_ROOMS[i].id-1)));
+    if(lit)u.sky.value.set(.51,.489,.426);
+    else u.sky.value.set(.018,.020,.027);
+  }else u.sky.value.set(.013,.027,.049);
+  if(!torch?.visible||!(torch.intensity>0)||!clearWallSegment(torch.position,cloud,layout))return;
+  const {position:p,target,angle,penumbra}=torch;
+  u.lamp.value.set(p.x,p.y,p.z,torch.distance||17);
+  u.aim.value.subVectors(target.position,p).normalize();
+  const edge=Math.cos(angle);
+  u.cone.value.set(edge,Math.max(edge+1e-5,Math.cos(angle*(1-penumbra))));
+}
 
 // Half-resolution volume integration, clipped by the real classroom depth.
 // Each cloud is a 3D density field: no billboard circles or screen-wide fog wash.
@@ -31,6 +63,7 @@ export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInV
   const fragment=`precision highp sampler3D;
     uniform sampler3D noiseField;uniform sampler2D sceneDepth;
     uniform mat4 inverseVP;uniform vec2 resolution;
+    uniform vec3 sky,aim;uniform vec4 lamp;uniform vec2 cone;
     uniform vec3 center,extent,boxMin,boxMax;uniform float clock,life,density,baseY,seedOffset;
     in vec3 world;out vec4 fragColor;
     float field(vec3 w){
@@ -68,6 +101,14 @@ export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInV
           float shade=exp(-field(w+lightDir*.38)*2.6-field(w+lightDir*.85)*1.4);
           float height=clamp((w.y-baseY)/2.7,0.,1.);
           vec3 color=mix(vec3(.25,.28,.32),vec3(.95,.95,.93),.18+shade*.62+height*.18);
+          color*=sky;
+          if(lamp.w>0.){
+            vec3 toSample=w-lamp.xyz;
+            float range=max(.001,length(toSample));
+            float beam=smoothstep(cone.x,cone.y,dot(toSample,aim)/range);
+            beam*=1.-smoothstep(min(1.,lamp.w*.5),lamp.w,range);
+            color+=vec3(.88,.78,.59)*beam*(.38+.62*shade);
+          }
           float alpha=1.-exp(-d*stride*9.0);
           sum.rgb+=(1.-sum.a)*color*alpha;sum.a+=(1.-sum.a)*alpha;
           if(sum.a>.998)break;
@@ -77,7 +118,8 @@ export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInV
     }`;
   function makeCloud(){
     const material=new T.ShaderMaterial({glslVersion:T.GLSL3,transparent:true,depthTest:false,depthWrite:false,side:T.BackSide,toneMapped:false,
-      uniforms:{noiseField:{value:noise},sceneDepth:{value:opaque.depthTexture},inverseVP:{value:inverse},resolution:{value:new T.Vector2()},center:{value:new T.Vector3()},extent:{value:new T.Vector3()},boxMin:{value:new T.Vector3()},boxMax:{value:new T.Vector3()},clock:{value:0},life:{value:0},density:{value:0},baseY:{value:0},seedOffset:{value:0}},vertexShader:vertex,fragmentShader:fragment});
+      uniforms:{sky:{value:new T.Vector3(1,1,1)},lamp:{value:new T.Vector4(0,0,0,0)},aim:{value:new T.Vector3()},cone:{value:new T.Vector2()},
+        noiseField:{value:noise},sceneDepth:{value:opaque.depthTexture},inverseVP:{value:inverse},resolution:{value:new T.Vector2()},center:{value:new T.Vector3()},extent:{value:new T.Vector3()},boxMin:{value:new T.Vector3()},boxMax:{value:new T.Vector3()},clock:{value:0},life:{value:0},density:{value:0},baseY:{value:0},seedOffset:{value:0}},vertexShader:vertex,fragmentShader:fragment});
     const mesh=new T.Mesh(bounds,material);mesh.frustumCulled=false;volumeScene.add(mesh);pool.push(mesh);return mesh;
   }
   const composite=new T.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:true,
@@ -157,7 +199,7 @@ export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInV
   dayPicture?.bindMaterial(composite,true);
   const quad=new T.Mesh(new T.PlaneGeometry(2,2),composite);screenScene.add(quad);
   let active=0;
-  function update(smokes=[]){
+  function update(smokes=[],state=null,torch=null,layout=null){
     active=smokes.length;while(pool.length<active)makeCloud();
     for(let i=0;i<pool.length;i++){
       const mesh=pool[i],s=smokes[i];mesh.visible=Boolean(s);if(!s)continue;
@@ -165,8 +207,10 @@ export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInV
       mesh.position.set(s.x,s.y+h*.86,s.z);mesh.scale.set(radius*1.28,h,radius*1.28);
       u.center.value.copy(mesh.position);u.extent.value.copy(mesh.scale);u.baseY.value=s.y;
       const lo=u.boxMin.value.subVectors(mesh.position,mesh.scale),hi=u.boxMax.value.addVectors(mesh.position,mesh.scale);
+      setSmokeLight(u,s,state,torch,layout);
       if(s.clip){
-        const [left,right,back,front,top]=s.clip;
+        const [left,right,back,front,top,bottom]=s.clip;
+        if(bottom!=null)lo.y=Math.max(lo.y,bottom);
         lo.x=Math.max(lo.x,left);hi.x=Math.min(hi.x,right);
         lo.z=Math.max(lo.z,back);hi.z=Math.min(hi.z,front);hi.y=Math.min(hi.y,top);
         mesh.position.lerpVectors(lo,hi,.5);mesh.scale.subVectors(hi,lo).multiplyScalar(.5);
