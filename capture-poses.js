@@ -1,17 +1,24 @@
 import * as T from './vendor/three.module.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
-// One left-to-left cycle. The shoulders switch sides every ~0.37 s in
-// both the teacher and tongs views. A single clock keeps the opposite knee,
-// wrist and shoulder together even when the actor resumes after being culled.
+// One left-to-left cycle for teacher lifts and tongs, including view hands.
+// The shoulder changes direction before the wrist and the heel follows it.
 export const STRUGGLE_PERIOD=.75;
 export function strugglePose(time){
   const phase=(time%STRUGGLE_PERIOD)*2*Math.PI/STRUGGLE_PERIOD;
-  const lead=Math.cos(phase),sweep=Math.sin(phase);
-  // Reach outward on the rise, then fold the elbow on the downstroke.
-  // The two arms pass through different depths when they cross level.
-  const arm=sign=>[sign*(.242-.031*sign*sweep),.146*sign*lead-.009,.165+.042*sign*sweep];
-  return {roll:.238*Math.cos(phase+.17),pitch:-.45-.043*Math.sin(phase*2),
-    left:arm(1),right:arm(-1),beat:phase,knee:Math.cos(phase-.16)};
+  const beat=phase-.095*Math.sin(phase*2);
+  const lift=Math.cos(beat),sweep=Math.sin(beat);
+  // Shoulder-relative loops. Flex up and forward, swing wide past
+  // shoulder height, then draw the hand back before the next pull.
+  const arm=sign=>{
+    const high=sign*lift,out=sign*sweep;
+    return [sign*(.244-.037*high*high-.010*high+.043*out),
+      .125*high+.016,.183+.011*high-.039*out];
+  };
+  // The fingers close just after the arm pulls up. Drive both rigs from
+  // this phase so the first-person grip releases on the same stroke.
+  return {beat,sweep,squeeze:Math.cos(beat-.11),roll:.222*Math.cos(beat+.29),twist:-.148*Math.cos(beat-.42),
+    pitch:-.445-.035*Math.sin(beat*2),left:arm(1),right:arm(-1),
+    knee:Math.cos(beat-.16)};
 }
 function rotateInCharacterSpace(group,bone,x,y,z,weight){
   if(!bone)return;bone.updateWorldMatrix(true,false);
@@ -30,10 +37,14 @@ function aimBone(bone,child,target,weight){
   const desired=parent.clone().invert().multiply(delta).multiply(parent).multiply(bone.quaternion);
   bone.quaternion.slerp(desired,weight);bone.updateWorldMatrix(true,true);
 }
-function limb(group,a,b,c,target,pole,weight){
+function limb(group,a,b,c,target,pole,weight,reach=null){
   if(!a||!b||!c)return;
   const origin=a.getWorldPosition(V()),middle=b.getWorldPosition(V()),end=c.getWorldPosition(V());
-  const l1=origin.distanceTo(middle),l2=middle.distanceTo(end),goal=group.localToWorld(target.clone()),delta=goal.clone().sub(origin),d=T.MathUtils.clamp(delta.length(),.03,l1+l2-.005),direction=delta.normalize();
+  const l1=origin.distanceTo(middle),l2=middle.distanceTo(end),goal=group.localToWorld(target.clone()),delta=goal.clone().sub(origin);
+  // A fractional reach lets the four different arm spans bend to the
+  // same rhythm. Change the joint angles only, never the bone lengths.
+  const distance=reach==null?delta.length():(l1+l2)*reach;
+  const d=T.MathUtils.clamp(distance,.03,l1+l2-.005),direction=delta.normalize();
   const bend=group.localToWorld(pole.clone()).sub(origin);bend.addScaledVector(direction,-bend.dot(direction)).normalize();
   const along=(l1*l1-l2*l2+d*d)/(2*d),elbow=origin.clone().addScaledVector(direction,along).addScaledVector(bend,Math.sqrt(Math.max(0,l1*l1-along*along)));
   aimBone(a,b,elbow,weight);aimBone(b,c,origin.clone().addScaledVector(direction,d),weight);
@@ -106,12 +117,12 @@ export function createCapturePose(group,bones){
         rotateInCharacterSpace(group,bones.Head,.08+.035*Math.sin(age*2.3),.04,-.075,weight);
       }
       if(carried){
-        // Lift one shoulder and drop the other before solving the arms. The
-        // previous parallel shoulders + identical wrist heights read as a
-        // static puppet even when every finger was technically animated.
-        rotateInCharacterSpace(group,bones.Spine1,-.09,0,struggle.roll*.4,weight);
-        rotateInCharacterSpace(group,bones.Spine2,-.055,0,struggle.roll*.6,weight);
-        rotateInCharacterSpace(group,bones.Neck,struggle.pitch*.35,0,-struggle.roll*.18,weight);
+        // Counterturn at the waist while the carrier supports the collar.
+        const {roll,twist,pitch}=struggle;
+        rotateInCharacterSpace(group,bones.Hips,0,-twist*.5,roll*.12,weight);
+        rotateInCharacterSpace(group,bones.Spine1,-.09,twist*.6,roll*.32,weight);
+        rotateInCharacterSpace(group,bones.Spine2,-.055,twist*.9,roll*.56,weight);
+        rotateInCharacterSpace(group,bones.Neck,pitch*.35,-twist*.6,-roll*.18,weight);
       }
       const bob=group.userData.character==='girl',tie=group.userData.character==='ponytail';
       const lean=school?0:bob?.214:tie?.06:.10;
@@ -145,26 +156,30 @@ export function createCapturePose(group,bones){
             target=age<.24?entryWrists[side].clone().lerp(around,T.MathUtils.smoothstep(age,0,.24))
               :around.lerp(target,T.MathUtils.smoothstep(age,.24,.52));
           }
-          const pole=carried?shoulder.clone().add(V(sign*.43,offset[1]*.45,-.14))
+          const pole=carried?shoulder.clone().add(V(sign*.21,.038-.33*offset[1],-.166))
             :bound?V(sign*(school?.42:.43),school?.94:.86,-.15)
             :stunned?V(sign*.52,.42,-.16)
             :V(sign*.54,.9,.05);
-          limb(group,bones[side+'Arm'],bones[side+'ForeArm'],bones[side+'Hand'],target,pole,weight);
+          const reach=school&&carried ? .895+.082*sign*struggle.sweep : null;
+          limb(group,bones[side+'Arm'],bones[side+'ForeArm'],bones[side+'Hand'],target,pole,weight,reach);
         }
         if(carried||bound){
-          // The high arm and the tucked heel are on opposite sides.
-          // Once on the post the shoes hang together and the knees settle.
-          const kick=carried?(.5-.5*sign*struggle.knee)**1.45:0;
+          // Push one heel back, sole turned up, as the other knee comes
+          // forward. Roll the ankle through the end of the kick.
+          const lift=carried ? .5-.5*sign*struggle.knee : 0;
+          const sweep=carried?sign*struggle.sweep:0;
           const ankle=bound?V(sign*.124,.112,.008)
-            :group.userData.cast300?V(sign*(.141+.022*kick),.147+kick*.21,-.085+kick*.155)
-            :V(sign*.154,.12+kick*.19,-.054+kick*.19);
+            :!school?V(sign*.154,.12+lift*.19,-.054+lift*.19)
+            :V(sign*(.134+.016*lift+.014*sweep),.176+.191*lift*lift+.013*sweep,
+              -.224+.327*lift-.069*sweep);
           limb(group,bones[side+'UpLeg'],bones[side+'Leg'],bones[side+'Foot'],ankle,V(sign*.2,.4,.55),weight);
+          if(carried&&school)rotateInCharacterSpace(group,bones[side+'Foot'],.435-1.19*lift*lift,sign*.07,0,weight);
         }
         if(stunned)limb(group,bones[side+'UpLeg'],bones[side+'Leg'],bones[side+'Foot'],V(sign*.22,.19,.55),V(sign*.30,.42,.40),weight);
         else if(recover&&baseFeet[side])limb(group,bones[side+'UpLeg'],bones[side+'Leg'],bones[side+'Foot'],baseFeet[side],V(sign*.18,.36,.45),weight);
       }
       if(bones.Head){
-        if(carried)rotateInCharacterSpace(group,bones.Head,struggle.pitch*.65,0,-struggle.roll*.12,weight);
+        if(carried)rotateInCharacterSpace(group,bones.Head,struggle.pitch*.65,-struggle.twist*.25,-struggle.roll*.12,weight);
         else if(bound){
           const pitch=school?0:tie?.30:-lean-neckTilt-(bob?.215:.025);
           rotateInCharacterSpace(group,bones.Head,pitch,wave*.035,Math.sin(age*2.3)*.018,weight);
