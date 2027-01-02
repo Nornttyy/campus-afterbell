@@ -2,7 +2,7 @@ import {LECTURE_PIER_DEPTH,pressedReflector} from './school-fixtures463.js?v=cam
 import {bindAlcoveFloor,createAlcoveLight} from './daylight-picture415.js?v=campus-415&rev=463';
 import {createSchoolDoorLeaf} from './school-door-leaf393.js?v=campus-393&rev=462';
 import {fitFieldLanding,bindLandingFloor} from './lift-landing377.js?v=campus-377&rev=462';
-import {platformGeometry,platformFinish} from './teaching-platform336.js?v=campus-336&rev=462';
+import {platformGeometry,platformFinish} from './teaching-platform336.js?v=campus-336&rev=464';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {createWindowCampus} from './campus-skyline284.js?v=campus-284&rev=430';
 import {createWallFinish,drawWashroomTiles,wallRuns,DORM_SKIRT} from './wall-finish190.js?v=campus-296&rev=450';
@@ -11,16 +11,16 @@ import {createBoardInk} from './board-ink93.js?v=campus-93&rev=196';
 import {makeOfficeFloor,fitOfficeInterior,staffroomFinish} from './staff-office92.js?v=campus-289&rev=462';
 import {cloneFurniture67,placeFurniture67} from './furniture-assets67.js?v=campus-99';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
-import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSnapshot} from './school-door-motion65.js?v=campus-92&rev=463';
+import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSnapshot} from './school-door-motion65.js?v=campus-92&rev=464';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
-import {createCampusWallProps} from './campus-wall-props54.js?v=campus-334&rev=463';
-import {buildDesktop55} from './computer-hardware55.js?v=campus-334&rev=463';
+import {createCampusWallProps} from './campus-wall-props54.js?v=campus-334&rev=464';
+import {buildDesktop55} from './computer-hardware55.js?v=campus-334&rev=464';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV} from './surface-materials.js?v=campus-270&rev=456';
 import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-290&rev=454';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=463';
-import {FIELD_LANDING,CLASS_TURN,turnedClass,hasWideCourtyard,hasLongHallWindow,HALL_WINDOW,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,frontTray,rearTray,displayPose,hallPhone,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-334&rev=463';
-import {buildLiftCabin,fitLiftPier} from './lift-cabin376.js?v=campus-376&rev=463';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=464';
+import {FIELD_LANDING,CLASS_TURN,turnedClass,hasWideCourtyard,hasLongHallWindow,HALL_WINDOW,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,frontTray,rearTray,displayPose,hallPhone,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,DAY_PODIUM,DAY_LECTERN,podiumForMap,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-334&rev=464';
+import {buildLiftCabin,fitLiftPier} from './lift-cabin376.js?v=campus-376&rev=464';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=461';
 const [OFFICE_DESK]=OFFICE_DESKS,[OFFICE_CHAIR]=OFFICE_CHAIRS;
 
@@ -721,9 +721,10 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  const officePlanks=texture(1024,1024,(c,w,h)=>{c.fillStyle='#c1a47c';c.fillRect(0,0,w,h);for(let row=0;row<8;row++){const y=row*128;c.fillStyle=['#c8ac84','#cbb18b','#bfa27c','#d0b58f'][row%4];c.fillRect(0,y,w,127);for(let line=0;line<27;line++){c.strokeStyle=line%3?'rgba(83,53,24,.045)':'rgba(255,240,198,.12)';c.lineWidth=1;c.beginPath();for(let x=0;x<=w;x+=16){const yy=y+3+line*4.55+Math.sin(x*.013+line+row)*1.4;x?c.lineTo(x,yy):c.moveTo(x,yy);}c.stroke();}c.fillStyle='rgba(65,48,28,.25)';c.fillRect(0,y,w,1.2);for(let cut=0;cut<2;cut++){const x=(row%2?256:0)+cut*512;c.fillRect(x,y,1.4,128);}}});officePlanks.wrapS=officePlanks.wrapT=T.RepeatWrapping;
  const officeWood=mat('#a56847',{map:woodGrain,roughness:.62}),darkWood=mat('#73503b',{map:woodGrain,roughness:.72}),cabinetPaint=mat('#b6cbc4',{roughness:.58}),cabinetBack=mat('#687b75',{roughness:.82}),officeFloor=mat('#ead8bc',{map:surfaces?.officeOak||officePlanks,vertexColors:true,roughness:.68});
  const platformDay={get value(){return daylight.isClassroom||daylight.isLecture;}};
- const stageGrain=platformFinish(mat('#efdbc5',{map:surfaces?.veneer||woodGrain,roughness:.65,vertexColors:true}),PODIUM,LECTERN,false,platformDay);
- const stageGeo=platformGeometry(PODIUM);
- assets.add(stageGeo);
+ const mapleFinish=(stage,desk)=>platformFinish(mat('#efdbc5',{map:surfaces?.veneer||woodGrain,roughness:.65,vertexColors:true}),stage,desk,false,platformDay);
+ const stageGrain=mapleFinish(PODIUM,LECTERN),dayGrain=mapleFinish(DAY_PODIUM,DAY_LECTERN);
+ const stageGeo=platformGeometry(PODIUM),dayStage=platformGeometry(DAY_PODIUM);
+ assets.add(stageGeo);assets.add(dayStage);
  const landing=mesh(stageGeo,stageGrain,[0,0,0],[1,1,1],null,teachingFixtures);
  landing.name='classroom-maple-landing';
  markDynamic(landing);
@@ -750,18 +751,34 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   stepC.setXYZ(i,shade,shade,shade);
  }
  const lx=(LECTERN.minX+LECTERN.maxX)/2,lz=(LECTERN.minZ+LECTERN.maxZ)/2;
- const lectern=placeFurniture67(teachingFixtures,'cabinet',lx,0,lz);
+ const teachingDesk=new T.Group();teachingDesk.name='teaching-lectern';
+ teachingFixtures.add(teachingDesk);
+ const cabinetBase={value:PODIUM.height};
+ const lectern=placeFurniture67(teachingDesk,'cabinet',lx,0,lz);
  if(lectern)lectern.traverse(o=>{
   if(!o.isMesh)return;
   const finish=o.material.clone();materials.add(finish);
-  o.material=platformFinish(finish,PODIUM,LECTERN,true,platformDay);
+  o.material=platformFinish(finish,PODIUM,LECTERN,true,platformDay,cabinetBase);
   surfaceDetail(finish,'oak',.085,.30);
  });
  else{
   const width=LECTERN.maxX-LECTERN.minX,depth=LECTERN.maxZ-LECTERN.minZ;
-  rounded(M.wood,[lx,1.11,lz],[width,.075,depth],.022,null,teachingFixtures);
-  rounded(cream,[lx,.65,lz+.035],[width-.075,.87,depth-.12],.016,null,teachingFixtures);
-  B(edge,[lx,.23,lz+.035],[width-.06,.055,depth-.09],teachingFixtures);
+  rounded(M.wood,[lx,1.11,lz],[width,.075,depth],.022,null,teachingDesk);
+  rounded(cream,[lx,.56,lz+.035],[width-.075,1.025,depth-.12],.016,null,teachingDesk);
+  B(edge,[lx,.0275,lz+.035],[width-.06,.055,depth-.09],teachingDesk);
+ }
+ // The cabinet's local space is baked before the wall turns. Anchor the
+ // foot to the deck and keep handles, top and shadow on the same axes.
+ const cabinetBounds=new T.Box3().setFromObject(teachingDesk,true);
+ function fitTeachingDesk(wide){
+  if(!wide||cabinetBounds.isEmpty()){
+   teachingDesk.position.set(0,0,0);teachingDesk.scale.set(1,1,1);cabinetBase.value=PODIUM.height;return;
+  }
+  const d=DAY_LECTERN,{min,max}=cabinetBounds;
+  const sx=(d.maxX-d.minX)/(max.x-min.x),sy=(d.maxY-d.minY)/(max.y-min.y),sz=(d.maxZ-d.minZ)/(max.z-min.z);
+  teachingDesk.scale.set(sx,sy,sz);
+  teachingDesk.position.set(d.minX-min.x*sx,d.minY-min.y*sy,d.minZ-min.z*sz);
+  cabinetBase.value=min.y;
  }
  // Two mutually exclusive outer walls. The ground plan stays closed.
  // The long bank is one continuous opening over painted or tiled plaster.
@@ -1419,11 +1436,11 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  surfaceDetail(windowCloth,'fabric',1.03,1.25);
  surfaceDetail(upholstery,'fabric');
  for(const m of [officeWood,darkWood])surfaceDetail(m,'oak',.72);
- surfaceDetail(stageGrain,'oak',.22,.32);
+ for(const finish of [stageGrain,dayGrain])surfaceDetail(finish,'oak',.22,.32);
  for(const m of books)surfaceDetail(m,'paper',1.18,1.45);
  surfaceDetail(riser,'stone',.91);
  const daylight=createClassroomDaylight(openings,hallLampCenters,assets,classroomLamps,[glass,washGlass,officeGlazing]);
- daylight.bind(stageGrain,'landing');
+ for(const finish of [stageGrain,dayGrain])daylight.bind(finish,'landing');
  daylight.bind(stepFinish,'toiletFloor');
  assets.add(daylight.seatShade);assets.add(daylight.sky);assets.add(daylight.afternoonSky);assets.add(daylight.fieldSky);assets.add(daylight.coachSky);assets.add(daylight.coolSky);
  for(const m of [cream,wallGreen,revealPaint])daylight.bind(m,'wall');
@@ -1579,7 +1596,9 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    bakeStatic(classroomCabinet);classroomCabinet.removeFromParent();rearDisplays.removeFromParent();
    certificates.removeFromParent();mural.removeFromParent();notices.removeFromParent();
    bakeStatic(certificates);bakeStatic(mural);bakeStatic(notices);rearDisplays.add(certificates,mural,notices);
-   bakeStatic(rearFixtures);rearFixtures.add(classroomCabinet,rearDisplays);bakeStatic(teachingFixtures);room.add(rearFixtures);indoorEnclosure.add(teachingFixtures);
+   bakeStatic(rearFixtures);rearFixtures.add(classroomCabinet,rearDisplays);teachingDesk.removeFromParent();
+   bakeStatic(teachingDesk);bakeStatic(teachingFixtures);teachingFixtures.add(teachingDesk);
+   room.add(rearFixtures);indoorEnclosure.add(teachingFixtures);
    bakeStatic(teachingHeader);teachingFixtures.add(teachingHeader);
    bakeStatic(campusWallProps.ordinaryFront);teachingFixtures.add(campusWallProps.ordinaryFront);
    for(const group of [posterBay,standardBay]){bakeStatic(group);facades[0].add(group);}
@@ -1604,7 +1623,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   },
   getTargets(){return targets;},setDoors,getDoorMotion:()=>schoolDoorSnapshot(schoolDoorMotion),
   setOfficeDrawer(open){drawerOpen=!!open;},
-  setMap(map,liftDock=ends){
+  setMap(map,liftDock=ends,mapScale=1){
    courtyard.setFloor(campusFloor(map),mapKind(map));
    daylight.setWindowPlan(mapKind(map));
    longWall.visible=hasLongHallWindow(map);
@@ -1669,8 +1688,10 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    dormReturns.visible=mapKind(map)==='dorm';
    hallReturns.visible=finish.painted&&!dormReturns.visible;
    panelEdges.visible=!finish.painted;
-   landing.geometry=washroom?tileSteps:stageGeo;
-   landing.material=washroom?stepFinish:stageGrain;
+   const fullDeck=podiumForMap(map,{mapScale})===DAY_PODIUM;
+   landing.geometry=washroom?tileSteps:fullDeck?dayStage:stageGeo;
+   landing.material=washroom?stepFinish:fullDeck?dayGrain:stageGrain;
+   fitTeachingDesk(fullDeck);
    campusWallProps.ordinaryFront.visible=ordinary;
    // The slab still casts sunlight onto the room. Its indoor face is lit by
    // window bounce and the tubes; sampling its own sun shadow made it ripple.

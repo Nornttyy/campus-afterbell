@@ -1,4 +1,4 @@
-import {createWashstandMirror} from './washstand-mirror451.js?v=campus-451&rev=463';
+import {createWashstandMirror} from './washstand-mirror451.js?v=campus-451&rev=464';
 import {installWashFixtures} from './hall-washstand449.js?v=campus-449&rev=461';
 import {hallPrintTexture} from './hall-signs448.js?v=campus-448&rev=450';
 import {drawWashroomTiles} from './wall-finish190.js?v=campus-296&rev=450';

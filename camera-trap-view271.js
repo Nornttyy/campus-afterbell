@@ -1,10 +1,10 @@
 import {LECTURE_PIER_DEPTH} from './school-fixtures463.js?v=campus-463&rev=463';
-import {CAMERA_ARM} from './bus-layout86.js?v=campus-299&rev=461';
+import {CAMERA_ARM} from './bus-layout86.js?v=campus-299&rev=464';
 import * as T from './vendor/three.module.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
-import {cameraOptics,mountFloor,restAngles,surveillanceMounts} from './surveillance54.js?v=campus-334&rev=463';
-import {projectileVolumes} from './smoke-physics.js?v=campus-334&rev=463';
-import {createCameraBeamPass} from './camera-light-volume272.js?v=campus-334&rev=463';
+import {cameraOptics,mountFloor,restAngles,surveillanceMounts} from './surveillance54.js?v=campus-334&rev=464';
+import {projectileVolumes} from './smoke-physics.js?v=campus-334&rev=464';
+import {createCameraBeamPass} from './camera-light-volume272.js?v=campus-334&rev=464';
 
 export function createCameraFixtures(scene,layout){
  const root=new T.Group(),beams=createCameraBeamPass();root.name='classroom-surveillance';scene.add(root);

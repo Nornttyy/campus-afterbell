@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {BELL_FACE} from './start-bell431.js?v=campus-431&rev=463';
+import {BELL_FACE} from './start-bell431.js?v=campus-431&rev=464';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 
 // One school push button. Both the corridor fixture and the pocket copy

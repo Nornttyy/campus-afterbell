@@ -1,3 +1,4 @@
+import {MAX_ROOM_PLAYERS} from './room-size464.js?v=campus-464&rev=464';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=424';
 import {HALL,HALL_DOORS} from './campus-ends.js?v=campus-101&rev=461';
 // Observed layout: research70 first-detail 0300/0310/0320/0340/0540/0570.
@@ -75,9 +76,9 @@ export function createPlaygroundLayout(options={}){
     z:stageZ+side*(deckDepth+step.run)/2,width:deckWidth,depth:step.run
   })):[])
  ]));
- const postCount=Math.min(8,Math.max(1,Math.round(finite(options.postCount,8))));
+ const postCount=Math.min(MAX_ROOM_PLAYERS,Math.max(1,Math.round(finite(options.postCount,8))));
  const rows=[Math.ceil(postCount/2),Math.floor(postCount/2)];
- const spacing=Math.min(postHeight*.53,(deckWidth-1.1)/3);
+ const spacing=Math.min(postHeight*.53,(deckWidth-1.1)/Math.max(3,rows[0]-1));
  const posts=rows.flatMap((count,row)=>Array.from({length:count},(_,column)=>Object.freeze({
   id:(row?rows[0]:0)+column,x:cx+(column-(count-1)/2)*spacing,
   z:stageZ+(postCount===1?0:(row?1:-1)*1.36),y:steps[2].top,height:postHeight,radius:.103,yaw:Math.PI
@@ -173,7 +174,7 @@ export const VENDING_FALL_SECONDS=.34;
 export const PLAYGROUND_LAYOUT=createPlaygroundLayout();
 const populationLayouts=new Map([[8,PLAYGROUND_LAYOUT]]);
 export function playgroundForPlayers(count=8){
- const size=Math.min(8,Math.max(1,Math.round(finite(count,8))));
+ const size=Math.min(MAX_ROOM_PLAYERS,Math.max(1,Math.round(finite(count,8))));
  if(!populationLayouts.has(size))populationLayouts.set(size,createPlaygroundLayout({postCount:size}));
  return populationLayouts.get(size);
 }

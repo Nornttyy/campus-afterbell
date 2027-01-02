@@ -1,9 +1,9 @@
 import {isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
 import {World, SAPBroadphase, ObjectCollisionMatrix, Body, Vec3, Box, Sphere, Cylinder, Quaternion, Plane} from './vendor/cannon-es-0.20.0.min.js';
-import {POT_MOUTH,ingredientAim,catchIngredient} from './hotpot-rules94.js?v=campus-334&rev=463';
-import {projectileVolumes} from './smoke-physics.js?v=campus-334&rev=463';
-import {mapBounds, mapKind, PODIUM, CLASS_TURN, turnedClass, floorTiles} from './classroom-layout.js?v=campus-334&rev=463';
-import {BUS,busPropDeck} from './bus-layout86.js?v=campus-299&rev=461';
+import {POT_MOUTH,ingredientAim,catchIngredient} from './hotpot-rules94.js?v=campus-334&rev=464';
+import {projectileVolumes} from './smoke-physics.js?v=campus-334&rev=464';
+import {mapBounds, mapKind, podiumForMap, CLASS_TURN, turnedClass, floorTiles} from './classroom-layout.js?v=campus-334&rev=464';
+import {BUS,busPropDeck} from './bus-layout86.js?v=campus-299&rev=464';
 import {BASIN} from './pool-layout.js?v=campus-117&rev=180';
 
 import {GROUND_ITEM_ANCHOR as anchorHeight} from './ground-item-size191.js?v=campus-274&rev=274';
@@ -57,10 +57,13 @@ function terrain(world,map,layout=null){
   for(const s of BUS.flights)ramp(s,s.rise>0?BUS.high:BUS.low,s.rise>0?BUS.low:BUS.high,true);
   ramp({...BUS.entry,minZ:BUS.body.maxZ},0,BUS.low,false);
  }else if(!['toilet','dorm','playground'].includes(kind)){
-  const turn=turnedClass(map),cz=(PODIUM.front+PODIUM.back)/2;
-  for(const [extra,top] of [[PODIUM.tread,PODIUM.height/2],[0,PODIUM.height]]){
-   const z=cz-extra/2;solid(world,turn?CLASS_TURN.x:0,top/2,turn?CLASS_TURN.z-z:z,(PODIUM.halfWidth+extra)*2,top,PODIUM.back-PODIUM.front+extra);
+  const turn=turnedClass(map),stage=podiumForMap(map,layout);
+  function slab(extra,top){
+   const z=(stage.front+stage.back-extra)/2;
+   solid(world,turn?CLASS_TURN.x:0,top/2,turn?CLASS_TURN.z-z:z,(stage.halfWidth+extra)*2,top,stage.back-stage.front+extra);
   }
+  if(stage.tread)slab(stage.tread,stage.height/2);
+  slab(0,stage.height);
  }else if(kind==='playground')for(const tile of floorTiles(map,layout))if(tile.height>0)block(world,tile,0,tile.height);
 }
 // On the coach there are hundreds of fixed surfaces but usually only

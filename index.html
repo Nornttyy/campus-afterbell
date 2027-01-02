@@ -7,7 +7,7 @@
   <title>我带过的最差一届</title>
   <link rel="icon" type="image/jpeg" href="./assets/steam-icon187.jpg">
   <link rel="stylesheet" href="./style.css?v=campus-118&amp;rev=439">
-  <link rel="stylesheet" href="./reference-hud54.css?v=campus-300&amp;rev=460">
+  <link rel="stylesheet" href="./reference-hud54.css?v=campus-300&amp;rev=464">
   <link rel="stylesheet" href="./hud-font242.css?v=264">
   <link rel="stylesheet" href="./notebook243.css?v=248&amp;rev=384">
   <link rel="stylesheet" href="./workshop309.css?v=campus-309&amp;rev=320">
@@ -120,7 +120,7 @@
      </div><p id="room-error" role="alert" hidden></p>
     <span id="room-character" hidden></span>
     <div id="room-load" class="room-load" data-state="loading"><span id="room-load-status" role="status" aria-live="polite">正在准备教室</span><div class="loading-track"><span id="room-load-fill"></span></div></div>
-    <fieldset id="room-settings" class="round-options round-values"><legend>房间设置</legend><label>人数上限 <select id="round-players"><option value="2">2 人</option><option value="3">3 人</option><option value="4">4 人</option><option value="5">5 人</option><option value="6">6 人</option><option value="7">7 人</option><option value="8" selected>8 人</option></select></label><label>时长 <input id="round-minutes" type="number" min="0" step="any" required value="10"> 分钟</label><label>捣蛋目标 <input id="round-goal" type="number" min="0" step="any" required value="120"></label><label class="chalk-setting"><input id="round-chalk-stamina" type="checkbox"> 粉笔消耗体力</label></fieldset>
+    <fieldset id="room-settings" class="round-options round-values"><legend>房间设置</legend><label>人数上限 <select id="round-players" title="按开局真人数调整大小。操场 6 人以内缩小，其他地图 7 人起放大"><option value="2">2 人</option><option value="3">3 人</option><option value="4">4 人</option><option value="5">5 人</option><option value="6">6 人</option><option value="7">7 人</option><option value="8">8 人</option><option value="9">9 人</option><option value="10">10 人</option><option value="11">11 人</option><option value="12" selected>12 人</option></select></label><label>时长 <input id="round-minutes" type="number" min="0" step="any" required value="10"> 分钟</label><label>捣蛋目标 <input id="round-goal" type="number" min="0" step="any" required value="120"></label><label class="chalk-setting"><input id="round-chalk-stamina" type="checkbox"> 粉笔消耗体力</label></fieldset>
     <button class="primary-button compact" id="room-enter" disabled>准备中…</button>
     <button class="paper-button room-solo" id="room-solo" hidden>先玩单人</button>
   </dialog>
@@ -162,11 +162,11 @@
 <template id="peer-imports">
   <link rel="preconnect" href="https://0.peerjs.com">
   <link rel="modulepreload" href="./vendor/peerjs-1.5.5.min.js">
-  <link rel="modulepreload" href='./peer-room79.js?v=campus-337&amp;rev=463'>
+  <link rel="modulepreload" href='./peer-room79.js?v=campus-337&amp;rev=464'>
 </template>
 <template id="world-imports">
-  <link rel="modulepreload" href="./classroom.js?v=campus-337&amp;rev=463">
-  <link rel="modulepreload" href="./classroom-game.js?v=campus-334&amp;rev=463">
+  <link rel="modulepreload" href="./classroom.js?v=campus-337&amp;rev=464">
+  <link rel="modulepreload" href="./classroom-game.js?v=campus-334&amp;rev=464">
   <link rel="modulepreload" href="./vendor/three.core.js">
   <link rel="modulepreload" href="./vendor/three.module.js">
   <link rel="modulepreload" href="./vendor/addons/loaders/GLTFLoader.js">
@@ -178,5 +178,5 @@
   <link rel="preload" as="image" href="./assets/gestures436.webp?v=campus-438">
 </template>
 <script>if(location.hash==='#play')document.head.append(document.getElementById('world-imports').content);</script>
-<script type="module" src="./app.js?v=campus-337&amp;rev=463"></script>
+<script type="module" src="./app.js?v=campus-337&amp;rev=464"></script>
 </body></html>

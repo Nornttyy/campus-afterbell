@@ -1,8 +1,8 @@
-import {fitLiftPier} from './lift-cabin376.js?v=campus-376&rev=463';
+import {fitLiftPier} from './lift-cabin376.js?v=campus-376&rev=464';
 import {streamedMap} from './streamed-map456.js?v=campus-456&rev=456';
 import {hallPrintUV} from './hall-signs448.js?v=campus-448&rev=450';
-import {mountBell} from './bell-hardware439.js?v=campus-439&rev=463';
-import {BELL_FACE,startBellPosition} from './start-bell431.js?v=campus-431&rev=463';
+import {mountBell} from './bell-hardware439.js?v=campus-439&rev=464';
+import {BELL_FACE,startBellPosition} from './start-bell431.js?v=campus-431&rev=464';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 // Ground-floor excursion stop. The driver's partition, stair opening and each
 // seat originate from the same measurements used by both room authorities.
@@ -14,11 +14,11 @@ import {createPanoramaBinding,anchorPanorama} from './campus-skyline284.js?v=cam
 import {createExcursionRoad} from './excursion-road91.js?v=campus-296&rev=463';
 import {END_ORIGIN} from './campus-ends.js?v=campus-101&rev=461';
 import {makeSchoolChair} from './school-furniture91.js?v=campus-283&rev=463';
-import {BUS,coachWindowBays,COACH_STORAGE,COACH_PANEL,coachPanelPose,coachStorageFor,coachItemOffset,coachSeatAhead,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=461';
-import {coachFoot,coachPostOffset,coachLockerShell,coachLinerCenter,seatPads,stationGlazing,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-299&rev=461';
+import {BUS,coachWindowBays,COACH_STORAGE,COACH_PANEL,coachPanelPose,coachStorageFor,coachItemOffset,coachSeatAhead,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=464';
+import {coachFoot,coachPostOffset,coachLockerShell,coachLinerCenter,seatPads,stationGlazing,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-299&rev=464';
 import {paintCityBays,paintFoliage} from './excursion-city93.js?v=campus-296&rev=430';
 import {wallRuns} from './wall-finish190.js?v=campus-296&rev=450';
-import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=463';
+import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=464';
 
 // Adjacent lockers share a single framed panel on the aisle side. Keep their
 // seat IDs, moving drawers and collision volumes independent.
