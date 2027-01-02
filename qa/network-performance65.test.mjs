@@ -17,25 +17,28 @@ async function observe(base,peer,delta=true){
  return Object.assign(out,{async close(){controller.abort();await task;}});
 }
 
-test('hard eight-person room cap includes the teacher and cannot be increased by configuration',()=>{
- for(const requested of [undefined,8]){const room=new CampusRoom({code:'656565',maxPlayers:requested}),people=Array.from({length:8},(_,i)=>room.join({rolePreference:i?'student':'teacher'}));assert.equal(MAX_ROOM_PLAYERS,8);for(const invalid of[1,9,16,999,2.5,'4'])assert.throws(()=>new CampusRoom({maxPlayers:invalid}),/2–8/);assert.equal(room.maxPlayers,8);assert.throws(()=>room.join(),/最多8人/);room.begin(people[0]);assert.equal(people.filter(p=>p.role==='teacher').length,1);assert.equal(room.sim._team.size,7);}
+test('hard twelve-person room cap includes the teacher and cannot be increased by configuration',()=>{
+ for(const requested of [undefined,12]){const room=new CampusRoom({code:'656565',maxPlayers:requested}),people=Array.from({length:12},(_,i)=>room.join({rolePreference:i?'student':'teacher'}));assert.equal(MAX_ROOM_PLAYERS,12);for(const invalid of[1,13,16,999,2.5,'4'])assert.throws(()=>new CampusRoom({maxPlayers:invalid}),/2–12/);assert.equal(room.maxPlayers,12);assert.throws(()=>room.join(),/最多12人/);room.begin(people[0]);assert.equal(people.filter(p=>p.role==='teacher').length,1);assert.equal(room.sim._team.size,11);}
 });
 test('delta state reconstructs changing arrays, hidden fields and clear events without mutating the baseline',()=>{
  const room=new CampusRoom({code:'656566',seed:65}),teacher=room.join({rolePreference:'teacher'}),student=room.join();const before=structuredClone(room.snapshot(student)),original=structuredClone(before);room.begin(teacher);room.tick(.05);const after=structuredClone(room.snapshot(student)),delta=diffNetworkState(before,after),rebuilt=applyNetworkDelta(before,delta);assert.deepEqual(rebuilt,after);assert.deepEqual(before,original);
  const removed={...after,students:after.students.slice(0,3),events:[]};delete removed.teacher;assert.deepEqual(applyNetworkDelta(after,diffNetworkState(after,removed)),removed);
  assert.throws(()=>applyNetworkDelta(before,JSON.parse('[1,{"__proto__":[0,{"polluted":true}]},[]]')));assert.equal({}.polluted,undefined);
 });
-test('eight actual HTTP streams stay near 15Hz under simultaneous input; ninth join fails; legacy full snapshots still work',async t=>{
+test('twelve actual HTTP streams stay near 15Hz under simultaneous input; thirteenth join fails; legacy full snapshots still work',async t=>{
  const runtime=createCampusServer();await new Promise(r=>runtime.server.listen(0,'127.0.0.1',r));const base=`http://127.0.0.1:${runtime.server.address().port}`,peers=[],streams=[];
  try{
-  for(let i=0;i<8;i++){const result=await post(base,i?`/api/rooms/${peers[0].room.code}/join`:'/api/rooms',{name:'同学'+i,rolePreference:i?'student':'teacher'});assert.equal(result.status,i?200:201);peers.push(result.data);streams.push(await observe(base,result.data,i!==7));}
-  assert.equal((await post(base,`/api/rooms/${peers[0].room.code}/join`,{name:'第九人'})).status,409);await wait(()=>streams.every(s=>s.state?.room.members.length===8));
+  for(let i=0;i<12;i++){const result=await post(base,i?`/api/rooms/${peers[0].room.code}/join`:'/api/rooms',{name:'同学'+i,rolePreference:i?'student':'teacher'});assert.equal(result.status,i?200:201);peers.push(result.data);streams.push(await observe(base,result.data,i!==11));}
+  await wait(()=>streams.every(s=>s.state?.room.members.length===12));
   const baseline=streams.map(s=>({packets:s.packets,bytes:s.bytes})),start=performance.now();
   for(let tick=0;tick<20;tick++){const results=await Promise.all(peers.map(p=>post(base,`/api/command?room=${p.room.code}`,{commands:[{name:'setLook',args:[tick*.03,.1],inputSeq:tick+1},{name:'setMovement',args:[0,.15],inputSeq:tick+1}]},p.token)));assert.ok(results.every(r=>r.status===200));await new Promise(r=>setTimeout(r,50));}
   await wait(()=>streams.every(s=>s.state.inputAck.look===20));const seconds=(performance.now()-start)/1000;
-  for(let i=0;i<8;i++){assert.deepEqual(streams[i].errors,[]);assert.ok((streams[i].packets-baseline[i].packets)/seconds<25,'one player input must not broadcast the whole room again');assert.ok(streams[i].sequences.every((v,j,a)=>j===0||v>=a[j-1]));assert.equal(streams[i].state.room.maxPlayers,8);}
-  assert.ok(streams.slice(0,7).every(s=>s.patches>0));assert.equal(streams[7].patches,0);assert.ok(streams[7].full>0);
-  const compactBytes=streams[0].bytes-baseline[0].bytes,fullBytes=streams[7].bytes-baseline[7].bytes;assert.ok(compactBytes<fullBytes*.25,'unchanged classmates/seats should not be resent in every delta');t.diagnostic(`8 HTTP peers: ${(streams[0].packets-baseline[0].packets)/seconds} updates/s, compact ${compactBytes} B versus legacy ${fullBytes} B over ${seconds.toFixed(2)} s`);
+  for(let i=0;i<12;i++){assert.deepEqual(streams[i].errors,[]);assert.ok((streams[i].packets-baseline[i].packets)/seconds<25,'one player input must not broadcast the whole room again');assert.ok(streams[i].sequences.every((v,j,a)=>j===0||v>=a[j-1]));assert.equal(streams[i].state.room.maxPlayers,12);}
+  assert.ok(streams.slice(0,11).every(s=>s.patches>0));assert.equal(streams[11].patches,0);assert.ok(streams[11].full>0);
+  // All simulated clients share one address. Probe the thirteenth after
+  // the one-second join limiter window, so the room itself rejects it.
+  assert.equal((await post(base,`/api/rooms/${peers[0].room.code}/join`,{name:'第十三人'})).status,409);
+  const compactBytes=streams[0].bytes-baseline[0].bytes,fullBytes=streams[11].bytes-baseline[11].bytes;assert.ok(compactBytes<fullBytes*.25,'unchanged classmates/seats should not be resent in every delta');t.diagnostic(`12 HTTP peers: ${(streams[0].packets-baseline[0].packets)/seconds} updates/s, compact ${compactBytes} B versus legacy ${fullBytes} B over ${seconds.toFixed(2)} s`);
   const before=streams[0].state.sequence;await streams[0].close();streams[0]=await observe(base,peers[0]);await wait(()=>streams[0].state?.sequence>=before);assert.ok(streams[0].full>=1,'reconnect always starts with a complete state');assert.deepEqual(streams[0].errors,[]);
  }finally{for(const stream of streams)await stream.close();await runtime.close();}
 });

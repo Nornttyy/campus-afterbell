@@ -1,6 +1,6 @@
 import {dormDoorSegments} from './dorm-layout70.js?v=campus-299&rev=461';
-import {DOORS,OFFICE} from './classroom-layout.js?v=campus-334&rev=463';
-import {schoolDoorSegments,schoolDoorMotionBlocked,SCHOOL_DOOR_IDS} from './school-door-motion65.js?v=campus-92&rev=463';
+import {DOORS,OFFICE} from './classroom-layout.js?v=campus-334&rev=464';
+import {schoolDoorSegments,schoolDoorMotionBlocked,SCHOOL_DOOR_IDS} from './school-door-motion65.js?v=campus-92&rev=464';
 // A held interaction must still hit the same stationary panel. No virtual
 // handle on the swing arc can keep a hold alive after the player turns away.
 export function reachesSchoolDoor(player,layout,id='rear',eyeY){

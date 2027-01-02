@@ -6,7 +6,7 @@ import {NetworkRound} from '../dist/network-client.js';
 
 function roomFixture(t,receipt){
  const packets=[];
- const host=new PeerRoomHost({code:'123456',seed:73,maxPlayers:8},(client,packet)=>packets.push({client,packet}));
+ const host=new PeerRoomHost({code:'123456',seed:73,maxPlayers:12},(client,packet)=>packets.push({client,packet}));
  t.after(()=>host.close());
  const owner=host.request('owner','/join',{name:'房主',rolePreference:'teacher',syncVersion:1});
  const guest=host.request('guest','/join',{name:'同学',syncVersion:1,receipt});
@@ -125,9 +125,9 @@ test('throttled host can advance from guest traffic without double ticking or a 
  host.advance(30201);assert.equal(host.frames,16);
 });
 
-test('full snapshots are spread across all eight peers and legacy peers retain their cadence',t=>{
+test('full snapshots are spread across all twelve peers and legacy peers retain their cadence',t=>{
  const {host,frame,packets}=roomFixture(t);
- for(let n=2;n<8;n++)host.request('guest'+n,'/join',{syncVersion:1});
+ for(let n=2;n<12;n++)host.request('guest'+n,'/join',{syncVersion:1});
  const keys=new Set();
  for(let i=0;i<90;i++){
   frame();
@@ -135,7 +135,7 @@ test('full snapshots are spread across all eight peers and legacy peers retain t
   assert.ok(snapshots.length<=1);
   if(snapshots.length)keys.add(snapshots[0].client);
  }
- assert.equal(keys.size,8);
+ assert.equal(keys.size,12);
  host.disconnect('guest7');
  host.request('legacy','/join');
  let updates=0;

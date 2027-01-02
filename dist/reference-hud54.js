@@ -1,7 +1,7 @@
 import {field,text as setText} from './hud-write337.js?v=campus-337&rev=337';
-import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=463';
+import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=464';
 import {computerControls} from './computer-rules55.js?v=campus-287&rev=390';
-import {attacks} from './teacher-attacks129.js?v=campus-334&rev=463';
+import {attacks} from './teacher-attacks129.js?v=campus-334&rev=464';
 import {readControls,keyLabel,gestureKey} from './control-settings64.js?v=campus-249&rev=458';
 // Presentation consumes authoritative scores; names and points are never
 // invented from an animation or inferred from the number of eaten objects.
@@ -9,7 +9,7 @@ export function hud54Model(s){
  const rows=(s.leaderboard||[]).filter(p=>Number.isFinite(p.points)&&p.points>=0).map(p=>({id:p.id,name:String(p.name||'同学'),points:p.points,caught:!!p.caught,isSelf:!!p.isSelf})).sort((a,b)=>b.points-a.points||a.id-b.id);
  return {rows,score:s.score,target:s.target,caught:s.caughtCount,total:s.teamSize,winner:s.status==='won'?'学生':'老师',reason:s.status==='won'?'捣蛋度已满':s.resultReason==='timeout'?'下课时间到':s.resultReason==='teacher-left'?'老师已离开':'所有学生已抓捕',teacherName:s.teacher?.name||'老师'};
 }
-import {heldUseLabel,canTossDish} from './round-guide287.js?v=campus-334&rev=463';
+import {heldUseLabel,canTossDish} from './round-guide287.js?v=campus-334&rev=464';
 export {heldUseLabel};
 export function createReferenceHUD({document:doc=globalThis.document,root,bindings=readControls,touchMode=()=>false}){
  if(!doc?.createElement||!root?.append)return {update(){},finish(){},dispose(){}};
@@ -89,6 +89,7 @@ export function createReferenceHUD({document:doc=globalThis.document,root,bindin
    // The live board starts empty. Keep zero-point players on the final sheet.
    const rows=hud54Model(s).rows.filter(row=>row.points>=1);
    field(ranking,'hidden',s.stage!=='class');
+   field(ranking.dataset,'long',String(rows.length>5));
    while(ranks.length>rows.length)ranks.pop().li.remove();
    for(let i=0;i<rows.length;i++){
     const p=rows[i];

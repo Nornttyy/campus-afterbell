@@ -9,11 +9,18 @@ import {NORMAL_WALK_SPEEDS} from '../dist/movement55.js';
 const DT=1/60,dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 function record(round,advance,callback){
  const ai=round.students.filter(s=>!s.isPlayer&&!s.networkHuman),poses=new Map(ai.map(s=>[s.id,{x:s.x,z:s.z,seated:s.seated,visible:s.visible}]));
- let lastSeated=0,peak=0,lastExit=-Infinity,departures=0;
+ const waiting=ai.filter(a=>a.visible!==false);
+ if(round.layout.mapScale===1)assert.equal(waiting.length,0);
+ for(const a of waiting){
+  assert.equal(blocked(a.x,a.z,.2,round.layout,a.busDeck),false,'bell queue clear of walls');
+  for(const b of round.students)if(a!==b&&b.visible!==false&&!b.seated)assert.ok(dist(a,b)>=.54,'occupied queue position');
+ }
+ let lastSeated=0,peak=0,lastExit=-Infinity,departures=waiting.length;
  for(let frame=0;frame<1800;frame++){
   callback?.(frame*DT);advance(DT);let emerged=0;
   for(const s of ai){
-   const old=poses.get(s.id),speed=dist(s,old)/DT;
+   // Sample actual travel in metres, including a large multiplayer room.
+   const old=poses.get(s.id),speed=dist(s,old)*round.layout.mapScale/DT;
    // Toilets and bunks mount their support from a real approach point.
    // This transition is not a walking-speed sample; ordinary chairs still are.
    const seat=round.seats[s._targetSeatId??s.id],mounted=s.seated&&!old.seated&&['bed','toilet'].includes(seat?.surface);
@@ -42,22 +49,22 @@ for(const map of CAMPUS_MAPS.filter(map=>map!=='playground'&&map!=='bus'))test(`
  t.diagnostic(JSON.stringify({map,cases:results.length,lastSeated:Math.max(...results.map(s=>s.lastSeated)),peak:Math.max(...results.map(s=>s.peak))}));
 });
 
-for(let seed=0;seed<LAYOUT_PATTERNS.length;seed++)test(`${LAYOUT_PATTERNS[seed]}: a full 8-person room supports human seat claims without AI boosts`,t=>{
+for(const count of [6,8,12])for(let seed=0;seed<LAYOUT_PATTERNS.length;seed++)test(`${LAYOUT_PATTERNS[seed]}: a ${count}-person room supports human seat claims without AI boosts`,t=>{
  const room=new CampusRoom({code:'speed56',seed,map:seed%2?'tiered':'classroom'}),people=[];
- for(let i=0;i<8;i++)people.push(room.join({name:'P'+i,rolePreference:i?'student':'teacher'}));
+ for(let i=0;i<count;i++)people.push(room.join({name:'P'+i,rolePreference:i?'student':'teacher'}));
  assert.ok(room.begin(people[0]));const claims=new Set();let redirected=0;
  const result=record(room.sim,dt=>room.tick(dt),time=>{
   // Humans can choose AI-reserved seats while the queue is still arriving.
   // Place the test human beside a real free chair before sending the normal
   // interaction command; no AI is repositioned or force-seated in this test.
   if(Math.abs(time-5)>DT/4&&Math.abs(time-11)>DT/4)return;
-  for(const human of people.filter(p=>p.role==='student'&&!p.context.player.seated).slice(0,time<6?4:7)){
+  for(const human of people.filter(p=>p.role==='student'&&!p.context.player.seated).slice(0,time<6?4:count-1)){
    const reserved=[...room.sim._seatingRoutes.keys()].map(id=>room.sim.students[id]).filter(s=>!s.seated&&!claims.has(s._targetSeatId));
    const seat=reserved.length?room.sim.seats[reserved.at(-1)._targetSeatId]:room.sim.seats.find(s=>!claims.has(s.id)&&!room.sim.students.some(a=>a.seated&&a.seatId===s.id));
    if(!seat)continue;Object.assign(human.context.player,{x:seat.x,z:seat.z,seated:false});assert.equal(room.command(human,'interact',[seat.id]),'seated');claims.add(seat.id);if(reserved.length)redirected++;
   }
  });
- assert.ok(redirected>0);assert.equal(people.filter(p=>p.role==='student'&&p.context.player.seated).length,7);t.diagnostic(JSON.stringify({...result,redirected}));
+ assert.ok(redirected>0);assert.equal(people.filter(p=>p.role==='student'&&p.context.player.seated).length,count-1);t.diagnostic(JSON.stringify({...result,redirected}));
 });
 
 test('normal teacher movement is faster than students in solo and authoritative multiplayer',()=>{

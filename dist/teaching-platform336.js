@@ -18,11 +18,11 @@ export function platformGeometry({halfWidth,front,back,tread,height}){
   const a=positions.length/3;
   indices.push(a,a+1,a+2,a,a+2,a+3);
  }
- // A 3 mm roundover, lip, shadow line and set-back riser on both steps.
- function edge(offset,base){
-  const profile=[[.012,0,.54],[.012,.006,.81],[.012,height/2-.023,.82],
-   [.012,height/2-.019,.59],[.003,height/2-.019,.67],[0,height/2-.016,.93],
-   [0,height/2-.004,.98],[.001,height/2-.001,1.03],[.004,height/2,1]];
+ // A 3 mm roundover on each exposed riser. A single solid face has no middle joint.
+ function edge(offset,base,rise){
+  const profile=[[.012,0,.54],[.012,.006,.81],[.012,rise-.023,.82],
+   [.012,rise-.019,.59],[.003,rise-.019,.67],[0,rise-.016,.93],
+   [0,rise-.004,.98],[.001,rise-.001,1.03],[.004,rise,1]];
   const ring=([inset,y,shade])=>{
    const w=halfWidth+offset-inset,near=front-offset+inset;
    return [[-w,back],[-w,near],[w,near],[w,back]].map(([x,z])=>[x,base+y,z,shade]);
@@ -36,18 +36,21 @@ export function platformGeometry({halfWidth,front,back,tread,height}){
    }
   }
  }
- edge(tread,0);edge(0,height/2);
+ if(tread)edge(tread,0,height/2);
+ edge(0,tread?height/2:0,tread?height/2:height);
  // Board UVs stay in metres, including the narrow returns of the first step.
  function flat(l,r,a,b,y,side,shift,tone){
   face();
   for(const [x,z] of [[l,a],[l,b],[r,b],[r,a]])
    corner(x,y,z,(side?z:x)+shift,(side?x:z)+.37*shift,tone);
  }
- const outer=halfWidth+tread-.004,inner=halfWidth-.012;
- flat(-outer,outer,front-tread+.004,front+.012,height/2,false,0,.96);
- for(const sign of [-1,1]){
-  const x=sign<0?-outer:inner;
-  flat(x,x+outer-inner,front+.012,back,height/2,true,.48,.97);
+ if(tread){
+  const outer=halfWidth+tread-.004,inner=halfWidth-.012;
+  flat(-outer,outer,front-tread+.004,front+.012,height/2,false,0,.96);
+  for(const sign of [-1,1]){
+   const x=sign<0?-outer:inner;
+   flat(x,x+outer-inner,front+.012,back,height/2,true,.48,.97);
+  }
  }
  // Lay the boards parallel to the chalkboard. Each cut has its own
  // vertices so the colour never interpolates into the adjacent board.
@@ -86,15 +89,16 @@ export function platformGeometry({halfWidth,front,back,tread,height}){
  return geometry;
 }
 
-// The lectern and landing are baked together, before the room is turned.
-// Work in that common space so the contact stays under the feet on each map.
-export function platformFinish(material,stage,desk,cabinet=false,daylight={value:false}){
+// Cabinet vertices stay in the original unturned fixture space. The landing
+// uses the active footprint to anchor its contact shadow after resizing.
+export function platformFinish(material,stage,desk,cabinet=false,daylight={value:false},cabinetBase={value:stage.height}){
  const center=new T.Vector2((desk.minX+desk.maxX)/2,(desk.minZ+desk.maxZ)/2);
  const halfSize=new T.Vector2((desk.maxX-desk.minX)/2-.045,(desk.maxZ-desk.minZ)/2-.04);
  const prior=material.onBeforeCompile,key=material.customProgramCacheKey();
  material.onBeforeCompile=function(shader,renderer){
   prior.call(this,shader,renderer);
   shader.uniforms.mapleDay=daylight;
+  if(cabinet)shader.uniforms.cabinetBase=cabinetBase;
   shader.uniforms.lecternBox={value:new T.Vector4(center.x,center.y,halfSize.x,halfSize.y)};
   shader.uniforms.landing={value:new T.Vector4(stage.front,stage.back,stage.halfWidth,stage.height)};
   const vary='varying vec3 deckPoint;\n'+(cabinet?'':'varying vec2 boardUv;\n');
@@ -104,7 +108,7 @@ export function platformFinish(material,stage,desk,cabinet=false,daylight={value
    if(mapleDay&&position.y>landing.w-.0002&&position.z>landing.x+.004+${trim}-.0001&&position.z<landing.y-${trim}+.0001){
     vColor.rgb=mix(vec3(.966,1.16,.924),vColor.rgb,.86);
    }`);
-  shader.fragmentShader=vary+'uniform bool mapleDay;uniform vec4 lecternBox,landing;\n'+shader.fragmentShader
+  shader.fragmentShader=vary+(cabinet?'uniform float cabinetBase;\n':'')+'uniform bool mapleDay;uniform vec4 lecternBox,landing;\n'+shader.fragmentShader
    .replace('#include <map_fragment>',`#include <map_fragment>
     vec2 foot=abs(deckPoint.xz-lecternBox.xy)-lecternBox.zw;
     ${cabinet?`
@@ -113,14 +117,15 @@ export function platformFinish(material,stage,desk,cabinet=false,daylight={value
      float body=1.-smoothstep(1.077,1.092,deckPoint.y);
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.515,.478,.406),.96*body);
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.689,.467,.182),.74*(1.-body));
-     float skirt=1.-smoothstep(.0,.15,deckPoint.y-landing.w);
+     float footY=deckPoint.y-cabinetBase;
+     float skirt=1.-smoothstep(.0,.15,footY);
      float apron=smoothstep(.92,1.085,deckPoint.y)*body;
      diffuseColor.rgb*=1.-.32*skirt-.37*apron;
      if(mapleDay){
       // The overhanging cap shelters the panel. Light from the wood falls
       // off quickly just above the small gap between the two feet.
       float side=clamp((deckPoint.z-lecternBox.y)/(2.*lecternBox.w)+.5,0.,1.);
-      float base=1.-smoothstep(0.,.046,deckPoint.y-landing.w);
+      float base=1.-smoothstep(0.,.046,footY);
       vec3 panel=mix(vec3(.98,.98,.99),vec3(1.19,1.16,1.12),side);
       panel*=mix(vec3(1.),vec3(.87,.75,.57),apron);
       diffuseColor.rgb*=mix(vec3(.94,.91,.84),panel*(1.-.29*base),body);

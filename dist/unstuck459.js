@@ -1,5 +1,5 @@
-import {blocked,floorHeight,moveInRoom} from './classroom-layout.js?v=campus-334&rev=463';
-import {onBus,onBusStair,boardingLanding} from './bus-layout86.js?v=campus-299&rev=461';
+import {blocked,floorHeight,moveInRoom} from './classroom-layout.js?v=campus-334&rev=464';
+import {onBus,onBusStair,boardingLanding} from './bus-layout86.js?v=campus-299&rev=464';
 
 // Only the simulation records a spawn. A client requests a return without
 // coordinates. Actors are rebuilt on a new floor or round and on role changes.

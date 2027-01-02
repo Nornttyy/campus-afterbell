@@ -1,21 +1,22 @@
+import {MAX_ROOM_PLAYERS,scaleForPlayers} from './room-size464.js?v=campus-464&rev=464';
 import {dormSwitch} from './dorm-switch439.js?v=campus-439&rev=461';
-import {clearEquipment,cancelPotions} from './supply-effects439.js?v=campus-439&rev=463';
+import {clearEquipment,cancelPotions} from './supply-effects439.js?v=campus-439&rev=464';
 import {validSupplyArgs} from './supply-list439.js?v=campus-439&rev=454';
 import {validGestureArgs} from './gesture-rules436.js?v=campus-436&rev=461';
-import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-337&rev=463';
-import {cleanupKey} from './cleanup215.js?v=campus-337&rev=463';
+import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-337&rev=464';
+import {cleanupKey} from './cleanup215.js?v=campus-337&rev=464';
 import {nextStudentAppearance} from './class-dismissal92.js?v=campus-102';
 import {MEAL_COUNT,QUESTION_COUNT,validCardSlot} from './upper-floors85.js?v=campus-296&rev=454';
 import {validComputerPlayback} from './computer-rules55.js?v=campus-287&rev=390';
-import {DEFAULT_ROUND_SETTINGS,validRoundSettings} from './round-settings55.js?v=campus-271&rev=309';
-import {movementScale,groundMoveSpeed} from './movement55.js?v=campus-299&rev=461';
+import {DEFAULT_ROUND_SETTINGS,validRoundSettings} from './round-settings55.js?v=campus-271&rev=464';
+import {movementScale,groundMoveSpeed} from './movement55.js?v=campus-299&rev=464';
 const randomToken=()=>Array.from(globalThis.crypto.getRandomValues(new Uint8Array(24)),n=>n.toString(16).padStart(2,'0')).join('');
 const newMemberId=()=>globalThis.crypto.randomUUID?.()??randomToken();
-import {ClassroomRound,CLASSROOM_ACTIONS,AI_WALK_SPEEDS} from './classroom-rules.js?v=campus-337&rev=463';
-import {TeacherRound} from './teacher-rules.js?v=campus-337&rev=463';
-import * as Layout from './classroom-layout.js?v=campus-334&rev=463';
-import {playableCampusMap} from './campus-destinations.js?v=campus-334&rev=463';
-import {transferLiftPose,createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-334&rev=463';
+import {ClassroomRound,CLASSROOM_ACTIONS,AI_WALK_SPEEDS} from './classroom-rules.js?v=campus-337&rev=464';
+import {TeacherRound} from './teacher-rules.js?v=campus-337&rev=464';
+import * as Layout from './classroom-layout.js?v=campus-334&rev=464';
+import {playableCampusMap} from './campus-destinations.js?v=campus-334&rev=464';
+import {transferLiftPose,createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-334&rev=464';
 const finite=n=>typeof n==='number'&&Number.isFinite(n);
 const variants=new Set(['boy','girl','glasses','ponytail']);
 const cleanName=value=>String(value||'同学').replace(/[\u0000-\u001f<>]/g,'').slice(0,16)||'同学';
@@ -28,6 +29,45 @@ const teacherFeedbackEvents=new Set(['wrong-grab','correct-capture','stamina-low
 function context(actor){return{player:actor,selected:actor.id===-1?'chalk':actor.action||actor._slots?.[0]?.action||'snack',holding:false,_movement:{x:0,z:0},_rescueId:null,_rescueProgress:0,completed:actor.completed||Object.fromEntries(Object.keys(CLASSROOM_ACTIONS).map(k=>[k,0]))};}
 
 class SharedRound extends TeacherRound{
+ // Called only on the authoritative bell transition, after final settings and
+ // teacher selection. Keep the ongoing lobby, inventories, RNG and door poses.
+ lockFootprint(humans,reserved){
+  const mapScale=scaleForPlayers(humans,this.map);
+  this.roundPlayers=humans;
+  const posts=Layout.roundPosts(this.map,humans,reserved);
+  if(mapScale===1&&posts.length===this.posts.length)return;
+  const prior=this.layout;
+  if(Layout.mapKind(this.map)==='classroom'&&mapScale>1){
+   const seats=Layout.createSeatLayout(this.seed,null,this.map,mapScale);
+   if(seats.length!==this.seats.length){
+    for(const pupil of this.students)pupil.homeSeatId=Math.floor(pupil.id*seats.length/this.students.length);
+    this.books=seats.map(({id})=>this.books[id]??{id,raised:false,amount:0});
+   }
+   this.seats=seats;
+  }
+  this.posts=posts;
+  this.layout=Layout.createLayoutContext(this.seats,{
+   map:this.map,mapScale,posts,...this._storageState(),
+   officeLocked:prior.officeLocked,officeDoorClosed:prior.officeDoorClosed,
+   frontDoorClosed:prior.frontDoorClosed,rearDoorClosed:prior.rearDoorClosed,
+   elevatorClosed:prior.elevatorClosed,doorMotion:Layout.layoutDoorSnapshot(prior)
+  });
+  this._dormNavigation=null;
+  // Keep jump, vault and eye height queries on the same platform as the view.
+  for(const actor of [this.teacher,this.player,...this.students]){
+   actor.mapScale=mapScale;
+   if(!actor.networkHuman)continue;
+   if(actor.seated&&actor.seatId>=0&&this.seats!==prior.seats){
+    const seat=this.seats[actor.seatId];
+    if(seat)Object.assign(actor,{x:seat.x,z:seat.z,seatYaw:seat.yaw});
+   }else if(!actor.seated&&Layout.blocked(actor.x,actor.z,.18/mapScale,this.layout,actor.busDeck)&&
+            !Layout.blocked(actor.x,actor.z,.18,prior,actor.busDeck)){
+    // Check new posts, desk rows and the larger plan-space radius on a compact field.
+    const free=Layout.nearestStandingSpot(actor,this.layout);
+    if(free)Object.assign(actor,free);
+   }
+  }
+ }
  _stopActor(actor){
   super._stopActor(actor);
   for(const member of this.room?.members.values()||[]){
@@ -57,7 +97,7 @@ class SharedRound extends TeacherRound{
     }
     if(p.mapActivity?.kind==='plunge'&&Date.now()-member.lastInput>1000)this.releaseMapActivity();if(p.seated||p.mapActivity||this._restrained(p))return;
     if(Date.now()-member.lastInput>500)this._movement={x:0,z:0};
-    const speed=groundMoveSpeed(p,this.map,this.radio)*movementScale(p,this._movement);
+    const speed=groundMoveSpeed(p,this.map,this.radio,this.layout.mapScale)*movementScale(p,this._movement);
     const next=Layout.moveInRoom(p,this._movement.x*speed*dt,this._movement.z*speed*dt,.18,this.layout);
     Object.assign(p,next);
    });
@@ -95,14 +135,14 @@ class SharedRound extends TeacherRound{
  }
 }
 
-export const MAX_ROOM_PLAYERS=8;
+export {MAX_ROOM_PLAYERS};
 export class CampusRoom{
  static forPlay(options={}){
   const map=playableCampusMap(options.map)??'classroom';
   return new CampusRoom({...options,map,floor:Layout.campusFloor(map)});
  }
  constructor({code,seed=Date.now()>>>0,map='classroom',floor,maxPlayers=MAX_ROOM_PLAYERS,settings=DEFAULT_ROUND_SETTINGS}={}){
-  if(!Number.isInteger(maxPlayers)||maxPlayers<2||maxPlayers>MAX_ROOM_PLAYERS)throw new RoomError(400,'人数上限须为2–8人');
+  if(!Number.isInteger(maxPlayers)||maxPlayers<2||maxPlayers>MAX_ROOM_PLAYERS)throw new RoomError(400,`人数上限须为2–${MAX_ROOM_PLAYERS}人`);
   if(!validRoundSettings(settings))throw new RoomError(400,'房间规则无效，请检查时长、分数与道具数值');this.settings={...settings};
   this.code=code;this.seed=seed;this.map=Layout.isCampusMap(map)?map:'classroom';this.floor=this.map==='bus'?Layout.campusFloor(this.map):Math.max(1,Math.min(Layout.CAMPUS_MAPS.length,Number(floor)||Layout.campusFloor(this.map)||1));this.maxPlayers=maxPlayers;this.members=new Map();this.hostId=null;this.sequence=0;this.events=[];this.createdAt=Date.now();this.updatedAt=this.createdAt;
   this.elevator=createElevator();
@@ -130,7 +170,7 @@ export class CampusRoom{
   const id=newMemberId(),member={id,token:randomToken(),name:cleanName(name),character:variants.has(character)?character:'boy',rolePreference:rolePreference==='teacher'?'teacher':'student',teacherAppearance:resolveTeacherAppearance(teacherAppearance),role:'student',studentId:actor.id,connected:true,lastInput:Date.now(),lastSeen:Date.now(),lastSequence:0};
   this._prepareHuman(member,actor);member.context=context(actor);this.members.set(id,member);this._syncFieldPopulation();if(!this.hostId)this.hostId=id;this.sim._team.add(actor.id);this.updatedAt=Date.now();this.sequence++;return member;
  }
- _prepareHuman(member,actor,i=this.members.size){this._restoreDecoy(actor);Object.assign(actor,{...(this.map==='bus'?{busDeck:0}:{}),visible:true,networkHuman:true,isPlayer:false,isTeammate:false,name:member.name,character:member.character,variant:member.character,_profile:null,_decisionAt:Infinity,_speed:1,seated:false,seatId:null,x:Layout.CORRIDOR.minX+1.86+(i%3)*.66,z:(this.map==='bus'?8.80:Layout.CORRIDOR.maxZ)-2.5-Math.floor(i/3)*.85,yaw:Math.PI,pitch:0,caught:false,captivity:'free',holding:false,_drawnSlot:null,_drawerOpen:false});
+ _prepareHuman(member,actor,i=actor.id){this._restoreDecoy(actor);Object.assign(actor,{...(this.map==='bus'?{busDeck:0}:{}),visible:true,networkHuman:true,isPlayer:false,isTeammate:false,name:member.name,character:member.character,variant:member.character,_profile:null,_decisionAt:Infinity,_speed:1,seated:false,seatId:null,x:Layout.CORRIDOR.minX+1.86+(i%3)*.66,z:(this.map==='bus'?8.80:Layout.CORRIDOR.maxZ)-2.5-Math.floor(i/3)*.85-(this.map==='exam'&&i>=9?.70:0),yaw:Math.PI,pitch:0,caught:false,captivity:'free',holding:false,_drawnSlot:null,_drawerOpen:false});
   this.sim._recordSpawn(actor);
   actor._slots=Array.from({length:this.sim._deskItemCount()},(_,id)=>this.sim._deskSlot(id));actor._selectedSlot=0;actor.action=actor._slots[0]?.action||'snack';
  }
@@ -176,6 +216,7 @@ export class CampusRoom{
   }
   this.teacherMember=chosen;this.sim.teacher.variant='male';this.sim.teacher.appearance=resolveTeacherAppearance(chosen.teacherAppearance);
   for(const key of CONTEXT)this.sim[key]=chosen.context[key];
+  this.sim.lockFootprint(people.length,this.members.size);
   const started=ClassroomRound.prototype.startBell.call(this.sim);
   // Human students choose their own chairs and never follow AI arrival routes.
   for(const p of this.members.values())if(p.role==='student'){this.sim._seatingRoutes.delete(p.studentId);this.sim._seatingStarts.delete(p.studentId);}
@@ -185,7 +226,7 @@ export class CampusRoom{
   this.map=map;this.seed=seed>>>0;this.floor=Layout.campusFloor(map);
   this.sim=new SharedRound({...this.settings,seed:this.seed,map});this.sim.room=this;this.teacherActor=this.sim.player;this.teacherContext=context(this.teacherActor);this.teacherMember=null;this.sim.start({gathering:true});this.sim._team=new Set();this.events=[];
   this._initializeStudents();
-  let i=0;for(const m of this.members.values()){m.role='student';m.continued=false;m.lobbyNextThrow=0;m.lastInput=Date.now();const actor=this.sim.students[m.studentId];this._prepareHuman(m,actor,i++);m.context=context(actor);this.sim._team.add(actor.id);}
+  for(const m of this.members.values()){m.role='student';m.continued=false;m.lobbyNextThrow=0;m.lastInput=Date.now();const actor=this.sim.students[m.studentId];this._prepareHuman(m,actor);m.context=context(actor);this.sim._team.add(actor.id);}
   this.sequence++;return true;
  }
  travelFloor(member,map){
@@ -363,6 +404,12 @@ export class CampusRoom{
  snapshot(member){
   const state=this.withMember(member,sim=>TeacherRound.prototype.snapshot.call(sim));
   state.doorUse={holding:!!state.interaction.kind,id:state.interaction.doorId,progress:state.interaction.progress};
+  state.roundPlayers=this.sim.roundPlayers??0;
+  state.mapScale=this.sim.layout.mapScale;
+  if(state.mapScale!==1){
+   state.player.mapScale=state.teacher.mapScale=state.mapScale;
+   for(const actor of state.students)actor.mapScale=state.mapScale;
+  }
   state.continued=!!member.continued;state.teamSize=this.sim._team.size;state.network=true;state.floor=this.floor;state.layoutSeed=this.seed;state.room=this.publicRoom(member);
   state.elevator=elevatorSnapshot(this.elevator,[...this.members.values()].map(m=>({player:m.context.player,connected:m.connected})),{stage:state.stage,status:state.status,map:this.map,host:member.id===this.hostId});
   state.lobbyRole=state.stage==='gathering'?member.rolePreference:null;

@@ -1,9 +1,10 @@
+import {MAX_ROOM_PLAYERS} from './room-size464.js?v=campus-464&rev=464';
 import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
 import {RULE_FIELDS,validTuning,tuningForm,readTuning} from './round-tuning93.js?v=campus-271&rev=271';
 import {setupControlSettings} from './control-settings64.js?v=campus-249&rev=458';
 import {prefersMobileRendering,initialQuality} from './render-budget67.js?v=campus-83&rev=458';
 import {playCampusFoley,warmCampusFoley,syncEatingFoley,finishEatingFoley} from './foley-audio54.js?v=campus-271&rev=271';
-import {setupWorkshop} from './workshop-menu309.js?v=campus-312&rev=463';
+import {setupWorkshop} from './workshop-menu309.js?v=campus-312&rev=464';
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const KEY = 'campus-afterbell-settings-v1';
@@ -25,7 +26,7 @@ for(const [name,[min,max]] of Object.entries(pictureLimits)){
   settings[name]=Number.isFinite(saved[name])?Math.round(Math.min(max,Math.max(min,saved[name]))):100;
 }
 let scene, game, sceneReady=false, worldPromise=null, disposed=false, openingButton=null, entryCharacter='boy',entryMode='online',entryRequest=0,roomConnecting=null;
-let roundOptions={duration:Number.isFinite(saved.duration)&&saved.duration>0?saved.duration:600,target:Number.isFinite(saved.target)&&saved.target>0?saved.target:120,role:'student',map:'classroom',chalkStamina:saved.chalkStamina===true,maxPlayers:Number.isInteger(saved.maxPlayers)&&saved.maxPlayers>=2&&saved.maxPlayers<=8?saved.maxPlayers:8};
+let roundOptions={duration:Number.isFinite(saved.duration)&&saved.duration>0?saved.duration:600,target:Number.isFinite(saved.target)&&saved.target>0?saved.target:120,role:'student',map:'classroom',chalkStamina:saved.chalkStamina===true,maxPlayers:Number.isInteger(saved.maxPlayers)&&saved.maxPlayers>=2&&saved.maxPlayers<=MAX_ROOM_PLAYERS?saved.maxPlayers:MAX_ROOM_PLAYERS};
 Object.assign(settings,{duration:roundOptions.duration,target:roundOptions.target,chalkStamina:roundOptions.chalkStamina,maxPlayers:roundOptions.maxPlayers});
 $('#room-settings').insertAdjacentHTML?.('beforeend',tuningForm('room-rule'));
 roundOptions.tuning=validTuning(saved.tuning)&&saved.tuning?{...saved.tuning}:{};
@@ -139,7 +140,7 @@ function commitRoomSettings(){
   const duration=Number($('#round-minutes').value)*60,target=Number($('#round-goal').value);
   if(!Number.isFinite(duration)||duration<=0||!Number.isFinite(target)||target<=0)return false;
   roundOptions.tuning=tuning;settings.tuning={...tuning};
-  roundOptions.maxPlayers=Math.round(Math.max(2,Math.min(8,Number($('#round-players').value)||8)));settings.maxPlayers=roundOptions.maxPlayers;
+  roundOptions.maxPlayers=Math.round(Math.max(2,Math.min(MAX_ROOM_PLAYERS,Number($('#round-players').value)||MAX_ROOM_PLAYERS)));settings.maxPlayers=roundOptions.maxPlayers;
   roundOptions.duration=duration;
   roundOptions.target=target;
   roundOptions.chalkStamina=$('#round-chalk-stamina').checked;settings.chalkStamina=roundOptions.chalkStamina;settings.duration=roundOptions.duration;settings.target=roundOptions.target;syncRoundOptions();persist();return true;
@@ -257,7 +258,7 @@ $('#room-enter').addEventListener('click',async()=>{
     const prepared=ensureWorld();
     prepared.then(world=>{if(!world)connection.abort();});
     entryCharacter=randomStudent();
-    const {connectPeerRoom:connectCampusRoom}=await import('./peer-room79.js?v=campus-337&rev=463');
+    const {connectPeerRoom:connectCampusRoom}=await import('./peer-room79.js?v=campus-337&rev=464');
     const online=await connectCampusRoom({code,name:$('#room-name').value.trim()||'同学',character:entryCharacter,rolePreference:roundOptions.role,map:roundOptions.map,maxPlayers:roundOptions.maxPlayers,settings:{...(!joining&&settings.workshop?{workshop:settings.workshop}:{}),title:$('#create-room-title').value.trim()||($('#room-name').value.trim()||'同学')+'的房间',bellAccess:$('#create-bell-access').value,visibility:$('#create-visibility').value,duration:roundOptions.duration,target:roundOptions.target,chalkStamina:roundOptions.chalkStamina,tuning:roundOptions.tuning},signal:connection.signal,onRetry:()=>{if(roomConnecting===connection)button.textContent='正在重连…';},onError:e=>toast(typeof e==='string'?e:e.message)});
     let released=false;
     const release=()=>{if(!released){released=true;online.leave();}};
@@ -301,7 +302,7 @@ function ensureWorld(){
   worldPromise=(async()=>{
     let prepared=null;
     try{
-      const [module,controller]=await Promise.all([import('./classroom.js?v=campus-337&rev=463'),import('./classroom-game.js?v=campus-334&rev=463')]);
+      const [module,controller]=await Promise.all([import('./classroom.js?v=campus-337&rev=464'),import('./classroom-game.js?v=campus-334&rev=464')]);
       if(disposed)return null;
       loadStep(38,'正在加载场景与同学');prepared=await module.createClassroom($('#classroom'),{active:false,snapEntry:true,onProgress:(fraction,label)=>loadStep(38+Math.round(55*fraction),label)});
       if(disposed){prepared.dispose();return null;}

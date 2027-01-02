@@ -1,9 +1,10 @@
-import {freeToJump,JUMP_SPEED,jumpBounds,stepJump} from './actor-jump90.js?v=campus-334&rev=463';
-import {createLayoutContext,updateLayoutDoors,updateSpecialFurnitureCollisions,moveInRoom} from './classroom-layout.js?v=campus-334&rev=463';
-import {groundMoveSpeed,movementScale} from './movement55.js?v=campus-299&rev=461';
-import {moveElevatorPassenger} from './elevator-session.js?v=campus-334&rev=463';
+import {MAX_ROOM_PLAYERS,LARGE_MAP_SCALE,SMALL_FIELD_SCALE} from './room-size464.js?v=campus-464&rev=464';
+import {freeToJump,JUMP_SPEED,jumpBounds,stepJump} from './actor-jump90.js?v=campus-334&rev=464';
+import {createLayoutContext,updateLayoutDoors,updateSpecialFurnitureCollisions,moveInRoom} from './classroom-layout.js?v=campus-334&rev=464';
+import {groundMoveSpeed,movementScale} from './movement55.js?v=campus-299&rev=464';
+import {moveElevatorPassenger} from './elevator-session.js?v=campus-334&rev=464';
 import {applyNetworkDelta} from './network-state65.js?v=campus-83';
-import {playableCampusMap} from './campus-destinations.js?v=campus-334&rev=463';
+import {playableCampusMap} from './campus-destinations.js?v=campus-334&rev=464';
 // Server-authoritative room adapter. No client command can assign scores,
 // positions, inventory, another player's identity or the room's teacher.
 const NO_ROOM_SERVICE='这个地址没有多人房间服务，请先玩单人模式，或填写已部署的联机服务器地址。';
@@ -41,9 +42,9 @@ async function requestJSON(url,options={},schema={}){
  catch(error){if(error instanceof RoomConnectionError)throw error;throw new RoomConnectionError(error.name==='AbortError'?'联机服务器响应超时，请稍后重试。':'无法连接联机服务器，请检查网络和服务器地址。',{terminal:false});}
  finally{clearTimeout(timer);}
 }
-function validRoom(room){return object(room)&&/^\d{6}$/.test(room.code)&&typeof room.selfId==='string'&&typeof room.hostId==='string'&&Array.isArray(room.members)&&room.members.length>0&&room.members.length<=8&&room.members.every(m=>object(m)&&typeof m.id==='string'&&typeof m.connected==='boolean'&&['student','teacher'].includes(m.role))&&room.members.some(m=>m.id===room.selfId)&&room.members.some(m=>m.id===room.hostId);}
+function validRoom(room){return object(room)&&/^\d{6}$/.test(room.code)&&typeof room.selfId==='string'&&typeof room.hostId==='string'&&Array.isArray(room.members)&&room.members.length>0&&room.members.length<=MAX_ROOM_PLAYERS&&room.members.every(m=>object(m)&&typeof m.id==='string'&&typeof m.connected==='boolean'&&['student','teacher'].includes(m.role))&&room.members.some(m=>m.id===room.selfId)&&room.members.some(m=>m.id===room.hostId);}
 function validActor(actor){return object(actor)&&Number.isInteger(actor.id)&&['x','z','yaw'].every(k=>finite(actor[k]));}
-function validState(state,room=null){return object(state)&&validRoom(state.room)&&(!room||state.room.code===room.code&&state.room.selfId===room.selfId)&&['student','teacher'].includes(state.role)&&['ready','playing','won','lost'].includes(state.status)&&['gathering','seating','class','dismissal'].includes(state.stage)&&typeof state.map==='string'&&validActor(state.player)&&validActor(state.teacher)&&Array.isArray(state.students)&&state.students.every(validActor)&&object(state.drawer)&&Array.isArray(state.drawer.slots)&&state.drawer.slots.every(s=>object(s)&&Number.isInteger(s.id))&&Array.isArray(state.seats)&&Array.isArray(state.books)&&object(state.completed)&&finite(state.score)&&finite(state.target)&&finite(state.elapsed)&&Number.isSafeInteger(state.sequence)&&Array.isArray(state.events)&&state.events.every(e=>object(e)&&typeof e.type==='string');}
+function validState(state,room=null){return object(state)&&(state.mapScale===undefined||state.mapScale===1||state.mapScale===(state.map==='playground'?SMALL_FIELD_SCALE:LARGE_MAP_SCALE))&&validRoom(state.room)&&(!room||state.room.code===room.code&&state.room.selfId===room.selfId)&&['student','teacher'].includes(state.role)&&['ready','playing','won','lost'].includes(state.status)&&['gathering','seating','class','dismissal'].includes(state.stage)&&typeof state.map==='string'&&validActor(state.player)&&validActor(state.teacher)&&Array.isArray(state.students)&&state.students.every(validActor)&&object(state.drawer)&&Array.isArray(state.drawer.slots)&&state.drawer.slots.every(s=>object(s)&&Number.isInteger(s.id))&&Array.isArray(state.seats)&&Array.isArray(state.books)&&object(state.completed)&&finite(state.score)&&finite(state.target)&&finite(state.elapsed)&&Number.isSafeInteger(state.sequence)&&Array.isArray(state.events)&&state.events.every(e=>object(e)&&typeof e.type==='string');}
 function validSession(result){return object(result)&&typeof result.token==='string'&&result.token.length>=16&&validRoom(result.room)&&validState(result.state,result.room);}
 export function readEvent(data,type,room,previous){
  let packet;try{packet=JSON.parse(data);}catch{throw protocolError();}
@@ -67,7 +68,7 @@ export function defaultCampusEndpoint(){
  if(location.hostname==='github.io'||location.hostname.endsWith('.github.io'))return '';
  return ['localhost','127.0.0.1'].includes(location.hostname)&&location.port!=='8931'?`${location.protocol}//${location.hostname}:8931`:location.origin;
 }
-export async function connectCampusRoom({endpoint=defaultCampusEndpoint(),code='',name='同学',character='boy',rolePreference='student',map='classroom',floor,maxPlayers=8,settings,onRoom=()=>{},onError=()=>{},onVoice=()=>{}}={}){
+export async function connectCampusRoom({endpoint=defaultCampusEndpoint(),code='',name='同学',character='boy',rolePreference='student',map='classroom',floor,maxPlayers=MAX_ROOM_PLAYERS,settings,onRoom=()=>{},onError=()=>{},onVoice=()=>{}}={}){
  endpoint=String(endpoint??'').trim().replace(/\/+$/,'');if(!endpoint)throw new RoomConnectionError('该网站尚未连接联机服务器，请先玩单人模式，或填写联机服务器地址。');
  let parsed;try{parsed=new URL(endpoint);}catch{throw new RoomConnectionError('请输入完整的 HTTP 或 HTTPS 联机服务器地址。');}if(!['http:','https:'].includes(parsed.protocol))throw new RoomConnectionError('房间地址必须是 HTTP 或 HTTPS');
  code=String(code).trim();if(code&&!/^\d{6}$/.test(code))throw new Error('请输入六位房间号');
@@ -211,7 +212,7 @@ export class NetworkRound{
  _moveVisual(position,movement,dt,yaw=this._look?.yaw){
   const actor={...this._state.player,...position,...(yaw!=null?{yaw}:{})};
   if(this._state.elevator?.phase==='travel'){moveElevatorPassenger(actor,movement,dt,this._predictionLayout);return{x:actor.x,z:actor.z};}
-  const speed=groundMoveSpeed(actor,this._state.map,this._state.radio)*movementScale(actor,movement);
+  const speed=groundMoveSpeed(actor,this._state.map,this._state.radio,this._state.mapScale)*movementScale(actor,movement);
   return moveInRoom(actor,movement.x*speed*dt,movement.z*speed*dt,.18,this._predictionLayout);
  }
  _replayMovement(state){
@@ -243,7 +244,7 @@ export class NetworkRound{
   }
   this._receivedAt=performance.now();
   if(this._visualTime==null||previous.map!==state.map||previous.stage!==state.stage||Math.abs(this._visualTime-state.sceneElapsed)>.5){this._visualTime=state.sceneElapsed;this._clockCorrection=0;}else this._clockCorrection=state.sceneElapsed+Math.min(.12,this._rtt/2000)-this._visualTime;
-  if(!this._predictionLayout||previous.map!==state.map||previous.seats!==state.seats)this._predictionLayout=createLayoutContext(state.seats,state);
+  if(!this._predictionLayout||previous.map!==state.map||previous.seats!==state.seats||previous.mapScale!==state.mapScale||previous.posts?.length!==state.posts?.length)this._predictionLayout=createLayoutContext(state.seats,state);
   if(previous.posts?.length!==state.posts?.length||previous.dormDoors!==state.dormDoors||previous.toiletDoors!==state.toiletDoors||previous.dormCabinets!==state.dormCabinets||previous.toiletCabinets!==state.toiletCabinets)updateSpecialFurnitureCollisions(this._predictionLayout,state);
   updateLayoutDoors(this._predictionLayout,{...state,elevatorClosed:state.elevator?.leafClosed??(state.elevator?.phase==='travel')});
   const p=state.player,old=previous.player,discontinuity=previous.map!==state.map||previous.stage!==state.stage||p.id!==old.id||p.relocation!==old.relocation||p.piloting!==old.piloting||p.clampedBy!==old.clampedBy||p.small!==old.small||p.seated!==old.seated||p.seatId!==old.seatId||p.busDeck!==old.busDeck&&this._visualPosition?.busDeck!==p.busDeck||p.mapActivity?.id!==old.mapActivity?.id||p.mapActivity?.kind!==old.mapActivity?.kind||p.captivity!==old.captivity||previous.elevator?.phase!==state.elevator?.phase;

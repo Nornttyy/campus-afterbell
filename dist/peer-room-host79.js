@@ -1,4 +1,4 @@
-import {CampusRoom,RoomError} from './room-simulation.js?v=campus-337&rev=463';
+import {CampusRoom,RoomError,MAX_ROOM_PLAYERS} from './room-simulation.js?v=campus-337&rev=464';
 import {diffNetworkState} from './network-state65.js?v=campus-83';
 import {validCommand,validVoice} from './room-validation79.js?v=campus-83&rev=461';
 
@@ -78,7 +78,10 @@ export class PeerRoomHost {
  bindStream(client,version){
   const period=version===1?180:60;
   const used=new Set([...this.streams.values()].map(s=>s.offset));
-  const offset=[0,4,2,6,1,5,3,7].map(slot=>2*Math.floor(slot*period/16)).find(n=>!used.has(n));
+  // Interleave opposite slots first, then fill the gaps. Each offset must
+  // land on an even frame and be distinct, including clients 9 through 12.
+  const slots=[0,6,3,9,1,7,4,10,2,8,5,11];
+  const offset=slots.map(slot=>2*Math.floor(slot*period/(2*MAX_ROOM_PLAYERS))).find(n=>!used.has(n));
   this.streams.set(client,{period,offset,syncedAt:-Infinity});
  }
  rewindEvents(member,since){

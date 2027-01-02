@@ -1,6 +1,6 @@
-import {actorEyePosition} from './classroom-layout.js?v=campus-334&rev=463';
+import {actorEyePosition} from './classroom-layout.js?v=campus-334&rev=464';
 import {gestureById,LOWER_TIME} from './gesture-rules436.js?v=campus-436&rev=461';
-import {variation} from './npc-study58.js?v=campus-299&rev=461';
+import {variation} from './npc-study58.js?v=campus-299&rev=464';
 
 // Decisions live on the round host. The renderer receives ordinary yaw, pitch
 // and gesture timestamps. Neither clients nor snapshots roll for a reaction.

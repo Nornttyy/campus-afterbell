@@ -1,15 +1,16 @@
+import {MAX_ROOM_PLAYERS} from './room-size464.js?v=campus-464&rev=464';
 import {hallPrintTexture,hallPrintUV} from './hall-signs448.js?v=campus-448&rev=450';
 import {printedPacket,supplyPacketGeometry} from './snack-pack111.js?v=campus-113&rev=456';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {POST_RADIUS,postGeometry,postTexture} from './post-timber328.js?v=campus-328&rev=328';
 import {fieldBlocks,fieldVerge,createCampusSkyline,createPanoramaBinding,anchorPanorama} from './campus-skyline284.js?v=campus-284&rev=430';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
-import {OFFICE,CORRIDOR} from './classroom-layout.js?v=campus-334&rev=463';
+import {OFFICE,CORRIDOR} from './classroom-layout.js?v=campus-334&rev=464';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
-import {createDeskItem} from './game-actors.js?v=campus-334&rev=463';
-import {FIELD_HALL_NOTICE,VEND_WELL,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-299&rev=461';
-export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-299&rev=461';
+import {createDeskItem} from './game-actors.js?v=campus-334&rev=464';
+import {FIELD_HALL_NOTICE,VEND_WELL,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-299&rev=464';
+export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-299&rev=464';
 
 // The reference has an OPEN sports ground, not desks standing on a green floor.
 // The track, platform and vending machines share their placement with the rules.
@@ -435,12 +436,12 @@ export function createPlaygroundRoom({hallPrint=null,parent=null,layout=PLAYGROU
  const satinColours=new Set([cap,coping,boardTrim,white,dark,amber,blue,red,yellow,felt]);
  // The platform at 06:30 is pale, speckled concrete. Reuse the existing
  // aggregate and project it at the same size on treads and risers.
- const deck=layout.steps.at(-1),postFeet=Array.from({length:8},()=>new T.Vector2());
+ const deck=layout.steps.at(-1),postFeet=Array.from({length:MAX_ROOM_PLAYERS},()=>new T.Vector2());
  const platformWhite=mat('#f5eee2',{map:finishes.floor||concrete.map,roughness:.92,vertexColors:true});
  platformWhite.onBeforeCompile=shader=>{
   shader.uniforms.deckBounds={value:new T.Vector4(deck.x,deck.z,deck.width*.5,deck.depth*.5)};
   shader.uniforms.postFeet={value:postFeet};
-  shader.fragmentShader='uniform vec4 deckBounds;uniform vec2 postFeet[8];\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+  shader.fragmentShader='uniform vec4 deckBounds;uniform vec2 postFeet['+MAX_ROOM_PLAYERS+'];\n'+shader.fragmentShader.replace('#include <map_fragment>',`
    vec3 chips=texture2D(map,vMapUv).rgb;
    vec3 p=cameraPosition-vViewPosition*mat3(viewMatrix);
    vec2 outside=deckBounds.zw-abs(p.xz-deckBounds.xy);
@@ -454,7 +455,7 @@ export function createPlaygroundRoom({hallPrint=null,parent=null,layout=PLAYGROU
    if(setback>.1){
     float joint=1.-smoothstep(.0,.006,abs(setback-.16));
     float nearest=1.;
-    for(int i=0;i<8;i++){
+    for(int i=0;i<${MAX_ROOM_PLAYERS};i++){
      vec2 delta=p.xz-postFeet[i];nearest=min(nearest,dot(delta,delta));
     }
     diffuseColor.rgb*=1.-.23*joint-.48*(1.-smoothstep(.09,.162,sqrt(nearest)));
@@ -582,7 +583,7 @@ export function createPlaygroundRoom({hallPrint=null,parent=null,layout=PLAYGROU
  }
  const platform=fieldPlatform(layout.steps);
  add(platform,platformWhite,[deck.x,0,deck.z]);platform.dispose();
- const poles=new T.InstancedMesh(ownGeo(postGeometry()),wood,8);
+ const poles=new T.InstancedMesh(ownGeo(postGeometry()),wood,MAX_ROOM_PLAYERS);
  poles.name='playground-capture-posts';poles.castShadow=poles.receiveShadow=true;group.add(poles);
  const postScale=new T.Vector3();
  let displayedPosts=null;

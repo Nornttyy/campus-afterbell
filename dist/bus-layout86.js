@@ -292,6 +292,7 @@ export function coachDoorVolumes(ctx={}){
 export function busBlocked(x,z,r=.18,deck=0,ctx={},crawling=false,ox,oz){
  if(ctx.busDeparted&&!within(body,x,z,r))return true;
  if(!busFootprint(x,z,r,deck))return true;
+ if(ctx.postVolumes?.some(post=>post.busDeck===deck&&touches(post,x,z,r)))return true;
  if(!deck&&atShutStationDoor(x,z,r,ctx))return true;
  if(!deck&&ctx.elevatorClosed&&x>BUS.lift.minX-r&&x<BUS.lift.maxX+r&&Math.abs(z-stationEndZ)<r+.10)return true;
  if(!deck&&cabClosed(ctx)&&touches(cabGate,x,z,r))return true;

@@ -1,5 +1,6 @@
+import {MAX_ROOM_PLAYERS} from './room-size464.js?v=campus-464&rev=464';
 import {advertiseRoom} from './public-rooms243.js?v=campus-285&rev=285';
-import {NetworkRound,RoomConnectionError,readRoomPacket} from './network-client.js?v=campus-337&rev=463';
+import {NetworkRound,RoomConnectionError,readRoomPacket} from './network-client.js?v=campus-337&rev=464';
 import {openRoomPeer,keepRoomRegistered,waitToRetry} from './room-signaling.js?v=campus-285&rev=285';
 
 const TIMEOUT=25000;
@@ -150,7 +151,7 @@ export function watchRoomLink(connection,onLost){
  return stop;
 }
 function attachHost(peer,options){
- const transport=new Transport(peer),worker=new Worker(new URL('./peer-room-worker79.js?v=campus-337&rev=463',import.meta.url),{type:'module'}),connections=new Map();
+ const transport=new Transport(peer),worker=new Worker(new URL('./peer-room-worker79.js?v=campus-337&rev=464',import.meta.url),{type:'module'}),connections=new Map();
  worker.postMessage({type:'init',options});
  transport.send=packet=>worker.postMessage({...packet,client:'host'});
  worker.onmessage=({data:{client,packet}})=>{
@@ -274,7 +275,7 @@ function attachGuest(peer,connection,code){
  transport.stalled=recover;transport.cleanup=()=>{stopWatching?.();recovery?.abort();const old=channel;channel=null;old?.close();};
  bind(peer,connection);return transport;
 }
-export async function connectPeerRoom({code='',name='同学',character='boy',rolePreference='student',map='classroom',maxPlayers=8,settings,signal,onRetry,...callbacks}={}){
+export async function connectPeerRoom({code='',name='同学',character='boy',rolePreference='student',map='classroom',maxPlayers=MAX_ROOM_PLAYERS,settings,signal,onRetry,...callbacks}={}){
  if(!globalThis.RTCPeerConnection||!globalThis.Worker)throw new Error('此浏览器不支持联机，请使用最新版 Chrome 或 Safari。');
  code=String(code).trim();if(code&&!/^\d{6}$/.test(code))throw new Error('请输入六位房间号');
  const deadline=performance.now()+27000;

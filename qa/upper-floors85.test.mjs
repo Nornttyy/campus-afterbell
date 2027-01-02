@@ -23,7 +23,7 @@ for(const [index,map] of ['cafeteria','exam'].entries())test('the reopened '+map
  enterLift(guest.context.player,1);assert.throws(()=>room.command(guest,'travelFloor',[map]),/房主/);
  assert.ok(room.command(host,'travelFloor',[map]));room.tick(floor+1);
  for(const m of [host,guest]){const s=room.snapshot(m);assert.equal(s.floor,floor);assert.equal(s.map,map);assert.equal(s.elevator.used,true);}
- assert.equal(MAX_ROOM_PLAYERS,8);assert.throws(()=>new CampusRoom({code:'x',maxPlayers:9}),/2–8/);
+ assert.equal(MAX_ROOM_PLAYERS,12);assert.throws(()=>new CampusRoom({code:'x',maxPlayers:13}),/2–12/);
 });
 
 test('two students cannot collect the same passing portion; return and next circuit work',()=>{

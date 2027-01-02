@@ -84,9 +84,9 @@ for(const [seed,places] of [[73,32],[6,36]])test('hotpot all eight orientations 
 });
 
 test('teacher sprint is hold/release, keeps standing and carry speed, stops on pause, student still crawls',()=>{
- const r=new TeacherRound({map:'playground'});r.start();Object.assign(r.player,{x:0,z:-20,yaw:0});r.setMovement(0,1);ticks(r,1);assert.ok(Math.abs(r.player.z+20-NORMAL_WALK_SPEEDS.teacher)<1e-5);
- const z=r.player.z;assert.equal(r.setSprint(true),true);ticks(r,1);assert.ok(Math.abs(r.player.z-z-TEACHER_RUN_SPEED)<1e-5);assert.equal(r.player.crouched,false);assert.equal(r.snapshot().player.sprinting,true);
- r.teacher.carriedId=0;Object.assign(r.students[0],{captivity:'carried',_grabAt:r.elapsed,_grabStart:{x:r.students[0].x,z:r.students[0].z}});const carryZ=r.player.z;ticks(r,1);assert.ok(Math.abs(r.player.z-carryZ-TEACHER_RUN_SPEED)<1e-5);
+ const r=new TeacherRound({map:'playground'});r.start();Object.assign(r.player,{x:0,z:-20,yaw:0});r.setMovement(0,1);ticks(r,1);assert.ok(Math.abs((r.player.z+20)*r.layout.mapScale-NORMAL_WALK_SPEEDS.teacher)<1e-5);
+ const z=r.player.z;assert.equal(r.setSprint(true),true);ticks(r,1);assert.ok(Math.abs((r.player.z-z)*r.layout.mapScale-TEACHER_RUN_SPEED)<1e-5);assert.equal(r.player.crouched,false);assert.equal(r.snapshot().player.sprinting,true);
+ r.teacher.carriedId=0;Object.assign(r.students[0],{captivity:'carried',_grabAt:r.elapsed,_grabStart:{x:r.students[0].x,z:r.students[0].z}});const carryZ=r.player.z;ticks(r,1);assert.ok(Math.abs((r.player.z-carryZ)*r.layout.mapScale-TEACHER_RUN_SPEED)<1e-5);
  r.setSprint(false);assert.equal(r.snapshot().player.sprinting,false);r.setSprint(true);r.pause(true);assert.equal(r.player.sprinting,false);assert.equal(r.setSprint(true),false);
  const s=quiet('playground');assert.equal(s.setSprint(true),false);assert.equal(s.setCrouch(true),true);assert.equal(s.player.crouched,true);
 });
@@ -94,7 +94,7 @@ test('teacher sprint is hold/release, keeps standing and carry speed, stops on p
 test('authenticated teacher sprint is authoritative, visible to peers and rejects student spoofing',()=>{
  const room=new CampusRoom({map:'playground'}),host=room.join({rolePreference:'teacher'}),guest=room.join({rolePreference:'student'});room.begin(host);room.sim.stage='class';room.sim._seatingRoutes.clear();
  const p=host.context.player;Object.assign(p,{x:0,z:-20,yaw:0});room.command(host,'setMovement',[0,1]);room.command(host,'setSprint',[true]);room.tick(.1);
- assert.ok(Math.abs(p.z+20-TEACHER_RUN_SPEED*.1)<1e-5);assert.equal(room.snapshot(host).player.sprinting,true);assert.equal(room.snapshot(guest).teacher.sprinting,true);
+ assert.ok(Math.abs((p.z+20)*room.sim.layout.mapScale-TEACHER_RUN_SPEED*.1)<1e-5);assert.equal(room.snapshot(host).player.sprinting,true);assert.equal(room.snapshot(guest).teacher.sprinting,true);
  assert.throws(()=>room.command(guest,'setSprint',[true]));room.command(host,'setSprint',[false]);assert.equal(p.sprinting,false);
  room.command(host,'setSprint',[true]);host.lastInput=Date.now()-700;room.tick(.1);assert.equal(p.sprinting,false);
 });

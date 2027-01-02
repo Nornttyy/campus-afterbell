@@ -160,13 +160,15 @@ test('Level ! and the four VCT songs boost all pupils for the active broadcast',
  room.preference(teacher,{rolePreference:'teacher'});room.begin(teacher);
  for(let i=0;i<31;i++)room.tick(1);
  const sim=room.sim,pace=TEACHER_RUN_SPEED*.96,dt=.1;
+ const metres=sim.layout.mapScale;
+ assert.equal(metres,.85);
  const grass={x:-8,z:-14};
  const place=a=>Object.assign(a,{...grass,yaw:0,seated:false,crouched:false,caught:false,captivity:'free',mapActivity:null});
  const bot=sim.students.find(a=>!a.networkHuman);
  function checkDistance(member,expected){
   const actor=place(member.context.player);
   assert.ok(room.command(member,'setMovement',[0,1]));sim._moveGuests(dt);
-  assert.ok(Math.abs(actor.z-grass.z-expected*dt)<1e-6);
+  assert.ok(Math.abs((actor.z-grass.z)*metres-expected*dt)<1e-6);
   room.command(member,'setMovement',[0,0]);
  }
  for(const id of [...boosted,'track-window']){
@@ -183,7 +185,7 @@ test('Level ! and the four VCT songs boost all pupils for the active broadcast',
   const expected=shouldBoost?pace:1.8;
   checkDistance(student,expected);checkDistance(peer,expected);
   place(bot);sim._follow(bot,[{x:grass.x,z:grass.z+1}],1.8,dt);
-  assert.ok(Math.abs(bot.z-grass.z-expected*dt)<1e-6);
+  assert.ok(Math.abs((bot.z-grass.z)*metres-expected*dt)<1e-6);
   assert.equal(groundMoveSpeed({id:-1,sprinting:true},map,radio),TEACHER_RUN_SPEED);
   assert.ok(room.command(teacher,'changeRadio',[false]));
   assert.equal(room.snapshot(peer).radio,undefined);checkDistance(peer,1.8);

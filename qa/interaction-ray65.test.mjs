@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {createMapView} from '../dist/map-view464.js';
 import * as T from '../dist/vendor/three.module.js';
 import {createDrawerPickTarget,pickDrawerItem,drawerObjectVisible} from '../dist/drawer-picking.js';
 import {radioAvailable,reachesRadio} from '../dist/campus-radio93.js';
@@ -22,7 +23,7 @@ function fixture(){
  const itemRay=new T.Raycaster(),chairTargets=new Map(),furnitureRows=new Map(),drawerSlotProps=[];
  const seenFar=[];let blockerCalls=0;const intersect=itemRay.intersectObjects.bind(itemRay);
  itemRay.intersectObjects=(...args)=>{blockerCalls++;seenFar.push(itemRay.far);return intersect(...args);};
- const scope={canvas:{getBoundingClientRect:()=>({left:20,top:40,width:500,height:500})},mapActivityView:{targets:()=>[]},gameplay,scene,camera,itemRay,neutralPointer:new T.Vector2(),drawerFocus:1,drawerSlotProps,room,furnitureRows,drawerItems,
+ const scope={mapView:createMapView(),installedScale:1,canvas:{getBoundingClientRect:()=>({left:20,top:40,width:500,height:500})},mapActivityView:{targets:()=>[]},gameplay,scene,camera,itemRay,neutralPointer:new T.Vector2(),drawerFocus:1,drawerSlotProps,room,furnitureRows,drawerItems,
   variants:{cabinetFor:()=>null,seatTarget:()=>null,specialRoots:[],group:variantGroup,screens:new Map(),stations:new Map(),drawers:new Map()},campusTargets:{lockers:[],doors:[],officeChairs:[],officeDesks:[]},
   startBellModel:null,campus:{},chairTargets,surveillanceView:{targets:()=>[]},drawerRecords:new Map(),deskBooks:new Map(),deskPens:new Map(),mapVariant:'classroom',
   radioAvailable,reachesRadio,LIFT,mapKind,teachingEnd,pickDrawerItem,isObjectVisible:drawerObjectVisible};

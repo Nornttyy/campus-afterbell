@@ -21,11 +21,11 @@ function beginClass(room,host){room.begin(host);for(let i=0;i<301;i++)room.tick(
 for(const [map,patterns] of Object.entries({
  classroom:['mixed','pairs','facing-aisle','quads'],computer:['pairs','lab-islands','lab-cross'],
  tiered:['quads','pairs','single']
-}))for(const [index,pattern]of patterns.entries())test(`${map} ${pattern}: 1–8 humans replace ordinary AI within a 20-pupil roster, with remaining desks free`,()=>{
- for(let count=1;count<=8;count++){
+}))for(const [index,pattern]of patterns.entries())test(`${map} ${pattern}: 1–12 humans replace ordinary AI within a 20-pupil roster, with remaining desks free`,()=>{
+ for(let count=1;count<=12;count++){
   const {room,people}=fixture(count,48+index,map);assert.equal(room.sim.seats[0].pattern,pattern);assert.equal(room.sim.seats.length,pattern==='facing-aisle'?28:30);
   assert.equal(census(room).ai.length,20-count);
-  assert.throws(()=>{while(room.members.size<8)room.join({});room.join({});},/房间已满/);
+  assert.throws(()=>{while(room.members.size<12)room.join({});room.join({});},/房间已满/);
   // Use a fresh room so the capacity-limit check does not change this roster.
   const current=fixture(count,48+index,map),r=current.room;
   if(count===1){assert.throws(()=>r.begin(current.people[0]),/两位/);continue;}

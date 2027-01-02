@@ -109,7 +109,7 @@ test('field poles scale with the room roster, keep stable in class, and match re
  const room=new CampusRoom({map:'playground'}),members=[];
  const view=createPlaygroundRoom({includeBackground:false,includeSky:false});
  try{
-  for(let count=1;count<=8;count++){
+  for(let count=1;count<=12;count++){
    members.push(room.join({name:'p'+count,rolePreference:count===1?'teacher':'student'}));
    const posts=room.snapshot(members[0]).posts;
    assert.equal(posts.length,count);
@@ -126,9 +126,9 @@ test('field poles scale with the room roster, keep stable in class, and match re
     assert.ok(actual.some(v=>p.x>=v.minX&&p.x<=v.maxX&&p.z>=v.minZ&&p.z<=v.maxZ));
    }
   }
-  room.disconnect(members[7]);assert.equal(room.sim.posts.length,7);
-  room.reconnect(members[7]);assert.equal(room.sim.posts.length,8);
-  room.begin(members[0]);room.leave(members[7]);assert.equal(room.sim.posts.length,8);
+  room.disconnect(members[11]);assert.equal(room.sim.posts.length,11);
+  room.reconnect(members[11]);assert.equal(room.sim.posts.length,12);
+  room.begin(members[0]);room.leave(members[11]);assert.equal(room.sim.posts.length,12);
   const solo=createSoloRound({map:'playground'}),teacher=createSoloRound({map:'playground',role:'teacher'});
   assert.equal(solo.snapshot().posts.length,1);assert.equal(teacher.snapshot().posts.length,teacher._team.size);
  }finally{view.dispose();}
