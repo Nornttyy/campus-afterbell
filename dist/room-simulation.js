@@ -1,21 +1,21 @@
-import {dormSwitch} from './dorm-switch439.js?v=campus-439&rev=458';
-import {clearEquipment,cancelPotions} from './supply-effects439.js?v=campus-439&rev=460';
+import {dormSwitch} from './dorm-switch439.js?v=campus-439&rev=461';
+import {clearEquipment,cancelPotions} from './supply-effects439.js?v=campus-439&rev=461';
 import {validSupplyArgs} from './supply-list439.js?v=campus-439&rev=454';
-import {validGestureArgs} from './gesture-rules436.js?v=campus-436&rev=438';
-import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-337&rev=460';
-import {cleanupKey} from './cleanup215.js?v=campus-337&rev=460';
+import {validGestureArgs} from './gesture-rules436.js?v=campus-436&rev=461';
+import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-337&rev=461';
+import {cleanupKey} from './cleanup215.js?v=campus-337&rev=461';
 import {nextStudentAppearance} from './class-dismissal92.js?v=campus-102';
 import {MEAL_COUNT,QUESTION_COUNT,validCardSlot} from './upper-floors85.js?v=campus-296&rev=454';
 import {validComputerPlayback} from './computer-rules55.js?v=campus-287&rev=390';
 import {DEFAULT_ROUND_SETTINGS,validRoundSettings} from './round-settings55.js?v=campus-271&rev=309';
-import {movementScale,groundMoveSpeed} from './movement55.js?v=campus-299&rev=449';
+import {movementScale,groundMoveSpeed} from './movement55.js?v=campus-299&rev=461';
 const randomToken=()=>Array.from(globalThis.crypto.getRandomValues(new Uint8Array(24)),n=>n.toString(16).padStart(2,'0')).join('');
 const newMemberId=()=>globalThis.crypto.randomUUID?.()??randomToken();
-import {ClassroomRound,CLASSROOM_ACTIONS,AI_WALK_SPEEDS} from './classroom-rules.js?v=campus-337&rev=460';
-import {TeacherRound} from './teacher-rules.js?v=campus-337&rev=460';
-import * as Layout from './classroom-layout.js?v=campus-334&rev=460';
-import {playableCampusMap} from './campus-destinations.js?v=campus-334&rev=460';
-import {transferLiftPose,createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-334&rev=460';
+import {ClassroomRound,CLASSROOM_ACTIONS,AI_WALK_SPEEDS} from './classroom-rules.js?v=campus-337&rev=461';
+import {TeacherRound} from './teacher-rules.js?v=campus-337&rev=461';
+import * as Layout from './classroom-layout.js?v=campus-334&rev=461';
+import {playableCampusMap} from './campus-destinations.js?v=campus-334&rev=461';
+import {transferLiftPose,createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-334&rev=461';
 const finite=n=>typeof n==='number'&&Number.isFinite(n);
 const variants=new Set(['boy','girl','glasses','ponytail']);
 const cleanName=value=>String(value||'同学').replace(/[\u0000-\u001f<>]/g,'').slice(0,16)||'同学';
@@ -131,6 +131,7 @@ export class CampusRoom{
   this._prepareHuman(member,actor);member.context=context(actor);this.members.set(id,member);this._syncFieldPopulation();if(!this.hostId)this.hostId=id;this.sim._team.add(actor.id);this.updatedAt=Date.now();this.sequence++;return member;
  }
  _prepareHuman(member,actor,i=this.members.size){this._restoreDecoy(actor);Object.assign(actor,{...(this.map==='bus'?{busDeck:0}:{}),visible:true,networkHuman:true,isPlayer:false,isTeammate:false,name:member.name,character:member.character,variant:member.character,_profile:null,_decisionAt:Infinity,_speed:1,seated:false,seatId:null,x:Layout.CORRIDOR.minX+1.86+(i%3)*.66,z:(this.map==='bus'?8.80:Layout.CORRIDOR.maxZ)-2.5-Math.floor(i/3)*.85,yaw:Math.PI,pitch:0,caught:false,captivity:'free',holding:false,_drawnSlot:null,_drawerOpen:false});
+  this.sim._recordSpawn(actor);
   actor._slots=Array.from({length:this.sim._deskItemCount()},(_,id)=>this.sim._deskSlot(id));actor._selectedSlot=0;actor.action=actor._slots[0]?.action||'snack';
  }
  findToken(token){return [...this.members.values()].find(m=>m.token===token)||null;}
@@ -338,7 +339,10 @@ export class CampusRoom{
    if(map){
     const trip=this.elevator,poses=new Map([...this.members.values()].map(m=>{const p=m.context.player;return[m.id,transferLiftPose({x:p.x,z:p.z,yaw:p.yaw,pitch:p.pitch},this.map,map)];}));
     this._rebuild(map);this.elevator=trip;
-    for(const m of this.members.values())Object.assign(m.context.player,poses.get(m.id));
+    for(const m of this.members.values()){
+     Object.assign(m.context.player,poses.get(m.id));
+     this.sim._recordSpawn(m.context.player);
+    }
     Layout.updateLayoutDoors(this.sim.layout,{elevatorClosed:false});this.events.push({type:'elevator-arrived',map,networkSequence:++this.sequence});
    }
    this.sequence++;return;

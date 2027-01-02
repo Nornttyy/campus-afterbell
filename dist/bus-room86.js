@@ -1,7 +1,7 @@
 import {streamedMap} from './streamed-map456.js?v=campus-456&rev=456';
 import {hallPrintUV} from './hall-signs448.js?v=campus-448&rev=450';
-import {mountBell} from './bell-hardware439.js?v=campus-439&rev=460';
-import {BELL_FACE,startBellPosition} from './start-bell431.js?v=campus-431&rev=460';
+import {mountBell} from './bell-hardware439.js?v=campus-439&rev=461';
+import {BELL_FACE,startBellPosition} from './start-bell431.js?v=campus-431&rev=461';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 // Ground-floor excursion stop. The driver's partition, stair opening and each
 // seat originate from the same measurements used by both room authorities.
@@ -10,13 +10,13 @@ import {instanceRigidProps} from './rigid-instances.js?v=campus-83';
 import {coachDistanceAt,COACH_BRAKE_SECONDS,ROAD_SECTION_LENGTH,sectionRandom} from './excursion-journey91.js?v=campus-93';
 import {createPanoramaBinding,anchorPanorama} from './campus-skyline284.js?v=campus-284&rev=430';
 import {createExcursionRoad} from './excursion-road91.js?v=campus-296&rev=430';
-import {END_ORIGIN} from './campus-ends.js?v=campus-101&rev=449';
+import {END_ORIGIN} from './campus-ends.js?v=campus-101&rev=461';
 import {makeSchoolChair} from './school-furniture91.js?v=campus-283&rev=371';
-import {BUS,coachWindowBays,COACH_STORAGE,COACH_PANEL,coachPanelPose,coachStorageFor,coachItemOffset,coachSeatAhead,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=454';
-import {coachFoot,coachPostOffset,coachLockerShell,coachLinerCenter,seatPads,stationGlazing,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-299&rev=458';
+import {BUS,coachWindowBays,COACH_STORAGE,COACH_PANEL,coachPanelPose,coachStorageFor,coachItemOffset,coachSeatAhead,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=461';
+import {coachFoot,coachPostOffset,coachLockerShell,coachLinerCenter,seatPads,stationGlazing,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-299&rev=461';
 import {paintCityBays,paintFoliage} from './excursion-city93.js?v=campus-296&rev=430';
 import {wallRuns} from './wall-finish190.js?v=campus-296&rev=450';
-import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=460';
+import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=461';
 
 // Adjacent lockers share a single framed panel on the aisle side. Keep their
 // seat IDs, moving drawers and collision volumes independent.
@@ -848,20 +848,21 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
   bakeStatic(driverGate);
   // Reuse the same shaped upholstery and piping as passenger seats, then add
   // a proper pedestal and arm supports instead of assembling the seat from boxes.
-  const driverSeat=new T.Group();driverSeat.name='driver-seat-module';driverSeat.position.set(12.26,L,-14.69);driverSeat.rotation.y=Math.PI/2;cockpit.add(driverSeat);
-  const driverPads=seatPads({top:.55,width:.66,depth:.64,centerZ:0});
+  const helm=BUS.driverSeat;
+  const driverSeat=new T.Group();driverSeat.name='driver-seat-module';driverSeat.position.set(helm.x,L,helm.z);driverSeat.rotation.y=Math.PI/2;cockpit.add(driverSeat);
+  const driverPads=seatPads({top:.55,width:helm.width,depth:helm.depth,centerZ:0});
   for(const [part,geo]of Object.entries(driverPads))shape(geo,padFabric[part],0,0,0,driverSeat);
   R(night,0,.078,0,.46,.075,.43,.04,driverSeat);
   shape(new T.CylinderGeometry(.055,.086,.29,14),iron,0,.265,0,driverSeat);
   for(const side of [-1,1]){
    B(iron,side*.17,.115,0,.045,.035,.38,driverSeat);
-   R(night,side*.365,.655,-.005,.105,.065,.43,.025,driverSeat);
-   B(iron,side*.365,.525,-.175,.035,.215,.045,driverSeat);
+   R(night,side*helm.arm,.655,-.005,helm.armWidth,.065,.43,.025,driverSeat);
+   B(iron,side*helm.arm,.525,-.175,.035,.215,.045,driverSeat);
   }
   // Layered fascia, framed gauges and reachable controls make the front cabin
   // read as one assembled station instead of unrelated primitive props.
   const dash=C('#39484c',.66),controls=new T.Group();controls.name='driver-instrument-and-controls';cockpit.add(controls);
-  const dx=12.26,dz=-14.69;
+  const dz=helm.z;
   R(dash,12.97,L+.84,midZ,.64,.35,near-far-.44,.09,controls);
   R(gasket,12.80,L+1.08,dz,.43,.22,1.16,.055,controls);
   const instruments=texture(512,160,(c,w,h)=>{
@@ -1155,7 +1156,7 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
    const {depth,top,endDepth,faceDepth,faceInset}=COACH_STORAGE;
    const x=deskX+depth/2,y=(busDeck?U:L)+(top+.077)/2,z=(start+end)/2;
    B(cabinetFrame,x-endDepth/2,y,z,end-start,top+.077,endDepth,coachShell,[0,Math.PI/2,0]);
-   B(cabinetFace,x+faceDepth/2-faceInset,y,z,end-start,top+.042,faceDepth,coachShell,[0,Math.PI/2,0]);
+   B(cabinetFace,x+faceDepth/2-faceInset,y,z,end-start-.004,top+.042,faceDepth,coachShell,[0,Math.PI/2,0]);
   }
   for(const s of BUS_SEATS){const h=s.busDeck?U:L,g=new T.Group();g.position.set(s.x,h,s.z);g.rotation.y=s.yaw;vehicle.add(g);chairs.set(s.id,g);
    const tableSeat=s.surface==='bus-table';
@@ -1196,9 +1197,11 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
     if(!lockerShells.has(gap))lockerShells.set(gap,coachLockerShell(COACH_STORAGE,insetBack,gap));
     shape(lockerShells.get(gap),cab,0,0,0,cabinet);
    }
-   const back=bulkhead?depth/2-insetBack:coachLinerCenter(depth,gap)-.014;
-   const rearTop=tableSeat?top:top-.0155,rearBottom=bottom+.0155;
+   // Put the full thickness of the wood liner on the locker side of
+   // the transverse partition. Its visible face must not share the metal plane.
    const linerDepth=bulkhead?.005:.028;
+   const back=bulkhead?depth/2-insetBack-linerDepth:coachLinerCenter(depth,gap)-linerDepth/2;
+   const rearTop=tableSeat?top:top-.0155,rearBottom=bottom+.0155;
    B(tableSeat?cab:lockerBack,0,(rearTop+rearBottom)/2,back+linerDepth/2,width-.06,rearTop-rearBottom,linerDepth,cabinet);
    if(!tableSeat){
     B(cab,0,shelf,-insetBack/2,width-.06,.025,depth-.04-insetBack,cabinet);

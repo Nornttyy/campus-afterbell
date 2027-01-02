@@ -53,7 +53,7 @@ test('the pause button frees a desk crawl once and resumes the same game',()=>{
     assert.equal(f.doc.pointerLockElement,f.element('#classroom'));
     assert.equal(f.round._blocked(p.x,p.z),false);assert.equal(p.crouched,false);
     assert.equal(p.relocation,1);assert.equal(f.round.player,p);
-    assert.equal(f.element('#round-feedback').textContent,'已移到附近可站立的位置');
+    assert.equal(f.element('#round-feedback').textContent,'已回到出生点');
   }finally{f.close();}
 });
 

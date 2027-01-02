@@ -1,4 +1,4 @@
-import {HALL} from './campus-ends.js?v=campus-101&rev=449';
+import {HALL} from './campus-ends.js?v=campus-101&rev=461';
 
 // Gate coordinates are in the hall's frame. Both feet of the centre pair
 // remain distinct. No collider spans the two clear openings at head level.

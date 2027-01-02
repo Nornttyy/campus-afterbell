@@ -82,7 +82,9 @@ export function createSchoolDoorLeaf({texture,mat,assets,mesh,B,rounded,seal,edg
   for(const z of [stile/2,width-stile/2])paintedPanel(parent,width,height,z,cy,stile,windowH,finish);
   const light=B(glazing,[0,cy,centre],[.010,windowH,windowW],parent);
   light.castShadow=false;light.name=staff?'staffroom-door-glass':'classroom-door-glass';
-  if(staff)B(schoolJamb,[0,height/2,width-.009],[.066,height,.018],parent);
+  // Stop the trim 2 mm short of the leaf end. Only the painted edge
+  // meets the second leaf when closed or faces the room when open.
+  if(staff)B(schoolJamb,[0,height/2,width-.010],[thickness+.006,height,.016],parent);
   if(hasPull)for(const side of [-1,1]){
    const y=height*(1-pull.y),z=width*pull.x;
    rounded(seal,[side*.037,y,z],[.017,.27,.052],.005,null,parent);

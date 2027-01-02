@@ -1,6 +1,6 @@
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import * as T from './vendor/three.module.js';
-import {END_ORIGIN,officePlan as office,officeDeskPlans,officeBinPlan as bin} from './campus-ends.js?v=campus-101&rev=449';
+import {END_ORIGIN,officePlan as office,officeWindow as win,officeDeskPlans,officeBinPlan as bin} from './campus-ends.js?v=campus-101&rev=461';
 
 // Window bounce is localized to the staffroom. The adjacent hallway shares
 // neither its ceiling finish nor its window, including on the touch renderer.
@@ -79,7 +79,7 @@ export function makeOfficeFloor(material,assets,mesh,parent){
 export function fitOfficeInterior({certificate=null,parent,B,rounded,mat,mesh,texture,assets,clock,cream,edge,blue,skirting,cabinetPaint,cabinetBack,seal,wood,paper,blackboard}){
  const {minX,maxX,minZ,maxZ}=office,middle=(minX+maxX)/2,zBack=maxZ+.10;
  const put=(m,x,y,z,w,h,d)=>B(m,[x,y,z],[w,h,d],parent);
- const windowWidth=(maxX-minX)*.62,sill=1.02,top=3.41,left=middle-windowWidth/2,right=middle+windowWidth/2;
+ const windowWidth=(maxX-minX)*win.span,{sill,top}=win,left=middle-windowWidth/2,right=middle+windowWidth/2;
  put(cream,middle,sill/2,zBack,maxX-minX,sill,.20);
  put(cream,middle,(office.height+top)/2,zBack,maxX-minX,office.height-top,.20);
  for(const [a,b] of [[minX,left],[right,maxX]])put(cream,(a+b)/2,(sill+top)/2,zBack,b-a,top-sill,.20);
@@ -98,7 +98,7 @@ export function fitOfficeInterior({certificate=null,parent,B,rounded,mat,mesh,te
  const windowGlass=mat('#abc2c2',{map:windowVeil,transparent:true,opacity:.54,depthWrite:false,roughness:.38});
  windowGlass.name='staffroom-window-glass';
  const facet=(m,x,y,z,w,h)=>put(m,x,y,z,w,h,.078);
- put(edge,middle,sill-.05,maxZ-.10,windowWidth+.19,.064,.27);
+ put(edge,middle,sill-.05,maxZ-win.offset,windowWidth+2*win.edge,.064,win.depth);
  const sashWidth=windowWidth/5;
  for(let i=0;i<=5;i++){
   const x=left+i*sashWidth;facet(blue,x,(sill+top)/2,maxZ-.04,.085,top-sill+.089);
@@ -113,13 +113,13 @@ export function fitOfficeInterior({certificate=null,parent,B,rounded,mat,mesh,te
  const cloth=mat('#486942',{roughness:.96,side:T.DoubleSide});
  surfaceDetail(cloth,'fabric',1.1,1.35);
  for(const side of [-1,1]){
-  const geo=new T.PlaneGeometry(.76,2.54,34,9),p=geo.attributes.position;
+  const geo=new T.PlaneGeometry(win.curtainWidth,2.54,34,9),p=geo.attributes.position;
   for(let i=0;i<p.count;i++){
-   const u=p.getX(i)/.76+.5,v=p.getY(i)/2.54+.5;
+   const u=p.getX(i)/win.curtainWidth+.5,v=p.getY(i)/2.54+.5;
    p.setXYZ(i,p.getX(i)*(1.04-.20*v)+side*.06*(1-v)**2,p.getY(i)-.021*(1-v)*Math.cos(u*Math.PI*8),.085*Math.cos(u*Math.PI*9)+.019*Math.sin(v*5+u*8));
   }
   geo.computeVertexNormals();assets.add(geo);
-  mesh(geo,cloth,[middle+side*(windowWidth/2-.16),2.22,maxZ-.195],[1,1,1],null,parent).name='office-pleated-green-curtain';
+  mesh(geo,cloth,[middle+side*(windowWidth/2-win.curtainInset),2.22,maxZ-win.curtainOffset],[1,1,1],null,parent).name='office-pleated-green-curtain';
  }
  const xWall=maxX-.068,zCab=13,cabWidth=3.80,height=1.24;
  put(cabinetBack,maxX-.33,height/2,zCab,.62,height,cabWidth);

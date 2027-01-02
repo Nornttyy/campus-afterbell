@@ -1,15 +1,15 @@
-import {PLAYGROUND_BOARD} from './playground-layout70.js?v=campus-299&rev=449';
+import {PLAYGROUND_BOARD} from './playground-layout70.js?v=campus-299&rev=461';
 import {teacherViewHeight} from './camera-height58.js?v=campus-83&rev=372';
-import {actorEyePosition,blocked,clearWallSegment,floorHeight,mapKind,segmentBox,teachingRoomHeight,CLASSROOM} from './classroom-layout.js?v=campus-334&rev=460';
-import {BUS} from './bus-layout86.js?v=campus-299&rev=454';
-import {DORM_ROOMS,DORM_ROOM_BOUNDS,dormPoint} from './dorm-layout70.js?v=campus-299&rev=458';
+import {actorEyePosition,blocked,clearWallSegment,floorHeight,mapKind,segmentBox,teachingRoomHeight,CLASSROOM} from './classroom-layout.js?v=campus-334&rev=461';
+import {BUS,BUS_CAMERA_MOUNTS,CAMERA_ARM} from './bus-layout86.js?v=campus-299&rev=461';
+import {DORM_ROOMS,DORM_ROOM_BOUNDS,dormPoint} from './dorm-layout70.js?v=campus-299&rev=461';
 import {COMPUTER_GAMES} from './computer-rules55.js?v=campus-287&rev=390';
 import {ITEM50_TUNING} from './item-rules50.js?v=campus-117';
-import {smokeBlocks,projectileVolumes} from './smoke-physics.js?v=campus-334&rev=460';
+import {smokeBlocks,projectileVolumes} from './smoke-physics.js?v=campus-334&rev=461';
 
 const rad=Math.PI/180,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const CAMERA_TRAP=Object.freeze({sweep:75*rad,speed:20*rad,rest:5,trackSpeed:120*rad,alarm:5,check:.5,halfAngle:15*rad,range:12});
-const bracketDepth=.30475;
+const bracketDepth=CAMERA_ARM;
 function wallMount(id,wallX,wallZ,wallYaw,y,target,panelOffset=0,busDeck,panelHeight=1.65){
  const nx=Math.sin(wallYaw),nz=Math.cos(wallYaw);
  return Object.freeze({id,x:wallX+nx*bracketDepth,z:wallZ+nz*bracketDepth,y,wallYaw,target:Object.freeze(target),
@@ -39,8 +39,8 @@ const mountsByMap={
   const camera=wallMount('dorm-'+room.id,wall.x,wall.z,room.yaw+Math.PI,3.13,{...target,y:1.3});
   return Object.freeze({...camera,panel:Object.freeze({...dormPoint(room,1.02,.04),y:1.65}),panelYaw:room.yaw});
  }),
- bus:[wallMount('front',6.55,BUS.body.maxZ-.115,Math.PI,2.12,{x:-1,y:1.1,z:-14.4},0,0),
-      wallMount('back',-5.85,BUS.body.maxZ-.154,Math.PI,1.66,{x:3.1,y:.98,z:-13.9},0,1,1.20)],
+ bus:BUS_CAMERA_MOUNTS.map(({x,y,z},deck)=>wallMount(deck?'back':'front',x,z,Math.PI,y,
+  deck?{x:3.1,y:.98,z:-13.9}:{x:-1,y:1.1,z:-14.4},0,deck,deck?1.20:1.65)),
  playground:Object.freeze([]),
  toilet:[wallMount('front',.28,C.minZ,0,2.68,{x:.28,y:1.15,z:.3}),
          wallMount('back',4.0,C.maxZ,Math.PI,2.68,{x:.28,y:1.15,z:-1.4})]

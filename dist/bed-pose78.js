@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {BED_REST,dormBodyOffset} from './dorm-layout70.js?v=campus-299&rev=458';
+import {BED_REST,dormBodyOffset} from './dorm-layout70.js?v=campus-299&rev=461';
 import {createFingerRig,handFrame} from './hand-motion.js?v=campus-337&rev=444';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Q=()=>new T.Quaternion();
 

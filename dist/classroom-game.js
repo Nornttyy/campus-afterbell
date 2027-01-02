@@ -1,33 +1,33 @@
-import {showBroomUse} from './cleanup215.js?v=campus-337&rev=460';
+import {showBroomUse} from './cleanup215.js?v=campus-337&rev=461';
 import {radarHud,supplyIntent,supplyStatusText} from './supply-hud439.js?v=campus-439&rev=446';
 import {createSupplySound} from './supply-sound439.js?v=campus-439&rev=441';
 import {SUPPLY_LABELS, isSupply, SUPPLIES} from './supply-list439.js?v=campus-439&rev=454';
-import {createGestureWheel} from './gesture-wheel436.js?v=campus-436&rev=438';
+import {createGestureWheel} from './gesture-wheel436.js?v=campus-436&rev=461';
 import {field,text,attribute} from './hud-write337.js?v=campus-337&rev=337';
-import {createWorkshopPicker} from './workshop-pick320.js?v=campus-320&rev=460';
-import {createWorkshopHUD} from './workshop-menu309.js?v=campus-312&rev=460';
+import {createWorkshopPicker} from './workshop-pick320.js?v=campus-320&rev=461';
+import {createWorkshopHUD} from './workshop-menu309.js?v=campus-312&rev=461';
 import {isEnergy,ENERGY_VALUES,ENERGY_LABELS} from './workshop-items309.js?v=campus-309&rev=309';
-import {resolveTeacherAppearance,activeTeacherSnapshot} from './teacher-roster304.js?v=campus-337&rev=460';
+import {resolveTeacherAppearance,activeTeacherSnapshot} from './teacher-roster304.js?v=campus-337&rev=461';
 import {COMPUTER_GAMES,computerControls} from './computer-rules55.js?v=campus-287&rev=390';
-import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-334&rev=460';
-import {campusFloor} from './classroom-layout.js?v=campus-334&rev=460';
-import {inElevator} from './elevator-session.js?v=campus-334&rev=460';
-import {createLiftSelection} from './lift-selection351.js?v=campus-351&rev=460';
-import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-299&rev=458';
+import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-334&rev=461';
+import {campusFloor} from './classroom-layout.js?v=campus-334&rev=461';
+import {inElevator} from './elevator-session.js?v=campus-334&rev=461';
+import {createLiftSelection} from './lift-selection351.js?v=campus-351&rev=461';
+import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-299&rev=461';
 import {dishLabels} from './hotpot-food94.js?v=campus-94&rev=206';
 import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus-271&rev=271';
 import {readControls,actionForCode,keyLabel,gestureKey} from './control-settings64.js?v=campus-249&rev=458';
-import {canTossDish} from './round-guide287.js?v=campus-334&rev=460';
-import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=460';
-import {interactionIntent,isCloseIntent} from './interaction-intent54.js?v=campus-334&rev=460';
-import {createSessionUI} from './session-ui.js?v=campus-334&rev=460';
+import {canTossDish} from './round-guide287.js?v=campus-334&rev=461';
+import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=461';
+import {interactionIntent,isCloseIntent} from './interaction-intent54.js?v=campus-334&rev=461';
+import {createSessionUI} from './session-ui.js?v=campus-334&rev=461';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createVisionEffects} from './vision-effects.js?v=campus-111&rev=337';
 
-import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-334&rev=460';
+import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-334&rev=461';
 import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
-import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-334&rev=460';
+import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-334&rev=461';
 const liftKey=target=>target?.kind==='lift'||target?.kind==='lift-confirm';
 const liftFloorLabel=map=>floorLabel(campusFloor(map))+' 层';
 function liftPrompt(s,target){
@@ -93,9 +93,9 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     if(method==='unstuck'){
       const s=round.snapshot(),p=s.player;
       const reason=s.elevator?.phase==='travel'?'请等电梯到站':
-        p.caught||p.captivity==='bound'||p.captivity==='carried'||p.clampedBy!=null?'被抓住时无法脱离卡死':
+        p.caught||p.captivity==='bound'||p.captivity==='carried'||p.clampedBy!=null?'被抓住时无法回到出生点':
         p.still||p.captivity==='stunned'?'请等眩晕结束':
-        p.id===-1&&s.teacher.carriedId!=null?'请先放下同学':'暂时无法脱离卡死';
+        p.id===-1&&s.teacher.carriedId!=null?'请先放下同学':'暂时无法回到出生点';
       feedback(reason,'info');return;
     }
     if(method==='interact')interactionHint='座位暂时不可用';
@@ -339,7 +339,7 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
       session.clearCrawl?.();centerMove=null;resetDrawerLook();
       if(computerStation!=null)releasedStation=computerStation;
       computerStation=null;keyboardSelection=false;stickDirection=null;
-      feedback('已移到附近可站立的位置');continue;
+      feedback('已回到出生点');continue;
     }
     suppliesAudio.event(e,round.player);
     if(e.type==='radar-on')feedback('声音雷达已开启','info');

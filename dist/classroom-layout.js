@@ -1,21 +1,21 @@
-import {EXAM_HALL_SOLIDS,EXAM_PORTALS} from './exam-hall449.js?v=campus-449&rev=449';
+import {EXAM_HALL_SOLIDS,EXAM_PORTALS} from './exam-hall449.js?v=campus-449&rev=461';
 import {SMALL_SCALE} from './supply-list439.js?v=campus-439&rev=454';
-import {cleaningBins,cautionSigns} from './cleanup215.js?v=campus-337&rev=460';
+import {broomHooks,cleaningBins,cautionSigns} from './cleanup215.js?v=campus-337&rev=461';
 import {POOL_HALL,POOL_SEATS,POOL_BOARD,POOL_POSTS,POOL_WALLS,POOL_FIXTURES,poolFloor} from './pool-layout.js?v=campus-117&rev=180';
-import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,onBus,onBusStair,busPropDeck,busSight,busBlocked,busWalkPadding,busFootprint,busFloorHeight,busRoute,busArrivalClear,moveOnBus} from './bus-layout86.js?v=campus-299&rev=454';
+import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,onBus,onBusStair,busPropDeck,busSight,busBlocked,busWalkPadding,busFootprint,busFloorHeight,busRoute,busArrivalClear,moveOnBus} from './bus-layout86.js?v=campus-299&rev=461';
 import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-296&rev=454';
 import {STUDENT_PROPORTIONS} from './student-proportions73.js?v=campus-83';
 import {hotpotLayout,diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=424';
 import {toiletPlan,toiletPlanForSeats,toiletDynamicSolids,stallPoint} from './toilet-layout70.js?v=campus-299&rev=452';
-import {BED_REST,DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_BOUNDS,DORM_ROOMS,DORM_ROOM_RECTS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,dormDoorSolids,DORM_BOARD,DORM_LOCKER,DORM_POSTS,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-299&rev=458';
-import {playgroundForPlayers,PLAYGROUND_SEATS,PLAYGROUND_LAYOUT,PLAYGROUND_SOLIDS,PLAYGROUND_BOARD,PLAYGROUND_POSTS,playgroundFloorHeight,playgroundWalkable} from './playground-layout70.js?v=campus-299&rev=449';
-import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSegments,schoolDoorSnapshot,SCHOOL_DOOR_IDS} from './school-door-motion65.js?v=campus-92&rev=460';
+import {BED_REST,DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_BOUNDS,DORM_ROOMS,DORM_ROOM_RECTS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,dormDoorSolids,DORM_BOARD,DORM_LOCKER,DORM_POSTS,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-299&rev=461';
+import {playgroundForPlayers,PLAYGROUND_SEATS,PLAYGROUND_LAYOUT,PLAYGROUND_SOLIDS,PLAYGROUND_BOARD,PLAYGROUND_POSTS,playgroundFloorHeight,playgroundWalkable} from './playground-layout70.js?v=campus-299&rev=461';
+import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSegments,schoolDoorSnapshot,SCHOOL_DOOR_IDS} from './school-door-motion65.js?v=campus-92&rev=461';
 import {CRAWL_TUNING,fitsCrawlHeight} from './crawl-profile.js?v=campus-83&rev=424';
 // Elevator operation is enabled; boarding and per-round limits are authoritative.
 export const ELEVATOR_ENABLED=true;
 import {TEACHER_PROPORTIONS} from './teacher-proportions73.js?v=campus-83&rev=372';
 export const TEACHER_EYE_HEIGHT=TEACHER_PROPORTIONS.eyeHeight;
-import {HALL,HALL_DOORS,END_ORIGIN,endPoint,endBounds,officePlan,liftPlan,officeDeskPlans,officeChairPlans,officeBoardPlan,officeBinPlan,officeShelfCenters,officeOffset} from './campus-ends.js?v=campus-101&rev=449';
+import {HALL,HALL_DOORS,END_ORIGIN,endPoint,endBounds,officePlan,officeWindow,liftPlan,officeDeskPlans,officeChairPlans,officeBoardPlan,officeBinPlan,officeShelfCenters,officeOffset} from './campus-ends.js?v=campus-101&rev=461';
  // In the walkthrough a player leaving the lift for the office has the classroom on the left.
 export const CLASSROOM=Object.freeze({minX:-6.65,maxX:7.20,minZ:-10.00,maxZ:8.80});
 export const CORRIDOR=HALL;
@@ -664,6 +664,22 @@ const laptopVolumes=Object.freeze([
  laptopVolume(-.215,.215,0,.052),laptopVolume(.181,.256,.034,.422)
 ]);
 export const REAR_CLASS_CABINET=Object.freeze({...V(-6.16,-4.98,-9.94,-9.46,0,1.47),id:'rear-class-cabinet'});
+// Positions in the same unturned space as the meshes. A rail is a shelf at
+// chest height, not a floor-to-ceiling wall. Keep the crawl route underneath.
+export const frontTray=Object.freeze({z:8.610,width:7.55,depth:.20});
+export const rearTray=Object.freeze({z:-9.82,width:5.56,depth:.20});
+export const displayPose=map=>mapKind(map)==='classroom'?{x:.48,scale:.854}:{x:.16,scale:.95};
+function boardShelves(map){
+ if(!turnedClass(map))return [];
+ const tray=(id,b,x,scale,low,high,lip)=>Object.freeze({
+  ...turnBox(V(x-b.width*scale/2,x+b.width*scale/2,b.z-b.depth/2-lip,b.z+b.depth/2,low,high)),
+  id,crawlUnder:true
+ });
+ const front=tray('front-board-tray',frontTray,0,1.001,1.292,1.348,.003);
+ if(mapKind(map)==='tiered')return [front];
+ const {x,scale}=displayPose(map);
+ return [front,tray('rear-board-tray',rearTray,x,scale,.02+scale*1.265,.02+scale*1.319,0)];
+}
 const ordinaryFurniture=Object.freeze([Object.freeze(turnBox(REAR_CLASS_CABINET))]);
 export function specialFurnitureVolumes(map='classroom',seats){
  const kind=mapKind(map);return kind==='exam'?EXAM_HALL_SOLIDS:kind==='pool'?POOL_FIXTURES:kind==='cleanup'?[...ordinaryFurniture,...cleaningBins.map(b=>orientedVolume(b.x,b.z,b.yaw,.76,.64,0,1.05)),
@@ -695,13 +711,41 @@ export function enclosureVolumes(map='classroom',context=null){
  if(map==='bus')return [...BUS_WALLS,...BUS_FURNITURE,...BUS_DECK_SLABS,...coachDoorVolumes(context??{}),...(context?.furnitureDynamicSolids??coachDoorSolids())];
  const kind=mapKind(map),shell=context?.wallVolumes||(kind==='pool'?[...poolWalls,...headers]:kind==='playground'?[...outdoorWalls,...outdoorHeaders]:kind==='dorm'?[...dormCommonWalls,...DORM_SHELL_SOLIDS,...DORM_CORRIDOR_SOLIDS,...sealedLift,...headers.slice(2)]:WALL_VOLUMES);
  const furniture=context?.furnitureVolumes||[...specialFurnitureVolumes(map),...specialFurnitureDoors(map),...(kind==='computer'?labDividers(createSeatLayout(73,null,map)):[])];
- return [...shell,...furniture,...(context?.postVolumes||postVolumes(map)),...(upperWallsByMap[kind]||[]),...ceilingVolumes(map),...(kind==='computer'?laptopVolumes:[]),...(context?.dynamicSolids||[]),...(kind==='dorm'||kind==='playground'?[]:alcoveStand)];
+ return [...shell,...furniture,...(context?.boardShelves??boardShelves(map)),...(context?.postVolumes||postVolumes(map)),...(upperWallsByMap[kind]||[]),...ceilingVolumes(map),...(kind==='computer'?laptopVolumes:[]),...(context?.dynamicSolids||[]),...(kind==='dorm'||kind==='playground'?[]:alcoveStand)];
 }
 function roleLockerBounds({x,z,yaw}){
  const front=x+.405*Math.sign(yaw),back=x-.34*Math.sign(yaw);
  return V(Math.min(front,back),Math.max(front,back),z-1.40,z+1.40,0,2.28);
 }
+export const hallPhone=map=>mapKind(map)==='dorm'
+ ?{x:CORRIDOR.minX+.02,y:1.43,z:8.414,yaw:Math.PI/2,scale:1.34}
+ :{x:CORRIDOR.maxX-.02,y:1.43,z:ROLE_LOCKER.z+1.98,yaw:-Math.PI/2,scale:1};
+function wallFittings(map){
+ if(map==='bus')return [];
+ const {x,y,z,yaw,scale:k}=hallPhone(map),nx=Math.sin(yaw);
+ // The receiver sits on one side of the case. Do not extend its extra
+ // depth along the whole wall. Only the hook remains after pickup.
+ const part=(id,u,w,depth,half)=>({
+  ...orientedVolume(x+nx*depth*k/2,z-nx*u*k,yaw,w*k,depth*k,y-half*k,y+half*k),
+  id,crawlUnder:true
+ });
+ const boxes=[part('phone-case',0,.34,.121,.23),part('phone-receiver',-.094,.098,.172,.184)];
+ if(mapKind(map)==='cleanup')broomHooks.forEach((p,i)=>{
+  boxes.push({...orientedVolume(p.x-.086*Math.sin(p.yaw),p.z,p.yaw,.12,.246,.913,1.001),id:'broom-rack-'+i,crawlUnder:true});
+ });
+ return boxes;
+}
+const officeLedges=()=>{
+ const w=officeWindow,{minX,maxX,maxZ}=officePlan,mid=(minX+maxX)/2,half=(maxX-minX)*w.span/2;
+ const part=(id,x,r,depth,lo,hi)=>({...V(x-r,x+r,maxZ-depth,maxZ,lo,hi),id,crawlUnder:true});
+ return [
+  part('office-window-sill',mid,half+w.edge,w.offset+w.depth/2,w.sill-.082,w.sill-.018),
+  ...[-1,1].map(side=>part('office-curtain-'+side,mid+side*(half-w.curtainInset),
+   w.curtainWidth*.52+.06,w.curtainOffset+w.fold,.929,3.49))
+ ];
+};
 const fixedOfficeSolids=Object.freeze([
+  ...officeLedges(),
   V(officePlan.minX+.04,officePlan.minX+.71,officeShelfCenters[0]-1.16,officeShelfCenters.at(-1)+1.16,0,2.79),
   ...officeDeskPlans.map(d=>({...orientedVolume(d.x,d.z,d.yaw,d.width,d.depth,0,.985),crawlUnder:true,crawlClearance:CRAWL_TUNING.clearance})),
   ...officeDeskPlans.map(d=>{const p=officeOffset(d,-.42,.19);return {...orientedVolume(p.x,p.z,d.yaw,.66,.08,1.105,1.482),crawlUnder:true};}),
@@ -831,7 +875,7 @@ export function deskSolids(seats=SEATS){
 export function chairBackSolids(seats=SEATS){if(seats[0]?.map==='bus')return [];const noChairs=['cleanup','toilet','dorm','playground','pool'].includes(mapKind(seats[0]?.map));return [...(noChairs?[]:seats.map(s=>orientedVolume(s.x-Math.sin(s.yaw||0)*.325,s.z-Math.cos(s.yaw||0)*.325,s.yaw,.562,.114,.42,.99))),...OFFICE_CHAIRS.map(c=>{const back=officeOffset(c,0,-.30);return orientedVolume(back.x,back.z,c.yaw,.70,.12,.45,1.13);})];}
 export const DESKS=Object.freeze(deskSolids());
 export function createLayoutContext(seats=SEATS,doorState={}){
- const map=doorState.map||seats[0]?.map||'classroom',context={map,seats,tierPlan:seats[0]?.tierPlan,postVolumes:postVolumes(map,seats),desks:deskSolids(seats),chairBacks:chairBackSolids(seats),furnitureVolumes:specialFurnitureVolumes(map,seats),furnitureWalkSolids:specialWalkSolids(map,seats),routeGrids:new Map(),officeLocked:undefined,rearDoorClosed:undefined,elevatorClosed:undefined};updateLayoutDoors(context,doorState);updateSpecialFurnitureCollisions(context,doorState);return context;
+ const map=doorState.map||seats[0]?.map||'classroom',context={map,seats,tierPlan:seats[0]?.tierPlan,boardShelves:boardShelves(map),wallFittings:wallFittings(map),postVolumes:postVolumes(map,seats),desks:deskSolids(seats),chairBacks:chairBackSolids(seats),furnitureVolumes:specialFurnitureVolumes(map,seats),furnitureWalkSolids:specialWalkSolids(map,seats),routeGrids:new Map(),officeLocked:undefined,rearDoorClosed:undefined,elevatorClosed:undefined};updateLayoutDoors(context,doorState);updateSpecialFurnitureCollisions(context,doorState);return context;
 }
 function furnitureAmount(source,id){
  const entry=source instanceof Map?source.get(id):source?.[id],raw=typeof entry==='object'&&entry?entry.openness??entry.amount??entry.open:entry;
@@ -848,7 +892,7 @@ function rebuildWalkCollisions(context){
  if(context.map==='bus'){context.walls=BUS_WALLS;context.walkSolids=[...BUS_WALLS,...BUS_FURNITURE];context.routeGrids.clear();context.projectileColliderCache?.clear();return context;}
  const kind=mapKind(context.map),sightFurniture=context.furnitureVolumes.filter(s=>/^exam-hall-(jamb|board)-?|^dorm-room-door-|^hotpot-screen-|^toilet-(left|right|rear|pier|hinge|latch|door)-/.test(s.id||''));
  context.walls=[...(context._buildingWalls||[]),...sightFurniture];
- context.walkSolids=[...context.desks,...(tierFor(context)?.edges??[]),...(context._buildingWalls||[]),...context.furnitureWalkSolids,
+ context.walkSolids=[...context.desks,...context.boardShelves,...context.wallFittings,...(tierFor(context)?.edges??[]),...(context._buildingWalls||[]),...context.furnitureWalkSolids,
   ...(kind==='computer'?context.furnitureVolumes.filter(v=>v.id?.endsWith('-base')):[]),...context.postVolumes,...(['dorm','playground','pool'].includes(kind)?[]:[lecternForMap(context.map)]),...officeSolidsForMap(context.map),...(context.dynamicSolids||[])];
  context.routeGrids.clear();context.projectileColliderCache?.clear();return context;
 }
@@ -877,7 +921,10 @@ export function updateSpecialFurnitureCollisions(context,state={}){
  rebuildWalkCollisions(context);return true;
 }
 export function updateLayoutDoors(context,state={}){
- if(context.map==='bus'&&Object.hasOwn(state,'busDeparted'))context.busDeparted=!!state.busDeparted;
+ if(context.map==='bus'){
+  if(Object.hasOwn(state,'busDeparted'))context.busDeparted=!!state.busDeparted;
+  if(state.surveillance)context.busCameras=state.stage==='class'&&state.surveillance.enabled!==false;
+ }
  const {officeLocked=context.officeLocked??false,rearDoorClosed=context.rearDoorClosed??false,frontDoorClosed=context.frontDoorClosed??false,officeDoorClosed=Object.hasOwn(state,'officeLocked')?officeLocked:context.officeDoorClosed??officeLocked,elevatorClosed=context.elevatorClosed??false}=state;
  context.officeLocked=!!officeLocked;context.rearDoorClosed=!!rearDoorClosed;context.frontDoorClosed=!!frontDoorClosed;context.officeDoorClosed=!!officeDoorClosed;context.elevatorClosed=!ELEVATOR_ENABLED||!!elevatorClosed;
  const closed={rear:context.rearDoorClosed,front:context.frontDoorClosed,office:context.officeDoorClosed};

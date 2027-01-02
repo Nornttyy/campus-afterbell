@@ -2,7 +2,7 @@ import {CRAWL_TUNING,fitsCrawlHeight} from './crawl-profile.js?v=campus-83&rev=4
 import {buildPlan,toiletDynamicSolids,stallFrontZ,stallPoint} from './toilet-layout70.js?v=campus-299&rev=452';
 // The station stays in lift coordinates. The two saloons occupy the same x/z
 // footprint, so a position on the coach includes its deck.
-import {HALL,endBounds,liftPlan} from './campus-ends.js?v=campus-101&rev=449';
+import {HALL,endBounds,liftPlan} from './campus-ends.js?v=campus-101&rev=461';
 const stationEndZ=8.8;
 export const BUS_LIFT_OFFSET=stationEndZ-(HALL.maxZ+.10);
 const schoolCabin=endBounds(liftPlan);
@@ -27,10 +27,20 @@ export const BUS=Object.freeze({
  table:{x:3.06,z:-13.28,size:1.78,top:.875,thickness:.875-CRAWL_TUNING.clearance,chairDistance:1.23},
  // The cabinet and cone must clear the ceiling cove even at full beat.
  speaker:{x:-1.80,y:2.61,z:-15.71,yaw:0},
- low:.70, high:3.28, stationDoor:Object.freeze({x:7.18,minZ:-6.04,maxZ:-4.44}), driver:{x:12.29,z:-14.18,yaw:-Math.PI/2,pitch:0},
+ low:.70, high:3.28, stationDoor:Object.freeze({x:7.18,minZ:-6.04,maxZ:-4.44}), driver:{x:12.18,z:-13.83,yaw:-Math.PI/2,pitch:0},
+ driverSeat:Object.freeze({x:12.26,z:-14.69,width:.66,depth:.64,arm:.365,armWidth:.105}),
  cab,board:{x:boardX,z:cab.z+.84,faceZ:cab.z+.13,yaw:Math.PI}, lockerZ:-5.355
 });
 const {low,high,body}=BUS;
+export const BUS_CAMERA_MOUNTS=Object.freeze([
+ Object.freeze({x:6.55,z:body.maxZ-.115,y:2.12}),
+ Object.freeze({x:-5.85,z:body.maxZ-.154,y:1.66})
+]);
+export const CAMERA_ARM=.30475;
+// Clearance for the rotating housing, excluding the open space below.
+const housings=BUS_CAMERA_MOUNTS.map(({x,z})=>({
+ minX:x-.30,maxX:x+.30,minZ:z-CAMERA_ARM-.30,maxZ:z
+}));
 // The boarding-side run ends in a short quarter light at the front
 // staircase (00:52). The opposite bank runs through to the cab.
 export function coachWindowBays(boardingSide){
@@ -140,7 +150,9 @@ export const BUS_WALLS=Object.freeze([
  wall('driver-divider',cab.minX-.055,cab.minX+.055,BUS.flights[0].maxZ,cab.z),
  wall('driver-jamb',cab.minX,cab.doorX-cab.half,cab.z-.055,cab.z+.055),
  wall('driver-board',cab.doorX+cab.half,cab.maxX,cab.z-.055,cab.z+.055),
- wall('driver-dash',cab.maxX-.08,body.maxX,body.minZ,body.maxZ,0,1.17),
+ wall('driver-dash',cab.maxX-.12,body.maxX,body.minZ,body.maxZ,0,1.17),
+ // Keep the gear lever clear of the driver's start and the cab entrance.
+ wall('driver-controls',12.475,cab.maxX,BUS.driverSeat.z-.58,BUS.driverSeat.z+.687,0,1.29),
  ...BUS.flights.flatMap((s,i)=>[0,1].flatMap(d=>[s.minZ,s.maxZ].map((z,j)=>
   wall('stair-rail-'+i+'-'+d+'-'+j,s.minX,s.maxX,z-.035,z+.035,d,d?.99:1.05))))
 ]);
@@ -148,6 +160,14 @@ const lowerCabin=within.bind(null,body);
 export function onBus(x,z){return lowerCabin(x,z);}
 const flightAt=(x,z)=>BUS.flights.find(s=>within(s,x,z));
 export function onBusStair(x,z){return Boolean(flightAt(x,z));}
+// A passenger can be halfway up either flight when the bus leaves. Project
+// along the stairs to the landing for their deck, never sideways across a rail.
+export function boardingLanding({x,z},deck){
+ const flight=flightAt(x,z);
+ if(!flight)return {x,z};
+ const right=(flight.rise===1)===(deck===1);
+ return {x:right?flight.maxX+.29:flight.minX-.29,z:(flight.minZ+flight.maxZ)/2};
+}
 const progress=(s,x)=>s.rise===1?(x-s.minX)/(s.maxX-s.minX):(s.maxX-x)/(s.maxX-s.minX);
 // Dynamic props have a world-space centre, including between landings.
 // Use the same half-flight transition as walking and the actual slab elsewhere.
@@ -224,7 +244,10 @@ const {x:tx,z:tz,size}=BUS.table;
 fixedFurniture.push(wall('upper-table-center',tx-size/2,tx+size/2,tz-size/2,tz+size/2,1,BUS.table.top));
 for(const p of BUS_POSTS)fixedFurniture.push(wall((p.busDeck?'upper-post-':'lower-post-')+p.id,p.x-.10,p.x+.10,p.z-.10,p.z+.10,p.busDeck,2.06));
 fixedFurniture.push(volume('station-role-locker',11.675,12.42,BUS.lockerZ-1.40,BUS.lockerZ+1.40,0,2.26));
-fixedFurniture.push(wall('driver-seat',12.47,12.91,-15.14,-14.53,0,.99));
+// The driver's seat faces +X. Include its backrest and arms on the lower
+// deck only. It has no passenger seat ID and belongs in the fixed set.
+const helm=BUS.driverSeat,armSpan=helm.arm+helm.armWidth/2;
+fixedFurniture.push(wall('driver-seat',helm.x-.395,helm.x+helm.depth/2,helm.z-armSpan,helm.z+armSpan,0,1.44));
 fixedFurniture.push(...BUS_RESTROOM.solids.filter(s=>!fixtureWall(s)).map(onLowerDeck));
 export const BUS_FURNITURE=Object.freeze(fixedFurniture);
 // Build the upper floor and its underside from the same two stair openings.
@@ -236,7 +259,7 @@ for(let i=1;i<cuts.length;i++){
  for(const [lo,hi] of spans)slabs.push(volume('upper-floor-'+slabs.length,a,b,lo,hi,high-.17,high));
 }
 export const BUS_DECK_SLABS=Object.freeze(slabs);
-const isCoachSeat=s=>/^(coach-chair-|upper-chair-|driver-seat$)/.test(s.id);
+const isCoachSeat=s=>/^(coach-chair-|upper-chair-)/.test(s.id);
 const decks=[0,1].map(deck=>[...BUS_WALLS,...BUS_FURNITURE].filter(s=>!isCoachSeat(s)&&(deck?s.minY>=high:s.minY<high)));
 // Grid-aligned steps may land a few ulps to either side of the stair rail.
 const touches=(s,x,z,r)=>x>s.minX-r+1e-9&&x<s.maxX+r-1e-9&&z>s.minZ-r+1e-9&&z<s.maxZ+r-1e-9;
@@ -275,6 +298,11 @@ export function busBlocked(x,z,r=.18,deck=0,ctx={},crawling=false,ox,oz){
  if(!deck&&passengerDoorBlocks(ctx)&&x>9.12-r&&x<10.99+r&&Math.abs(z-body.maxZ)<r+.06)return true;
  if(!deck&&(ctx.furnitureDynamicSolids??closedRestroom).some(s=>touches(s,x,z,r)))return true;
  if(chairBlocks(x,z,r,deck,ox,oz))return true;
+ if(ctx.busCameras&&!crawling){
+  const head=housings[deck===1?1:0];
+  // A trap can become visible while someone is already against the wall.
+  if(touches(head,x,z,r)&&!touches(head,ox,oz,r))return true;
+ }
  return decks[deck===1?1:0].some(s=>!(crawling&&s.id==='upper-table-center'&&fitsCrawlHeight(BUS.table.top-BUS.table.thickness))&&touches(s,x,z,r));
 }
 // Restrict the original sight samples to the section of the segment inside
@@ -350,7 +378,7 @@ export function moveOnBus(pos,dx,dz,r=.18,ctx={},requireFullStep=false){
 // only graph edge between decks lies inside the flight of stairs.
 const cache=new Map(),step=.28,x0=-8.56,z0=-18.08,W=87,H=110,N=W*H;
 function grid(radius,ctx){
- const key=[radius,Number(!!ctx.officeLocked),Number(!!ctx.elevatorClosed),Number(!!ctx.busDeparted),busDoorState(ctx)].join('/');
+ const key=[radius,Number(!!ctx.officeLocked),Number(!!ctx.elevatorClosed),Number(!!ctx.busDeparted),Number(!!ctx.busCameras),busDoorState(ctx)].join('/');
  if(cache.has(key))return cache.get(key);
  const pass=new Uint8Array(N*2),edges=new Int32Array(N*8);edges.fill(-1);
  const point=i=>({x:x0+(i%W)*step,z:z0+Math.floor((i%N)/W)*step,busDeck:i>=N?1:0});

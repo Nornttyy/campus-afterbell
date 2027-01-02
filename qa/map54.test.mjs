@@ -126,7 +126,16 @@ test('round and one-use lift reconstruct terrain-compatible seats while preservi
 
 test('pre-class exterior boundaries stay closed while class and office door rules remain independent',()=>{
  const r=new ClassroomRound({seed:3});r.start({gathering:true});
- for(const [p,dx,dz]of [[{x:CORRIDOR.maxX-.3,z:0},3,0],[{x:CLASSROOM.minX+.4,z:0},-3,0],[{x:0,z:-9.6},0,-3],[{x:OFFICE.maxX-2.7,z:OFFICE.minZ+.4},0,-3],[{x:LIFT.x,z:LIFT.maxZ-.3},0,3]]){const q=moveInRoom(p,dx,dz,.18,r.layout);assert.equal(blocked(q.x,q.z,.18,r.layout),false);assert.ok(Math.hypot(q.x-p.x,q.z-p.z)<.5);}
+ // The chalk tray and office window sill project into the old starting points.
+ // Start clear of both and require each sweep to stop before that ledge.
+ for(const [x,z]of [[0,-9.6],[OFFICE.maxX-2.7,OFFICE.minZ+.4]]){
+  assert.equal(blocked(x,z,.18,r.layout),true);
+  assert.equal(blocked(x,z+.2,.18,r.layout),false);
+  const q=moveInRoom({x,z:z+.2},0,-3,.18,r.layout);
+  assert.ok(q.z>z&&q.z<z+.2);
+  assert.equal(blocked(q.x,q.z,.18,r.layout),false);
+ }
+ for(const [p,dx,dz]of [[{x:CORRIDOR.maxX-.3,z:0},3,0],[{x:CLASSROOM.minX+.4,z:0},-3,0],[{x:LIFT.x,z:LIFT.maxZ-.3},0,3]]){const q=moveInRoom(p,dx,dz,.18,r.layout);assert.equal(blocked(q.x,q.z,.18,r.layout),false);assert.ok(Math.hypot(q.x-p.x,q.z-p.z)<.5);}
  assert.equal(r.layout.officeLocked,false);r.startBell();assert.equal(r.layout.officeLocked,true);r.step(1.2);assert.ok(walkRoute(LIFT,{x:6.8,z:7},.18,r.layout).length);assert.deepEqual(walkRoute(LIFT,TEACHER_SPAWN,.18,r.layout),[]);
  assert.equal(floorHeight(boardForMap('tiered').x,boardForMap('tiered').z,'tiered'),.16);
 });

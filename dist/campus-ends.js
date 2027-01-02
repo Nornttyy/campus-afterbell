@@ -13,6 +13,8 @@ const liftDoorZ=END_ORIGIN.z-HALL.maxZ;
 // Equal returns either side of the entrance leave two usable poster piers.
 // The reversed end-room transform fixes the centre line of the corridor.
 const doorCenter=(HALL.minX+HALL.maxX)/2,leafWidth=1.28;
+export const officeWindow=Object.freeze({span:.62,sill:1.02,top:3.41,edge:.095,depth:.27,offset:.10,
+ curtainOffset:.195,curtainWidth:.76,fold:.104,curtainInset:.16});
 export const officePlan=Object.freeze({minX:3.05,maxX:HALL.maxX,minZ:9.02,maxZ:16.94,height:3.92,corner:.32,doorX:doorCenter,doorMinX:doorCenter-leafWidth,doorMaxX:doorCenter+leafWidth});
 // The cabin, the station and the walkable portal share this clear width.
 const liftX=(HALL.minX+HALL.maxX)/2,halfOpening=1.54;

@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js';
 import {handFrame} from './hand-motion.js?v=campus-337&rev=444';
 import {strugglePose} from './capture-poses.js?v=campus-83&rev=444';
-import {gestureFrame} from './gesture-rules436.js?v=campus-436&rev=438';
+import {gestureFrame} from './gesture-rules436.js?v=campus-436&rev=461';
 
 const V=(...xyz)=>new T.Vector3(...xyz),Q=()=>new T.Quaternion();
 const at=b=>b.getWorldPosition(V()),rotation=b=>b.getWorldQuaternion(Q());

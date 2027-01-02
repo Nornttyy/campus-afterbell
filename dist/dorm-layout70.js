@@ -1,5 +1,5 @@
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=424';
-import {HALL} from './campus-ends.js?v=campus-101&rev=449';
+import {HALL} from './campus-ends.js?v=campus-101&rev=461';
 // Eight beds per room. Keep established seat IDs stable when adding the fourth room.
 export const DORM_ROOM_BOUNDS=Object.freeze({minX:-3.1,maxX:3.1,minZ:0,maxZ:9.62,height:3.45});
 export const DORM_ROOMS=Object.freeze([
@@ -92,7 +92,8 @@ export const DORM_CEILING=DORM_CEILINGS[0];
 export const DORM_CORRIDOR_SOLIDS=Object.freeze(['left','right'].flatMap(side=>{
  const left=side==='left',minX=left?7.2:12.44,maxX=left?7.4:12.64;
  const rooms=DORM_ROOMS.filter(room=>(room.yaw<0)===left).sort((a,b)=>a.z-b.z);
- const panels=[];let cursor=HALL.minZ-.20;
+ // The staffroom side wall already reaches the hallway joint.
+ const panels=[];let cursor=HALL.minZ;
  for(const room of rooms){
   const start=room.z+b.minX-.2,end=room.z+b.maxX+.2;
   panels.push(volume('dorm-hall-'+side+'-'+room.id,minX,maxX,cursor,start,0,4.51));
@@ -141,12 +142,27 @@ const tableSolids=DORM_TABLES.flatMap(t=>[
  volume('dorm-table-top-'+t.id,-.51,.51,-.72,.72,.735,.78),
  ...[-1,1].flatMap(x=>[-1,1].map(z=>volume('dorm-table-leg-'+t.id+'-'+x+'-'+z,x*.445-.022,x*.445+.022,z*.65-.022,z*.65+.022,0,.735)))
 ].map(v=>rotateVolume(v,t)));
-export const DORM_WALK_SOLIDS=Object.freeze([DORM_CHAIR,...DORM_HALL_CABINETS,DORM_FOUNTAIN[0],DORM_RATING_FOUNTAIN[0],DORM_HALL_BENCH,...DORM_BUNKS.flatMap(b=>[
+// The window extends into the room from the plaster at maxZ. Use the
+// projecting sill for navigation, keeping the floor below it clear.
+export const DORM_WINDOW=Object.freeze({inset:.13,centre:1.99,sillDepth:.28,sillWidth:4.70,sillOffset:.03,sillY:-1.126,sillHeight:.07,
+ curtain:Object.freeze({x:2.34,y:-.05,z:-.21,width:.61,height:2.42,wave:.048,flare:1.07,drop:.013})});
+const win=DORM_WINDOW,ledge=win.centre+win.sillY-win.sillHeight/2;
+const cloth=win.curtain,half=cloth.width*cloth.flare/2;
+const endWindows=DORM_ROOMS.flatMap(r=>{
+ const under=v=>Object.freeze({...rotateVolume(v,r),crawlUnder:true});
+ return [
+  under(volume('dorm-sill-'+r.id,-win.sillWidth/2,win.sillWidth/2,
+   b.maxZ-win.inset-win.sillOffset-win.sillDepth/2,b.maxZ,ledge,win.centre+1.105)),
+  ...[-cloth.x,cloth.x].map(x=>under(volume('dorm-curtain-'+r.id+'-'+(x<0?'l':'r'),x-half,x+half,
+   b.maxZ-win.inset+cloth.z-cloth.wave,b.maxZ,win.centre+cloth.y-cloth.height/2-cloth.drop,win.centre+cloth.y+cloth.height/2)))
+ ];
+});
+export const DORM_WALK_SOLIDS=Object.freeze([...endWindows,DORM_CHAIR,...DORM_HALL_CABINETS,DORM_FOUNTAIN[0],DORM_RATING_FOUNTAIN[0],DORM_HALL_BENCH,...DORM_BUNKS.flatMap(b=>[
  Object.freeze({...rotateVolume(volume('dorm-bunk-footprint-'+b.id,-1.28,1.28,-.70,.70,0,3.01),b),crawlUnder:true,crawlClearance:DORM_BED_SIZE.lower-.27}),
  ...[-1,1].flatMap(x=>[-1,1].map(z=>rotateVolume(volume('dorm-leg-'+b.id,x*1.22-.06,x*1.22+.06,z*.65-.05,z*.65+.05,0,3.01),b))),
  rotateVolume(volume('dorm-ladder-foot-'+b.id,.595,1.175,.685,.805,0,2.86),b)
 ]),...DORM_TABLES.map(t=>({...rotateVolume(volume('dorm-table-footprint-'+t.id,-.51,.51,-.72,.72,0,.78),t),smallUnder:true}))]);
-export const DORM_SOLIDS=Object.freeze([...DORM_CHAIR_PARTS,...DORM_HALL_CABINETS,...DORM_FOUNTAIN,...DORM_RATING_FOUNTAIN,...DORM_BENCH_PARTS,...DORM_BUNKS.flatMap(world=>{
+export const DORM_SOLIDS=Object.freeze([...endWindows,...DORM_CHAIR_PARTS,...DORM_HALL_CABINETS,...DORM_FOUNTAIN,...DORM_RATING_FOUNTAIN,...DORM_BENCH_PARTS,...DORM_BUNKS.flatMap(world=>{
  const b={id:world.id,x:0,z:0};
  const volumes=[];
  for(const sx of[-1,1])for(const sz of[-1,1])volumes.push(volume(`dorm-post-${b.id}-${sx}-${sz}`,b.x+sx*1.22-.06,b.x+sx*1.22+.06,b.z+sz*.65-.05,b.z+sz*.65+.05,.025,3.01));
