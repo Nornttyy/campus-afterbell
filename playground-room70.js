@@ -14,12 +14,48 @@ export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './
 // The reference has an OPEN sports ground, not desks standing on a green floor.
 // The track, platform and vending machines share their placement with the rules.
 const bendSegments=48;
-export function playgroundTrackRing(track,outerRadius,innerRadius){
+// The sprint lanes continue past the tangent of the bend. Keep their
+// stripes continuous, cutting only the crossing paint out of the bend.
+// Everything stays on one surface and uses the same UVs in metres.
+function sprintJunction(track,positions,uv,index){
+ const {cx,outerRadius,laneWidth,lineWidth,laneCount,cz,straightHalf}=track;
+ const spans=Array.from({length:laneCount+1},(_,j)=>{
+  const x=cx-outerRadius+laneWidth*j;
+  return [x+lineWidth/2,j===laneCount?Infinity:x+laneWidth-lineWidth/2];
+ });
+ const halfPlane=(points,x,sign)=>{
+  const poly=[];
+  for(let i=0;i<points.length;i++){
+   const [a,z]=points[i],[b,q]=points[(i+1)%points.length];
+   if(sign*(a-x)>=0)poly.push(points[i]);
+   if((a<x&&b>x)||(a>x&&b<x))poly.push([x,z+(q-z)*(x-a)/(b-a)]);
+  }
+  return poly;
+ };
+ const result=[];
+ for(let i=0;i<index.length;i+=3){
+  const triangle=index.slice(i,i+3);
+  if(triangle.every(k=>positions[3*k+2]>=cz-straightHalf-1e-8 || positions[3*k]>=spans[laneCount][0])){
+   result.push(...triangle);continue;
+  }
+  const points=triangle.map(k=>[positions[3*k],positions[3*k+2]]);
+  for(const [left,right] of spans){
+   const clipped=halfPlane(halfPlane(points,left,1),right,-1);
+   if(clipped.length<3)continue;
+   const k=positions.length/3;
+   for(const [x,z] of clipped){positions.push(x,0,z);uv.push(x/.85,z/.85);}
+   for(let j=1;j<clipped.length-1;j++)result.push(k,k+j,k+j+1);
+  }
+ }
+ return result;
+}
+export function playgroundTrackRing(track,outerRadius,innerRadius,paint=false){
  const positions=[],uv=[],index=[],samples=[];
  for(let half=0;half<2;half++)for(let i=0;i<=bendSegments;i++){const a=half*Math.PI+i/bendSegments*Math.PI;samples.push({a,z:half===0?track.straightHalf:-track.straightHalf});}
  for(const {a,z}of samples)for(const r of[outerRadius,innerRadius]){const x=track.cx+Math.cos(a)*r,zz=track.cz+z+Math.sin(a)*r;positions.push(x,0,zz);uv.push(x/.85,zz/.85);}
  for(let i=0;i<samples.length;i++){const a=i*2,b=((i+1)%samples.length)*2;index.push(a,a+1,b,b,a+1,b+1);}
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(index);g.computeVertexNormals();return g;
+ const triangles=paint?sprintJunction(track,positions,uv,index):index;
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(triangles);g.computeVertexNormals();return g;
 }
 // Only fill the gap outside the curve. Match each chord of the outer track
 // exactly, including the clipped final chord, and share its metre-based UVs.
@@ -495,7 +531,7 @@ export function createPlaygroundRoom({hallPrint=null,parent=null,layout=PLAYGROU
  const groundGeo=new T.PlaneGeometry(b.width,b.length);rectangleUV(groundGeo,b.width,b.length,3.2);add(groundGeo,concrete,[(b.minX+b.maxX)/2,-.006,(b.minZ+b.maxZ)/2],[-Math.PI/2,0,0]);groundGeo.dispose();
  const fieldGeo=playgroundField(t,t.innerRadius);add(fieldGeo,grass,[0,.003,0]);fieldGeo.dispose();
  const ring=playgroundTrackRing(t,t.outerRadius,t.innerRadius);add(ring,track,[0,.004,0]);ring.dispose();
- for(let lane=0;lane<=t.laneCount;lane++){const r=t.innerRadius+lane*t.laneWidth,g=playgroundTrackRing(t,r+t.lineWidth/2,r-t.lineWidth/2);add(g,lanePaint,[0,.008,0]);g.dispose();}
+ for(let lane=0;lane<=t.laneCount;lane++){const r=t.innerRadius+lane*t.laneWidth,g=playgroundTrackRing(t,r+t.lineWidth/2,r-t.lineWidth/2,true);add(g,lanePaint,[0,.008,0]);g.dispose();}
  // Extend the near straight beyond the tangent, as on the original sprint start.
  const runZ=t.cz-t.straightHalf-t.runout/2;
  const apron=sprintApron(t);add(apron,track,[0,.004,0]);apron.dispose();

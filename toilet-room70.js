@@ -256,8 +256,11 @@ export function createToiletRoom({hallPrint,daylight,parent,box,rounded,mat,text
   bowl.name='porcelain-washbowl';
   turned([[0,.025],[.152,.025],[.153,.055],[.137,.086],[.114,.48],
    [.137,.62],[.178,.74],[.182,.77],[0,.775]],glaze,-.323,1.05);
-  rounded(porcelain,[-.107,.851,0],[.21,.17,.91],.042,null,wash);
-  rounded(porcelain,[-.032,.952,0],[.062,.144,.91],.02,null,wash);
+  // A raised tap deck bears on the bowl's rim. The narrow return
+  // stays behind the widest part of the bowl, clear of its inside.
+  rounded(porcelain,[-.091,.972,0],[.178,.072,.892],.015,null,wash).name='wash-tap-deck';
+  rounded(porcelain,[-.032,.851,0],[.060,.170,.849],.012,null,wash).name='wash-tap-return';
+  render(own(new T.CylinderGeometry(.053,.054,.0025,24)),steel,[-.115,1.00925,0],wash).name='wash-tap-seal';
   turned([[0,.744],[.045,.745],[.045,.749],[0,.749]],steel,-.388);
   turned([[0,.749],[.029,.750],[.029,.752],[0,.752]],shadow,-.388);
   const campusSheet=hallPrint||hallPrintTexture('campus');
@@ -400,7 +403,7 @@ export function createToiletRoom({hallPrint,daylight,parent,box,rounded,mat,text
   ctx.fillStyle=edge;ctx.fillRect(0,0,w,h);
  });textures.add(cubbyMap);
  const cubbyBack=material('#fff',{map:cubbyMap,roughness:.81});
- const shelfBack=coach?-.175:-c.depth/2+c.shelfThickness;
+ const shelfBack=-c.depth/2+(coach?.028:c.shelfThickness);
  const foodCenter=coach?0:(shelfBack+track.shelfFront)/2;
  // Light falls off towards the back of both bays. The shelf floor and
  // side walls share one gradient, with V pointing into the cupboard.
@@ -440,19 +443,27 @@ export function createToiletRoom({hallPrint,daylight,parent,box,rounded,mat,text
    // Both the coach and the washroom use a black top channel. Seat the
    // laminate beneath it rather than rendering two coincident top faces.
    const capHeight=.045;
-   const side=box(sideFinish??panel,[x,sideMiddle-capHeight/2,sideZ],[.045,height-capHeight,sideLength],null,stall);
+   const between=sideLength-.055;
+   const side=box(sideFinish??panel,[x,sideMiddle-capHeight/2,sideZ],[.045,height-capHeight,between],null,stall);
    if(sideGeometry){
     const outer=x<0||!plan.stalls[index+1]||hasLeftPanel(plan.stalls[index+1]);
     side.geometry=outer?aisleSides.get(Math.sign(x)):sideGeometry;
    }
    for(const z of[-1.19,sideEnd]){
-    box(edge,[x,sideMiddle,z],[.06,height,.055],null,stall);
+    box(edge,[x,sideMiddle-capHeight/2,z],[.06,height-capHeight,.055],null,stall);
     box(feet,[x,coach ? .115 : .1025,z],[.065,coach ? .18 : .205,.07],null,stall);
    }
-   box(edge,[x,sideTop-capHeight/2,sideZ],[.06,capHeight,sideLength+.05],null,stall);
+   box(edge,[x,sideTop-capHeight/2,sideZ],[.06,capHeight,sideLength+.055],null,stall).name='cubicle-top-rail';
+  }
+  // A post at either end terminates the front return and rear panel.
+  // Leave shared openings between adjoining cubicles at their full span.
+  const leftPost=hasLeftPanel(s)?.03:0,rightPost=hasRightPanel(s)?.03:0;
+  if(!s.sharedBack){
+   const width=2*halfWidth-leftPost-rightPost,midX=(leftPost-rightPost)*.5;
+   box(coach?panel:backFinish,[midX,sideMiddle-.0175,-1.198],[width,height-.035,.045],null,stall);
+   box(edge,[midX,sideTop-.0175,-1.198],[width,.035,.057],null,stall).name='cubicle-back-cap';
   }
   if(!coach){
-   if(!s.sharedBack)box(backFinish,[0,sideMiddle,-1.198],[2*halfWidth,height,.045],null,stall);
    const label=render(plate,waterLabel,[bowlX(s),1.10,-1.171],stall);
    label.castShadow=false;label.name='toilet-cistern-label';
    if(hasRightPanel(s)){
@@ -460,19 +471,13 @@ export function createToiletRoom({hallPrint,daylight,parent,box,rounded,mat,text
     note.castShadow=false;note.name='toilet-side-print';
    }
   }
-  if(hasLeftPanel(s)&&!s.sharedBack){
-   const rowWidth=stallWidth(s)*(s.runLength||plan.columns),midX=rowWidth/2-halfWidth;
-   if(coach)box(panel,[midX,sideMiddle,-1.198],[rowWidth,height,.045],null,stall);
-   box(edge,[midX,sideTop-.015,-1.198],[rowWidth,.035,.057],null,stall);
-  }
   // At 25:00 the front returns are capped individually. Stop the trim
   // at the hinged leaf, including where two stalls share an interior.
   for(const [a,b] of stallPiers(s)){
    const cap=coach?0:.045;
-   box(panel,[(a+b)/2,sideMiddle-cap/2,sideEnd],[b-a,height-cap,.045],null,stall);
+   const start=a===-halfWidth?a+leftPost:a,end=b===halfWidth?b-rightPost:b;
+   box(panel,[(start+end)/2,sideMiddle-cap/2,sideEnd],[end-start,height-cap,.045],null,stall);
    if(cap){
-    const start=a===-halfWidth&&hasLeftPanel(s)?a+.03:a;
-    const end=b===halfWidth&&hasRightPanel(s)?b-.03:b;
     box(edge,[(start+end)/2,sideTop-cap/2,sideEnd],[end-start,cap,.051],null,stall);
     // A slim return at the jamb preserves the closed seam without
     // creating a sight line through the join or widening the collider.
@@ -529,15 +534,19 @@ export function createToiletRoom({hallPrint,daylight,parent,box,rounded,mat,text
   }
   const cabinet=new T.Group();cabinet.name='toilet-cabinet-'+s.id;cabinet.position.set(seat.cabinetX,c.bottom,seat.cabinetZ);cabinet.rotation.y=seat.cabinetYaw;fixed.add(cabinet);
   const t=c.shelfThickness;
-  for(const side of[-1,1])box(wood,[side*(c.width-t)/2,c.height/2,0],[t,c.height,c.depth],null,cabinet);
+  for(const side of[-1,1])box(wood,[side*(c.width-t)/2,c.height/2,0],[t,c.height,c.depth],null,cabinet).name='toilet-cabinet-side';
   for(const [index,y] of c.shelves.entries()){
    const front=coach&&index===2?c.depth/2:track.shelfFront;
    const floor=!coach&&index===0;
-   const board=box(floor?lining:index===1?shelf:wood,[0,y+t/2,(front-c.depth/2)/2],[coach?.405:2*edgeX,t,front+c.depth/2],null,cabinet);
+   const back=coach?shelfBack:-c.depth/2;
+   const board=box(floor?lining:index===1?shelf:wood,[0,y+t/2,(front+back)/2],[2*edgeX,t,front-back],null,cabinet);
+   board.name='toilet-cabinet-shelf';
    if(floor)board.geometry=baseBoard;
   }
   if(coach){
-   box(wood,[0,c.height/2,-.16],[c.width,c.height,.028],null,cabinet);
+   // The back fits between the sides. Each shelf stops on its inside
+   // face and the top closes over the two guides without crossing them.
+   box(wood,[0,c.height/2,shelfBack-.014],[2*edgeX,c.height,.028],null,cabinet).name='toilet-cabinet-back';
    const backingHeight=c.height-t-c.doorHeight;
    box(wood,[0,c.doorHeight+backingHeight/2,track.shelfFront-.007],[.378,backingHeight,.014],null,cabinet);
   }
