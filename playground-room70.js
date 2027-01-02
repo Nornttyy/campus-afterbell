@@ -4,10 +4,10 @@ import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {POST_RADIUS,postGeometry,postTexture} from './post-timber328.js?v=campus-328&rev=328';
 import {fieldBlocks,fieldVerge,createCampusSkyline,createPanoramaBinding,anchorPanorama} from './campus-skyline284.js?v=campus-284&rev=430';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
-import {OFFICE,CORRIDOR} from './classroom-layout.js?v=campus-334&rev=461';
+import {OFFICE,CORRIDOR} from './classroom-layout.js?v=campus-334&rev=463';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
-import {createDeskItem} from './game-actors.js?v=campus-334&rev=461';
+import {createDeskItem} from './game-actors.js?v=campus-334&rev=463';
 import {FIELD_HALL_NOTICE,VEND_WELL,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-299&rev=461';
 export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-299&rev=461';
 

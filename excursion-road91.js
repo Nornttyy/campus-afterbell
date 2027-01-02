@@ -222,8 +222,11 @@ export function createExcursionRoad(parent,{asphalt,facade,cityAtlas,leaves}={})
    if(side>0)ground('#737867',middle,-.117,axis+(26+111.57)*.5,LENGTH,.23,111.57-26);
    strip('#a8a698',.014,axis+side*(curb+1.32),.066,2.77);
    if(side>0){
-    strip('#645f5a',-.116,axis+15.63,.15,8.57);
-    strip('#aaa89e',.001,axis+10.85,.14,.55);
+    // The shoulder meets the asphalt at 11.8 m; extend its thin wearing
+    // course over the last 455 mm. Keep the road UVs and station cutout.
+    strip('#645f5a',-.116,axis+15.8575,.15,8.115);
+    strip('#645f5a',-.0425,axis+11.5725,.003,.455);
+    strip('#aaa89e',.0135,axis+10.85,.115,.55);
     strip('#eae7db',-.033,axis+11.45,.009,.097);
    }
    for(const d of [5.03,6.17,10.32])strip('#f5f1de',-.036,axis+side*d,.01,.112);

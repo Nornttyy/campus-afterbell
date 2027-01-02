@@ -189,7 +189,9 @@ function drawerCase(table,steel,paint){
   for(const sign of [-1,1]){
     const guide=new T.Mesh(runner,paint);
     guide.name='desk-drawer-guide';
-    guide.position.z=-.023;
+    // The short chair reach sets the closed drawer 36 mm farther in.
+    // Leave 2 mm to its lip at that stop on both rails.
+    guide.position.z=.013;
     if(sign<0)guide.rotation.y=Math.PI;
     table.add(guide);
     // A folded mounting flange ties the runner into the round upper rail.
@@ -198,10 +200,10 @@ function drawerCase(table,steel,paint){
     table.add(flange);
   }
   const back=new T.Mesh(stamping([[-.5,.64],[.5,.64],[.504,.648],[.504,.841],[-.504,.841],[-.504,.648]],.012),paint);
-  back.position.z=.320;back.name='desk-rear-apron';table.add(back);
+  back.position.z=.360;back.name='desk-rear-apron';table.add(back);
   // The folded return under the rear panel closes the tray from below.
   const fold=new T.Mesh(new T.BoxGeometry(1.008,.009,.018),paint);
-  fold.position.set(0,.644,.333);table.add(fold);
+  fold.position.set(0,.644,.381);table.add(fold);
   // Each bent wire hook clears the sliding pan. A small rounded stop
   // seals the open end of the sweep.
   const tip=new T.SphereGeometry(.0063,6,3);

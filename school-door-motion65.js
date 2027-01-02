@@ -1,10 +1,21 @@
 // Shared door poses: 0 = shut, 1 = open. School doors are independent of the lift.
 export const SCHOOL_DOOR_IDS=Object.freeze(['rear','front','office']);
 // Manual holds are independent of automatic bell and office animations.
-export const DOOR_HOLD_SECONDS=3;
+export const DOOR_HOLD_SECONDS=2;
+const SWING_SECONDS=.5;
+// A manual turn starts at a hard stop. Only the simulation owns the clock.
+// Clients render the resulting amount, including the first and last samples.
+export function advanceManualDoor(leaf,dt){
+ leaf.swingTime+=dt;
+ const t=leaf.swingTime>=SWING_SECONDS-1e-9?1:leaf.swingTime/SWING_SECONDS;
+ const amount=t*t*(3-2*t);
+ leaf.amount=leaf.target?amount:1-amount;
+ if(t===1)delete leaf.swingTime;
+ return leaf.amount;
+}
 export function canOpenSchoolDoor(stage,state,id,close=false){
  const leaf=state.doorMotion?.[id];
- return (!leaf||leaf.amount===leaf.target) && (stage==='seating'||stage==='class') && state.map!=='dorm' && state.map!=='bus' &&
+ return (!leaf||leaf.amount===leaf.target) && stage==='class' && state.map!=='dorm' && state.map!=='bus' &&
   (id==='front'||id==='rear') && typeof close==='boolean' && state[id+'DoorClosed']===!close;
 }
 const clamp=n=>Math.max(0,Math.min(1,Number(n)||0));
@@ -31,7 +42,9 @@ export function schoolDoorMotionBlocked(id,from,to,actors,geometry){
 }
 export function advanceSchoolDoors(motion,dt,actors=[],geometry){
  if(!Number.isFinite(dt)||dt<=0)return false;let changed=false;
- for(const id of SCHOOL_DOOR_IDS){const door=motion[id];if(door.amount===door.target)continue;const next=door.target+(door.amount-door.target)*Math.exp(-8*dt),amount=Math.abs(next-door.target)<.0001?door.target:next;
+ for(const id of SCHOOL_DOOR_IDS){const door=motion[id];if(door.amount===door.target)continue;
+  if(door.swingTime!=null){advanceManualDoor(door,dt);changed=true;continue;}
+  const next=door.target+(door.amount-door.target)*Math.exp(-8*dt),amount=Math.abs(next-door.target)<.0001?door.target:next;
   door.blocked=false;door.amount=amount;changed=true;
  }
  return changed;

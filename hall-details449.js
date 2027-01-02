@@ -1,7 +1,7 @@
 import {EXAM_NOTICE,EXAM_PORTALS} from './exam-hall449.js?v=campus-449&rev=461';
 import * as T from './vendor/three.module.js';
 import {HALL,HALL_DOORS} from './campus-ends.js?v=campus-101&rev=461';
-import {cautionSigns} from './cleanup215.js?v=campus-337&rev=461';
+import {cautionSigns} from './cleanup215.js?v=campus-337&rev=463';
 import {hallPrintUV} from './hall-signs448.js?v=campus-448&rev=450';
 
 // These signs are architecture, not pickups. Mount on first visit and keep

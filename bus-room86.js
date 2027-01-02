@@ -1,8 +1,8 @@
-import {fitLiftPier} from './lift-cabin376.js?v=campus-376&rev=462';
+import {fitLiftPier} from './lift-cabin376.js?v=campus-376&rev=463';
 import {streamedMap} from './streamed-map456.js?v=campus-456&rev=456';
 import {hallPrintUV} from './hall-signs448.js?v=campus-448&rev=450';
-import {mountBell} from './bell-hardware439.js?v=campus-439&rev=461';
-import {BELL_FACE,startBellPosition} from './start-bell431.js?v=campus-431&rev=461';
+import {mountBell} from './bell-hardware439.js?v=campus-439&rev=463';
+import {BELL_FACE,startBellPosition} from './start-bell431.js?v=campus-431&rev=463';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 // Ground-floor excursion stop. The driver's partition, stair opening and each
 // seat originate from the same measurements used by both room authorities.
@@ -11,14 +11,14 @@ import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {instanceRigidProps} from './rigid-instances.js?v=campus-83';
 import {coachDistanceAt,COACH_BRAKE_SECONDS,ROAD_SECTION_LENGTH,sectionRandom} from './excursion-journey91.js?v=campus-93';
 import {createPanoramaBinding,anchorPanorama} from './campus-skyline284.js?v=campus-284&rev=430';
-import {createExcursionRoad} from './excursion-road91.js?v=campus-296&rev=430';
+import {createExcursionRoad} from './excursion-road91.js?v=campus-296&rev=463';
 import {END_ORIGIN} from './campus-ends.js?v=campus-101&rev=461';
-import {makeSchoolChair} from './school-furniture91.js?v=campus-283&rev=371';
+import {makeSchoolChair} from './school-furniture91.js?v=campus-283&rev=463';
 import {BUS,coachWindowBays,COACH_STORAGE,COACH_PANEL,coachPanelPose,coachStorageFor,coachItemOffset,coachSeatAhead,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=461';
 import {coachFoot,coachPostOffset,coachLockerShell,coachLinerCenter,seatPads,stationGlazing,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-299&rev=461';
 import {paintCityBays,paintFoliage} from './excursion-city93.js?v=campus-296&rev=430';
 import {wallRuns} from './wall-finish190.js?v=campus-296&rev=450';
-import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=462';
+import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=463';
 
 // Adjacent lockers share a single framed panel on the aisle side. Keep their
 // seat IDs, moving drawers and collision volumes independent.
@@ -1266,8 +1266,11 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
    const insetBack=bulkhead?COACH_STORAGE.endDepth:0;
    const gap=tableSeat||bulkhead?0:Math.round((coachSeatAhead(s).x-s.deskX)*1000)/1000;
    if(tableSeat){
+    // A folding lid needs space *behind* the hinge even when closed.
+    // Rebate the sill by the 14.5 mm half-thickness and a small running gap.
+    const rebate=.016;
     for(const side of [-1,1])B(cab,side*(width/2-.015),(bottom+top+.0155)/2,0,.03,height-.0155,depth,cabinet);
-    B(cab,0,bottom,0,width,.031,depth,cabinet);
+    B(cab,0,bottom,rebate/2,width,.031,depth-rebate,cabinet);
    }else{
     // Each row pitch has its own fitted shell. Quantise the measurement to
     // keep rows on the same pitch in one instance batch.
@@ -1281,15 +1284,18 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
    const rearTop=tableSeat?top:top-.0155,rearBottom=bottom+.0155;
    B(tableSeat?cab:lockerBack,0,(rearTop+rearBottom)/2,back+linerDepth/2,width-.06,rearTop-rearBottom,linerDepth,cabinet);
    if(!tableSeat){
-    B(cab,0,shelf,-insetBack/2,width-.06,.025,depth-.04-insetBack,cabinet);
-    B(cab,0,(shelf+bottom)/2,face+.003,width-.046,shelf-bottom-.019,.028,cabinet);
+    // End the shelf at the liner. Keep the kick plate inside the 17 mm
+    // pull-out stroke so the shutter clears it everywhere on its way down.
+    const front=face+.020,base=bottom+.0155,upper=shelf-.0125;
+    B(cab,0,shelf,(back+front)/2,width-.06,.025,back-front,cabinet);
+    B(cab,0,(upper+base)/2,face+.007,width-.062,upper-base,.020,cabinet);
    }
    bakeStatic(cabinet);
    const drawer=new T.Group();drawer.position.set(0,shelf,face);cabinet.add(drawer);
    const doorHeight=tableSeat?top-shelf-.012:COACH_PANEL.height;
    // Rounded extrusions supply signed model coordinates on the caps.
    // Remap both door sizes once, leaving the common geometry cache intact.
-   const leafWidth=width-(tableSeat?.036:.045);
+   const leafWidth=width-(tableSeat?.063:.045);
    const leaf=R(tableSeat?cab:doorLaminate,0,doorHeight/2,0,leafWidth,doorHeight,tableSeat?.029:.024,.005,drawer);
    if(!doorPanels.has(leaf.geometry)){
     const panel=leaf.geometry.clone(),{position,uv}=panel.attributes;
@@ -1301,10 +1307,10 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
    leaf.geometry=doorPanels.get(leaf.geometry);
    const grip=doorHeight*(tableSeat?.55:COACH_PANEL.gripFraction);
    if(tableSeat){
-    R(coachHardware,0,grip,-.016,.166,.036,.009,.004,drawer);
+    R(coachHardware,0,grip,-.0175,.166,.036,.006,.002,drawer);
    }else{
     const handle=leafWidth*.408;
-    for(const side of [-1,1])B(coachHardware,side*(handle/2-.01),grip,-.022,.020,.025,.025,drawer);
+    for(const side of [-1,1])B(coachHardware,side*(handle/2-.01),grip,-.0175,.020,.025,.011,drawer);
     R(coachHardware,0,grip,-COACH_PANEL.gripDepth,handle,.029,.022,.006,drawer);
    }
    bakeStatic(drawer);

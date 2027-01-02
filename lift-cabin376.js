@@ -1,8 +1,8 @@
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import * as T from './vendor/three.module.js';
 import {liftPlan as plan} from './campus-ends.js?v=campus-101&rev=461';
-import {campusFloor,ELEVATOR_ENABLED} from './classroom-layout.js?v=campus-334&rev=461';
-import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-334&rev=461';
+import {campusFloor,ELEVATOR_ENABLED} from './classroom-layout.js?v=campus-334&rev=463';
+import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-334&rev=463';
 
 // Two panels slide into a 96 mm pocket between the landing plaster
 // and cabin lining. Both the school and the station use the same section.

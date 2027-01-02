@@ -1,4 +1,5 @@
-import {bindAlcoveFloor,createAlcoveLight} from './daylight-picture415.js?v=campus-415&rev=421';
+import {LECTURE_PIER_DEPTH,pressedReflector} from './school-fixtures463.js?v=campus-463&rev=463';
+import {bindAlcoveFloor,createAlcoveLight} from './daylight-picture415.js?v=campus-415&rev=463';
 import {createSchoolDoorLeaf} from './school-door-leaf393.js?v=campus-393&rev=462';
 import {fitFieldLanding,bindLandingFloor} from './lift-landing377.js?v=campus-377&rev=462';
 import {platformGeometry,platformFinish} from './teaching-platform336.js?v=campus-336&rev=462';
@@ -10,16 +11,16 @@ import {createBoardInk} from './board-ink93.js?v=campus-93&rev=196';
 import {makeOfficeFloor,fitOfficeInterior,staffroomFinish} from './staff-office92.js?v=campus-289&rev=462';
 import {cloneFurniture67,placeFurniture67} from './furniture-assets67.js?v=campus-99';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
-import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSnapshot} from './school-door-motion65.js?v=campus-92&rev=461';
+import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSnapshot} from './school-door-motion65.js?v=campus-92&rev=463';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
-import {createCampusWallProps} from './campus-wall-props54.js?v=campus-334&rev=461';
-import {buildDesktop55} from './computer-hardware55.js?v=campus-334&rev=461';
+import {createCampusWallProps} from './campus-wall-props54.js?v=campus-334&rev=463';
+import {buildDesktop55} from './computer-hardware55.js?v=campus-334&rev=463';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV} from './surface-materials.js?v=campus-270&rev=456';
 import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-290&rev=454';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=462';
-import {FIELD_LANDING,CLASS_TURN,turnedClass,hasWideCourtyard,hasLongHallWindow,HALL_WINDOW,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,frontTray,rearTray,displayPose,hallPhone,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-334&rev=461';
-import {buildLiftCabin,fitLiftPier} from './lift-cabin376.js?v=campus-376&rev=462';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=463';
+import {FIELD_LANDING,CLASS_TURN,turnedClass,hasWideCourtyard,hasLongHallWindow,HALL_WINDOW,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,frontTray,rearTray,displayPose,hallPhone,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-334&rev=463';
+import {buildLiftCabin,fitLiftPier} from './lift-cabin376.js?v=campus-376&rev=463';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=461';
 const [OFFICE_DESK]=OFFICE_DESKS,[OFFICE_CHAIR]=OFFICE_CHAIRS;
 
@@ -166,9 +167,20 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    const side=!!face,length=side?d:w-2*.028,toward=side?face:(z<0?1:-1);
    const section=new T.Shape();section.moveTo(0,0);section.lineTo(.09,0);
    section.lineTo(.13,.065);section.lineTo(.16,.16);section.lineTo(0,.16);section.closePath();
-   const geo=new T.ExtrudeGeometry(section,{depth:length,bevelEnabled:false});geo.translate(0,0,-length/2);assets.add(geo);
+   // A continuous, tapered return behind the two camera heads. The
+   // centre of each side run shares the wall mount axis at trimCentre.
+   // Keep the mitres full depth and never cut through the plaster.
+   const geo=new T.ExtrudeGeometry(section,{depth:length,steps:side?5:1,bevelEnabled:false});
+   geo.translate(0,0,-length/2);assets.add(geo);
    const line=geo.attributes.position;
-   for(let i=0;i<line.count;i++)line.setZ(i,Math.sign(line.getZ(i))*(length/2-line.getX(i)));
+   for(let i=0;i<line.count;i++){
+    const z=line.getZ(i),r=Math.abs(z)/length;
+    if(r>.4)line.setZ(i,Math.sign(z)*(length/2-line.getX(i)));
+    else{
+     line.setZ(i,Math.sign(z)*(r>.2?.294:.135));
+     if(r<.2)line.setX(i,line.getX(i)*.46);
+    }
+   }
    geo.computeVertexNormals();
    const cove=new T.Mesh(geo,skirting);cove.name='classroom-green-cornice';
    cove.rotation.y=side?(toward>0?0:Math.PI):-toward*Math.PI/2;
@@ -458,8 +470,12 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  const pierZ=(CLASSROOM.minZ+CLASSROOM.maxZ)/2,pierHalf=.345;
  const lectureBay=facades[1];
  const bandBase=2.95+railHalf;
- B(cream,[CLASSROOM.maxX-.035,(TIERED_CEILING_HEIGHT+bandBase)/2,pierZ],
-  [.070,TIERED_CEILING_HEIGHT-bandBase,pierHalf*2],lectureBay).name='lecture-bell-pier';
+ const pierFace=CLASSROOM.maxX-LECTURE_PIER_DEPTH,trimHeight=.13;
+ B(cream,[pierFace+LECTURE_PIER_DEPTH/2,(TIERED_CEILING_HEIGHT+trimHeight)/2,pierZ],
+  [LECTURE_PIER_DEPTH,TIERED_CEILING_HEIGHT-trimHeight,pierHalf*2],lectureBay).name='lecture-bell-pier';
+ // Meet the continuous return of the skirt without covering it twice.
+ B(skirting,[pierFace+LECTURE_PIER_DEPTH/2-.012,trimHeight/2,pierZ],
+  [LECTURE_PIER_DEPTH,trimHeight,pierHalf*2],lectureBay).name='lecture-pier-skirt';
  for(const [a,b] of [[DOORS[0].maxZ+.0275,pierZ-pierHalf],[pierZ+pierHalf,DOORS[1].minZ-.0275]]){
   const z=(a+b)/2,edge=lectureHead-.072;
   B(sashPaint,[CLASSROOM.maxX-.0175,(bandBase+edge)/2,z],[.035,edge-bandBase,b-a],lectureBay).name='lecture-window-head';
@@ -685,6 +701,9 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   const sheet=mesh(awardGeometry,awardMaterial,[3.20+col*.94,3.00-row*.63,-9.94],[1,1,1],null,certificates);sheet.name='classroom-red-award';
  }
  const campusWallProps=createCampusWallProps({parent:enclosure,teachingWall:teachingHeader,mat,box,rounded,mesh,texture,assets});
+ const switches=campusWallProps.controls;
+ // Keep the two switch plates in one movable batch, separate from the plaster.
+ switches.removeFromParent();
  // Two independent generated chalk decals, following the visible margin-doodle
  // treatment in steam-09 and the user's exact wording. Keep them below sills.
  const marginNotes=[];
@@ -994,10 +1013,16 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  const importedFront=addOfficeBody(desk);
  const officeDrawer=new T.Group();officeDrawer.name='teacher-lunch-drawer';officeDrawer.position.set(0,.67,-.08);desk.add(officeDrawer);
  if(importedFront){
+  // Centre the front inside the rolled opening. Its lower return and
+  // the solid bearer at 722 mm must both clear the underside of the pan.
   officeDrawer.add(importedFront);importedFront.position.sub(officeDrawer.position);
-  B(darkWood,[-.255,.055,0],[1.065,.022,.70],officeDrawer);
-  for(const x of[-.79,.28])B(officeWood,[x,.135,0],[.018,.14,.70],officeDrawer);
-  B(officeWood,[-.255,.135,.34],[1.065,.14,.018],officeDrawer);
+  importedFront.scale.set(.991,.916,1);
+  importedFront.position.add(new T.Vector3(0,.074,-.0155));
+  // Tie the recessed rear lip of the pressed front to the sliding tray.
+  B(officeWood,[-.255,.131,-.305875],[1.088,.15,.02775],officeDrawer);
+  B(darkWood,[-.255,.060,.027],[1.088,.012,.638],officeDrawer);
+  for(const x of[-.79,.28])B(officeWood,[x,.136,.018],[.018,.14,.620],officeDrawer);
+  B(officeWood,[-.255,.136,.337],[1.088,.14,.018],officeDrawer);
   officeDrawer.userData.itemFloor=.737;officeDrawer.userData.itemX=-.255;
   officeDrawer.userData.handTarget={floor:.744,lip:.905,width:1.04,depth:.68,x:-.255};
  }else{
@@ -1039,10 +1064,10 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   const role=[null,'student','teacher'][i],bay=new T.Group();
   bay.name='role-locker-'+(role??'inactive');locker.add(bay);
   bay.userData.lockerRole=role;
-  B(lockerShell,[-.016,1.13,z],[.648,2.26,.82],bay);
+  B(lockerShell,[-.01475,1.13,z],[.6455,2.26,.82],bay);
   rounded(lockerFace,[-.355,1.13,z],[.035,2.20,.76],.008,null,bay).name='locker-door';
-  for(const y of [.21,1.91])for(let n=0;n<(y<1?9:4);n++)B(seal,[-.375,y+n*.026,z],[.009,.011,.36],bay);
-  rounded(seal,[-.389,1.09,z-.27],[.032,.14,.03],.007,null,bay);
+  for(const y of [.21,1.91])for(let n=0;n<(y<1?9:4);n++)B(seal,[-.376,y+n*.026,z],[.007,.011,.36],bay);
+  rounded(seal,[-.3885,1.09,z-.27],[.032,.14,.03],.007,null,bay);
   const badge=texture(128,144,c=>{
    c.fillStyle='#252927';
    function person(x,y,size,skirt){
@@ -1053,8 +1078,8 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    }
    if(i===1){person(37,70,.87,false);person(89,70,.87,true);}else person(64,68,i===0?.94:1.23,i===0);
   });
-  mesh(badgeGeometry,mat('#fff',{map:badge,transparent:true,depthWrite:false}),[-.379,.96,z],[1,1,1],[0,-Math.PI/2,0],bay);
-  B(edge,[-.375,1.61,z],[.011,.092,.36],bay);
+  mesh(badgeGeometry,mat('#fff',{map:badge,transparent:true,depthWrite:false}),[-.3735,.96,z],[1,1,1],[0,-Math.PI/2,0],bay);
+  B(edge,[-.3765,1.61,z],[.008,.092,.36],bay);
   if(role)bay.traverse(o=>{if(o.isMesh)o.userData.campusTarget={type:'locker',id:role,role};});
  }
  const lockerPoint=new T.Vector3(ROLE_LOCKER.x-.44,1.2,ROLE_LOCKER.z);
@@ -1253,25 +1278,22 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  const lamp=mat('#f3f1db',{emissive:'#fff6d6',emissiveIntensity:.48,roughness:.3});
  // A shared folded reflector section for the corridor, office and bus stop.
  // The sockets hold the tubes at the same height as the lighting samples.
- const reflector=new T.Shape();
- reflector.moveTo(-.135,-.041);
- for(const [w,h] of [[-.135,-.022],[-.111,.026],[.111,.026],[.135,-.022],[.135,-.041],
-  [.118,-.041],[.104,-.005],[-.104,-.005],[-.118,-.041]])reflector.lineTo(w,h);
- reflector.closePath();
- const reflectorGeo=new T.ExtrudeGeometry(reflector,{depth:1.32,bevelEnabled:false});
- reflectorGeo.translate(0,0,-.66);reflectorGeo.rotateY(Math.PI/2);assets.add(reflectorGeo);
+ const reflectorGeo=pressedReflector(1.32,assets);
+ reflectorGeo.rotateY(Math.PI/2);
  const officeTube=mat('#f3f2e7',{emissive:'#fff7de',emissiveIntensity:1.55,roughness:.3});
  officeTube.name='staffroom-powered-tubes';
  function fluorescent(x,z,parent,tubeMaterial=lamp){
-  mesh(reflectorGeo,edge,[x,4.19,z],[1,1,1],null,parent).name='school-lamp-reflector';
-  B(seal,[x,4.18,z],[1.32,.012,.208],parent);
+  mesh(reflectorGeo,edge,[x,tubeHeight,z],[1,1,1],null,parent).name='school-lamp-reflector';
+  B(seal,[x,tubeHeight+.048,z],[1.32,.004,.159],parent);
+  const top=CEILING_HEIGHT-.02,base=tubeHeight+.075;
   for(const side of [-1,1]){
    const xx=x+side*.45;
    B(edge,[xx,CEILING_HEIGHT-.01,z],[.085,.02,.082],parent);
-   B(blue,[xx,4.353,z],[.012,.274,.012],parent);
-   B(edge,[x+side*.67,4.18,z],[.020,.073,.27],parent);
-   B(edge,[x+side*.61,4.154,z],[.05,.048,.207],parent);
-   cylinder(tubeMaterial,[x,tubeHeight,z+side*.065],[.018,1.17,.018],[0,0,Math.PI/2],parent);
+   B(blue,[xx,(base+top)/2,z],[.012,top-base,.012],parent);
+   B(edge,[x+side*.67,tubeHeight+.038,z],[.020,.078,.248],parent);
+   for(const end of [-1,1])
+    B(edge,[x+end*.61,tubeHeight+.013,z+side*.054],[.05,.066,.049],parent);
+   cylinder(tubeMaterial,[x,tubeHeight,z+side*.054],[.018,1.17,.018],[0,0,Math.PI/2],parent);
   }
  }
  // The observed classroom has a plain plaster ceiling. The old dense tile
@@ -1307,8 +1329,8 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  for(const z of [OFFICE.minZ+2.09,OFFICE.maxZ-1.96]){
   const x=officeMidX,y=OFFICE.height;
   rounded(grilleBody,[x,y-.0335,z],[.99,.067,1.17],.015,null,office);
-  B(grilleWell,[x,y-.071,z],[.78,.014,.88],office);
-  for(let i=0;i<11;i++)B(grilleBody,[x,y-.083,z-.41+i*.082],[.746,.024,.026],office);
+  B(grilleWell,[x,y-.074,z],[.78,.014,.88],office);
+  for(let i=0;i<11;i++)B(grilleBody,[x,y-.090,z-.41+i*.082],[.746,.018,.026],office);
  }
  const bin=new T.Group();bin.position.set(officeBinPlan.x,0,officeBinPlan.z);office.add(bin);
  const shell=mat('#9daaa3',{roughness:.66}),rim=mat('#c2cbc2',{roughness:.62});
@@ -1549,6 +1571,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  for(const object of indoorObjects)indoorEnclosure.attach(object);
  return{bindSky:courtyard.bindSky,boardInk,setAlcoveLight,setLectureSurface,fluorescents,classroomLamps,hallLamp:sharedHallLamp,roleLocker:locker,hallPhone:phoneTemplate,enclosure,indoorEnclosure,corridorSkin,landing1,ceilingMaterial,ceilingRig,upperWalls,curtains,tiered,lift,liftPanel,liftDoors,facades,doors,officeDoors,officeDrawer,officeDrawers,officeScreens,
   attachUpperArchitecture(){
+   bakeStatic(switches);indoorEnclosure.add(switches);
    bakeStatic(roomBase);room.add(roomBase);
    bakeStatic(hallBase);corridorSkin.add(hallBase);
    bakeStatic(endDado);bakeStatic(panelEdges);endDado.add(panelEdges);room.add(endDado);
@@ -1617,6 +1640,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    tallTransoms.visible=!lowTransoms.visible;
    roomBase.visible=mapKind(map)!=='toilet';
    hallBase.visible=mapKind(map)!=='playground';
+   switches.position.x=(stepped?pierFace:CLASSROOM.maxX)-.001;
    cornice.visible=!stepped&&roomBase.visible;
    rearFixtures.visible=!stepped;
    rearFixtures.position.y=stepped?TIER_STEPS.at(-1).height:0;

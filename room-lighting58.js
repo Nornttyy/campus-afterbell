@@ -13,21 +13,22 @@ export function applyRoomLighting(night,{ambient,sun,fill,teachingFill,lampMat,c
 // Linear illumination. Separate the reflected room light from the beam so that
 // opening the shadows does not also bleach out a paper sheet or painted wall.
 export const DAY_SUN_SCALE=.75;
-// The shaded half of the room is lit by the sky and by colour reflected off
-// the floor. Keep the direct beam on its existing scale, including outdoors.
-const classroom={ambient:4.72,sky:'#f7f7f8',ground:'#ede7dd',fill:.84,teaching:.86,sunColor:'#fff0df',ceiling:'#d7d7d8'};
-// Use forward depth, with a clear line of sight across the room. The
-// 21 m coach and 95 m track need their own cutoffs. The sky and buildings
-// have separate aerial perspective, independent of the benches and grass.
+export const DAY_STONE_SCALE=.294;
+// One daylight exposure and white balance for the teaching block. Windows
+// differ in height and direction, not in the colour of the plaster. Only
+// change the light that really differs (tiles, warm counters, sunset).
+const classroom={ambient:4.22,sky:'#f5f9fc',ground:'#efe7db',fill:.438,teaching:.51,
+ sunColor:'#fff5e6',ceiling:'#e8e9e7',direct:5.84,exposure:1.455};
 const mapDay={
- cleanup:{ambient:2.22,sky:'#fff1de',ground:'#edddc6',sunColor:'#ffbd79',fill:.23,teaching:.32,ceiling:'#f0d9c9',direct:4.98,exposure:1.25},
- classroom:{ambient:4.215,sky:'#f5f9fc',ground:'#f9e8d2',fill:.54,teaching:.56,sunColor:'#fff4de',ceiling:'#ebe6e2',direct:6.69,exposure:1.51},
- tiered:{ambient:4.42,sky:'#f5f9ff',ground:'#e6e6df',fill:.30,teaching:.43,sunColor:'#fff9f1',ceiling:'#f5f8f7',direct:5.33,exposure:1.43},
- computer:{ambient:3.86,sky:'#e9f6ff',ground:'#d8d7d4',fill:.35,teaching:.48,sunColor:'#fff9ed',ceiling:'#e6e6e3',direct:4.88,exposure:1.37},
- toilet:{ambient:3.84,sky:'#f2f7fc',ground:'#c7cdd1',fill:.27,teaching:.37,sunColor:'#fff1e5',ceiling:'#d0d3dd',direct:4.65,exposure:1.25},
- hotpot:{ambient:3.84,sky:'#fff6ec',ground:'#d7c6b5',fill:.38,teaching:.42,sunColor:'#ffe8c7',ceiling:'#eee7db',direct:5.37,exposure:1.33},
- exam:{ambient:4.13,sky:'#f7f9fd',ground:'#e1dfdb',fill:.41,teaching:.51,sunColor:'#fff7ec',ceiling:'#f4f5f1',direct:5.06,exposure:1.37},
- cafeteria:{ambient:4.16,sky:'#f4f6f8',ground:'#e2d9c8',fill:.39,teaching:.44,sunColor:'#fff3d9',ceiling:'#f2f1e9',direct:5.32,exposure:1.39},
+ classroom:{...classroom,direct:6.69},
+ tiered:{...classroom,ambient:4.24,direct:5.85},
+ exam:classroom,
+ computer:{...classroom,ambient:4.10,ground:'#e5e5e0',direct:5.35},
+ cafeteria:{...classroom,ground:'#efe4d5',direct:5.61},
+ hotpot:{...classroom,ground:'#ecdfcd',sunColor:'#fff1da',ceiling:'#e9e8e4',direct:5.63},
+ toilet:{...classroom,ambient:3.66,sky:'#f3f8fc',ground:'#d7dce0',sunColor:'#fff5ef',ceiling:'#dfe5eb',direct:4.74,exposure:1.32},
+ cleanup:{...classroom,ambient:2.38,sky:'#fcf5ef',ground:'#ece1d2',sunColor:'#ffbf82',fill:.285,teaching:.357,ceiling:'#e9e6de',direct:5.12,exposure:1.294},
+ // The coach and the field have much longer sightlines than the hall.
  bus:{ambient:3.26,mistStart:24,mistEnd:98,fog:'#cde6e8',sky:'#eaf6ff',ground:'#e9dcc5',fill:.36,teaching:.31,sunColor:'#fff4e2',ceiling:'#ece8dd',direct:7.18,exposure:1.41},
  playground:{ambient:2.70,mistStart:92,mistEnd:160,sky:'#daebff',ground:'#c8bf90',fill:.28,teaching:.26,sunColor:'#fff0d8',ceiling:'#d8deda',direct:6.79,exposure:1.27}
 };

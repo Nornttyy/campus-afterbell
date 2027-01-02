@@ -1,12 +1,12 @@
-import {DOOR_HOLD_SECONDS} from './school-door-motion65.js?v=campus-92&rev=461';
+import {DOOR_HOLD_SECONDS} from './school-door-motion65.js?v=campus-92&rev=463';
 import {dormSwitch,DORM_SWITCHES,switchLabel,facesSwitch,pressDormSwitch,SWITCH_TIME} from './dorm-switch439.js?v=campus-439&rev=461';
-import {actorEyePosition,actorBodyVolume,segmentBox,walkableFootprint,DOORS,teachingRoomHeight,floorHeight} from './classroom-layout.js?v=campus-334&rev=461';
-import {projectileVolumes} from './smoke-physics.js?v=campus-334&rev=461';
+import {actorEyePosition,actorBodyVolume,segmentBox,walkableFootprint,DOORS,teachingRoomHeight,floorHeight} from './classroom-layout.js?v=campus-334&rev=463';
+import {projectileVolumes} from './smoke-physics.js?v=campus-334&rev=463';
 import {toiletPlanForSeats,stallDoor,toiletDoorPose} from './toilet-layout70.js?v=campus-299&rev=452';
 import {dormDoorPose,DORM_ROOMS} from './dorm-layout70.js?v=campus-299&rev=461';
 import {BUS_RESTROOM,BUS} from './bus-layout86.js?v=campus-299&rev=461';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
-import {radioAnchor} from './campus-radio93.js?v=campus-337&rev=461';
+import {radioAnchor} from './campus-radio93.js?v=campus-337&rev=463';
 import {DRONE_REACH,EFFECT_TIME} from './supply-list439.js?v=campus-439&rev=454';
 
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -84,29 +84,18 @@ function objective(r,d){
     priority=score;best={type,id,label};
     if(close!==null)best.close=close;
   }
-  // A moving handle can be followed in flight. During the same hold the
-  // original aim point stays valid too, just like the player's pick ray.
-  function angles(id,rest){
-    const swing=r._doorSwings?.get(id)?.amount;
-    if(swing==null)return [rest];
-    return d.task?.id===id?[swing,rest]:[swing];
-  }
   for(const s of r.students){
     if(s.captivity!=='bound'||s.visible===false||!r._team.has(s.id))continue;
     const box=actorBodyVolume(s,r.map);
     consider('rescue',s.id,{x:s.x,y:clamp(d.y,box.minY+.33,box.maxY-.13),z:s.z},'解救同学');
   }
-  if(r.map!=='bus'&&r.map!=='dorm'){
+  if(r.stage==='class'&&r.map!=='bus'&&r.map!=='dorm'){
     for(const door of DOORS){
       const node=r.layout.doorMotion?.[door.id];
-      if(!node||Math.abs(node.target-node.amount)>.001)continue;
-      // The handle turns with the leaf. Ignore only this leaf in the
-      // visibility ray. A wall between the drone and the handle still wins.
-      for(const amount of angles(door.id,node.amount)){
-        const angle=amount*Math.PI/2,radius=door.maxZ-door.minZ-.23;
-        const point={x:7.30+radius*Math.sin(angle),y:1.22,z:door.maxZ-radius*Math.cos(angle)};
-        consider('door',door.id,point,node.target?'关门':'开门',b=>b.doorId===door.id,!!node.target);
-      }
+      if(!node||node.target!==node.amount)continue;
+      const angle=node.amount*Math.PI/2,radius=door.maxZ-door.minZ-.23;
+      const point={x:7.30+radius*Math.sin(angle),y:1.22,z:door.maxZ-radius*Math.cos(angle)};
+      consider('door',door.id,point,node.target?'关门':'开门',b=>b.doorId===door.id,!!node.target);
     }
   }
   if(r.map==='toilet'||r.map==='bus'){
@@ -120,11 +109,10 @@ function objective(r,d){
   if(r.map==='dorm')for(const pt of DORM_SWITCHES){
     if(facesSwitch(d,pt))consider('light',pt.id,pt,switchLabel(r.dormLights,pt));
   }
-  if(r.map==='dorm')for(const room of DORM_ROOMS){
-    for(const amount of angles(room.id,r.dormDoors[room.id])){
-      const pose=dormDoorPose(room.id,amount);
-      if(pose)consider('dorm',room.id,{y:1.1,...pose.handle},r._dormDoorTargets[room.id]?'关宿舍门':'开宿舍门',b=>String(b.id||'').startsWith('dorm-room-door-'+room.id+'-'),!!r._dormDoorTargets[room.id]);
-    }
+  if(r.stage==='class'&&r.map==='dorm')for(const {id} of DORM_ROOMS){
+    if(r._doorSwings.has(id))continue;
+    const pose=dormDoorPose(id,r.dormDoors[id]);
+    if(pose)consider('dorm',id,{y:1.1,...pose.handle},r._dormDoorTargets[id]?'关宿舍门':'开宿舍门',b=>String(b.id||'').startsWith('dorm-room-door-'+id+'-'),!!r._dormDoorTargets[id]);
   }
   if(r.map==='playground'||r.map==='bus'){
     const point=radioAnchor(r.map,r.radioCorner);

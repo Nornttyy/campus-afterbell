@@ -1,4 +1,4 @@
-import {actorEyePosition} from './classroom-layout.js?v=campus-334&rev=461';
+import {actorEyePosition} from './classroom-layout.js?v=campus-334&rev=463';
 import {gestureById,LOWER_TIME} from './gesture-rules436.js?v=campus-436&rev=461';
 import {variation} from './npc-study58.js?v=campus-299&rev=461';
 
