@@ -126,11 +126,11 @@ test('the bright classroom projects one slim grid and restores the sash casters 
    if(map!=='classroom')continue;
    const sample=(z,y,channel=0)=>data[channel+4*(Math.floor((z-CLASSROOM.minZ)*width/(CLASSROOM.maxZ-CLASSROOM.minZ))+width*Math.floor(y*height/4.51))];
    assert.ok(sample(-5.913,2)<10&&sample(-5.80,2)>245);
-   for(const y of [1.54,3.50]){
+   for(const y of [1.18,3.50]){
     assert.ok(sample(-6.38,y)>245,'the glass still reflects the full sky');
     assert.ok(sample(-6.38,y,1)<10,'the direct beam is shorter than the full window');
    }
-   for(const y of [2.06,2.59,3.25])assert.ok(sample(-6.38,y,1)>245);
+   for(const y of [1.54,2.06,2.59,3.25])assert.ok(sample(-6.38,y,1)>245);
    assert.ok(sample(-6.38,3)<10&&sample(-6.38,3.10)>245);
   }
  }finally{dispose();}

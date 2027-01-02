@@ -5,7 +5,7 @@ import {CONTROL_KEY,ACTION_KEYS,usesTouchControls,normalizeControls,readControls
 test('saved bindings and touch layout survive reload, reject invalid keys and constrain touch targets',()=>{
  const settings=normalizeControls();assert.equal(rebindControl(settings,'interact','KeyF'),true);settings.touch={size:86,spacing:20,edge:36,bottom:40,leftHanded:true,sensitivity:1.4};
  const loaded=readControls({getItem:key=>{assert.equal(key,CONTROL_KEY);return JSON.stringify(settings);}});
- assert.deepEqual(loaded,settings);assert.equal(actionForCode('KeyF',loaded),'interact');assert.equal(actionForCode('KeyE',loaded),null);
+ assert.deepEqual(loaded,settings);assert.equal(actionForCode('KeyF',loaded),'interact');assert.equal(actionForCode('KeyE',loaded),'torch');
  const bad=normalizeControls({keys:{interact:'F5',return:'Escape'},touch:{size:2,edge:10000,sensitivity:NaN}});assert.equal(bad.keys.interact,'KeyE');assert.equal(bad.keys.return,'KeyQ');assert.equal(bad.touch.size,56);assert.equal(bad.touch.edge,80);assert.equal(bad.touch.sensitivity,1);
  assert.deepEqual(readControls({getItem(){throw Error('blocked')}}),normalizeControls());
 });

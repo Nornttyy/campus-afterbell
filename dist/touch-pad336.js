@@ -1,6 +1,7 @@
 // The icons use one stroke weight and a closed, high contrast silhouette.
 // Keep the tap target intact when the item being held changes.
 const glyphs={
+ torch:'M5 25 15 15l-1-4 4-4 8 8-4 4-4-1-10 10Z M13 18l3 3 M19 2v2 M25 8l4-4 M28 13h3',
  gesture:'M16 3a13 13 0 1 1 0 26 13 13 0 1 1 0-26Z M9 12l4 2-4 1 M23 12l-4 2 4 1 M10 19q6 8 12 0Z',
  hand:'M9 16V7a2 2 0 0 1 4 0v6-8a2 2 0 0 1 4 0v8-6a2 2 0 0 1 4 0v7-4a2 2 0 0 1 4 0v8c0 5-3 7-4 9H12l-8-10c-1.6-2.6 1-4.6 3-3l2 2Z M13 23h7',
  back:'M14 6 4 15l10 9v-6c7 0 10 2 13 7 0-9-3-14-13-14Z',

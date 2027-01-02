@@ -210,3 +210,29 @@ test('lifting an exam slip keeps the pinch on the corner at different desk and v
     assert.equal(left.group.getObjectByName('answer-card-in-hand').visible,false);
   }finally{view.dispose();}
 });
+
+test('torch on, off and in motion leave the free hand alone and return the left wrist to the normal animation',async()=>{
+  const {hands,left,right,update,mount,check}=await rigFor('teacher');
+  const root=new T.Group(),light=new T.SpotLight();
+  root.add(hands.group);
+  const pose=o=>[...o.position.toArray(),...o.quaternion.toArray(),...o.scale.toArray()];
+  function handPose(o){
+    const values=pose(o);
+    o.traverse(n=>{if(n.isBone)values.push(...pose(n));});
+    return values;
+  }
+  for(let i=0;i<36;i++){
+    root.rotation.set(-i*.035,.16*i,0,'YXZ');
+    root.updateMatrixWorld(true);
+    update(i/60,{movement:i<12?0:.87,sprinting:i>=24,walkPhase:i*.21});
+    const rightBefore=handPose(right.group),leftBefore=pose(left.group);
+    const weight=[0,0,.25,.66,1,1,.5,0,0][i%9];
+    light.visible=weight>0;
+    root.localToWorld(light.target.position.set(.14,-.18,-3.7));
+    const lamp=mount('torch');
+    aimHandTorch(lamp,light,weight,i%2?4/3:844/390);
+    assert.deepEqual(rightBefore,handPose(right.group));
+    if(weight===0)assert.deepEqual(leftBefore,pose(left.group));
+    check(left,lamp,'toggle '+i,i%9===0?wrap:[]);
+  }
+});

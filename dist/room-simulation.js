@@ -1,9 +1,9 @@
-import {dormSwitch} from './dorm-switch439.js?v=campus-439&rev=454';
-import {clearEquipment,cancelPotions} from './supply-effects439.js?v=campus-439&rev=456';
+import {dormSwitch} from './dorm-switch439.js?v=campus-439&rev=458';
+import {clearEquipment,cancelPotions} from './supply-effects439.js?v=campus-439&rev=458';
 import {validSupplyArgs} from './supply-list439.js?v=campus-439&rev=454';
 import {validGestureArgs} from './gesture-rules436.js?v=campus-436&rev=438';
-import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-337&rev=456';
-import {cleanupKey} from './cleanup215.js?v=campus-337&rev=456';
+import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-337&rev=458';
+import {cleanupKey} from './cleanup215.js?v=campus-337&rev=458';
 import {nextStudentAppearance} from './class-dismissal92.js?v=campus-102';
 import {MEAL_COUNT,QUESTION_COUNT,validCardSlot} from './upper-floors85.js?v=campus-296&rev=454';
 import {validComputerPlayback} from './computer-rules55.js?v=campus-287&rev=390';
@@ -11,18 +11,18 @@ import {DEFAULT_ROUND_SETTINGS,validRoundSettings} from './round-settings55.js?v
 import {movementScale,groundMoveSpeed} from './movement55.js?v=campus-299&rev=449';
 const randomToken=()=>Array.from(globalThis.crypto.getRandomValues(new Uint8Array(24)),n=>n.toString(16).padStart(2,'0')).join('');
 const newMemberId=()=>globalThis.crypto.randomUUID?.()??randomToken();
-import {ClassroomRound,CLASSROOM_ACTIONS,AI_WALK_SPEEDS} from './classroom-rules.js?v=campus-337&rev=456';
-import {TeacherRound} from './teacher-rules.js?v=campus-337&rev=456';
-import * as Layout from './classroom-layout.js?v=campus-334&rev=456';
-import {playableCampusMap} from './campus-destinations.js?v=campus-334&rev=456';
-import {transferLiftPose,createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-334&rev=456';
+import {ClassroomRound,CLASSROOM_ACTIONS,AI_WALK_SPEEDS} from './classroom-rules.js?v=campus-337&rev=458';
+import {TeacherRound} from './teacher-rules.js?v=campus-337&rev=458';
+import * as Layout from './classroom-layout.js?v=campus-334&rev=458';
+import {playableCampusMap} from './campus-destinations.js?v=campus-334&rev=458';
+import {transferLiftPose,createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-334&rev=458';
 const finite=n=>typeof n==='number'&&Number.isFinite(n);
 const variants=new Set(['boy','girl','glasses','ponytail']);
 const cleanName=value=>String(value||'同学').replace(/[\u0000-\u001f<>]/g,'').slice(0,16)||'同学';
 const CONTEXT=['player','selected','holding','_movement','_rescueId','_rescueProgress','completed'];
 const doorArgs=args=>Number.isInteger(args[0])&&(args.length===1||args.length===2&&typeof args[1]==='boolean');
 const studentCommands=new Set(['controlSupply','playGesture','castWorkshop','setBedLying','changeRadio','jump','setMovement','setLook','setCrouch','hold','releaseUse','toggleDrawer','toggleBook','startMapActivity','releaseMapActivity','toggleToiletDoor','toggleDormDoor','setFixtureUse','takeGroundItem','dropItem','setCoolerOpen','takeCoolerItem','pressVendingButton','collectVendingFood','takeMeal','dropIntoToilet','throwIngredient','takeCookedPiece','setExamCopy','setExamMode','setExamUse','takePlaygroundFood','setDrawerOpen','setBookRaised','setOfficeDrawerOpen','takeSlot','returnItem','interact','startComputer','stopComputer','computerApp','computerSelect','computerConfirm','computerBack','setComputerPlayback','snakeDirection','takePen','togglePenMode','openOfficeDrawer','sitOfficeChair','burp','setRescue','selectSlot','selectAction','interactDoor','setInteraction']);
-const teacherCommands=new Set(['enableRadar','setFixtureUse','castWorkshop','changeRadio','jump','setSprint','toggleToiletDoor','toggleDormDoor','setMovement','setLook','setCrouch','hold','releaseUse','deploySurveillance','viewSurveillance','closeSurveillance','teacherSkill','throwChalk','grabStudent','bindStudent','dropStudent','releaseBoundStudent','setWriting','interact','setOfficeDrawerOpen','openOfficeDrawer','sitOfficeChair','interactDoor','setInteraction']);
+const teacherCommands=new Set(['toggleTorch','enableRadar','setFixtureUse','castWorkshop','changeRadio','jump','setSprint','toggleToiletDoor','toggleDormDoor','setMovement','setLook','setCrouch','hold','releaseUse','deploySurveillance','viewSurveillance','closeSurveillance','teacherSkill','throwChalk','grabStudent','bindStudent','dropStudent','releaseBoundStudent','setWriting','interact','setOfficeDrawerOpen','openOfficeDrawer','sitOfficeChair','interactDoor','setInteraction']);
 const scoringEvents=new Set(['complete','gum-score','bubble-score','snake-food','valorant-watch','arcade-score','exam-answer']);
 const teacherFeedbackEvents=new Set(['wrong-grab','correct-capture','stamina-low']);
 function context(actor){return{player:actor,selected:actor.id===-1?'chalk':actor.action||actor._slots?.[0]?.action||'snack',holding:false,_movement:{x:0,z:0},_rescueId:null,_rescueProgress:0,completed:actor.completed||Object.fromEntries(Object.keys(CLASSROOM_ACTIONS).map(k=>[k,0]))};}
@@ -292,6 +292,7 @@ export class CampusRoom{
   if(!Array.isArray(args)||args.length>3)throw new RoomError(400,'操作参数错误');
   if(command==='changeRadio'&&(!member.connected||args.length!==1))return false;
   if(command==='enableRadar'&&(!member.connected||member.role!=='teacher'||args.length!==0))return false;
+  if(command==='toggleTorch'&&(!member.connected||args.length!==0))return false;
   if(command==='teacherSkill'&&args.length!==0)return false;
   if(command==='setBedLying'&&(args.length!==1||typeof args[0]!=='boolean'))throw new RoomError(400,'无效床上姿势');
   if(command==='jump'&&args.length!==0)throw new RoomError(400,'跳跃无需参数');

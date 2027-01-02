@@ -1,3 +1,4 @@
+import {sampleSelector} from './render-budget67.js?v=campus-83&rev=458';
 import * as T from './vendor/three.module.js';
 
 // A regular Mesh would outline a captured pupil's unposed bind geometry.
@@ -12,9 +13,13 @@ export function syncOutlineProxy(source,proxy){source.updateWorldMatrix(true,fal
 
 // Render only the selected object's silhouette, then draw a constant-width edge.
 // The object geometry, materials and dimensions are never modified.
-export function createItemOutline(renderer){
+export function createItemOutline(renderer,{mobile=false}={}){
+  const gl=renderer.getContext?.(),choose=sampleSelector(gl,gl?.RG8);
+  const four=choose(4),two=choose(2);
   const maskScene=new T.Scene(),screenScene=new T.Scene(),screenCamera=new T.OrthographicCamera(-1,1,1,-1,0,1);
-  const mask=new T.WebGLRenderTarget(1,1,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:true});
+  const mask=new T.WebGLRenderTarget(1,1,{format:T.RGFormat,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:true});
+  mask.texture.name='selection-coverage';
+  mask.resolveDepthBuffer=false;
   // One depth test for both silhouettes. Only red can grow a rim. Green
   // prevents the rim crossing the fingers, without outlining the fingers.
   const selectedMaterial=new T.MeshBasicMaterial({color:0xff0000,side:T.DoubleSide,toneMapped:false});
@@ -26,20 +31,30 @@ export function createItemOutline(renderer){
   maskScene.add(shapes,covers);
   const material=new T.ShaderMaterial({
     transparent:true,depthTest:false,depthWrite:false,toneMapped:false,
-    uniforms:{mask:{value:mask.texture},pixel:{value:new T.Vector2(1,1)}},
+    uniforms:{mask:{value:mask.texture},pixel:{value:new T.Vector2(1,1)},texel:{value:new T.Vector2(1,1)}},
     vertexShader:`varying vec2 uv0;void main(){uv0=uv;gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader:`
       uniform sampler2D mask;
-      uniform vec2 pixel;
+      uniform vec2 pixel,texel;
       varying vec2 uv0;
       void main(){
         vec2 center=texture2D(mask,uv0).rg;
-        float outside=1.-max(center.r,center.g);
-        if(outside<.01)discard;
+        if(center.g>.999)discard;
+        // Subpixel coverage on the inside, then grow a disk around the
+        // silhouette. The old square dilation had wider, jagged diagonals.
+        vec2 inside=center*.5;
         float rim=0.;
-        for(int x=-2;x<=2;x++)for(int y=-2;y<=2;y++){
-          rim=max(rim,texture2D(mask,uv0+vec2(float(x),float(y))*pixel).r);
+        for(int i=0;i<4;i++){
+          vec2 axis=vec2(float(i%2),float(i/2))*2.-1.;
+          inside+=.125*texture2D(mask,uv0+axis*texel*.5).rg;
+          vec2 a=vec2(axis.x+axis.y,axis.y-axis.x)*.5*pixel;
+          vec2 d=axis*.707107*pixel;
+          rim=max(rim,max(texture2D(mask,uv0+a).r,texture2D(mask,uv0+d).r));
+          rim=max(rim,max(texture2D(mask,uv0+a*2.).r,texture2D(mask,uv0+d*2.).r));
+          rim=max(rim,texture2D(mask,uv0+pixel*axis*vec2(1.848,.765)).r);
+          rim=max(rim,texture2D(mask,uv0+pixel*axis*vec2(.765,1.848)).r);
         }
+        float outside=1.-min(1.,inside.r+inside.g);
         if(rim<.01)discard;
         gl_FragColor=vec4(.61,.86,1.,rim*outside*.95);
       }`
@@ -75,7 +90,17 @@ export function createItemOutline(renderer){
   }
   function render(camera,foreground=null){
     if(!selected||!pairs.length)return;
-    renderer.getSize(size);if(mask.width!==size.x||mask.height!==size.y){mask.setSize(size.x,size.y);material.uniforms.pixel.value.set(1/size.x,1/size.y);}
+    renderer.getSize(size);
+    material.uniforms.pixel.value.set(1/size.x,1/size.y);
+    renderer.getDrawingBufferSize?.(size);
+    if(mask.width!==size.x||mask.height!==size.y){
+      // This second mask is only needed during an interaction. Bound its
+      // memory separately since the main HDR framebuffer stays allocated.
+      const area=size.x*size.y;
+      mask.samples=mobile?(area<=820000?two:0):area<=2200000?four:area<=3900000?two:0;
+      mask.setSize(size.x,size.y);
+      material.uniforms.texel.value.set(1/size.x,1/size.y);
+    }
     for(const [source,proxy] of pairs)syncOutlineProxy(source,proxy);
     covers.clear();
     foreground?.traverseVisible(coverHand);

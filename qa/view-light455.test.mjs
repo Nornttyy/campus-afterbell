@@ -55,7 +55,7 @@ test('only daylight receiving materials gain window light, and portable lecture 
   assert.equal(code.split('getShadow( directionalShadowMap').length-1,1);
  }
  for(const key of ['ceiling','wall','glass'])assert.doesNotMatch(pass(key).fragmentShader,/extraWindowLight/);
- assert.match(floor.fragmentShader,/if\(!dayRoom&&\(!lecture\|\|hall88\)\)\{\s*#ifndef USE_SHADOWMAP/);
+ assert.match(floor.fragmentShader,/if\(hall88\)\{\s*#ifndef USE_SHADOWMAP/);
  assert.match(desk.fragmentShader,/if\(!dayRoom\)\{\s*#ifndef USE_SHADOWMAP/);
  const ray=new T.DirectionalLight();ray.position.set(-18,7,2);ray.target.position.set(-1,1,2);
  light.setSun(ray);

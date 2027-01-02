@@ -96,12 +96,12 @@ import {actionGlyph,stickAxes} from '../dist/touch-pad336.js';
 test('phone sharpness is opt-in and respects both screen density and the tablet pixel ceiling',()=>{
  const screen={mobile:true,width:844,height:390,dpr:3};
  assert.equal(initialQuality(null,true),'high');
- assert.equal(initialQuality('ultra',false),'high');
+ assert.equal(initialQuality('ultra',false),'ultra');
  assert.equal(initialQuality('ultra',true),'ultra');
- assert.equal(renderPixelRatio(screen),1.6*.9);
+ assert.equal(renderPixelRatio(screen),1.75);
  assert.equal(renderPixelRatio({...screen,quality:'low'}),.9);
- assert.equal(renderPixelRatio({...screen,quality:'ultra'}),2.25*.9);
- assert.equal(renderPixelRatio({...screen,quality:'ultra',dpr:2}),1.8);
+ assert.equal(renderPixelRatio({...screen,quality:'ultra'}),2.25);
+ assert.equal(renderPixelRatio({...screen,quality:'ultra',dpr:2}),2);
  const scale=renderPixelRatio({...screen,quality:'ultra',width:1600,height:1200});
  assert.ok(1600*1200*scale*scale<=3600001);
 });

@@ -39,7 +39,7 @@ test('dorm rails and cupboards keep one grain scale and preserve the original ni
  const shader=shaderOf(door.material);
  assert.ok(shader.uniforms.dormPortals);
  assert.match(shader.fragmentShader,/surfaceTile330/);
- assert.equal(shaderOf(room.group.getObjectByName('dorm-pillow-0').material).uniforms.surfaceTile330.value.name,'campus-detail-fabric');
+ assert.equal(shaderOf(room.group.getObjectByName('dorm-pillows').material).uniforms.surfaceTile330.value.name,'campus-detail-fabric');
 });
 test('the coach and classroom use the same metered door finish without losing the daylight hook',t=>{
  const daylight={bind(m,kind){m.onBeforeCompile=shader=>{shader.uniforms.testLight={value:kind};};}};

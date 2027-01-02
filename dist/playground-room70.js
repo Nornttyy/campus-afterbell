@@ -4,10 +4,10 @@ import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {POST_RADIUS,postGeometry,postTexture} from './post-timber328.js?v=campus-328&rev=328';
 import {fieldBlocks,fieldVerge,createCampusSkyline,createPanoramaBinding,anchorPanorama} from './campus-skyline284.js?v=campus-284&rev=430';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
-import {OFFICE,CORRIDOR} from './classroom-layout.js?v=campus-334&rev=456';
+import {OFFICE,CORRIDOR} from './classroom-layout.js?v=campus-334&rev=458';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
-import {createDeskItem} from './game-actors.js?v=campus-334&rev=456';
+import {createDeskItem} from './game-actors.js?v=campus-334&rev=458';
 import {FIELD_HALL_NOTICE,VEND_WELL,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-299&rev=449';
 export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-299&rev=449';
 
@@ -272,7 +272,7 @@ function receiveFieldSun(material,fill){
  const prepare=material.onBeforeCompile,cacheKey=material.customProgramCacheKey();
  const sunPass=T.ShaderChunk.lights_fragment_begin.replace(
   /(directLight\.color \*= )([^;]*getShadow\( directionalShadowMap\[ i \][^;]*);/,
-  'fieldSunVisibility = $2; fieldSunVisibility = smoothstep(.21,.79,fieldSunVisibility); directLight.color *= fieldSunVisibility;'
+  'fieldSunVisibility = $2; fieldSunVisibility = smoothstep(.07,.93,fieldSunVisibility); directLight.color *= fieldSunVisibility;'
  );
  material.onBeforeCompile=function(shader,renderer){
   prepare.call(this,shader,renderer);
@@ -296,11 +296,19 @@ export function createPlaygroundRoom({hallPrint=null,parent=null,layout=PLAYGROU
  // patches. Use field coordinates so the pattern stays put during a turn.
  const stage=layout.steps[0],boardFoot=layout.board;
  grass.onBeforeCompile=shader=>{
+  const pitch=layout.track;
+  shader.uniforms.markings={value:new T.Vector4(pitch.cx,pitch.cz,pitch.innerRadius*.725,pitch.straightHalf+pitch.innerRadius*.525)};
   shader.uniforms.fieldStage={value:new T.Vector4(stage.x,stage.z,stage.width*.5,stage.depth*.5)};
   shader.uniforms.fieldRun={value:stage.run};
   shader.uniforms.fieldBoard={value:new T.Vector3(boardFoot.x,boardFoot.z,boardFoot.width*.5-.28)};
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
-  uniform vec4 fieldStage;
+  uniform vec4 fieldStage,markings;
+  // Integrate the stripe across the projected pixel footprint. A mark
+  // narrower than one pixel keeps fractional coverage as the eye moves.
+  float lineCoverage(float d,float radius,float footprint){
+   float halfPixel=max(footprint*.5,.0001);
+   return clamp((min(radius,d+halfPixel)-max(-radius,d-halfPixel))/(2.*halfPixel),0.,1.);
+  }
   uniform float fieldRun;
   uniform vec3 fieldBoard;
   float turfHash(vec2 p){
@@ -322,6 +330,17 @@ export function createPlaygroundRoom({hallPrint=null,parent=null,layout=PLAYGROU
    float patchMix=smoothstep(.12,.88,mix(broad,wear,.45*nearGrass));
    vec3 blades=mix(vec3(.137,.185,.021),diffuseColor.rgb,.67);
    diffuseColor.rgb=blades*mix(vec3(.46,.56,.045),vec3(.92,.99,.151),patchMix);
+   // Field lines and centre circle share the grass depth and lighting.
+   vec2 localPitch=metres-markings.xy;
+   vec2 margin=abs(localPitch)-markings.zw;
+   vec2 footprint=max(fwidth(localPitch),vec2(.0002));
+   vec2 inside=1.-smoothstep(-.5*footprint,.5*footprint,margin-.055);
+   float radius=length(localPitch);
+   float paint=max(lineCoverage(margin.x,.055,footprint.x)*inside.y,
+                   lineCoverage(margin.y,.055,footprint.y)*inside.x);
+   paint=max(paint,lineCoverage(localPitch.y,.055,footprint.y)*inside.x);
+   paint=max(paint,lineCoverage(radius-1.39,.05,fwidth(radius)));
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.645,.601,.471)*(.93+.07*wear),paint);
    // Contact falls off from the actual step and the two support shoes.
    // No projected building masks or additional shadow casters.
    vec2 gap=abs(metres-fieldStage.xy)-fieldStage.zw;
@@ -376,8 +395,8 @@ export function createPlaygroundRoom({hallPrint=null,parent=null,layout=PLAYGROU
  // Bake the colours of the plain satin surfaces into the static batch.
  // They share a finish. Painted metal, glass and printed sheets retain theirs.
  const felt=mat('#3c3026'),satin=mat('#ffffff',{vertexColors:true});
- const coping=mat('#425e52'),boardTrim=mat('#cbc6b7'),fieldPaint=mat('#d3cfb7');
- const satinColours=new Set([cap,coping,boardTrim,fieldPaint,white,dark,amber,blue,red,yellow,felt]);
+ const coping=mat('#425e52'),boardTrim=mat('#cbc6b7');
+ const satinColours=new Set([cap,coping,boardTrim,white,dark,amber,blue,red,yellow,felt]);
  // The platform at 06:30 is pale, speckled concrete. Reuse the existing
  // aggregate and project it at the same size on treads and risers.
  const deck=layout.steps.at(-1),postFeet=Array.from({length:8},()=>new T.Vector2());
@@ -487,12 +506,6 @@ export function createPlaygroundRoom({hallPrint=null,parent=null,layout=PLAYGROU
   for(let i=0;i<uv.count;i++)uv.setXY(i,position.getX(i)/.85,position.getZ(i)/.85);
  }
  stripe.dispose();
- // Broad field markings visible in the reference. No invented sports goal.
- const fieldW=t.innerRadius*1.45,fieldL=t.straightHalf*2+t.innerRadius*1.05;
- for(const x of[-1,1])box(fieldPaint,[t.cx+x*fieldW/2,.007,t.cz],[.065,.004,fieldL]);
- for(const z of[-1,0,1])box(fieldPaint,[t.cx,.007,t.cz+z*fieldL/2],[fieldW,.004,.065]);
- // The field line belongs to the field plane, never a floating white box.
- const centerCircle=new T.RingGeometry(1.36,1.42,64);add(centerCircle,fieldPaint,[t.cx,.009,t.cz],[-Math.PI/2,0,0]);centerCircle.dispose();
  // Painted straight start line on the track. All four lanes retain real width.
  box(white,[t.cx+t.innerRadius+(t.outerRadius-t.innerRadius)/2,.009,t.cz-t.straightHalf*.55],[t.outerRadius-t.innerRadius,.004,.075]);
  // The hallway floor already meets the track at both sills. Keep the

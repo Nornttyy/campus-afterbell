@@ -69,9 +69,9 @@ test('only customized touch layouts observe size changes and clean up on desktop
  try{
   assert.equal(playArea(root).w,844);
   layout.set(normalizeControls(),true);assert.equal(observed.size,0);
-  layout.set(settings,true);assert.equal(observed.size,1);assert.equal(free.size,8);
+  layout.set(settings,true);assert.equal(observed.size,1);assert.equal(free.size,padKeys.length);
   layout.workshop(true);assert.equal(free.size,0);
-  layout.workshop(false);assert.equal(free.size,8);
+  layout.workshop(false);assert.equal(free.size,padKeys.length);
   layout.set(settings,false);assert.equal(free.size,0);assert.equal(observed.size,0);
   layout.set(settings,true);layout.dispose();assert.equal(free.size,0);assert.equal(listeners.size,0);
  }finally{globalThis.getComputedStyle=old;}

@@ -10,9 +10,9 @@ export function seatChalkInHand(chalk,hand){
 
 export function teacherGripProps({box,cylinder,materials:M,rightPalm,leftPalm}){
   const chalk=cylinder(M.paper,[.035,.075,-.025],[.007,.073,.007],[0,0,.8],rightPalm);
-  const torch=new T.Group();leftPalm.add(torch);
+  const torch=new T.Group();torch.name='patrol-torch';leftPalm.add(torch);
   cylinder(M.dark,[0,0,0],[.027,.13,.027],null,torch);
-  cylinder(M.steel,[0,.077,0],[.038,.034,.038],null,torch);
+  cylinder(M.torchCap||M.dark,[0,.077,0],[.038,.034,.038],null,torch);
   cylinder(M.paper,[0,.096,0],[.03,.005,.03],null,torch);
   const eraser=box(M.dark,[0,0,0],[.16,.055,.084],null,rightPalm);
   box(M.wood,[0,.58,0],[1,.27,1],null,eraser);
@@ -27,6 +27,12 @@ export function teacherGripProps({box,cylinder,materials:M,rightPalm,leftPalm}){
     handle.position.y=-.0085*unit;handle.scale.set(.027,.145,.027).multiplyScalar(unit);
     collar.position.y=.0805*unit;collar.scale.set(.0375,.033,.0375).multiplyScalar(unit);
     lens.position.y=.099*unit;lens.scale.set(.030,.004,.030).multiplyScalar(unit);
+    // Colour bands stay beyond the four contact patches on the grip.
+    const rim=(m,r,y,h)=>cylinder(m,[0,y*unit,0],[r*unit,h*unit,r*unit],null,torch);
+    rim(M.torchRing||M.red,.028,-.076,.006);
+    rim(M.torchCap||M.dark,.028,-.084,.009);
+    rim(M.dark,.038,.094,.006);
+    rim(M.dark,.0379,.070,.004);
   }
   eraser.visible=false;
   return {chalk,torch,eraser};
@@ -66,24 +72,30 @@ export function gripTeacherTool(hands,kind,prop){
   return true;
 }
 
-// Aim the lamp at the same point as the room light. Turn at the
-// middle of the grip so the wrist follows the walk cycle. No beam or
-// camera properties change, including when looking down at the floor.
+// Always start from the authored arm pose for this frame. Only the wrist
+// and its rigid children rise. Roll around the barrel, not the camera.
 const centre=new T.Vector3(),axis=new T.Vector3(),across=new T.Vector3();
 const dorsal=new T.Vector3(),basis=new T.Matrix4(),rotation=new T.Quaternion();
-export function aimHandTorch(prop,light){
-  if(!light?.visible)return;
+const wrist=new T.Vector3(),local=new T.Quaternion();
+export function aimHandTorch(prop,light,weight=light?.visible?1:0,aspect=16/9){
+  if(!light||weight<=0)return;
   const palm=prop.parent,parent=palm.parent;
-  centre.copy(prop.position).multiply(palm.scale).applyQuaternion(palm.quaternion).add(palm.position);
+  // The hand swings below the shoulder when walking. Preserve the cadence
+  // as a small displacement of the handle, with less movement at the lens.
+  const dx=T.MathUtils.clamp(palm.position.x+.231,-.10,.10);
+  const dy=T.MathUtils.clamp(palm.position.y+.948,-.12,.12);
+  const dz=T.MathUtils.clamp(palm.position.z+.07,-.30,.30);
+  centre.set(-Math.min(.247,aspect*.185)+.12*dx,-.114+.12*dy+.055*dz,-.612+.15*dz);
   axis.copy(light.target.position);
   parent.worldToLocal(axis).sub(centre).normalize();
-  // Roll the left wrist down and toward the player’s left forearm.
-  dorsal.set(.25,-1,.07);
+  dorsal.set(-.966,-.259,0);
   across.crossVectors(axis,dorsal);
-  if(across.lengthSq()<.001)across.crossVectors(axis,dorsal.set(0,1,0));
+  if(across.lengthSq()<.001)across.crossVectors(axis,dorsal.set(0,0,1));
   across.normalize();
   dorsal.crossVectors(across,axis);
   rotation.setFromRotationMatrix(basis.makeBasis(across,axis,dorsal));
-  palm.quaternion.copy(prop.quaternion).invert().premultiply(rotation);
-  palm.position.copy(prop.position).multiply(palm.scale).applyQuaternion(palm.quaternion).negate().add(centre);
+  local.copy(prop.quaternion).invert().premultiply(rotation);
+  wrist.copy(prop.position).multiply(palm.scale).applyQuaternion(local).negate().add(centre);
+  palm.quaternion.slerp(local,weight);
+  palm.position.lerp(wrist,weight);
 }

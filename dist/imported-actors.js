@@ -1,6 +1,7 @@
+import {createPatrolTorch} from './patrol-torch458.js?v=campus-337&rev=458';
 import {CHALK_AXIS,chalkStroke} from './teacher-hand-pose278.js?v=campus-281&rev=445';
 import {createDeskSkinSupport} from './desk-rest189.js?v=campus-281&rev=281';
-import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=456';
+import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=458';
 import {TEACHER_PROPORTIONS} from './teacher-proportions73.js?v=campus-83&rev=372';
 import {createFacialEffects} from './facial-effects64.js?v=campus-300&rev=424';
 import {requireModelBudget} from './model-budget64.js';
@@ -10,7 +11,7 @@ import {normalWalkCycleRate,NORMAL_WALK_SPEEDS,TEACHER_RUN_SPEED} from './moveme
 import {cloneCharacter as cloneSkin} from './clone-character57.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-270&rev=270';
 import {createCrawlPose} from './crawl-pose.js?v=campus-334&rev=444';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=456';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=458';
 import {createStudentHandMotion,createFingerRig,handFrame} from './hand-motion.js?v=campus-337&rev=444';
 import {createWalkingArmPose} from './walking-arm-pose.js?v=campus-300&rev=443';
 
@@ -111,6 +112,7 @@ export function createRiggedTeacher(gltf){
     // Preserve the feet's ground-facing soles while the knees bend.
     c.quaternion.copy(c.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(wristRotation));group.updateMatrixWorld(true);
   }
+  const patrol=cast?createPatrolTorch(group,bones,anchors.left,chairLimb,saveBone):null;
   const idleFingers={Left:gripRig.digits,Right:createFingerRig(group,bones,'Right').digits};
   // Build the same pinch for a chalk wind-up and for writing, once per rig.
   // Use the imported flexion axes and oppose the thumb towards the index pad.
@@ -310,7 +312,7 @@ export function createRiggedTeacher(gltf){
     }
     syncAnchors(rig);
   }
-  function update(time,{board=null,restDesk=null,jumpHeight=0,inkLeft=0,walking=0,speed=null,sprinting=false,backwards=false,look=0,lookYaw=null,lookPitch=0,phase='board',crawling=false,seated=false}={}){
+  function update(time,{board=null,restDesk=null,torchOn=null,jumpHeight=0,inkLeft=0,walking=0,speed=null,sprinting=false,backwards=false,look=0,lookYaw=null,lookPitch=0,phase='board',crawling=false,seated=false}={}){
     // The teacher never crawls, including stale motion snapshots or editor input.
     crawling=false;
     const reset=lastTime===null||time<lastTime;
@@ -374,6 +376,7 @@ export function createRiggedTeacher(gltf){
     chalk.visible=phase!=='stunned'&&!gesture.card&&(winding||gesture.cast===0&&write>0&&weights.Write>.35);
     if(chalk.visible)for(const [bone,rotation] of chalkDigits){saveBone(bone);bone.quaternion.copy(rotation);}
     if(cast&&weights.Throw>0)throwArm(gesture.cast);
+    patrol?.(phase==='stunned'||neckContact?null:torchOn,yawTarget,lookPitch,dt,reset);
     syncAnchors();
     if(chalk.visible&&!winding&&stroke)writeOnBoard(stroke);
     const action=weights.Throw?'throw':write?'board':'rest';

@@ -1,15 +1,15 @@
 import {EXAM_HALL_SOLIDS,EXAM_PORTALS} from './exam-hall449.js?v=campus-449&rev=449';
 import {SMALL_SCALE} from './supply-list439.js?v=campus-439&rev=454';
-import {cleaningBins,cautionSigns} from './cleanup215.js?v=campus-337&rev=456';
+import {cleaningBins,cautionSigns} from './cleanup215.js?v=campus-337&rev=458';
 import {POOL_HALL,POOL_SEATS,POOL_BOARD,POOL_POSTS,POOL_WALLS,POOL_FIXTURES,poolFloor} from './pool-layout.js?v=campus-117&rev=180';
 import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,onBus,onBusStair,busPropDeck,busSight,busBlocked,busWalkPadding,busFootprint,busFloorHeight,busRoute,busArrivalClear,moveOnBus} from './bus-layout86.js?v=campus-299&rev=454';
 import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-296&rev=454';
 import {STUDENT_PROPORTIONS} from './student-proportions73.js?v=campus-83';
 import {hotpotLayout,diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=424';
 import {toiletPlan,toiletPlanForSeats,toiletDynamicSolids,stallPoint} from './toilet-layout70.js?v=campus-299&rev=452';
-import {DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_BOUNDS,DORM_ROOMS,DORM_ROOM_RECTS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,dormDoorSolids,DORM_BOARD,DORM_LOCKER,DORM_POSTS,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-299&rev=454';
+import {BED_REST,DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_BOUNDS,DORM_ROOMS,DORM_ROOM_RECTS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,dormDoorSolids,DORM_BOARD,DORM_LOCKER,DORM_POSTS,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-299&rev=458';
 import {playgroundForPlayers,PLAYGROUND_SEATS,PLAYGROUND_LAYOUT,PLAYGROUND_SOLIDS,PLAYGROUND_BOARD,PLAYGROUND_POSTS,playgroundFloorHeight,playgroundWalkable} from './playground-layout70.js?v=campus-299&rev=449';
-import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSegments,schoolDoorSnapshot,SCHOOL_DOOR_IDS} from './school-door-motion65.js?v=campus-92&rev=456';
+import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSegments,schoolDoorSnapshot,SCHOOL_DOOR_IDS} from './school-door-motion65.js?v=campus-92&rev=458';
 import {CRAWL_TUNING,fitsCrawlHeight} from './crawl-profile.js?v=campus-83&rev=424';
 // Elevator operation is enabled; boarding and per-round limits are authoritative.
 export const ELEVATOR_ENABLED=true;
@@ -747,7 +747,7 @@ export function actorFloorHeight(actor,map='classroom',carrier=null){if(actor.ma
 // Heights are relative to the actor's support surface. A bunk's mattress
 // replaces the floor origin; using the school-chair height adds it twice.
 export function actorEyeHeight(actor,map='classroom'){
- if(mapKind(map)==='dorm'&&actor.seated&&!actor._officeChair&&!actor.officeChair)return actor.lying===false?.81:.23;
+ if(mapKind(map)==='dorm'&&actor.seated&&!actor._officeChair&&!actor.officeChair)return actor.lying===false?BED_REST[DORM_SEATS[actor.bedId??actor.seatId]?.level??0].eye:.23;
  if(actor.small&&!actor.seated)return (actor.crouched?CRAWL_TUNING.eyeHeight:STUDENT_PROPORTIONS.eyeHeight)*SMALL_SCALE;
  if(actor.crouched&&!actor.seated)return CRAWL_TUNING.eyeHeight;
  return actor.id===-1?TEACHER_EYE_HEIGHT:actor.seated?1.43:STUDENT_PROPORTIONS.eyeHeight;
@@ -763,7 +763,7 @@ export function actorBodyVolume(actor,map='classroom'){
   return orientedVolume(actor.x-Math.cos(heading)*.12,actor.z+Math.sin(heading)*.12,heading,1.90,.72,base+.01,base+.76);
  }
  const prone=actor.crouched&&!actor.seated;
- const height=bed?1.01:prone?CRAWL_TUNING.bodyMaxY:actor.id===-1?TEACHER_PROPORTIONS.bodyHeight:actor.seated?1.64:STUDENT_PROPORTIONS.bodyHeight;
+ const height=bed?BED_REST[DORM_SEATS[actor.bedId??actor.seatId]?.level??0].height:prone?CRAWL_TUNING.bodyMaxY:actor.id===-1?TEACHER_PROPORTIONS.bodyHeight:actor.seated?1.64:STUDENT_PROPORTIONS.bodyHeight;
  const scale=actor.small?SMALL_SCALE:1;
  const origin=base+(actor.seated?actorEyeHeight(actor,map)*(1-scale):0);
  return{minX:actor.x-.32*scale,maxX:actor.x+.32*scale,minZ:actor.z-.29*scale,maxZ:actor.z+.29*scale,

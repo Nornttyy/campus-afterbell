@@ -60,7 +60,14 @@ test('mattress welt follows both bunk support levels and leaves the pillow touch
  room.group.updateMatrixWorld(true);
  for(const bed of DORM_BEDS){
   const bounds=kind=>new T.Box3().setFromObject(room.group.getObjectByName('dorm-'+kind+'-'+bed.id));
-  const mattress=bounds('mattress'),pillow=bounds('pillow');
+  const mattress=bounds('mattress'),pillows=room.group.getObjectByName('dorm-pillows');
+  assert.equal(pillows.count,DORM_BEDS.length);
+  const matrix=new T.Matrix4();pillows.getMatrixAt(bed.id,matrix);
+  matrix.premultiply(pillows.matrixWorld);
+  // Test the actual draw, including per-bunk transforms, not its anchor.
+  const pillow=new T.Box3().setFromBufferAttribute(pillows.geometry.attributes.position).applyMatrix4(matrix);
+  const centre=pillow.getCenter(new T.Vector3());
+  assert.ok(Math.hypot(centre.x-bed.headX,centre.z-bed.headZ)<1e-5);
   assert.ok(Math.abs(mattress.max.y-bed.supportHeight)<1e-5);
   assert.ok(pillow.min.y<mattress.max.y&&pillow.max.y>mattress.max.y);
  }

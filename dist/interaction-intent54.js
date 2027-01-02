@@ -1,10 +1,10 @@
-import {lockedWaste,lockedBin} from './cleanup215.js?v=campus-337&rev=456';
-import {dormSwitch,switchLabel} from './dorm-switch439.js?v=campus-439&rev=454';
-import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=456';
-import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-337&rev=456';
-import {withinSeatReach,withinOfficeReach,OFFICE_CHAIRS,officeChairForDesk} from './classroom-layout.js?v=campus-334&rev=456';
-import {reachesSchoolDoor,reachesDormDoor} from './door-interaction54.js?v=campus-334&rev=456';
-import {withinPickupReach,coolerPoint,coolerLidPoint} from './field-items116.js?v=campus-337&rev=456';
+import {lockedWaste,lockedBin} from './cleanup215.js?v=campus-337&rev=458';
+import {dormSwitch,switchLabel,canSwitchLights} from './dorm-switch439.js?v=campus-439&rev=458';
+import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=458';
+import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-337&rev=458';
+import {withinSeatReach,withinOfficeReach,OFFICE_CHAIRS,officeChairForDesk} from './classroom-layout.js?v=campus-334&rev=458';
+import {reachesSchoolDoor,reachesDormDoor} from './door-interaction54.js?v=campus-334&rev=458';
+import {withinPickupReach,coolerPoint,coolerLidPoint} from './field-items116.js?v=campus-337&rev=458';
 
 function canSit(s,id){
  const seat=s.seats?.[id],p=s.player;
@@ -58,8 +58,8 @@ export function interactionIntent(s,target,key){
  }
  if(target?.kind==='dorm-light'){
   const light=dormSwitch(target.id);
-  if(!light||key!=='E'||s.map!=='dorm'||s.stage!=='class'||p.seated||p.still||p.hiddenInShadow||p.clampId!=null||s.flight)return null;
-  return intent('setFixtureUse',[light.id],switchLabel(s.dormLights,light),true);
+  if(!light||key!=='E'||s.map!=='dorm'||!canSwitchLights(s.stage)||p.seated||p.still||p.hiddenInShadow||p.clampId!=null||s.flight)return null;
+  return intent('setFixtureUse',[light.id],switchLabel(s.dormLights,light));
  }
  if(s.cleanup&&!teacher&&!p.caught&&(!p.captivity||p.captivity==='free')){
   if(key==='Q'&&target?.id==='hook-'+p.broomHook&&p.broomHook!=null&&!carrying)return intent('setFixtureUse',['return-broom'],'放回扫帚');

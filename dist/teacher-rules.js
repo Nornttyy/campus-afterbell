@@ -1,15 +1,15 @@
-import {smokeBlocks} from './smoke-physics.js?v=campus-334&rev=456';
+import {smokeBlocks} from './smoke-physics.js?v=campus-334&rev=458';
 import {chalkStaminaCost,canThrowWithStamina} from './round-settings55.js?v=campus-271&rev=309';
-import {enableRadar,recordNoise,deploySurveillance,viewSurveillance,closeSurveillance} from './surveillance54.js?v=campus-334&rev=456';
-import {ClassroomRound,chalkHit} from './classroom-rules.js?v=campus-337&rev=456';
+import {enableRadar,recordNoise,deploySurveillance,viewSurveillance,closeSurveillance} from './surveillance54.js?v=campus-334&rev=458';
+import {ClassroomRound,chalkHit} from './classroom-rules.js?v=campus-337&rev=458';
 import {teacherViewHeight} from './camera-height58.js?v=campus-83&rev=372';
-import {DETENTION,teacherSpawnFor,TEACHER_SPAWN,BOARD,mapKind,OFFICE_CHAIR,clearWallSegment,actorFloorHeight} from './classroom-layout.js?v=campus-334&rev=456';
+import {DETENTION,teacherSpawnFor,TEACHER_SPAWN,BOARD,mapKind,OFFICE_CHAIR,clearWallSegment,actorFloorHeight} from './classroom-layout.js?v=campus-334&rev=458';
 // Shared with the AI teacher: a visible projectile must hit before it can stun.
-export {chalkHit,segmentBox} from './classroom-rules.js?v=campus-337&rev=456';
+export {chalkHit,segmentBox} from './classroom-rules.js?v=campus-337&rev=458';
 import {PLAYGROUND_BOARD} from './playground-layout70.js?v=campus-299&rev=449';
-import {facesDormBoard} from './dorm-layout70.js?v=campus-299&rev=454';
+import {facesDormBoard} from './dorm-layout70.js?v=campus-299&rev=458';
 import {BOARD_SECONDS} from './board-lesson93.js?v=campus-93&rev=196';
-import {castTeacherAttack} from './teacher-attacks129.js?v=campus-334&rev=456';
+import {castTeacherAttack} from './teacher-attacks129.js?v=campus-334&rev=458';
 export class TeacherRound extends ClassroomRound{
   reset(seed){
     super.reset(seed);
@@ -38,6 +38,12 @@ export class TeacherRound extends ClassroomRound{
     s.wrongGrabs=this.wrongGrabs;s.writeBoardAvailable=this.canWriteBoard();s.releaseStudent=this.releaseTarget(aim)?.id??null;
     s.students=s.students.map(p=>({...p,chalked:this.elapsed<(this.students[p.id]._chalkUntil||0)}));
     return s;
+  }
+  toggleTorch(){
+    if(!this._classInputAllowed()||this.player.id!==-1||this.teacher.torchOn==null||
+       this._restrained(this.player)||this.player._stillUntil>this.elapsed||this.player._computerActive)return false;
+    this.teacher.torchOn=!this.teacher.torchOn;
+    return true;
   }
   enableRadar(){return enableRadar(this);}
   deploySurveillance(id){return deploySurveillance(this,id);}

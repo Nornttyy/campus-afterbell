@@ -1,6 +1,6 @@
 // A saved position is the button centre as a fraction of the safe play area.
 // Store only moved controls. The rest still follow the global spacing sliders.
-export const padKeys=['stick','use','e','jump','q','crawl','skill','pause'];
+export const padKeys=['stick','use','e','jump','q','crawl','skill','pause','torch'];
 export const extras=['cast1','cast2','cast3','cast4'];
 export const profileId=(w,h,workshop)=>(w>h?'landscape':'portrait')+(workshop?'Workshop':'');
 const clamp=(v,min,max)=>Math.max(min,Math.min(v,max));
@@ -75,6 +75,7 @@ export function padPositions(t,area,workshop=false,edits={}){
  button('jump',portrait?0:1,portrait?2:1,.89,portrait?0:-.21);
  button('q',1,portrait?1:0,.89,portrait?.12:-.12);
  button('crawl',portrait?1:2,0);button('skill',portrait?1:2,portrait?2:1);
+ button('torch',0,portrait?3:2);
  const reserved=[];
  if(workshop){
   const bar=narrow?Math.min(300,vw*.86):vw<=690?Math.max(212,vw*.36):Math.min(330,vw*.39);

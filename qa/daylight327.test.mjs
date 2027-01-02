@@ -15,14 +15,14 @@ test('the classroom transom lands in the front aisle and the shadow map covers b
  const first=CLASSROOM.minZ+2.50;
  const stile=first+((CLASSROOM.minZ+CLASSROOM.maxZ)/2-.55-first)/4;
  const cross=through(3,stile);
- assert.ok(cross.x>.35&&cross.x<.94);
- assert.ok(cross.z< -8.50&&cross.z> -8.70);
- assert.ok(through(1.10,stile).x< -3&&through(3.60,stile).x>1.78);
+ assert.ok(cross.x>-.44&&cross.x<-.34);
+ assert.ok(cross.z< -7.15&&cross.z> -7.26);
+ assert.ok(through(1.10,stile).x< -4.3&&through(3.60,stile).x>.82);
  // Clear lower and upper limits of the direct beam. The upright must
  // project diagonally across the aisle, even with no occupants.
- const span=through(3.39,stile).sub(through(1.615,stile));
- assert.ok(span.x>4.15&&span.x<4.3);
- assert.ok(span.z< -1.55&&span.z> -1.65);
+ const span=through(3.39,stile).sub(through(1.285,stile));
+ assert.ok(span.x>4.4&&span.x<4.5);
+ assert.ok(span.z< -.87&&span.z> -.94);
  sun.updateMatrixWorld();sun.target.updateMatrixWorld();sun.shadow.updateMatrices(sun);
  for(const bounds of [CLASSROOM,CORRIDOR,OFFICE]){
   for(const x of [bounds.minX,bounds.maxX])for(const z of [bounds.minZ,bounds.maxZ])for(const y of [0,4.8]){
@@ -46,10 +46,10 @@ test('the near aisle sees the window, not the notice pier, and the sill admits l
    const row=Math.floor(height*hit.y/4.51);
    return data[4*(row*width+col)+1];
   }
-  assert.ok(energy(-.11,-1.54)>240);
-  assert.ok(energy(-2.67,1.26)>240);
-  assert.equal(energy(-.11,-3.1),0,'a ray through the centre pier must stay blocked');
-  assert.equal(energy(-4,1.26),0,'solid wall beneath the sill');
+  assert.ok(energy(.13,-4.79)>240);
+  assert.ok(energy(-2.67,.72)>240);
+  assert.equal(energy(.13,-2),0,'a ray through the centre pier must stay blocked');
+  assert.equal(energy(-4.38,1.26),0,'solid wall beneath the sill');
  }finally{dispose();}
 });
 

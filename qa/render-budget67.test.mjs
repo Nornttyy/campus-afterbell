@@ -9,10 +9,11 @@ test('touch phones default to desktop quality while explicit choices and mouse d
  assert.equal(initialQuality(undefined,false),'high');
 });
 test('portrait, landscape and high-DPI displays stay within pixel budgets',()=>{
- for(const mobile of [true,false])for(const [width,height]of[[390,844],[844,390],[2560,1440],[3840,2160]])for(const quality of ['low','high']){
+ for(const mobile of [true,false])for(const [width,height]of[[390,844],[844,390],[2560,1440],[3840,2160]])for(const quality of ['low','high','ultra']){
   const ratio=renderPixelRatio({width,height,dpr:3,quality,mobile});
-  assert.ok(width*height*ratio*ratio<=3600000+1);
-  assert.ok(ratio<=(quality==='low'?1:1.6));
+  const budget=quality==='low'?2916000:mobile?(quality==='ultra'?3600000:3000000):quality==='ultra'?8294400:5760000;
+  assert.ok(width*height*ratio*ratio<=budget+1);
+  assert.ok(ratio<=(quality==='low'?.9:mobile?(quality==='ultra'?2.25:1.75):quality==='ultra'?2.5:2));
  }
 });
 test('sustained load, background stalls and recovery never silently reduce resolution',()=>{
@@ -22,27 +23,33 @@ test('sustained load, background stalls and recovery never silently reduce resol
 import {createSmokeEffects} from '../dist/smoke-effects.js';
 import * as T from '../dist/vendor/three.module.js';
 
-test('desktop high quality preserves native detail at 1x without supersampling zoomed-out screens',()=>{
+test('desktop high and ultra keep full detail and supersample 1x, without undoing browser zoom or low',()=>{
  for(const [width,height] of [[1280,720],[1860,1054],[1920,1080]]){
-  for(const dpr of [.8,1])assert.equal(renderPixelRatio({width,height,dpr}),dpr);
+  assert.equal(renderPixelRatio({width,height,dpr:.8}),.8);
+  assert.equal(renderPixelRatio({width,height,dpr:1}),4/3);
+  assert.equal(renderPixelRatio({width,height,dpr:1,quality:'ultra'}),2);
   assert.equal(renderPixelRatio({width,height,dpr:1,quality:'low'}),.9);
-  assert.equal(renderPixelRatio({width,height,dpr:1,mobile:true}),.9);
+  assert.equal(renderPixelRatio({width,height,dpr:1,mobile:true}),1);
  }
 });
-test('dense and pixel-limited screens retain the ten percent headroom on each axis',()=>{
- for(const [width,height,dpr,old] of [[1280,720,1.25,1.25],[1040,600,2,1.6],[3840,2160,2,Math.sqrt(3600000/(3840*2160))]]){
+test('dense displays retain native detail up to the preset budget; rotation keeps the same density',()=>{
+ for(const [width,height,dpr,expected] of [[1280,720,1.25,4/3],[1440,900,2,2],[3840,2160,2,Math.sqrt(5760000/(3840*2160))]]){
   const ratio=renderPixelRatio({width,height,dpr});
-  assert.ok(Math.abs(ratio/old-.9)<1e-6);
+  assert.ok(Math.abs(ratio-expected)<1e-6);
+  assert.equal(renderPixelRatio({height:width,width:height,dpr}),ratio);
+  assert.ok(renderPixelRatio({width,height,dpr,quality:'ultra'})>ratio);
  }
+ assert.ok(renderPixelRatio({width:2560,height:1440,dpr:1})>=1);
+ assert.ok(renderPixelRatio({width:32000,height:16000,dpr:2,quality:'ultra'})<=.128);
 });
 
 test('scene AA keeps MSAA and handles unsupported hardware without a separate screen pass',()=>{
- function frame(quality,hardware,samples,glass=false,monitor=false){
+ function frame(quality,hardware,samples,glass=false,monitor=false,depth=samples,width=920){
   let target=null;
   const passes=[];
   const renderer={
-   getContext:()=>({getInternalformatParameter:()=>samples,getContextAttributes:()=>({antialias:hardware})}),
-   getDrawingBufferSize:v=>v.set(920,540),getRenderTarget:()=>target,setRenderTarget:t=>{target=t;},
+   getContext:()=>({DEPTH_COMPONENT24:7,getInternalformatParameter:(_,format)=>format===7?depth:samples,getContextAttributes:()=>({antialias:hardware})}),
+   getDrawingBufferSize:v=>v.set(width,540),getRenderTarget:()=>target,setRenderTarget:t=>{target=t;},
    getClearAlpha:()=>1,getClearColor:()=>{},setClearColor:()=>{},
    render(scene){const uniforms=scene.children[0]?.material.uniforms;passes.push({samples:target?.samples,blend:uniforms?.edgeAA?.value,taps:uniforms?.paneTaps?.value});}
   };
@@ -52,6 +59,16 @@ test('scene AA keeps MSAA and handles unsupported hardware without a separate sc
  }
  const high=frame('high',true,[8,4,2]);
  assert.equal(high.length,2);
+ assert.equal(frame('ultra',true,[8,4,2])[0].samples,8);
+ assert.equal(frame('low',true,[4,2],true)[0].samples,2);
+ assert.equal(frame('low',true,[4,2],true,false,[4])[0].samples,0);
+ assert.equal(frame('low',true,[4,2],true,false,[4,2],3100)[0].samples,0);
+ assert.equal(frame('ultra',true,[8,4,2],false,false,[4])[0].samples,4);
+ assert.equal(frame('ultra',true,[8,4,2],false,false,[8,4],7040)[0].samples,4);
+ assert.equal(frame('high',false,[4,2],false,false,[8])[0].samples,0);
+ assert.equal(frame('ultra',true,[8,4],false,true)[0].samples,0);
+ assert.ok(frame('ultra',true,[8,4])[1].blend>high[1].blend);
+ assert.ok(high[1].blend>.48);
  assert.equal(high[0].samples,4);
  assert.ok(high[1].blend>0&&high[1].blend<1);
  assert.equal(frame('low',true,[4]).length,1);

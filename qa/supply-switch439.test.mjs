@@ -18,7 +18,7 @@ function dorm(){
   return {room,a,b,act:(actor,id)=>room.command(actor,'setFixtureUse',[id])};
 }
 
-test('four dark rooms with pairs of independent inside and outside switches, 1s hold',()=>{
+test('four dark rooms with independent inside and outside switches, direct press',()=>{
   const {room,a,b,act}=dorm();
   assert.equal(DORM_SWITCHES.length,8);
   assert.equal(room.snapshot(a).dormLights,0);
@@ -26,25 +26,45 @@ test('four dark rooms with pairs of independent inside and outside switches, 1s 
     const user=pt.inside?a:b;
     stand(user.context.player,pt);
     const prompt=interactionIntent(room.snapshot(user),{kind:'dorm-light',id:pt.id},'E');
-    assert.equal(prompt?.label,pt.inside?'开灯':'关灯');assert.ok(prompt.hold);
+    assert.equal(prompt?.label,pt.inside?'开灯':'关灯');assert.equal(prompt.hold,false);
     assert.ok(act(user,pt.id),pt.id);
-    room.tick(.8);assert.ok(room.snapshot(user).fixtureUse?.progress>.73);
+    assert.equal(room.snapshot(user).fixtureUse,null);
+    assert.equal(room.snapshot(user).dormLights,pt.inside?pt.mask:0);
     room.tick(.22);
     for(const other of [a,b])assert.equal(room.snapshot(other).dormLights,pt.inside?pt.mask:0);
   }
   assert.throws(()=>act(a,'dorm-light-5-in'),/无效按钮/);
   assert.equal(act(a,'radio'),false);
 });
-test('a wall, keyup and leaving the panel cancel a hold, two commands do not undo each other',()=>{
+test('wall, distance and press coalescing protect a tap, releasing E never undoes it',()=>{
   const {room,a,b,act}=dorm(),[inside,outside]=DORM_SWITCHES;
   stand(a.context.player,inside);stand(b.context.player,outside);
   assert.equal(act(b,inside.id),false);
-  assert.ok(act(a,inside.id));room.tick(.85);assert.ok(act(a,null));room.tick(.4);
-  assert.ok(act(b,outside.id));room.tick(.85);stand(b.context.player,outside,3.2);room.tick(.4);
-  assert.equal(room.snapshot(b).dormLights,0);
+  stand(b.context.player,outside,3.2);
+  assert.equal(act(b,outside.id),false);
+  assert.equal(room.snapshot(a).dormLights,0);
   stand(b.context.player,outside);
-  assert.ok(act(a,inside.id));assert.ok(act(b,outside.id));room.tick(1.13);
+  assert.ok(act(a,inside.id));assert.ok(act(b,outside.id));
+  act(a,null);act(b,null);room.tick(1.13);
   assert.equal(room.snapshot(a).dormLights,inside.mask);
+  assert.ok(act(b,outside.id));
+  assert.equal(room.snapshot(a).dormLights,0);
+});
+test('a switch works before and during the seating countdown and keeps its state at the bell',()=>{
+ const r=createSoloRound({role:'student',map:'dorm',seed:73}),pt=DORM_SWITCHES[1];
+ r.start({gathering:true});
+ const {x,z,yaw,pitch}=r.player;
+ for(const stage of ['gathering','seating']){
+  if(stage==='seating'){Object.assign(r.player,{x,z,yaw,pitch});assert.ok(r.startBell());}
+  assert.equal(r.stage,stage);
+  stand(r.player,pt);
+  const intent=interactionIntent(r.snapshot(),{kind:'dorm-light',id:pt.id},'E');
+  assert.equal(intent?.hold,false);
+  assert.ok(r[intent.method](...intent.args));assert.equal(r.snapshot().dormLights,pt.mask);
+  if(stage==='gathering')assert.ok(r.setFixtureUse(pt.id));
+ }
+ r.step(30);assert.equal(r.stage,'class');assert.equal(r.snapshot().dormLights,pt.mask);
+ r.reset();assert.equal(r.snapshot().dormLights,0);
 });
 test('drone needs to stay beside the correct rocker for the full second and can cancel',()=>{
   const r=createSoloRound({role:'student',map:'dorm',seed:73});r.start();r.stage='class';
