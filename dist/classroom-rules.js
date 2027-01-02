@@ -1,48 +1,48 @@
 import {scaleForPlayers} from './room-size464.js?v=campus-464&rev=464';
-import {recoverySpot,rememberSpawn} from './unstuck459.js?v=campus-459&rev=464';
+import {recoverySpot,rememberSpawn} from './unstuck459.js?v=campus-459&rev=465';
 import {advanceDormRest,resetDormRest} from './dorm-routine458.js?v=campus-458&rev=461';
 import {dormSwitch,facesSwitch,pressDormSwitch,canSwitchLights} from './dorm-switch439.js?v=campus-439&rev=461';
-import {teacherSlips,resetSupplies,stepSupplies,canUseSupply,useSupply,cancelPotions,clearEquipment,endSupplies,supplySnapshot,supplyStatus,hasPliers,clampPupil,releaseClamp,bellStep} from './supply-effects439.js?v=campus-439&rev=464';
-import {steerDrone,droneInput} from './rescue-drone439.js?v=campus-439&rev=464';
+import {teacherSlips,resetSupplies,stepSupplies,canUseSupply,useSupply,cancelPotions,clearEquipment,endSupplies,supplySnapshot,supplyStatus,hasPliers,clampPupil,releaseClamp,bellStep} from './supply-effects439.js?v=campus-439&rev=465';
+import {steerDrone,droneInput} from './rescue-drone439.js?v=campus-439&rev=465';
 import {SUPPLIES, EXTRA_FOODS, TOOL_CHANCE, DRAWER_TOOLS, hasDrawerTools, refillRoll, supplyRoll, earnLabReward, restoreLabFood, isDrink, isVial, isSupply} from './supply-list439.js?v=campus-439&rev=454';
-import {advanceClassLife,pupilLook,patrolLook} from './class-life461.js?v=campus-461&rev=464';
+import {advanceClassLife,pupilLook,patrolLook} from './class-life461.js?v=campus-461&rev=465';
 import {gestureById,gestureBlock,gestureDuration,LOWER_TIME} from './gesture-rules436.js?v=campus-436&rev=461';
-import {startBellPosition,facesBellLabel} from './start-bell431.js?v=campus-431&rev=464';
-import {WorkshopRound} from './workshop-rules309.js?v=campus-337&rev=464';
+import {startBellPosition,facesBellLabel} from './start-bell431.js?v=campus-431&rev=465';
+import {WorkshopRound} from './workshop-rules309.js?v=campus-337&rev=465';
 import {ENERGY_ITEMS,ENERGY_LABELS,drawEnergy,energyStock,absorbEnergy,isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
-import {createSurveillance,radarSnapshot,surveillanceSnapshot,advanceSurveillance,visitCameraControl} from './surveillance54.js?v=campus-334&rev=464';
-import {createCleanup,cleanupSnapshot,cleanDuration,cleanupKey,cleanupTarget,setCleanupTool,finishCleaning,restockLitter,removeLitter,advanceJanitor,cleaningHands} from './cleanup215.js?v=campus-337&rev=464';
+import {createSurveillance,radarSnapshot,surveillanceSnapshot,advanceSurveillance,visitCameraControl} from './surveillance54.js?v=campus-334&rev=465';
+import {createCleanup,cleanupSnapshot,cleanDuration,cleanupKey,cleanupTarget,setCleanupTool,finishCleaning,restockLitter,removeLitter,advanceJanitor,cleaningHands} from './cleanup215.js?v=campus-337&rev=465';
 import {BUS_RESTROOM,BUS_SEATS as coachSeats,inCoachRestroom} from './bus-layout86.js?v=campus-299&rev=464';
 import {startPoolStock,advancePoolStock} from './pool-stock.js?v=campus-117&rev=454';
-import {GROUND_ITEM_SCALE,stockBusLunch,equipLoose,putPlungerBack,advanceLoose,dropLoose,takeLoose,takeCooler,setCoolerOpen,nextSnack,spawnLoose,withinPickupReach} from './field-items116.js?v=campus-337&rev=464';
-import {HOTPOT_RECIPES,drawIngredient,makeCookingRound,aimedPot,pourPlate,takeCookedPiece,canReplacePiece} from './hotpot-rules94.js?v=campus-334&rev=464';
-import {RADIO_SONGS,radioSong,radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-337&rev=464';
+import {GROUND_ITEM_SCALE,stockBusLunch,equipLoose,putPlungerBack,advanceLoose,dropLoose,takeLoose,takeCooler,setCoolerOpen,nextSnack,spawnLoose,withinPickupReach} from './field-items116.js?v=campus-337&rev=465';
+import {HOTPOT_RECIPES,drawIngredient,makeCookingRound,aimedPot,pourPlate,takeCookedPiece,canReplacePiece} from './hotpot-rules94.js?v=campus-334&rev=465';
+import {RADIO_SONGS,radioSong,radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-337&rev=465';
 import {expandTuning} from './round-tuning93.js?v=campus-271&rev=271';
 import {RESULT_SECONDS,nextStudentAppearance} from './class-dismissal92.js?v=campus-102';
-import {advanceManualDoor,canOpenSchoolDoor,schoolDoorSegments,DOOR_HOLD_SECONDS} from './school-door-motion65.js?v=campus-92&rev=464';
-import {freeToJump,JUMP_SPEED,jumpBounds,stepJump} from './actor-jump90.js?v=campus-334&rev=464';
+import {advanceManualDoor,canOpenSchoolDoor,schoolDoorSegments,DOOR_HOLD_SECONDS} from './school-door-motion65.js?v=campus-92&rev=465';
+import {freeToJump,JUMP_SPEED,jumpBounds,stepJump} from './actor-jump90.js?v=campus-334&rev=465';
 import {takeMeal,canReturnMeal,examMode,examUse,copyExam,examSnapshot,advanceExams,cancelExamAction} from './upper-floor-rules85.js?v=campus-296&rev=454';
-import {advancePoolPupil,advancePlaygroundPupil,inspectionPoints,startFieldWalkers,walkFieldBeforeClass} from './new-map-ai83.js?v=campus-334&rev=464';
+import {advancePoolPupil,advancePlaygroundPupil,inspectionPoints,startFieldWalkers,walkFieldBeforeClass} from './new-map-ai83.js?v=campus-334&rev=465';
 import {DORM_ROOMS,DORM_REST_VIEW,DORM_WATCH,facesDormBoard,dormDoorPose,dormRoomPoint} from './dorm-layout70.js?v=campus-299&rev=461';
-import {activitySnapshot,startMapActivity,releaseMapActivity,advanceMapActivities} from './map-activities77.js?v=campus-334&rev=464';
+import {activitySnapshot,startMapActivity,releaseMapActivity,advanceMapActivities} from './map-activities77.js?v=campus-334&rev=465';
 import {toiletPlanForSeats,stallPoint,stallDoor,plungerHome,toiletDoorPose,toiletDoorReach} from './toilet-layout70.js?v=campus-299&rev=452';
 import {playgroundForPlayers,PLAYGROUND_LAYOUT,vendingPoint,canReachVending,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-299&rev=464';
 import {floatingBubblePosition,bubbleTouchesHead} from './bubble-flight69.js?v=campus-83';
-import {syncDrawerCollisions} from './drawer-collision58.js?v=campus-334&rev=464';
+import {syncDrawerCollisions} from './drawer-collision58.js?v=campus-334&rev=465';
 import {ordinaryStudyState} from './npc-study58.js?v=campus-299&rev=464';
 import {movementScale,spendTeacherMovement,NORMAL_WALK_SPEEDS,groundMoveSpeed,musicPace} from './movement55.js?v=campus-299&rev=464';
-import {reachesSchoolDoor,reachesDormDoor} from './door-interaction54.js?v=campus-334&rev=464';
+import {reachesSchoolDoor,reachesDormDoor} from './door-interaction54.js?v=campus-334&rev=465';
 import {INTERACTION_SECONDS,ITEM50_TUNING,COMPUTER_DRAWER_FOODS,createSnake,turnSnake,stepSnake,snakeSnapshot} from './item-rules50.js?v=campus-117';
 import {validRoundSettings,chalkStaminaCost,canThrowWithStamina} from './round-settings55.js?v=campus-271&rev=464';
 import {advanceBoard} from './board-lesson93.js?v=campus-93&rev=196';
 import {createArcade,advanceArcade,arcadeInput,arcadeSnapshot} from './classroom-arcade93.js?v=campus-93&rev=439';
-import {COMPUTER_APPS,COMPUTER_GAMES,nextComputerApp,canonicalComputerApp,withinComputerReach,reportComputerPlayback,resetComputerPlayback,advanceComputerPlayback} from './computer-rules55.js?v=campus-287&rev=390';
-import {smokeBounds,smokeBlocks,SMOKE_RADIUS,smokeEnvelope,projectileVolumes} from './smoke-physics.js?v=campus-334&rev=464';
+import {COMPUTER_APPS,COMPUTER_GAMES,nextComputerApp,canonicalComputerApp,withinComputerReach,reportComputerPlayback,resetComputerPlayback,advanceComputerPlayback} from './computer-rules55.js?v=campus-287&rev=465';
+import {smokeBounds,smokeBlocks,SMOKE_RADIUS,smokeEnvelope,projectileVolumes} from './smoke-physics.js?v=campus-334&rev=465';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=424';
-import {createThrowableProjectile,stepThrowableProjectile,effectEye,flashExposure,inkExposure,PROJECTILE_EFFECT_TUNING} from './projectile-effects-rules.js?v=campus-334&rev=464';
+import {createThrowableProjectile,stepThrowableProjectile,effectEye,flashExposure,inkExposure,PROJECTILE_EFFECT_TUNING} from './projectile-effects-rules.js?v=campus-334&rev=465';
 import {BUS} from './bus-layout86.js?v=campus-299&rev=464';
 import {coachDistanceAt,COACH_BRAKE_SECONDS} from './excursion-journey91.js?v=campus-93';
-import {isStudyRoom, studyStops, studyWalk, seatArrival, fanOutArrival, CLASSROOM, vaultSupport, segmentBox, seatInteractionPoint, withinSeatReach, officeChairForDesk, withinOfficeReach, LAB_MONITOR, schoolSeatPitch, ROOM, CORRIDOR, SEATS, createSeatLayout, createLayoutContext, updateLayoutDoors, queueLayoutDoors, advanceLayoutDoors, layoutDoorSnapshot, mapKind, OFFICE_DESK, OFFICE_CHAIR, OFFICE_DESKS, OFFICE_CHAIRS, LIFT, STUDENT_ENTRY, START_BELL_POSITION, PLAYER_SEAT, FRIEND_SEATS, COVERED_SEATS, AISLES, lecternForMap, turnedClass, BOARD, DETENTION, TEACHER_SPAWN, moveInRoom, walkRoute, arrivalPath, blocked, chairExit, clearWallSegment, isCampusMap, teacherSpawnFor, TEACHER_EYE_HEIGHT, enclosureVolumes, LECTERN, officeSolidsForMap, floorTiles, floorHeight, actorFloorHeight, actorEyeHeight, actorEyePosition, actorBodyVolume, boardForMap, DOORS, detentionForMap, postApproach, orientedVolume, updateSpecialFurnitureCollisions } from './classroom-layout.js?v=campus-334&rev=464';
+import {isStudyRoom, studyStops, studyWalk, seatArrival, fanOutArrival, CLASSROOM, vaultSupport, segmentBox, seatInteractionPoint, withinSeatReach, officeChairForDesk, withinOfficeReach, LAB_MONITOR, schoolSeatPitch, ROOM, CORRIDOR, SEATS, createSeatLayout, createLayoutContext, updateLayoutDoors, queueLayoutDoors, advanceLayoutDoors, layoutDoorSnapshot, mapKind, OFFICE_DESK, OFFICE_CHAIR, OFFICE_DESKS, OFFICE_CHAIRS, LIFT, STUDENT_ENTRY, START_BELL_POSITION, PLAYER_SEAT, FRIEND_SEATS, COVERED_SEATS, AISLES, lecternForMap, turnedClass, BOARD, DETENTION, TEACHER_SPAWN, moveInRoom, walkRoute, arrivalPath, blocked, chairExit, clearWallSegment, isCampusMap, teacherSpawnFor, TEACHER_EYE_HEIGHT, enclosureVolumes, LECTERN, officeSolidsForMap, floorTiles, floorHeight, actorFloorHeight, actorEyeHeight, actorEyePosition, actorBodyVolume, boardForMap, DOORS, detentionForMap, postApproach, orientedVolume, updateSpecialFurnitureCollisions } from './classroom-layout.js?v=campus-334&rev=465';
 /** 120 is the goal visible in the supplied video; remaining values are local prototype tuning. */
 export const DEVELOPMENT_TUNING = Object.freeze({ target:120, fov:110, viewRange:9, evidenceRate:38, evidenceDecay:.45, chalkWindup:.7, smokeDuration:7, smokeRadius:SMOKE_RADIUS, walkSpeed:NORMAL_WALK_SPEEDS.student, teacherWalkSpeed:NORMAL_WALK_SPEEDS.teacher, crouchSpeed:CRAWL_TUNING.speed, teammateRestMin:3, teammateRestMax:7, drawerRefill:3 });
 // Metres per second. Urgent rescue/chase and human movement have separate rules.
@@ -89,8 +89,14 @@ export const RESCUE_DURATION=INTERACTION_SECONDS;
 // belong to another pupil, so this action awards no points without more evidence.
 export const BUBBLE_TUNING=Object.freeze({duration:6,cycle:ITEM50_TUNING.gumCycleSeconds,cooldown:10,pointsPerSecond:0,maxPoints:10,lifetime:6});
 export const FOOD_ACTIONS=Object.freeze(['snack','noodles','chips','drink','burger','banana','lunch','hotpotBite',...EXTRA_FOODS]);
-import {DRAWER_LOOK_PITCH} from './drawer-hand-target58.js?v=campus-334&rev=464';
-export const EATING_PITCH=Object.freeze({enter:DRAWER_LOOK_PITCH,leave:DRAWER_LOOK_PITCH-.035});
+import {DRAWER_LOOK_PITCH} from './drawer-hand-target58.js?v=campus-334&rev=465';
+// Scale both thresholds together. Keep the drawer sightline and the
+// player's camera untouched when a bite starts, pauses, or resumes.
+const eatingAngleScale=.85;
+export const EATING_PITCH=Object.freeze({
+ enter:DRAWER_LOOK_PITCH*eatingAngleScale,
+ leave:(DRAWER_LOOK_PITCH-.035)*eatingAngleScale
+});
 export const START_BELL=START_BELL_POSITION;
 export const CLASS_START_TIMING=Object.freeze({seating:30,classDuration:600,firstArrival:.15,arrivalSpacing:.36});
 export const CLASSROOM_ACTIONS = Object.freeze({
@@ -157,8 +163,8 @@ const classroomDoorState=map=>{
  return{rearDoorClosed:entry.id!=='rear',frontDoorClosed:entry.id!=='front'};
 };
 export function seatPropVolume(seat,base=0,computer=false){
- const m=LAB_MONITOR,yaw=seat.yaw||0,forward=computer?m.forward:-.28;
- return orientedVolume(seat.deskX+Math.sin(yaw)*forward,seat.deskZ+Math.cos(yaw)*forward,yaw,computer?.66*m.scale:.68,computer?.096*m.scale:.04,base+(computer?m.deskTop+(m.screenY-.20)*m.scale:.88),base+(computer?m.deskTop+(m.screenY+.20)*m.scale:1.35));
+ const m=LAB_MONITOR,yaw=seat.yaw||0,k=seat.unit??1,forward=(computer?m.forward:-.28)*k;
+ return orientedVolume(seat.deskX+Math.sin(yaw)*forward,seat.deskZ+Math.cos(yaw)*forward,yaw,(computer?.66*m.scale:.68)*k,(computer?.096*m.scale:.04)*k,base+(computer?m.deskTop+(m.screenY-.20)*m.scale:.88),base+(computer?m.deskTop+(m.screenY+.20)*m.scale:1.35));
 }
 // Keep each bank's population, but rotate its vacant places on the bell.
 // No shared gameplay RNG: choosing a seat must not reroll items or roles.
@@ -173,7 +179,7 @@ function classAssignments(seats,students,seed){
  const pattern=seats[0]?.pattern;
  const random=seatingRandom(seed^0x9813be73);
  for(const seat of seats){
-   const key=pattern==='facing-aisle'&&seat.map==='classroom'
+   const key=seat.unit?seat.row:pattern==='facing-aisle'&&seat.map==='classroom'
      ? (seat.id>=24?'end':Math.floor(seat.id/8)+'/'+Math.sign(seat.deskX-(CLASSROOM.minX+CLASSROOM.maxX)/2))
      : pattern==='pairs'&&seat.map==='classroom'?seat.row:seat.deskZ.toFixed(3);
    if(!groups.has(key))groups.set(key,[]);
@@ -266,7 +272,7 @@ export function propVisibility(observer,target,smokes=[],layout=null){
 
 // Segment tests share real desk/book/monitor positions with the renderer.
 // Chalk speed, cooldown and stagger are local tuning, not measured original values.
-export {segmentBox} from './classroom-layout.js?v=campus-334&rev=464';
+export {segmentBox} from './classroom-layout.js?v=campus-334&rev=465';
 export function chalkHit(a,b,students,books,map,layout=null,throwerId=null){
   let nearest=null;
   const test=(box,kind,id)=>{const t=segmentBox(a,b,box);if(t!==null&&(!nearest||t<nearest.t))nearest={t,kind,id};};
@@ -278,7 +284,7 @@ export function chalkHit(a,b,students,books,map,layout=null,throwerId=null){
   for(const s of layout?.seats||(kind==='classroom'?SEATS:createSeatLayout(73,null,map))){
     if((s.hideBook||s.standing)&&kind!=='cleanup')continue;
     const base=floorHeight(s.x,s.z,map,s.busDeck,layout||s),computer=kind==='computer';
-    if(kind!=='hotpot'&&kind!=='bus')test(orientedVolume(s.deskX,s.deskZ,s.yaw,computer?1.22:1.20,.85,base+.58,base+.875),'desk',s.id);
+    if(kind!=='hotpot'&&kind!=='bus')test(orientedVolume(s.deskX,s.deskZ,s.yaw,(computer?1.22:1.20)*(s.unit??1),(computer&&s.unit ? .80 : .85)*(s.unit??1),base+.58,base+.875),'desk',s.id);
     if(computer||(books[s.id]?.amount??0)>.5)test(seatPropVolume(s,base,computer),'desk',s.id);
   }
   for(const s of students){
@@ -290,7 +296,7 @@ export function chalkHit(a,b,students,books,map,layout=null,throwerId=null){
   return nearest;
 }
 
-import {attacks,castTeacherAttack,advanceWave,eraserImpact} from './teacher-attacks129.js?v=campus-334&rev=464';
+import {attacks,castTeacherAttack,advanceWave,eraserImpact} from './teacher-attacks129.js?v=campus-334&rev=465';
 const fixtureDuration=(id,tuning)=>id.startsWith('playground-vending-')?1:cleanDuration(id,tuning);
 export class ClassroomRound{
   constructor({seed=73,duration=600,target=DEVELOPMENT_TUNING.target,map='classroom',chalkStamina=false,tuning,workshop,soloTeammates}={}){

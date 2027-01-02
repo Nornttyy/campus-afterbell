@@ -1,7 +1,7 @@
 import {checkFoodScore} from './food-award156.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ClassroomRound,FOOD_ACTIONS,START_BELL,CLASS_START_TIMING} from '../dist/classroom-rules.js';
+import {ClassroomRound,EATING_PITCH,FOOD_ACTIONS,START_BELL,CLASS_START_TIMING} from '../dist/classroom-rules.js';
 import {createSoloRound} from '../dist/solo-round.js';
 import {CampusRoom} from '../server/room-simulation.js';
 import {OFFICE_CHAIRS} from '../dist/classroom-layout.js';
@@ -10,6 +10,35 @@ function quiet(map='classroom'){const r=new ClassroomRound({target:1000,map});r.
 function take(r,action){Object.assign(r.player,{_selectedSlot:0,_drawnSlot:0,action,pitch:1.20});r.player._slots[0]={id:0,action,progress:0,readyAt:0};r.selected=action;}
 function room(){const r=new CampusRoom({code:'550001',seed:73}),host=r.join({name:'老师',rolePreference:'teacher'}),student=r.join({name:'同学'}),peer=r.join({name:'同桌'});return{r,host,student,peer};}
 
+test('all food uses 15% less pitch to start and pause, with no camera snap or threshold chatter',()=>{
+ const {enter,leave}=EATING_PITCH;
+ assert.equal(enter,1.003);
+ assert.equal(leave,.97325);
+ for(const item of FOOD_ACTIONS){
+  const r=quiet();
+  take(r,item);
+  const look=pitch=>{
+   r.setLook(.4,pitch);tick(r,.1);
+   assert.equal(r.player.pitch,pitch,item);
+   return r.snapshot().player.eating;
+  };
+  r.setLook(.4,enter-.001);
+  assert.ok(r.hold(true),item);
+  assert.equal(look(enter-.001),false,item);
+  assert.equal(r.player.progress,0,item);
+  assert.equal(look(enter),true,item);
+  assert.equal(look(leave),true,item);
+  const progress=r.player.progress;
+  assert.ok(progress>0,item);
+  assert.equal(look(leave-.001),false,item);
+  assert.equal(look(enter-.001),false,item);
+  assert.equal(r.player.progress,progress,item);
+  assert.equal(look(enter),true,item);
+  assert.ok(r.player.progress>progress,item);
+  r.releaseUse();
+  assert.equal(r.player.progress,0,item);
+ }
+});
 test('food requires lowered head with hysteresis; release resets, raised head alone only pauses',()=>{
  const r=quiet();take(r,'burger');r.player.pitch=0;r.hold(true);tick(r,1);assert.equal(r.player._slots[0].progress,0);assert.equal(r.snapshot().player.eating,false);
  r.setLook(0,1.20);tick(r,1);const first=r.snapshot().actionProgress;assert.ok(first>.49&&first<.51);assert.equal(r.snapshot().player.eating,true);
@@ -40,7 +69,7 @@ test('host-only configuration validates bounds, locks after start and survives r
  assert.equal(r.command(host,'configureRound',[{duration:1200,target:30}]),true);assert.deepEqual(r.publicRoom(student).settings,{duration:1200,target:30});r.begin(host);assert.equal(r.sim.duration,1200);assert.equal(r.sim.target,30);assert.throws(()=>r.command(host,'configureRound',[{duration:300,target:120}]),/开局后/);r.sim._finish('lost','timeout');r.rematch(host);assert.equal(r.sim.duration,1200);assert.equal(r.sim.target,30);
 });
 test('network food enforces authoritative pitch and sends chewing only to its owner, completion to everyone',()=>{
- const {r,host,student,peer}=room();r.begin(host);for(let i=0;i<301;i++)r.tick(.1);const actor=student.context.player;Object.assign(actor,{seated:true,seatId:0,pitch:0,_drawnSlot:0,_selectedSlot:0});actor._slots[0]={id:0,action:'drink',progress:0,readyAt:0};student.context.selected=actor.action='drink';r.command(student,'hold',[true]);for(let i=0;i<10;i++)r.tick(.1);assert.equal(actor._slots[0].progress,0);r.command(student,'setLook',[0,1.20]);for(let i=0;i<10;i++)r.tick(.1);assert.ok(r.snapshot(student).events.some(e=>e.type==='use-gulp'));assert.equal(r.snapshot(peer).events.some(e=>e.type==='use-gulp'),false);assert.equal(r.snapshot(host).events.some(e=>e.type==='use-gulp'),false);r.command(student,'releaseUse');assert.equal(actor._slots[0].progress,0);r.command(student,'hold',[true]);for(let i=0;i<31;i++)r.tick(.1);assert.equal(r.snapshot(host).events.filter(e=>e.type==='drink-complete').length,1);assert.equal(r.snapshot(peer).events.filter(e=>e.type==='drink-complete').length,1);
+ const {r,host,student,peer}=room();r.begin(host);for(let i=0;i<301;i++)r.tick(.1);const actor=student.context.player;Object.assign(actor,{seated:true,seatId:0,pitch:0,_drawnSlot:0,_selectedSlot:0});actor._slots[0]={id:0,action:'drink',progress:0,readyAt:0};student.context.selected=actor.action='drink';r.command(student,'hold',[true]);for(let i=0;i<10;i++)r.tick(.1);assert.equal(actor._slots[0].progress,0);r.command(student,'setLook',[0,1.01]);for(let i=0;i<10;i++)r.tick(.1);assert.ok(r.snapshot(student).events.some(e=>e.type==='use-gulp'));assert.equal(r.snapshot(peer).events.some(e=>e.type==='use-gulp'),false);assert.equal(r.snapshot(host).events.some(e=>e.type==='use-gulp'),false);r.command(student,'releaseUse');assert.equal(actor._slots[0].progress,0);r.command(student,'hold',[true]);for(let i=0;i<31;i++)r.tick(.1);assert.equal(r.snapshot(host).events.filter(e=>e.type==='drink-complete').length,1);assert.equal(r.snapshot(peer).events.filter(e=>e.type==='drink-complete').length,1);
 });
 test('every office chair can be sat on and every independent drawer only supplies lunch',()=>{
  const r=quiet();for(const c of OFFICE_CHAIRS){Object.assign(r.player,{x:c.x+.6,z:c.z,seated:false,_drawnSlot:null});assert.equal(r.interact(c.id),'seated');assert.equal(r.setOfficeDrawerOpen(true,c.deskId),true);assert.equal(r.snapshot().player.officeDeskId,c.deskId);assert.deepEqual(r.snapshot().drawer.slots.map(s=>s.action),['lunch']);assert.ok(r.snapshot().officeDrawers.find(d=>d.id===c.deskId).open);}

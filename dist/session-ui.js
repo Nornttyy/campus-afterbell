@@ -2,11 +2,11 @@ import {MAX_ROOM_PLAYERS,scaleForPlayers} from './room-size464.js?v=campus-464&r
 import {watchPadLayout} from './pad-layout337.js?v=campus-337&rev=458';
 import {text,field,attribute} from './hud-write337.js?v=campus-337&rev=337';
 import {touchIcon,setTouchFace,stickAxes} from './touch-pad336.js?v=campus-336&rev=458';
-import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=464';
-import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-337&rev=464';
-import {useVerb} from './round-guide287.js?v=campus-334&rev=464';
-import {computerControls} from './computer-rules55.js?v=campus-287&rev=390';
-import {createRadioUI} from './radio-player93.js?v=campus-334&rev=464';
+import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=465';
+import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-337&rev=465';
+import {useVerb} from './round-guide287.js?v=campus-334&rev=465';
+import {computerControls} from './computer-rules55.js?v=campus-287&rev=465';
+import {createRadioUI} from './radio-player93.js?v=campus-334&rev=465';
 import {RULE_FIELDS,tuningForm,readTuning} from './round-tuning93.js?v=campus-271&rev=271';
 import {readControls,applyTouchStyle,actionForCode,usesTouchControls} from './control-settings64.js?v=campus-249&rev=458';
 // Browser input and presentation only; score, inventory and Snake live on the server.

@@ -1,24 +1,24 @@
-import {createHallSigns} from './hall-details449.js?v=campus-449&rev=464';
+import {createHallSigns} from './hall-details449.js?v=campus-449&rev=465';
 import {createHallPrints} from './hall-signs448.js?v=campus-448&rev=450';
-import {createCleanupView} from './cleanup-view215.js?v=campus-334&rev=464';
-import {createBusRoom} from './bus-room86.js?v=campus-299&rev=464';
-import {createPoolRoom} from './pool-room.js?v=campus-299&rev=464';
+import {createCleanupView} from './cleanup-view215.js?v=campus-334&rev=465';
+import {createBusRoom} from './bus-room86.js?v=campus-299&rev=465';
+import {createPoolRoom} from './pool-room.js?v=campus-299&rev=465';
 import {VisibleGroup} from './visible-group158.js?v=campus-117&rev=158';
-import {mountCooler} from './field-fixtures116.js?v=campus-334&rev=464';
-import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-334&rev=464';
-import {createUpperFloorView} from './upper-floor-view85.js?v=campus-334&rev=464';
-import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=464';
+import {mountCooler} from './field-fixtures116.js?v=campus-334&rev=465';
+import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-334&rev=465';
+import {createUpperFloorView} from './upper-floor-view85.js?v=campus-334&rev=465';
+import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=465';
 import {createDormRoom} from './dorm-room70.js?v=campus-299&rev=463';
-import {createPlaygroundRoom} from './playground-room70.js?v=campus-334&rev=464';
+import {createPlaygroundRoom} from './playground-room70.js?v=campus-334&rev=465';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=424';
-import {createHotpotRoom} from './hotpot-room70.js?v=campus-334&rev=464';
+import {createHotpotRoom} from './hotpot-room70.js?v=campus-334&rev=465';
 import {placeFurniture67,hasComputer67,MONITOR67} from './furniture-assets67.js?v=campus-99';
 import * as T from './vendor/three.module.js';
-import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-334&rev=464';
-import {buildLaptop55,buildComputerDrawer55,computerDrawerMaterials} from './computer-hardware55.js?v=campus-334&rev=464';
+import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-334&rev=465';
+import {buildLaptop55,buildComputerDrawer55,computerDrawerMaterials} from './computer-hardware55.js?v=campus-334&rev=465';
 import {createComputerChair} from './computer-chair273.js?v=campus-273&rev=330';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
-import {CLASSROOM,SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,OFFICE,LAB_LAPTOP,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-334&rev=464';
+import {CLASSROOM,SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,OFFICE,LAB_LAPTOP,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-334&rev=465';
 // Static baking puts the divider strips and writing surface in workstation
 // coordinates. Reuse those coordinates across all instances and seat layouts.
 function labBounce(material,desk,imported=false){
@@ -184,9 +184,9 @@ export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeS
   keyRow=Object.freeze(imported?{top:.894,reach:.562}:{top:.901,reach:.535});
   chairModel=createComputerChair();
   const desktopMat=mat('#a2bec7',{emissive:'#85a0a7',emissiveIntensity:.25});screenGeo=new T.PlaneGeometry(imported?MONITOR67.width:.586,imported?MONITOR67.height:.326);
-  for(const s of SEATS){
-   const station=new T.Group();station.name=`computer-station-${s.id}`;group.add(station);stations.set(s.id,station);const hardware=new T.Group();station.add(hardware);hardwareRoots.push(hardware);
-   const chair=chairModel.group.clone(true);chair.name=`computer-chair-${s.id}`;chairs.set(s.id,chair);group.add(chair);bakeStatic(chair);
+  for(let id=0;id<MAX_CAMPUS_SEATS;id++){
+   const station=new T.Group();station.name=`computer-station-${id}`;group.add(station);stations.set(id,station);const hardware=new T.Group();station.add(hardware);hardwareRoots.push(hardware);
+   const chair=chairModel.group.clone(true);chair.name=`computer-chair-${id}`;chairs.set(id,chair);group.add(chair);bakeStatic(chair);
    // Lab furniture replaces the ordinary yellow desktop, not a monitor pasted
    // over books. School desks keep their designed physical dimensions.
    rounded(top,[0,.83,0],[LAB_DIVIDER.width,.065,LAB_DIVIDER.depth],.018,null,hardware);box(trim,[0,.789,0],[1.18,.025,.77],null,hardware);
@@ -232,8 +232,8 @@ export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeS
    hardware.add(new T.Mesh(cableGeometry,wire));
    rounded(wire,[.314,.864,.346],[.043,.007,.025],.003,null,hardware);
    // The screen sits in front of the bezel; it remains individually raycastable.
-   const screen=new T.Mesh(screenGeo,desktopMat);screen.scale.setScalar(m.scale);screen.position.set(0,m.deskTop+m.scale*m.screenY,m.forward+m.scale*(imported?MONITOR67.z:-.048));screen.rotation.y=Math.PI;screen.userData.seatId=s.id;screen.userData.animated=true;station.add(screen);screens.set(s.id,screen);
-   drawers.set(s.id,buildComputerDrawer55({parent:station,box,rounded,mat,id:`computer-drawer-${s.id}`,bakeStatic,materials:drawerMaterials}));
+   const screen=new T.Mesh(screenGeo,desktopMat);screen.scale.setScalar(m.scale);screen.position.set(0,m.deskTop+m.scale*m.screenY,m.forward+m.scale*(imported?MONITOR67.z:-.048));screen.rotation.y=Math.PI;screen.userData.seatId=id;screen.userData.animated=true;station.add(screen);screens.set(id,screen);
+   drawers.set(id,buildComputerDrawer55({parent:station,box,rounded,mat,id:`computer-drawer-${id}`,bakeStatic,materials:drawerMaterials}));
    bakeStatic(hardware);
   }
   laptop=buildLaptop55({parent:group,box,rounded,mat,...LAB_LAPTOP,bakeStatic});
@@ -267,7 +267,11 @@ export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeS
    station.visible=active.has(id);
    if(station.visible&&screens.has(id))activeScreens.set(id,screens.get(id));
   }
-  for(const[id,chair]of chairs)chair.visible=active.has(id);for(const s of seats){const station=stations.get(s.id);if(!station)continue;const yaw=s.yaw||0,height=floorHeight(s.deskX,s.deskZ,currentMap);station.position.set(s.deskX,height,s.deskZ);station.rotation.y=yaw;const chair=chairs.get(s.id);chair.position.set(s.x,height,s.z);chair.rotation.y=yaw;chair.updateMatrix();}}
+  for(const[id,chair]of chairs)chair.visible=active.has(id);for(const s of seats){const station=stations.get(s.id);if(!station)continue;const yaw=s.yaw||0,height=floorHeight(s.deskX,s.deskZ,currentMap);const unit=s.unit??1;
+   station.position.set(s.deskX,height,s.deskZ);station.rotation.y=yaw;station.scale.set(unit,1,unit);
+   const chair=chairs.get(s.id);chair.position.set(s.x,height,s.z);chair.rotation.y=yaw;chair.scale.set(unit,1,unit);chair.updateMatrix();
+  }
+ }
  setSeats(seats);
  // A linear radial intensity profile modulates the existing shadowed
  // spotlight. One small lookup, shared by all views, no fullscreen pass.

@@ -1,4 +1,4 @@
-import {CampusRoom,RoomError,MAX_ROOM_PLAYERS} from './room-simulation.js?v=campus-337&rev=464';
+import {CampusRoom,RoomError,MAX_ROOM_PLAYERS} from './room-simulation.js?v=campus-337&rev=465';
 import {diffNetworkState} from './network-state65.js?v=campus-83';
 import {validCommand,validVoice} from './room-validation79.js?v=campus-83&rev=461';
 

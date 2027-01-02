@@ -1,10 +1,10 @@
-import {deskDrawerInset} from './drawer-hand-target58.js?v=campus-334&rev=464';
+import {deskDrawerInset} from './drawer-hand-target58.js?v=campus-334&rev=465';
 import {DAY_SUN_SCALE,DAY_STONE_SCALE} from './room-lighting58.js?v=campus-297&rev=463';
 import * as T from './vendor/three.module.js';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=424';
 import {SERVING_SOLIDS} from './upper-floors85.js?v=campus-296&rev=454';
 import {toiletPlanForSeats,TOILET_STALL_SIZE,stallPoint} from './toilet-layout70.js?v=campus-299&rev=452';
-import {CLASSROOM,CEILING_HEIGHT,CLASS_TURN,PODIUM,DAY_PODIUM,CORRIDOR,OFFICE,LAB_DIVIDER,teachingRoomHeight,hasWideCourtyard,hasLongHallWindow,floorTiles} from './classroom-layout.js?v=campus-334&rev=464';
+import {CLASSROOM,CEILING_HEIGHT,CLASS_TURN,PODIUM,DAY_PODIUM,CORRIDOR,OFFICE,LAB_DIVIDER,teachingRoomHeight,hasWideCourtyard,hasLongHallWindow,floorTiles} from './classroom-layout.js?v=campus-334&rev=465';
 // The three colour channels store window bounce near the floor, window bounce
 // at eye height, and light near the suspended tubes in each room. One bilinear
 // lookup covers the architecture on both desktop and touch devices.
@@ -58,6 +58,9 @@ function makeSeatShade(assets){
  // Resolve the actual foot contacts separately, only on layout changes.
  const w=256,h=320,detailScale=3,fw=w*detailScale,fh=h*detailScale;
  const feet={value:null};
+ // Project local furniture measurements to the floor grid exactly
+ // once, including contact centres. Elevations stay in metres.
+ let unit=1;
  let contactsActive=false;
  // Pack two lobes in one filtered fetch. Red is the rubber touching
  // the floor. Green is the angular extent of the lower tube seen against
@@ -65,6 +68,7 @@ function makeSeatShade(assets){
  // shadow, independent of the much longer real-time sun silhouette.
  const dx=(CLASSROOM.maxX-CLASSROOM.minX)/fw,dz=(CLASSROOM.maxZ-CLASSROOM.minZ)/fh;
  function stamp(x,z,radius,topX,topZ,height,levels,level){
+  radius*=unit;height*=unit;
   const pixels=feet.value.image.data;
   // The lower tubing screens a wide side window. Its soft trace
   // runs across the aisle, close to the bearing of the direct sun.
@@ -100,6 +104,7 @@ function makeSeatShade(assets){
  const cell=(x,z)=>Math.max(0,Math.min(w-1,Math.floor((x-CLASSROOM.minX)/pixelX)))+
     w*Math.max(0,Math.min(h-1,Math.floor((z-CLASSROOM.minZ)/pixelZ)));
  function footprint(x,z,yaw,sx,sz,strength,softEdge=0){
+  sx*=unit;sz*=unit;softEdge*=unit;
   const radius=2*Math.max(sx,sz)+softEdge,c=Math.cos(yaw),s=Math.sin(yaw);
   const col0=Math.max(0,Math.floor((x-radius-CLASSROOM.minX)/pixelX)),col1=Math.min(w,Math.ceil((x+radius-CLASSROOM.minX)/pixelX));
   const row0=Math.max(0,Math.floor((z-radius-CLASSROOM.minZ)/pixelZ)),row1=Math.min(h,Math.ceil((z+radius-CLASSROOM.minZ)/pixelZ));
@@ -118,6 +123,7 @@ function makeSeatShade(assets){
  // Integrate over its four edges once per layout. No flat centre or hard
  // rectangular outline, even where several desks meet at a corner.
  function panel(x,z,yaw,a,b,height,depth,levels,level){
+  a*=unit;b*=unit;height*=unit;
   const c=Math.cos(yaw),s=Math.sin(yaw),h2=height*height;
   function edge(d,lo,hi){
    const inv=1/Math.sqrt(h2+d*d);
@@ -145,6 +151,7 @@ function makeSeatShade(assets){
   }
  }
  function setSeats(seats){
+  unit=seats[0]?.unit??1;
   data.fill(0);
   const map=seats[0]?.map,flat=flatDesks.has(map);
   const stepped=map==='tiered',lab=map==='computer',sharedTables=map==='hotpot';
@@ -221,7 +228,7 @@ function makeSeatShade(assets){
    for(const s of dining.screens)footprint(s.x,s.z,s.yaw,s.width*.5,s.depth*.5,.79,.29);
   }
   for(const seat of seats){
-   const yaw=seat.yaw||0,ca=Math.cos(yaw),sa=Math.sin(yaw);
+   const yaw=seat.yaw||0,ca=Math.cos(yaw)*unit,sa=Math.sin(yaw)*unit;
    if(lab){
     // The lab stations are supported by two continuous end panels,
     // each inset over a runner. There are no school desk feet here.
@@ -248,7 +255,7 @@ function makeSeatShade(assets){
      // One top and one rolled steel tray. Only the elevations and the rail
      // inset differ between the flat floor and the three stepped plans.
      const tray=deskDrawerInset(seat)-.0295;
-     const dx=day?.065:0,dz=day?-.009:0;
+     const dx=day?.065*unit:0,dz=day?-.009*unit:0;
      panel(seat.deskX+dx,seat.deskZ+dz,yaw,.589,.403,.795,.411,levels,level);
      panel(seat.deskX+sa*tray+.65*dx,seat.deskZ+ca*tray+.65*dz,yaw,.492,.308,day?.483:.532,day?.383:.377,levels,level);
      if(map==='cleanup')panel(seat.deskX+.265*sa,seat.deskZ+.265*ca,yaw,.242,.219,1.074,.222);
@@ -260,7 +267,7 @@ function makeSeatShade(assets){
    }
    // During cleanup the chair rests upside down on the desk.
    if(!seat.standing&&map!=='cleanup'){
-    if(detail)panel(seat.x+(day?.074:0),seat.z-(day?.010:0),yaw,.249,.224,.417,day?.59:.542,levels,level);
+    if(detail)panel(seat.x+(day?.074*unit:0),seat.z-(day?.010*unit:0),yaw,.249,.224,.417,day?.59:.542,levels,level);
     else footprint(seat.x,seat.z,yaw,.42,.40,.55);
     // The tubular chair is slightly deeper behind the seat centre.
     supports.push([seat.x,seat.z,.225,detail||flat?[-.277,.224]:[-.25,.25]]);
@@ -699,7 +706,7 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[],
  legShade.name='under-desk-irradiance';
  legShade.magFilter=legShade.minFilter=T.LinearFilter;assets.add(legShade);
  function updateFurniture(seats){
-  largeLanding.value=seats[0]?.mapScale>1;
+  largeLanding.value=seats[0]?.map==='classroom'&&seats[0]?.mapScale>1;
   seatShade.setSeats(seats);
   const map=seats[0]?.map;
   lower.fill(0);

@@ -109,11 +109,11 @@ export function createFluorescentLighting(campusRooms,assets){
  function setClassroomDesks(seats){
   const plan=plans.campus,room=plan.rooms[2];
   if(!room)return;
-  const key=seats.map(s=>[s.deskX,s.deskZ,s.yaw||0,s.deskTop].join(',')).join('|');
+  const key=seats.map(s=>[s.deskX,s.deskZ,s.yaw||0,s.deskTop,s.unit].join(',')).join('|');
   if(key===deskLayout)return;
   deskLayout=key;
   const desks=seats.map(s=>({
-   x:s.deskX,z:s.deskZ,yaw:s.yaw||0,width:1.198,depth:.846,top:s.deskTop??.875
+   x:s.deskX,z:s.deskZ,yaw:s.yaw||0,width:1.198*(s.unit??1),depth:.846*(s.unit??1),top:s.deskTop??.875
   }));
   const deskHeight=Math.max(0,...desks.map(d=>d.top));
   plan.rooms[2]={...room,deskHeight,desks};

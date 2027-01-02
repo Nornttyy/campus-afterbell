@@ -1,7 +1,8 @@
-import {STANDARD_MAX} from './room-size464.js?v=campus-464&rev=464';
+import {largeStudyPlan,studySeats,deskUnit} from './study-plan465.js?v=campus-465&rev=465';
+import {STANDARD_MAX,LARGE_MAP_SCALE} from './room-size464.js?v=campus-464&rev=464';
 import {EXAM_HALL_SOLIDS,EXAM_PORTALS} from './exam-hall449.js?v=campus-449&rev=461';
 import {SMALL_SCALE} from './supply-list439.js?v=campus-439&rev=454';
-import {broomHooks,cleaningBins,cautionSigns} from './cleanup215.js?v=campus-337&rev=464';
+import {broomHooks,cleaningBins,cautionSigns} from './cleanup215.js?v=campus-337&rev=465';
 import {POOL_HALL,POOL_SEATS,POOL_BOARD,POOL_POSTS,POOL_WALLS,POOL_FIXTURES,poolFloor} from './pool-layout.js?v=campus-117&rev=180';
 import {BUS,BUS_ALL_SEATS,BUS_RESTROOM,coachDoorSolids,coachDoorVolumes,busDoorState,BUS_POSTS,BUS_WALLS,BUS_FURNITURE,BUS_DECK_SLABS,onBus,onBusStair,busPropDeck,busSight,busBlocked,busWalkPadding,busFootprint,busFloorHeight,busRoute,busArrivalClear,moveOnBus} from './bus-layout86.js?v=campus-299&rev=464';
 import {SERVING_SOLIDS,CAFETERIA_SEATS} from './upper-floors85.js?v=campus-296&rev=454';
@@ -10,7 +11,7 @@ import {hotpotLayout,diningPlanForSeats} from './hotpot-layout70.js?v=campus-298
 import {toiletPlan,toiletPlanForSeats,toiletDynamicSolids,stallPoint} from './toilet-layout70.js?v=campus-299&rev=452';
 import {BED_REST,DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_BOUNDS,DORM_ROOMS,DORM_ROOM_RECTS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,dormDoorSolids,DORM_BOARD,DORM_LOCKER,DORM_POSTS,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-299&rev=461';
 import {playgroundForPlayers,PLAYGROUND_SEATS,PLAYGROUND_LAYOUT,PLAYGROUND_SOLIDS,PLAYGROUND_BOARD,PLAYGROUND_POSTS,playgroundFloorHeight,playgroundWalkable} from './playground-layout70.js?v=campus-299&rev=464';
-import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSegments,schoolDoorSnapshot,SCHOOL_DOOR_IDS} from './school-door-motion65.js?v=campus-92&rev=464';
+import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSegments,schoolDoorSnapshot,SCHOOL_DOOR_IDS} from './school-door-motion65.js?v=campus-92&rev=465';
 import {CRAWL_TUNING,fitsCrawlHeight} from './crawl-profile.js?v=campus-83&rev=424';
 // Elevator operation is enabled; boarding and per-round limits are authoritative.
 export const ELEVATOR_ENABLED=true;
@@ -92,16 +93,19 @@ export function lectureRisers(tiles){
 // Keep the old stepped surface available for saved pre-expansion seats.
 // Each round carries its own plan, including two rooms on the same host.
 const lectureKeys=Object.freeze({quads:'islands',pairs:'banks',single:'wings'});
-function makeLectureFloor(key){
+function makeLectureFloor(key,scale=1){
+ const expanded=scale>1;
+ const pattern=Object.keys(lectureKeys).find(k=>lectureKeys[k]===key);
  const layers=[],raw=[],rise=.105;
  const {minX,maxX,maxZ}=CLASSROOM;
  function layer(x1,x2,z1,z2,n){
   layers.push([x1,x2,z1,z2,n].map(a=>Math.round(a*1000)/1000));
  }
+ let bankRow=0,bankColumn=0;
  function bank(x,z,n,angle=0,backward=false){
   for(let i=0;i<n;i++){
-   const along=(i-(n-1)*.5)*(angle?1.37:1.26);
-   raw.push({deskX:x+Math.cos(angle)*along,deskZ:z-Math.sin(angle)*along,yaw:(backward?0:Math.PI)+angle});
+   const along=(i-(n-1)*.5)*(expanded?1.208/scale:angle?1.37:1.26);
+   raw.push({row:bankRow,col:bankColumn++,deskX:x+Math.cos(angle)*along,deskZ:z-Math.sin(angle)*along,yaw:(backward?0:Math.PI)+angle});
   }
  }
  // Each new level also stops short of the corridor wall. This turns the
@@ -136,14 +140,28 @@ function makeLectureFloor(key){
   // Singles on both outside aisles, paired desks in the middle.
   for(const [row,z] of [-5.1,-2.30,.50,3.30,6.10].entries()){
    if(row)flight(z-1.04,(row-1)*3,3,.18);
-   for(const x of [-5.10,4.94])bank(x,z,1);
-   for(const x of [-1.91,1.75])bank(x,z,2);
+   if(expanded){
+    // A pair on the door side, three across the middle, and the
+    // window pair. Each stair stays clear on every landing (02:42–02:46).
+    bankRow=row;bankColumn=0;
+    // BV1m32vzyEhM 02:44. The near opening is a little under one
+    // desktop across. The next opening is a little wider. Measure
+    // the passage edge to edge, accounting for the extra middle desk.
+    const gap=row===0?1.08:1.34;
+    const offset=(1.20+1.5*1.208+gap)/scale;
+    const line=row===1?z-.18:z;
+    bank(-.08+offset,line,2);bank(-.08,line,3);bank(-.08-offset,line,2);
+   }else{
+    for(const x of [-5.10,4.94])bank(x,z,1);
+    for(const x of [-1.91,1.75])bank(x,z,2);
+   }
   }
  }else if(key==='wings'){
   for(const [row,z] of [-4.5,-.90,2.70,6.30].entries()){
    if(row)flight(z-1.4,(row-1)*4,4,.16,true);
-   bank(-.08,z,row<2?3:4);
-   for(const side of [-1,1])bank(-.08+side*4.19,z-.51,2,side*.17);
+   bankRow=row;bankColumn=0;
+   bank(-.08,z,expanded||row<2?3:4);
+   for(const side of [-1,1])bank(-.08+side*(expanded?4.02:4.19),z-.51,expanded?3:2,side*.17);
   }
  }else{
   // Recessed first row, short independent side steps, then an elevated
@@ -162,13 +180,13 @@ function makeLectureFloor(key){
   }
   for(const [i,x] of xs.entries()){
    for(const [j,z] of [-4.03,.07,5.49].entries()){
-    const count=[[2,4,2],[4,4,4],[2,4,4]][j][i];
+    bankRow=i*3+j;bankColumn=0;
+    const count=expanded?4:[[2,4,2],[4,4,4],[2,4,4]][j][i];
     const level=[[0,0,3],[3,0,4],[9,6,6]][j][i];
-    // The window-side pupil needs a path around the occupied aisle chair.
-    // Extend the landing and its treads together, leaving a level strip
-    // behind the chair backs without changing any of the riser heights.
-    if(level) island(x,z,level,count===4?2.30:(j===2?1.48:1.29),j===2?6:0);
-    if(count===4){bank(x,z-.444,2,0,true);bank(x,z+.444,2);}
+    // Extend both short landings and their side treads together. Keep
+    // a flat path behind the occupied seats at the back and front.
+    if(level) island(x,z,level,expanded?1.98:count===4?2.30:(j===2?1.48:1.29),j===2?6:0);
+    if(count===4){const h=expanded?.428/scale:.444;bank(x,z-h,2,0,true);bank(x,z+h,2);}
     else bank(x,z-.34,2);
    }
   }
@@ -192,8 +210,8 @@ function makeLectureFloor(key){
   }
   last=pending;
  }
- const seats=raw.map(({deskX,deskZ,yaw},id)=>Object.freeze({deskX,deskZ,yaw,id,x:deskX-.78*Math.sin(yaw),z:deskZ-.78*Math.cos(yaw),
-  row:Math.floor(id/6),col:id%6,pattern:Object.keys(lectureKeys).find(k=>lectureKeys[k]===key),map:'tiered',tierPlan:key}));
+ const seats=expanded?studySeats(raw,'tiered',pattern,scale,.78,{tierPlan:key==='islands'?'islands-wide':key}):raw.map(({deskX,deskZ,yaw},id)=>Object.freeze({deskX,deskZ,yaw,id,x:deskX-.78*Math.sin(yaw),z:deskZ-.78*Math.cos(yaw),
+  row:Math.floor(id/6),col:id%6,pattern,map:'tiered',tierPlan:key}));
  // More than one riser is a wall, even when the adjacent walk grid
  // happens to put a node on each side. Keep these out of sight occlusion.
  const surface=Object.freeze(tiles.map(Object.freeze));
@@ -202,10 +220,12 @@ function makeLectureFloor(key){
  return Object.freeze({seats:Object.freeze(seats),tiles:surface,edges:Object.freeze(edges)});
 }
 const lectureFloors=new Map();
-function lecturePlan(key){
+function lecturePlan(key,scale=1){
+ if(key==='islands-wide')return lecturePlan('islands',LARGE_MAP_SCALE);
  if(!Object.values(lectureKeys).includes(key))return null;
- if(!lectureFloors.has(key))lectureFloors.set(key,makeLectureFloor(key));
- return lectureFloors.get(key);
+ const cacheKey=scale>1?key+'@'+scale:key;
+ if(!lectureFloors.has(cacheKey))lectureFloors.set(cacheKey,makeLectureFloor(key,scale));
+ return lectureFloors.get(cacheKey);
 }
 function tierFor(context){return lecturePlan(context?.tierPlan??context?.seats?.[0]?.tierPlan??context?.[0]?.tierPlan);}
 
@@ -301,7 +321,7 @@ const chairReach=(map,pattern)=>map==='classroom'&&(pattern==='facing-aisle'||pa
 // Use the position from the actual round, including seats received
 // over the network. Never infer a different chair from a local seed.
 export function deskReach(seat){
- const reach=seat?.map==='classroom'?Math.hypot(seat.x-seat.deskX,seat.z-seat.deskZ):.78;
+ const reach=(seat?.map==='classroom'||seat?.unit)?Math.hypot(seat.x-seat.deskX,seat.z-seat.deskZ)/deskUnit(seat):.78;
  return Number.isFinite(reach)&&reach>0?reach:.78;
 }
 
@@ -311,7 +331,7 @@ export function createSeatLayout(seed=73,arrangement=null,map='classroom',mapSca
  if(map==='pool')return POOL_SEATS;
  if(map==='bus')return BUS_ALL_SEATS;
  if(mapKind(map)==='cafeteria')return CAFETERIA_SEATS;
- if(mapKind(map)==='exam')return examSeats(seed,turnedClass(map));
+ if(mapKind(map)==='exam'&&!(mapScale>1))return examSeats(seed,turnedClass(map));
  if(mapKind(map)==='hotpot')return hotpotLayout(seed,turnedClass(map)).seats;
  if(mapKind(map)==='toilet')return toiletPlan(seed).seats;
  if(mapKind(map)==='dorm')return DORM_SEATS;
@@ -321,7 +341,11 @@ export function createSeatLayout(seed=73,arrangement=null,map='classroom',mapSca
  const index=Number(seed)>>>0;
  const explicit=patterns.includes(arrangement)||LAYOUT_PATTERNS.includes(arrangement);
  const pattern=kind!=='cleanup'&&explicit?arrangement:patterns[index%patterns.length];
- if(map==='tiered'&&Object.hasOwn(lectureKeys,pattern))return lecturePlan(lectureKeys[pattern]).seats;
+ if(map==='tiered'&&Object.hasOwn(lectureKeys,pattern))return lecturePlan(lectureKeys[pattern],mapScale).seats;
+ if(mapScale>1&&isStudyRoom(kind)){
+  const seats=largeStudyPlan(kind,pattern,index,mapScale,CLASS_TURN.x/2,LAB_DIVIDER);
+  if(seats)return seats;
+ }
  const random=layoutRandom(seed),raw=[];
  // A paired desktop is 1.20m across. Centre pairs as a unit so a lateral
  // correction to an outer bank cannot pull adjoining edges apart.
@@ -359,16 +383,6 @@ export function createSeatLayout(seed=73,arrangement=null,map='classroom',mapSca
  }else if(pattern==='cleanup-aisle'){
   // 11F, board 01 at 01:30: two walkways between three double banks.
   for(const z of [-7,-4.35,-1.70,.95,3.60])for(const x of [midX-4.05,midX,midX+4.05])pair(x,z);
- }else if(regularDay&&pattern==='cross-rows'){
-  // Four files separated by two walkways and a centre aisle. The desks
-  // within each pair touch along their short edges. Both files on a
-  // given side face the centre, leaving the end doors out of the rows.
-  // As elsewhere these positions precede the rotation of the room.
-  for(const z of [-5.94,-2.59,.77,4.12]){
-   for(const bank of [4.28,-4.28,-1.08,1.08]){
-    for(const side of [1,-1])raw.push({deskX:midX+bank,deskZ:z+side*.604,yaw:-Math.sign(bank)*Math.PI/2});
-   }
-  }
  }else if(pattern==='facing-aisle'&&kind==='classroom'){
   // The rear wall has three islands facing along the length of the
   // room. The middle one is the end of the aisle. Keep its seat IDs
@@ -416,10 +430,10 @@ export function createSeatLayout(seed=73,arrangement=null,map='classroom',mapSca
   }
  }else if(pattern==='single'||pattern==='pairs'){
   const xs=pattern==='single'?[-5.90,-3.55,-1.20,1.20,3.55,5.90]:[-5.80,-4.52,-.64,.64,4.07,5.35];
-  const rowDepths=regularDay&&pattern==='pairs'?(large?[-6.13,-3.87,-2.15,-.46,2.65]:[-6.67,-4.02,-1.445,1.19,3.47]):regularDay?[-6.74,-3.93,-1.12,1.69,4.50]:
+  const rowDepths=regularDay&&pattern==='pairs'?[-6.67,-4.02,-1.445,1.19,3.47]:regularDay?[-6.74,-3.93,-1.12,1.69,4.50]:
    kind==='computer'?[-7.44,-4.49,-1.54,1.41,4.36]:
    kind==='night'?[-7.10,-4.22,-1.34,1.54,4.42]:[-7.10,-4.42,-1.74,.94,3.62];
-  const spacing=regularDay?(large?4.23:3.82):4.45,centreLead=[0,.12,.46,1.14,1.29];
+  const spacing=regularDay?3.82:4.45,centreLead=[0,.12,.46,1.14,1.29];
   for(const [row,z] of rowDepths.entries()){
    if(standard&&pattern==='pairs'){
     // Joined desks in the double rows, two separate desks opposite
@@ -432,8 +446,8 @@ export function createSeatLayout(seed=73,arrangement=null,map='classroom',mapSca
      const split=front&&bank===0;
      // Keep the split desks on the centre bank's axis. The
      // teacher can walk between them from the lectern.
-     const offset=regularDay&&bank===0 ? (large?-.27:-.54) : 0;
-     pair(midX+bank*(front?(large?4.29:4.11):spacing)+offset,bank===0?z+lead:z,0,split ? (large?1.14:.96) : .604);
+     const offset=regularDay&&bank===0 ? -.54 : 0;
+     pair(midX+bank*(front?4.11:spacing)+offset,bank===0?z+lead:z,0,split ? .96 : .604);
     }
    }
    else if(kind==='computer'&&pattern==='pairs'){
@@ -495,7 +509,7 @@ export function createSeatLayout(seed=73,arrangement=null,map='classroom',mapSca
   const shift=Math.max(0,...raw.map(s=>s.deskX-lip));
   if(shift>0)for(const desk of raw)desk.deskX-=shift;
  }
- const reach=chairReach(kind,pattern),columns=pattern==='cross-rows'?8:6;
+ const reach=chairReach(kind,pattern),columns=6;
  const seats=raw.map((s,id)=>Object.freeze({...s,...(kind==='cleanup'?{standing:true,hideBook:true,hidePen:true}:{}),
   ...(large&&id===0?{mapScale}:{}),id,row:Math.floor(id/columns),col:id%columns,x:s.deskX-Math.sin(s.yaw)*reach,z:s.deskZ-Math.cos(s.yaw)*reach,pattern,map:kind}));
  return Object.freeze(seats);
@@ -915,8 +929,8 @@ function labDividers(seats){
  if(mapKind(seats[0]?.map)!=='computer')return [];
  const d=LAB_DIVIDER;
  return seats.flatMap(s=>{
-  const yaw=s.yaw||0;
-  const panel=(x,z,width,depth,key)=>({...orientedVolume(s.deskX+Math.cos(yaw)*x+Math.sin(yaw)*z,s.deskZ-Math.sin(yaw)*x+Math.cos(yaw)*z,yaw,width,depth,d.bottom,d.top),id:'lab-divider-'+s.id+'-'+key});
+  const yaw=s.yaw||0,k=deskUnit(s);
+  const panel=(x,z,width,depth,key)=>({...orientedVolume(s.deskX+Math.cos(yaw)*x*k+Math.sin(yaw)*z*k,s.deskZ-Math.sin(yaw)*x*k+Math.cos(yaw)*z*k,yaw,width*k,depth*k,d.bottom,d.top),id:'lab-divider-'+s.id+'-'+key});
   const ends=[-1,1].map(side=>panel(side*d.side,0,d.thickness,d.depth,side));
   return [...ends,panel(0,(d.depth-d.thickness)/2,2*d.side-d.thickness,d.thickness,'rear'),
    ...ends.map(end=>({...end,id:end.id+'-base',minY:.035,maxY:.815}))];
@@ -926,11 +940,11 @@ export function deskSolids(seats=SEATS){
  if(seats[0]?.map==='bus')return [];
  if(['hotpot','toilet','dorm','playground','pool'].includes(mapKind(seats[0]?.map)))return [];
  return seats.map(s=>{
-  const lab=mapKind(s.map)==='computer';
-  return {...orientedVolume(s.deskX,s.deskZ,s.yaw,lab?LAB_DIVIDER.width:1.20,lab?LAB_DIVIDER.depth:.85,0,.875),crawlUnder:true,crawlClearance:CRAWL_TUNING.clearance};
+  const lab=mapKind(s.map)==='computer',k=deskUnit(s);
+  return {...orientedVolume(s.deskX,s.deskZ,s.yaw,(lab?LAB_DIVIDER.width:1.20)*k,(lab?LAB_DIVIDER.depth:.85)*k,0,.875),crawlUnder:true,crawlClearance:CRAWL_TUNING.clearance};
  });
 }
-export function chairBackSolids(seats=SEATS){if(seats[0]?.map==='bus')return [];const noChairs=['cleanup','toilet','dorm','playground','pool'].includes(mapKind(seats[0]?.map));return [...(noChairs?[]:seats.map(s=>orientedVolume(s.x-Math.sin(s.yaw||0)*.325,s.z-Math.cos(s.yaw||0)*.325,s.yaw,.562,.114,.42,.99))),...OFFICE_CHAIRS.map(c=>{const back=officeOffset(c,0,-.30);return orientedVolume(back.x,back.z,c.yaw,.70,.12,.45,1.13);})];}
+export function chairBackSolids(seats=SEATS){if(seats[0]?.map==='bus')return [];const noChairs=['cleanup','toilet','dorm','playground','pool'].includes(mapKind(seats[0]?.map));return [...(noChairs?[]:seats.map(s=>{const k=deskUnit(s);return orientedVolume(s.x-Math.sin(s.yaw||0)*.325*k,s.z-Math.cos(s.yaw||0)*.325*k,s.yaw,.562*k,.114*k,.42,.99);})),...OFFICE_CHAIRS.map(c=>{const back=officeOffset(c,0,-.30);return orientedVolume(back.x,back.z,c.yaw,.70,.12,.45,1.13);})];}
 export const DESKS=Object.freeze(deskSolids());
 export function createLayoutContext(seats=SEATS,doorState={}){
  const map=doorState.map||seats[0]?.map||'classroom',context={map,seats,mapScale:doorState.mapScale??seats[0]?.mapScale??1,tierPlan:seats[0]?.tierPlan,boardShelves:boardShelves(map),wallFittings:wallFittings(map),postVolumes:postVolumes(map,seats,doorState.posts),desks:deskSolids(seats),chairBacks:chairBackSolids(seats),furnitureVolumes:specialFurnitureVolumes(map,seats),furnitureWalkSolids:specialWalkSolids(map,seats),routeGrids:new Map(),officeLocked:undefined,rearDoorClosed:undefined,elevatorClosed:undefined};updateLayoutDoors(context,doorState);updateSpecialFurnitureCollisions(context,doorState);return context;
@@ -1192,8 +1206,10 @@ export function nearestStandingSpot(pos,context=defaultLayout,metres=.18){
 const studyRooms=new Set(['classroom','night','computer','tiered','exam','cleanup']);
 export function isStudyRoom(map){return studyRooms.has(mapKind(map));}
 function studyChairs(ctx){
- return ctx.studyChairs??=ctx.seats.filter(s=>!s.standing).map(s=>
-  orientedVolume(s.x-.06*Math.sin(s.yaw),s.z-.06*Math.cos(s.yaw),s.yaw,.58,.67,0,1));
+ return ctx.studyChairs??=ctx.seats.filter(s=>!s.standing).map(s=>{
+  const k=deskUnit(s);
+  return orientedVolume(s.x-.06*k*Math.sin(s.yaw),s.z-.06*k*Math.cos(s.yaw),s.yaw,.58*k,.67*k,0,1);
+ });
 }
 export function studyStops(ctx){
  if(!isStudyRoom(ctx.map)||!ctx.desks.length)return [];

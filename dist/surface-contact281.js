@@ -1,5 +1,5 @@
 import {InstancedBufferAttribute,InstancedMesh,Matrix4,PlaneGeometry,ShaderMaterial,Vector3,DynamicDrawUsage,MathUtils} from './vendor/three.module.js';
-import {TEXTBOOK} from './study-book58.js?v=campus-281&rev=412';
+import {TEXTBOOK} from './study-book58.js?v=campus-281&rev=465';
 
 // The offscreen colour buffer uses alpha below .94 for interior glass.
 // Reserve a narrow band above it for opaque skin with its own local contact
@@ -93,15 +93,15 @@ export function createSurfaceContacts(seats,posts=0){
  }
  function desk(book,pen,penYaw=book.rotation.y){
   const yaw=book.rotation.y,s=Math.sin(yaw),c=Math.cos(yaw);
-  const top=(book.userData.floorY||0)+.876;
+  const top=(book.userData.floorY||0)+.876,unit=book.userData.unit??1;
   if(book.visible){
    const reach=.5*TEXTBOOK.leafHeight*Math.sin(book.rotation.x);
-   const z=reach+.003;
-   add(book.position.x+s*z,top,book.position.z+c*z,yaw,TEXTBOOK.leafWidth+.076,reach+.056,.57,.95);
+   const z=(reach+.003)*unit;
+   add(book.position.x+s*z,top,book.position.z+c*z,yaw,(TEXTBOOK.leafWidth+.076)*unit,(reach+.056)*unit,.57,.95);
   }
   if(pen?.visible){
    pen.getWorldPosition(foot);
-   add(foot.x,top,foot.z,penYaw,.119,.024,.47,.28);
+   add(foot.x,top,foot.z,penYaw,.119*unit,.024*unit,.47,.28);
   }
  }
  function post({x,y,z}){

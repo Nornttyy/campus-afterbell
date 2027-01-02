@@ -1,6 +1,6 @@
 import {SCHOOL_PEN} from './pen-motion.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
-import {TEXTBOOK,writingPageY} from './study-book58.js?v=campus-281&rev=412';
+import {TEXTBOOK,writingPageY} from './study-book58.js?v=campus-281&rev=465';
 
 // One receiver batch for the class. Derive contact from the posed fingers and
 // elbow each frame so shadows follow the paper even on devices without shadow maps.
@@ -71,12 +71,14 @@ export function createDeskHandShadows(limit){
   if(firstPerson)viewer=i;
   const flat=!firstPerson&&book?.visible&&Math.abs(book.rotation.x-Math.PI/2)<.001;
   const reach=flat?(book.position.z-seat.deskZ)*c+(book.position.x-seat.deskX)*s:0;
-  page.setXY(i,reach,flat?1:0);
+  const unit=seat.unit??1;
+  page.setXY(i,reach/unit,flat?1:0);
+  basis.scale.set(unit,1,unit);
   basis.position.set(seat.deskX,top+.0008,seat.deskZ);basis.rotation.y=yaw;basis.updateMatrix();mesh.setMatrixAt(i,basis.matrix);
   joints.forEach((joint,k)=>{
    actor.bones[joint].getWorldPosition(point);
    const x=point.x-seat.deskX,z=point.z-seat.deskZ;
-   point.set(x*c-z*s,point.y-top,x*s+z*c);
+   point.set((x*c-z*s)/unit,point.y-top,(x*s+z*c)/unit);
    // Interpolate only for peers, whose second sample is the forearm.
    if(k%2===1)point.lerp(tip.fromBufferAttribute(attributes[k-1],i),.62);
    attributes[k].setXYZ(i,point.x,point.y,point.z);

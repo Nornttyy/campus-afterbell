@@ -2,12 +2,12 @@ import {streamedMap} from './streamed-map456.js?v=campus-456&rev=456';
 import {hallPrintTexture,hallPrintUV} from './hall-signs448.js?v=campus-448&rev=450';
 import {printAnswer} from './answer-card439.js?v=campus-439&rev=454';
 import {isSupply} from './supply-list439.js?v=campus-439&rev=454';
-import {createPageContact} from './desk-hand-shadows108.js?v=campus-285&rev=412';
-import {DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-334&rev=464';
+import {createPageContact} from './desk-hand-shadows108.js?v=campus-285&rev=465';
+import {DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-334&rev=465';
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
-import {createDeskItem} from './game-actors.js?v=campus-334&rev=464';
-import {CORRIDOR,CLASSROOM,CLASS_TURN,turnedClass} from './classroom-layout.js?v=campus-334&rev=464';
+import {createDeskItem} from './game-actors.js?v=campus-334&rev=465';
+import {CORRIDOR,CLASSROOM,CLASS_TURN,turnedClass,MAX_CAMPUS_SEATS} from './classroom-layout.js?v=campus-334&rev=465';
 import {restDeskItem} from './prop-assets.js?v=campus-83';
 import {SERVING_BELTS,SERVING_LAP,MEAL_COUNT,mealPortion,mealInReach,EXAM_QUESTIONS,EXAM_CARD_SLOTS} from './upper-floors85.js?v=campus-296&rev=454';
 
@@ -226,7 +226,7 @@ export function createUpperFloorView({hallPrints,daylight,scene,box,mat,texture,
   examContact=createPageContact(liveSheet);
   paperPrint.set('blank',clean);
   const cardBack=surfaceDetail(mat('#faf2da',{side:T.DoubleSide,roughness:.94}),'paper');
-  for(let id=0;id<32;id++){
+  for(let id=0;id<MAX_CAMPUS_SEATS;id++){
    const desk=new T.Group();group.add(desk);desk.name='exam-writing-place-'+id;
    const sheet=surface(desk,plane,clean,0,paperY,-.035,true);sheet.name='exam-paper-'+id;
    const back=surface(desk,card,cardBack,.14,.977,-.52);back.rotation.set(-.41,Math.PI,0,'YXZ');back.visible=false;
@@ -240,7 +240,7 @@ export function createUpperFloorView({hallPrints,daylight,scene,box,mat,texture,
   seats=next;
   if(mode!=='exam')return;
   for(const {desk} of paperSeats.values())desk.visible=false;
-  for(const s of seats){const place=paperSeats.get(s.id);if(!place)continue;place.desk.visible=true;place.desk.position.set(s.deskX,0,s.deskZ);place.desk.rotation.y=s.yaw||0;}
+  for(const s of seats){const place=paperSeats.get(s.id);if(!place)continue;place.desk.visible=true;place.desk.position.set(s.deskX,0,s.deskZ);place.desk.scale.set(s.unit??1,1,s.unit??1);place.desk.rotation.y=s.yaw||0;}
  }
  function setMap(map){
   if(held)held.visible=false;
@@ -312,7 +312,7 @@ export function createUpperFloorView({hallPrints,daylight,scene,box,mat,texture,
    // Lock this pose until the slip is returned, so free look stays independent.
    const yaw=(p.yaw??seat.yaw??0)-(seat.yaw||0);
    const turn=T.MathUtils.clamp(Math.atan2(Math.sin(yaw),Math.cos(yaw)),-1.05,1.05);
-   const depth=Number.isFinite(seat.x)?Math.hypot(seat.deskX-seat.x,seat.deskZ-seat.z):.78;
+   const depth=Number.isFinite(seat.x)?Math.hypot(seat.deskX-seat.x,seat.deskZ-seat.z)/(seat.unit??1):.78;
    slipPose.position.set(.048*Math.cos(turn)+.173*Math.sin(turn),.964,-depth+.173*Math.cos(turn)-.048*Math.sin(turn));
    slipPose.rotation.set(-1.22,Math.PI+turn,.035,'YXZ');slipPose.updateMatrix();
    held.material=cardMaterial(exam.card);activeCard=exam.card;
@@ -376,8 +376,9 @@ export function createUpperFloorView({hallPrints,daylight,scene,box,mat,texture,
    (answerBaseline-answerSize*.4+6*Math.sin(stroke*2.5))/printHeight;
   const y=paperY+sheetRelief(2*u-1,2*v-1);
   const x=-(u-.5)*paperWidth,z=(v-.5)*paperDepth-.035,a=seat.yaw||0;
-  const dx=seat.deskX+Math.cos(a)*x+Math.sin(a)*z-p.x;
-  const dz=seat.deskZ-Math.sin(a)*x+Math.cos(a)*z-p.z;
+  const k=seat.unit??1;
+  const dx=(seat.deskX-p.x)/k+Math.cos(a)*x+Math.sin(a)*z;
+  const dz=(seat.deskZ-p.z)/k-Math.sin(a)*x+Math.cos(a)*z;
   return {x:-Math.cos(a)*dx+Math.sin(a)*dz,y,z:-Math.sin(a)*dx-Math.cos(a)*dz};
  }
  function targets(s){

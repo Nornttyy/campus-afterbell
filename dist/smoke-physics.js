@@ -1,5 +1,5 @@
 import {BUS_DECK_SLABS,coachDoorVolumes,busDoorState} from './bus-layout86.js?v=campus-299&rev=464';
-import {mapBounds,DESKS,enclosureVolumes,lecternForMap,officeSolidsForMap,floorTiles,floorHeight,actorEyePosition,mapKind} from './classroom-layout.js?v=campus-334&rev=464';
+import {mapBounds,DESKS,enclosureVolumes,lecternForMap,officeSolidsForMap,floorTiles,floorHeight,actorEyePosition,mapKind} from './classroom-layout.js?v=campus-334&rev=465';
 const R=.075,GRAVITY=9.8;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const colliderCache=new Map();

@@ -15,7 +15,14 @@ export const bookAngle=raised=>T.MathUtils.lerp(Math.PI/2,TEXTBOOK.readingTilt,T
 // A reader props the book farther across the desk than a writer lays it flat.
 export function setDeskBookReach(book,raised){
  const shift=raised?0:TEXTBOOK.flatSeatDistance-TEXTBOOK.seatDistance;
- const delta=shift-(book.userData.studyReachOffset??0);
+ const unit=book.userData.unit??1;
+ const delta=(shift-(book.userData.studyReachOffset??0))*unit;
+ if(book.scale&&(unit!==1||book.scale.x!==1)){
+  // As the cover folds flat its long axis changes from vertical to
+  // horizontal. Keep the printing and standing height in metres.
+  const flat=Math.sin(book.rotation.x)**2;
+  book.scale.set(unit,1+(unit-1)*flat,unit+(1-unit)*flat);
+ }
  if(delta){
   book.position.x+=Math.sin(book.rotation.y)*delta;
   book.position.z+=Math.cos(book.rotation.y)*delta;
@@ -48,7 +55,7 @@ export function createStudyBook(group){
    // stays on the same desk when a seated pupil turns or changes posture.
    holder.quaternion.multiply(fold.setFromAxisAngle(xAxis,-currentAngle));
    const reachOffset=source.userData.studyReachOffset||0;
-   if(enabled&&reachOffset)holder.position.addScaledVector(up.set(0,0,1).applyQuaternion(holder.quaternion),-reachOffset);
+   if(enabled&&reachOffset)holder.position.addScaledVector(up.set(0,0,1).applyQuaternion(holder.quaternion),-reachOffset*(source.userData.unit??1));
    up.set(0,1,0).applyQuaternion(holder.quaternion);
    holder.position.addScaledVector(up,bookSpineHeight(angle)-bookSpineHeight(currentAngle));
    group.worldToLocal(holder.position);

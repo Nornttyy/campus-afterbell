@@ -107,10 +107,10 @@ export function removeLitter(round,item){
 const directions=[[1,0],[-1,0],[0,1],[0,-1]];
 const diagonals=directions.map(([x,z])=>[(x+z)*Math.SQRT1_2,(x-z)*Math.SQRT1_2]);
 const alternatives=[...directions,...diagonals];
-function refillSpot(round,site){
+function refillSpot(round,site,ignore=null){
  function free(point){
   for(const item of round.groundItems.values()){
-   if(Math.hypot(point.x-item.x,point.z-item.z)<.52)return false;
+   if(item!==ignore&&Math.hypot(point.x-item.x,point.z-item.z)<.52)return false;
   }
   return true;
  }
@@ -123,7 +123,7 @@ function refillSpot(round,site){
  }
  if(free(site)&&reachable(site))return site;
  const area=inside(office,site)?office:inside(HALL,site)?HALL:null;
- for(const radius of [.61,.96]){
+ for(const radius of (ignore?[.61,.96,1.28,1.61]:[.61,.96])){
   for(const [dx,dz] of alternatives){
    const point={x:site.x+radius*dx,z:site.z+radius*dz};
    if(area ? !inside(area,point) : point.x>=HALL.minX)continue;
@@ -131,6 +131,18 @@ function refillSpot(round,site){
    if(round.cleanup.sites.some(other=>other!==site&&Math.hypot(other.x-point.x,other.z-point.z)<.53))continue;
    if(reachable(point))return point;
   }
+ }
+}
+// At the bell, desks can move across an existing packet. Keep its ID,
+// wrapper and refill timer, and relocate its site once without rerolling.
+export function clearCleanupAisles(round){
+ for(const item of round.groundItems.values()){
+  const site=item.litterSite;
+  if(!site||site.x>=HALL.minX||!round._blocked(site.x,site.z,.22))continue;
+  const point=refillSpot(round,site,item);
+  if(!point)continue;
+  item.x=site.x=point.x;
+  item.z=site.z=point.z;
  }
 }
 export function restockLitter(round){
@@ -193,7 +205,7 @@ export function cleanupTarget(round,p,id,eye,segmentBox,withinPickupReach){
   if(p.broomHook==null)parts=rackParts;
  }else if(id.startsWith('clean-')){
   const seat=round.seats[index];if(!seat||p._drawnSlot!=null&&!id.startsWith('clean-close-'))return null;
-  const drawer=round.cleanup.drawers[index],d=id.startsWith('clean-stock-')?.60:drawer?.open?.8:.40;
+  const drawer=round.cleanup.drawers[index],d=(id.startsWith('clean-stock-')?.60:drawer?.open?.8:.40)*(seat.unit??1);
   if(id.startsWith('clean-stock-')&&(!drawer?.open||!drawer.stock))return null;
   point={x:seat.deskX-Math.sin(seat.yaw)*d,z:seat.deskZ-Math.cos(seat.yaw)*d,y:.71};
  }else return null;

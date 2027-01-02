@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ClassroomRound,BUBBLE_TUNING} from '../dist/classroom-rules.js';
 import {TeacherRound} from '../dist/teacher-rules.js';
+import {showCrosshair} from '../dist/reference-hud54.js';
 import {DETENTION,postApproach} from '../dist/classroom-layout.js';
 
 const DT=1/60;
@@ -68,4 +69,21 @@ test('five captures resolve at the next fixed tick with no extended grace period
   assert.equal(r.status,'playing');r.step(DT);assert.equal(r.status,reachedGoal?'won':'lost');assert.equal(r.resultReason,reachedGoal?'mischief':'all-caught');
   const final=r.snapshot();r.step(2);const live=r.snapshot();assert.ok(live.sceneElapsed>final.sceneElapsed);for(const key of ['status','resultReason','score','caughtCount','timeLeft','elapsed','leaderboard'])assert.deepEqual(live[key],final[key],key);assert.equal(r.drainEvents().filter(e=>e.type==='finish').length,1);
  }
+});
+
+test('the reticle stays visible on the post while aiming, charging and recovering',()=>{
+ const r=quiet(),p=r.player;
+ assert.equal(showCrosshair(r.snapshot()),true);
+ bind(r,p);
+ assert.equal(r.snapshot().player.caught,true);
+ assert.equal(showCrosshair(r.snapshot()),true);
+ assert.equal(showCrosshair({...r.snapshot(),paused:true}),false);
+ assert.ok(r.hold(true));r.step(1);
+ assert.ok(r.snapshot().player.bubble.blowing);
+ assert.equal(showCrosshair(r.snapshot()),true);
+ r.hold(false);
+ assert.equal(showCrosshair(r.snapshot()),true);
+ r._release(p);
+ assert.equal(showCrosshair(r.snapshot()),true);
+ assert.equal(showCrosshair({player:{caught:true,captivity:'carried'}}),false);
 });

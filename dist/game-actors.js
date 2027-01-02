@@ -1,15 +1,15 @@
-import {createTongsGrip} from './tongs-grip441.js?v=campus-441&rev=464';
+import {createTongsGrip} from './tongs-grip441.js?v=campus-441&rev=465';
 import {fitHandItem,heldFingers} from './hand-sockets439.js?v=campus-439&rev=441';
 import {applyAnswer} from './answer-card439.js?v=campus-439&rev=454';
 import {isSupply, isStaining, SUPPLIES, SUPPLY_IDS} from './supply-list439.js?v=campus-439&rev=454';
-import {supplyModel, handSupply, supplyWaste, presentSupply} from './supply-models439.js?v=campus-439&rev=464';
+import {supplyModel, handSupply, supplyWaste, presentSupply} from './supply-models439.js?v=campus-439&rev=465';
 import {canisterModel} from './canister-models385.js?v=campus-385&rev=386';
 import {createStudentPenGrip} from './pen-grip352.js?v=campus-352&rev=444';
 import {isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
 import {createEnergyOrb,presentEnergyOrb} from './workshop-orbs309.js?v=campus-309&rev=439';
 import {servingBase} from './serving-pose206.js?v=campus-206&rev=206';
 import {createGripLayer,createPropGripLayer,gripKey} from './item-grips.js?v=campus-117&rev=454';
-import {writingPageY} from './study-book58.js?v=campus-281&rev=412';
+import {writingPageY} from './study-book58.js?v=campus-281&rev=465';
 import {printedPacket,reverseHeldPanels,supplyPacketGeometry} from './snack-pack111.js?v=campus-113&rev=456';
 import {labelColaCan} from './cola-label.js?v=campus-117&rev=456';
 import {openFoodShell} from './food-waste.js?v=campus-117&rev=316';
@@ -22,7 +22,7 @@ import {createHandSupport} from './hand-support55.js?v=campus-83';
 import * as THREE from './vendor/three.module.js';
 import {crawlWrist} from './crawl-profile.js?v=campus-83&rev=424';
 import {clonePropAsset,propContact} from './prop-assets.js?v=campus-83';
-import {createFirstPersonHandMotion,sampleFoodGesture,fitFirstPersonSurface,firstPersonBookContacts} from './first-person-hand-motion.js?v=campus-281&rev=412';
+import {createFirstPersonHandMotion,sampleFoodGesture,fitFirstPersonSurface,firstPersonBookContacts} from './first-person-hand-motion.js?v=campus-281&rev=465';
 import {createWholePalmGrip} from './whole-palm-grip.js?v=campus-334&rev=444';
 export {loadPropAssets} from './prop-assets.js?v=campus-83';
 
