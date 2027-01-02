@@ -5,9 +5,10 @@ import {Matrix4,Vector3,Vector4} from './vendor/three.module.js';
 // Work in the mesh frame so a saved scale or camera zoom cannot change the gap.
 const fingers=['Index','Middle','Pinky','Thumb'];
 const fitCache=new WeakMap();
-function fitPads(mesh){
+function fitPads(mesh,delta){
  const {geometry,skeleton,bindMatrix}=mesh;
- if(fitCache.has(geometry))return fitCache.get(geometry);
+ const key=delta||geometry;
+ if(fitCache.has(key))return fitCache.get(key);
  const {position,skinIndex,skinWeight}=geometry.attributes;
  const pads=fingers.flatMap(name=>[1,2,3].map(n=>{
   const index=skeleton.bones.findIndex(b=>b.name.endsWith('Hand'+name+n));
@@ -18,13 +19,14 @@ function fitPads(mesh){
    const w=skinWeight.getComponent(i,k);
    if(w<=.30)continue;
    center.addScaledVector(v.fromBufferAttribute(position,i),w);
+   if(delta)center.addScaledVector(v.fromBufferAttribute(delta,i),w);
    weight+=w;
   }
   if(!weight)throw Error('Missing view hand skin for '+name+n);
   center.divideScalar(weight).applyMatrix4(bindMatrix).applyMatrix4(skeleton.boneInverses[index]);
   return {center,index};
  }));
- fitCache.set(geometry,pads);
+ fitCache.set(key,pads);
  return pads;
 }
 
@@ -65,12 +67,15 @@ const gripBounds={
  tongs:null,drumstick:null,banana:null,bananaPeel:null
 };
 export function useViewHandShadows(mesh,teacher){
- const pads=fitPads(mesh);
- const centers=pads.map(()=>new Vector3());
+ const rest=fitPads(mesh);
+ const wrap=mesh.morphTargetDictionary?.TorchWrap;
+ const closed=wrap==null?null:fitPads(mesh,mesh.geometry.morphAttributes.position[wrap]);
+ const centers=rest.map(()=>new Vector3());
  const gripShape=new Vector4(0,0,0,0),toGrip=new Matrix4();
  const contacts=[];
  // This runs after the temporary desk/pen alignment, for visible hands only.
  mesh.onBeforeRender=()=>{
+  const pads=closed&&mesh.morphTargetInfluences[wrap]===1?closed:rest;
   for(let i=0;i<pads.length;i++){
    const {center,index}=pads[i];
    centers[i].copy(center).applyMatrix4(mesh.skeleton.bones[index].matrixWorld).applyMatrix4(mesh.bindMatrixInverse);
@@ -161,7 +166,7 @@ export function useViewHandShadows(mesh,teacher){
  // The hand receives the matching cylinder or box in prop-local metres.
  if(teacher)return;
  return props=>{
-  const tips=[pads[2],pads[5],pads[8],pads[11]];
+  const tips=[rest[2],rest[5],rest[8],rest[11]];
   const atEye=tips.map(()=>new Vector3());
   function shade(source){
    // HUD-style displays, printed text and emitters use unlit materials.

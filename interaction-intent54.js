@@ -1,10 +1,10 @@
-import {lockedWaste,lockedBin} from './cleanup215.js?v=campus-337&rev=458';
+import {lockedWaste,lockedBin} from './cleanup215.js?v=campus-337&rev=460';
 import {dormSwitch,switchLabel,canSwitchLights} from './dorm-switch439.js?v=campus-439&rev=458';
-import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=458';
-import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-337&rev=458';
-import {withinSeatReach,withinOfficeReach,OFFICE_CHAIRS,officeChairForDesk} from './classroom-layout.js?v=campus-334&rev=458';
-import {reachesSchoolDoor,reachesDormDoor} from './door-interaction54.js?v=campus-334&rev=458';
-import {withinPickupReach,coolerPoint,coolerLidPoint} from './field-items116.js?v=campus-337&rev=458';
+import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=460';
+import {radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-337&rev=460';
+import {withinSeatReach,withinOfficeReach,OFFICE_CHAIRS,officeChairForDesk} from './classroom-layout.js?v=campus-334&rev=460';
+import {reachesSchoolDoor,reachesDormDoor} from './door-interaction54.js?v=campus-334&rev=460';
+import {withinPickupReach,coolerPoint,coolerLidPoint} from './field-items116.js?v=campus-337&rev=460';
 
 function canSit(s,id){
  const seat=s.seats?.[id],p=s.player;

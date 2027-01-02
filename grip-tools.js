@@ -11,7 +11,8 @@ export function seatChalkInHand(chalk,hand){
 export function teacherGripProps({box,cylinder,materials:M,rightPalm,leftPalm}){
   const chalk=cylinder(M.paper,[.035,.075,-.025],[.007,.073,.007],[0,0,.8],rightPalm);
   const torch=new T.Group();torch.name='patrol-torch';leftPalm.add(torch);
-  cylinder(M.dark,[0,0,0],[.027,.13,.027],null,torch);
+  const body=M.torchBody||M.dark;
+  cylinder(body,[0,0,0],[.027,.13,.027],null,torch);
   cylinder(M.torchCap||M.dark,[0,.077,0],[.038,.034,.038],null,torch);
   cylinder(M.paper,[0,.096,0],[.03,.005,.03],null,torch);
   const eraser=box(M.dark,[0,0,0],[.16,.055,.084],null,rightPalm);
@@ -24,15 +25,17 @@ export function teacherGripProps({box,cylinder,materials:M,rightPalm,leftPalm}){
   if(leftPalm.userData.viewHand===317){
     const [handle,collar,lens]=torch.children;
     const unit=1/leftPalm.scale.x;
-    handle.position.y=-.0085*unit;handle.scale.set(.027,.145,.027).multiplyScalar(unit);
-    collar.position.y=.0805*unit;collar.scale.set(.0375,.033,.0375).multiplyScalar(unit);
-    lens.position.y=.099*unit;lens.scale.set(.030,.004,.030).multiplyScalar(unit);
+    // The knuckles sit between the tail ring and the flared head.
+    // Keep the contact radius fixed at 27 mm through the whole grip.
+    handle.position.y=0;handle.scale.set(.027,.186,.027).multiplyScalar(unit);
+    collar.position.y=.125*unit;collar.scale.set(.038,.064,.038).multiplyScalar(unit);
+    lens.position.y=.159*unit;lens.scale.set(.030,.004,.030).multiplyScalar(unit);
     // Colour bands stay beyond the four contact patches on the grip.
     const rim=(m,r,y,h)=>cylinder(m,[0,y*unit,0],[r*unit,h*unit,r*unit],null,torch);
-    rim(M.torchRing||M.red,.028,-.076,.006);
-    rim(M.torchCap||M.dark,.028,-.084,.009);
-    rim(M.dark,.038,.094,.006);
-    rim(M.dark,.0379,.070,.004);
+    rim(M.torchRing||M.red,.028,-.088,.006);
+    rim(M.torchCap||M.dark,.028,-.096,.009);
+    rim(body,.0386,.154,.006);
+    rim(body,.0386,.098,.004);
   }
   eraser.visible=false;
   return {chalk,torch,eraser};
@@ -67,6 +70,9 @@ const mounts={
 export function gripTeacherTool(hands,kind,prop){
   const side=kind==='torch'?'Left':'Right',fit=mounts[kind];
   if(!fit||!hands.wrapShaft?.(side,fit.digits))return false;
+  // Close the thumb web around the handle even when the lamp is off.
+  // Never blend this shape with the lift: the grip is already closed.
+  if(kind==='torch')hands.getHand?.('left')?.setTorchWrap?.(true);
   prop.position.fromArray(fit.p).divideScalar(prop.parent.scale.x);
   prop.quaternion.fromArray(fit.q).normalize();
   return true;
@@ -77,7 +83,8 @@ export function gripTeacherTool(hands,kind,prop){
 const centre=new T.Vector3(),axis=new T.Vector3(),across=new T.Vector3();
 const dorsal=new T.Vector3(),basis=new T.Matrix4(),rotation=new T.Quaternion();
 const wrist=new T.Vector3(),local=new T.Quaternion();
-export function aimHandTorch(prop,light,weight=light?.visible?1:0,aspect=16/9){
+const roll=T.MathUtils.degToRad(38),rollX=-Math.cos(roll),rollY=-Math.sin(roll);
+export function aimHandTorch(prop,light,weight=light?.visible?1:0,aspect=16/9,viewPitch){
   if(!light||weight<=0)return;
   const palm=prop.parent,parent=palm.parent;
   // The hand swings below the shoulder when walking. Preserve the cadence
@@ -85,10 +92,25 @@ export function aimHandTorch(prop,light,weight=light?.visible?1:0,aspect=16/9){
   const dx=T.MathUtils.clamp(palm.position.x+.231,-.10,.10);
   const dy=T.MathUtils.clamp(palm.position.y+.948,-.12,.12);
   const dz=T.MathUtils.clamp(palm.position.z+.07,-.30,.30);
-  centre.set(-Math.min(.247,aspect*.185)+.12*dx,-.114+.12*dy+.055*dz,-.612+.15*dz);
+  // In this pass the arms follow body yaw. Carry the grip along an arc
+  // below the eye as the view pitches, otherwise the wrist crosses above
+  // the lamp when inspecting a bed or looking at the floor.
   axis.copy(light.target.position);
-  parent.worldToLocal(axis).sub(centre).normalize();
-  dorsal.set(-.966,-.259,0);
+  parent.worldToLocal(axis);
+  const eye=.085; // standing view-hand origin below eye height
+  const pitch=viewPitch??Math.atan2(eye-axis.y,Math.hypot(axis.x,axis.z));
+  // The world light stops tracking once switched off. Don't swing back
+  // towards the last lit wall during the short lowering animation.
+  if(!light.visible)axis.set(0,eye-3*Math.sin(pitch),-3*Math.cos(pitch));
+  const follow=pitch-(pitch>0 ? .121*Math.tanh(pitch*2.7) : .29*Math.tanh(pitch*1.13));
+  const c=Math.cos(follow),s=Math.sin(follow);
+  const drop=.195-.08*dy-.026*dz,reach=.45-.065*dz;
+  const offset=Math.min(.253,aspect*.118);
+  centre.set(-offset+.075*dx,eye-drop*c-reach*s,drop*s-reach*c);
+  axis.sub(centre).normalize();
+  // Turn the thumb across the upper side and keep the three pads on
+  // the far side. Rotate the palm's up direction along the same arc.
+  dorsal.set(rollX,rollY*c,-rollY*s);
   across.crossVectors(axis,dorsal);
   if(across.lengthSq()<.001)across.crossVectors(axis,dorsal.set(0,0,1));
   across.normalize();
