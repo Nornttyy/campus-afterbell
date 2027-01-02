@@ -126,7 +126,7 @@ export function platformFinish(material,stage,desk,cabinet=false,daylight={value
       diffuseColor.rgb*=mix(vec3(.94,.91,.84),panel*(1.-.29*base),body);
      }
     `:`
-     diffuseColor.rgb=mapleDay?mix(diffuseColor.rgb,vec3(.59,.313,.129),.66):mix(diffuseColor.rgb,vec3(.581,.359,.242),.65);
+     diffuseColor.rgb=mapleDay?mix(diffuseColor.rgb,vec3(.649,.361,.127),.62):mix(diffuseColor.rgb,vec3(.581,.359,.242),.65);
      // Filter only the four edges of the actual cut. A second repeating
      // seam pattern would cross the colour boundaries at the short ends.
      vec2 span=vec2(1.02,.17);
@@ -138,7 +138,7 @@ export function platformFinish(material,stage,desk,cabinet=false,daylight={value
       diffuseColor.rgb*=1.-(mapleDay?.46:.49)*max(shade.x,shade.y);
      }else{
       // Honey-coloured nosing on the tread and along the back wall.
-      diffuseColor.rgb*=vec3(.982,.80,.52);
+      diffuseColor.rgb*=mapleDay ? vec3(.972,.894,.642) : vec3(.982,.80,.52);
      }
      float footprint=length(max(foot,vec2(0.)));
      float contact=.50*exp(-footprint*31.)+.24*exp(-footprint*5.);

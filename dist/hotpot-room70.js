@@ -47,11 +47,30 @@ function buildScreens(plan,root,render,own,frame,slats,metal){
  ],true));
  const post=rail(border,d,h),cap=rail(border,d-.005,inner),cross=rail(.019,.026,inner);
  const barStart=inset+.019/2,slat=rail(.036,.032,h-2*barStart);
+ // A pair of folded leaves shares a vertical bisector at its hinge.
+ // Mitre only the meeting edges. Keep the outer ends square, and the
+ // pin position, opening and overall width of each leaf unchanged.
+ const mitres=new Map();
+ function meetingPost(side,yaw){
+  const slope=Math.tan(yaw),key=side+':'+Math.sign(slope);
+  if(!mitres.has(key)){
+   const joint=own(post.clone()),v=joint.attributes.position;
+   for(let i=0;i<v.count;i++){
+    const weight=.5+side*v.getX(i)/border;
+    v.setX(i,v.getX(i)-slope*v.getZ(i)*weight);
+   }
+   joint.computeVertexNormals();mitres.set(key,joint);
+  }
+  return mitres.get(key);
+ }
  const pin=own(new T.CylinderGeometry(.012,.012,.095,8));
  for(const p of plan.screens){
   const leaf=new T.Group();leaf.name='hotpot-screen-'+p.id;
   leaf.position.set(p.x,0,p.z);leaf.rotation.y=p.yaw;root.add(leaf);
-  for(const sign of [-1,1])render(post,frame,[sign*(w-border)/2,0,0],leaf);
+  for(const sign of [-1,1]){
+   const end=p.id%4===(sign<0?0:3);
+   render(end?post:meetingPost(sign,p.yaw),frame,[sign*(w-border)/2,0,0],leaf).name='hotpot-screen-post';
+  }
   // The long bars in the aisle view run uninterrupted between
   // two short transoms. Leave the centre of each leaf open.
   for(const y of [border/2,inset,h-inset,h-border/2]){

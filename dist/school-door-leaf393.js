@@ -59,40 +59,54 @@ export function createSchoolDoorLeaf({texture,mat,assets,mesh,B,rounded,seal,edg
  // Only the two broad faces sample the print. Leave the six-centimetre
  // edges white and never edit the unit box used by the rest of the school.
  const leafParts=new Map();
- function paintedPanel(parent,width,height,z,y,w,h,finish){
-  const key=[z/width,y/height,w/width,h/height].join(',');
+ // The rear half of a hinge jamb stops at the pin. The room side has
+ // a shallow pocket for the swinging edge and its hinge straps.
+ function hingeJamb(parent,x,z,side,height,depth){
+  B(schoolJamb,[x+side*.028,height/2,z-depth/4],[.056,height,depth/2],parent).name='hinge-jamb';
+  B(schoolJamb,[x+side*.048,height/2,z+depth/4],[.016,height,depth/2],parent).name='hinge-jamb-return';
+ }
+ function paintedPanel(parent,width,height,z,y,w,h,finish,hand){
+  // The meeting edges of the two staff doors touch when shut. Bevel the
+  // leading edge only, so even the first degree of travel clears the other leaf.
+  const bevel=hand&&z+w/2>width-1e-6?hand*(width-Math.sqrt(width*width-thickness*thickness/4)+.0001)/w:0;
+  const key=[z/width,y/height,w/width,h/height,bevel].join(',');
   if(!leafParts.has(key)){
    const g=new T.BoxGeometry(),{position,normal,uv}=g.attributes;
    for(let i=0;i<position.count;i++){
     if(Math.abs(normal.getX(i))>.5)uv.setXY(i,(z+w*position.getZ(i))/width,(y+h*position.getY(i))/height);
     else uv.setXY(i,.5,.39);
+    if(position.getZ(i)>0&&position.getX(i)*bevel>0)position.setZ(i,.5-Math.abs(bevel));
    }
+   if(bevel)g.computeVertexNormals();
    assets.add(g);leafParts.set(key,g);
   }
   return mesh(leafParts.get(key),finish,[0,y,z],[thickness,h,w],null,parent);
  }
- function schoolDoorLeaf(parent,width,height,glazing=frostedGlass,hasPull=true){
+ function schoolDoorLeaf(parent,width,height,glazing=frostedGlass,hasPull=true,hand=0){
   const staff=glazing!==frostedGlass;
   const finish=leafEnamel,centre=width/2,cy=height*(1-vision.y-vision.h/2);
   const windowW=width*(vision.w-2*vision.dx),windowH=height*(vision.h-2*vision.dy);
   const sill=cy-windowH/2,head=cy+windowH/2,stile=centre-windowW/2;
-  const lower=paintedPanel(parent,width,height,centre,sill/2,width,sill,finish);
+  const lower=paintedPanel(parent,width,height,centre,sill/2,width,sill,finish,hand);
   lower.name=staff?'staffroom-door-lower-panel':'classroom-door-lower-panel';
-  paintedPanel(parent,width,height,centre,(head+height)/2,width,height-head,finish);
-  for(const z of [stile/2,width-stile/2])paintedPanel(parent,width,height,z,cy,stile,windowH,finish);
+  paintedPanel(parent,width,height,centre,(head+height)/2,width,height-head,finish,hand);
+  for(const z of [stile/2,width-stile/2])paintedPanel(parent,width,height,z,cy,stile,windowH,finish,hand);
   const light=B(glazing,[0,cy,centre],[.010,windowH,windowW],parent);
   light.castShadow=false;light.name=staff?'staffroom-door-glass':'classroom-door-glass';
   // Stop the trim 2 mm short of the leaf end. Only the painted edge
   // meets the second leaf when closed or faces the room when open.
-  if(staff)B(schoolJamb,[0,height/2,width-.010],[thickness+.006,height,.016],parent);
+  if(staff)for(const side of [-1,1])
+   B(schoolJamb,[side*(thickness/2+.0015),height/2,width-.010],[.003,height,.016],parent).name='staff-door-trim';
   if(hasPull)for(const side of [-1,1]){
    const y=height*(1-pull.y),z=width*pull.x;
-   rounded(seal,[side*.037,y,z],[.017,.27,.052],.005,null,parent);
+   rounded(seal,[side*(thickness/2+.0085),y,z],[.017,.27,.052],.005,null,parent);
    for(const h of [y-.108,y+.108])B(edge,[side*.049,h,z],[.026,.023,.034],parent);
    rounded(schoolJamb,[side*.059,y,z],[.020,.197,.026],.006,null,parent);
   }
-  for(const y of [.40,1.46,2.49])B(schoolJamb,[0,y,.016],[.076,.088,.030],parent);
+  // The classroom hinge axis is flush with one face of the panel.
+  for(const y of [.40,1.46,2.49])for(const sign of staff||thickness<.06?[-1,1]:[1])
+   B(schoolJamb,[sign*(thickness/2+.004),y,.016],[.008,.088,.030],parent).name='school-hinge-strap';
   return lower;
  }
- return {schoolDoorLeaf,leafEnamel,schoolJamb};
+ return {schoolDoorLeaf,leafEnamel,schoolJamb,hingeJamb};
 }

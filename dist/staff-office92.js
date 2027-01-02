@@ -80,46 +80,68 @@ export function fitOfficeInterior({certificate=null,parent,B,rounded,mat,mesh,te
  const {minX,maxX,minZ,maxZ}=office,middle=(minX+maxX)/2,zBack=maxZ+.10;
  const put=(m,x,y,z,w,h,d)=>B(m,[x,y,z],[w,h,d],parent);
  const windowWidth=(maxX-minX)*win.span,{sill,top}=win,left=middle-windowWidth/2,right=middle+windowWidth/2;
- put(cream,middle,sill/2,zBack,maxX-minX,sill,.20);
+ const seatY=sill-.018;
+ put(cream,middle,seatY/2,zBack,maxX-minX,seatY,.20);
  put(cream,middle,(office.height+top)/2,zBack,maxX-minX,office.height-top,.20);
- for(const [a,b] of [[minX,left],[right,maxX]])put(cream,(a+b)/2,(sill+top)/2,zBack,b-a,top-sill,.20);
- for(const x of [minX+.026,maxX-.026]){
-  put(skirting,x,.065,(minZ+maxZ)/2,.065,.13,maxZ-minZ);
-  put(skirting,x,office.height-.145,(minZ+maxZ)/2,.13,.25,maxZ-minZ);
+ for(const [a,b] of [[minX,left],[right,maxX]])put(cream,(a+b)/2,(seatY+top)/2,zBack,b-a,top-seatY,.20);
+ // Terminate the timber and cove at the actual piers. Leave the top
+ // return clear of the head of the double door and the square corner post.
+ const post=maxX-office.corner;
+ for(const [x,side,start] of [[minX,1,minZ],[maxX,-1,minZ+office.corner]]){
+  put(skirting,x+side*.0325,.065,(start+maxZ)/2,.065,.13,maxZ-start);
+  put(skirting,x+side*.065,office.height-.145,(start+maxZ)/2,.13,.25,maxZ-start);
  }
- put(skirting,middle,office.height-.145,minZ+.028,maxX-minX-.18,.25,.14);
- put(skirting,middle,.065,maxZ-.022,maxX-minX,.13,.064);
- put(skirting,middle,office.height-.145,maxZ-.028,maxX-minX,.25,.14);
- for(const [a,b] of [[minX,office.doorMinX],[office.doorMaxX,maxX]])put(skirting,(a+b)/2,.065,minZ+.02,b-a,.13,.07);
+ for(const [a,b] of [[minX+.13,office.doorMinX-.056],[office.doorMaxX+.056,post]])
+  put(skirting,(a+b)/2,office.height-.145,minZ+.05,b-a,.25,.10);
+ put(skirting,middle,.065,maxZ-.032,maxX-minX-.13,.13,.064);
+ put(skirting,middle,office.height-.145,maxZ-.050,maxX-minX-.26,.25,.10);
+ for(const [a,b] of [[minX+.065,office.doorMinX-.056],[office.doorMaxX+.056,post-.046]])
+  put(skirting,(a+b)/2,.065,minZ+.035,b-a,.13,.07);
  const windowVeil=texture(256,256,(c,w,h)=>{
   const fade=c.createLinearGradient(0,0,w*.21,h);fade.addColorStop(0,'#bcd4d4');fade.addColorStop(.47,'#90adb0');fade.addColorStop(1,'#b4c8c4');c.fillStyle=fade;c.fillRect(0,0,w,h);
 
  });
  const windowGlass=mat('#abc2c2',{map:windowVeil,transparent:true,opacity:.54,depthWrite:false,roughness:.38});
  windowGlass.name='staffroom-window-glass';
- const facet=(m,x,y,z,w,h)=>put(m,x,y,z,w,h,.078);
- put(edge,middle,sill-.05,maxZ-win.offset,windowWidth+2*win.edge,.064,win.depth);
- const sashWidth=windowWidth/5;
+ // Keep the back of the sill against the actual plaster plane. The five
+ // panes share a continuous bed and head, with their bars on the room side.
+ const projection=win.offset+win.depth/2,frameDepth=.119;
+ const front=maxZ-.079,frameZ=front+frameDepth/2;
+ const bottom=sill+.0445,crown=top-.0445,barY=2.96;
+ put(edge,middle,seatY-.032,maxZ-projection/2,windowWidth+2*win.edge,.064,projection).name='office-sill';
+ put(blue,middle,(seatY+bottom)/2,frameZ,windowWidth,bottom-seatY,frameDepth).name='office-window-bed';
+ put(blue,middle,(top+crown)/2,frameZ,windowWidth,top-crown,frameDepth).name='office-window-head';
+ const sashWidth=windowWidth/5,half=.0425;
  for(let i=0;i<=5;i++){
-  const x=left+i*sashWidth;facet(blue,x,(sill+top)/2,maxZ-.04,.085,top-sill+.089);
+  const x=left+i*sashWidth;
+  const a=Math.max(left,x-half),b=Math.min(right,x+half);
+  put(blue,(a+b)/2,(bottom+crown)/2,frameZ,b-a,crown-bottom,frameDepth).name='office-window-stile';
   if(i===5)break;
-  const center=x+sashWidth/2,pane=put(windowGlass,center,(sill+top)/2,maxZ,sashWidth-.086,top-sill-.08,.016);pane.castShadow=false;
-  for(const y of [sill,2.96,top])facet(blue,center,y,maxZ-.04,sashWidth-.085,.089);
-  const railDepth=maxZ-(i%2?.095:.12);
-  facet(edge,center,sill+.063,railDepth,sashWidth-.10,.028);
-  facet(edge,x+.075,(sill+2.96)/2,railDepth,.036,2.96-sill-.08);
-  put(seal,x+.105,2.01,railDepth-.015,.025,.14,.033);
+  const center=x+sashWidth/2,width=sashWidth-2*half;
+  const pane=put(windowGlass,center,(bottom+crown)/2,maxZ,width,crown-bottom,.016);
+  pane.castShadow=false;pane.name='office-window-pane';
+  put(blue,center,barY,maxZ-.0435,width,.089,.071).name='office-window-bar';
+  const reach=i%2?.112:.140,thick=reach-.079,trackZ=front-thick/2,railTop=bottom+.028;
+  put(edge,center,bottom+.014,trackZ,width,.028,thick).name='office-window-track';
+  put(edge,b+.018,(railTop+barY-.0445)/2,trackZ,.036,barY-.0445-railTop,thick).name='office-window-guide';
+  put(seal,b+.018,2.01,maxZ-reach-.011,.025,.14,.022).name='office-window-pull';
  }
  const cloth=mat('#486942',{roughness:.96,side:T.DoubleSide});
  surfaceDetail(cloth,'fabric',1.1,1.35);
+ const rail=3.49,ripple=.021,length=rail-(seatY+ripple+.014);
+ const clothFront=win.curtainOffset+win.fold,clothBack=.172;
+ const clothZ=maxZ-(clothFront+clothBack)/2;
+ put(blue,middle,rail+.014,maxZ-clothFront/2,windowWidth+.5,.028,clothFront).name='office-curtain-track';
  for(const side of [-1,1]){
-  const geo=new T.PlaneGeometry(win.curtainWidth,2.54,34,9),p=geo.attributes.position;
+  const geo=new T.PlaneGeometry(win.curtainWidth,length,34,9),p=geo.attributes.position;
   for(let i=0;i<p.count;i++){
-   const u=p.getX(i)/win.curtainWidth+.5,v=p.getY(i)/2.54+.5;
-   p.setXYZ(i,p.getX(i)*(1.04-.20*v)+side*.06*(1-v)**2,p.getY(i)-.021*(1-v)*Math.cos(u*Math.PI*8),.085*Math.cos(u*Math.PI*9)+.019*Math.sin(v*5+u*8));
+   const u=geo.attributes.uv.getX(i),v=geo.attributes.uv.getY(i);
+   const fold=.82*Math.cos(u*Math.PI*9)+.18*Math.sin(v*5+u*8);
+   p.setXYZ(i,p.getX(i)*(1.04-.20*v)+side*.06*(1-v)**2,length*(v-.5)-ripple*(1-v)*Math.cos(u*Math.PI*8),
+    fold*(clothFront-clothBack)/2);
   }
   geo.computeVertexNormals();assets.add(geo);
-  mesh(geo,cloth,[middle+side*(windowWidth/2-win.curtainInset),2.22,maxZ-win.curtainOffset],[1,1,1],null,parent).name='office-pleated-green-curtain';
+  mesh(geo,cloth,[middle+side*(windowWidth/2-win.curtainInset),rail-length/2,clothZ],[1,1,1],null,parent).name='office-pleated-green-curtain';
  }
  const xWall=maxX-.068,zCab=13,cabWidth=3.80,height=1.24;
  put(cabinetBack,maxX-.33,height/2,zCab,.62,height,cabWidth);

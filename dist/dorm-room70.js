@@ -2,7 +2,7 @@ import {streamedMap} from './streamed-map456.js?v=campus-456&rev=456';
 import {hallPrintTexture,hallPrintUV} from './hall-signs448.js?v=campus-448&rev=450';
 import {circuits} from './dorm-lighting439.js?v=campus-439&rev=461';
 import {DORM_SWITCHES} from './dorm-switch439.js?v=campus-439&rev=461';
-import {createSchoolDoorLeaf} from './school-door-leaf393.js?v=campus-393&rev=461';
+import {createSchoolDoorLeaf} from './school-door-leaf393.js?v=campus-393&rev=462';
 import {createWallFinish,DORM_SKIRT} from './wall-finish190.js?v=campus-296&rev=450';
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
@@ -106,10 +106,13 @@ export function createDormRoom({hallPrint=null,schoolPrint=null,parent,box,round
  const doors=new Map();
  const shadowTrim=material('#32484b',{roughness:.75});
  const drape=DORM_WINDOW.curtain;
- const curtainGeo=own(new T.PlaneGeometry(drape.width,drape.height,36,6));
+ const sillTop=DORM_WINDOW.sillY+DORM_WINDOW.sillHeight/2;
+ const heading=drape.y+drape.height/2,hem=sillTop+drape.drop+.014;
+ const clothHeight=heading-hem;
+ const curtainGeo=own(new T.PlaneGeometry(drape.width,clothHeight,36,6));
  const pleats=curtainGeo.attributes.position;
  for(let i=0;i<pleats.count;i++){
-  const x=pleats.getX(i),y=pleats.getY(i),drop=.5-y/drape.height;
+  const x=pleats.getX(i),y=pleats.getY(i),drop=.5-y/clothHeight;
   const fold=Math.cos(x*61.8+.7*drop);
   pleats.setXYZ(i,x*(.93+(drape.flare-.93)*drop),y+drape.drop*drop*fold,drape.wave*fold);
  }
@@ -449,7 +452,14 @@ export function createDormRoom({hallPrint=null,schoolPrint=null,parent,box,round
  // plaster. Stop the ceiling slab at the inside face of the door header,
  // so it cannot share pixels with the wall above the room.
  for(const wall of [...DORM_SHELL_SOLIDS,...DORM_CORRIDOR_SOLIDS,...DORM_CEILINGS]){
-  const {id,minY,maxY,minZ,maxZ}=wall;
+  const {id,minY,maxY}=wall;
+  let {minZ,maxZ}=wall;
+  // The two room banks are mirrored. Cut both plaster skins to the
+  // casing, leaving the door pose, lock target and collision span intact.
+  if(id.endsWith('-entry-left')||id.endsWith('-entry-right')){
+   const atMax=(id.endsWith('-entry-left')===(wall.maxX<midX));
+   if(atMax)maxZ-=.056;else minZ+=.056;
+  }
   const lid=id.startsWith('dorm-ceiling-'),cross=id.endsWith('-west')||id.endsWith('-east');
   const hall=id.startsWith('dorm-hall-')||id.includes('-entry-');
   const z=(minZ+maxZ)/2,y=(minY+maxY)/2,left=wall.maxX<midX;
@@ -620,7 +630,7 @@ export function createDormRoom({hallPrint=null,schoolPrint=null,parent,box,round
  const doorMetal=material('#b2beb6',{roughness:.44,metalness:.5}),numberGeo=own(new T.PlaneGeometry(.69,.69));
  // Preserve the room's own night reflections through both openings.
  const edge=material('#aabdbb',{metalness:.18,roughness:.49}),seal=material('#455c5a',{roughness:.8});
- const {schoolDoorLeaf,leafEnamel,schoolJamb}=createSchoolDoorLeaf({
+ const {schoolDoorLeaf,leafEnamel,schoolJamb,hingeJamb}=createSchoolDoorLeaf({
   texture,mat:material,assets:geometries,rounded,seal,edge,frostedGlass:pane,thickness:.05,
   B:(m,p,s,parent)=>box(m,p,s,null,parent),
   mesh:(g,m,p,s,r,parent)=>{const part=render(g,m,p,parent,r);part.scale.set(...s);return part;}
@@ -671,13 +681,16 @@ export function createDormRoom({hallPrint=null,schoolPrint=null,parent,box,round
   // Fill the thickness of the portal with the same floor material.
   box(floorMat,[0,-.015,-.1],[1.6,.04,.2],null,interior);
   for(const x of[-3.085,3.085])box(trim,[x,.09,d/2],[.03,.18,d],null,interior);
-  box(trim,[0,.09,d-.015],[w,.18,.03],null,interior);
-  for(const x of[-1.95,1.95]){box(trim,[x,.09,.015],[2.3,.18,.03],null,interior);}
+  box(trim,[0,.09,d-.015],[w-.06,.18,.03],null,interior);
+  for(const side of [-1,1])box(trim,[side*(w/2-.03+.856)/2,.09,.015],[w/2-.03-.856,.18,.03],null,interior);
   // Match the classroom metal returns but keep the dorm's lower ceiling,
   // 1.60 m clear opening, fixed transom and existing hinge clearance.
-  // Cover 4 mm of each reveal so the wall cannot flicker through the jamb.
-  for(const x of[-.8235,.8235])box(schoolJamb,[x,1.53,-.1],[.055,3.06,.24],null,interior);
-  box(schoolJamb,[0,3.095,-.1],[1.702,.07,.24],null,interior);
+  hingeJamb(interior,-.8,-.1,-1,3.06,.24);
+  const clearance=Math.hypot(1.60,.025)-1.60+.00025;
+  box(schoolJamb,[.828+clearance/2,1.53,-.1],[.056-clearance,3.06,.24],null,interior).name='dorm-strike-jamb';
+  box(schoolJamb,[.8+clearance/2,1.53,-.195],[clearance,3.06,.05],null,interior).name='dorm-strike-stop';
+  box(schoolJamb,[0,3.095,-.1],[1.712,.07,.24],null,interior).name='dorm-header';
+  for(const x of [-.828,.828])box(schoolJamb,[x,3.29,-.1],[.056,.32,.20],null,interior).name='dorm-header-jamb';
   for(const x of[-.77,.77])box(schoolJamb,[x,3.255,-.10],[.06,.25,.16],null,interior);
   box(schoolJamb,[0,3.415,-.10],[1.60,.07,.16],null,interior);
   const transom=box(pane,[0,3.255,-.10],[1.48,.25,.03],null,interior);
@@ -685,25 +698,32 @@ export function createDormRoom({hallPrint=null,schoolPrint=null,parent,box,round
   for(const x of[-3.075,3.075])box(trim,[x,3.402,d/2],[.05,.096,d],null,interior);
   for(const z of[.026,d-.026])box(trim,[0,3.402,z],[6.10,.096,.052],null,interior);
   const windowGroup=new T.Group();windowGroup.name='dorm-end-window-'+room.id;windowGroup.position.set(0,DORM_WINDOW.centre,d-DORM_WINDOW.inset);interior.add(windowGroup);
-  box(blue,[0,0,0],[4.56,2.21,.12],null,windowGroup);
+  // Back panel reaches the plaster at maxZ. Its front is the back plane
+  // of the eight lights. Neither it nor the moulding passes through the sill.
+  const back=DORM_WINDOW.inset,panelTop=1.064,face=-.0605;
+  box(blue,[0,(sillTop+panelTop)/2,(back+face)/2],
+   [4.56,panelTop-sillTop,back-face],null,windowGroup).name='dorm-window-bed';
   // Meet the actual edges of the centre rails, including the narrow
   // transom. The blue backing stays behind all eight panes.
   const pitch=1.1,stile=.045,railY=.523;
   for(const i of [-1.5,-.5,.5,1.5])for(const [lo,hi] of [[-1.025,railY-stile/2],[railY+stile/2,1.03]]){
    box(pane,[i*pitch,(lo+hi)/2,-.073],[pitch-stile,hi-lo,.025],null,windowGroup).castShadow=false;
   }
-  for(const x of[-pitch,0,pitch])box(sashMat,[x,0,-.103],[stile,2.12,.04],null,windowGroup);
-  box(sashMat,[0,railY,-.106],[4.47,stile,.045],null,windowGroup);
-  box(paint,[0,DORM_WINDOW.sillY,-DORM_WINDOW.sillOffset],
-   [DORM_WINDOW.sillWidth,DORM_WINDOW.sillHeight,DORM_WINDOW.sillDepth],null,windowGroup).name='dorm-sill-'+room.id;
-  for(const x of[-drape.x,drape.x])render(curtainGeo,curtainMat,[x,drape.y,drape.z],windowGroup).name='dorm-curtain-'+room.id+'-'+(x<0?'l':'r');
+  for(const x of[-pitch,0,pitch])box(sashMat,[x,0,face-.0325],[stile,2.12,.065],null,windowGroup).name='dorm-window-stile';
+  for(const cell of [-1.5,-.5,.5,1.5])
+   box(sashMat,[cell*pitch,railY,face-.034],[pitch-stile,stile,.068],null,windowGroup).name='dorm-window-rail';
+  const projection=DORM_WINDOW.sillOffset+DORM_WINDOW.sillDepth/2;
+  box(paint,[0,DORM_WINDOW.sillY,(back-projection)/2],
+   [DORM_WINDOW.sillWidth,DORM_WINDOW.sillHeight,projection+back],null,windowGroup).name='dorm-sill-'+room.id;
+  for(const x of[-drape.x,drape.x])render(curtainGeo,curtainMat,[x,(heading+hem)/2,drape.z],windowGroup).name='dorm-curtain-'+room.id+'-'+(x<0?'l':'r');
   for(const side of [-1,1]){
    const pullWidth=.05,x=side*(stile+pullWidth)/2;
    box(sashMat,[x,-.25,-.115],[pullWidth,.19,.047],null,windowGroup).name='dorm-sash-pull';
-   box(steel,[x,-.25,-.149],[.024,.116,.027],null,windowGroup);
+   box(steel,[x,-.25,-.152],[.024,.116,.027],null,windowGroup).name='dorm-sash-handle';
   }
-  box(shadowTrim,[0,1.099,-.092],[4.61,.07,.092],null,windowGroup);
-  box(steel,[0,1.24,-.16],[5.39,.035,.035],null,windowGroup);
+  box(shadowTrim,[0,panelTop+.035,(back-.138)/2],[4.61,.07,back+.138],null,windowGroup).name='dorm-window-head';
+  box(steel,[0,heading+.0175,(back+drape.z-drape.wave)/2],
+   [5.39,.035,back-drape.z+drape.wave],null,windowGroup).name='dorm-curtain-track';
   const table=new T.Group();table.name='dorm-centre-table-'+room.id;table.position.set(0,0,DORM_TABLE_Z);interior.add(table);
   rounded(tableWood,[0,.7575,0],[1.02,.045,1.44],.009,null,table);
   for(const x of[-.445,.445])for(const z of[-.65,.65])box(paint,[x,.3675,z],[.044,.735,.044],null,table);
@@ -825,9 +845,10 @@ export function createDormRoom({hallPrint=null,schoolPrint=null,parent,box,round
   for(const x of[-1.22,1.22])for(const z of[-.65,.65]){timberBox([x,1.5175,z],[.12,2.985,.10],null,frame);box(endWood,[x,.05,z],[.125,.10,.105],null,frame);}
   for(const level of[0,1]){
    const bed=DORM_BEDS[b.id*2+level],base=bed.supportHeight-.64;
-   // Keep the long axis of the timber texture parallel to each rail.
-   for(const z of[-.65,.65])timberBox([0,.404+base,z],[.066,2.46,.070],[0,0,Math.PI/2],frame);
-   for(const x of[-1.22,1.22]){timberBox([x,.404+base,0],[.10,1.30,.066],[Math.PI/2,0,0],frame);timberBox([x,.955+base,0],[.10,1.30,.095],[Math.PI/2,0,0],frame);}
+   // Both runs end on the inside face of the posts. Only their
+   // hidden tenons would continue into the corners.
+   for(const z of[-.65,.65])timberBox([0,.404+base,z],[.066,2.32,.070],[0,0,Math.PI/2],frame);
+   for(const x of[-1.22,1.22]){timberBox([x,.404+base,0],[.10,1.20,.066],[Math.PI/2,0,0],frame);timberBox([x,.955+base,0],[.10,1.20,.095],[Math.PI/2,0,0],frame);}
    // Exposed timber slats below the padded surface (28:50, looking up).
    for(let i=0;i<9;i++)box(endWood,[(i-4)*.264,.402+base,0],[.104,.038,1.23],null,frame);
    render(mattressGeo,mattressMat,[0,.55+base,0],frame).name='dorm-mattress-'+bed.id;

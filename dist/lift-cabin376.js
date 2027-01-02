@@ -4,6 +4,20 @@ import {liftPlan as plan} from './campus-ends.js?v=campus-101&rev=461';
 import {campusFloor,ELEVATOR_ENABLED} from './classroom-layout.js?v=campus-334&rev=461';
 import {OPEN_CAMPUS_MAPS,floorLabel} from './campus-destinations.js?v=campus-334&rev=461';
 
+// Two panels slide into a 96 mm pocket between the landing plaster
+// and cabin lining. Both the school and the station use the same section.
+const pocketHalf=.048,skin=.10-pocketHalf,skinOffset=.10-skin/2;
+const pocketDepth=(plan.maxX-plan.minX)/4+.065;
+export function fitLiftPier(jamb,outer,z,top,hallSide,slab){
+ const width=Math.abs(outer-jamb),x=(jamb+outer)/2;
+ const face=slab(x,top/2,z+hallSide*skinOffset,width,top,skin);
+ slab(x,top/2,z-hallSide*skinOffset,width,top,skin).name='lift-pocket-liner';
+ const end=outer-Math.sign(outer-jamb)*(width-pocketDepth)/2;
+ slab(end,1.56,z,width-pocketDepth,3.12,2*pocketHalf).name='lift-pocket-end';
+ slab(x,(top+3.12)/2,z,width,top-3.12,2*pocketHalf).name='lift-pocket-cap';
+ return face;
+}
+
 // Local axes follow the school end rooms. The station docks the entire cabin,
 // including its controls and landing frame, in the same orientation.
 export function buildLiftCabin({ends,offset,texture,assets,mat,mesh,box,floor,markDynamic}){
@@ -117,15 +131,21 @@ export function buildLiftCabin({ends,offset,texture,assets,mat,mesh,box,floor,ma
 
  // A recess separates the clear opening from the graphite landing frame.
  const fascia=surfaceDetail(mat('#505248',{metalness:.19,roughness:.72,emissive:'#30342d'}),'steel');
+ const revealDepth=.004,soffit=.012,clear=width-2*revealDepth,brushes=[];
  for(const [x,s] of [[left,-1],[right,1]]){
-  part('lift-entry-steel-reveal',reveal,[x+s*.046,center,doorZ],[.10,height,.204]);
+  for(const dz of [-skinOffset,skinOffset])
+   part('lift-entry-steel-reveal',reveal,[x-s*revealDepth/2,center,doorZ+dz],[revealDepth,height,skin]);
+  // The spring seal closes only once both panels have entered the
+  // pocket. It retracts flush before the leading panel returns.
+  const seal=part('lift-entry-brush',reveal,[x-s*revealDepth/2,center,doorZ],[revealDepth,height,2*pocketHalf]);
+  markDynamic(seal);brushes.push({seal,scale:seal.scale.z});
   part('lift-jamb-face',silver,[x+s*.125,1.79,doorZ+.117],[.24,3.58,.031]);
-  part('lift-jamb-seal',reveal,[x+s*.017,center,doorZ+.137],[.033,height,.018]);
+  part('lift-jamb-seal',reveal,[x+s*.017,center,doorZ+.1415],[.033,height,.018]);
  }
- part('lift-entry-header-return',ceiling,[cx,height+.027,doorZ],[width,.056,.204]);
+ part('lift-entry-header-return',ceiling,[cx,height-soffit/2,doorZ],[clear,soffit,.20]);
  part('lift-lintel-face',fascia,[cx,3.35,doorZ+.116],[width+.01,.46,.03]);
- part('lift-lintel-seal',reveal,[cx,3.14,doorZ+.138],[width,.04,.016]);
- part('lift-cabin-sill',silver,[cx,.006,doorZ],[width,.012,.20]);
+ part('lift-lintel-seal',reveal,[cx,3.14,doorZ+.139],[width,.04,.016]);
+ part('lift-cabin-sill',silver,[cx,.006,doorZ],[clear,.012,.20]);
  for(const dz of [-.058,.056])part('lift-guide',reveal,[cx,.013,doorZ+dz],[width-.015,.002,.012]);
  const screen=mat('#070a0e',{emissive:'#fff',emissiveIntensity:.84,roughness:.65});
  part('lift-indicator-case',reveal,[cx,3.35,doorZ+.142],[.64,.297,.025]);
@@ -156,18 +176,30 @@ export function buildLiftCabin({ends,offset,texture,assets,mat,mesh,box,floor,ma
   const group=new T.Group();group.name=side<0?'lift-door-left':'lift-door-right';
   group.position.set(cx+side*quarter,0,doorZ);lift.add(group);
   function section(name,m,x,z,w,d,motion){
-   const object=part(name,m,[x,center,z],[w,height+.002,d],group);
+   const object=part(name,m,[x,center,z],[w,height-2*(soffit+.001),d],group);
    sections.push({object,x,motion:motion*side});
   }
-  section('lift-leading-panel',doorSkin,-side*(quarter*.5-.01),0,quarter+.012,.087,2*quarter+.04);
-  section('lift-outer-panel',doorSkin,side*quarter*.5,.003,quarter+.015,.085,quarter+.045);
+  // Telescopic panels pass on two separate tracks in the same pocket.
+  // Keep the centre gasket on the leading track for the whole stroke.
+  const leadingZ=.0235;
+  section('lift-leading-panel',doorSkin,-side*(quarter*.5-.01),leadingZ,quarter+.012,.040,2*quarter+.04);
+  section('lift-outer-panel',doorSkin,side*quarter*.5,-.021,quarter+.015,.045,quarter+.045);
   // A single gasket seals the meeting line from both sides.
-  section('lift-meeting-edge',reveal,-side*(quarter-.002),0,.004,.086,2*quarter+.04);
+  section('lift-meeting-edge',reveal,-side*(quarter-.002),leadingZ,.004,.043,2*quarter+.04);
   markDynamic(group);return group;
  });
+ const pocketAt=Math.max(2*quarter/(2*quarter+.04),(quarter+.0075)/(quarter+.045));
  function placeLiftDoors(amount){
   const eased=amount*amount*(3-2*amount);
   for(const {object,x,motion} of sections)object.position.x=x+motion*eased;
+  const extension=T.MathUtils.smoothstep(eased,pocketAt,1);
+  for(const {seal,scale} of brushes){
+   seal.visible=extension>0;
+   if(seal.visible){
+    seal.scale.z=scale*extension;
+    seal.position.z=doorZ+pocketHalf*(1.-extension);
+   }
+  }
   for(const group of liftDoors)group.userData.openAmount=amount;
  }
 

@@ -50,7 +50,14 @@ export function fitFieldLanding({group,box,mat,texture,assets,cream,skirting,ven
  ]){
   for(const {side,alongZ,x,z,w,d,sign} of wallRuns(hall,openings,reach)){
    const prefix=side==='north'?'return-':side==='south'?'office-':side==='west'&&z<minZ?'gate-':'';
-   const panel=build('landing-'+prefix+name,m,[x,y,z],[w,thick,d]);
+   // Stop the backing board just inside each doorway. The three
+   // projecting mouldings finish at the jamb with their end grain clear.
+   const reveal=name==='dado'?.006:0;
+   const left=alongZ?z-d/2>hall.minZ+.001:x-w/2>hall.minX+reach+.001;
+   const right=alongZ?z+d/2<hall.maxZ-.001:x+w/2<hall.maxX-reach-.001;
+   const gap=(Number(left)+Number(right))*reveal,move=(Number(left)-Number(right))*reveal/2;
+   const panel=build('landing-'+prefix+name,m,[x+(alongZ?0:move),y,z+(alongZ?move:0)],
+    [alongZ?w:w-gap,thick,alongZ?d-gap:d]);
    if(!m.map)continue;
    const repeat=m===green?1.32:1;
    setWallSurfaceUV(panel,assets,repeat);
@@ -68,8 +75,13 @@ export function fitFieldLanding({group,box,mat,texture,assets,cream,skirting,ven
    ['cove',skirting,top-.147,.294,.122],['crown',foot,top-.269,.039,.143]
   ]){
    const start=side>0?windowStart-.05:minZ;
-   build('landing-'+name,m,[x-side*(reach+.016)*.5,y,(start+maxZ)/2],[reach-.016,thick,maxZ-start]);
-   build('landing-return-'+name,m,[x-side*(reach+span)*.5,y,maxZ-reach*.5],[span-reach,thick,reach]);
+   // Continue from the 50 mm hallway trim; the overhanging cap
+   // picks up at the inside face of the cove.
+   const from=name==='crown'?.122:.05;
+   const stop=name==='crown'?maxZ-.122:maxZ;
+   build('landing-'+name,m,[x-side*(reach+from)*.5,y,(start+stop)/2],[reach-from,thick,stop-start]);
+   const inner=name==='crown'?.122:0;
+   build('landing-return-'+name,m,[x-side*(reach+span)*.5,y,maxZ-(reach+inner)*.5],[span-reach,thick,reach-inner]);
   }
  }
  // The jamb leaves the width of one narrow wall notice on the pier.
@@ -96,31 +108,37 @@ export function fitFieldLanding({group,box,mat,texture,assets,cream,skirting,ven
  }
  const low=glass([[0,'#5b8483'],[.14,'#93b3ad'],[.76,'#79a49f'],[1,'#638985']]);
  const sky=glass([[0,'#628892'],[.20,'#91c4d2'],[.86,'#a6cbd1'],[1,'#779ea3']]);
- const bars=[sill,1.98,2.24,head],split=end-.275;
- for(const a of [windowStart,split,end]){
-  const mullion=a===split;
-  build('landing-window-jamb',frame,[maxX+.063,(head+sill)/2,a],[mullion?.088:.168,head-sill+.05,mullion?.035:.054]);
-  build('landing-window-bead',trim,[maxX+(mullion?.013:-.026),(head+sill)/2,a+.008],[.017,head-sill+.042,mullion?.01:.024]);
-  if(mullion)build('landing-sash-latch',trim,[maxX-.017,1.645,a-.01],[.064,.097,.032]);
+ // Work from the seat and clear opening. The outer stiles frame both
+ // tracks. Glazing, rail seals and beads all end at the same rebates.
+ const split=end-.275,stile=.054,post=.035;
+ const bottom=sillBase+sillHeight,topRail=head+sashHeight/2;
+ const bars=[[bottom,sill+sashHeight/2],...[1.98,2.24,head].map(y=>[y-sashHeight/2,y+sashHeight/2])];
+ for(const [a,b] of [[windowStart,windowStart+stile],[end-stile,end]]){
+  build('landing-window-jamb',frame,[maxX+.10,(bottom+topRail)/2,(a+b)/2],[.2,topRail-bottom,b-a]);
+  build('landing-window-bead',trim,[maxX-.008,(bottom+topRail)/2,(a+b)/2],[.016,topRail-bottom,.024]);
  }
- for(const y of bars){
-  build('landing-sash',frame,[maxX+.066,y,z],[.123,sashHeight,w]);
-  build('landing-sash-seal',rubber,[maxX+.028,y-.031,z],[.036,.012,w]);
-  build('landing-sash-bead',trim,[maxX,y+.013,z],[.014,.013,w]);
+ for(const [a,b] of bars){
+  const run=w-2*stile;
+  build('landing-sash',frame,[maxX+.075,(a+b)/2,z],[.15,b-a,run]);
+  build('landing-sash-seal',rubber,[maxX-.0035,a+.006,z],[.007,.012,run]);
+  build('landing-sash-bead',trim,[maxX-.006,b-.012,z],[.012,.013,run]);
  }
- for(const [start,stop,offset] of [[windowStart,split,.032],[split,end,.083]]){
-  for(let i=0;i<bars.length-1;i++){
-   const cy=(bars[i]+bars[i+1])/2;
-   const pane=build('landing-glass',i?sky:low,[maxX+offset,cy,(start+stop)/2],[.011,bars[i+1]-bars[i],stop-start]);
+ for(let i=1;i<bars.length;i++){
+  const a=bars[i-1][1],b=bars[i][0],cy=(a+b)/2;
+  build('landing-window-mullion',frame,[maxX+.063,cy,split],[.088,b-a,post]);
+  build('landing-window-bead',trim,[maxX+.0105,cy,split+.010],[.017,b-a,.010]);
+  for(const [start,stop,offset] of [[windowStart+stile,split-post/2,.032],[split+post/2,end-stile,.083]]){
+   const pane=build('landing-glass',i===1?low:sky,[maxX+offset,cy,(start+stop)/2],[.011,b-a,stop-start]);
    pane.castShadow=false;
   }
  }
+ build('landing-sash-latch',trim,[maxX-.013,1.645,split-.0065],[.064,.097,.021]);
  // The wall stops beneath the sill, including along the outside face.
  // Only the projecting lip crosses the jambs.
  const sillY=sillBase+sillHeight/2;
  build('landing-sill-seat',frame,[maxX+.1,sillY,z],[.2,sillHeight,w]);
  build('landing-sill',frame,[maxX-.0505,sillY,z],[.101,sillHeight,w+.098]);
- build('landing-sill-edge',trim,[maxX-.102,sill-.015,z],[.015,.012,w+.101]);
+ build('landing-sill-edge',trim,[maxX-.105,bottom-.006,z],[.008,.012,w+.098]);
  return stone;
 }
 
