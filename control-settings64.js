@@ -1,10 +1,10 @@
-import {normalizeLayouts} from './pad-layout337.js?v=campus-337&rev=337';
-import {editPad} from './pad-editor337.js?v=campus-337&rev=436';
-import {touchIcon} from './touch-pad336.js?v=campus-336&rev=436';
+import {normalizeLayouts} from './pad-layout337.js?v=campus-337&rev=458';
+import {editPad} from './pad-editor337.js?v=campus-337&rev=458';
+import {touchIcon} from './touch-pad336.js?v=campus-336&rev=458';
 export const CONTROL_KEY='campus-controls-v1';
 const QA_CONTROL_KEY='campus-controls-qa-v1';
-export const ACTION_KEYS=Object.freeze({forward:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',interact:'KeyE',return:'KeyQ',crawl:'ShiftLeft',jump:'Space',skill:'Mouse2',use:'Mouse0',mic:'KeyM',pause:'Escape',gesture:'KeyG'});
-export const ACTION_LABELS=Object.freeze({forward:'前进',back:'后退',left:'左移',right:'右移',interact:'交互 / 打开',return:'放回 / 关闭 / 返回',crawl:'爬行 / 奔跑',jump:'起身 / 跳跃',skill:'老师技能',use:'使用',mic:'麦克风',pause:'暂停',gesture:'学生动作轮盘'});
+export const ACTION_KEYS=Object.freeze({forward:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',interact:'KeyE',return:'KeyQ',crawl:'ShiftLeft',jump:'Space',skill:'Mouse2',use:'Mouse0',mic:'KeyM',pause:'Escape',gesture:'KeyG',torch:'KeyF'});
+export const ACTION_LABELS=Object.freeze({forward:'前进',back:'后退',left:'左移',right:'右移',interact:'交互 / 打开',return:'放回 / 关闭 / 返回',crawl:'爬行 / 奔跑',jump:'起身 / 跳跃',skill:'老师技能',use:'使用',mic:'麦克风',pause:'暂停',gesture:'学生动作轮盘',torch:'老师手电筒'});
 export const TOUCH_DEFAULTS=Object.freeze({size:74,spacing:14,edge:22,bottom:24,leftHanded:false,sensitivity:1});
 const limits={size:[56,96],spacing:[8,28],edge:[8,80],bottom:[12,100],sensitivity:[.5,2]};
 export function validBinding(code){return typeof code==='string'&&/^(Key[A-Z]|Digit[0-9]|Arrow(Up|Down|Left|Right)|Space|Shift(Left|Right)|Mouse[02]|Escape)$/.test(code);}
@@ -18,6 +18,10 @@ export function normalizeControls(raw={}){
  // Preserve G when older profiles used it for a different action.
  if(Object.entries(raw?.keys||{}).some(([name,key])=>name!=='gesture'&&Object.hasOwn(keys,name)&&key==='KeyG')){
   keys.gesture=gestureAlternative({...raw.keys,jump:keys.jump});
+ }
+ // F was free in earlier profiles and is sometimes already used for interaction.
+ if(Object.entries(raw?.keys||{}).some(([k,v])=>k!=='torch'&&Object.hasOwn(keys,k)&&v==='KeyF')){
+  keys.torch=freeTorchKey({...keys,...raw.keys});
  }
  // Apply each proposed mapping through the same swap operation used by the UI.
  // This keeps every action reachable even if stored data contains duplicates.
@@ -56,6 +60,10 @@ export function gestureKey(keys,workshop){
  const code=keys.gesture||'KeyG';
  return workshop&&['KeyG','Digit1','Digit2','Digit3'].includes(code)?gestureAlternative(keys):code;
 }
+function freeTorchKey(keys){
+ const used=new Set([...Object.values(ACTION_KEYS),...Object.keys(ACTION_KEYS).map(k=>keys[k])]);
+ return ['KeyL',...Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ',c=>'Key'+c)].find(k=>!used.has(k));
+}
 function freeJumpKey(keys){
  const used=new Set([...Object.values(ACTION_KEYS),...Object.keys(ACTION_KEYS).map(k=>keys[k])]);
  return ['KeyJ',...Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ',c=>'Key'+c)].find(k=>!used.has(k));
@@ -65,6 +73,7 @@ export function rebindControl(settings,action,code){
  const old=settings.keys[action],other=Object.keys(settings.keys).find(k=>k!==action&&settings.keys[k]===code);
  if(other&&['Mouse0','Mouse2','Escape'].includes(old)){
   if(other==='gesture')settings.keys.gesture=gestureAlternative(settings.keys);
+  else if(other==='torch')settings.keys.torch=freeTorchKey(settings.keys);
   else if(other==='jump')settings.keys.jump=freeJumpKey(settings.keys);
   else return false;
  }else if(other)settings.keys[other]=old;

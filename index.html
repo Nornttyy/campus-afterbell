@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="./hud-font242.css?v=264">
   <link rel="stylesheet" href="./notebook243.css?v=248&amp;rev=384">
   <link rel="stylesheet" href="./workshop309.css?v=campus-309&amp;rev=320">
-  <link rel="stylesheet" href="./touch-pad336.css?v=campus-336&amp;rev=336">
+  <link rel="stylesheet" href="./touch-pad336.css?v=campus-336&amp;rev=458">
   <link rel="stylesheet" href="./gesture-wheel436.css?v=campus-436&amp;rev=438">
   <link rel="stylesheet" href="./pad-editor337.css?v=campus-337&amp;rev=337">
 </head>
@@ -140,7 +140,7 @@
         <label class="range-row" for="crosshair-size"><span>准星大小 <i id="crosshair-preview" aria-hidden="true"></i><output id="crosshair-output" for="crosshair-size">5 px</output></span><input type="range" id="crosshair-size" min="2" max="20" step="1" value="5"></label>
       </div>
       <div id="settings-image">
-        <div class="setting-row"><span>画面质量</span><div class="segmented" role="group" aria-label="画面质量"><button data-quality="high" aria-pressed="true">精致</button><button data-quality="low" aria-pressed="false">流畅</button><button data-quality="ultra" aria-pressed="false" hidden title="高分屏更清晰，渲染负担更高">超清</button></div></div>
+        <div class="setting-row"><span>画面质量</span><div class="segmented" role="group" aria-label="画面质量"><button data-quality="high" aria-pressed="true">精致</button><button data-quality="low" aria-pressed="false">流畅</button><button data-quality="ultra" aria-pressed="false" title="提高渲染分辨率和抗锯齿，显卡负担更高">超清</button></div></div>
         <div id="picture-controls">
           <label for="brightness"><span>亮度</span><input type="range" id="brightness" min="50" max="150" value="100"><output for="brightness" id="brightness-output">100%</output></label>
           <label for="saturation"><span>饱和度</span><input type="range" id="saturation" min="0" max="180" value="100"><output for="saturation" id="saturation-output">100%</output></label>
@@ -162,11 +162,11 @@
 <template id="peer-imports">
   <link rel="preconnect" href="https://0.peerjs.com">
   <link rel="modulepreload" href="./vendor/peerjs-1.5.5.min.js">
-  <link rel="modulepreload" href='./peer-room79.js?v=campus-337&amp;rev=456'>
+  <link rel="modulepreload" href='./peer-room79.js?v=campus-337&amp;rev=458'>
 </template>
 <template id="world-imports">
-  <link rel="modulepreload" href="./classroom.js?v=campus-337&amp;rev=457">
-  <link rel="modulepreload" href="./classroom-game.js?v=campus-334&amp;rev=456">
+  <link rel="modulepreload" href="./classroom.js?v=campus-337&amp;rev=458">
+  <link rel="modulepreload" href="./classroom-game.js?v=campus-334&amp;rev=458">
   <link rel="modulepreload" href="./vendor/three.core.js">
   <link rel="modulepreload" href="./vendor/three.module.js">
   <link rel="modulepreload" href="./vendor/addons/loaders/GLTFLoader.js">
@@ -178,5 +178,5 @@
   <link rel="preload" as="image" href="./assets/gestures436.webp?v=campus-438">
 </template>
 <script>if(location.hash==='#play')document.head.append(document.getElementById('world-imports').content);</script>
-<script type="module" src="./app.js?v=campus-337&amp;rev=457"></script>
+<script type="module" src="./app.js?v=campus-337&amp;rev=458"></script>
 </body></html>

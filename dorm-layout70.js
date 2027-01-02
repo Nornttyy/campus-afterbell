@@ -14,7 +14,14 @@ export const DORM_BOUNDS=Object.freeze({minX:7.2-DORM_ROOM_BOUNDS.maxZ,maxX:12.6
 export const DORM_BED_SIZE=Object.freeze({length:2.46,width:1.32,lower:CRAWL_TUNING.clearance+.27,upper:2.46,frameTop:3.01});
 export const DORM_PILLOW=Object.freeze({x:-.84,z:0,width:.49,depth:.94,height:.135,aboveMattress:.028});
 // The head rests on its side facing across the aisle and slightly towards the feet.
-export const DORM_REST_VIEW=Object.freeze({yawOffset:Math.PI/6,pitch:.055,roll:-Math.PI/2});
+export const DORM_REST_VIEW=Object.freeze({yawOffset:Math.PI/6,pitch:.055,roll:-75*Math.PI/180});
+// Sitting is anchored at the pillow, with knees towards the foot. The
+// top bunk has 99 cm of headroom. Its hips scoot further forward so the
+// back can recline without shrinking the pupil or changing limb lengths.
+export const BED_REST=Object.freeze([
+ Object.freeze({lean:.74,hips:.27,eye:.84,height:1.20,pillowX:-.84,pillowY:.237,angle:-1.06}),
+ Object.freeze({lean:1.47,hips:.595,eye:.60,height:.98,pillowX:-.66,pillowY:.143,angle:-.39})
+]);
 // 29:09 and 30:30, BV1LsWj6eEEU. Independent wall cupboards over
 // each mattress; keep the hinge away from the seated occupant's shoulder.
 export const DORM_CABINET=Object.freeze({x:0,z:-.72,width:.48,depth:.38,height:.58,bottom:DORM_BED_SIZE.lower+.04,levelStep:DORM_BED_SIZE.upper-DORM_BED_SIZE.lower,yaw:0,doorDepth:.028,trackHeight:.94});
@@ -58,8 +65,8 @@ export const DORM_BUNK_ROWS=Object.freeze([3.20,6.08]);
 export const DORM_BUNKS=Object.freeze(DORM_ROOMS.flatMap((room,ri)=>DORM_BUNK_ROWS.flatMap((z,row)=>[-2.19,2.19].map((x,col)=>Object.freeze({id:ri*4+row*2+col,roomId:room.id,row,col,...dormPoint(room,x,z),yaw:room.yaw+(col?-Math.PI/2:Math.PI/2)})))));
 export const DORM_BEDS=Object.freeze(DORM_BUNKS.flatMap(b=>[0,1].map(level=>{
  const id=b.id*2+level,supportHeight=level?DORM_BED_SIZE.upper:DORM_BED_SIZE.lower;
- const sit=dormPoint(b,-.30,.095),head=dormPoint(b,DORM_PILLOW.x,DORM_PILLOW.z),desk=dormPoint(b,DORM_CABINET.x,DORM_CABINET.z+.075),cab=dormPoint(b,DORM_CABINET.x,DORM_CABINET.z),exit=dormPoint(b,.20,1.12),ladder=dormPoint(b,.92,.79);
- return Object.freeze({id,bedId:id,seatId:id,bunkId:b.id,roomId:b.roomId,row:b.row,col:b.col,level,...sit,y:supportHeight,supportHeight,yaw:b.yaw+Math.PI,bunkYaw:b.yaw,
+ const sit=dormPoint(b,DORM_PILLOW.x+.14,.105),head=dormPoint(b,DORM_PILLOW.x,DORM_PILLOW.z),desk=dormPoint(b,DORM_CABINET.x,DORM_CABINET.z+.075),cab=dormPoint(b,DORM_CABINET.x,DORM_CABINET.z),exit=dormPoint(b,.20,1.12),ladder=dormPoint(b,.92,.79);
+ return Object.freeze({id,bedId:id,seatId:id,bunkId:b.id,roomId:b.roomId,row:b.row,col:b.col,level,...sit,y:supportHeight,supportHeight,yaw:b.yaw+Math.PI/2,bunkYaw:b.yaw,
  lieX:b.x,lieZ:b.z,lieYaw:b.yaw,headX:head.x,headZ:head.z,
  deskX:desk.x,deskZ:desk.z,cabinetYaw:b.yaw+DORM_CABINET.yaw,cabinetId:id,cabinetX:cab.x,cabinetZ:cab.z,cabinetY:DORM_CABINET.bottom+level*DORM_CABINET.levelStep,
  foodY:DORM_CABINET.bottom+level*DORM_CABINET.levelStep+.034,
@@ -185,7 +192,11 @@ export function dormCabinetDoorSolids(id,openness=0){
 }
 
 // Align feet-to-head along the bed length, even when opposite wall bunks turn.
-export function dormBodyOffset(yaw,lying,variant='boy'){const height={boy:.23,glasses:.23,girl:.25,ponytail:.23}[variant]??.23;return lying?{x:Math.cos(yaw)*.65,y:height,z:-Math.sin(yaw)*.65,pitch:0,roll:Math.PI/2}:{x:0,y:-({boy:.46,girl:.45,glasses:.44,ponytail:.465}[variant]??.46),z:0,roll:0};}
+export function dormBodyOffset(yaw,lying,variant='boy',level=0){
+ if(lying)return{x:Math.cos(yaw)*.65,y:variant==='girl'?.25:.23,z:-Math.sin(yaw)*.65,pitch:0,roll:Math.PI/2};
+ const along=BED_REST[level].hips;
+ return{x:Math.sin(yaw)*along,y:-({boy:.46,girl:.45,glasses:.44,ponytail:.465}[variant]??.46),z:Math.cos(yaw)*along,pitch:0,roll:0};
+}
 
 // Inward opening leaves use the same pose for rendering, collision and picking.
 export function dormDoorPose(id,openness=1){

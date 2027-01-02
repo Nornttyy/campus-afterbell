@@ -1,16 +1,16 @@
-import {watchPadLayout} from './pad-layout337.js?v=campus-337&rev=337';
+import {watchPadLayout} from './pad-layout337.js?v=campus-337&rev=458';
 import {text,field,attribute} from './hud-write337.js?v=campus-337&rev=337';
-import {touchIcon,setTouchFace,stickAxes} from './touch-pad336.js?v=campus-336&rev=436';
-import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=456';
-import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-337&rev=456';
-import {useVerb} from './round-guide287.js?v=campus-334&rev=456';
+import {touchIcon,setTouchFace,stickAxes} from './touch-pad336.js?v=campus-336&rev=458';
+import {studentPortrait,teacherPortrait} from './workshop-menu309.js?v=campus-312&rev=458';
+import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-337&rev=458';
+import {useVerb} from './round-guide287.js?v=campus-334&rev=458';
 import {computerControls} from './computer-rules55.js?v=campus-287&rev=390';
-import {createRadioUI} from './radio-player93.js?v=campus-334&rev=456';
+import {createRadioUI} from './radio-player93.js?v=campus-334&rev=458';
 import {RULE_FIELDS,tuningForm,readTuning} from './round-tuning93.js?v=campus-271&rev=271';
-import {readControls,applyTouchStyle,actionForCode,usesTouchControls} from './control-settings64.js?v=campus-249&rev=436';
+import {readControls,applyTouchStyle,actionForCode,usesTouchControls} from './control-settings64.js?v=campus-249&rev=458';
 // Browser input and presentation only; score, inventory and Snake live on the server.
 export function createSessionUI({root,commands,radioContext}){
-  const host=document.createElement('div');host.id='session-ui';host.innerHTML=`<aside class="room-badge"><b id="session-code"></b><span id="session-count"></span><button id="session-mic" aria-label="打开麦克风">麦克风关</button></aside><section id="session-lobby" hidden><b id="session-status"></b><button id="session-bell">开始上课</button></section><dialog id="session-settings" class="sheet" aria-label="房间设置" data-page="room"><nav class="book-tabs" aria-label="设置页面"><button id="live-room-tab" aria-pressed="true">房间设置</button><button id="live-rules-tab" aria-pressed="false">规则设置</button></nav><button id="session-settings-close" class="book-close" aria-label="保存并关闭">×</button><header class="book-heading"><input id="session-room-title" maxlength="36" aria-label="房间名称" value="同学的房间"></header><section class="book-room-page"><div class="book-line"><button id="book-rules-link">规则　　自定义规则 ↗</button><label>上课铃权限<select id="session-bell-access"><option value="all">所有玩家</option><option value="host">仅房主</option></select></label></div><section class="book-roster"><h3>房间内玩家</h3><ul id="session-roster"></ul><form id="room-compose" hidden><label><span id="room-recipient"></span><input id="room-note-text" maxlength="160" autocomplete="off" required></label><button type="submit">发送</button><button type="button" id="room-note-cancel">取消</button></form><div id="room-notes" aria-live="polite"></div></section><div class="book-line"><label id="session-capacity-label">玩家上限 <input id="session-capacity" type="range" min="2" max="8" value="8"><output id="book-capacity">8</output></label><label id="visibility-label">公开模式<select id="session-visibility"><option value="private">私人</option><option value="public">公开</option></select></label></div></section><section class="book-rules-page"><div class="round-values"><label>上课时长（分钟）<input id="session-duration" type="number" min="0" step="any" required value="10"></label><label>捣蛋目标<input id="session-target" type="number" min="0" step="any" required value="120"></label><label class="chalk-setting"><input id="session-chalk-stamina" type="checkbox"> 粉笔消耗体力</label></div>${tuningForm('live-rule')}</section></dialog><section id="touch-controls" hidden><div id="touch-stick" aria-label="移动"><i></i><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M44 14 50 8l6 6M86 44l6 6-6 6M56 86l-6 6-6-6M14 56l-6-6 6-6"/></svg></div><div id="touch-look" aria-label="拖动转向"></div><div class="touch-actions"><button id="touch-e">${touchIcon('hand')}<span>拿取</span></button><button id="touch-q">${touchIcon('back')}<span>返回</span></button><button id="touch-use">${touchIcon('use')}<span>使用</span></button><button id="touch-crawl">${touchIcon('crawl')}<span>爬行</span></button><button id="touch-skill" hidden>${touchIcon('eraser')}<span>技能</span></button><button id="touch-jump">${touchIcon('jump')}<span>跳跃</span></button></div></section>`;root.append(host);
+  const host=document.createElement('div');host.id='session-ui';host.innerHTML=`<aside class="room-badge"><b id="session-code"></b><span id="session-count"></span><button id="session-mic" aria-label="打开麦克风">麦克风关</button></aside><section id="session-lobby" hidden><b id="session-status"></b><button id="session-bell">开始上课</button></section><dialog id="session-settings" class="sheet" aria-label="房间设置" data-page="room"><nav class="book-tabs" aria-label="设置页面"><button id="live-room-tab" aria-pressed="true">房间设置</button><button id="live-rules-tab" aria-pressed="false">规则设置</button></nav><button id="session-settings-close" class="book-close" aria-label="保存并关闭">×</button><header class="book-heading"><input id="session-room-title" maxlength="36" aria-label="房间名称" value="同学的房间"></header><section class="book-room-page"><div class="book-line"><button id="book-rules-link">规则　　自定义规则 ↗</button><label>上课铃权限<select id="session-bell-access"><option value="all">所有玩家</option><option value="host">仅房主</option></select></label></div><section class="book-roster"><h3>房间内玩家</h3><ul id="session-roster"></ul><form id="room-compose" hidden><label><span id="room-recipient"></span><input id="room-note-text" maxlength="160" autocomplete="off" required></label><button type="submit">发送</button><button type="button" id="room-note-cancel">取消</button></form><div id="room-notes" aria-live="polite"></div></section><div class="book-line"><label id="session-capacity-label">玩家上限 <input id="session-capacity" type="range" min="2" max="8" value="8"><output id="book-capacity">8</output></label><label id="visibility-label">公开模式<select id="session-visibility"><option value="private">私人</option><option value="public">公开</option></select></label></div></section><section class="book-rules-page"><div class="round-values"><label>上课时长（分钟）<input id="session-duration" type="number" min="0" step="any" required value="10"></label><label>捣蛋目标<input id="session-target" type="number" min="0" step="any" required value="120"></label><label class="chalk-setting"><input id="session-chalk-stamina" type="checkbox"> 粉笔消耗体力</label></div>${tuningForm('live-rule')}</section></dialog><section id="touch-controls" hidden><div id="touch-stick" aria-label="移动"><i></i><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M44 14 50 8l6 6M86 44l6 6-6 6M56 86l-6 6-6-6M14 56l-6-6 6-6"/></svg></div><div id="touch-look" aria-label="拖动转向"></div><div class="touch-actions"><button id="touch-e">${touchIcon('hand')}<span>拿取</span></button><button id="touch-q">${touchIcon('back')}<span>返回</span></button><button id="touch-use">${touchIcon('use')}<span>使用</span></button><button id="touch-crawl">${touchIcon('crawl')}<span>爬行</span></button><button id="touch-torch" aria-label="手电筒" hidden>${touchIcon('torch')}<span>开灯</span></button><button id="touch-skill" hidden>${touchIcon('eraser')}<span>技能</span></button><button id="touch-jump">${touchIcon('jump')}<span>跳跃</span></button></div></section>`;root.append(host);
   const elements=new Map();
   const $=selector=>{
     if(!elements.has(selector))elements.set(selector,host.querySelector(selector));
@@ -235,6 +235,7 @@ export function createSessionUI({root,commands,radioContext}){
       });
     }
   }
+  tap('#touch-torch',()=>{if(touch&&!computer&&!inFlight)commands.toggleTorch?.();});
   tap('#touch-skill',()=>{if(touch&&!computer&&!inFlight)(canAim?commands.aimSupply:studentWheel?commands.gesture:commands.skill)?.();});
   tap('#touch-jump',()=>{if(touch&&!inFlight)commands.jump?.();});
   tap('#touch-crawl',()=>{if(inFlight)return;if(commands.bedPosture?.()){clearCrawl();return;}crawl=!crawl;$('#touch-crawl').setAttribute('aria-pressed',String(crawl));});
@@ -278,6 +279,13 @@ export function createSessionUI({root,commands,radioContext}){
     field(posture,'hidden',computer||clamped);
     setTouchFace(posture,'crawl',inFlight?'下降':s.player.onBed?(s.player.lying?'坐起':'躺下'):s.role==='teacher'?'奔跑':s.player.crouched?'起身':'爬行');
     setTouchFace(jump,'jump',inFlight?'上升':s.player.seated?(s.player.onBed?'下床':'起身'):'跳跃');
+    const lamp=$('#touch-torch');
+    field(lamp,'hidden',s.role!=='teacher'||s.stage!=='class'||s.teacher?.torchOn==null||computer||inFlight);
+    if(!lamp.hidden){
+     field(lamp,'disabled',!!(s.player.still||s.player.stunLeft>0));
+     text(lamp.querySelector('span'),s.teacher.torchOn?'关手电':'开手电');
+     lamp.setAttribute('aria-pressed',String(s.teacher.torchOn));
+    }
     const skillButton=$('#touch-skill');
     studentWheel=(s.stage==='gathering'?s.lobbyRole||s.role:s.role)==='student';
     skillButton.toggleAttribute?.('data-gesture',studentWheel&&!canAim);

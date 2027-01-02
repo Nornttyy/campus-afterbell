@@ -1,8 +1,10 @@
-import {DORM_ROOMS,dormPoint} from './dorm-layout70.js?v=campus-299&rev=454';
+import {DORM_ROOMS,dormPoint} from './dorm-layout70.js?v=campus-299&rev=458';
 
 // Both rockers drive a single circuit. Name the side so a drone, a student
 // and a teacher can use the same target without reaching through a wall.
+// The remote pilot needs time to hold position. A hand acts on keydown.
 export const SWITCH_TIME=1;
+export const canSwitchLights=stage=>stage==='gathering'||stage==='seating'||stage==='class';
 export const DORM_SWITCHES=Object.freeze(DORM_ROOMS.flatMap(room=>[true,false].map(inside=>{
   // The exterior switch goes on the right jamb as seen from the aisle.
   const side=inside?1:-1;
@@ -20,7 +22,13 @@ export function facesSwitch(actor,point){
 }
 export function pressDormSwitch(r,id,wasOn,actor){
   const pt=dormSwitch(id);
-  if(!pt||r.map!=='dorm'||r.stage!=='class'||Boolean(r.dormLights&pt.mask)!==wasOn)return false;
+  if(!pt||r.map!=='dorm'||!canSwitchLights(r.stage)||Boolean(r.dormLights&pt.mask)!==wasOn)return false;
+  // Two players on opposite sides can press the same rocker during one
+  // simulation tick. Accept that operation once, independent of packet order.
+  const now=r._sessionElapsed;
+  const last=r._rockers[pt.roomId];
+  if(last&&now-last.at<.12&&last.by!==actor.id)return true;
+  r._rockers[pt.roomId]={at:now,by:actor.id};
   r.dormLights^=pt.mask;
   r._events.push({type:'dorm-switch',roomId:pt.roomId,on:!wasOn,studentId:actor.id,x:pt.x,z:pt.z});
   return true;

@@ -136,3 +136,8 @@
 @media (orientation:landscape) and (max-width:560px){
  #play-ui[data-input-mode=mobile]:has(#workshop-hud:not([hidden])) #touch-controls{--base:92px}
 }
+
+#play-ui #session-ui #touch-controls #touch-torch:not([data-custom-pad]){
+ position:absolute;inset:auto;inset-inline-end:calc(.06 * var(--pad));bottom:calc(100% + var(--gap));
+ --face:var(--pad-paper);--size:max(46px,calc(.89 * var(--pad)))
+}

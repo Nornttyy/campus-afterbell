@@ -370,15 +370,15 @@ export function coachFloorOcclusion(c,w,h,deck){
    // touches the floor. Keep the gap below the suspended drawer legible.
    // The back blocks the brightest part of the sky. Pool its shade
    // around the base, with a wider and softer penumbra on the aisle side.
-   shade(x-.023,s.z,pad.depth*.64,pad.width*.68,.68,.758);
+   shade(x-.023,s.z,pad.depth*.68,pad.width*.72,.74,.803);
    shade(x-.18,s.z,pad.depth*.22,pad.width*.68,.47,.15);
-   shade(x+coachFoot.forward,s.z-coachPostOffset(s.z),coachFoot.length,coachFoot.width,.084,.91);
+   shade(x+coachFoot.forward,s.z-coachPostOffset(s.z),coachFoot.length,coachFoot.width,.095,.93);
    shade(s.deskX+.04,s.deskZ,COACH_STORAGE.depth*.81,COACH_STORAGE.width*.88,.60,.37);
   }else{
    const dx=Math.round(Math.sin(s.yaw)),dz=Math.round(Math.cos(s.yaw));
-   shade(s.x,s.z,.31,.31,.55,.36);
+   shade(s.x,s.z,.33,.33,.575,.46);
    for(const u of [-.225,.225])for(const v of [-.277,.224])
-    shade(s.x+u*dz+v*dx,s.z-u*dx+v*dz,.034,.034,.145,.89);
+    shade(s.x+u*dz+v*dx,s.z-u*dx+v*dz,.034,.034,.159,.93);
   }
  }
  for(const f of BUS.flights){
@@ -395,7 +395,7 @@ export function coachFloorOcclusion(c,w,h,deck){
  }
  if(deck){
   const leg=table.size/2-.09;
-  shade(table.x,table.z,table.size*.64,table.size*.64,.94,.47);
+  shade(table.x,table.z,table.size*.69,table.size*.69,.98,.57);
   for(const x of [-leg,leg])for(const z of [-leg,leg])
    shade(table.x+x,table.z+z,.043,.043,.21,.92);
  }else{

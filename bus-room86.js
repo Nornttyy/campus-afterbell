@@ -1,7 +1,7 @@
 import {streamedMap} from './streamed-map456.js?v=campus-456&rev=456';
 import {hallPrintUV} from './hall-signs448.js?v=campus-448&rev=450';
-import {mountBell} from './bell-hardware439.js?v=campus-439&rev=456';
-import {BELL_FACE,startBellPosition} from './start-bell431.js?v=campus-431&rev=456';
+import {mountBell} from './bell-hardware439.js?v=campus-439&rev=458';
+import {BELL_FACE,startBellPosition} from './start-bell431.js?v=campus-431&rev=458';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 // Ground-floor excursion stop. The driver's partition, stair opening and each
 // seat originate from the same measurements used by both room authorities.
@@ -13,10 +13,10 @@ import {createExcursionRoad} from './excursion-road91.js?v=campus-296&rev=430';
 import {END_ORIGIN} from './campus-ends.js?v=campus-101&rev=449';
 import {makeSchoolChair} from './school-furniture91.js?v=campus-283&rev=371';
 import {BUS,coachWindowBays,COACH_STORAGE,COACH_PANEL,coachPanelPose,coachStorageFor,coachItemOffset,coachSeatAhead,hasCoachBulkhead,BUS_LIFT_OFFSET,BUS_RESTROOM,BUS_SEATS,BUS_DECK_SLABS,COACH_CUSHION} from './bus-layout86.js?v=campus-299&rev=454';
-import {coachFoot,coachPostOffset,coachLockerShell,coachLinerCenter,seatPads,stationGlazing,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-299&rev=454';
+import {coachFoot,coachPostOffset,coachLockerShell,coachLinerCenter,seatPads,stationGlazing,stationFrost,stationSunlight,coachFloorOcclusion,queuePrint} from './coach-finish93.js?v=campus-299&rev=458';
 import {paintCityBays,paintFoliage} from './excursion-city93.js?v=campus-296&rev=430';
 import {wallRuns} from './wall-finish190.js?v=campus-296&rev=450';
-import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=456';
+import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=458';
 
 // Adjacent lockers share a single framed panel on the aisle side. Keep their
 // seat IDs, moving drawers and collision volumes independent.
@@ -955,20 +955,20 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
      // The rubber receives the actual moving shadow map. Retain the
      // narrow contact footprint even where the sun reaches under a seat.
      #ifdef USE_AOMAP
-      reflectedLight.directDiffuse*=mix(1.,ambientOcclusion,.43);
+      reflectedLight.directDiffuse*=mix(1.,ambientOcclusion,.63);
       reflectedLight.directSpecular*=mix(1.,ambientOcclusion,.38);
      #endif
      float aisle=1.-smoothstep(.42,2.47,across);
      if(height<1.){
-      reflectedLight.indirectDiffuse*=mix(vec3(.76,.758,.763),vec3(.97,.895,.793),aisle);
+      reflectedLight.indirectDiffuse*=mix(vec3(.715,.71,.735),vec3(.925,.876,.818),aisle);
       // Let the window highlights taper off before the sun
       // desaturates the rubber. Preserve the dark mounting points.
-      reflectedLight.directDiffuse*=vec3(1.062,1.009,.897);
+      reflectedLight.directDiffuse*=vec3(1.097,1.033,.925);
       #ifdef USE_AOMAP
        // The floor AO already masks the sky. Return a little light
        // from the pale sidewall under the pan, away from the steel foot.
        float footwell=smoothstep(.01,.19,ambientOcclusion)*(1.-smoothstep(.23,.78,ambientOcclusion));
-       reflectedLight.indirectDiffuse*=1.+footwell*vec3(.69,.595,.545);
+       reflectedLight.indirectDiffuse*=1.+footwell*vec3(.40,.34,.32);
       #endif
       // The rubber picks up a broad reflection of the end windows when
       // looking down the aisle. Keep the contact shadow underneath the seats.
@@ -981,8 +981,8 @@ export function createBusRoom({scene,box,rounded,mat,texture,bakeStatic,stationD
      }else{
       // Yellow side panels warm the shaded rubber along the rail.
       float railReturn=smoothstep(1.47,2.48,across);
-      reflectedLight.indirectDiffuse*=vec3(.346,.330,.329)+vec3(.15,.147,.14)*railReturn;
-      reflectedLight.directDiffuse*=vec3(.385,.42,.445)*(1.-.21*railReturn);
+      reflectedLight.indirectDiffuse*=vec3(.268,.276,.305)+vec3(.147,.133,.111)*railReturn;
+      reflectedLight.directDiffuse*=vec3(.425,.463,.483)*(1.-.24*railReturn);
       // An overcast sky reflection spreads across the deck at grazing angles.
       float graze=1.-clamp(dot(normalize(vViewPosition),normal),0.,1.);
       reflectedLight.indirectSpecular+=reflectedLight.indirectDiffuse*graze*vec3(.36,.48,.59);

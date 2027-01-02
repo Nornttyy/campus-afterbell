@@ -1,6 +1,6 @@
-import {dormDoorSegments} from './dorm-layout70.js?v=campus-299&rev=454';
-import {DOORS,OFFICE} from './classroom-layout.js?v=campus-334&rev=456';
-import {schoolDoorSegments,schoolDoorMotionBlocked,SCHOOL_DOOR_IDS} from './school-door-motion65.js?v=campus-92&rev=456';
+import {dormDoorSegments} from './dorm-layout70.js?v=campus-299&rev=458';
+import {DOORS,OFFICE} from './classroom-layout.js?v=campus-334&rev=458';
+import {schoolDoorSegments,schoolDoorMotionBlocked,SCHOOL_DOOR_IDS} from './school-door-motion65.js?v=campus-92&rev=458';
 // During a hold, the panel swings away from the original pick ray.
 // Accept either the resting panel or the moving panel, never the entire arc.
 export function reachesSchoolDoor(player,layout,id='rear',swing=layout.doorSwing?.[id],eyeY){

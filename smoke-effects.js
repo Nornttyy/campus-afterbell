@@ -1,8 +1,10 @@
+import {sampleSelector} from './render-budget67.js?v=campus-83&rev=458';
 import * as T from './vendor/three.module.js';
+import {createStudentRimPass} from './student-rim458.js?v=campus-458&rev=458';
 import {ALCOVE_ALPHA} from './daylight-picture415.js?v=campus-415&rev=421';
 import {SHADED_FACE_ALPHA} from './surface-contact281.js?v=campus-294&rev=424';
-import {OFFICE,clearWallSegment} from './classroom-layout.js?v=campus-334&rev=456';
-import {DORM_ROOMS,DORM_ROOM_RECTS} from './dorm-layout70.js?v=campus-299&rev=454';
+import {OFFICE,clearWallSegment} from './classroom-layout.js?v=campus-334&rev=458';
+import {DORM_ROOMS,DORM_ROOM_RECTS} from './dorm-layout70.js?v=campus-299&rev=458';
 
 function inside(p,area){
   return p.x>=area.minX&&p.x<=area.maxX&&p.z>=area.minZ&&p.z<=area.maxZ;
@@ -36,21 +38,25 @@ function setSmokeLight(u,cloud,state,torch,layout){
 
 // Half-resolution volume integration, clipped by the real classroom depth.
 // Each cloud is a 3D density field: no billboard circles or screen-wide fog wash.
-export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInView=null,dayPicture=null}={}){
+export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInView=null,dayPicture=null,mobile=false}={}){
   const size=new T.Vector2(),volumeScene=new T.Scene(),screenScene=new T.Scene();
+  const rims=createStudentRimPass();
   const screenCamera=new T.OrthographicCamera(-1,1,1,-1,0,1);
   const colourType=renderer.extensions?.has('EXT_color_buffer_float')===false?T.UnsignedByteType:T.HalfFloatType;
   const opaque=new T.WebGLRenderTarget(1,1,{type:colourType,depthBuffer:true});
   const gl=renderer.getContext?.();
-  const supported=gl?.getInternalformatParameter?.(gl.RENDERBUFFER,colourType===T.HalfFloatType?gl.RGBA16F:gl.RGBA8,gl.SAMPLES);
-  opaque.samples=supported?Math.max(0,...Array.from(supported).filter(n=>n<=samples)):samples;
+  // MSAA must be supported by both attachments. Prefer 4 samples under
+  // normal load, allow 8 on desktop ultra when the buffer has room.
+  const choose=sampleSelector(gl,colourType===T.HalfFloatType?gl?.RGBA16F:gl?.RGBA8,samples);
+  const normalSamples=choose(samples),extraSamples=samples===4?choose(8):normalSamples;
+  opaque.samples=normalSamples;
   opaque.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType);
   // Low quality usually draws straight to the canvas. Some GPUs silently
   // decline canvas MSAA. In that case reuse the glass pass for edge AA.
   const directAA=gl?.getContextAttributes?.()?.antialias!==false;
-  const singleSampleAA=samples>0 ? .82 : 0;
-  const edgeStrength=opaque.samples>=4 ? .48 : singleSampleAA;
+  const singleSampleAA=samples>0?.91:0;
   const glassOnly=new T.WebGLRenderTarget(1,1,{type:colourType,depthBuffer:true});
+  const glassSamples=samples?choose(2):0;
   glassOnly.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType);
   const mist=new T.WebGLRenderTarget(1,1,{depthBuffer:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter});
   const data=new Uint8Array(32**3);let seed=17831;
@@ -123,7 +129,7 @@ export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInV
     const mesh=new T.Mesh(bounds,material);mesh.frustumCulled=false;volumeScene.add(mesh);pool.push(mesh);return mesh;
   }
   const composite=new T.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:true,
-    uniforms:{colorMap:{value:opaque.texture},smokeMap:{value:mist.texture},depthMap:{value:opaque.depthTexture},projectionInverse:{value:new T.Matrix4()},projection:{value:new T.Matrix4()},screenSize:{value:new T.Vector2()},smokeActive:{value:0},edgeAA:{value:edgeStrength},contactStrength:{value:.52},frostedGlass:{value:false},paneTaps:{value:12}},
+    uniforms:{colorMap:{value:opaque.texture},smokeMap:{value:mist.texture},depthMap:{value:opaque.depthTexture},projectionInverse:{value:new T.Matrix4()},projection:{value:new T.Matrix4()},screenSize:{value:new T.Vector2()},smokeActive:{value:0},edgeAA:{value:singleSampleAA},contactStrength:{value:.52},frostedGlass:{value:false},paneTaps:{value:12}},
     vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader:`uniform sampler2D colorMap,smokeMap,depthMap;uniform mat4 projectionInverse,projection;uniform vec2 screenSize;uniform float smokeActive,contactStrength,edgeAA;uniform bool frostedGlass;uniform int paneTaps;varying vec2 v;
       vec3 surface(vec2 uv){float d=texture2D(depthMap,clamp(uv,vec2(.001),vec2(.999))).r;vec2 xy=(uv*2.-1.)*vec2(projectionInverse[0][0],projectionInverse[1][1])+projectionInverse[3].xy;
@@ -171,20 +177,51 @@ export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInV
       vec3 smoothEdge(vec3 center){
         vec2 px=1./screenSize;
         float mid=lightness(center);
-        float l=lightness(texture2D(colorMap,v-vec2(px.x,0.)).rgb);
-        float r=lightness(texture2D(colorMap,v+vec2(px.x,0.)).rgb);
-        float b=lightness(texture2D(colorMap,v-vec2(0.,px.y)).rgb);
-        float t=lightness(texture2D(colorMap,v+vec2(0.,px.y)).rgb);
+        vec3 west=texture2D(colorMap,v-vec2(px.x,0.)).rgb;
+        vec3 east=texture2D(colorMap,v+vec2(px.x,0.)).rgb;
+        vec3 south=texture2D(colorMap,v-vec2(0.,px.y)).rgb;
+        vec3 north=texture2D(colorMap,v+vec2(0.,px.y)).rgb;
+        float l=lightness(west),r=lightness(east),b=lightness(south),t=lightness(north);
         float peak=max(mid,max(max(l,r),max(b,t)));
+        float valley=min(mid,min(min(l,r),min(b,t)));
+        float span=peak-valley;
+        float threshold=max(.028,.068*peak);
+        if(span<=threshold)return center;
+
+        // At a thin rail or a specular point, blend along the flatter axis.
+        // A continuous wire has the same colour on both sides along it and
+        // is left intact. Include the gaps between successive highlights.
+        float crestX=max(0.,max(mid-max(l,r),min(l,r)-mid));
+        float crestY=max(0.,max(mid-max(b,t),min(b,t)-mid));
+        float crest=max(crestX,crestY);
+        float ridge=smoothstep(.20,.62,crest/span);
+        vec3 acrossX=(west+east)*.5,acrossY=(north+south)*.5;
+        float vertical=smoothstep(-.15,.15,(crestX-crestY)/span);
+        vec3 pair=mix(acrossX,acrossY,vertical);
+        float coverage=.64*ridge;
+
+        // Smooth each stair step along its tangent, retaining both sides
+        // of straight edges. The alpha channel carries glass and face tags.
         vec2 along=vec2(t-b,l-r);
-        float span=length(along);
-        if(span<max(.055,.14*peak))return center;
-        along/=span;
-        float diagonal=abs(along.x*along.y)*2.;
-        if(diagonal<.08)return center;
-        vec2 stepUV=along*px*.85;
-        vec3 pair=(texture2D(colorMap,v+stepUV).rgb+texture2D(colorMap,v-stepUV).rgb)*.5;
-        return mix(center,pair,edgeAA*diagonal);
+        float gradient=length(along);
+        if(gradient>threshold&&ridge<.99){
+          along/=gradient;
+          float diagonal=2.*abs(along.x*along.y);
+          float turn=smoothstep(.018,.55,diagonal);
+          if(turn>.001){
+            vec2 stepUV=along*px*(1.10-.31*diagonal);
+            vec3 a=texture2D(colorMap,v+stepUV).rgb;
+            vec3 b1=texture2D(colorMap,v-stepUV).rgb;
+            pair=mix((a+b1)*.5,pair,ridge);
+            coverage+=turn*(1.-ridge);
+          }
+        }
+        if(coverage<=.001)return center;
+        float e=smoothstep(threshold,threshold*2.4,span);
+        float change=abs(lightness(pair)-mid);
+        float weight=edgeAA*coverage*e*min(1.,(.39*span+.008)/max(change,.001));
+        vec3 result=mix(sqrt(max(center,vec3(0.))),sqrt(max(pair,vec3(0.))),weight);
+        return result*result;
       }
       void main(){
         vec4 base=texture2D(colorMap,v);
@@ -222,11 +259,22 @@ export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInV
     camera.updateMatrixWorld();
     const frost=Boolean(glassInView?.(camera)),low=quality==='low';
     const showBeams=beams?.visibleFrom(camera),hasVolume=active>0||showBeams;
-    if(!hasVolume&&low&&!frost&&(directAA||samples===0)){renderer.render(scene,camera);return;}
+    if(!hasVolume&&low&&!frost&&(directAA||samples===0)){
+      renderer.render(scene,camera);rims.render(renderer,scene,camera);return;
+    }
     const colourTarget=!hasVolume&&low?glassOnly:opaque;
     // Monitor feeds have physical render-target dimensions, independent of
     // the main canvas pixel ratio. Keep their buffers small and persistent.
     if(width>0&&height>0)size.set(width,height);else renderer.getDrawingBufferSize(size);
+    if(colourTarget===opaque&&extraSamples>normalSamples){
+      const n=quality==='ultra'&&!mobile&&size.x*size.y<=3700000?extraSamples:normalSamples;
+      if(opaque.samples!==n){
+        // A resolution change also invalidates the attachments via setSize.
+        if(opaque.width===size.x&&opaque.height===size.y)opaque.dispose();
+        opaque.samples=n;
+      }
+    }
+    if(colourTarget===glassOnly)glassOnly.samples=size.x*size.y<=1440000?glassSamples:0;
     if(colourTarget.width!==size.x||colourTarget.height!==size.y)colourTarget.setSize(size.x,size.y);
     const ratio=quality==='low'?.35:.5,w=Math.max(1,Math.floor(size.x*ratio)),h=Math.max(1,Math.floor(size.y*ratio));
     if(hasVolume&&(mist.width!==w||mist.height!==h))mist.setSize(w,h);
@@ -235,7 +283,8 @@ export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInV
     composite.uniforms.frostedGlass.value=frost;
     // Keep the original six reads on low quality and small monitor feeds.
     composite.uniforms.paneTaps.value=low||samples===0?6:12;
-    composite.uniforms.edgeAA.value=colourTarget===glassOnly ? singleSampleAA : edgeStrength;
+    composite.uniforms.edgeAA.value=colourTarget.samples>=4?(quality==='ultra'?.73:.65):
+      colourTarget.samples>0?.80:singleSampleAA;
     composite.uniforms.projectionInverse.value.copy(camera.projectionMatrixInverse);composite.uniforms.projection.value.copy(camera.projectionMatrix);composite.uniforms.screenSize.value.copy(size);composite.uniforms.smokeActive.value=hasVolume?1:0;
     // Deepen narrow contacts at fixtures and furniture without widening
     // the sampling radius or lifting the existing occlusion cap.
@@ -245,6 +294,7 @@ export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInV
     const target=renderer.getRenderTarget(),face=renderer.getActiveCubeFace?.()||0,mip=renderer.getActiveMipmapLevel?.()||0,auto=renderer.autoClear,alpha=renderer.getClearAlpha();renderer.getClearColor(clearColor);
     try{
       renderer.autoClear=true;renderer.setRenderTarget(colourTarget);renderer.render(scene,camera);
+      rims.render(renderer,scene,camera);
       if(hasVolume){
         renderer.setRenderTarget(mist);renderer.setClearColor(0x000000,0);renderer.clear();renderer.autoClear=false;
         if(showBeams)beams.render(renderer,camera,colourTarget.depthTexture,w,h);
@@ -254,5 +304,5 @@ export function createSmokeEffects(renderer,{width=0,height=0,samples=4,glassInV
       renderer.setClearColor(clearColor,alpha);renderer.setRenderTarget(target,face,mip);renderer.render(screenScene,screenCamera);
     }finally{renderer.setClearColor(clearColor,alpha);renderer.setRenderTarget(target,face,mip);renderer.autoClear=auto;}
   }
-  return{update,render,dispose(){opaque.dispose();opaque.depthTexture.dispose();glassOnly.dispose();glassOnly.depthTexture.dispose();mist.dispose();noise.dispose();bounds.dispose();for(const m of pool)m.material.dispose();quad.geometry.dispose();composite.dispose();}};
+  return{update,render,dispose(){rims.dispose();opaque.dispose();opaque.depthTexture.dispose();glassOnly.dispose();glassOnly.depthTexture.dispose();mist.dispose();noise.dispose();bounds.dispose();for(const m of pool)m.material.dispose();quad.geometry.dispose();composite.dispose();}};
 }

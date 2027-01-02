@@ -5,21 +5,21 @@ import {platformGeometry,platformFinish} from './teaching-platform336.js?v=campu
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {createWindowCampus} from './campus-skyline284.js?v=campus-284&rev=430';
 import {createWallFinish,drawWashroomTiles,wallRuns,DORM_SKIRT} from './wall-finish190.js?v=campus-296&rev=450';
-import {DORM_LOCKER} from './dorm-layout70.js?v=campus-299&rev=454';
+import {DORM_LOCKER} from './dorm-layout70.js?v=campus-299&rev=458';
 import {createBoardInk} from './board-ink93.js?v=campus-93&rev=196';
 import {makeOfficeFloor,fitOfficeInterior,staffroomFinish} from './staff-office92.js?v=campus-289&rev=456';
 import {cloneFurniture67,placeFurniture67} from './furniture-assets67.js?v=campus-99';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
-import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSnapshot} from './school-door-motion65.js?v=campus-92&rev=456';
+import {createSchoolDoorMotion,copySchoolDoorMotion,setSchoolDoorTargets,advanceSchoolDoors,schoolDoorSnapshot} from './school-door-motion65.js?v=campus-92&rev=458';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
 import * as T from './vendor/three.module.js';
-import {createCampusWallProps} from './campus-wall-props54.js?v=campus-334&rev=456';
-import {buildDesktop55} from './computer-hardware55.js?v=campus-334&rev=456';
+import {createCampusWallProps} from './campus-wall-props54.js?v=campus-334&rev=458';
+import {buildDesktop55} from './computer-hardware55.js?v=campus-334&rev=458';
 import {surfaceHeight,drawBoardSurface,setWallSurfaceUV} from './surface-materials.js?v=campus-270&rev=456';
 import {createFluorescentLighting} from './fluorescent-lighting262.js?v=campus-290&rev=454';
-import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=457';
-import {FIELD_LANDING,CLASS_TURN,turnedClass,hasWideCourtyard,hasLongHallWindow,HALL_WINDOW,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-334&rev=456';
-import {buildLiftCabin} from './lift-cabin376.js?v=campus-376&rev=456';
+import {createClassroomDaylight} from './classroom-daylight88.js?v=campus-334&rev=458';
+import {FIELD_LANDING,CLASS_TURN,turnedClass,hasWideCourtyard,hasLongHallWindow,HALL_WINDOW,LIFT_ALCOVE,ALCOVE_ENTRY,ALCOVE_STORAGE,REAR_CLASS_CABINET,PARTITIONS,DOORS,LECTERN,ELEVATOR_ENABLED,CORRIDOR,OFFICE as OFFICE_WORLD,OFFICE_DESKS as OFFICE_WORLD_DESKS,campusFloor,CLASSROOM,CEILING_HEIGHT,TIERED_CEILING_HEIGHT,teachingRoomHeight,PODIUM,START_BELL_POSITION,ROLE_LOCKER,mapKind,floorTiles,lectureRisers,TIER_STEPS} from './classroom-layout.js?v=campus-334&rev=458';
+import {buildLiftCabin} from './lift-cabin376.js?v=campus-376&rev=458';
 import {END_ORIGIN,endPoint,officeOffset,officePlan as OFFICE,liftPlan as LIFT,officeDeskPlans as OFFICE_DESKS,officeChairPlans as OFFICE_CHAIRS,officeBoardPlan as OFFICE_BOARD,officeShelfCenters,officeBinPlan} from './campus-ends.js?v=campus-101&rev=449';
 const [OFFICE_DESK]=OFFICE_DESKS,[OFFICE_CHAIR]=OFFICE_CHAIRS;
 
@@ -70,7 +70,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  clearLeaf.name='classroom-clear-sash';
  const officePaint=staffroomFinish(mat('#d7cfb6',{map:plaster,roughness:.91}),'wall',officeDay);
  const frostedGlass=mat('#a4d9eb',{transparent:true,opacity:.67,depthWrite:false,roughness:.38,metalness:0}),upperGlass=mat('#b2dce6',{transparent:true,opacity:.57,depthWrite:false,roughness:.38});
- const frameGroove=mat('#637a7b',{metalness:.10,roughness:.55}),frameLip=mat('#a6bfc4',{metalness:.18,roughness:.43}),windowCloth=mat('#467872',{side:T.DoubleSide,roughness:.95,vertexColors:true});
+ const frameGroove=mat('#637a7b',{metalness:.10,roughness:.55}),frameLip=mat('#8da6a8',{metalness:.12,roughness:.62}),windowCloth=mat('#467872',{side:T.DoubleSide,roughness:.95,vertexColors:true});
  // Hem lines belong to the cut of the fabric, so they use the original
  // curtain UVs while the much smaller woven yarn follows metres.
  windowCloth.map=texture(192,1344,(c,w,h)=>{
@@ -142,7 +142,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   if(!vertical)x-=inward*.0163; // Horizontal rails sit in a separate glazing channel.
   const frame=mesh(frameSection,sashPaint,[x,y,z],[.75,.70,length],null,parent);frame.rotation.y=inward<0?Math.PI:0;if(vertical)frame.rotateX(Math.PI/2);
   const dims=vertical?[.005,length,.020]:[.005,.020,length];B(frameGroove,[x+inward*.061,y,z],dims,parent);
-  const lip=vertical?[.006,length,.007]:[.006,.007,length],p=vertical?[x+inward*.076,y,z-.028]:[x+inward*.076,y-.028,z];B(frameLip,p,lip,parent);
+  const lip=vertical?[.006,length,.012]:[.006,.012,length],p=vertical?[x+inward*.076,y,z-.028]:[x+inward*.076,y-.028,z];B(frameLip,p,lip,parent);
  }
  function strip(x,z,w,d,parent,base=true,topParent=parent){
   // Reveal the inner trim face in front of the wall instead of coplanar with it.
@@ -230,7 +230,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
    for(const edgeZ of [zz-paneWidth/2,zz+paneWidth/2]){
     const trim=doubleRail&&Math.abs(edgeZ-z)<width/2-.1?glazingTrim:parent;
     B(sashPaint,[px,cy,edgeZ],[.052,paneHeight+rail,rail],trim);
-    B(frameLip,[px+inward*.030,cy,edgeZ-rail*.37],[.007,paneHeight,.007],trim);
+    B(frameLip,[px+inward*.030,cy,edgeZ-rail*.35],[.007,paneHeight,.012],trim);
    }
    for(const y of [low,high]){
     const trim=doubleRail&&Math.abs(y-transom)<.1?glazingTrim:parent;
@@ -274,9 +274,12 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
   // The moving heading stays inside the fixed rail. Shoes at the ends
   // and centre keep the track tied to the plaster above the window.
   const railY=top+.095;
+  // A continuous return between the head and the projecting track closes
+  // the hairline of bright plaster previously visible at a shallow angle.
+  B(frameGroove,[x+.128,top+.058,z],[.063,.025,width+.092],parent);
   B(sashPaint,[x+.185,railY,z],[.102,.070,width+.17],parent).name='curtain-track';
   B(frameGroove,[x+.184,railY-.037,z],[.054,.009,width+.13],parent);
-  B(frameLip,[x+.237,railY+.017,z],[.006,.009,width+.164],parent);
+  B(frameLip,[x+.237,railY+.017,z],[.006,.015,width+.164],parent);
   for(const end of [-1,0,1]){
    B(sashPaint,[x+.121,railY,z+end*(width/2-.04)],[.065,.094,.052],parent);
   }
@@ -1078,7 +1081,7 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
  const tiered=new T.Group();tiered.name='tiered-classroom-floor';scene.add(tiered);tiered.visible=false;
  // One top and one riser mesh per layout, built only when selected. Switching
  // rounds replaces both together, so no old surfaces or ray targets remain.
- const riser=mat('#9d9f90',{roughness:.94,vertexColors:true});
+ const riser=mat('#b4b7a9',{roughness:.94,vertexColors:true});
  const lectureMeshes=new Map();
  let installedTiles=null;
  function setLectureSurface(seats){
@@ -1116,16 +1119,17 @@ export function buildReferenceCampus({room,scene,M,mat,box,rounded,cylinder,mesh
     for(let i=1;i<X.length;i++)for(let j=1;j<Z.length;j++){
      const a=X[i-1],c=X[i],d=Z[j-1],e=Z[j];
      const corners=[[a,h,d],[a,h,e],[c,h,e],[c,h,d]];
-     if(edges.some(o=>a>=o.x0&&c<=o.x1&&d>=o.z0&&e<=o.z1))quad(sides,corners,[.693,.693,.693,.693]);
+     if(edges.some(o=>a>=o.x0&&c<=o.x1&&d>=o.z0&&e<=o.z1))quad(sides,corners,[.794,.794,.794,.794]);
      else quad(top,corners);
     }
    }
    for(const {x,z,u,v,top:h,bottom} of risers){
     const band=(y0,y1,ca,cb)=>quad(sides,[[u,y1,v],[x,y1,z],[x,y0,z],[u,y0,v]],[cb,cb,ca,ca]);
     const lip=h-.017,foot=bottom+Math.min(.07,(h-bottom)*.42);
-    band(lip,h,.515,.737);
-    band(foot,lip,.36,.475);
-    band(bottom,foot,.16,.36);
+    // The stone front catches ground bounce except at the joint.
+    band(lip,h,.651,.837);
+    band(foot,lip,.524,.633);
+    band(bottom,foot,.266,.524);
    }
    const parts=[];
    for(const [data,finish,name] of [[top,floorMat,'treads'],[sides,riser,'risers']]){

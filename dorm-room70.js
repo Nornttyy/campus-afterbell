@@ -1,15 +1,15 @@
 import {streamedMap} from './streamed-map456.js?v=campus-456&rev=456';
 import {hallPrintTexture,hallPrintUV} from './hall-signs448.js?v=campus-448&rev=450';
-import {circuits} from './dorm-lighting439.js?v=campus-439&rev=454';
-import {DORM_SWITCHES} from './dorm-switch439.js?v=campus-439&rev=454';
+import {circuits} from './dorm-lighting439.js?v=campus-439&rev=458';
+import {DORM_SWITCHES} from './dorm-switch439.js?v=campus-439&rev=458';
 import {createSchoolDoorLeaf} from './school-door-leaf393.js?v=campus-393&rev=393';
 import {createWallFinish,DORM_SKIRT} from './wall-finish190.js?v=campus-296&rev=450';
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {HALL} from './campus-ends.js?v=campus-101&rev=449';
-import {DORM_FOUNTAIN,DORM_RATING_FOUNTAIN,DORM_BENCH_PARTS,DORM_CHAIR_PARTS,DORM_CHAIR,DORM_LOCKER,dormNumberOffset,DORM_BOARD} from './dorm-layout70.js?v=campus-299&rev=454';
-import {DORM_BUNKS,DORM_BEDS,DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_PILLOW,DORM_CABINET,DORM_RUNGS,DORM_SHELVES,DORM_ROOM_BOUNDS,DORM_ROOMS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,DORM_HALL_CABINETS,DORM_TABLE_Z,DORM_BUNK_ROWS,dormDoorPose,dormDoorSolids,dormPoint,dormCabinetDoorPose,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-299&rev=454';
-export * from './dorm-layout70.js?v=campus-299&rev=454';
+import {DORM_FOUNTAIN,DORM_RATING_FOUNTAIN,DORM_BENCH_PARTS,DORM_CHAIR_PARTS,DORM_CHAIR,DORM_LOCKER,dormNumberOffset,DORM_BOARD} from './dorm-layout70.js?v=campus-299&rev=458';
+import {BED_REST,DORM_BUNKS,DORM_BEDS,DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_PILLOW,DORM_CABINET,DORM_RUNGS,DORM_SHELVES,DORM_ROOM_BOUNDS,DORM_ROOMS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,DORM_HALL_CABINETS,DORM_TABLE_Z,DORM_BUNK_ROWS,dormDoorPose,dormDoorSolids,dormPoint,dormCabinetDoorPose,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-299&rev=458';
+export * from './dorm-layout70.js?v=campus-299&rev=458';
 
 const stateValue=(source,id,fallback)=>{const entry=source instanceof Map?source.get(id):source?.[id];return entry==null?fallback:typeof entry==='number'?Math.max(0,Math.min(1,entry)):typeof entry==='object'?!!entry.open:!!entry;};
 const damp=(a,b,dt)=>a+(b-a)*(1-Math.exp(-10*Math.max(0,Math.min(.1,Number.isFinite(dt)?dt:0))));
@@ -649,14 +649,16 @@ export function createDormRoom({hallPrint=null,schoolPrint=null,parent,box,round
  textures.add(switchMap);
  const face=material('#fff',{map:switchMap,roughness:.55});
  const switchFace=own(new T.PlaneGeometry(.132,.184));
- const rocker=material('#da2b20',{roughness:.51});
+ // The button remains legible in a dark room. Only its small red cap
+ // glows. Each rocker moves to the current position of its own circuit.
+ const rocker=material('#df271e',{roughness:.47,emissive:0x61140e,emissiveIntensity:.93});
  for(const point of DORM_SWITCHES){
   const target=new T.Group();target.name=point.id;
   target.position.set(point.x,point.y,point.z);target.rotation.y=point.yaw;group.add(target);
   rounded(plate,[0,0,-.030],[.208,.277,.035],.008,null,target);
   rounded(recess,[0,0,-.011],[.15,.207,.013],.005,null,target);
   render(switchFace,face,[0,0,-.003],target);
-  const lever=rounded(rocker,[0,0,.006],[.068,.064,.023],.004,null,target);
+  const lever=rounded(rocker,[0,-.018,.012],[.097,.074,.031],.004,null,target);
   lever.name='rocker';lever.rotation.x=.26;
   switches.set(point.id,{target,point,lever});
  }
@@ -798,6 +800,22 @@ export function createDormRoom({hallPrint=null,schoolPrint=null,parent,box,round
  const ladderBottom=DORM_RUNGS[1]-.12,ladderTop=DORM_RUNGS.at(-1)+.30;
  const ladderPick=own(new T.BoxGeometry(.58,ladderTop-ladderBottom,.13));
  const upright=ladderTimber(.07,.09,2.86,false),tread=ladderTimber(.12,.07,.50,true);
+ // All pillows share one draw. Per-bed transforms are dirty only while
+ // someone rolls up against the pillow, settles back, or changes beds.
+ const cushions=new T.InstancedMesh(pillowGeo,pillowMat,DORM_BEDS.length);
+ cushions.name='dorm-pillows';cushions.castShadow=cushions.receiveShadow=true;
+ cushions.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(cushions);
+ const occupants=Array(DORM_BEDS.length).fill(null);
+ function propPillow(bed,t){
+  const p=bed.pillow,fit=BED_REST[bed.level];
+  // Keep the pillow tucked against the mattress while rotating it.
+  const x=DORM_PILLOW.x+(fit.pillowX-DORM_PILLOW.x)*t;
+  const h=DORM_PILLOW.aboveMattress+(fit.pillowY-DORM_PILLOW.aboveMattress)*t;
+  p.position.set(bed.lieX+Math.cos(bed.bunkYaw)*x,bed.supportHeight+h,bed.lieZ-Math.sin(bed.bunkYaw)*x);
+  p.rotation.set(0,bed.bunkYaw,t*fit.angle,'YXZ');p.updateMatrix();
+  cushions.setMatrixAt(bed.id,p.matrix);cushions.instanceMatrix.needsUpdate=true;
+  cushions.boundingSphere=null;
+ }
  for(const b of DORM_BUNKS){
   const frame=new T.Group();frame.name='dorm-bunk-'+b.id;frame.position.set(b.x,0,b.z);frame.rotation.y=b.yaw;fixed.add(frame);
   // Open long sides and one crossbar at each end of the bunks, visible
@@ -811,8 +829,7 @@ export function createDormRoom({hallPrint=null,schoolPrint=null,parent,box,round
    // Exposed timber slats below the padded surface (28:50, looking up).
    for(let i=0;i<9;i++)box(endWood,[(i-4)*.264,.402+base,0],[.104,.038,1.23],null,frame);
    render(mattressGeo,mattressMat,[0,.55+base,0],frame).name='dorm-mattress-'+bed.id;
-   const p=DORM_PILLOW,cy=bed.supportHeight+p.aboveMattress;
-   render(pillowGeo,pillowMat,[p.x,cy,p.z],frame).name='dorm-pillow-'+bed.id;
+   const pillow=new T.Object3D();pillow.name='dorm-pillow-'+bed.id;group.add(pillow);
    const target=new T.Group();target.name='dorm-bed-target-'+bed.id;target.userData={animated:true,bedId:bed.id,seatId:bed.id,interaction:'bed',kind:'dorm'};group.add(target);
    const mattressTarget=render(pickGeo,pickMaterial,[b.x,bed.supportHeight-.05,b.z],target);mattressTarget.rotation.y=b.yaw;
    // The visible ladder provides aisle access to the upper bunk; the solid
@@ -825,7 +842,8 @@ export function createDormRoom({hallPrint=null,schoolPrint=null,parent,box,round
    const seatTarget=new T.Object3D();seatTarget.name='dorm-seat-anchor-'+bed.id;seatTarget.position.set(bed.x,bed.supportHeight,bed.z);group.add(seatTarget);
    const lieTarget=new T.Object3D();lieTarget.position.set(bed.lieX,bed.supportHeight,bed.lieZ);lieTarget.rotation.y=bed.lieYaw;group.add(lieTarget);
    const exitTarget=new T.Object3D();exitTarget.position.set(bed.exitX,0,bed.exitZ);group.add(exitTarget);
-   beds.set(bed.id,{...bed,group:frame,target,bed:target,seatTarget,lieTarget,exitTarget});
+   const rec={...bed,group:frame,target,bed:target,seatTarget,lieTarget,exitTarget,pillow,progress:0,rise:0};
+   propPillow(rec,0);beds.set(bed.id,rec);
   }
   for(const x of[.63,1.14])render(upright,wood,[x,1.43,.745],frame);
   for(const y of DORM_RUNGS)render(tread,wood,[.885,y,.745],frame);
@@ -869,8 +887,24 @@ export function createDormRoom({hallPrint=null,schoolPrint=null,parent,box,round
    const lit=state.dormLights||0;
    lights.set(lit);
    for(const [mask,tube] of tubes)tube.emissiveIntensity=(lit&mask)?1.38:0;
-   for(const {lever,point} of switches.values())lever.rotation.x=(lit&point.mask)?-.26:.26;
+   for(const {lever,point} of switches.values()){
+    const position=lit&point.mask?1:-1;
+    lever.position.y=dt?damp(lever.position.y,.018*position,dt*3):.018*position;
+    lever.rotation.x=-.26*lever.position.y/.018;
+   }
    const people=[...(state.students||[]),...(state.player?[state.player]:[])];
+   occupants.fill(null);
+   for(const p of people)if(p.onBed&&p.seated)occupants[p.bedId??p.seatId]=p;
+   for(const bed of beds.values()){
+    const person=occupants[bed.id],to=person&&!person.lying?1:0;
+    const changed=bed.occupant!==person?.id;
+    bed.occupant=person?.id;
+    if(bed.progress===to)continue;
+    const step=Math.min(.1,Math.max(0,dt))/(to?.60:.68);
+    bed.progress=changed||!person?to:T.MathUtils.clamp(bed.progress+(to?step:-step),0,1);
+    bed.rise=T.MathUtils.smoothstep(bed.progress,0,1);
+    propPillow(bed,bed.rise);
+   }
    for(const [id,door] of doors){
     door.open=stateValue(state.dormDoors,id,1);
     door.group.rotation.y=dormDoorPose(id,state.doorSwing?.[id]??door.open).angle;
@@ -895,6 +929,6 @@ export function createDormRoom({hallPrint=null,schoolPrint=null,parent,box,round
    }
   },
   dynamicSolids(){return[...[...cabinets].flatMap(([id,c])=>dormCabinetDoorSolids(id,c.open)),...[...doors].flatMap(([id,d])=>dormDoorSolids(id,d.open))];},
-  dispose(){if(disposed)return;disposed=true;group.removeFromParent();for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();}
+  dispose(){if(disposed)return;disposed=true;cushions.dispose();group.removeFromParent();for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();}
  };
 }

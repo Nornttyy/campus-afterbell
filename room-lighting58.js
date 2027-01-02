@@ -52,7 +52,7 @@ export function placeCampusSun(map,sun,track){
  }else if(map==='bus'){
   // Keep the diagonal shallow in plan. In elevation the centre-aisle
   // ray must pass above the inner locker and below the window seal.
-  sun.position.set(-2.21,29.1,-40.5);
+  sun.position.set(-1.48,29.32,-40.5);
   sun.target.position.set(3,1,-9);
   // Enclose the apron, both decks and the G lift at the far end.
   // Spend the remaining texels on narrow uprights and locker shadows.
@@ -60,20 +60,24 @@ export function placeCampusSun(map,sun,track){
  }else{
   sun.target.position.set(0,.65,-2);
   if(map==='classroom'){
-   // The transom and the first upright by the board meet in the aisle.
-   // Keep the same ray for the real casters and the glass transmission.
-   sun.position.set(-17,7.80,4.41);
+   // The outer sash reaches the centre walk. Keep the first crossbar
+   // on the floor, beyond the timber step, rather than behind the lectern.
+   sun.position.set(-17,8.67,1.46);
   }else if(map==='cleanup')sun.position.set(-17,5.45,3.1);
   else if(map==='toilet'){
    // The high windows look straight through the break between the two banks.
    // Clear the end screen and centre the light on the transverse walk.
    sun.position.set(-17,10.96,-1.626);
   }else if(map==='tiered')sun.position.set(-17,9.15,2.64);
+  else if(map==='computer')sun.position.set(-17,9.76,.18);
+  else if(map==='cafeteria')sun.position.set(-17,8.96,.64);
+  else if(map==='exam')sun.position.set(-17,8.47,1.11);
+  else if(map==='hotpot')sun.position.set(-17,8.64,1.62);
   else sun.position.set(-17,7.4,.4);
   if(map==='classroom'){
    // Fit the hall and office too. No larger shadow atlas on phones.
-   Object.assign(camera,{left:-15.2,right:20.1,top:12.4,bottom:-4.9,far:65});
-  }else Object.assign(camera,{left:-19,right:19,top:16,bottom:-16,far:65});
+   Object.assign(camera,{left:-16.94,right:18.78,top:12.68,bottom:-4.9,far:65});
+  }else Object.assign(camera,{left:-19,right:map==='cleanup'?19.5:19,top:16,bottom:-16,far:65});
  }
  camera.updateProjectionMatrix();
 }
