@@ -1,4 +1,4 @@
-import {KITS} from './workshop-kits309.js?v=campus-309&rev=460';
+import {KITS} from './workshop-kits309.js?v=campus-309&rev=461';
 
 const keys=['1','2','3','G'];
 const cover=`<svg viewBox="0 0 276 184">

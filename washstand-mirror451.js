@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
 import {WASHSTAND_MIRROR} from './toilet-layout70.js?v=campus-299&rev=452';
-import {createSmokeEffects} from './smoke-effects.js?v=campus-294&rev=460';
+import {createSmokeEffects} from './smoke-effects.js?v=campus-294&rev=461';
 
 // Local X runs along the corridor, Y up the pane, Z out towards the viewer.
 // Use this same transform for the glazing, frame and virtual camera.
@@ -14,7 +14,9 @@ function buildFrame({fixed,box,steel,edge,shadow}){
  frame.position.set(x,y,z);frame.quaternion.setFromRotationMatrix(basis);
  fixed.add(frame);
  const bar=(mat,px,py,pz,sx,sy,sz)=>box(mat,[px,py,pz],[sx,sy,sz],null,frame);
- bar(shadow,0,0,-.017,w+2*rim,h+2*rim,.026);
+ // Rebate the back panel into the metal rim. Its outside edges used to
+ // occupy both tall side faces, producing stripes at a grazing angle.
+ bar(shadow,0,0,-.017,w,h,.026);
  for(const sign of [-1,1]){
   bar(steel,0,sign*(h+rim)/2,-.006,w+2*rim,rim,.04);
   bar(steel,sign*(w+rim)/2,0,-.006,rim,h,.04);

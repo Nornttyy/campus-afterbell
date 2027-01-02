@@ -4,12 +4,12 @@ import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {POST_RADIUS,postGeometry,postTexture} from './post-timber328.js?v=campus-328&rev=328';
 import {fieldBlocks,fieldVerge,createCampusSkyline,createPanoramaBinding,anchorPanorama} from './campus-skyline284.js?v=campus-284&rev=430';
 import {fitPrint} from './print-fit191.js?v=campus-117&rev=191';
-import {OFFICE,CORRIDOR} from './classroom-layout.js?v=campus-334&rev=460';
+import {OFFICE,CORRIDOR} from './classroom-layout.js?v=campus-334&rev=461';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
-import {createDeskItem} from './game-actors.js?v=campus-334&rev=460';
-import {FIELD_HALL_NOTICE,VEND_WELL,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-299&rev=449';
-export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-299&rev=449';
+import {createDeskItem} from './game-actors.js?v=campus-334&rev=461';
+import {FIELD_HALL_NOTICE,VEND_WELL,PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight,vendingPoint,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-299&rev=461';
+export {PLAYGROUND_LAYOUT,createPlaygroundLayout,playgroundFloorHeight} from './playground-layout70.js?v=campus-299&rev=461';
 
 // The reference has an OPEN sports ground, not desks standing on a green floor.
 // The track, platform and vending machines share their placement with the rules.
@@ -448,7 +448,7 @@ export function createPlaygroundRoom({hallPrint=null,parent=null,layout=PLAYGROU
   if(m.userData.printAspect)[w,h]=fitPrint(w,h,m.userData.printAspect);
   const g=new T.PlaneGeometry(w,h);if(uvScale)rectangleUV(g,w,h,uvScale);const surface=add(g,m,p,[0,yaw,0],[1,1,1],bucket);g.dispose();return surface;
  }
- function uprightBoard({x,z,yaw,width,height,centerY,postHeight},material,paired=false){
+ function uprightBoard({x,z,yaw,width,height,centerY,postHeight,canopy},material,paired=false){
   const root=new T.Group();root.position.set(x,0,z);root.rotation.y=yaw;root.updateMatrixWorld(true);
   const pt=(a,b,c)=>new T.Vector3(a,b,c).applyMatrix4(root.matrixWorld).toArray();
   const trim=(m,x,y,z,w,h,d)=>box(m,pt(x,y,z),[w,h,d],[0,yaw,0]);
@@ -464,10 +464,10 @@ export function createPlaygroundRoom({hallPrint=null,parent=null,layout=PLAYGROU
   for(const side of [-1,1]){
    trim(frame,(width/2+.03)*side,centerY,0,.06,height,.15);
    trim(frame,0,centerY+side*(height/2+.03),0,width+.12,.06,.15);
-   trim(steel,0,postHeight+.023,.296*side,width+.40,.046,.048);
+   trim(steel,0,postHeight+.023,(canopy.depth/2-.024)*side,canopy.span,.046,.048);
   }
-  trim(cap,0,postHeight+.021,0,width+.40,.042,.544);
-  trim(frame,0,postHeight+.054,0,width+.40,.016,.64);
+  trim(cap,0,postHeight+.021,0,canopy.span,.042,canopy.depth-.096);
+  trim(frame,0,postHeight+canopy.height-.008,0,canopy.span,.016,canopy.depth);
   if(paired){
    // The machine-side notice at 06:50 has two distinct sheets and a
    // narrow divider. Reuse the two halves of our existing sports print,

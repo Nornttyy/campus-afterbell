@@ -1,24 +1,24 @@
-import {createHallSigns} from './hall-details449.js?v=campus-449&rev=460';
+import {createHallSigns} from './hall-details449.js?v=campus-449&rev=461';
 import {createHallPrints} from './hall-signs448.js?v=campus-448&rev=450';
-import {createCleanupView} from './cleanup-view215.js?v=campus-334&rev=460';
-import {createBusRoom} from './bus-room86.js?v=campus-299&rev=460';
-import {createPoolRoom} from './pool-room.js?v=campus-299&rev=460';
+import {createCleanupView} from './cleanup-view215.js?v=campus-334&rev=461';
+import {createBusRoom} from './bus-room86.js?v=campus-299&rev=461';
+import {createPoolRoom} from './pool-room.js?v=campus-299&rev=461';
 import {VisibleGroup} from './visible-group158.js?v=campus-117&rev=158';
-import {mountCooler} from './field-fixtures116.js?v=campus-334&rev=460';
-import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-334&rev=460';
-import {createUpperFloorView} from './upper-floor-view85.js?v=campus-334&rev=460';
-import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=460';
-import {createDormRoom} from './dorm-room70.js?v=campus-299&rev=458';
-import {createPlaygroundRoom} from './playground-room70.js?v=campus-334&rev=460';
+import {mountCooler} from './field-fixtures116.js?v=campus-334&rev=461';
+import {mountFieldRadio,mountSchoolRadio} from './radio-model93.js?v=campus-334&rev=461';
+import {createUpperFloorView} from './upper-floor-view85.js?v=campus-334&rev=461';
+import {createToiletRoom} from './toilet-room70.js?v=campus-299&rev=461';
+import {createDormRoom} from './dorm-room70.js?v=campus-299&rev=461';
+import {createPlaygroundRoom} from './playground-room70.js?v=campus-334&rev=461';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=424';
-import {createHotpotRoom} from './hotpot-room70.js?v=campus-334&rev=460';
+import {createHotpotRoom} from './hotpot-room70.js?v=campus-334&rev=461';
 import {placeFurniture67,hasComputer67,MONITOR67} from './furniture-assets67.js?v=campus-99';
 import * as T from './vendor/three.module.js';
-import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-334&rev=460';
-import {buildLaptop55,buildComputerDrawer55,computerDrawerMaterials} from './computer-hardware55.js?v=campus-334&rev=460';
+import {advanceDeskDrawer} from './drawer-hand-target58.js?v=campus-334&rev=461';
+import {buildLaptop55,buildComputerDrawer55,computerDrawerMaterials} from './computer-hardware55.js?v=campus-334&rev=461';
 import {createComputerChair} from './computer-chair273.js?v=campus-273&rev=330';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
-import {CLASSROOM,SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,OFFICE,LAB_LAPTOP,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-334&rev=460';
+import {CLASSROOM,SEATS,MAX_CAMPUS_SEATS,TEACHER_EYE_HEIGHT,OFFICE,LAB_LAPTOP,LAB_MONITOR,LAB_DIVIDER,mapKind,floorHeight} from './classroom-layout.js?v=campus-334&rev=461';
 // Static baking puts the divider strips and writing surface in workstation
 // coordinates. Reuse those coordinates across all instances and seat layouts.
 function labBounce(material,desk,imported=false){
@@ -202,12 +202,12 @@ export function createRoomVariants({daylight,scene,box,rounded,mat,texture,bakeS
     const post=.019;
     box(endPanel,[x,.414,0],[d.thickness,.806,d.depth],null,hardware);
     for(let i=0;i<bands;i++)box(i%2?frost:stripe,[x,d.bottom+(i+.5)*band,0],[d.thickness,band,d.depth-2*post],null,hardware);
-    box(rail,[x,.844,0],[d.width-2*d.side,.054,d.depth],null,hardware);
+    box(rail,[x,.844,0],[d.thickness,.054,d.depth-.008],null,hardware);
     for(const z of [-(d.depth-post)/2,(d.depth-post)/2])box(frame,[x,(d.bottom+d.top)/2,z],[d.thickness+.005,d.top-d.bottom+.002,post],null,hardware);
    }
    const backZ=(d.depth-d.thickness)/2,backWidth=2*d.side-d.thickness;
    for(let i=0;i<bands;i++)box(i%2?frost:stripe,[0,d.bottom+(i+.5)*band,backZ],[backWidth,band,d.thickness],null,hardware);
-   box(rail,[0,.844,(d.depth-.04)/2],[2*d.side-.04,.054,.04],null,hardware);
+   box(rail,[0,.844,backZ-.004],[backWidth,.054,d.thickness],null,hardware);
    const m=LAB_MONITOR,display=new T.Group();display.position.set(0,m.deskTop,m.forward);display.scale.setScalar(m.scale);hardware.add(display);
    if(imported){
     placeFurniture67(hardware,'computer-tower',.35,.002,0);placeLabMonitor(display);

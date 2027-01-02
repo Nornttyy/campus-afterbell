@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {radioAnchor,broadcastBeat,broadcastScale} from './campus-radio93.js?v=campus-337&rev=460';
+import {radioAnchor,broadcastBeat,broadcastScale} from './campus-radio93.js?v=campus-337&rev=461';
 export function mountSchoolRadio(parent,{rounded,mat}){
  const root=new T.Group(),speaker=new T.Group();
  // Keep the bracket flush with the wall. The housing scales about its
@@ -100,11 +100,11 @@ export function mountFieldRadio(parent,{rounded,mat,bakeStatic}){
  // Its back is solid and flat. Only the red plunger travels.
  const panel=new T.Group();panel.name='pa-button';root.add(panel);
  mast(panel,'pa-switch-mount',[[low,.072,shadow],[a.y,.072,'#90806d'],[high,.072,shadow]]);
- const x=.27,z=axisZ+.024;
- rounded(charcoal,[x,0,z],[.428,.416,.085],.017,null,panel).name='pa-case';
+ const {x,z,width,height,depth}=a.panel;
+ rounded(charcoal,[x,0,z],[width,height,depth],.017,null,panel).name='pa-case';
  bakeStatic(panel);panel.add(fixed);
  const plunger=new T.Group();plunger.name='pa-plunger';panel.add(plunger);
- const rest=z+.042;
+ const rest=z+a.panel.travelEnd-.056;
  plunger.position.set(x,0,rest);
  const cap=turned(plunger,'pa-cap',signal,[[-.002,.136,'#631a19'],[.012,.15,'#901f1e'],
   [.033,.15,'#cf8880'],[.047,.143,'#ffeaea'],[.054,.125,'#ffffff'],[.056,0,'#ffffff']],28);

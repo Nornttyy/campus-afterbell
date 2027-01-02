@@ -1,5 +1,5 @@
-import {createWashstandMirror} from './washstand-mirror451.js?v=campus-451&rev=460';
-import {installWashFixtures} from './hall-washstand449.js?v=campus-449&rev=452';
+import {createWashstandMirror} from './washstand-mirror451.js?v=campus-451&rev=461';
+import {installWashFixtures} from './hall-washstand449.js?v=campus-449&rev=461';
 import {hallPrintTexture} from './hall-signs448.js?v=campus-448&rev=450';
 import {drawWashroomTiles} from './wall-finish190.js?v=campus-296&rev=450';
 import * as T from './vendor/three.module.js';
@@ -437,7 +437,10 @@ export function createToiletRoom({hallPrint,daylight,parent,box,rounded,mat,text
   const halfWidth=stallWidth(s)/2;
   const sideEnd=stallFrontZ(s),sideZ=(sideEnd-1.19)/2,sideLength=sideEnd+1.19;
   for(const x of [...(hasLeftPanel(s)?[-halfWidth]:[]),...(hasRightPanel(s)?[halfWidth]:[])]){
-   const side=box(sideFinish??panel,[x,sideMiddle,sideZ],[.045,height,sideLength],null,stall);
+   // Both the coach and the washroom use a black top channel. Seat the
+   // laminate beneath it rather than rendering two coincident top faces.
+   const capHeight=.045;
+   const side=box(sideFinish??panel,[x,sideMiddle-capHeight/2,sideZ],[.045,height-capHeight,sideLength],null,stall);
    if(sideGeometry){
     const outer=x<0||!plan.stalls[index+1]||hasLeftPanel(plan.stalls[index+1]);
     side.geometry=outer?aisleSides.get(Math.sign(x)):sideGeometry;
@@ -446,7 +449,7 @@ export function createToiletRoom({hallPrint,daylight,parent,box,rounded,mat,text
     box(edge,[x,sideMiddle,z],[.06,height,.055],null,stall);
     box(feet,[x,coach ? .115 : .1025,z],[.065,coach ? .18 : .205,.07],null,stall);
    }
-   box(edge,[x,sideTop-.0225,sideZ],[.06,.045,sideLength+.05],null,stall);
+   box(edge,[x,sideTop-capHeight/2,sideZ],[.06,capHeight,sideLength+.05],null,stall);
   }
   if(!coach){
    if(!s.sharedBack)box(backFinish,[0,sideMiddle,-1.198],[2*halfWidth,height,.045],null,stall);

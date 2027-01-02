@@ -1,4 +1,4 @@
-import {DORM_ROOMS} from './dorm-layout70.js?v=campus-299&rev=458';
+import {DORM_ROOMS} from './dorm-layout70.js?v=campus-299&rev=461';
 
 // Only the round simulates this. Peers see the normal bed pose and look
 // angles. Keep decorative choices off the round RNG used by supplies/AI.

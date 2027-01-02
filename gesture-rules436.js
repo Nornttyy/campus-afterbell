@@ -43,12 +43,17 @@ function fanStroke(age){
   const u=(t-a)/(b-a),k=u*u*(3-2*u);
   return {swing:(i%2?1:-1)*(2*k-1),roll:from+(to-from)*k};
 }
+// Only a host-authored bot event sets a shorter hold. Human commands accept
+// just the gesture ID and keep the full wheel duration and beat.
+export function gestureDuration(event,g){
+  return Number.isFinite(event.duration)?Math.max(.5,Math.min(event.duration,g.duration)):g.duration;
+}
 export function gestureFrame(event,clock){
   const g=byId.get(event?.id);
   if(!g||!Number.isFinite(event.at)||!Number.isFinite(clock))return null;
-  const age=clock-event.at;
-  if(age<0||age>=g.duration+LOWER_TIME)return null;
-  const k=Math.max(0,Math.min(1,(age-g.lead)/g.rise,1-(age-g.duration)/LOWER_TIME));
+  const age=clock-event.at,duration=gestureDuration(event,g);
+  if(age<0||age>=duration+LOWER_TIME)return null;
+  const k=Math.max(0,Math.min(1,(age-g.lead)/g.rise,1-(age-duration)/LOWER_TIME));
   const weight=k*k*(3-2*k);
   const wave=(period,peak)=>Math.cos((age-peak)*2*Math.PI/period);
   // Shape the trip through centre independently of the alternation

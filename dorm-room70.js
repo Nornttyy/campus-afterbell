@@ -1,15 +1,15 @@
 import {streamedMap} from './streamed-map456.js?v=campus-456&rev=456';
 import {hallPrintTexture,hallPrintUV} from './hall-signs448.js?v=campus-448&rev=450';
-import {circuits} from './dorm-lighting439.js?v=campus-439&rev=458';
-import {DORM_SWITCHES} from './dorm-switch439.js?v=campus-439&rev=458';
-import {createSchoolDoorLeaf} from './school-door-leaf393.js?v=campus-393&rev=393';
+import {circuits} from './dorm-lighting439.js?v=campus-439&rev=461';
+import {DORM_SWITCHES} from './dorm-switch439.js?v=campus-439&rev=461';
+import {createSchoolDoorLeaf} from './school-door-leaf393.js?v=campus-393&rev=461';
 import {createWallFinish,DORM_SKIRT} from './wall-finish190.js?v=campus-296&rev=450';
 import * as T from './vendor/three.module.js';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
-import {HALL} from './campus-ends.js?v=campus-101&rev=449';
-import {DORM_FOUNTAIN,DORM_RATING_FOUNTAIN,DORM_BENCH_PARTS,DORM_CHAIR_PARTS,DORM_CHAIR,DORM_LOCKER,dormNumberOffset,DORM_BOARD} from './dorm-layout70.js?v=campus-299&rev=458';
-import {BED_REST,DORM_BUNKS,DORM_BEDS,DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_PILLOW,DORM_CABINET,DORM_RUNGS,DORM_SHELVES,DORM_ROOM_BOUNDS,DORM_ROOMS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,DORM_HALL_CABINETS,DORM_TABLE_Z,DORM_BUNK_ROWS,dormDoorPose,dormDoorSolids,dormPoint,dormCabinetDoorPose,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-299&rev=458';
-export * from './dorm-layout70.js?v=campus-299&rev=458';
+import {HALL} from './campus-ends.js?v=campus-101&rev=461';
+import {DORM_FOUNTAIN,DORM_RATING_FOUNTAIN,DORM_BENCH_PARTS,DORM_CHAIR_PARTS,DORM_CHAIR,DORM_LOCKER,dormNumberOffset,DORM_BOARD} from './dorm-layout70.js?v=campus-299&rev=461';
+import {BED_REST,DORM_BUNKS,DORM_BEDS,DORM_SEATS,DORM_SOLIDS,DORM_WALK_SOLIDS,DORM_PILLOW,DORM_CABINET,DORM_RUNGS,DORM_SHELVES,DORM_ROOM_BOUNDS,DORM_WINDOW,DORM_ROOMS,DORM_SHELL_SOLIDS,DORM_CORRIDOR_SOLIDS,DORM_CEILINGS,DORM_HALL_CABINETS,DORM_TABLE_Z,DORM_BUNK_ROWS,dormDoorPose,dormDoorSolids,dormPoint,dormCabinetDoorPose,dormCabinetDoorSolids} from './dorm-layout70.js?v=campus-299&rev=461';
+export * from './dorm-layout70.js?v=campus-299&rev=461';
 
 const stateValue=(source,id,fallback)=>{const entry=source instanceof Map?source.get(id):source?.[id];return entry==null?fallback:typeof entry==='number'?Math.max(0,Math.min(1,entry)):typeof entry==='object'?!!entry.open:!!entry;};
 const damp=(a,b,dt)=>a+(b-a)*(1-Math.exp(-10*Math.max(0,Math.min(.1,Number.isFinite(dt)?dt:0))));
@@ -105,12 +105,13 @@ export function createDormRoom({hallPrint=null,schoolPrint=null,parent,box,round
  const plaster=material('#f9fcff',{map:plasterMap,roughness:.92}),trim=material(DORM_SKIRT.color,{roughness:.72}),paint=material('#a8bdb9',{roughness:.62}),steel=material('#a2b0a6',{metalness:.28,roughness:.55}),blue=material('#497d83',{roughness:.68}),curtainMat=material('#43878b',{roughness:.96,side:T.DoubleSide});
  const doors=new Map();
  const shadowTrim=material('#32484b',{roughness:.75});
- const curtainGeo=own(new T.PlaneGeometry(.61,2.48,36,6));
+ const drape=DORM_WINDOW.curtain;
+ const curtainGeo=own(new T.PlaneGeometry(drape.width,drape.height,36,6));
  const pleats=curtainGeo.attributes.position;
  for(let i=0;i<pleats.count;i++){
-  const x=pleats.getX(i),y=pleats.getY(i),drop=.5-y/2.48;
+  const x=pleats.getX(i),y=pleats.getY(i),drop=.5-y/drape.height;
   const fold=Math.cos(x*61.8+.7*drop);
-  pleats.setXYZ(i,x*(.93+.14*drop),y+.013*drop*fold,.048*fold);
+  pleats.setXYZ(i,x*(.93+(drape.flare-.93)*drop),y+drape.drop*drop*fold,drape.wave*fold);
  }
  curtainGeo.computeVertexNormals();
  const b=DORM_ROOM_BOUNDS,w=b.maxX-b.minX,d=b.maxZ-b.minZ;
@@ -683,7 +684,7 @@ export function createDormRoom({hallPrint=null,schoolPrint=null,parent,box,round
   transom.name='dorm-transom-'+room.id;transom.castShadow=false;
   for(const x of[-3.075,3.075])box(trim,[x,3.402,d/2],[.05,.096,d],null,interior);
   for(const z of[.026,d-.026])box(trim,[0,3.402,z],[6.10,.096,.052],null,interior);
-  const windowGroup=new T.Group();windowGroup.name='dorm-end-window-'+room.id;windowGroup.position.set(0,1.99,d-.13);interior.add(windowGroup);
+  const windowGroup=new T.Group();windowGroup.name='dorm-end-window-'+room.id;windowGroup.position.set(0,DORM_WINDOW.centre,d-DORM_WINDOW.inset);interior.add(windowGroup);
   box(blue,[0,0,0],[4.56,2.21,.12],null,windowGroup);
   // Meet the actual edges of the centre rails, including the narrow
   // transom. The blue backing stays behind all eight panes.
@@ -693,8 +694,9 @@ export function createDormRoom({hallPrint=null,schoolPrint=null,parent,box,round
   }
   for(const x of[-pitch,0,pitch])box(sashMat,[x,0,-.103],[stile,2.12,.04],null,windowGroup);
   box(sashMat,[0,railY,-.106],[4.47,stile,.045],null,windowGroup);
-  box(paint,[0,-1.126,-.03],[4.70,.07,.28],null,windowGroup);
-  for(const x of[-2.34,2.34])render(curtainGeo,curtainMat,[x,-.08,-.21],windowGroup);
+  box(paint,[0,DORM_WINDOW.sillY,-DORM_WINDOW.sillOffset],
+   [DORM_WINDOW.sillWidth,DORM_WINDOW.sillHeight,DORM_WINDOW.sillDepth],null,windowGroup).name='dorm-sill-'+room.id;
+  for(const x of[-drape.x,drape.x])render(curtainGeo,curtainMat,[x,drape.y,drape.z],windowGroup).name='dorm-curtain-'+room.id+'-'+(x<0?'l':'r');
   for(const side of [-1,1]){
    const pullWidth=.05,x=side*(stile+pullWidth)/2;
    box(sashMat,[x,-.25,-.115],[pullWidth,.19,.047],null,windowGroup).name='dorm-sash-pull';

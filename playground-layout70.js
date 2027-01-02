@@ -1,5 +1,5 @@
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=424';
-import {HALL,HALL_DOORS} from './campus-ends.js?v=campus-101&rev=449';
+import {HALL,HALL_DOORS} from './campus-ends.js?v=campus-101&rev=461';
 // Observed layout: research70 first-detail 0300/0310/0320/0340/0540/0570.
 // Reconstructed from the track/character/stage ratios in 0300, 0310, 0340
 // with the central platform and freestanding board placed along the field axis.
@@ -113,12 +113,15 @@ export function createPlaygroundLayout(options={}){
  for(const [i,notice] of notices.entries()){
   const bottom=CRAWL_TUNING.clearance;
   const centerY=bottom+(notice.height+.12)/2;
-  notices[i]=Object.freeze({...notice,bottom,centerY,postHeight:bottom+notice.height+.12});
+  const canopy=Object.freeze({span:notice.width+.40,depth:.64,height:.062});
+  notices[i]=Object.freeze({...notice,bottom,centerY,postHeight:bottom+notice.height+.12,canopy});
  }
  // The switch origin sits 10.5 cm in front of the steel shaft. Place the
  // foot on the grass, 1.87 m inside the north kerb at regulation size.
  const kerb=cz-straightHalf-innerRadius;
- const speaker=Object.freeze({x:cx,z:kerb+Math.min(1.87,innerRadius*.4)+.105,y:1.18,poleHeight:5.1,yaw:0});
+ const speaker=Object.freeze({x:cx,z:kerb+Math.min(1.87,innerRadius*.4)+.105,y:1.18,poleHeight:5.1,yaw:0,
+  panel:Object.freeze({x:.27,z:-.081,width:.428,height:.416,depth:.085,travelEnd:.098})});
+ const panel=speaker.panel,px=speaker.x+panel.x,pz=speaker.z+panel.z;
  const bars=[];
  const colliders=[
   volume(board.id,board.x-board.width/2-.05,board.x+board.width/2+.05,board.z-.06,board.z+.06,board.y-board.height/2-.05,board.y+board.height/2+.05),
@@ -127,6 +130,8 @@ export function createPlaygroundLayout(options={}){
    return volume(board.id+'-foot-'+side,x-.08,x+.08,board.z-.27,board.z+.27,0,board.y);
   }),
   volume('field-pa-base',speaker.x-.14,speaker.x+.14,speaker.z-.25,speaker.z+.04,0,speaker.poleHeight),
+  volume('field-pa-switch',px-panel.width/2,px+panel.width/2,pz-panel.depth/2,pz+panel.travelEnd,
+   speaker.y-panel.height/2,speaker.y+panel.height/2,{crawlUnder:true}),
   volume('playground-west-wall',minX-.15,minX,minZ-.15,maxZ+.15),
   volume('playground-north-wall',minX,maxX+.15,minZ-.15,minZ),
   volume('playground-south-wall',minX,maxX+.15,maxZ,maxZ+.15),
@@ -138,7 +143,11 @@ export function createPlaygroundLayout(options={}){
   ...vending.map(vendingCabinet),
   ...coolers.map((c,i)=>volume(i?'station-cart-'+i:'ice-cream-cart',c.x-CART.depth/2,c.x+CART.depth/2,c.z-CART.half,c.z+CART.half,.22,CART.rim)),
   ...notices.flatMap(n=>[
-   volume(n.id,n.x-.06,n.x+.06,n.z-n.width/2-.06,n.z+n.width/2+.06,n.bottom,n.postHeight+.08,{kind:'notice',crawlUnder:true}),
+   volume(n.id,n.x-.06,n.x+.06,n.z-n.width/2-.06,n.z+n.width/2+.06,n.bottom,n.postHeight,{kind:'notice',crawlUnder:true}),
+   // The rolled roof extends past all four edges of the poster at teacher
+   // eye height. Leave the opening below the poster and its two feet alone.
+   volume(n.id+'-cap',n.x-n.canopy.depth/2,n.x+n.canopy.depth/2,n.z-n.canopy.span/2,n.z+n.canopy.span/2,
+    n.postHeight,n.postHeight+n.canopy.height,{kind:'notice-cap',crawlUnder:true}),
    ...[-1,1].map(side=>{
     const z=n.z+side*(n.width/2-.08);
     return volume(n.id+'-leg-'+side,n.x-.035,n.x+.035,z-.035,z+.035,0,n.postHeight,{kind:'notice-leg'});

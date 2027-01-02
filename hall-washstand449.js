@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {HALL,officePlan,END_ORIGIN} from './campus-ends.js?v=campus-101&rev=449';
+import {HALL,officePlan,END_ORIGIN} from './campus-ends.js?v=campus-101&rev=461';
 import {SHOWER_OFFSET,WASHSTAND_MIRROR} from './toilet-layout70.js?v=campus-299&rev=452';
 import {hallPrintUV} from './hall-signs448.js?v=campus-448&rev=450';
 
