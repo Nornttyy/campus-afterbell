@@ -1,7 +1,7 @@
 import {applyAnswer} from './answer-card439.js?v=campus-439&rev=454';
 import {isSupply, SUPPLIES} from './supply-list439.js?v=campus-439&rev=454';
-import {observerTongs} from './tongs-grip441.js?v=campus-441&rev=458';
-import {presentSupply} from './supply-models439.js?v=campus-439&rev=458';
+import {observerTongs} from './tongs-grip441.js?v=campus-441&rev=460';
+import {presentSupply} from './supply-models439.js?v=campus-439&rev=460';
 import {createStudentPerformance,gestureHeadLook} from './student-performance436.js?v=campus-436&rev=444';
 import {fitStudentWrists} from './student-wrists409.js?v=campus-409&rev=409';
 import {roundStudentEyes} from './student-eyes408.js?v=campus-408&rev=408';
@@ -9,9 +9,9 @@ import {isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
 import {presentEnergyOrb} from './workshop-orbs309.js?v=campus-309&rev=439';
 import {createObserverSnackPose,isSnack} from './snack-motion196.js?v=campus-300&rev=300';
 import {fitRestingHands} from './student-rest-hands184.js?v=campus-334&rev=444';
-import {useViewHandShadows} from './view-hand-shading318.js?v=campus-318&rev=439';
+import {useViewHandShadows} from './view-hand-shading318.js?v=campus-318&rev=460';
 import {useStudentHandSkin,useTeacherWristSkin} from './first-person-skin112.js?v=campus-281&rev=281';
-import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=458';
+import {createCastDeformation,prepareCast300} from './cast300.js?v=campus-334&rev=460';
 import {servingTemplate} from './hotpot-grips206.js?v=campus-206&rev=206';
 import {servingFrames} from './serving-pose206.js?v=campus-206&rev=206';
 import {setHeldDish} from './hotpot-food94.js?v=campus-94&rev=206';
@@ -26,12 +26,12 @@ import {createCapturePose} from './capture-poses.js?v=campus-83&rev=444';
 import {createToiletSeatPose} from './toilet-seat78.js?v=campus-334&rev=444';
 import {createCoachPassengerPose} from './coach-passenger87.js?v=campus-334&rev=454';
 import {createBedPose} from './bed-pose78.js?v=campus-334&rev=458';
-import {createMapActivityPose} from './map-activity-pose77.js?v=campus-334&rev=458';
+import {createMapActivityPose} from './map-activity-pose77.js?v=campus-334&rev=460';
 import * as T from './vendor/three.module.js';
-import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-334&rev=458';
+import {createDeskItem,setWasteModel,wastePoseKind,showWasteInGrip,THROWABLE_ITEM_KINDS,FOOD_ITEM_KINDS} from './game-actors.js?v=campus-334&rev=460';
 import {propContact} from './prop-assets.js?v=campus-83';
 import {CampusModelLoader as GLTFLoader} from './model-delivery93.js?v=campus-270&rev=270';
-import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=458';
+import {useCharacterBaseColor} from './character-materials.js?v=campus-334&rev=460';
 import {createCrawlPose} from './crawl-pose.js?v=campus-334&rev=444';
 import {createStudentGestures} from './student-gestures.js?v=campus-334&rev=444';
 import {createSeatedHandClearance} from './seated-hand-clearance.js?v=campus-249&rev=249';
@@ -153,7 +153,7 @@ export async function loadStudentAssets({corridorEntry=false}={}){
  const loader=new GLTFLoader(),sources={},pending=new Map();
  const previewLids=new URLSearchParams(globalThis.location?.search).get('eyelids')==='1';
  async function load(file,variant){
-  const version=file.endsWith('-317')?'mesh-352':file.endsWith('300')?'mesh-406':'mesh-64';
+  const version=file==='teacher-hand-left-317'?'mesh-460':file.endsWith('-317')?'mesh-352':file.endsWith('300')?'mesh-406':'mesh-64';
   const model=await loader.loadAsync(new URL(`./assets/models/${file}.glb?v=${version}`,import.meta.url).href);
   if(variant&&previewLids){
    const {fitStudentLids}=await import('./student-lids407.js?v=campus-407&rev=407');
@@ -648,6 +648,8 @@ export function createRiggedPalm(gltf,side,scale=1,role='student'){
  if(role==='student'&&!profile?.continuousWrist)model.traverse(o=>{if(o.isMesh)useStudentHandSkin(o,side);});
  if(role==='teacher'&&!group.userData.viewHand)model.traverse(o=>{if(o.isSkinnedMesh)useTeacherWristSkin(o);});
  useCharacterBaseColor(model);
+ const wrapIndex=mesh.morphTargetDictionary?.TorchWrap;
+ const setTorchWrap=wrapIndex==null?null:held=>{mesh.morphTargetInfluences[wrapIndex]=Number(held);};
  const shadeGrip=profile?.viewHand===317?useViewHandShadows(mesh,role==='teacher'):null;
  // Preserve the palm-specific falloff in stand-alone previews as well.
  model.traverse(o=>{if(o.isMesh)for(const material of [o.material].flat()){
@@ -666,6 +668,9 @@ export function createRiggedPalm(gltf,side,scale=1,role='student'){
  function setCurl(a){curl=T.MathUtils.clamp(a,0,1);poseCurl(curl);}
  // A one-frame study pose is restored after rendering. Keep the authored curl.
  function poseCurl(amount){
+  // Each ordinary pose starts from the uncorrected palm. Only mounting
+  // the patrol light for this frame opts back into the closed grip.
+  setTorchWrap?.(false);
   for(const f of ['Index','Middle','Ring','Pinky'])bend(f,amount);
   // Opposition turns the thumb base below. Its two distal joints still need
   // their own flexion, otherwise the whole visible thumb acts like one stick.
@@ -730,5 +735,5 @@ export function createRiggedPalm(gltf,side,scale=1,role='student'){
   group.position.add(target.sub(group.parent.worldToLocal(wrist.getWorldPosition(V()))));
   group.updateWorldMatrix(false,true);
  }
- setCurl(.1);return{group,shadeGrip,setCurl,poseCurl,matchPalmFrame,relaxUpright:uprightJoints.length?relaxUpright:null,layFlat:flatJoints.length?layFlat:null,setFingerCurl,pointIndex,indexTip,aimThumb,opposeThumb,diagnostics:()=>({fingerChains:[...new Set(rig.digits.map(d=>d.finger))],curl,dorsal:handFrame(bones,prefix)?.normal.toArray()})};
+ setCurl(.1);return{group,shadeGrip,setTorchWrap,setCurl,poseCurl,matchPalmFrame,relaxUpright:uprightJoints.length?relaxUpright:null,layFlat:flatJoints.length?layFlat:null,setFingerCurl,pointIndex,indexTip,aimThumb,opposeThumb,diagnostics:()=>({fingerChains:[...new Set(rig.digits.map(d=>d.finger))],curl,dorsal:handFrame(bones,prefix)?.normal.toArray()})};
 }

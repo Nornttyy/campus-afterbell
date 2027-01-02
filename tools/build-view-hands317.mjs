@@ -222,6 +222,30 @@ function exportHand(role,side,profile){
  const gltf={asset,scene,scenes,nodes,skins,accessors:attrs,bufferViews:views,buffers:[{byteLength:length}],
    meshes:[{name,primitives:[{attributes,indices,material:0}]}],
    materials:[{name:role+'-view-skin',pbrMetallicRoughness:{metallicFactor:0,roughnessFactor:1}}]};
+ // Corrective shape for the teacher's closed left hand. The input is in
+ // bind space and follows the vertex order above. Keep the neutral hand,
+ // weights and bone transforms identical for all other actions.
+ if(name==='teacher-hand-left-317'){
+  const source=JSON.parse(readFileSync(new URL('./torch-wrap460.json',import.meta.url),'utf8'));
+  if(source.length*3!==data.positions.length)throw Error('Refit TorchWrap after changing the view hand topology');
+  const offsets=new Float32Array(source.length*3),normals=new Float32Array(source.length*3);
+  const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+  for(const [i,row] of source.entries())for(let k=0;k<3;k++){
+   // Three position deltas in hundredths of a millimetre and three
+   // normal deltas in ten-thousandths of a unit per vertex.
+   const d=offsets[i*3+k]=row[k]/100000;
+   normals[i*3+k]=row[3+k]/10000;
+   min[k]=Math.min(min[k],d);max[k]=Math.max(max[k],d);
+  }
+  const mesh=gltf.meshes[0];
+  mesh.extras={targetNames:['TorchWrap']};
+  mesh.weights=[0];
+  mesh.primitives[0].targets=[{
+   POSITION:append(offsets,5126,'VEC3',3,{min,max}),
+   NORMAL:append(normals,5126,'VEC3',3)
+  }];
+  gltf.buffers[0].byteLength=length;
+ }
  const json=Buffer.from(JSON.stringify(gltf)),pad=Buffer.alloc((4-json.length%4)%4,32);
  const jsonLength=json.length+pad.length;
  const header=ints=>Buffer.from(new Uint32Array(ints).buffer);

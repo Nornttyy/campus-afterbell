@@ -1,9 +1,9 @@
-import {freeToJump,JUMP_SPEED,jumpBounds,stepJump} from './actor-jump90.js?v=campus-334&rev=458';
-import {createLayoutContext,updateLayoutDoors,updateSpecialFurnitureCollisions,moveInRoom} from './classroom-layout.js?v=campus-334&rev=458';
+import {freeToJump,JUMP_SPEED,jumpBounds,stepJump} from './actor-jump90.js?v=campus-334&rev=460';
+import {createLayoutContext,updateLayoutDoors,updateSpecialFurnitureCollisions,moveInRoom} from './classroom-layout.js?v=campus-334&rev=460';
 import {groundMoveSpeed,movementScale} from './movement55.js?v=campus-299&rev=449';
-import {moveElevatorPassenger} from './elevator-session.js?v=campus-334&rev=458';
+import {moveElevatorPassenger} from './elevator-session.js?v=campus-334&rev=460';
 import {applyNetworkDelta} from './network-state65.js?v=campus-83';
-import {playableCampusMap} from './campus-destinations.js?v=campus-334&rev=458';
+import {playableCampusMap} from './campus-destinations.js?v=campus-334&rev=460';
 // Server-authoritative room adapter. No client command can assign scores,
 // positions, inventory, another player's identity or the room's teacher.
 const NO_ROOM_SERVICE='这个地址没有多人房间服务，请先玩单人模式，或填写已部署的联机服务器地址。';
@@ -153,6 +153,7 @@ export class NetworkRound{
   }
   return true;
  }
+ unstuck(){return this.sendInteraction({method:'unstuck',args:[]});}
  sendInteraction({method,args}){
   if(!this.command(method,...args))return false;
   // Remember local presses without adding fields to the wire protocol.
@@ -235,7 +236,7 @@ export class NetworkRound{
   return point;
  }
  _reconcileLocal(previous,state){
-  if(state.player?.still||previous.flight?.id!==state.flight?.id||previous.player?.clampedBy!==state.player?.clampedBy){
+  if(state.player?.still||previous.player.relocation!==state.player.relocation||previous.flight?.id!==state.flight?.id||previous.player?.clampedBy!==state.player?.clampedBy){
    this._look=null;this._pendingJump=null;
    this._localMotion={x:0,z:0};this._movementLog=[];
    if(this._last){delete this._last.setLook;delete this._last.setMovement;}
@@ -245,7 +246,7 @@ export class NetworkRound{
   if(!this._predictionLayout||previous.map!==state.map||previous.seats!==state.seats)this._predictionLayout=createLayoutContext(state.seats,state);
   if(previous.posts?.length!==state.posts?.length||previous.dormDoors!==state.dormDoors||previous.toiletDoors!==state.toiletDoors||previous.dormCabinets!==state.dormCabinets||previous.toiletCabinets!==state.toiletCabinets)updateSpecialFurnitureCollisions(this._predictionLayout,state);
   updateLayoutDoors(this._predictionLayout,{...state,elevatorClosed:state.elevator?.leafClosed??(state.elevator?.phase==='travel')});
-  const p=state.player,old=previous.player,discontinuity=previous.map!==state.map||previous.stage!==state.stage||p.id!==old.id||p.piloting!==old.piloting||p.clampedBy!==old.clampedBy||p.small!==old.small||p.seated!==old.seated||p.seatId!==old.seatId||p.busDeck!==old.busDeck&&this._visualPosition?.busDeck!==p.busDeck||p.mapActivity?.id!==old.mapActivity?.id||p.mapActivity?.kind!==old.mapActivity?.kind||p.captivity!==old.captivity||previous.elevator?.phase!==state.elevator?.phase;
+  const p=state.player,old=previous.player,discontinuity=previous.map!==state.map||previous.stage!==state.stage||p.id!==old.id||p.relocation!==old.relocation||p.piloting!==old.piloting||p.clampedBy!==old.clampedBy||p.small!==old.small||p.seated!==old.seated||p.seatId!==old.seatId||p.busDeck!==old.busDeck&&this._visualPosition?.busDeck!==p.busDeck||p.mapActivity?.id!==old.mapActivity?.id||p.mapActivity?.kind!==old.mapActivity?.kind||p.captivity!==old.captivity||previous.elevator?.phase!==state.elevator?.phase;
   if(!this._visualPosition||discontinuity||!this._canPredict(state)){
    this._visualPosition={x:p.x,z:p.z,...(p.busDeck!=null?{busDeck:p.busDeck}:{})};
    this._correction={x:0,z:0};
@@ -287,7 +288,7 @@ export class NetworkRound{
  }
  _interpolatedActors(){
   const frames=this._frames;if(frames.length<2)return{};const target=performance.now()-70-(this._jitter||0)*1.4;let a=frames[0],b=frames[frames.length-1];for(let i=1;i<frames.length;i++)if(frames[i].time>=target){a=frames[i-1];b=frames[i];break;}
-  const t=Math.max(0,Math.min(1,(target-a.time)/Math.max(1,b.time-a.time))),blend=(x,y)=>{if(!x||!y||x.small!==y.small||x.invisible!==y.invisible||x.captivity!==y.captivity||x.seated!==y.seated||x.mapActivity?.id!==y.mapActivity?.id||x.mapActivity?.kind!==y.mapActivity?.kind||x.visible!==y.visible||Math.hypot(x.x-y.x,x.z-y.z)>2)return y;const turn=Math.atan2(Math.sin(y.yaw-x.yaw),Math.cos(y.yaw-x.yaw));return{...y,x:x.x+(y.x-x.x)*t,z:x.z+(y.z-x.z)*t,yaw:x.yaw+turn*t,...(x.jumpHeight||y.jumpHeight?{jumpHeight:(x.jumpHeight||0)+((y.jumpHeight||0)-(x.jumpHeight||0))*t}:{})};};
+  const t=Math.max(0,Math.min(1,(target-a.time)/Math.max(1,b.time-a.time))),blend=(x,y)=>{if(!x||!y||x.relocation!==y.relocation||x.small!==y.small||x.invisible!==y.invisible||x.captivity!==y.captivity||x.seated!==y.seated||x.mapActivity?.id!==y.mapActivity?.id||x.mapActivity?.kind!==y.mapActivity?.kind||x.visible!==y.visible||Math.hypot(x.x-y.x,x.z-y.z)>2)return y;const turn=Math.atan2(Math.sin(y.yaw-x.yaw),Math.cos(y.yaw-x.yaw));return{...y,x:x.x+(y.x-x.x)*t,z:x.z+(y.z-x.z)*t,yaw:x.yaw+turn*t,...(x.jumpHeight||y.jumpHeight?{jumpHeight:(x.jumpHeight||0)+((y.jumpHeight||0)-(x.jumpHeight||0))*t}:{})};};
   const view={students:this._state.students.map(p=>p.isPlayer?p:blend(a.students?.get(p.id),b.students?.get(p.id))||p),teacher:this._state.role==='teacher'?this._state.teacher:blend(a.state.teacher,b.state.teacher)};
   // Render moving hinges on the same timeline as their operators. Only
   // interpolate active leaves, so a new latch always wins over old frames.

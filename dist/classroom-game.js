@@ -1,33 +1,33 @@
-import {showBroomUse} from './cleanup215.js?v=campus-337&rev=458';
+import {showBroomUse} from './cleanup215.js?v=campus-337&rev=460';
 import {radarHud,supplyIntent,supplyStatusText} from './supply-hud439.js?v=campus-439&rev=446';
 import {createSupplySound} from './supply-sound439.js?v=campus-439&rev=441';
 import {SUPPLY_LABELS, isSupply, SUPPLIES} from './supply-list439.js?v=campus-439&rev=454';
 import {createGestureWheel} from './gesture-wheel436.js?v=campus-436&rev=438';
 import {field,text,attribute} from './hud-write337.js?v=campus-337&rev=337';
-import {createWorkshopPicker} from './workshop-pick320.js?v=campus-320&rev=458';
-import {createWorkshopHUD} from './workshop-menu309.js?v=campus-312&rev=458';
+import {createWorkshopPicker} from './workshop-pick320.js?v=campus-320&rev=460';
+import {createWorkshopHUD} from './workshop-menu309.js?v=campus-312&rev=460';
 import {isEnergy,ENERGY_VALUES,ENERGY_LABELS} from './workshop-items309.js?v=campus-309&rev=309';
-import {resolveTeacherAppearance,activeTeacherSnapshot} from './teacher-roster304.js?v=campus-337&rev=458';
+import {resolveTeacherAppearance,activeTeacherSnapshot} from './teacher-roster304.js?v=campus-337&rev=460';
 import {COMPUTER_GAMES,computerControls} from './computer-rules55.js?v=campus-287&rev=390';
-import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-334&rev=458';
-import {campusFloor} from './classroom-layout.js?v=campus-334&rev=458';
-import {inElevator} from './elevator-session.js?v=campus-334&rev=458';
-import {createLiftSelection} from './lift-selection351.js?v=campus-351&rev=458';
+import {playableCampusMap,floorLabel} from './campus-destinations.js?v=campus-334&rev=460';
+import {campusFloor} from './classroom-layout.js?v=campus-334&rev=460';
+import {inElevator} from './elevator-session.js?v=campus-334&rev=460';
+import {createLiftSelection} from './lift-selection351.js?v=campus-351&rev=460';
 import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-299&rev=458';
 import {dishLabels} from './hotpot-food94.js?v=campus-94&rev=206';
 import {soundForEvent,createTeacherFootsteps} from './audio-events69.js?v=campus-271&rev=271';
 import {readControls,actionForCode,keyLabel,gestureKey} from './control-settings64.js?v=campus-249&rev=458';
-import {canTossDish} from './round-guide287.js?v=campus-334&rev=458';
-import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=458';
-import {interactionIntent,isCloseIntent} from './interaction-intent54.js?v=campus-334&rev=458';
-import {createSessionUI} from './session-ui.js?v=campus-334&rev=458';
+import {canTossDish} from './round-guide287.js?v=campus-334&rev=460';
+import {createReferenceHUD} from './reference-hud54.js?v=campus-334&rev=460';
+import {interactionIntent,isCloseIntent} from './interaction-intent54.js?v=campus-334&rev=460';
+import {createSessionUI} from './session-ui.js?v=campus-334&rev=460';
 import {bindHeldUseInput} from './held-use-input.js?v=campus-83';
 import {INTERACTION_SECONDS} from './item-rules50.js?v=campus-117';
 import {createVisionEffects} from './vision-effects.js?v=campus-111&rev=337';
 
-import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-334&rev=458';
+import {createSoloRound,switchSoloRole} from './solo-round.js?v=campus-334&rev=460';
 import {createNoticeQueue} from './notice-queue199.js?v=campus-199&rev=199';
-import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-334&rev=458';
+import {referenceNotice,createHallNotice} from './reference-notices55.js?v=campus-334&rev=460';
 const liftKey=target=>target?.kind==='lift'||target?.kind==='lift-confirm';
 const liftFloorLabel=map=>floorLabel(campusFloor(map))+' 层';
 function liftPrompt(s,target){
@@ -90,6 +90,14 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
     if(method==='startMapActivity')round.releaseMapActivity();
   }
   function interactionFailed(method){
+    if(method==='unstuck'){
+      const s=round.snapshot(),p=s.player;
+      const reason=s.elevator?.phase==='travel'?'请等电梯到站':
+        p.caught||p.captivity==='bound'||p.captivity==='carried'||p.clampedBy!=null?'被抓住时无法脱离卡死':
+        p.still||p.captivity==='stunned'?'请等眩晕结束':
+        p.id===-1&&s.teacher.carriedId!=null?'请先放下同学':'暂时无法脱离卡死';
+      feedback(reason,'info');return;
+    }
     if(method==='interact')interactionHint='座位暂时不可用';
     else if(method==='takeMeal')interactionHint='这份餐已被取走或移开';
     else if(method==='takeCookedPiece')interactionHint='这份菜已被夹走或不在手边';
@@ -327,6 +335,12 @@ export function createClassroomGame({scene,audio,onExit,round:providedRound=null
   }
   function processEvents(){const events=round.drainEvents();if(!events.length)return;const role=round.snapshot().role;for(const e of events){
     if(e.recipientId!=null&&e.recipientId!==round.player.id)continue;
+    if(e.type==='unstuck'){
+      session.clearCrawl?.();centerMove=null;resetDrawerLook();
+      if(computerStation!=null)releasedStation=computerStation;
+      computerStation=null;keyboardSelection=false;stickDirection=null;
+      feedback('已移到附近可站立的位置');continue;
+    }
     suppliesAudio.event(e,round.player);
     if(e.type==='radar-on')feedback('声音雷达已开启','info');
     if(e.type==='supply-hint')feedback(e.message,'info');
@@ -755,6 +769,14 @@ if((s.stage==='gathering'?s.lobbyRole||s.role:s.role)==='teacher'&&controls.keys
   canvas.addEventListener('pointercancel',()=>{aiming=false;});
   document.addEventListener('mousemove',e=>{if(wheel.move(e)||!canInput()||(!dragLook&&document.pointerLockElement!==canvas))return;const locked=document.pointerLockElement===canvas,dx=locked?e.movementX:e.clientX-dragX,dy=locked?e.movementY:e.clientY-dragY;dragX=e.clientX;dragY=e.clientY;look(dx,dy);});
   document.addEventListener('pointerlockchange',()=>{document.body.classList.toggle('mouse-locked',document.pointerLockElement===canvas);});
+  $('#unstuck-game').addEventListener('click',()=>{
+    if(!active||finished||!pauseDialog.open)return;
+    pause(false);
+    const station=round.snapshot().player.computer?.stationId;
+    if(!round.unstuck())interactionFailed('unstuck');
+    else if(station!=null)releasedStation=station;
+    processEvents();render(round.snapshot());
+  });
   $('#pause-game').addEventListener('click',()=>pause());$('#resume-game').addEventListener('click',()=>pause(false));
   $('#restart-game').addEventListener('click',start);$('#retry-game').addEventListener('click',async()=>{const button=$('#retry-game');if(button.disabled)return;button.disabled=true;
     try{const accepted=await round.continueAfterClass();if(accepted){continued=true;resultDialog.close();keys.clear();canvas.focus({preventScroll:true});lock();}}

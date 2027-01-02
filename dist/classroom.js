@@ -1,21 +1,21 @@
-import {lockedWaste} from './cleanup215.js?v=campus-337&rev=458';
+import {lockedWaste} from './cleanup215.js?v=campus-337&rev=460';
 import {applyAnswer} from './answer-card439.js?v=campus-439&rev=454';
-import {mountBell} from './bell-hardware439.js?v=campus-439&rev=458';
-import {droneCamera} from './rescue-drone439.js?v=campus-439&rev=458';
-import {createSupplyView} from './supply-view439.js?v=campus-439&rev=458';
+import {mountBell} from './bell-hardware439.js?v=campus-439&rev=460';
+import {droneCamera} from './rescue-drone439.js?v=campus-439&rev=460';
+import {createSupplyView} from './supply-view439.js?v=campus-439&rev=460';
 import {isSupply, SUPPLIES, SMALL_SCALE} from './supply-list439.js?v=campus-439&rev=454';
 import {createGestureView} from './gesture-hands436.js?v=campus-436&rev=444';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=424';
 import {surfaceDetail} from './surface-detail330.js?v=campus-330&rev=330';
 import {POST_RADIUS,postGeometry,postTexture} from './post-timber328.js?v=campus-328&rev=328';
 import {setWorkshopTeacher} from './workshop-teacher312.js?v=campus-312&rev=312';
-import {createWorkshopCut} from './workshop-cut312.js?v=campus-334&rev=458';
-import {setWorkshopHead} from './workshop-head310.js?v=campus-310&rev=458';
-import {setWorkshopUniform} from './workshop-uniform309.js?v=campus-334&rev=458';
+import {createWorkshopCut} from './workshop-cut312.js?v=campus-334&rev=460';
+import {setWorkshopHead} from './workshop-head310.js?v=campus-310&rev=460';
+import {setWorkshopUniform} from './workshop-uniform309.js?v=campus-334&rev=460';
 import {createPatrolFX} from './workshop-patrol309.js?v=campus-309&rev=309';
-import {createWorkshopFX} from './workshop-fx309.js?v=campus-309&rev=458';
+import {createWorkshopFX} from './workshop-fx309.js?v=campus-309&rev=460';
 import {isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
-import {TEACHER_APPEARANCES,resolveTeacherAppearance,activeTeacherSnapshot} from './teacher-roster304.js?v=campus-337&rev=458';
+import {TEACHER_APPEARANCES,resolveTeacherAppearance,activeTeacherSnapshot} from './teacher-roster304.js?v=campus-337&rev=460';
 import {CARRY_LIFT,placeCarriedStudent,collarPoint,createBoardTracker,faceBoard,alignChalkInView,frameCarry,stageCarry,createCarryCuff} from './teacher-hand-pose278.js?v=campus-281&rev=445';
 import {BUS,busSight} from './bus-layout86.js?v=campus-299&rev=454';
 import {GROUND_ITEM_SCALE,GROUND_ITEM_ANCHOR} from './ground-item-size191.js?v=campus-274&rev=274';
@@ -25,70 +25,70 @@ import {createStudentViewPose} from './student-view279.js?v=campus-300&rev=439';
 import {createSeatedHandAlignment,createSeatedMusicPose} from './seated-hands188.js?v=campus-334&rev=444';
 import {prepareDeskProps} from './prepare-desk-props.js?v=campus-117&rev=191';
 import {createPropGripLayer} from './item-grips.js?v=campus-117&rev=454';
-import {teacherGripProps,seatChalkInHand,gripTeacherTool,aimHandTorch} from './grip-tools.js?v=campus-117&rev=458';
+import {teacherGripProps,seatChalkInHand,gripTeacherTool,aimHandTorch} from './grip-tools.js?v=campus-117&rev=460';
 import {VisibleGroup} from './visible-group158.js?v=campus-117&rev=158';
-import {createPointerView} from './pointer-view130.js?v=campus-334&rev=458';
-import {mountDoubao,teacherProjectiles} from './teacher-effects129.js?v=campus-334&rev=458';
+import {createPointerView} from './pointer-view130.js?v=campus-334&rev=460';
+import {mountDoubao,teacherProjectiles} from './teacher-effects129.js?v=campus-334&rev=460';
 import {createPlayerNames} from './player-names119.js?v=campus-117&rev=384';
 import {createSurfaceContacts} from './surface-contact281.js?v=campus-294&rev=424';
 import {createDeskHandShadows,createPageContact} from './desk-hand-shadows108.js?v=campus-285&rev=412';
 import {makeSchoolChair} from './school-furniture91.js?v=campus-283&rev=371';
 import {TEXTBOOK,bookAngle,bookSpineHeight,setDeskBookReach,placeDeskPen,BOOK_PAPER_FACE,BOOK_COVER_FACE} from './study-book58.js?v=campus-281&rev=412';
-import {pointingAtPot,POT_MOUTH} from './hotpot-rules94.js?v=campus-334&rev=458';
+import {pointingAtPot,POT_MOUTH} from './hotpot-rules94.js?v=campus-334&rev=460';
 import {setDish} from './hotpot-food94.js?v=campus-94&rev=206';
 import {CampusModelLoader} from './model-delivery93.js?v=campus-270&rev=270';
-import {looseItemView} from './field-fixtures116.js?v=campus-334&rev=458';
-import {broadcastBeat,broadcastScale,radioAvailable,reachesRadio} from './campus-radio93.js?v=campus-337&rev=458';
-import {heldDoorTarget} from './door-interaction54.js?v=campus-334&rev=458';
-import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=458';
+import {looseItemView} from './field-fixtures116.js?v=campus-334&rev=460';
+import {broadcastBeat,broadcastScale,radioAvailable,reachesRadio} from './campus-radio93.js?v=campus-337&rev=460';
+import {heldDoorTarget} from './door-interaction54.js?v=campus-334&rev=460';
+import {canOpenSchoolDoor} from './school-door-motion65.js?v=campus-92&rev=460';
 
 import {toiletDoorReach} from './toilet-layout70.js?v=campus-299&rev=452';
 import {canReachVending,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-299&rev=449';
 import {FURNITURE_SOURCES67,loadFurniture67} from './furniture-assets67.js?v=campus-99';
-import {assetsForOpenMaps,playableCampusMap} from './campus-destinations.js?v=campus-334&rev=458';
+import {assetsForOpenMaps,playableCampusMap} from './campus-destinations.js?v=campus-334&rev=460';
 import {createHandAnimationRuntime} from './hand-animation-runtime59.js?v=campus-300&rev=424';
 import {PUBLISHED_HAND_ANIMATIONS} from './published-hand-animations61.js?v=campus-83';
-import {syncCleanupStock} from './cleanup-view215.js?v=campus-334&rev=458';
-import {advanceDeskDrawer,drawerHandTarget,deskDrawerInset,DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-334&rev=458';
+import {syncCleanupStock} from './cleanup-view215.js?v=campus-334&rev=460';
+import {advanceDeskDrawer,drawerHandTarget,deskDrawerInset,DESK_DRAWER_TRAVEL} from './drawer-hand-target58.js?v=campus-334&rev=460';
 import {ROOM_LIGHTING,applyRoomLighting,applyDayMapLighting,placeCampusSun} from './room-lighting58.js?v=campus-297&rev=458';
 import {createRolePortraits,teacherLobbyActor} from './role-figures57.js?v=campus-300&rev=300';
 import {gameplayFov,deskViewFov} from './view-tuning55.js?v=campus-281&rev=411';
-import {setCharacterNight,setCharacterClassroomDay,setCharacterDormLights} from './character-materials.js?v=campus-334&rev=458';
+import {setCharacterNight,setCharacterClassroomDay,setCharacterDormLights} from './character-materials.js?v=campus-334&rev=460';
 import {createStaminaVision} from './stamina-vision55.js?v=campus-281&rev=456';
 import {createChalkPowder} from './chalk-powder55.js?v=campus-83&rev=166';
-import {createSurveillanceView} from './surveillance-view54.js?v=campus-334&rev=458';
+import {createSurveillanceView} from './surveillance-view54.js?v=campus-334&rev=460';
 import {STUDENT_VIEW_HEIGHT} from './camera-height58.js?v=campus-83&rev=372';
-import {createFirstPersonView,sampleFirstPersonMotion,firstPersonEyeHeight} from './first-person-view.js?v=campus-334&rev=458';
+import {createFirstPersonView,sampleFirstPersonMotion,firstPersonEyeHeight} from './first-person-view.js?v=campus-334&rev=460';
 import {shareBakedVertices} from './mobile-geometry337.js?v=campus-337&rev=337';
 import {instanceRigidProps} from './rigid-instances.js?v=campus-83';
 import {prefersMobileRendering,initialQuality,renderPixelRatio,createRenderBudget} from './render-budget67.js?v=campus-83&rev=458';
 import {createItemEffects50} from './item-effects50.js?v=campus-274&rev=454';
 import {createBubbleEffects} from './bubble-effects.js?v=campus-111';
 import {CAMPUS_ARTWORK_SOURCES,loadCampusArtwork,prepareEntryArtwork} from './campus-artwork.js?v=campus-249&rev=456';
-import {buildReferenceCampus} from './reference-campus.js?v=campus-334&rev=458';
-import {TEACHER_EYE_HEIGHT} from './classroom-layout.js?v=campus-334&rev=458';
-import {createRoomVariants} from './room-variants.js?v=campus-334&rev=458';
+import {buildReferenceCampus} from './reference-campus.js?v=campus-334&rev=460';
+import {TEACHER_EYE_HEIGHT} from './classroom-layout.js?v=campus-334&rev=460';
+import {createRoomVariants} from './room-variants.js?v=campus-334&rev=460';
 import {COMPUTER_GAMES,withinComputerReach} from './computer-rules55.js?v=campus-287&rev=390';
 import {createComputerScreenContent,desktopAppAtUV} from './computer-screen55.js?v=campus-287&rev=439';
 import * as THREE from './vendor/three.module.js';
 import {CAMPUS_SURFACE_SOURCES,restoreOfficeBoardGrain,loadCampusSurfaces,surfaceHeight,addTerrazzoGrout} from './surface-materials.js?v=campus-270&rev=456';
 import {createDayPicture} from './daylight-picture415.js?v=campus-415&rev=421';
-import {createSmokeEffects} from './smoke-effects.js?v=campus-294&rev=458';
+import {createSmokeEffects} from './smoke-effects.js?v=campus-294&rev=460';
 import {studentRims} from './student-rim458.js?v=campus-458&rev=458';
 import {createItemOutline} from './item-outline.js?v=campus-280&rev=458';
-import {plungerPose} from './map-activity-pose77.js?v=campus-334&rev=458';
-import {createMapActivityView} from './map-activity-view77.js?v=campus-334&rev=458';
+import {plungerPose} from './map-activity-pose77.js?v=campus-334&rev=460';
+import {createMapActivityView} from './map-activity-view77.js?v=campus-334&rev=460';
 import {canSwitchLights,facesSwitch} from './dorm-switch439.js?v=campus-439&rev=458';
 import {createSleeperPlacement} from './bed-pose78.js?v=campus-334&rev=458';
 import {DORM_REST_VIEW} from './dorm-layout70.js?v=campus-299&rev=458';
 import {createSchoolMaterialFinish} from './school-material-finish77.js?v=campus-93&rev=212';
-import {createDeskHands,createDeskItem,FOOD_ITEM_KINDS,DESK_ITEM_KINDS,THROWABLE_ITEM_KINDS} from './game-actors.js?v=campus-334&rev=458';
-import {loadStudentAssets} from './student-assets.js?v=campus-337&rev=458';
+import {createDeskHands,createDeskItem,FOOD_ITEM_KINDS,DESK_ITEM_KINDS,THROWABLE_ITEM_KINDS} from './game-actors.js?v=campus-334&rev=460';
+import {loadStudentAssets} from './student-assets.js?v=campus-337&rev=460';
 import {CLASSROOM_PROP_SOURCES,restDeskItem} from './prop-assets.js?v=campus-83';
 import {createDrawerPickTarget,pickDrawerItem} from './drawer-picking.js?v=campus-83&rev=391';
-import {loadDeskModel,loadTeacherModel} from './imported-actors.js?v=campus-337&rev=458';
-import {BELL_FACE,bellLabelPlan} from './start-bell431.js?v=campus-431&rev=458';
-import {CLASSROOM,SEATS,deskReach,MAX_CAMPUS_SEATS,PLAYER_SEAT,FRIEND_SEATS,COVERED_SEATS,STUDENT_ENTRY,BOARD,DETENTION,detentionForMap,floorHeight,actorFloorHeight,LIFT,START_BELL_POSITION,OFFICE_CHAIR,OFFICE_DESK,updateSpecialFurnitureCollisions,createLayoutContext,updateLayoutDoors,mapKind,walkRoute,blocked} from './classroom-layout.js?v=campus-334&rev=458';
+import {loadDeskModel,loadTeacherModel} from './imported-actors.js?v=campus-337&rev=460';
+import {BELL_FACE,bellLabelPlan} from './start-bell431.js?v=campus-431&rev=460';
+import {CLASSROOM,SEATS,deskReach,MAX_CAMPUS_SEATS,PLAYER_SEAT,FRIEND_SEATS,COVERED_SEATS,STUDENT_ENTRY,BOARD,DETENTION,detentionForMap,floorHeight,actorFloorHeight,LIFT,START_BELL_POSITION,OFFICE_CHAIR,OFFICE_DESK,updateSpecialFurnitureCollisions,createLayoutContext,updateLayoutDoors,mapKind,walkRoute,blocked} from './classroom-layout.js?v=campus-334&rev=460';
 export const STUDENT_VARIANTS=Object.freeze(['boy','girl','glasses','ponytail']);
 
 // Tongs keep captivity='free' in the room snapshot. The carrier's
@@ -847,10 +847,16 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
   let firstPersonMotion=null,eyeHeight=null,firstPersonDrawer=null;
   const rightPalm=teacherHands.group.getObjectByName('right-desk-hand');
   const leftPalm=teacherHands.group.getObjectByName('left-desk-hand');
-  const {chalk:fpChalk,torch:fpTorch,eraser:fpEraser}=teacherGripProps({box,cylinder,materials:{...M,torchCap:mat('#272a31',{roughness:.6,metalness:.14,emissive:'#111119'}),torchRing:mat('#af2024',{emissive:'#521019'})},rightPalm,leftPalm});
+  const {chalk:fpChalk,torch:fpTorch,eraser:fpEraser}=teacherGripProps({
+    box,cylinder,rightPalm,leftPalm,materials:{
+      ...M,torchBody:mat('#1e2326',{roughness:.81,metalness:.08}),
+      torchCap:mat('#20282b',{roughness:.68,metalness:.12,emissive:'#071215'}),
+      torchRing:mat('#af2024',{emissive:'#521019'})
+    }
+  });
   // A little bounced light on the grip in the foreground pass only.
   // Keep the source in place while switching so the shaders stay warm.
-  const gripBounce=new THREE.PointLight(0xffd1c5,0,.34,2);
+  const gripBounce=new THREE.PointLight(0xffe8d1,0,.34,2);
   leftPalm.parent.add(gripBounce);
   let torchLift=0;
   const chalkCastRotation=fpChalk.quaternion.clone();
@@ -888,15 +894,19 @@ export async function createClassroom(canvas, {onReady,onProgress,active=true,sn
       if(stunned){rightPalm.position.set(.22,-.40,-.48);rightPalm.rotation.set(-.25,.12,.1);grip.setCurl(.25);grip.opposeThumb(.3);}
 
       fpTorch.visible=!stunned&&state.teacher.carriedId==null&&['night','dorm'].includes(mapKind(state.map));
+      if(!fpTorch.visible)teacherHands.getHand('left').setTorchWrap?.(false);
       torchLift=fpTorch.visible?THREE.MathUtils.clamp(torchLift+(variants.light.visible?1:-1)*dt/.19,0,1):0;
       gripBounce.visible=fpTorch.visible;
-      gripBounce.intensity=variants.light.visible?.045*torchLift:0;
+      gripBounce.intensity=variants.light.visible ? .054*torchLift : 0;
       if(fpTorch.visible){
         if(gripTeacherTool(teacherHands,'torch',fpTorch)){
           fpTorch.children[2].material=variants.light.visible?M.paper:M.dark;
-          aimHandTorch(fpTorch,variants.light,THREE.MathUtils.smoothstep(torchLift,0,1),camera.aspect);
-          gripBounce.position.copy(leftPalm.position);
-          gripBounce.position.x+=.17;gripBounce.position.y+=.038;gripBounce.position.z+=.096;
+          aimHandTorch(fpTorch,variants.light,THREE.MathUtils.smoothstep(torchLift,0,1),camera.aspect,state.player.pitch);
+          // Keep the soft fill with the grip as it tilts. A fixed world
+          // offset leaves the thumb and wrist black when looking down.
+          gripBounce.position.set(-.012,-.115,-.136).divideScalar(leftPalm.scale.x)
+            .applyQuaternion(fpTorch.quaternion).add(fpTorch.position)
+            .multiply(leftPalm.scale).applyQuaternion(leftPalm.quaternion).add(leftPalm.position);
         }
         else{
           const l=teacherHands.getHand('left');

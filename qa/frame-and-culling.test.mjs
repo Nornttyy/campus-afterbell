@@ -40,6 +40,23 @@ test('a classroom result arriving while the pause menu is open replaces the menu
   }finally{f.close();}
 });
 
+test('the pause button frees a desk crawl once and resumes the same game',()=>{
+  const f=gameFixture();
+  try{
+    const p=f.round.player,d=f.round.layout.desks[0];
+    Object.assign(p,{x:(d.minX+d.maxX)/2,z:(d.minZ+d.maxZ)/2,seated:false,seatId:null,crouched:true});
+    const click=id=>f.send(f.element('#'+id),'click');
+    click('unstuck-game');assert.equal(p.relocation,undefined);
+    click('pause-game');assert.ok(f.round.paused&&p.crouched);
+    click('unstuck-game');
+    assert.equal(f.round.paused,false);assert.equal(f.element('#pause-dialog').open,false);
+    assert.equal(f.doc.pointerLockElement,f.element('#classroom'));
+    assert.equal(f.round._blocked(p.x,p.z),false);assert.equal(p.crouched,false);
+    assert.equal(p.relocation,1);assert.equal(f.round.player,p);
+    assert.equal(f.element('#round-feedback').textContent,'已移到附近可站立的位置');
+  }finally{f.close();}
+});
+
 test('both Shift keys hold crawling, preserve movement and release independently',()=>{
   const f=gameFixture();try{
     Object.assign(f.round.player,{x:7,z:0,yaw:0,seated:false,seatId:null});

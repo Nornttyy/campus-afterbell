@@ -192,13 +192,18 @@
 #play-ui #use-progress{filter:drop-shadow(0 1px 1px #19291f50)}#play-ui .use-ring-track{stroke:#554b4659;stroke-width:5}#play-ui .use-ring-shadow{stroke:#443f3638;stroke-width:7}#play-ui #use-progress-fill{stroke:#fffbe7;stroke-width:5;stroke-linecap:butt}
 
 .reference-pause::backdrop,.reference-result::backdrop{background:#1c29221a;backdrop-filter:none}
-#pause-dialog.reference-pause{width:min(330px,75vw);max-height:90dvh;padding:10px!important;background:transparent!important;border:0!important;box-shadow:none!important;overflow:visible}
+#pause-dialog.reference-pause{
+ --gutter:36px;border:1px solid #c8c3ab!important;box-shadow:0 5px 0 #91877199,0 14px 35px #201e1c32!important;
+ width:min(368px,90vw);max-height:94dvh;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ padding:4px 18px 18px calc(var(--gutter) + 10px)!important;
+ background:linear-gradient(to right,#f6efd3 var(--gutter),#fffdf4 var(--gutter))!important;
+}
 .reference-pause #pause-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #pause-dialog.reference-pause button,#pause-dialog.reference-pause .controls-guide summary{width:100%;min-height:57px;margin:15px 0 0;padding:10px 22px;border:0;border-radius:8px;color:#343629;background:#fffbe5;box-shadow:0 4px 0 #9e9b73;display:flex;align-items:center;justify-content:center;font:inherit;font-size:26px;transition:transform .12s,filter .12s;cursor:pointer}
 #pause-dialog.reference-pause button:hover,#pause-dialog.reference-pause .controls-guide summary:hover{filter:brightness(1.045);transform:translateY(-2px)}
 #pause-dialog.reference-pause button:active,#pause-dialog.reference-pause .controls-guide summary:active{transform:translateY(2px);box-shadow:0 2px 0 #9e9b73}
 #pause-dialog.reference-pause .controls-guide{margin:0;font:inherit}#pause-dialog.reference-pause .controls-guide summary{list-style:none}#pause-dialog.reference-pause .controls-guide summary::-webkit-details-marker{display:none}
-#pause-dialog.reference-pause .controls-guide p{white-space:pre-line;margin:10px -30px 0;padding:18px;background:#fffbe8;border-radius:8px;color:#464936;font-size:16px;line-height:1.65;max-height:40vh;overflow:auto;box-shadow:0 4px 0 #9e9b73}
+#pause-dialog.reference-pause .controls-guide p{white-space:pre-line;margin:10px 0 0;padding:18px;background:#fffbe8;border-radius:8px;color:#464936;font-size:16px;line-height:1.65;max-height:40vh;overflow:auto;box-shadow:0 4px 0 #9e9b73}
 #result-dialog.reference-result{width:min(580px,90vw);max-height:85dvh;overflow:visible;margin:auto;padding:38px 30px 20px!important;background:#fffce9!important;border:0!important;border-radius:14px!important;box-shadow:0 7px 0 #b8b58b,0 12px 30px #18231933!important;font-family:var(--game-ui-font);color:#37392c}
 .reference-result .result-bell,.reference-result #result-actions{display:none}
 #result-dialog.reference-result #result-title{display:flex;gap:.14em;justify-content:center;margin:-75px -35px 6px;font-size:clamp(38px,6vw,76px);line-height:1.1;color:#fff;font-weight:400;paint-order:stroke fill;-webkit-text-stroke:8px #25231c;filter:drop-shadow(0 3px 0 #fffbe9);text-shadow:0 5px 0 #25231c;transform:rotate(-3deg)}
@@ -211,7 +216,12 @@
 #session-ui .touch-actions button{width:62px;height:62px;padding:5px;font-size:17px;border:1px solid #c4c1a5;border-radius:50%!important;background:#fffbe5ed!important;color:#3b4030;box-shadow:0 3px 0 #8e977575}
 #session-ui .room-badge{left:auto;right:1.5%;top:9%;font-size:12px;gap:7px}#session-ui .room-badge button{background:#fffbe5cf;box-shadow:none;border:0}
 .live-ranking[hidden],.held-input-hint[hidden]{display:none!important}
-@media(max-height:550px){#pause-dialog.reference-pause button,#pause-dialog.reference-pause .controls-guide summary{min-height:41px;margin-top:10px;font-size:21px}.result-ranking{max-height:28vh}#result-dialog.reference-result{padding:25px 24px 12px!important;margin:10vh auto 4vh}#result-dialog.reference-result #result-title{margin-top:-49px;font-size:43px;-webkit-text-stroke:6px}.result-summary{margin-top:10px;gap:12px}.reference-result .result-number{padding:6px}.reference-result .result-number span{font-size:16px}.reference-result .result-number strong{font-size:25px}#result-dialog.reference-result #result-detail{font-size:16px;margin:7px 0}#result-dialog.reference-result #retry-game{min-height:36px;margin-top:10px;font-size:19px}.result-ranking{font-size:16px;padding-block:3px}.result-ranking .rank-row{padding-block:4px}}
+@media(max-height:550px){
+ #pause-dialog.reference-pause{padding-top:1px!important;padding-bottom:12px!important}
+ #pause-dialog.reference-pause button,#pause-dialog.reference-pause .controls-guide summary{
+  min-height:clamp(40px,11dvh,46px);margin-top:clamp(7px,2dvh,10px);padding:4px 10px;font-size:21px;line-height:1.25
+ }
+ .result-ranking{max-height:28vh}#result-dialog.reference-result{padding:25px 24px 12px!important;margin:10vh auto 4vh}#result-dialog.reference-result #result-title{margin-top:-49px;font-size:43px;-webkit-text-stroke:6px}.result-summary{margin-top:10px;gap:12px}.reference-result .result-number{padding:6px}.reference-result .result-number span{font-size:16px}.reference-result .result-number strong{font-size:25px}#result-dialog.reference-result #result-detail{font-size:16px;margin:7px 0}#result-dialog.reference-result #retry-game{min-height:36px;margin-top:10px;font-size:19px}.result-ranking{font-size:16px;padding-block:3px}.result-ranking .rank-row{padding-block:4px}}
 #play-ui[data-input-mode=mobile] .held-input-hint{display:none}
 #play-ui[data-input-mode=mobile] #teacher-stamina{left:max(1%,env(safe-area-inset-left));bottom:43%;height:15vh}
 #play-ui[data-input-mode=mobile] .live-ranking{max-height:26.7vh;overflow:hidden}

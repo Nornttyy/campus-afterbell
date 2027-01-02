@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {Box3} from '../dist/vendor/three.module.js';
 import {createRiggedPalm} from '../dist/student-assets.js';
 import {loadGeometry} from './gltf-geometry.mjs';
 
@@ -47,7 +48,9 @@ for(const role of ['student','teacher'])test(role+' first-person palms are close
   const source=await loadGeometry(role==='student'?'ponytail-hand-'+side+'-v2.glb':'teacher-hand-'+side+'-v1.glb');
   assert.deepEqual(joints(mesh),joints(source.scene.getObjectByProperty('isSkinnedMesh',true)));
   checkSurface(geom);
-  geom.computeBoundingBox();boxes.push(geom.boundingBox);
+  // Compare bind geometry on both sides, not the envelope of every
+  // corrective pose (only the left hand has a flashlight pose).
+  boxes.push(new Box3().setFromBufferAttribute(geom.attributes.position));
   const sign=side==='left'?-1:1,palm=createRiggedPalm(model,sign,1,role);
   assert.equal(palm.group.userData.asset+'.glb',file);
   const weights=geom.attributes.skinWeight;

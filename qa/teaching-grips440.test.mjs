@@ -74,7 +74,7 @@ async function rigFor(role){
         assert.ok(gaps[finger]<2.3,label+' '+finger+' gap '+gaps[finger].toFixed(2)+' mm');
     }
   }
-  return {hands,left,right,mount,check,update};
+  return {hands,left,right,mount,check,update,pads};
 }
 
 // Use world space for the pad distances. A scaled box has a different
@@ -234,5 +234,74 @@ test('torch on, off and in motion leave the free hand alone and return the left 
     assert.deepEqual(rightBefore,handPose(right.group));
     if(weight===0)assert.deepEqual(leftBefore,pose(left.group));
     check(left,lamp,'toggle '+i,i%9===0?wrap:[]);
+  }
+});
+
+test('the opposed thumb crosses the near face of the flashlight and releases with the prop',async()=>{
+  const {left,right,update,mount,check,pads}=await rigFor('teacher');
+  const skin=left.group.getObjectByProperty('isSkinnedMesh',true);
+  const index=skin.morphTargetDictionary.TorchWrap;
+  assert.equal(skin.morphTargetInfluences[index],0);
+  assert.equal(skin.geometry.index.count/3,2624);
+  assert.equal(right.group.getObjectByProperty('isSkinnedMesh',true).morphTargetDictionary?.TorchWrap,undefined);
+  update(.1);
+  const lamp=mount('torch');
+  check(left,lamp,'wrap',wrap);
+  assert.equal(skin.morphTargetInfluences[index],1);
+  const inverse=lamp.matrixWorld.clone().invert().multiply(skin.matrixWorld);
+  const points=Array.from({length:skin.geometry.attributes.position.count},
+    (_,i)=>skin.getVertexPosition(i,vec()).applyMatrix4(inverse).multiplyScalar(lamp.getWorldScale(vec()).x));
+  const pad=finger=>{
+    const sample=pads.get(left).groups[finger].filter(p=>p.pad);
+    return sample.reduce((sum,p)=>sum.add(points[p.i]),vec()).divideScalar(sample.length);
+  };
+  // In grip space the light points up Y. A thumb along the outside of
+  // the tube also meets the radius test above, but doesn't oppose the pads.
+  const thumb=pad('Thumb'),fore=pad('Index'),middle=pad('Middle'),little=pad('Pinky');
+  assert.ok(Math.abs(thumb.x)<.014&&thumb.z<-.032);
+  assert.ok(thumb.y>middle.y&&thumb.y<fore.y);
+  assert.ok([fore,middle,little].every(p=>p.x<-.024&&p.z<0));
+  assert.ok(middle.y>little.y&&little.y>lamp.children[3].position.y*lamp.getWorldScale(vec()).x);
+  const {position}=skin.geometry.attributes;
+  for(let k=0;k<skin.geometry.index.count;k+=3)for(let j=0;j<3;j++){
+    const a=skin.geometry.index.getX(k+j),b=skin.geometry.index.getX(k+(j+1)%3);
+    const rest=vec().fromBufferAttribute(position,a).distanceTo(vec().fromBufferAttribute(position,b));
+    const ratio=points[a].distanceTo(points[b])/(rest*skin.getWorldScale(vec()).x);
+    assert.ok(ratio>.45&&ratio<2.1,'thumb web stretch '+ratio);
+  }
+  lamp.visible=false;
+  update(.14,{carrying:true});
+  assert.equal(skin.morphTargetInfluences[index],0,'carry must use the normal left hand');
+});
+
+test('a lit torch follows pitch below the sight line on both patrol maps and on wide screens',async()=>{
+  const {hands,update,mount,check,left}=await rigFor('teacher');
+  const root=new T.Group(),light=new T.SpotLight();
+  root.add(hands.group);
+  const cam=new T.PerspectiveCamera(56,16/9,.05,80);
+  for(const dorm of [true,false])for(const aspect of [4/3,16/9,844/390]){
+    let previous;
+    cam.aspect=aspect;cam.updateProjectionMatrix();
+    for(const pitch of [0,.25,.56,.94,1.34,1.52]){
+      update(.5+pitch);
+      const handSpace=left.group.parent;
+      root.rotation.y=.8+pitch;
+      root.updateMatrixWorld(true);
+      handSpace.localToWorld(cam.position.set(0,.085,0));
+      cam.rotation.set(-pitch,root.rotation.y,0,'YXZ');
+      cam.updateMatrixWorld(true);
+      const range=dorm?3:6/Math.cos(pitch);
+      cam.localToWorld(light.target.position.set(0,0,-range));
+      const goal=light.target.position.clone(),lamp=mount('torch');
+      aimHandTorch(lamp,light,1,aspect,pitch);
+      check(left,lamp,'patrol '+pitch);
+      const lens=lamp.children[2].getWorldPosition(vec()),base=lamp.children[4].getWorldPosition(vec());
+      assert.ok(lens.clone().sub(base).normalize().dot(goal.sub(base).normalize())>.99999);
+      base.project(cam);lens.project(cam);
+      assert.ok(lens.x>-.62&&lens.x<-.16&&lens.y<-.1&&lens.y>-.79);
+      assert.ok(base.x<lens.x&&base.y<lens.y&&base.y>-1.25);
+      if(previous)assert.ok(lens.distanceTo(previous)<.24);
+      previous=lens;
+    }
   }
 });
