@@ -229,10 +229,10 @@ test('monitor focus is independent of E, Q and touch return; looking away keeps 
 test('Q returns an unused throwable without throwing, consuming, closing or standing',()=>{
  const f=fixture();try{f.take('smoke');f.advance(.7);f.commands.return();assert.equal(f.round.projectiles.length,0);assert.equal(f.round.player._slots[0].action,'smoke');assert.equal(f.round.player._drawnSlot,null);assert.equal(f.round.player._drawerOpen,true);assert.equal(f.round.player.seated,true);f.mouse(false);assert.equal(f.round.projectiles.length,0);}finally{f.close();}
 });
-test('E takes three seconds and Q needs aim on the swung leaf',()=>{
+test('E takes two seconds and Q needs aim on the swung leaf',()=>{
  const r=new ClassroomRound();r.start();updateLayoutDoors(r.layout,{rearDoorClosed:true});
  Object.assign(r.player,{x:6.30,z:-8,yaw:Math.PI/2,seated:false});r._advanceTeacher=()=>{};
- assert.equal(r.setDoorUse(true,false),true);r.step(2.99);assert.equal(r.layout.rearDoorClosed,true);
+ assert.equal(r.setDoorUse(true,false),true);r.step(1.99);assert.equal(r.layout.rearDoorClosed,true);
  r.step(.02);assert.equal(r.layout.rearDoorClosed,false);assert.equal(r.setDoorUse(true,true),false);r.step(2);
  assert.equal(r.layout.doorMotion.rear.amount,1);assert.equal(r.setDoorUse(true,false),false);
 });
@@ -244,7 +244,7 @@ test('two clients share explicit drawer/book/pen states and simultaneous open co
  updateLayoutDoors(room.sim.layout,{rearDoorClosed:true});
  for(const m of[a,b])Object.assign(m.context.player,{x:6.3,z:-8,yaw:Math.PI/2,seated:false});
  for(const m of[a,b])assert.equal(room.command(m,'setDoorUse',[true,false]),true);
- for(let i=0;i<179;i++)room.tick(1/60);
+ for(let i=0;i<119;i++)room.tick(1/60);
  assert.equal(room.sim.layout.rearDoorClosed,true);assert.ok(room.snapshot(a).interaction.progress>.99);
  room.tick(1/60);assert.equal(room.sim.layout.rearDoorClosed,false);
  for(const m of[a,b])assert.equal(room.snapshot(m).interaction.kind,null);
@@ -392,19 +392,21 @@ test('door prompts use the same aim and reach as starting the hold, releasing st
   assert.equal(r.setDoorUse(true,false,'rear'),false);assert.equal(interactionIntent(r.snapshot(),t,'E'),null);
   p.x=6.30;f.target(t);assert.ok(interactionIntent(r.snapshot(),t,'E').hold);
   f.down('KeyE');f.advance(.42);assert.equal(r.snapshot().interaction.kind,'rear-door');f.up('KeyE');assert.equal(r.snapshot().interaction.kind,null);
-  f.down('KeyE');f.advance(2.9);assert.equal(r.layout.rearDoorClosed,true);
+  f.down('KeyE');f.advance(1.9);assert.equal(r.layout.rearDoorClosed,true);
   f.advance(.2);f.up('KeyE');assert.equal(r.layout.rearDoorClosed,false);
+  assert.ok(r.layout.doorMotion.rear.amount>0&&r.layout.doorMotion.rear.amount<1);
+  f.advance(.5);assert.equal(r.layout.doorMotion.rear.amount,1);
   Object.assign(p,{x:8.1,z:-8.15,yaw:0});
   assert.equal(interactionIntent(r.snapshot(),t,'E'),null);
   assert.equal(interactionIntent(r.snapshot(),t,'Q')?.hold,true);
-  f.down('KeyQ');f.advance(2.9);
+  f.down('KeyQ');f.advance(1.9);
   assert.equal(f.element('#use-progress').attrs['aria-label'],'关门进度');
   f.up('KeyQ');f.advance(.2);
   assert.equal(r.layout.rearDoorClosed,false);
   assert.equal(r.snapshot().interaction.kind,null);
   f.commands.return();f.advance(.8);f.commands.returnEnd();f.advance(2.4);
   assert.equal(r.layout.rearDoorClosed,false);
-  f.commands.return();f.advance(3.1);f.commands.returnEnd();
+  f.commands.return();f.advance(2.1);f.commands.returnEnd();
   assert.equal(r.layout.rearDoorClosed,true);
  }finally{f.close();}
 });

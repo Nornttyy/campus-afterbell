@@ -1,3 +1,4 @@
+import {DAY_STONE_SCALE} from './room-lighting58.js?v=campus-297&rev=463';
 import * as T from './vendor/three.module.js';
 
 // Linear HDR until the final pass. The low preset sometimes draws straight
@@ -74,6 +75,10 @@ export function bindAlcoveFloor(hall,bay,entry){
   const previous=floor.onBeforeCompile,key=floor.customProgramCacheKey();
   floor.onBeforeCompile=function(shader,renderer){
    previous.call(this,shader,renderer);
+   // Daylight stone meets its counterpart in the hall at the same UV.
+   // Preserve night tiling on both sides, including the dormant floor.
+   if(!outside)shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',
+    T.ShaderChunk.map_fragment.replace('vMapUv','vMapUv * (alcoveDay ? '+DAY_STONE_SCALE+' : 1.)'));
    shader.uniforms.recessMouth=opening;
    shader.uniforms.recessVisible=enabled;
    shader.fragmentShader='uniform vec3 recessMouth; uniform bool recessVisible;\n'+shader.fragmentShader

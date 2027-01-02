@@ -167,6 +167,9 @@ test('the bell opens the field front only, then a pupil can open the rear and wa
  assert.equal(ctx.doorMotion.rear.amount,0);
  assert.ok(cross(rear.center,1).x>CORRIDOR.minX);
  Object.assign(r.player,{x:wallX+1.2,z:rear.center,yaw:-Math.PI/2});
+ assert.equal(r.setDoorUse(true,false,'rear'),false);
+ r.step(28.2);assert.equal(r.stage,'class');
+ Object.assign(r.player,{x:wallX+1.2,z:rear.center,yaw:-Math.PI/2});
  assert.ok(r.setDoorUse(true,false,'rear'));
  for(let i=0;i<36;i++)r.step(.1);
  assert.equal(ctx.doorMotion.rear.amount,1);

@@ -1,25 +1,22 @@
 import {dormDoorSegments} from './dorm-layout70.js?v=campus-299&rev=461';
-import {DOORS,OFFICE} from './classroom-layout.js?v=campus-334&rev=461';
-import {schoolDoorSegments,schoolDoorMotionBlocked,SCHOOL_DOOR_IDS} from './school-door-motion65.js?v=campus-92&rev=461';
-// During a hold, the panel swings away from the original pick ray.
-// Accept either the resting panel or the moving panel, never the entire arc.
-export function reachesSchoolDoor(player,layout,id='rear',swing=layout.doorSwing?.[id],eyeY){
+import {DOORS,OFFICE} from './classroom-layout.js?v=campus-334&rev=463';
+import {schoolDoorSegments,schoolDoorMotionBlocked,SCHOOL_DOOR_IDS} from './school-door-motion65.js?v=campus-92&rev=463';
+// A held interaction must still hit the same stationary panel. No virtual
+// handle on the swing arc can keep a hold alive after the player turns away.
+export function reachesSchoolDoor(player,layout,id='rear',eyeY){
  if(!SCHOOL_DOOR_IDS.includes(id))return false;
  const amount=layout.doorMotion?.[id]?.amount??(id==='office'?layout.officeLocked?0:1:layout[id+'DoorClosed']?0:1);
- const hit=t=>aimsAtLeaf(player,schoolDoorSegments(id,t,{doors:DOORS,office:OFFICE}),1.9,eyeY);
- return hit(amount)||(swing!=null&&hit(swing));
+ return aimsAtLeaf(player,schoolDoorSegments(id,amount,{doors:DOORS,office:OFFICE}),1.9,eyeY);
 }
-export function reachesDormDoor(player,id,amount,swing,eyeY){
- if(amount!==0&&amount!==1)return false;
- const hit=t=>aimsAtLeaf(player,dormDoorSegments(id,t),2.4,eyeY);
- return hit(amount)||(swing!=null&&hit(swing));
+export function reachesDormDoor(player,id,amount,eyeY){
+ return (amount===0||amount===1)&&aimsAtLeaf(player,dormDoorSegments(id,amount),2.4,eyeY);
 }
 export function heldDoorTarget(state,eyeY){
- const use=state.interaction,id=use?.doorId,swing=state.doorSwing?.[id];
- if(swing==null||!use?.kind)return null;
- if(use.kind==='dorm-door'&&reachesDormDoor(state.player,id,state.dormDoors[id],swing,eyeY))
+ const use=state.interaction,id=use?.doorId;
+ if(state.stage!=='class'||!use?.kind||state.doorSwing?.[id]!=null)return null;
+ if(use.kind==='dorm-door'&&reachesDormDoor(state.player,id,state.dormDoors[id],eyeY))
   return {kind:use.kind,id,open:use.closed};
- if(use.kind==='rear-door'&&reachesSchoolDoor(state.player,state,id,swing,eyeY))
+ if(use.kind==='rear-door'&&reachesSchoolDoor(state.player,state,id,eyeY))
   return {kind:use.kind,id,doorId:id,closed:!use.closed};
  return null;
 }

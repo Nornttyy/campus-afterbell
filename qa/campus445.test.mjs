@@ -126,8 +126,8 @@ test('dorm teacher writes only on the actual slate, regenerates while writing, s
  room.tick(10.1);assert.equal(r.teacher.writing,false);assert.equal(r.teacher.stamina,100);
 });
 
-test('each school leaf holds its latch and collision until the end of either direction',()=>{
- assert.equal(DOOR_HOLD_SECONDS,3);
+test('each school leaf keeps its angle and collision for exactly two seconds before opening or closing',()=>{
+ assert.equal(DOOR_HOLD_SECONDS,2);
  for(const map of OPEN_CAMPUS_MAPS.filter(x=>!['bus','dorm'].includes(x))){
   const r=new TeacherRound({map,seed:73});r.start();
   for(const d of DOORS){
@@ -140,9 +140,19 @@ test('each school leaf holds its latch and collision until the end of either dir
     assert.equal(action?.method,'setDoorUse',[map,id,close].join(' '));
     assert.deepEqual(action.args,[true,close,id]);assert.ok(action.hold);
     assert.ok(r.setDoorUse(...action.args));
-    r._advanceDoorUse(2.99);
+    r._advanceDoorUse(1.99);
     assert.equal(r.layout.doorMotion[id].amount,Number(close));assert.equal(r.layout[key],!close);
+    assert.equal(blocked(7.30,d.center,.16,r.layout),!close);
+    assert.equal(r.snapshot().doorSwing,undefined);
     r._advanceDoorUse(.01);
+    assert.equal(r.layout.doorMotion[id].amount,Number(close));
+    assert.equal(r.layout.doorMotion[id].target,Number(!close));
+    assert.equal(r.snapshot().interaction.kind,null);
+    assert.equal(r.setDoorUse(true,close,id),false);
+    assert.equal(r.setDoorUse(true,!close,id),false);
+    r.setDoorUse(false);
+    r.step(.25);closeTo(r.layout.doorMotion[id].amount,.5);
+    r.step(.25);
     assert.equal(r.layout.doorMotion[id].amount,Number(!close));assert.equal(r.layout[key],close);
     assert.equal(blocked(7.30,d.center,.16,r.layout),close,map+' '+id);
    }
@@ -150,11 +160,16 @@ test('each school leaf holds its latch and collision until the end of either dir
  }
 });
 
-test('countdown cancels pending door holds and changes all four collisions on the same tick',()=>{
+test('seating rejects manual commands even on the last tick before four automatic dorm latches close',()=>{
  const r=new TeacherRound({map:'dorm',seed:73,target:10000});r.start({gathering:true});r.startBell();r.step(28);
- atDormDoor(r,r.player,1);assert.ok(r.setDoorUse(true,true,1));
+ atDormDoor(r,r.player,1);
+ const target={kind:'dorm-door',id:1,open:true};
+ assert.equal(interactionIntent(r.snapshot(),target,'Q'),null);
+ assert.equal(r.setDoorUse(true,true,1),false);
+ assert.equal(r.toggleDormDoor(1,false),false);
  r.step(1.95);assert.equal(r.stage,'seating');
- assert.ok(r.snapshot().interaction.progress>.64);
+ assert.equal(r.setDoorUse(true,true,1),false);
+ assert.equal(r.snapshot().interaction.progress,0);
  for(const {id} of DORM_ROOMS)assert.equal(r.dormDoors[id],1);
  r.step(.05);assert.equal(r.stage,'class');assert.equal(r.doorUses.size,0);
  for(const {id,x,z,yaw} of DORM_ROOMS){
@@ -170,12 +185,13 @@ test('players have independent door timers, lose them on disconnect or looking a
   atDormDoor(r,m.context.player,id);
   assert.ok(room.command(m,'setDoorUse',[true,false,id]));
  };
- start(a,1);start(b,2);room.tick(2.9);
+ start(a,1);start(b,2);room.tick(1.9);
  assert.equal(room.snapshot(teacher).interaction.kind,null);
  assert.equal(room.snapshot(a).interaction.doorId,1);assert.equal(room.snapshot(b).interaction.doorId,2);
  a.context.player.yaw+=Math.PI;room.disconnect(b);room.tick(.2);
  assert.equal(r.doorUses.size,0);assert.equal(r.dormDoors[1]+r.dormDoors[2],0);
- start(a,3);room.tick(.4);start(teacher,3);room.tick(2.6);
+ start(a,3);room.tick(.4);start(teacher,3);room.tick(1.6);
+ assert.equal(r.doorUses.size,0);assert.equal(r.dormDoors[3],0);room.tick(.5);
  assert.equal(r.dormDoors[3],1);assert.equal(r.doorUses.size,0);
  assert.equal(room.snapshot(teacher).interaction.kind,null);
  assert.equal(room.snapshot(a).interaction.kind,null);
@@ -190,9 +206,9 @@ test('AI walks through the shut dorm entrance after a real wait, then returns to
   r.step(.1);
   const wait=r._doorApproaches.get(t);
   if(wait&&!started)started={...wait};
-  if(started&&r._sessionElapsed-started.since<2.99){
+  if(started&&r._sessionElapsed-started.since<1.99){
    assert.equal(r.dormDoors[started.id],0);
-   if(wait.last-wait.since>.2)assert.ok(r.snapshot().doorSwing[started.id]>0);
+   assert.equal(r.snapshot().doorSwing?.[started.id],undefined);
   }
  }
  assert.ok(started);assert.equal(r.dormDoors[started.id],1);
@@ -224,14 +240,18 @@ test('browser host sends door progress privately and replicates doors, writing a
   assert.equal(s.stage,'class');assert.deepEqual(s.dormDoors,{1:0,2:0,3:0,4:0});
  }
  atDormDoor(sim,p,1);stand(teacher,DORM_BOARD.writePosition);sim.teacher.stamina=20;
- send('pupil','setDoorUse',true,false,1);send('teacher','setWriting',true);step(58);
+ send('pupil','setDoorUse',true,false,1);send('teacher','setWriting',true);step(38);
  const stud=views.get('pupil'),tchr=views.get('teacher');
- assert.equal(stud.interaction.kind,'dorm-door');closeTo(stud.interaction.progress,2.9/3);
+ assert.equal(stud.interaction.kind,'dorm-door');closeTo(stud.interaction.progress,1.9/2);
  assert.equal(tchr.interaction.kind,null);assert.equal(stud.dormDoors[1],0);
  assert.deepEqual(tchr.doorSwing,stud.doorSwing);
- assert.ok(tchr.doorSwing[1]>.99&&tchr.doorSwing[1]<1);
- closeTo(stud.teacher.boardAmount,.29);closeTo(tchr.teacher.stamina,49);
+ assert.equal(tchr.doorSwing,undefined);
+ closeTo(stud.teacher.boardAmount,.19);closeTo(tchr.teacher.stamina,39);
  step(2);send('pupil','setDoorUse',false);send('teacher','setWriting',false);
+ for(const s of views.values()){assert.equal(s.dormDoors[1],0);assert.ok(!s.interaction.kind);}
+ step(4);
+ for(const s of views.values()){closeTo(s.doorSwing[1],.352);closeTo(s.dormDoors[1],.352);}
+ step(6);
  for(const s of views.values()){assert.equal(s.dormDoors[1],1);assert.ok(!s.interaction.kind);assert.equal(s.doorSwing,undefined);}
  atDormDoor(sim,p,1);send('pupil','setDoorUse',true,true,1);step(60);
  assert.equal(views.get('teacher').dormDoors[1],0);
@@ -246,7 +266,8 @@ test('a newly closed or opened leaf lets only a player already overlapping it ba
  const r=new ClassroomRound({map:'classroom',seed:13});r.start();
  for(const d of DOORS)for(const closed of [false,true]){
   const axis=closed?'x':'z',center=closed?7.30:d.maxZ;
-  r._finishDoorUse(d.id,closed);
+  updateLayoutDoors(r.layout,{[d.id+'DoorClosed']:!closed});
+  r._finishDoorUse(d.id,closed);r.step(.5);
   for(const crouched of [true,false])for(const sign of [1,-1]){
    const step=(at,amount)=>moveInRoom({...at,id:2,crouched},closed?amount:0,closed?0:amount,.18,r.layout);
    let at=closed?{x:center+sign*.07,z:d.center}:{x:8.06,z:center+sign*.07};
@@ -260,41 +281,44 @@ test('a newly closed or opened leaf lets only a player already overlapping it ba
  }
 });
 
-test('classroom front and back hinges swing with both keys, return on release, and settle on the latch tick',t=>{
+test('classroom front and rear hinges stay put during both holds and swing once after release at two seconds',t=>{
  const {campus,dispose}=campusScene();t.after(dispose);
  const r=new TeacherRound({map:'classroom',seed:73});r.start();
  for(const {id,maxZ,center} of DOORS){
   updateLayoutDoors(r.layout,{[id+'DoorClosed']:true});
   const leaf=campus.doors.get(id);
-  const check=(opening,latch)=>{
+  const check=(opening,moving=false)=>{
    const state=r.snapshot();
    campus.setDoors(state);
    closeTo(leaf.rotation.y,-Math.PI/2*opening);
-   assert.equal(state.doorMotion[id].amount,latch);
-   assert.equal(blocked(7.30,center,.16,r.layout),!latch);
-   if(opening===latch)assert.equal(state.doorSwing?.[id],undefined);
-   else closeTo(state.doorSwing[id],opening);
+   closeTo(state.doorMotion[id].amount,opening);
+   if(moving)closeTo(state.doorSwing[id],opening);
+   else{
+    assert.equal(state.doorSwing?.[id],undefined);
+    assert.equal(blocked(7.30,center,.16,r.layout),!opening);
+   }
   };
   for(const close of [false,true]){
    stand(r.player,close?{x:8.1,z:maxZ+.86,yaw:Math.PI}:{x:6,z:center,yaw:Math.PI/2});
    const from=+close,to=1-from;
    assert.ok(r.setDoorUse(true,close,id));
-   r.step(.75);check(close?.84375:.15625,from);
-   r.step(.75);check(.5,from);
+   r.step(.75);check(from);
+   r.step(.25);check(from);
    const atHalf=r.snapshot();
    assert.equal(heldDoorTarget(atHalf,1.6)?.id,id);
    assert.equal(heldDoorTarget({...atHalf,player:{...atHalf.player,pitch:1.45}},1.6),null);
-   r.setDoorUse(false);r.step(.1);
-   assert.ok(Math.abs(r.snapshot().doorSwing[id]-from)<.5);
-   r.step(.5);check(from,from);
+   r.setDoorUse(false);r.step(.6);check(from);
    assert.ok(r.setDoorUse(true,close,id));
-   r.step(2.95);check(close?.000824:.999176,from);
-   r.step(.05);check(to,to);
+   r.step(119/60);check(from);
+   r.step(1/60);check(from,true);
+   r.setDoorUse(false);
+   r.step(.25);check(.5,true);
+   r.step(.25);check(to);
   }
  }
 });
 
-test('tracking the real handle keeps a hold alive away from the original ray and looking away unwinds it',()=>{
+test('the future swing arc is not an invisible handle and losing aim cancels without moving the leaf',()=>{
  const r=new TeacherRound({map:'classroom',seed:73});r.start();
  const {center,maxZ}=DOORS.find(d=>d.id==='rear');
  updateLayoutDoors(r.layout,{rearDoorClosed:true});
@@ -304,9 +328,8 @@ test('tracking the real handle keeps a hold alive away from the original ray and
  const p=r.player;
  p.yaw=Math.atan2(7.30+Math.SQRT1_2*1.35-p.x,maxZ-Math.SQRT1_2*1.35-p.z);
  assert.equal(reachesSchoolDoor(p,r.layout,'rear'),false);
- assert.equal(heldDoorTarget(r.snapshot(),1.6)?.doorId,'rear');
- r.step(.05);assert.ok(r.snapshot().interaction.progress>.5);
- p.yaw+=Math.PI;r.step(.05);
+ assert.equal(heldDoorTarget(r.snapshot(),1.6),null);
+ r.step(.05);
  assert.equal(r.snapshot().interaction.kind,null);
  r.step(.5);assert.equal(r.snapshot().doorSwing,undefined);
  assert.equal(r.layout.rearDoorClosed,true);
@@ -329,10 +352,14 @@ test('all four dorm hinges visibly close before the bell, with no residual angle
  r.step(.3);check(0,0);assert.equal(r.snapshot().doorSwing,undefined);
  for(const close of [false,true]){
   atDormDoor(r,r.player,2);assert.ok(r.setDoorUse(true,close,2));
-  r.step(1.5);const mid=r.snapshot();dorm.update(mid,1/60);
-  assert.equal(mid.dormDoors[2],+close);assert.equal(mid.doorSwing[2],.5);
+  r.step(1.5);const held=r.snapshot();dorm.update(held,1/60);
+  assert.equal(held.dormDoors[2],+close);assert.equal(held.doorSwing,undefined);
+  closeTo(dorm.doors.get(2).group.rotation.y,dormDoorPose(2,+close).angle);
+  r.step(.5);r.setDoorUse(false);
+  r.step(.25);const mid=r.snapshot();dorm.update(mid,1/60);
+  closeTo(mid.dormDoors[2],.5);closeTo(mid.doorSwing[2],.5);
   closeTo(dorm.doors.get(2).group.rotation.y,dormDoorPose(2,.5).angle);
-  r.step(1.5);assert.equal(r.snapshot().dormDoors[2],+!close);
+  r.step(.25);assert.equal(r.snapshot().dormDoors[2],+!close);
   assert.equal(r.snapshot().doorSwing,undefined);
  }
  atDormDoor(r,r.player,2);assert.ok(r.setDoorUse(true,false,2));
@@ -344,17 +371,18 @@ test('multiple operators share one hinge without stacking their timers or snappi
  for(const m of [a,b])atDormDoor(r,m.context.player,1);
  assert.ok(room.command(a,'setDoorUse',[true,false,1]));room.tick(1);
  assert.ok(room.command(b,'setDoorUse',[true,false,1]));room.tick(.5);
- assert.equal(room.snapshot(teacher).doorSwing[1],.5);
+ assert.equal(room.snapshot(teacher).doorSwing,undefined);
  assert.ok(room.command(a,'setDoorUse',[false]));room.tick(.05);
- const rolling=room.snapshot(teacher).doorSwing[1];
- assert.ok(rolling<.5&&rolling>.2);
- room.tick(.95);assert.equal(room.snapshot(teacher).doorSwing[1],.5);
- room.tick(1.45);assert.equal(r.dormDoors[1],0);
- room.tick(.05);assert.equal(r.dormDoors[1],1);
+ assert.equal(room.snapshot(teacher).doorSwing,undefined);
+ closeTo(room.snapshot(b).interaction.progress,.55/2);
+ room.tick(1.4);assert.equal(room.snapshot(teacher).doorSwing,undefined);
+ room.tick(.05);assert.equal(r.dormDoors[1],0);
+ room.tick(.25);closeTo(room.snapshot(teacher).doorSwing[1],.5);
+ room.tick(.25);assert.equal(r.dormDoors[1],1);
  assert.equal(room.snapshot(teacher).doorSwing,undefined);
 });
 
-test('drone can follow a moving school door pull beyond the reach of its original position',()=>{
+test('drone must stay on the real stationary handle, then releases control during the swing',()=>{
  const r=new ClassroomRound({map:'classroom',seed:73});r.start();
  const {maxZ,minZ}=DOORS.find(d=>d.id==='front');
  updateLayoutDoors(r.layout,{frontDoorClosed:true});
@@ -363,12 +391,18 @@ test('drone can follow a moving school door pull beyond the reach of its origina
  const d=r.flights.get(r.player.id);
  Object.assign(d,{x:6.35,y:1.22,z:minZ+.23,yaw:Math.PI/2,pitch:0});
  assert.ok(droneInput(r,r.player,'use'));r.step(1.5);
- closeTo(r.snapshot().doorSwing.front,.5);
+ assert.equal(r.snapshot().doorSwing,undefined);
+ closeTo(r.snapshot().flight.progress,.75);
  Object.assign(d,{x:9.35,z:maxZ-.94,yaw:-Math.PI/2});
- assert.equal(r.snapshot().flight.target?.id,'front');
- r.step(.2);assert.ok(r.snapshot().flight.progress>.55);
- assert.ok(droneInput(r,r.player,'cancel'));r.step(.55);
+ assert.notEqual(r.snapshot().flight.target?.id,'front');
+ r.step(.2);assert.equal(r.snapshot().flight.progress,0);
  assert.equal(r.snapshot().doorSwing,undefined);assert.equal(r.layout.frontDoorClosed,true);
+ Object.assign(d,{x:6.35,y:1.22,z:minZ+.23,yaw:Math.PI/2,pitch:0});
+ assert.ok(droneInput(r,r.player,'use'));r.step(2);
+ assert.equal(r.snapshot().doorSwing.front,0);
+ assert.ok(droneInput(r,r.player,'cancel'));r.step(.25);
+ closeTo(r.snapshot().doorSwing.front,.5);r.step(.25);
+ assert.equal(r.snapshot().doorSwing,undefined);assert.equal(r.layout.frontDoorClosed,false);
 });
 
 test('network blending smooths moving leaves without mutating packets, reviving old holds or blending across maps',t=>{
@@ -381,4 +415,32 @@ test('network blending smooths moving leaves without mutating packets, reviving 
  a.state.map='dorm';assert.equal(view().doorSwing.front,.8);
  a.state.map='classroom';r._state={...b.state,doorSwing:undefined};
  assert.equal(view().doorSwing,undefined);
+});
+
+test('both roles, both keys and every manual entrance reject preparation holds without storing any progress',()=>{
+ for(const map of OPEN_CAMPUS_MAPS.filter(x=>!['bus','dorm'].includes(x)))for(const Round of [ClassroomRound,TeacherRound]){
+  const r=new Round({map,seed:73});r.start({gathering:true});r.startBell();r.step(2);
+  for(const {id,center,maxZ} of DOORS){
+   const close=!r.layout[id+'DoorClosed'];
+   stand(r.player,close?{x:8.1,z:maxZ-.76}:{x:6.3,z:center,yaw:Math.PI/2});
+   assert.ok(reachesSchoolDoor(r.player,r.layout,id));
+   assert.equal(r.stage,'seating');
+   assert.equal(interactionIntent(r.snapshot(),{kind:'rear-door',id,doorId:id},close?'Q':'E'),null);
+   assert.equal(r.setDoorUse(true,close,id),false);
+   assert.equal(r.setSchoolDoor(id,close),false);
+   assert.equal(r.doorUses.size,0);
+  }
+ }
+});
+test('a peer cannot queue an early hold across the countdown or bypass it through the legacy dorm command',()=>{
+ const room=new CampusRoom({map:'dorm',code:'463813',seed:14});
+ const t=room.join({rolePreference:'teacher'}),s=room.join({rolePreference:'student'});
+ room.begin(t);room.tick(29);
+ for(const m of [t,s]){
+  atDormDoor(room.sim,m.context.player,2);
+  assert.equal(room.command(m,'setDoorUse',[true,true,2]),false);
+  assert.equal(room.command(m,'toggleDormDoor',[2,false]),false);
+ }
+ room.tick(1.1);assert.equal(room.sim.stage,'class');
+ assert.equal(room.sim.doorUses.size,0);assert.equal(room.sim.dormDoors[2],0);
 });

@@ -1,9 +1,10 @@
-import {DAY_SUN_SCALE} from './room-lighting58.js?v=campus-297&rev=462';
+import {deskDrawerInset} from './drawer-hand-target58.js?v=campus-334&rev=463';
+import {DAY_SUN_SCALE,DAY_STONE_SCALE} from './room-lighting58.js?v=campus-297&rev=463';
 import * as T from './vendor/three.module.js';
 import {diningPlanForSeats} from './hotpot-layout70.js?v=campus-298&rev=424';
 import {SERVING_SOLIDS} from './upper-floors85.js?v=campus-296&rev=454';
 import {toiletPlanForSeats,TOILET_STALL_SIZE,stallPoint} from './toilet-layout70.js?v=campus-299&rev=452';
-import {CLASSROOM,CEILING_HEIGHT,CLASS_TURN,PODIUM,CORRIDOR,OFFICE,LAB_DIVIDER,teachingRoomHeight,hasWideCourtyard,hasLongHallWindow,floorTiles} from './classroom-layout.js?v=campus-334&rev=461';
+import {CLASSROOM,CEILING_HEIGHT,CLASS_TURN,PODIUM,CORRIDOR,OFFICE,LAB_DIVIDER,teachingRoomHeight,hasWideCourtyard,hasLongHallWindow,floorTiles} from './classroom-layout.js?v=campus-334&rev=463';
 // The three colour channels store window bounce near the floor, window bounce
 // at eye height, and light near the suspended tubes in each room. One bilinear
 // lookup covers the architecture on both desktop and touch devices.
@@ -80,14 +81,14 @@ function makeSeatShade(assets){
    const k=(j*fw+i)*2,r2=u*u+v*v;
    if(r2<.0144){
     const d=Math.max(0,Math.sqrt(r2)-radius);
-    const contact=.83*Math.exp(-3300*d*d)+.17*Math.exp(-530*d*d);
+    const contact=.84*Math.exp(-5650*d*d)+.16*Math.exp(-585*d*d);
     pixels[k]=Math.max(pixels[k],Math.round(255*contact));
    }
    const t=Math.min(1,Math.max(0,(u*vx+v*vz)*inv));
-   const spread=.052+.25*height*t;
+   const spread=.049+.24*height*t;
    const lateral=((u-t*vx)**2+(v-t*vz)**2)/(spread*spread);
    if(lateral>3)continue;
-   const cover=Math.exp(-1.5*lateral)*(.052/spread)*(1-t*t);
+   const cover=Math.exp(-1.5*lateral)*(.049/spread)*(1-t*t);
    pixels[k+1]+=Math.round((255-pixels[k+1])*cover);
   }
  }
@@ -239,42 +240,25 @@ function makeSeatShade(assets){
    const supports=[];
    const level=levels?.[cell(seat.x,seat.z)];
    if(!sharedTables){
-    if(stepped){
-     panel(seat.deskX+.043,seat.deskZ-.012,yaw,.587,.394,.714,.49,levels,level);
-     panel(seat.deskX,seat.deskZ,yaw,.48,.278,.469,.425,levels,level);
+    if(detail){
+     // One top and one rolled steel tray. Only the elevations and the rail
+     // inset differ between the flat floor and the three stepped plans.
+     const tray=deskDrawerInset(seat)-.0295;
+     panel(seat.deskX,seat.deskZ,yaw,.589,.403,.795,.411,levels,level);
+     panel(seat.deskX+sa*tray,seat.deskZ+ca*tray,yaw,.492,.308,.532,.377,levels,level);
+     if(map==='cleanup')panel(seat.deskX+.265*sa,seat.deskZ+.265*ca,yaw,.242,.219,1.074,.222);
     }else if(flat){
-     // Broad occlusion from the laminated top, then the darker drawer
-     // beneath it. Raised cleanup chairs leave no contact in the aisle.
-     if(map==='classroom'){
-      // The tray is lower than the writing surface. The stool sits lower
-      // still, so its occlusion falls off over a much shorter distance.
-      panel(seat.deskX,seat.deskZ,yaw,.591,.407,.802,.395);
-      panel(seat.deskX,seat.deskZ,yaw,.496,.316,.537,.375);
-     }else{
-      if(detail){
-       // A raised chair adds no shadow at ground level. Keep only the
-       // real desk, its tray and the four tube ends on this landing.
-       panel(seat.deskX,seat.deskZ,yaw,.58,.396,.736,.444);
-       // In the cleanup room the inverted chair blocks additional
-       // skylight higher up. Its supports can never touch the floor.
-       if(map==='cleanup')panel(seat.deskX+.265*sa,seat.deskZ+.265*ca,yaw,.242,.219,1.074,.222);
-       panel(seat.deskX,seat.deskZ,yaw,.49,.29,.526,.426);
-      }else{
-       footprint(seat.deskX,seat.deskZ,yaw,.43,.24,.45,seat.standing ? .27 : .42);
-       footprint(seat.deskX,seat.deskZ,yaw,.35,.16,.53,.28);
-      }
-     }
+     footprint(seat.deskX,seat.deskZ,yaw,.43,.24,.45,seat.standing ? .27 : .42);
+     footprint(seat.deskX,seat.deskZ,yaw,.35,.16,.53,.28);
     }else footprint(seat.deskX,seat.deskZ,yaw,.40,.19,.63,.30);
     supports.push([seat.deskX,seat.deskZ,.563,[-.394,.394]]);
    }
    // During cleanup the chair rests upside down on the desk.
    if(!seat.standing&&map!=='cleanup'){
-    if(stepped){
-     panel(seat.x,seat.z,yaw,.242,.227,.388,.564,levels,level);
-    }else if(detail)panel(seat.x,seat.z,yaw,.249,.221,.45,map==='classroom'?.56:.515);
+    if(detail)panel(seat.x,seat.z,yaw,.249,.224,.417,.542,levels,level);
     else footprint(seat.x,seat.z,yaw,.42,.40,.55);
     // The tubular chair is slightly deeper behind the seat centre.
-    supports.push([seat.x,seat.z,.225,(flat||stepped)?[-.277,.224]:[-.25,.25]]);
+    supports.push([seat.x,seat.z,.225,detail||flat?[-.277,.224]:[-.25,.25]]);
    }
    for(const [cx,cz,fx,ends] of supports)
     for(const a of [-fx,fx])for(const b of ends){
@@ -285,7 +269,7 @@ function makeSeatShade(assets){
       const desk=fx>.4;
       const tx=Math.sign(a)*(desk?.532:b<0?.242:.225);
       const tz=desk?Math.sign(b)*.256:b<0?-.252:.214;
-      stamp(x,z,desk?.019:.016,cx+ca*tx+sa*tz,cz-sa*tx+ca*tz,desk?.822:.389,levels,level);
+      stamp(x,z,desk?.0215:.018,cx+ca*tx+sa*tz,cz-sa*tx+ca*tz,desk?.822:.389,levels,level);
      }else{
       if(flat)footprint(x,z,0,.175,.175,.28);
       footprint(x,z,0,.103,.103,.76);
@@ -453,16 +437,16 @@ const finishes={
   diffuseColor.rgb*=mix(vec3(.80,.84,.89),vec3(1.08,1.055,1.015),aperture*facesWindow);
   `,
   wall:`diffuseColor.rgb*=mix(vec3(.895,.875,.838),vec3(1.00,1.005,1.01),day88);
-  if(ordinaryClass103&&!hall88){
+  if(!hall88){
    // One axis is on the wall, the other measures distance to its return.
    float endWall=max(min(p88.x-${f(CLASSROOM.minX)},${f(CLASSROOM.maxX)}-p88.x),min(p88.z-${f(CLASSROOM.minZ)},${f(CLASSROOM.maxZ)}-p88.z));
    float cove=1.0-smoothstep(.02,.58,schoolCeilingY-p88.y);
-   if(dayRoom){
+   if(!lecture&&!lateCleanup){
     // Plaster in the reveals stays cool. Just above the sill and on
     // the returns the floor contributes a warmer, weaker secondary light.
     float rim=1.-smoothstep(.08,.52,min(abs(p88.x-${f(CLASSROOM.minX)}),abs(p88.x-${f(CLASSROOM.maxX)})));
     float reveal=rim*(1.-smoothstep(.14,.94,abs(p88.y-3.64)));
-    diffuseColor.rgb*=mix(vec3(.86,.875,.88),vec3(.742,.846,.892),reveal);
+    diffuseColor.rgb*=mix(vec3(.894,.899,.90),vec3(.783,.868,.898),reveal);
     // Read the actual west openings: a solid pier cannot cast a sill
     // shadow. The lip cuts the strongest light at the top of the return.
     if(p88.x<${f(CLASSROOM.minX+.31)}&&p88.y<1.10){
@@ -476,10 +460,10 @@ const finishes={
    if(lecture){
     // The window heads are low and the ceiling is tall. Preserve a warm
     // strip of light above the panes without bleaching the upper wall.
-    diffuseColor.rgb*=mix(vec3(.978,.908,.838),vec3(.688,.648,.612),smoothstep(2.38,4.78,p88.y));
+    diffuseColor.rgb*=mix(vec3(.964,.944,.904),vec3(.742,.704,.676),smoothstep(2.38,4.78,p88.y));
     cove*=.48;
    }
-   if(classroomDay){
+   if(!lecture){
     float floorBounce=smoothstep(.15,1.65,p88.y)*(1.0-smoothstep(2.3,3.95,p88.y));
     // Reflected window light fades into each return. The small strip
     // above the skirting stays a little darker than the upper plaster.
@@ -529,125 +513,74 @@ const finishes={
    }
    roughnessFactor=.57;
   }
-  if(classroomDay&&!hall88&&p88.y>.75){
+  if(!lecture&&!hall88&&p88.y>.75){
    float grey=dot(diffuseColor.rgb,vec3(.21,.72,.07));
    diffuseColor.rgb=mix(vec3(grey),diffuseColor.rgb,.72);
    float upFacing=max(0.0,dot(normal,mat3(viewMatrix)*vec3(0.0,1.0,0.0)));
    diffuseColor.rgb*=mix(1.16,1.24,upFacing);
-   if(dayRoom)diffuseColor.rgb*=mix(vec3(.575,.705,.755),vec3(.745,.938,.975),upFacing);
+   diffuseColor.rgb*=mix(vec3(.675,.769,.785),vec3(.792,.929,.974),upFacing);
   }`,
  floor:`diffuseColor.rgb*=mix(vec3(.85,.85,.82),vec3(1.02,1.028,1.025),day88);
-  if(!hall88 && lecture)diffuseColor.rgb*=vec3(.763,.766,.751);
+  // Keep aggregate size, finish and chip colours fixed. The room controls
+  // illumination through the openings and below the furniture, not the stone.
+  const vec3 cement88=vec3(.395,.38,.346);
+  vec3 fleck88=diffuseColor.rgb-cement88;
+  float value88=dot(fleck88,vec3(.27,.60,.13));
+  float dark88=1.-smoothstep(-.18,-.037,value88);
+  float chip88=1.-smoothstep(-.205,-.124,value88);
+  float ochre88=smoothstep(.081,.161,fleck88.r-fleck88.b);
+  float close88=1.-smoothstep(2.3,5.6,length(vViewPosition));
+  float stone88=mix(.243,.425,dark88)+.15*chip88+.088*close88;
+  vec3 grain88=vec3(0.);
+  #ifdef USE_MAP
+   grain88=texture2D(map,p88.xz*.068+vec2(.31,.66),3.4).rgb-vec3(.447,.425,.375);
+  #endif
+  vec3 cast88=cement88+fleck88*stone88+grain88*.204+vec3(.115,.078,-.041)*ochre88;
+  float grey88=dot(cast88,vec3(.27,.60,.13));
+  diffuseColor.rgb=max(vec3(.066),mix(vec3(grey88),cast88,.636)*vec3(1.066,1.06,1.054));
+  roughnessFactor=clamp(.655+1.48*abs(grey88-.395),.655,.849);
   diffuseColor.rgb*=mix(.88,1.0,field88.a);
   if(hall88){
-   diffuseColor.rgb*=mix(vec3(.92,.96,1.),vec3(1.15,1.15,1.11),smoothstep(.08,.80,field88.r))*mix(.84,1.04,field88.a);
-  }
-  if(!hall88){
-   float pool=dayRoom||lecture ? 0. : windowTransmission94(p88,ordinaryClass103?2.35:2.8)*${f(DAY_SUN_SCALE)};
-   if(ordinaryClass103||flatSchoolDesks){
+   diffuseColor.rgb*=mix(vec3(.883,.93,.976),vec3(1.025,1.043,1.072),smoothstep(.08,.80,field88.r))*mix(.84,1.04,field88.a);
+  }else if(ordinaryClass103||flatSchoolDesks||upperFloorSeats){
     vec2 seatUv=(p88.xz-vec2(${f(CLASSROOM.minX)},${f(CLASSROOM.minZ)}))/vec2(${f(CLASSROOM.maxX-CLASSROOM.minX)},${f(CLASSROOM.maxZ-CLASSROOM.minZ)});
     float belowDesk=min(1.,texture2D(seatShade,seatUv).r*shadowStrength88);
-    {
-     // Quiet the fine aggregate while keeping the texture's larger stone chips.
-     const vec3 cement=vec3(.395,.38,.346);
-     vec3 fleck=diffuseColor.rgb-cement;
-     float sizeContrast=smoothstep(.10,.255,abs(dot(fleck,vec3(.27,.60,.13))));
-
-     // Keep small dark aggregate legible on the shaded side of the aisle.
-     float chip=1.-smoothstep(-.19,-.10,dot(fleck,vec3(.27,.60,.13)));
-     if(dayRoom||lecture){
-      // Cream stone, grey chips and a handful of ochre inclusions.
-      // Broad variation in the cement is independent of the 1.62m joints.
-      // A slight low pass on the sharp white chips avoids sparkling at
-      // floor level. Preserve the chipped edges of the darker aggregate.
-      vec3 grain=vec3(0.);
-      #ifdef USE_MAP
-       grain=texture2D(map,p88.xz*.068+vec2(.31,.66),3.4).rgb-vec3(.447,.425,.375);
-      #endif
-      float dark=1.-smoothstep(-.18,-.02,dot(fleck,vec3(.27,.60,.13)));
-      float closeStone=1.-smoothstep(2.25,5.50,length(vViewPosition));
-      float sillSide=1.-smoothstep(1.8,4.15,p88.x-${f(CLASSROOM.minX)});
-      float stone=lecture?mix(.307,.499,dark)+.17*chip+.035*closeStone:mix(.168,.392,dark)+.148*chip+.136*closeStone+.086*sillSide;
-      float ochre=smoothstep(.072,.157,fleck.r-fleck.b);
-      diffuseColor.rgb=max(vec3(.07),cement+fleck*stone+grain*.23+vec3(.212,.121,-.057)*ochre);
-     }else diffuseColor.rgb=max(vec3(.065),cement+fleck*(mix(.217,.47,sizeContrast)+.138*chip));
-    }
-    float grey=dot(diffuseColor.rgb,vec3(.27,.60,.13));
-    diffuseColor.rgb=mix(vec3(grey),diffuseColor.rgb,dayRoom?.66:.40)*vec3(1.11,1.105,1.08);
-    // The outdoor openings are already in the sun shadow map. Keep the
-    // terrazzo diffuse and let direct light carry the panes, not the albedo.
-    if(lecture){
-     vec2 toe=texture2D(footContacts,seatUv).rg*shadowStrength88;
-     diffuseShelter=max(.02,(1.-belowDesk)*(1.-.39*toe.g));
-     diffuseColor.rgb*=1.-.65*toe.r;
-     roughnessFactor=.81;
-    }else if(dayRoom){
+    vec2 foot=texture2D(footContacts,seatUv).rg*shadowStrength88;
+    // Split the broad shade under a work surface from the tiny area at
+    // the rubber tip. A gap between tubes can still admit a shaft of sun.
+    diffuseShelter=max(.014,(1.-belowDesk)*(1.-.355*foot.g));
+    diffuseColor.rgb*=1.-.556*foot.r;
+    if(dayRoom){
      float inner=smoothstep(.25,.93,1.-day88);
-     diffuseColor.rgb*=mix(vec3(.739,.706,.679),vec3(.945,.94,.91),inner);
-     // Do not bake the soft silhouette into the stone. Light through
-     // a gap in the desk legs is independent of the sky hidden by its top.
-     diffuseShelter=1.-belowDesk;
-     // A contact only attenuates the surface immediately next to a tip.
-     // Do not offset it a second time with the directional shadow.
-     vec2 contact=texture2D(footContacts,seatUv).rg*shadowStrength88;
-     diffuseColor.rgb*=1.-.658*contact.r;
-     diffuseShelter*=1.-.338*contact.g;
-     roughnessFactor=clamp(.56+2.4*abs(grey-.404),.56,.84);
-    }else{
-     // Use the same sky and foot decomposition for all occupied rooms.
-     // The daylight term below handles the reach of the sun separately.
-     vec2 foot=texture2D(footContacts,seatUv).rg*shadowStrength88;
-     diffuseShelter=max(.015,(1.-belowDesk)*(1.-.403*foot.g));
-     diffuseColor.rgb*=mix(vec3(.95,.94,.90),vec3(1.06,1.045,1.02),pool)*(1.-.577*foot.r);
-     roughnessFactor=.76;
+     diffuseColor.rgb*=mix(vec3(.81,.801,.79),vec3(.994,.984,.97),inner);
     }
-    if(flatSchoolDesks){
-     float exposed=diffuseShelter*diffuseShelter;
-     float towardsPane=smoothstep(.20,.85,day88)*exposed;
-     diffuseColor.rgb*=mix(vec3(.95,.96,.99),vec3(1.10,1.105,1.09),towardsPane);
-     if(!dayRoom)roughnessFactor=mix(roughnessFactor,.53,towardsPane);
+    if(flatSchoolDesks||lecture){
+     float towardsPane=smoothstep(.20,.85,day88)*diffuseShelter*diffuseShelter;
+     diffuseColor.rgb*=mix(vec3(.96,.967,.979),vec3(1.08,1.081,1.07),towardsPane);
+     roughnessFactor=mix(roughnessFactor,.604,towardsPane);
     }
     if(ordinaryClass103&&p88.y<.02&&p88.z<${f(CLASS_TURN.z-PODIUM.front+PODIUM.tread+.22)}){
      vec2 edge=vec2(abs(p88.x-${f(CLASS_TURN.x)})-${f(PODIUM.halfWidth+PODIUM.tread)},p88.z-${f(CLASS_TURN.z-PODIUM.front+PODIUM.tread)});
      float gap=length(max(vec2(0.),edge));
      diffuseColor.rgb*=.58+.27*smoothstep(.0,.044,gap)+.15*smoothstep(.01,.21,gap);
     }
-   }else{
-    diffuseColor.rgb*=mix(vec3(.88,.91,.96),vec3(1.07,1.045,1.01),pool);
-    if(upperFloorSeats){
-     // Shared hotpot tables have a pedestal, plus independently rotated
-     // pressed chairs. The kitchen screen has its own continuous base.
-     vec2 uv=(p88.xz-vec2(${f(CLASSROOM.minX)},${f(CLASSROOM.minZ)}))/vec2(${f(CLASSROOM.maxX-CLASSROOM.minX)},${f(CLASSROOM.maxZ-CLASSROOM.minZ)});
-     vec2 foot=texture2D(footContacts,uv).rg*shadowStrength88;
-     diffuseShelter=max(.012,(1.-texture2D(seatShade,uv).r*shadowStrength88)*(1.-.34*foot.g));
-     diffuseColor.rgb*=1.-.56*foot.r;
-     roughnessFactor=.74;
-    }
-   }
   }`,
  furniture:`float wood88=smoothstep(1.22,1.72,diffuseColor.r/max(.001,diffuseColor.g))*(1.0-smoothstep(.50,.86,diffuseColor.b/max(.001,diffuseColor.g)));
-  vec3 finish88=ordinaryClass103?vec3(1.04,1.04,.78):vec3(.90,1.04,.89);
+  vec3 finish88=vec3(1.028,1.039,.837);
   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*finish88,wood88);
   if(lecture&&!hall88){
    // The same tray and feet travel with the raised desk. The green
    // channel stores floor elevation, not distance from the room origin.
    vec2 landingUv=(p88.xz-vec2(${f(CLASSROOM.minX)},${f(CLASSROOM.minZ)}))/vec2(${f(CLASSROOM.maxX-CLASSROOM.minX)},${f(CLASSROOM.maxZ-CLASSROOM.minZ)});
    furnitureHeight-=texture2D(terrace88,landingUv).g*(255./160.);
-   if(!schoolMaple){
-    float lip=smoothstep(.60,.83,furnitureHeight);
-    float bottom=1.-smoothstep(.04,.48,furnitureHeight);
-    float down=max(0.,-dot(normal,viewMatrix[1].xyz));
-    diffuseColor.rgb*=mix(vec3(.779,.813,.824),vec3(.546,.627,.651),lip)*(1.-.25*bottom-.29*down);
-   }
   }
-  if(flatSchoolDesks&&!hall88&&!schoolMaple){
-   // The metal tray sits immediately under the board. Its lip shelters
-   // the uprights, with a second contact darkening only near the floor.
-   float under=smoothstep(.41,.81,p88.y)*(1.-smoothstep(.825,.86,p88.y));
-   float foot=1.-smoothstep(.025,.31,p88.y);
-   if(dayRoom){
-    diffuseColor.rgb*=(1.-.341*under-.238*foot)*mix(vec3(.954,.985,1.026),vec3(1.053,1.078,1.102),day88);
-   }else diffuseColor.rgb*=(1.-.40*under-.42*foot)*mix(vec3(.94,.94,.96),vec3(1.125,1.11,1.09),day88);
+  if((flatSchoolDesks||lecture)&&!hall88&&!schoolMaple){
+   // Use local height above the support on every floor. Shadow the rail
+   // and the rubber boot, leaving the long lit edge of each tube legible.
+   float under=smoothstep(.405,.801,furnitureHeight)*(1.-smoothstep(.825,.86,furnitureHeight));
+   float foot=1.-smoothstep(.032,.291,furnitureHeight);
+   float down=max(0.,-dot(normal,viewMatrix[1].xyz));
+   diffuseColor.rgb*=(1.-.304*under-.241*foot-.122*down)*mix(vec3(.931,.952,.963),vec3(1.035,1.069,1.083),day88);
   }
   if((ordinaryClass103||flatSchoolDesks)&&schoolMaple){
    // Preserve the maple fibres close to the player. Mip filtering merges
@@ -655,7 +588,7 @@ const finishes={
    float face=abs(dot(normal,viewMatrix[1].xyz));
    vec3 grain=diffuseColor.rgb;
    #ifdef USE_MAP
-    vec2 cut=dayRoom?veneerOffset:vec2(0.);
+    vec2 cut=veneerOffset;
     vec2 grainUv=vec2(vMapUv.x,vMapUv.y*2.)+cut;
     vec3 fibres=texture2D(map,grainUv).rgb;
     // Close up the long fibres break up the lacquer without drawing
@@ -666,7 +599,7 @@ const finishes={
     grain*=1.+vec3(.87,1.17,1.35)*localGrain*grainFalloff;
     float tone=clamp(fibres.g-.395,-.115,.115);
     grain*=1.+vec3(.87,1.32,1.52)*tone;
-    if(dayRoom)grain*=1.+vec3(.62,1.12,1.39)*grainFalloff*(tone+.38*localGrain);
+    grain*=1.+vec3(.62,1.12,1.39)*grainFalloff*(tone+.38*localGrain);
    #endif
    vec3 honey=vec3(.925,.545,.139);
    diffuseColor.rgb=mix(grain,honey,.075+.205*face);
@@ -676,10 +609,10 @@ const finishes={
    float top=smoothstep(.63,.97,up);
    diffuseColor.rgb*=mix(vec3(.86,.62,.44),vec3(1.01,1.07,.95),top);
    diffuseColor.rgb*=mix(.73,1.,smoothstep(-1.,.0,up));
-   if(dayRoom){
+   {
     // Blonde maple, warmer pressed edges, and a broad satin highlight.
     // Keep the measured maple lightness variation under the stain.
-    vec3 veneer=mix(grain,vec3(1.,.719,.186),.40);
+    vec3 veneer=mix(grain,vec3(1.,.692,.169),.365);
     // Only the writing board has a dark exposed laminate. The
     // chair back is amber on both sides, including at the same height.
     vec3 pressed=mix(diffuseColor.rgb,vec3(.875,.377,.054),.34);
@@ -701,18 +634,11 @@ const finishes={
      // Keep the blonde writing face distinct from the amber cut edge.
      float lip=max(smoothstep(.469,.514,panelUv.x),smoothstep(.377,.418,panelUv.y));
      float writing=top*smoothstep(.82,.864,furnitureHeight)*(1.-smoothstep(.88,.91,furnitureHeight));
-     if(dayRoom||lecture){
-      diffuseColor.rgb*=mix(vec3(1.),vec3(.94,.82,.71),writing*lip);
-      roughnessFactor=clamp(roughnessFactor+.075-.64*tone-.24*localGrain*grainFalloff,.38,.69);
-     }else{
-      diffuseColor.rgb*=mix(vec3(1.),vec3(.82,.63,.46),writing*lip);
-      diffuseColor.rgb*=mix(vec3(.82,.74,.66),vec3(1.10,1.09,1.04),day88);
-      diffuseColor.rgb*=1.+vec3(.82,1.23,1.51)*tone;
-      roughnessFactor=clamp(roughnessFactor+.19*lip-.60*tone-.54*localGrain*grainFalloff,.275,.73);
-     }
+     diffuseColor.rgb*=mix(vec3(1.),vec3(.897,.754,.642),writing*lip);
+     roughnessFactor=clamp(roughnessFactor+.071+.047*lip-.58*tone-.28*localGrain*grainFalloff,.389,.724);
     }
    #endif
-   if(flatSchoolDesks&&!dayRoom){
+   if((flatSchoolDesks||lecture)&&!dayRoom){
     float aperture=windowTransmission94(p88,2.2)*${f(DAY_SUN_SCALE)};
     diffuseColor.rgb*=mix(vec3(1.07,1.068,1.04),vec3(1.13,1.09,1.02),aperture*face);
    }
@@ -722,7 +648,8 @@ const finishes={
    course88.y+=.5*mod(floor(course88.x),2.0);
    vec2 cell88=abs(fract(course88+.5)-.5),aa88=max(fwidth(course88),vec2(.00025));
    vec2 joint88=(1.0-smoothstep(vec2(0.0),aa88+vec2(.0045,.0012),cell88))*min(vec2(1.0),vec2(.015,.005)/aa88);
-   diffuseColor.rgb*=vec3(.755,.746,.724)*mix(.82,1.25,.32*day88+.68*field88.b)*mix(.78,1.0,field88.a);
+   float plaster88=dot(diffuseColor.rgb,vec3(.21,.72,.07));
+   diffuseColor.rgb=mix(vec3(plaster88),diffuseColor.rgb,.22)*vec3(.634,.636,.652)*mix(.88,1.22,.32*day88+.68*field88.b)*mix(.78,1.0,field88.a);
    // The return over the dining landing reads as recessed, staggered slabs.
    // Locally attenuate the hall fixtures; the dining room stays unchanged.
    if(diningCounters){
@@ -731,23 +658,14 @@ const finishes={
     diffuseColor.rgb*=1.-mix(.23,.56,foyer)*max(joint88.x,joint88.y);
    }else diffuseColor.rgb*=1.0-.18*max(joint88.x,joint88.y);
   }else{
-   if(classroomDay){
-    float toWall=min(min(p88.x-${f(CLASSROOM.minX)},${f(CLASSROOM.maxX)}-p88.x),min(p88.z-${f(CLASSROOM.minZ)},${f(CLASSROOM.maxZ)}-p88.z));
-    diffuseColor.rgb*=mix(vec3(.695,.72,.737),vec3(1.045,1.02,1.01),smoothstep(.02,1.55,toWall));
-    if(dayRoom){
-     // Warm reflected light thins towards the corners of the ceiling.
-     diffuseColor.rgb*=mix(vec3(.50,.51,.54),vec3(.524,.553,.574),smoothstep(.16,2.55,toWall));
-    }
-   }
-   if(lecture)diffuseColor.rgb*=vec3(.533,.536,.574);
-   if(!lateCleanup)diffuseColor.rgb*=vec3(1.085,1.01,.94);
-   vec3 perimeter=mix(vec3(.80,.82,.80),vec3(.88,.90,.91),field88.a);
-   // High plaster reflects some of the light from the floor. The six
-   // tubes give soft, local highlights; their housings still have a dark edge.
-   vec3 returned=mix(vec3(.90,.90,.89),vec3(.985,.99,1.),day88);
-   diffuseColor.rgb*=perimeter*returned*mix(.63,1.,field88.a);
-   diffuseColor.rgb*=1.+vec3(.155,.19,.235)*field88.b;
-   if(ordinaryClass103)diffuseColor.rgb*=vec3(.99,.99,1.0)*mix(.73,1.0,smoothstep(.02,1.05,min(min(p88.x-${f(CLASSROOM.minX)},${f(CLASSROOM.maxX)}-p88.x),min(p88.z-${f(CLASSROOM.minZ)},${f(CLASSROOM.maxZ)}-p88.z))));
+   float toWall=min(min(p88.x-${f(CLASSROOM.minX)},${f(CLASSROOM.maxX)}-p88.x),min(p88.z-${f(CLASSROOM.minZ)},${f(CLASSROOM.maxZ)}-p88.z));
+   float edge88=smoothstep(.02,1.42,toWall);
+   // Lift only the ceiling finish that actually needs a dusk return.
+   // Use the light bank field for the broad pool over each fitting.
+   float source88=lateCleanup?.812:lecture?.591:.581;
+   diffuseColor.rgb*=vec3(1.005,1.019,1.042)*source88*mix(.679,1.,edge88);
+   diffuseColor.rgb*=mix(.67,1.,field88.a)*mix(.918,1.,day88);
+   diffuseColor.rgb*=1.+vec3(.124,.144,.168)*field88.b;
   }`,
  glass:`// Both sliding tracks straddle the room boundary. A pane's finish
   // follows its material and the view, independently of its track or hinge.
@@ -757,8 +675,7 @@ const finishes={
   float grazing88=1.0-abs(dot(normal,sight88));
   float sky88=smoothstep(-.27,.44,dot(reflect(-sight88,normal),viewMatrix[1].xyz));
   vec3 film88=mix(vec3(.265,.438,.494),vec3(.53,.735,.778),sky88);
-  if(classroomDay&&!lateCleanup)film88=mix(film88,vec3(.349,.562,.642),.49);
-  if(lecture)film88=mix(film88,vec3(.233,.503,.655),.71);
+  if(!lateCleanup)film88=mix(film88,vec3(.332,.558,.634),.52);
   diffuseColor.rgb=mix(diffuseColor.rgb,film88,.81)*(.96+.065*vPaneUv88.y-.17*edge88);
   diffuseColor.a=min(.94,opacity+.17*grazing88*grazing88+.035*edge88);`
 };
@@ -862,7 +779,7 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[],
      `float roomSunVisibility=1.;
       float extraWindowLight=0.;
       if(campusDay88&&inside88&&!hall88&&!lateCleanup)
-       extraWindowLight=${finish==='floor'?'lecture ? .87 : dayRoom ? .56 : .33':'lecture ? .49 : dayRoom ? .34 : .22'};
+       extraWindowLight=${finish==='floor'?'lecture ? .76 : dayRoom ? .56 : .385':'lecture ? .424 : dayRoom ? .34 : .29'};
       `+roomSunPass);
    }
    shader.uniforms.shadowStrength88=shadowStrength;
@@ -875,10 +792,9 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[],
    shader.uniforms.schoolMaple={value:material.name==='School-maple'};
    shader.uniforms.upperFloorSeats=upperFloorSeats;shader.uniforms.classroomDay=classroom;shader.uniforms.ordinaryClass103=ordinary;shader.uniforms.campusWindow94=transmission;shader.uniforms.campusDay88=enabled;shader.uniforms.campusBounce88=bounce;
    if(finish==='floor'){
-    // Albedo and relief must sample the same chips. Keep the 1.62 m joints
-    // and the hall, alcove, tiled rooms and night materials independent.
-    const scale=`(campusDay88 && vCampusPosition88.x<${f(partition)} && vCampusPosition88.z>${f(CLASSROOM.minZ)} && vCampusPosition88.z<${f(CLASSROOM.maxZ)}
-      ? (lecture ? .295 : lateCleanup ? .362 : classroomDay ? .259 : (flatSchoolDesks||ordinaryClass103||upperFloorSeats) ? .326 : 1.) : 1.)`;
+    // Use the same metre scale on the landing, the walk and every step.
+    // The material UVs already span joins. Sample albedo and bump together.
+    const scale='(campusDay88 ? '+DAY_STONE_SCALE+' : 1.)';
     shader.fragmentShader=shader.fragmentShader.replace('#include <shadowmap_pars_fragment>',floorShadows).replace('#include <map_fragment>',
      T.ShaderChunk.map_fragment.replace('vMapUv','vMapUv * '+scale))
      .replace('#include <bumpmap_pars_fragment>',
@@ -932,9 +848,9 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[],
      }`:''}`)
     .replace('#include <aomap_fragment>',`#include <aomap_fragment>
      ${finish==='wall'?`
-      // Contact follows the elevated ceiling only inside the lecture room.
+      // Contact follows the actual ceiling height in each room.
       // The shared hall still meets its plaster at the regular lintel.
-      float topY=lecture&&inside88&&!hall88?schoolCeilingY:${f(CEILING_HEIGHT)};
+      float topY=inside88&&!hall88?schoolCeilingY:${f(CEILING_HEIGHT)};
       float lowerContact=1.-smoothstep(.13,.43,p88.y);
       float ceilingContact=1.-smoothstep(0.,.22,abs(p88.y-topY));
       reflectedLight.indirectDiffuse*=1.-.16*lowerContact-.12*ceilingContact;`:''}
@@ -962,7 +878,7 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[],
        returnedLight*=1.-.32*below88;
        // Keep the painted surfaces distinct from the warm, shaded stone.
        if(upperFloorSeats&&!diningCounters&&flatSchoolDesks)
-        returnedLight*=vec3(.89,.80,.74);
+        returnedLight*=vec3(.969,.964,.962);
        if(lecture)returnedLight*=vec3(.958,.922,.869);
        if(!lateCleanup)returnedLight+=vec3(.09,.099,.103)*smoothstep(1.65,3.70,p88.y);
        else{
@@ -975,7 +891,11 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[],
         returnedLight*=dusk*mix(floorReturn,1.,smoothstep(.04,1.13,p88.y));
        }
       }
-      if(hall88)returnedLight*=1.105;
+      if(hall88){
+       // Skylight varies with the glazing, but the electric fill on the same
+       // corridor follows a shared neutral surface. Do not tint the paint.
+       returnedLight*=lateCleanup?vec3(1.,1.06,1.13):vec3(1.02,1.038,1.053);
+      }
       ${finish==='floor'?`
        if(!hall88&&lecture){
         float pane=windowTransmission94(p88,6.55);
@@ -985,12 +905,12 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[],
         float occlusion=1.-diffuseShelter;
         // The ceiling and riser return some light into a sheltered row.
         // A soft sky term keeps the legs separate even with paired desks.
-        float sky=.11+.89*diffuseShelter*mix(.59,1.,diffuseShelter);
-        returnedLight=mix(vec3(.806,.798,.762),vec3(.948,.911,.907),depth)*sky;
+        float sky=.102+.898*diffuseShelter*mix(.54,1.,diffuseShelter);
+        returnedLight=mix(vec3(.737,.724,.693),vec3(.84,.805,.783),depth)*sky;
         returnedLight*=mix(vec3(1.),vec3(.965,.942,.853),occlusion);
         returnedLight*=mix(1.017,.964,smoothstep(.08,.71,occlusion));
         reflectedLight.indirectSpecular*=.12+.88*sky;
-        reflectedLight.directDiffuse*=pane*mix(.224,.385,diffuseShelter);
+        reflectedLight.directDiffuse*=pane*mix(.237,.349,diffuseShelter);
         reflectedLight.directSpecular*=pane*.19;
         roomSunVisibility=receiving;
        }else if(!hall88&&!dayRoom){
@@ -1051,15 +971,15 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[],
         // means a darker floor. Diffuse light must not track the camera.
         openFloor=smoothstep(.04,1.,diffuseShelter);
         float windowSide=1.-smoothstep(3.24,6.8,depth);
-        float sky=diffuseShelter*mix(.79,1.,diffuseShelter);
-        float sideReturn=mix(.177,.21,windowSide);
-        float fill=mix(sideReturn,1.12,sky*mix(.79,1.,sky));
+        float sky=diffuseShelter*mix(.68,1.,diffuseShelter);
+        float sideReturn=mix(.131,.171,windowSide);
+        float fill=mix(sideReturn,1.096,sky*mix(.728,1.,sky));
         fill*=1.-.075*aisleBounce;
         returnedLight*=mix(vec3(1.57,1.51,1.35),vec3(1.718,1.608,1.486),openFloor)*fill;
         // The desk already casts a real shadow along the window ray.
         // Leave gaps between tubes open instead of sampling a second,
         // displaced copy of the entire cupboard and chair silhouette.
-        reflectedLight.directDiffuse*=mix(.182,.254,openFloor);
+        reflectedLight.directDiffuse*=mix(.206,.317,openFloor);
         reflectedLight.directSpecular*=.115;
         reflectedLight.indirectSpecular*=mix(.20,.86,openFloor);
         // Rough stone picks up a broad, faint reflection of the side
@@ -1089,7 +1009,7 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[],
         }
        `:finish==='wall'?`
         float baseStrip=smoothstep(.03,1.15,p88.y);
-        returnedLight*=vec3(.933,.901,.83)*mix(.96,1.,baseStrip);
+        returnedLight*=vec3(.975,.969,.962)*mix(.96,1.,baseStrip);
        `:finish==='ceiling'?`
         returnedLight=mix(returnedLight,vec3(1.01,.98,.96),.37);
        `:''}
@@ -1144,24 +1064,24 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[],
        outgoingLight*=1.-.24*(1.-reflection)-.13*low;
        outgoingLight+=vec3(.29,.32,.33)*skyWeight*reflection*(.35+.65*abs(ray.x));
        outgoingLight+=vec3(.061,.046,.027)*low*skyWeight;
-       if(dayRoom||lecture){
+       if(flatSchoolDesks||lecture){
         // Light reflected from the sill runs down the curved tube, stopping
         // above the rubber cap. The tray still shades its upper attachment.
         float lowTube=1.-smoothstep(.13,.53,furnitureHeight);
         float rim=smoothstep(.045,.084,furnitureHeight)*smoothstep(.68,.986,abs(ray.x));
         float visibility=mix(.853,1.,roomSunVisibility)+.035*lowTube;
-        outgoingLight*=visibility*mix(vec3(.77,.785,.768),vec3(.99,.99,.977),reflection);
+        outgoingLight*=visibility*mix(vec3(.854,.854,.836),vec3(1.015,1.019,1.004),reflection);
         outgoingLight+=vec3(.101,.11,.116)*rim*(.45+.55*lowTube)+vec3(.029,.031,.032)*(1.-lowTube);
        }
       `:''}
-      ${drawer?`if(classroomDay||lecture){
+      ${drawer?`if(flatSchoolDesks||lecture){
        float gapsUnderTop=1.0-smoothstep(.0,.16,abs(furnitureHeight-.835));
        float downFacing=max(0.0,-dot(normal,viewMatrix[1].xyz));
-       outgoingLight*=1.0-(lecture?.16:.40)*gapsUnderTop-(lecture?.12:.33)*downFacing;
-       if(dayRoom||lecture){
+       outgoingLight*=1.0-.343*gapsUnderTop-.251*downFacing;
+       {
         // A folded metal drawer is shaded directly below its rolled edge.
         float returnAtBase=1.-smoothstep(.61,.83,furnitureHeight);
-        vec3 sideReturn=mix(vec3(.75,.83,.86),vec3(1.02,1.07,1.09),returnAtBase);
+        vec3 sideReturn=mix(vec3(.745,.770,.784),vec3(.98,1.017,1.029),returnAtBase);
         outgoingLight*=mix(sideReturn,vec3(.41,.51,.53),downFacing);
        }
        outgoingLight+=vec3(.061,.068,.073)*strip*(.35+.65*day88);
@@ -1182,9 +1102,8 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[],
        float insidePane=vanish.x*vanish.y;
        float pane=textureLod(campusWindow94,glassUv,clamp(1.45+reach*.26,1.5,4.5)).r*insidePane;
        float along=abs(ray.x)*.46+.54;
-       float coat=west*pane*(dayRoom ? .129+.204*glancing : .23+.45*glancing);
-       if(dayRoom)outgoingLight*=mix(vec3(1.03,.889,.654),vec3(1.095,1.055,.831),topFace);
-       if(lecture)outgoingLight*=mix(vec3(1.04,.795,.636),vec3(1.12,1.036,.735),topFace);
+       float coat=west*pane*(.142+.231*glancing);
+       outgoingLight*=mix(vec3(1.04,.870,.691),vec3(1.084,1.019,.749),topFace);
        // Round the thin pressed lip with a glancing highlight just before
        // it turns down into the darker amber edge.
        float rim=smoothstep(.14,.62,topFace)*(1.-smoothstep(.64,1.,topFace));
@@ -1195,7 +1114,7 @@ export function createClassroomDaylight(openings,lamps,assets,classroomLamps=[],
      #include <opaque_fragment>`);
    };
   }
-  material.customProgramCacheKey=()=>key+'-window-light462-'+finish+'-'+finishSpec;material.needsUpdate=true;
+  material.customProgramCacheKey=()=>key+'-window-light463-'+finish+'-'+finishSpec;material.needsUpdate=true;
  }
  return{get isLecture(){return enabled.value&&lecture.value;},get isClassroom(){return enabled.value&&classroom.value&&!lateCleanup.value;},
   get map(){return bounce.value;},get windowMask(){return transmission.value;},

@@ -54,7 +54,7 @@ test('the bell opens only the blackboard entrance and releases the office after 
  for(const key of ['E','Q'])assert.equal(interactionIntent(r.snapshot(),{kind:'rear-door',doorId:'office'},key),null);
 });
 
-test('both peers see the same three-second opening and only the classroom can be closed by hand',async()=>{
+test('both peers see the same two-second hold followed by a single opening and only the classroom can be closed by hand',async()=>{
  const {CampusRoom}=await import('../server/room-simulation.js');
  const room=new CampusRoom({code:'650065',seed:73}),a=room.join({rolePreference:'teacher'}),b=room.join();
  room.begin(a);for(let i=0;i<310;i++)room.tick(.1);
@@ -62,12 +62,13 @@ test('both peers see the same three-second opening and only the classroom can be
  Object.assign(b.context.player,{x:6.2,z:7,yaw:Math.PI/2,seated:false});
  assert.equal(reachesSchoolDoor(b.context.player,room.sim.layout,'front'),true);
  assert.equal(room.command(b,'setDoorUse',[true,false,'front']),true);
- for(let i=0;i<29;i++)room.tick(.1);
+ for(let i=0;i<19;i++)room.tick(.1);
  assert.equal(room.snapshot(a).doorMotion.front.amount,0);
- assert.ok(room.snapshot(b).interaction.progress>.96);
+ assert.ok(room.snapshot(b).interaction.progress>.94);
  room.tick(.1);
  const leaf=room.snapshot(b).doorMotion.front;
- assert.equal(leaf.target,1);assert.equal(leaf.amount,1);
+ assert.equal(leaf.target,1);assert.equal(leaf.amount,0);
+ room.tick(.25);assert.ok(Math.abs(room.snapshot(a).doorMotion.front.amount-.5)<1e-6);
  assert.deepEqual(room.snapshot(a).doorMotion,room.snapshot(b).doorMotion);
  for(let i=0;i<20;i++)room.tick(.1);
  assert.equal(room.snapshot(a).doorMotion.front.amount,1);

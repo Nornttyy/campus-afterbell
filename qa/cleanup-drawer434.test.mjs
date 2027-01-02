@@ -150,10 +150,15 @@ test('repeating E or Q during a swing or a timed dorm hold cannot invert the doo
    if(dorm){
     room.tick(1.5);
     assert.ok(send(request));
-    room.tick(1.49);
+    room.tick(.49);
     assert.equal(room.snapshot(a).dormDoors[id],Number(door.open));
     room.tick(.01);
+    assert.equal(room.snapshot(a).interaction.kind,null);
+    assert.equal(room.snapshot(a).dormDoors[id],Number(door.open));
     assert.equal(send(request),false,map+' stale '+key);
+    room.tick(.25);
+    assert.equal(send(request),false,map+' in motion '+key);
+    room.tick(.25);
    }else{
     assert.equal(send(request),false,map+' duplicate '+key);
     room.tick(.5);

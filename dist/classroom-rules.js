@@ -1,47 +1,47 @@
-import {recoverySpot,rememberSpawn} from './unstuck459.js?v=campus-459&rev=461';
+import {recoverySpot,rememberSpawn} from './unstuck459.js?v=campus-459&rev=463';
 import {advanceDormRest,resetDormRest} from './dorm-routine458.js?v=campus-458&rev=461';
 import {dormSwitch,facesSwitch,pressDormSwitch,canSwitchLights} from './dorm-switch439.js?v=campus-439&rev=461';
-import {teacherSlips,resetSupplies,stepSupplies,canUseSupply,useSupply,cancelPotions,clearEquipment,endSupplies,supplySnapshot,supplyStatus,hasPliers,clampPupil,releaseClamp,bellStep} from './supply-effects439.js?v=campus-439&rev=461';
-import {steerDrone,droneInput} from './rescue-drone439.js?v=campus-439&rev=461';
+import {teacherSlips,resetSupplies,stepSupplies,canUseSupply,useSupply,cancelPotions,clearEquipment,endSupplies,supplySnapshot,supplyStatus,hasPliers,clampPupil,releaseClamp,bellStep} from './supply-effects439.js?v=campus-439&rev=463';
+import {steerDrone,droneInput} from './rescue-drone439.js?v=campus-439&rev=463';
 import {SUPPLIES, EXTRA_FOODS, TOOL_CHANCE, DRAWER_TOOLS, hasDrawerTools, refillRoll, supplyRoll, earnLabReward, restoreLabFood, isDrink, isVial, isSupply} from './supply-list439.js?v=campus-439&rev=454';
-import {advanceClassLife,pupilLook,patrolLook} from './class-life461.js?v=campus-461&rev=461';
+import {advanceClassLife,pupilLook,patrolLook} from './class-life461.js?v=campus-461&rev=463';
 import {gestureById,gestureBlock,gestureDuration,LOWER_TIME} from './gesture-rules436.js?v=campus-436&rev=461';
-import {startBellPosition,facesBellLabel} from './start-bell431.js?v=campus-431&rev=461';
-import {WorkshopRound} from './workshop-rules309.js?v=campus-337&rev=461';
+import {startBellPosition,facesBellLabel} from './start-bell431.js?v=campus-431&rev=463';
+import {WorkshopRound} from './workshop-rules309.js?v=campus-337&rev=463';
 import {ENERGY_ITEMS,ENERGY_LABELS,drawEnergy,energyStock,absorbEnergy,isEnergy} from './workshop-items309.js?v=campus-309&rev=309';
-import {createSurveillance,radarSnapshot,surveillanceSnapshot,advanceSurveillance,visitCameraControl} from './surveillance54.js?v=campus-334&rev=461';
-import {createCleanup,cleanupSnapshot,cleanDuration,cleanupKey,cleanupTarget,setCleanupTool,finishCleaning,restockLitter,removeLitter,advanceJanitor,cleaningHands} from './cleanup215.js?v=campus-337&rev=461';
+import {createSurveillance,radarSnapshot,surveillanceSnapshot,advanceSurveillance,visitCameraControl} from './surveillance54.js?v=campus-334&rev=463';
+import {createCleanup,cleanupSnapshot,cleanDuration,cleanupKey,cleanupTarget,setCleanupTool,finishCleaning,restockLitter,removeLitter,advanceJanitor,cleaningHands} from './cleanup215.js?v=campus-337&rev=463';
 import {BUS_RESTROOM,BUS_SEATS as coachSeats,inCoachRestroom} from './bus-layout86.js?v=campus-299&rev=461';
 import {startPoolStock,advancePoolStock} from './pool-stock.js?v=campus-117&rev=454';
-import {GROUND_ITEM_SCALE,stockBusLunch,equipLoose,putPlungerBack,advanceLoose,dropLoose,takeLoose,takeCooler,setCoolerOpen,nextSnack,spawnLoose,withinPickupReach} from './field-items116.js?v=campus-337&rev=461';
-import {HOTPOT_RECIPES,drawIngredient,makeCookingRound,aimedPot,pourPlate,takeCookedPiece,canReplacePiece} from './hotpot-rules94.js?v=campus-334&rev=461';
-import {RADIO_SONGS,radioSong,radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-337&rev=461';
+import {GROUND_ITEM_SCALE,stockBusLunch,equipLoose,putPlungerBack,advanceLoose,dropLoose,takeLoose,takeCooler,setCoolerOpen,nextSnack,spawnLoose,withinPickupReach} from './field-items116.js?v=campus-337&rev=463';
+import {HOTPOT_RECIPES,drawIngredient,makeCookingRound,aimedPot,pourPlate,takeCookedPiece,canReplacePiece} from './hotpot-rules94.js?v=campus-334&rev=463';
+import {RADIO_SONGS,radioSong,radioAvailable,radioPowerFor,reachesRadio} from './campus-radio93.js?v=campus-337&rev=463';
 import {expandTuning} from './round-tuning93.js?v=campus-271&rev=271';
 import {RESULT_SECONDS,nextStudentAppearance} from './class-dismissal92.js?v=campus-102';
-import {canOpenSchoolDoor,schoolDoorSegments,DOOR_HOLD_SECONDS} from './school-door-motion65.js?v=campus-92&rev=461';
-import {freeToJump,JUMP_SPEED,jumpBounds,stepJump} from './actor-jump90.js?v=campus-334&rev=461';
+import {advanceManualDoor,canOpenSchoolDoor,schoolDoorSegments,DOOR_HOLD_SECONDS} from './school-door-motion65.js?v=campus-92&rev=463';
+import {freeToJump,JUMP_SPEED,jumpBounds,stepJump} from './actor-jump90.js?v=campus-334&rev=463';
 import {takeMeal,canReturnMeal,examMode,examUse,copyExam,examSnapshot,advanceExams,cancelExamAction} from './upper-floor-rules85.js?v=campus-296&rev=454';
-import {advancePoolPupil,advancePlaygroundPupil,inspectionPoints,startFieldWalkers,walkFieldBeforeClass} from './new-map-ai83.js?v=campus-334&rev=461';
+import {advancePoolPupil,advancePlaygroundPupil,inspectionPoints,startFieldWalkers,walkFieldBeforeClass} from './new-map-ai83.js?v=campus-334&rev=463';
 import {DORM_ROOMS,DORM_REST_VIEW,DORM_WATCH,facesDormBoard,dormDoorPose,dormRoomPoint} from './dorm-layout70.js?v=campus-299&rev=461';
-import {activitySnapshot,startMapActivity,releaseMapActivity,advanceMapActivities} from './map-activities77.js?v=campus-334&rev=461';
+import {activitySnapshot,startMapActivity,releaseMapActivity,advanceMapActivities} from './map-activities77.js?v=campus-334&rev=463';
 import {toiletPlanForSeats,stallPoint,stallDoor,plungerHome,toiletDoorPose,toiletDoorReach} from './toilet-layout70.js?v=campus-299&rev=452';
 import {playgroundForPlayers,PLAYGROUND_LAYOUT,vendingPoint,canReachVending,VENDING_FALL_SECONDS} from './playground-layout70.js?v=campus-299&rev=461';
 import {floatingBubblePosition,bubbleTouchesHead} from './bubble-flight69.js?v=campus-83';
-import {syncDrawerCollisions} from './drawer-collision58.js?v=campus-334&rev=461';
+import {syncDrawerCollisions} from './drawer-collision58.js?v=campus-334&rev=463';
 import {ordinaryStudyState} from './npc-study58.js?v=campus-299&rev=461';
 import {movementScale,spendTeacherMovement,NORMAL_WALK_SPEEDS,groundMoveSpeed,musicPace} from './movement55.js?v=campus-299&rev=461';
-import {reachesSchoolDoor,reachesDormDoor} from './door-interaction54.js?v=campus-334&rev=461';
+import {reachesSchoolDoor,reachesDormDoor} from './door-interaction54.js?v=campus-334&rev=463';
 import {INTERACTION_SECONDS,ITEM50_TUNING,COMPUTER_DRAWER_FOODS,createSnake,turnSnake,stepSnake,snakeSnapshot} from './item-rules50.js?v=campus-117';
 import {validRoundSettings,chalkStaminaCost,canThrowWithStamina} from './round-settings55.js?v=campus-271&rev=309';
 import {advanceBoard} from './board-lesson93.js?v=campus-93&rev=196';
 import {createArcade,advanceArcade,arcadeInput,arcadeSnapshot} from './classroom-arcade93.js?v=campus-93&rev=439';
 import {COMPUTER_APPS,COMPUTER_GAMES,nextComputerApp,canonicalComputerApp,withinComputerReach,reportComputerPlayback,resetComputerPlayback,advanceComputerPlayback} from './computer-rules55.js?v=campus-287&rev=390';
-import {smokeBounds,smokeBlocks,SMOKE_RADIUS,smokeEnvelope,projectileVolumes} from './smoke-physics.js?v=campus-334&rev=461';
+import {smokeBounds,smokeBlocks,SMOKE_RADIUS,smokeEnvelope,projectileVolumes} from './smoke-physics.js?v=campus-334&rev=463';
 import {CRAWL_TUNING} from './crawl-profile.js?v=campus-83&rev=424';
-import {createThrowableProjectile,stepThrowableProjectile,effectEye,flashExposure,inkExposure,PROJECTILE_EFFECT_TUNING} from './projectile-effects-rules.js?v=campus-334&rev=461';
+import {createThrowableProjectile,stepThrowableProjectile,effectEye,flashExposure,inkExposure,PROJECTILE_EFFECT_TUNING} from './projectile-effects-rules.js?v=campus-334&rev=463';
 import {BUS} from './bus-layout86.js?v=campus-299&rev=461';
 import {coachDistanceAt,COACH_BRAKE_SECONDS} from './excursion-journey91.js?v=campus-93';
-import {isStudyRoom, studyStops, studyWalk, seatArrival, fanOutArrival, CLASSROOM, vaultSupport, segmentBox, seatInteractionPoint, withinSeatReach, officeChairForDesk, withinOfficeReach, LAB_MONITOR, schoolSeatPitch, ROOM, CORRIDOR, SEATS, createSeatLayout, createLayoutContext, updateLayoutDoors, queueLayoutDoors, advanceLayoutDoors, layoutDoorSnapshot, mapKind, OFFICE_DESK, OFFICE_CHAIR, OFFICE_DESKS, OFFICE_CHAIRS, LIFT, STUDENT_ENTRY, START_BELL_POSITION, PLAYER_SEAT, FRIEND_SEATS, COVERED_SEATS, AISLES, lecternForMap, turnedClass, BOARD, DETENTION, TEACHER_SPAWN, moveInRoom, walkRoute, arrivalPath, blocked, chairExit, clearWallSegment, isCampusMap, teacherSpawnFor, TEACHER_EYE_HEIGHT, enclosureVolumes, LECTERN, officeSolidsForMap, floorTiles, floorHeight, actorFloorHeight, actorEyeHeight, actorEyePosition, actorBodyVolume, boardForMap, DOORS, detentionForMap, postApproach, orientedVolume, updateSpecialFurnitureCollisions } from './classroom-layout.js?v=campus-334&rev=461';
+import {isStudyRoom, studyStops, studyWalk, seatArrival, fanOutArrival, CLASSROOM, vaultSupport, segmentBox, seatInteractionPoint, withinSeatReach, officeChairForDesk, withinOfficeReach, LAB_MONITOR, schoolSeatPitch, ROOM, CORRIDOR, SEATS, createSeatLayout, createLayoutContext, updateLayoutDoors, queueLayoutDoors, advanceLayoutDoors, layoutDoorSnapshot, mapKind, OFFICE_DESK, OFFICE_CHAIR, OFFICE_DESKS, OFFICE_CHAIRS, LIFT, STUDENT_ENTRY, START_BELL_POSITION, PLAYER_SEAT, FRIEND_SEATS, COVERED_SEATS, AISLES, lecternForMap, turnedClass, BOARD, DETENTION, TEACHER_SPAWN, moveInRoom, walkRoute, arrivalPath, blocked, chairExit, clearWallSegment, isCampusMap, teacherSpawnFor, TEACHER_EYE_HEIGHT, enclosureVolumes, LECTERN, officeSolidsForMap, floorTiles, floorHeight, actorFloorHeight, actorEyeHeight, actorEyePosition, actorBodyVolume, boardForMap, DOORS, detentionForMap, postApproach, orientedVolume, updateSpecialFurnitureCollisions } from './classroom-layout.js?v=campus-334&rev=463';
 /** 120 is the goal visible in the supplied video; remaining values are local prototype tuning. */
 export const DEVELOPMENT_TUNING = Object.freeze({ target:120, fov:110, viewRange:9, evidenceRate:38, evidenceDecay:.45, chalkWindup:.7, smokeDuration:7, smokeRadius:SMOKE_RADIUS, walkSpeed:NORMAL_WALK_SPEEDS.student, teacherWalkSpeed:NORMAL_WALK_SPEEDS.teacher, crouchSpeed:CRAWL_TUNING.speed, teammateRestMin:3, teammateRestMax:7, drawerRefill:3 });
 // Metres per second. Urgent rescue/chase and human movement have separate rules.
@@ -52,7 +52,7 @@ export const RESCUE_DURATION=INTERACTION_SECONDS;
 // belong to another pupil, so this action awards no points without more evidence.
 export const BUBBLE_TUNING=Object.freeze({duration:6,cycle:ITEM50_TUNING.gumCycleSeconds,cooldown:10,pointsPerSecond:0,maxPoints:10,lifetime:6});
 export const FOOD_ACTIONS=Object.freeze(['snack','noodles','chips','drink','burger','banana','lunch','hotpotBite',...EXTRA_FOODS]);
-import {DRAWER_LOOK_PITCH} from './drawer-hand-target58.js?v=campus-334&rev=461';
+import {DRAWER_LOOK_PITCH} from './drawer-hand-target58.js?v=campus-334&rev=463';
 export const EATING_PITCH=Object.freeze({enter:DRAWER_LOOK_PITCH,leave:DRAWER_LOOK_PITCH-.035});
 export const START_BELL=START_BELL_POSITION;
 export const CLASS_START_TIMING=Object.freeze({seating:30,classDuration:600,firstArrival:.15,arrivalSpacing:.36});
@@ -229,7 +229,7 @@ export function propVisibility(observer,target,smokes=[],layout=null){
 
 // Segment tests share real desk/book/monitor positions with the renderer.
 // Chalk speed, cooldown and stagger are local tuning, not measured original values.
-export {segmentBox} from './classroom-layout.js?v=campus-334&rev=461';
+export {segmentBox} from './classroom-layout.js?v=campus-334&rev=463';
 export function chalkHit(a,b,students,books,map,layout=null,throwerId=null){
   let nearest=null;
   const test=(box,kind,id)=>{const t=segmentBox(a,b,box);if(t!==null&&(!nearest||t<nearest.t))nearest={t,kind,id};};
@@ -253,7 +253,7 @@ export function chalkHit(a,b,students,books,map,layout=null,throwerId=null){
   return nearest;
 }
 
-import {attacks,castTeacherAttack,advanceWave,eraserImpact} from './teacher-attacks129.js?v=campus-334&rev=461';
+import {attacks,castTeacherAttack,advanceWave,eraserImpact} from './teacher-attacks129.js?v=campus-334&rev=463';
 const fixtureDuration=(id,tuning)=>id.startsWith('playground-vending-')?1:cleanDuration(id,tuning);
 export class ClassroomRound{
   constructor({seed=73,duration=600,target=DEVELOPMENT_TUNING.target,map='classroom',chalkStamina=false,tuning,workshop,soloTeammates}={}){
@@ -358,9 +358,14 @@ export class ClassroomRound{
       if(!this._toiletDoorTargets[id] || !this._seatedBotInStall(id))this._stallCloseAt.delete(id);
       else if(this._sessionElapsed+EPS>=at){this._toiletDoorTargets[id]=false;this._stallCloseAt.delete(id);}
     }
-    for(const [states,targets] of [[this.toiletDoors,this._toiletDoorTargets],[this.dormDoors,this._dormDoorTargets]]){
-      for(const id of Object.keys(states))states[id]=move(states[id],targets[id]?1:0,ROOM_INTERACTION_TUNING.doorRate);
+    for(const id of Object.keys(this.toiletDoors))this.toiletDoors[id]=move(this.toiletDoors[id],this._toiletDoorTargets[id]?1:0,ROOM_INTERACTION_TUNING.doorRate);
+    for(const id of Object.keys(this.dormDoors)){
+      const swing=this._doorSwings.get(+id);
+      this.dormDoors[id]=swing?advanceManualDoor(swing,dt):move(this.dormDoors[id],this._dormDoorTargets[id]?1:0,ROOM_INTERACTION_TUNING.doorRate);
     }
+    // The school leaves have already moved in advanceLayoutDoors. Forget
+    // completed animations before this tick can accept a new request.
+    for(const [id,leaf] of this._doorSwings)if(leaf.amount===leaf.target)this._doorSwings.delete(id);
     const kind=mapKind(this.map),cabinets=kind==='bus'||kind==='toilet'?this.toiletCabinets:kind==='dorm'?this.dormCabinets:null;
     if(cabinets)for(const seat of this.seats){if(kind==='bus'&&seat.surface!=='toilet')continue;const target=actors.some(a=>a.seated&&!a._officeChair&&a.seatId===seat.id&&a._drawerOpen&&!a.caught)?1:0;cabinets[seat.id]=move(cabinets[seat.id]||0,target,ROOM_INTERACTION_TUNING.cabinetRate);}
     updateSpecialFurnitureCollisions(this.layout,this._storageState());
@@ -391,23 +396,23 @@ export class ClassroomRound{
   }
   _canUseDoor(p,id,closed){
     if(!this._inputAllowed()||this._restrained(p)||p._shadow||p.seated||p.mapActivity)return false;
-    const swing=this._doorSwings.get(id)?.amount;
-    if(!Number.isInteger(id))return canOpenSchoolDoor(this.stage,this.layout,id,closed)&&reachesSchoolDoor(p,this.layout,id,swing);
-    if(this.map!=='dorm'||!['seating','class'].includes(this.stage)||closed!==!!this._dormDoorTargets[id])return false;
+    if(this.stage!=='class'||this._doorSwings.has(id))return false;
+    if(!Number.isInteger(id))return canOpenSchoolDoor(this.stage,this.layout,id,closed)&&reachesSchoolDoor(p,this.layout,id);
+    if(this.map!=='dorm'||closed!==!!this._dormDoorTargets[id])return false;
     const amount=this.dormDoors[id];
-    if(!reachesDormDoor(p,id,amount,swing))return false;
+    if(!reachesDormDoor(p,id,amount))return false;
     const {handle}=dormDoorPose(id,amount);
     const eye={x:p.x,z:p.z,y:actorFloorHeight(p,this.map)+actorEyeHeight(p,this.map)};
     return !enclosureVolumes(this.map,this.layout).some(b=>!String(b.id||'').startsWith('dorm-room-door-'+id+'-')&&segmentBox(eye,handle,b)!==null);
   }
   _approachRouteDoor(actor,route){
-    if(!route?.length||actor===this.player||actor.networkHuman||this.stage==='dismissal'||this.map==='bus')return;
+    if(!route?.length||actor===this.player||actor.networkHuman||this.stage!=='class'||this.map==='bus')return;
     // A grid waypoint can be closer to a shut leaf than the actor radius.
     // Look through it for a real crossing, never open for hall traffic.
     const dorm=this.map==='dorm';
     for(const door of dorm?DORM_ROOMS:DOORS){
       const {id}=door;
-      if(dorm?this._dormDoorTargets[id]:!this.layout[id+'DoorClosed'])continue;
+      if(this._doorSwings.has(id)||(dorm?this._dormDoorTargets[id]:!this.layout[id+'DoorClosed']))continue;
       const x=dorm?door.x-Math.sin(door.yaw)*.1:7.30,z=dorm?door.z:door.center;
       if(Math.hypot(actor.x-x,actor.z-z)>1.45)continue;
       let from=actor,remaining=1.45,crossing=false;
@@ -583,56 +588,35 @@ export class ClassroomRound{
       this._finishDoorUse(id,closed);
     }
   }
-  // Keep the latched door separate from the moving leaf. Participants
-  // share the angle, but each one still has to finish their own hold.
-  _advanceDoorSwings(dt){
-    const swings=this._doorSwings,walkers=this._doorApproaches;
-    const bell=this.map==='dorm'&&this.stage==='seating'&&this._preparationLeft<.6;
-    if(!swings.size&&!this.doorUses.size&&!walkers.size&&!this.flights.size&&!bell)return;
-    for(const leaf of swings.values())leaf.request=0;
-    const drive=(id,close,progress)=>{
-      let leaf=swings.get(id);
-      if(!leaf)swings.set(id,leaf={close,progress:0,request:0});
-      leaf.request=Math.max(leaf.request,Math.min(1,progress));
-    };
-    for(const use of this.doorUses.values())drive(use.id,use.closed,use.elapsed/DOOR_HOLD_SECONDS);
-    for(const d of this.flights.values())if(d.task?.close!=null)drive(d.task.id,d.task.close,d.progress);
-    for(const [actor,wait] of walkers){
-      if(this._sessionElapsed-wait.last>STEP*1.5){walkers.delete(actor);continue;}
-      drive(wait.id,false,(wait.last-wait.since)/DOOR_HOLD_SECONDS);
-    }
-    // Start the bell swing just before zero so the four latches still
-    // engage together on the first class tick, even after a manual hold.
-    if(bell)for(const {id} of DORM_ROOMS)if(this.dormDoors[id]===1)drive(id,true,1-this._preparationLeft/.6);
-    for(const [id,leaf] of swings){
-      // If a leader lets go, rewind to the next hold (or back to rest)
-      // from this exact angle. Latching is handled only by _finishDoorUse.
-      leaf.progress=Math.max(leaf.request,leaf.progress-dt/.52);
-      if(leaf.progress<=EPS){swings.delete(id);continue;}
-      const t=leaf.progress,travel=t*t*(3-2*t);
-      leaf.amount=leaf.close?1-travel:travel;
-      if(bell&&!leaf.close){
-        const left=this._preparationLeft/.6;
-        leaf.amount=Math.min(leaf.amount,left*left*(3-2*left));
-      }
-    }
-  }
   _doorSwingSnapshot(){
-    const poses={};
-    for(const [id,leaf] of this._doorSwings)poses[id]=clean(leaf.amount);
-    return poses;
+    // The automatic bell still shuts the four dorm entrances together at zero.
+    // Manual holds are private until they commit, including drone/AI holds.
+    const bell=this.map==='dorm'&&this.stage==='seating'&&this._preparationLeft<.6;
+    if(!bell&&!this._doorSwings.size)return {};
+    const doorSwing={};
+    if(bell){
+      const t=this._preparationLeft/.6;
+      for(const {id} of DORM_ROOMS)doorSwing[id]=clean(t*t*(3-2*t));
+    }
+    for(const [id,leaf] of this._doorSwings)doorSwing[id]=clean(leaf.amount);
+    return {doorSwing};
   }
   _finishDoorUse(id,closed){
-    // Latch the new collision only when the hinge reaches its stop.
-    this._doorSwings.delete(id);
+    if(this.stage!=='class'||this._doorSwings.has(id))return;
+    // Consume all outstanding requests for this leaf atomically. Releasing
+    // a key after this point cannot reverse the turn or cancel the sound.
     for(const d of this.flights.values())if(d.task?.close!=null&&d.task.id===id){d.task=null;d.progress=0;}
     for(const [actor,wait] of this._doorApproaches)if(wait.id===id)this._doorApproaches.delete(actor);
     for(const [p,pending] of this.doorUses)if(pending.id===id)this.doorUses.delete(p);
     if(Number.isInteger(id)){
       this._dormDoorTargets[id]=!closed;
-      this.dormDoors[id]=closed?0:1;
-      updateSpecialFurnitureCollisions(this.layout,this._storageState());
-    }else updateLayoutDoors(this.layout,{[id+'DoorClosed']:closed});
+      this._doorSwings.set(id,{amount:this.dormDoors[id],target:closed?0:1,swingTime:0});
+    }else{
+      queueLayoutDoors(this.layout,{[id+'DoorClosed']:closed});
+      const leaf=this.layout.doorMotion[id];
+      leaf.swingTime=0;
+      this._doorSwings.set(id,leaf);
+    }
     this._events.push({type:'rear-door',doorId:id,closed});
   }
   _recordSpawn(actor=this.player,previous=null){rememberSpawn(this,actor,previous);}
@@ -790,7 +774,7 @@ export class ClassroomRound{
     this._events.push({type:'stage-changed',stage:this.stage},{type:'class-started',duration:this.duration,autoSeatedPlayer});
   }
   _advancePreparation(dt){
-    this._sessionElapsed+=dt;this._stageElapsed+=dt;this._advanceDoorUse(dt);
+    this._sessionElapsed+=dt;this._stageElapsed+=dt;
     if(!this.player.seated&&!this.player.mapActivity&&!this._restrained()){const speed=groundMoveSpeed(this.player,this.map,this.radio),pos=this._moveInRoom(this.player,this._movement.x*speed*dt*movementScale(this.player,this._movement),this._movement.z*speed*dt*movementScale(this.player,this._movement));this.player.x=pos.x;this.player.z=pos.z;}
     if(this.player.id===-1)Object.assign(this.teacher,{...(this.map==='bus'?{busDeck:this.player.busDeck||0}:{}),x:this.player.x,z:this.player.z,yaw:this.player.yaw});
     this._advanceBreakChalk(dt);
@@ -1349,7 +1333,7 @@ export class ClassroomRound{
       const tick=Math.min(STEP,this.stage==='class'?this.duration-this.elapsed:Infinity);if(this._accumulator+EPS<tick)break;
       this._accumulator=Math.max(0,this._accumulator-tick);advanceLayoutDoors(this.layout,tick,[...this.students,this.player,this.teacher]);syncDrawerCollisions(this.layout,this.map,[...this.students,this.player]);this._advanceFurniture(tick);advanceMapActivities(this,tick);this._advanceFixtures(tick);if(this.status!=='playing')break;if(this.stage==='class')this._advance(tick);else this._advancePreparation(tick);
       this._advanceJumps(tick);
-      this._advanceDoorSwings(tick);
+      for(const [actor,wait] of this._doorApproaches)if(this._sessionElapsed-wait.last>STEP*1.5)this._doorApproaches.delete(actor);
     }
     if(this.status!=='playing')this._accumulator=0;return this.snapshot();
   }
@@ -1360,7 +1344,7 @@ export class ClassroomRound{
     const actionProgress=p._computerActive?p._computerProgress:selectedSlot?.heldBy!==undefined&&selectedSlot.heldBy!==p.id?0:selectedSlot?.progress||0;
     for(const s of this.students)if(s._gesture)this._checkGesture(s);
     const capture=s=>({...supplyStatus(this,s),...(s.relocation?{relocation:s.relocation}:{}),...(s._gesture?{gesture:{...s._gesture}}:{}),...(this._workshop?{_energySpeed:s._energySpeed||1,_boostJump:s._haste>this.elapsed,_vault:!!s._vault,hiddenInShadow:!!s._shadow,still:s._stillUntil>this.elapsed+EPS}:{}),...(s.tierPlan?{tierPlan:s.tierPlan}:{}),...(this.cleanup?{broomHook:s.broomHook??null,broomPose:cleaningHands(this,s)}:{}),...(this.map==='exam'?{examWritten:s._examAnswers||0}:{}),...(s.character?{character:s.character}:{}),...(s.jumpSpeed!=null?{jumpHeight:clean(s.jumpHeight),jumpSpeed:clean(s.jumpSpeed)}:{}),...(this.map==='bus'?{busDeck:s.busDeck||0}:{}),...((this.map==='exam'&&s._examMode==='card')?{readingAnswer:true}:{}),heldDish:s._drawnSlot!=null?s._slots[s._drawnSlot]?.dish:null,sprinting:Boolean(s.id===-1&&s.sprinting&&!s.seated&&!this._restrained(s)),mapActivity:activitySnapshot(s),onBed:this._onBed(s),lying:this._onBed(s)&&Boolean(s.lying),sleeping:false,bedId:this._onBed(s)?s.bedId??s.seatId:null,supportHeight:actorFloorHeight(s,this.map,this.teacher),eyeHeight:actorEyeHeight(s,this.map),...this._visionSnapshot(s.id===-1?t:s),penTaken:Boolean(s._penTaken||s._examMode==='paper'),penSeatId:s._penSeatId??null,penWriting:this._penWriting(s)||s._examMode==='paper'&&s._examUse!=null,penTwirling:this._penTwirling(s),eating:Boolean(s._eating&&s.holding),itemThrowAge:valid(s._lastItemThrowAt)?clean(Math.max(0,this.elapsed-s._lastItemThrowAt)):999,captivity:s.captivity||'free',postId:s.postId??null,stunLeft:clean(Math.max(0,(s._chalkUntil||0)-this.elapsed)),struggleAge:this.elapsed-(s._struggleAt??-100),bubble:this._bubbleSnapshot(s)});
-    return {role:'student',...supplySnapshot(this,p),...radarSnapshot(this),...(this._workshop?{workshop:this._workshop.snapshot(p)}:{}),surveillance:surveillanceSnapshot(this),...(this.cleanup?{cleanup:cleanupSnapshot(this)}:{}),radioCorner:this.radioCorner,fixtureUse:this.fixtureUses.has(p)?{id:this.fixtureUses.get(p).id,progress:this.fixtureUses.get(p).elapsed/Math.max(.001,fixtureDuration(this.fixtureUses.get(p).id,this.tuning))}:null,groundItems:Array.from(this.groundItems.values(),i=>({id:i.id,...(i.looseServing?{looseServing:true}:{}),...(i.tossed?{tossed:true,tossPhase:clean(Math.min(1,i.age/(i.tossDuration||.76)))}:{}),...(this.map==='bus'?{busDeck:i.busDeck??0}:{}),...(i.litterSite?{litter:true}:{}),action:i.action,dish:i.dish,...(i.action==='examKey'?{question:i.question}:{}),x:i.x,y:i.y,z:i.z,yaw:i.yaw,spinX:i.spinX,spinZ:i.spinZ,...(i.rotation?{rotation:[...i.rotation]}:{}),settled:i.settled,...(i.penSeatId!=null?{penSeatId:i.penSeatId}:{})})),...(this.map==='playground'?{fieldMarchAt:this.fieldMarchAt,coolerOpen:this.coolerLids[0],coolerLids:[...this.coolerLids],coolerSlots:this.coolerSlots.map(v=>v.action)}:{}),...(this.radio?{radio:{...this.radio}}:{}),...(this.radioAtFinish?{radioAtFinish:{...this.radioAtFinish}}:{}),continued:!!this._dismissal?.acknowledged,...(this._dismissal?{actorsFrozenAt:this._finishSceneTime}:{}),...(this.map==='bus'?{busDeparted:!!this.layout.busDeparted,busDepartureAt:this.busDepartureAt,busBrakeAt:this.busBrakeAt,busDistance:clean(coachDistanceAt(this._sessionElapsed,this.busDepartureAt,this.busBrakeAt)),busRouteSeed:this.seed}:{}),...(this.map==='hotpot'?{hotpots:this.hotpots.map(p=>({id:p.id,pieces:p.pieces.map(v=>({...v}))}))}:{}),...(this.map==='cafeteria'?{mealsTaken:{...this.mealsTaken}}:{}),...(this.map==='exam'&&p.id>=0?{exam:examSnapshot(p,this.elapsed)}:{}),...(mapKind(this.map)==='playground'?{vendingStock:{...this.vendingStock}}:{}),toiletClogs:{...this.toiletClogs},...(['toilet','pool','bus'].includes(this.map)?{toiletFlushes:{...this.toiletFlushes}}:{}),toiletDoors:{...this.toiletDoors},toiletCabinets:{...this.toiletCabinets},dormCabinets:{...this.dormCabinets},dormDoors:{...this.dormDoors},...(this.map==='dorm'?{dormLights:this.dormLights}:{}),seats:this.seats.map(s=>({...s})),layoutPattern:this.seats[0]?.pattern,officeDrawers:OFFICE_DESKS.map(d=>({id:d.id,open:[...this.students,this.player].some(a=>a._officeDeskId===d.id&&a._drawerOpen&&a.seated)})),officeDeskOpen:this.students.some(s=>s._usingOfficeStock&&s._drawerOpen)||Boolean(this.player._usingOfficeStock&&this.player._drawerOpen),officeLocked:this.layout.officeLocked,officeDoorClosed:this.layout.officeDoorClosed,frontDoorClosed:this.layout.frontDoorClosed,rearDoorClosed:this.layout.rearDoorClosed,doorMotion:layoutDoorSnapshot(this.layout),...(this._doorSwings.size?{doorSwing:this._doorSwingSnapshot()}:{}),map:this.map,status:this.status,paused:this.paused,seed:this.seed,stage:this.stage,stageElapsed:clean(this._stageElapsed),sceneElapsed:clean(this._sessionElapsed),stageTimeLeft:clean(this._preparationLeft),startBell:{...startBellPosition(this.map)},startBellAvailable:this.canStartBell(),elapsed:clean(this.elapsed),timeLeft:Number.isFinite(this.duration)?clean(Math.max(0,this.duration-this.elapsed)):0,timed:Number.isFinite(this.duration),score:this.score,target:this.target,strikes:this.strikes,resultReason:this.resultReason,
+    return {role:'student',...supplySnapshot(this,p),...radarSnapshot(this),...(this._workshop?{workshop:this._workshop.snapshot(p)}:{}),surveillance:surveillanceSnapshot(this),...(this.cleanup?{cleanup:cleanupSnapshot(this)}:{}),radioCorner:this.radioCorner,fixtureUse:this.fixtureUses.has(p)?{id:this.fixtureUses.get(p).id,progress:this.fixtureUses.get(p).elapsed/Math.max(.001,fixtureDuration(this.fixtureUses.get(p).id,this.tuning))}:null,groundItems:Array.from(this.groundItems.values(),i=>({id:i.id,...(i.looseServing?{looseServing:true}:{}),...(i.tossed?{tossed:true,tossPhase:clean(Math.min(1,i.age/(i.tossDuration||.76)))}:{}),...(this.map==='bus'?{busDeck:i.busDeck??0}:{}),...(i.litterSite?{litter:true}:{}),action:i.action,dish:i.dish,...(i.action==='examKey'?{question:i.question}:{}),x:i.x,y:i.y,z:i.z,yaw:i.yaw,spinX:i.spinX,spinZ:i.spinZ,...(i.rotation?{rotation:[...i.rotation]}:{}),settled:i.settled,...(i.penSeatId!=null?{penSeatId:i.penSeatId}:{})})),...(this.map==='playground'?{fieldMarchAt:this.fieldMarchAt,coolerOpen:this.coolerLids[0],coolerLids:[...this.coolerLids],coolerSlots:this.coolerSlots.map(v=>v.action)}:{}),...(this.radio?{radio:{...this.radio}}:{}),...(this.radioAtFinish?{radioAtFinish:{...this.radioAtFinish}}:{}),continued:!!this._dismissal?.acknowledged,...(this._dismissal?{actorsFrozenAt:this._finishSceneTime}:{}),...(this.map==='bus'?{busDeparted:!!this.layout.busDeparted,busDepartureAt:this.busDepartureAt,busBrakeAt:this.busBrakeAt,busDistance:clean(coachDistanceAt(this._sessionElapsed,this.busDepartureAt,this.busBrakeAt)),busRouteSeed:this.seed}:{}),...(this.map==='hotpot'?{hotpots:this.hotpots.map(p=>({id:p.id,pieces:p.pieces.map(v=>({...v}))}))}:{}),...(this.map==='cafeteria'?{mealsTaken:{...this.mealsTaken}}:{}),...(this.map==='exam'&&p.id>=0?{exam:examSnapshot(p,this.elapsed)}:{}),...(mapKind(this.map)==='playground'?{vendingStock:{...this.vendingStock}}:{}),toiletClogs:{...this.toiletClogs},...(['toilet','pool','bus'].includes(this.map)?{toiletFlushes:{...this.toiletFlushes}}:{}),toiletDoors:{...this.toiletDoors},toiletCabinets:{...this.toiletCabinets},dormCabinets:{...this.dormCabinets},dormDoors:{...this.dormDoors},...(this.map==='dorm'?{dormLights:this.dormLights}:{}),seats:this.seats.map(s=>({...s})),layoutPattern:this.seats[0]?.pattern,officeDrawers:OFFICE_DESKS.map(d=>({id:d.id,open:[...this.students,this.player].some(a=>a._officeDeskId===d.id&&a._drawerOpen&&a.seated)})),officeDeskOpen:this.students.some(s=>s._usingOfficeStock&&s._drawerOpen)||Boolean(this.player._usingOfficeStock&&this.player._drawerOpen),officeLocked:this.layout.officeLocked,officeDoorClosed:this.layout.officeDoorClosed,frontDoorClosed:this.layout.frontDoorClosed,rearDoorClosed:this.layout.rearDoorClosed,doorMotion:layoutDoorSnapshot(this.layout),...this._doorSwingSnapshot(),map:this.map,status:this.status,paused:this.paused,seed:this.seed,stage:this.stage,stageElapsed:clean(this._stageElapsed),sceneElapsed:clean(this._sessionElapsed),stageTimeLeft:clean(this._preparationLeft),startBell:{...startBellPosition(this.map)},startBellAvailable:this.canStartBell(),elapsed:clean(this.elapsed),timeLeft:Number.isFinite(this.duration)?clean(Math.max(0,this.duration-this.elapsed)):0,timed:Number.isFinite(this.duration),score:this.score,target:this.target,strikes:this.strikes,resultReason:this.resultReason,
       interaction:this._doorInteraction(p),leaderboard:this.students.filter(s=>this._team.has(s.id)).map(s=>({id:s.id,name:s.name,points:s._earnedPoints||0,caught:this._finalCaught?this._finalCaught.has(s.id):Boolean(s.caught),isSelf:s===p})).sort((a,b)=>b.points-a.points||a.id-b.id),suspicion:clean(m?.evidence||0),holding:this.holding,selected:this.selected,actionProgress:clean(actionProgress),completed:{...this.completed},drawer:this._drawerSnapshot(p),caughtCount:this._finalCaught?.size??this.students.filter(s=>this._team.has(s.id)&&s.caught).length,teamSize:this._team.size,settings:{...(this.workshop?{workshop:this.workshop}:{}),duration:this._defaultDuration,target:this.target,chalkStamina:this.chalkStamina,...(this.customTuning?{tuning:this.customTuning}:{})},computerGamingCount:this.students.filter(s=>s._computerActive&&COMPUTER_GAMES.includes(s._computerApp)&&!this._restrained(s)&&withinComputerReach(s,this.seats[s._computerSeatId??s.seatId])).length,
       posts:this.posts.map(post=>({...post,studentId:this.students.find(s=>s.captivity==='bound'&&s.postId===post.id)?.id??null})),rescue:{id:this._rescueId,progress:this._rescueProgress},rescueAim:this.rescueTarget()?.id??null,
       books:this.books.map(b=>({...b,amount:clean(b.amount)})),

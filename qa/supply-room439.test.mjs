@@ -151,7 +151,7 @@ test('drone rescue needs a continuous nearby hold, cancels on range loss, and op
  const front=DOORS.find(a=>a.id==='front');updateLayoutDoors(r.layout,{frontDoorClosed:true});
  Object.assign(d,{x:6.38,y:1.22,z:front.minZ+.23,yaw:Math.PI/2});
  assert.equal(flightSnapshot(r,p).flight.target?.type,'door');assert.ok(r.controlSupply('use'));
- advanceDrones(r,2.99);assert.equal(r.layout.doorMotion.front.target,0);
+ advanceDrones(r,1.99);assert.equal(r.layout.doorMotion.front.target,0);
  advanceDrones(r,.01);
  assert.equal(r.layout.doorMotion.front.target,1);
  assert.ok(r.controlSupply('exit'));assert.equal(r.controlSupply('use'),false);
@@ -205,15 +205,18 @@ test('drone E opens and Q closes the front leaf after a full hold on the correct
  updateLayoutDoors(r.layout,{frontDoorClosed:true});
  Object.assign(d,{x:6.35,y:1.22,z:door.minZ+.23,yaw:Math.PI/2});
  assert.equal(r.snapshot().flight.target.label,'开门');assert.ok(r.controlSupply('use'));
- advanceDrones(r,2);assert.equal(r.controlSupply('use'),false);
+ advanceDrones(r,1.95);assert.equal(r.controlSupply('use'),false);
  assert.ok(r.controlSupply('cancel'));advanceDrones(r,2);
  assert.equal(r.layout.doorMotion.front.amount,0);
- assert.ok(r.controlSupply('use'));advanceDrones(r,3);
+ assert.ok(r.controlSupply('use'));advanceDrones(r,2);
+ assert.equal(r.layout.doorMotion.front.amount,0);
+ assert.equal(r.layout.doorMotion.front.target,1);
+ r.step(.5);
  assert.equal(r.layout.doorMotion.front.amount,1);
  assert.equal(r.snapshot().flight.target,null);
  Object.assign(d,{x:7.30+door.maxZ-door.minZ-.23,z:door.maxZ-.67,yaw:0});
  assert.equal(r.snapshot().flight.target.label,'关门');assert.equal(r.controlSupply('use'),false);
- assert.ok(r.controlSupply('close'));advanceDrones(r,2.99);assert.equal(r.layout.doorMotion.front.target,1);
+ assert.ok(r.controlSupply('close'));advanceDrones(r,1.99);assert.equal(r.layout.doorMotion.front.target,1);
  advanceDrones(r,.01);
  assert.equal(r.layout.doorMotion.front.target,0);
 });
@@ -236,7 +239,7 @@ test('a drone operates real dorm and toilet leaves and the two outdoor radio swi
    assert.equal(aim?.type,type,map);assert.equal(aim?.id,id,map);
    assert.ok(r.controlSupply(aim.close?'close':'use'),map);
    if(type==='dorm'){
-     advanceDrones(r,2.9);assert.equal(targets[id],before);
+     advanceDrones(r,1.9);assert.equal(targets[id],before);
      advanceDrones(r,.1);
    }
    if(type==='radio'){

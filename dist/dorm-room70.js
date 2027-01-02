@@ -679,7 +679,8 @@ export function createDormRoom({hallPrint=null,schoolPrint=null,parent,box,round
   const interior=new T.Group();interior.name='dorm-interior-'+room.id;interior.position.set(room.x,0,room.z);interior.rotation.y=room.yaw;fixed.add(interior);
   const floor=render(floorGeo,floorMat,[0,.009,d/2],interior,[-Math.PI/2,0,0]);floor.name='dorm-terrazzo-floor-'+room.id;floor.castShadow=false;
   // Fill the thickness of the portal with the same floor material.
-  box(floorMat,[0,-.015,-.1],[1.6,.04,.2],null,interior);
+  // The door inlay lies on the shared slab. Its walkable top stays at 5 mm.
+  box(floorMat,[0,.0025,-.1],[1.6,.005,.2],null,interior).name='dorm-threshold-cap';
   for(const x of[-3.085,3.085])box(trim,[x,.09,d/2],[.03,.18,d],null,interior);
   box(trim,[0,.09,d-.015],[w-.06,.18,.03],null,interior);
   for(const side of [-1,1])box(trim,[side*(w/2-.03+.856)/2,.09,.015],[w/2-.03-.856,.18,.03],null,interior);
@@ -885,7 +886,7 @@ export function createDormRoom({hallPrint=null,schoolPrint=null,parent,box,round
   panel.name='dorm-cabinet-door-'+bed.id;
   panel.userData={animated:true,bedId:bed.id,seatId:bed.id,cabinetId:bed.id,interaction:'cabinet'};
   // Keep the pull at a fixed offset above the moving lower edge.
-  for(const x of[-.088,.088])box(bracket,[x,c.height*.44,.027],[.019,.024,.027],null,door);
+  for(const x of[-.088,.088])box(bracket,[x,c.height*.44,.0215],[.019,.024,.015],null,door);
   rounded(bracket,[0,c.height*.44,.041],[.213,.030,.024],.008,null,door);
   door.traverse(o=>{o.userData.animated=true;});
   const foodAnchor=new T.Group();foodAnchor.name='dorm-food-anchor-'+bed.id;foodAnchor.position.set(bed.cabinetX,bed.foodY,bed.cabinetZ);foodAnchor.rotation.y=bed.cabinetYaw;group.add(foodAnchor);

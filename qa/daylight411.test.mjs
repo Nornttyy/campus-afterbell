@@ -53,7 +53,7 @@ test('the classroom courtyard restores shared materials on exit, including clean
  }
 });
 
-test('maple grain follows the board origin when instanced, independent of draw order and view',t=>{
+test('shared maple grain follows each board origin across floors, independent of draw order and view',t=>{
  const {campus,dispose}=campusScene();
  t.after(dispose);
  const maple=new T.MeshStandardMaterial({map:new T.Texture()});
@@ -66,7 +66,8 @@ test('maple grain follows the board origin when instanced, independent of draw o
  assert.match(cut,/instanceMatrix\s*\*\s*origin/);
  assert.match(cut,/modelMatrix\s*\*\s*origin/);
  assert.doesNotMatch(cut,/gl_InstanceID|viewMatrix|cameraPosition/);
- assert.match(program.fragmentShader,/dayRoom\s*\?\s*veneerOffset\s*:\s*vec2\(0\.\)/);
+ assert.match(program.fragmentShader,/vec2 cut\s*=\s*veneerOffset\s*;/);
+ assert.doesNotMatch(program.fragmentShader,/dayRoom\s*\?\s*veneerOffset/);
  assert.equal(program.uniforms.schoolMaple.value,true);
  enter(campus,'classroom');
  assert.equal(program.uniforms.classroomDay.value,true);

@@ -23,10 +23,13 @@ test('teacher and student can close and reopen each dorm door in the same sessio
    const handle=dormDoorPose(id,close?1:0).handle;
    p.yaw=Math.atan2(handle.x-p.x,handle.z-p.z);
    assert.ok(r.command(member,'setDoorUse',[true,close,id]),member.role+' '+id);
-   r.tick(2.9);
+   r.tick(1.9);
    assert.equal(r.snapshot(member).interaction.kind,'dorm-door');
    assert.equal(r.snapshot(member).dormDoors[id],close?1:0);
    r.tick(.1);
+   assert.equal(r.snapshot(member).dormDoors[id],close?1:0);
+   assert.equal(r.snapshot(member).interaction.kind,null);
+   r.tick(.5);
    const state=r.snapshot(host).dormDoors;
    assert.deepEqual(r.snapshot(guest).dormDoors,state);
    assert.deepEqual(state,{...shut,[id]:close?0:1});
