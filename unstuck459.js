@@ -1,4 +1,4 @@
-import {blocked,floorHeight,moveInRoom} from './classroom-layout.js?v=campus-334&rev=464';
+import {blocked,floorHeight,moveInRoom} from './classroom-layout.js?v=campus-334&rev=465';
 import {onBus,onBusStair,boardingLanding} from './bus-layout86.js?v=campus-299&rev=464';
 
 // Only the simulation records a spawn. A client requests a return without

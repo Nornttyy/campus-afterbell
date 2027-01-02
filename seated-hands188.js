@@ -1,4 +1,4 @@
-import {BOOK_PAPER_FACE,BOOK_COVER_FACE,TEXTBOOK} from './study-book58.js?v=campus-281&rev=412';
+import {BOOK_PAPER_FACE,BOOK_COVER_FACE,TEXTBOOK} from './study-book58.js?v=campus-281&rev=465';
 import {SCHOOL_PEN} from './pen-motion.js?v=campus-117&rev=191';
 import {SEATED_CATCH_ANGLE} from './study-motion64.js?v=campus-280&rev=280';
 import {createSkinContact} from './skin-contact68.js';

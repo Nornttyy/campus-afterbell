@@ -1,10 +1,10 @@
 import {MAX_ROOM_PLAYERS,LARGE_MAP_SCALE,SMALL_FIELD_SCALE} from './room-size464.js?v=campus-464&rev=464';
-import {freeToJump,JUMP_SPEED,jumpBounds,stepJump} from './actor-jump90.js?v=campus-334&rev=464';
-import {createLayoutContext,updateLayoutDoors,updateSpecialFurnitureCollisions,moveInRoom} from './classroom-layout.js?v=campus-334&rev=464';
+import {freeToJump,JUMP_SPEED,jumpBounds,stepJump} from './actor-jump90.js?v=campus-334&rev=465';
+import {createLayoutContext,updateLayoutDoors,updateSpecialFurnitureCollisions,moveInRoom} from './classroom-layout.js?v=campus-334&rev=465';
 import {groundMoveSpeed,movementScale} from './movement55.js?v=campus-299&rev=464';
-import {moveElevatorPassenger} from './elevator-session.js?v=campus-334&rev=464';
+import {moveElevatorPassenger} from './elevator-session.js?v=campus-334&rev=465';
 import {applyNetworkDelta} from './network-state65.js?v=campus-83';
-import {playableCampusMap} from './campus-destinations.js?v=campus-334&rev=464';
+import {playableCampusMap} from './campus-destinations.js?v=campus-334&rev=465';
 // Server-authoritative room adapter. No client command can assign scores,
 // positions, inventory, another player's identity or the room's teacher.
 const NO_ROOM_SERVICE='这个地址没有多人房间服务，请先玩单人模式，或填写已部署的联机服务器地址。';

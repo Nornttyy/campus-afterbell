@@ -1,22 +1,22 @@
 import {MAX_ROOM_PLAYERS,scaleForPlayers} from './room-size464.js?v=campus-464&rev=464';
 import {dormSwitch} from './dorm-switch439.js?v=campus-439&rev=461';
-import {clearEquipment,cancelPotions} from './supply-effects439.js?v=campus-439&rev=464';
+import {clearEquipment,cancelPotions} from './supply-effects439.js?v=campus-439&rev=465';
 import {validSupplyArgs} from './supply-list439.js?v=campus-439&rev=454';
 import {validGestureArgs} from './gesture-rules436.js?v=campus-436&rev=461';
-import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-337&rev=464';
-import {cleanupKey} from './cleanup215.js?v=campus-337&rev=464';
+import {resolveTeacherAppearance} from './teacher-roster304.js?v=campus-337&rev=465';
+import {cleanupKey,clearCleanupAisles} from './cleanup215.js?v=campus-337&rev=465';
 import {nextStudentAppearance} from './class-dismissal92.js?v=campus-102';
 import {MEAL_COUNT,QUESTION_COUNT,validCardSlot} from './upper-floors85.js?v=campus-296&rev=454';
-import {validComputerPlayback} from './computer-rules55.js?v=campus-287&rev=390';
+import {validComputerPlayback} from './computer-rules55.js?v=campus-287&rev=465';
 import {DEFAULT_ROUND_SETTINGS,validRoundSettings} from './round-settings55.js?v=campus-271&rev=464';
 import {movementScale,groundMoveSpeed} from './movement55.js?v=campus-299&rev=464';
 const randomToken=()=>Array.from(globalThis.crypto.getRandomValues(new Uint8Array(24)),n=>n.toString(16).padStart(2,'0')).join('');
 const newMemberId=()=>globalThis.crypto.randomUUID?.()??randomToken();
-import {ClassroomRound,CLASSROOM_ACTIONS,AI_WALK_SPEEDS} from './classroom-rules.js?v=campus-337&rev=464';
-import {TeacherRound} from './teacher-rules.js?v=campus-337&rev=464';
-import * as Layout from './classroom-layout.js?v=campus-334&rev=464';
-import {playableCampusMap} from './campus-destinations.js?v=campus-334&rev=464';
-import {transferLiftPose,createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-334&rev=464';
+import {ClassroomRound,CLASSROOM_ACTIONS,AI_WALK_SPEEDS} from './classroom-rules.js?v=campus-337&rev=465';
+import {TeacherRound} from './teacher-rules.js?v=campus-337&rev=465';
+import * as Layout from './classroom-layout.js?v=campus-334&rev=465';
+import {playableCampusMap} from './campus-destinations.js?v=campus-334&rev=465';
+import {transferLiftPose,createElevator,elevatorSnapshot,departureError,departElevator,liftLeafClosed,advanceElevator,moveElevatorPassenger} from './elevator-session.js?v=campus-334&rev=465';
 const finite=n=>typeof n==='number'&&Number.isFinite(n);
 const variants=new Set(['boy','girl','glasses','ponytail']);
 const cleanName=value=>String(value||'同学').replace(/[\u0000-\u001f<>]/g,'').slice(0,16)||'同学';
@@ -37,7 +37,7 @@ class SharedRound extends TeacherRound{
   const posts=Layout.roundPosts(this.map,humans,reserved);
   if(mapScale===1&&posts.length===this.posts.length)return;
   const prior=this.layout;
-  if(Layout.mapKind(this.map)==='classroom'&&mapScale>1){
+  if(Layout.isStudyRoom(this.map)&&mapScale>1){
    const seats=Layout.createSeatLayout(this.seed,null,this.map,mapScale);
    if(seats.length!==this.seats.length){
     for(const pupil of this.students)pupil.homeSeatId=Math.floor(pupil.id*seats.length/this.students.length);
@@ -52,10 +52,12 @@ class SharedRound extends TeacherRound{
    frontDoorClosed:prior.frontDoorClosed,rearDoorClosed:prior.rearDoorClosed,
    elevatorClosed:prior.elevatorClosed,doorMotion:Layout.layoutDoorSnapshot(prior)
   });
+  if(this.cleanup&&mapScale>1)clearCleanupAisles(this);
   this._dormNavigation=null;
   // Keep jump, vault and eye height queries on the same platform as the view.
   for(const actor of [this.teacher,this.player,...this.students]){
    actor.mapScale=mapScale;
+   if(this.layout.tierPlan)actor.tierPlan=this.layout.tierPlan;
    if(!actor.networkHuman)continue;
    if(actor.seated&&actor.seatId>=0&&this.seats!==prior.seats){
     const seat=this.seats[actor.seatId];

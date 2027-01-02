@@ -1,6 +1,6 @@
 import {createDeskSkinSupport,deskRestSurface} from './desk-rest189.js?v=campus-281&rev=281';
 import * as T from './vendor/three.module.js';
-import {TEXTBOOK,writingPageY} from './study-book58.js?v=campus-281&rev=412';
+import {TEXTBOOK,writingPageY} from './study-book58.js?v=campus-281&rev=465';
 import {STUDENT_PROPORTIONS} from './student-proportions73.js?v=campus-83';
 import {STANDING_SLEEVE_ANGLE} from './walking-arm-pose.js?v=campus-300&rev=443';
 const V=()=>new T.Vector3(),Q=()=>new T.Quaternion();

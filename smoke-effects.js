@@ -2,8 +2,8 @@ import {sampleSelector} from './render-budget67.js?v=campus-83&rev=458';
 import * as T from './vendor/three.module.js';
 import {createStudentRimPass} from './student-rim458.js?v=campus-458&rev=458';
 import {ALCOVE_ALPHA} from './daylight-picture415.js?v=campus-415&rev=463';
-import {SHADED_FACE_ALPHA} from './surface-contact281.js?v=campus-294&rev=424';
-import {OFFICE,clearWallSegment} from './classroom-layout.js?v=campus-334&rev=464';
+import {SHADED_FACE_ALPHA} from './surface-contact281.js?v=campus-294&rev=465';
+import {OFFICE,clearWallSegment} from './classroom-layout.js?v=campus-334&rev=465';
 import {DORM_ROOMS,DORM_ROOM_RECTS} from './dorm-layout70.js?v=campus-299&rev=461';
 
 function inside(p,area){

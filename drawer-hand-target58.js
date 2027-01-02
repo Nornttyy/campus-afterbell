@@ -1,5 +1,5 @@
 import {coachStorageFor,coachItemOffset,coachPanelPose} from './bus-layout86.js?v=campus-299&rev=464';
-import {mapKind,OFFICE_DESKS,deskReach} from './classroom-layout.js?v=campus-334&rev=464';
+import {mapKind,OFFICE_DESKS,deskReach} from './classroom-layout.js?v=campus-334&rev=465';
 export const DESK_DRAWER_TRAVEL=.40;
 export const LAB_DRAWER_TRAVEL=.36;
 // Maintain the same open-tray reach when the chair slides under the desk.
@@ -33,8 +33,10 @@ export function drawerHandTarget({player,drawer,seats,map,amount=0,geometry=null
  const scale=desk?.drawerScale??1;
  const localZ=coach?coachItemOffset(a)-coach.inset:office?-.08-.52*a:-.08*scale+(computer?-LAB_DRAWER_TRAVEL*a:deskDrawerInset(desk)-DESK_DRAWER_TRAVEL*a);
  const trayX=office?(geometry?.x||0):0;
- const dx=(office?desk.x:desk.deskX)+Math.cos(yaw)*trayX+Math.sin(yaw)*localZ-player.x;
- const dz=(office?desk.z:desk.deskZ)-Math.sin(yaw)*trayX+Math.cos(yaw)*localZ-player.z;
+ // The wrist rig is measured in metres, even on an expanded floor.
+ const k=desk.unit??1;
+ const dx=((office?desk.x:desk.deskX)-player.x)/k+Math.cos(yaw)*trayX+Math.sin(yaw)*localZ;
+ const dz=((office?desk.z:desk.deskZ)-player.z)/k-Math.sin(yaw)*trayX+Math.cos(yaw)*localZ;
  const bodyYaw=(player.seatYaw||0)+Math.PI,c=Math.cos(bodyYaw),s=Math.sin(bodyYaw);
  const target={amount:a,centerX:c*dx-s*dz,centerZ:s*dx+c*dz,
   floor:coach?coach.shelf+.016:office?(geometry?.floor??.57):computer?.620:.659,

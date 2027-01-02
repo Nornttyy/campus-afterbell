@@ -30,7 +30,7 @@ export function nextComputerApp(index,direction){
 export function withinComputerReach(player,seat){
  if(!seat||player.officeChair||player._officeChair)return false;
  if(player.seated)return player.seatId===seat.id;
- const dx=player.x-seat.deskX,dz=player.z-seat.deskZ,yaw=seat.yaw||0;
+ const k=seat.unit??1,dx=(player.x-seat.deskX)/k,dz=(player.z-seat.deskZ)/k,yaw=seat.yaw||0;
  const front=-(dx*Math.sin(yaw)+dz*Math.cos(yaw));
  return front>.12&&Math.hypot(dx,dz)<1.55&&Math.abs(dx*Math.cos(yaw)-dz*Math.sin(yaw))<.83;
 }
